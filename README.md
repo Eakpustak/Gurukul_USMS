@@ -1,22 +1,31 @@
-# USMS V3
+# EakPusta Gurukul USMS
 
-USMS V3 is a production-oriented School ERP for schools operated as isolated tenants.
+Modern School Management System (USMS) for EakPusta Gurukul.
 
-## Engineering direction
+## Product
+- Brand: EakPusta Gurukul
+- Platform: USMS
+- Architecture: Modular monolith
+- Frontend: React + Vite + TypeScript
+- Backend: Node.js + TypeScript
+- API: REST + OpenAPI
+- Database: PostgreSQL
+- ORM: Prisma
+- Validation: Zod
+- Styling: Tailwind CSS + custom design system
+- Deployment: Docker Compose
 
-- React + Vite web application
-- Node.js/TypeScript API
-- PostgreSQL as the primary database
-- Modular monolith architecture
-- Docker-first deployment
-- Backend-enforced RBAC and tenant isolation
-- Academic Year as a first-class domain
-- Auditability for important administrative and financial actions
+## Design direction
+Inspired by modern SaaS products such as 21st.dev-style UI patterns, Linear, Vercel, Notion and Stripe:
+clean hierarchy, excellent spacing, subtle motion, keyboard-friendly workflows, strong data tables,
+clear empty/loading/error states, and responsive school-admin workflows.
 
-## Documentation
+Do not clone another product's UI. Build an original EakPusta visual language.
 
-Start with `docs/00-VISION.md`, then `docs/01-PRD.md`, `docs/02-DOMAIN-MODEL.md`, and `docs/03-ARCHITECTURE.md`.
+## Start
+1. Copy `.env.example` to `.env`.
+2. `docker compose up --build`
+3. Open the web app at `http://localhost:5173`.
+4. API health: `http://localhost:4000/health`.
 
-## Status
-
-V3 is a greenfield rebuild. V2 is treated as a requirements and workflow reference, not as the production architecture.
+The starter intentionally keeps infrastructure simple. Redis/object storage can be introduced when a real feature requires them.

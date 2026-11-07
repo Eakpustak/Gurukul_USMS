@@ -1,14 +1,17 @@
 services:
-  postgres:
-    image: postgres:18
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
     environment:
-      POSTGRES_DB: usms
-      POSTGRES_USER: usms
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change-me}
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    ports:
+      - "5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U usms -d usms"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
       interval: 5s
       timeout: 5s
       retries: 10
@@ -16,21 +19,26 @@ services:
   api:
     build:
       context: ./apps/api
-    env_file:
-      - .env
-    depends_on:
-      postgres:
-        condition: service_healthy
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: ${DATABASE_URL}
+      PORT: ${API_PORT}
     ports:
-      - "3000:3000"
+      - "${API_PORT}:4000"
+    depends_on:
+      db:
+        condition: service_healthy
 
   web:
     build:
       context: ./apps/web
+    restart: unless-stopped
+    environment:
+      VITE_API_URL: ${VITE_API_URL}
+    ports:
+      - "${WEB_PORT}:80"
     depends_on:
       - api
-    ports:
-      - "8080:80"
 
 volumes:
   postgres_data:

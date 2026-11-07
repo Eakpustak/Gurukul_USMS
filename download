@@ -1,11 +1,10 @@
-node_modules/
-dist/
-build/
+node_modules
+dist
 .env
 .env.*
 !.env.example
-coverage/
-*.log
+coverage
+.vscode
+.idea
 .DS_Store
-.idea/
-.vscode/
+*.log
