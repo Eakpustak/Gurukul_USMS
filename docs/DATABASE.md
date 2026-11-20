@@ -1,0 +1,109 @@
+# DATABASE — Data Model (draft v0.1)
+
+PostgreSQL 17 · Prisma multi-file schema (`prisma/schema/*.prisma`, one per module). Conventions first, then entities per module.
+
+## 1. Conventions
+- PK: `id uuid` (UUIDv7, time-sortable). Public-facing codes (admission no., receipt no.) are separate unique columns.
+- Audit columns: `created_at, updated_at, created_by, updated_by`; `deleted_at` for soft-delete where legal/audit needs.
+- **Money = `bigint` paise**; currency implicit INR. Never float.
+- Dates: `date` for calendar facts, `timestamptz` (UTC) for instants; display IST.
+- Enums as Postgres enums or lookup tables (prefer lookup if admin-editable).
+- Table naming: shared kernel = plain (`students`); modules = prefix (`fees_*`, `att_*`, `exam_*`, `lib_*`, `trn_*`, `hst_*`).
+- FK rule: only to shared-kernel tables (see `MODULES.md §5`). Indexes on every FK + common filters (`academic_year_id, class_id, section_id, status`).
+- Row-level scope helpers: `student_id`, `class_id` columns enable `own-class` / `own-children` filtering.
+- PII columns tagged in Prisma comments (`/// @pii`) → used by export/erase tooling.
+
+## 2. Shared kernel & core
+
+```mermaid
+erDiagram
+  users ||--o{ user_roles : has
+  roles ||--o{ user_roles : grants
+  roles ||--o{ role_permissions : has
+  users ||--o| staff : "is"
+  users ||--o| guardians : "is"
+  academic_years ||--o{ classes : contains
+  classes ||--o{ sections : has
+  students }o--o{ guardians : "student_guardians"
+  students ||--o{ enrollments : has
+  enrollments }o--|| sections : in
+  enrollments }o--|| academic_years : for
+  module_state ||--o{ feature_flag : owns
+```
+
+| Table | Key columns |
+|---|---|
+| `users` | id, email, phone, password_hash, status, last_login_at, totp_secret?, locale, theme |
+| `sessions` | id, user_id, refresh_hash, ip, user_agent, expires_at, revoked_at |
+| `roles` | id, key, name, is_system, description |
+| `permissions` | key (`fees:receipt:cancel`), module_key, description |
+| `role_permissions` | role_id, permission_key, scope (`all/own-class/own-children/own-record`) |
+| `user_roles` | user_id, role_id |
+| `school_profile` | name, logo_file_id, address, affiliation_no, udise_code, contact, letterhead |
+| `academic_years` | id, label (`2026-27`), start_date, end_date, is_current |
+| `terms` | id, academic_year_id, name, start_date, end_date |
+| `holidays` | id, date, title, type |
+| `classes` | id, academic_year_id, name (`8`), stream?, order |
+| `sections` | id, class_id, name (`B`), class_teacher_id?, capacity |
+| `subjects` | id, code, name, type (scholastic/co-scholastic), is_optional |
+| `class_subjects` | class_id, subject_id, teacher_id? |
+| `students` | id, admission_no, first/middle/last_name, dob, gender, blood_group, category, photo_file_id, apaar_id?, aadhaar_last4?, udise_pen?, status, admitted_on, previous_school jsonb |
+| `guardians` | id, user_id?, relation, name, phone, email, occupation, address, is_primary |
+| `student_guardians` | student_id, guardian_id, is_primary, can_pickup, can_pay |
+| `enrollments` | id, student_id, academic_year_id, section_id, roll_no, status (active/promoted/detained/left) |
+| `staff` | id, user_id?, employee_code, name, designation, department, joined_on, phone, status |
+| `files` | id, key, mime, size, sha256, owner_type, owner_id, visibility, created_by |
+| `notifications` | id, user_id, type, title, body, data jsonb, read_at |
+| `audit_log` | id, at, actor_id, actor_role, action, entity, entity_id, before jsonb, after jsonb, ip, ua, request_id |
+| `event_outbox` | id, type, payload jsonb, created_at, processed_at, attempts, error |
+| `module_state` / `feature_flag` | see `MODULES.md §4` |
+| `settings` | scope (`global`/`module:<key>`), key, value jsonb, updated_by |
+| `sequences` | key, prefix, next_value, reset_policy (admission no., receipt no.) |
+
+> `aadhaar_last4` only — **never store full Aadhaar** unless legally required and encrypted.
+
+## 3. Module tables (key entities)
+
+### attendance (`att_*`)
+`att_sessions(id, date, section_id, period_id?, marked_by, submitted_at)` · `att_records(session_id, student_id, status, note)` · `att_leave_requests(id, student_id, from, to, reason, status, decided_by)`
+Unique `(date, section_id, period_id)`; index `(student_id, date)`.
+
+### timetable (`tt_*`)
+`tt_periods(id, name, start, end, order)` · `tt_slots(id, section_id, day_of_week, period_id, subject_id, teacher_id, room?)` · `tt_substitutions(id, date, slot_id, substitute_teacher_id, reason)`
+
+### homework (`hw_*`)
+`hw_assignments(id, section_id, subject_id, teacher_id, title, body, due_at, attachments)` · `hw_submissions(id, assignment_id, student_id, files, text, submitted_at, grade?, remark?)` · `hw_materials(...)`
+
+### exams (`exam_*`)
+`exam_types` · `exams(id, academic_year_id, term_id, type_id, name, status, published_at)` · `exam_papers(exam_id, class_id, subject_id, date, max_marks, pass_marks)` · `exam_marks(paper_id, student_id, marks, grade, absent, locked_at)` · `exam_grade_scales(id, name, bands jsonb)` · `exam_results(exam_id, student_id, total, percent, grade, rank, remarks)` · `exam_cocurricular(...)`
+
+### fees (`fees_*`)
+`fees_heads(id, name, frequency, is_refundable)` · `fees_structures(id, academic_year_id, class_id?, category?, name)` · `fees_structure_items(structure_id, head_id, amount_paise, due_rule jsonb)` · `fees_concessions(id, student_id, head_id?, type, value, reason, approved_by)` · `fees_invoices(id, student_id, academic_year_id, period, total_paise, status, due_date)` · `fees_invoice_lines(invoice_id, head_id, amount_paise, concession_paise)` · `fees_payments(id, receipt_no, student_id, amount_paise, mode, reference, status, collected_by, collected_at, gateway_ref?, idempotency_key)` · `fees_payment_allocations(payment_id, invoice_line_id, amount_paise)` · `fees_refunds` · `fees_ledger_entries(id, student_id, kind, amount_paise, ref_type, ref_id, at)` ← append-only
+Constraints: `fees_payments.idempotency_key` unique; **receipts never hard-deleted** (cancel = status + reversing ledger entry).
+
+### communication (`comm_*`)
+`comm_notices(id, title, body, audience jsonb, pinned, publish_at, expire_at, attachments)` · `comm_notice_reads(notice_id, user_id, read_at)` · `comm_messages` · `comm_templates` · `comm_broadcasts(id, channel, template_id, audience, status, scheduled_at)` · `comm_deliveries(id, broadcast_id, to, status, provider_ref, cost_paise, error)` · `comm_ptm_slots/bookings`
+
+### admissions (`adm_*`)
+`adm_enquiries` · `adm_applications(id, class_id, stage, data jsonb, score, decision)` · `adm_tests` · `adm_seat_matrix` · `adm_documents`
+
+### certificates (`cert_*`)
+`cert_templates(id, type, body, fields)` · `cert_issued(id, serial_no, student_id, type, data, issued_by, qr_token, status)`
+
+### library (`lib_*`) · transport (`trn_*`) · hostel (`hst_*`) · inventory (`inv_*`) · health (`hlt_*`) · visitors (`vis_*`) · payroll (`pay_*`) · expenses (`exp_*`) · events (`evt_*`) · helpdesk (`hd_*`) · alumni (`alm_*`)
+Defined in each `docs/modules/<key>.md` when the module starts (Phase 7+). Same conventions apply.
+
+## 4. Indexing & performance
+- Composite: `(academic_year_id, section_id)`, `(student_id, date)`, `(student_id, status)`.
+- Trigram index on `students(name)` + `admission_no` for fast search (`pg_trgm`).
+- Partition candidates (later): `audit_log`, `att_records`, `comm_deliveries` by month/year.
+- Reports use read-optimised SQL views/materialised views refreshed by jobs.
+
+## 5. Data lifecycle
+- **Retention**: configurable per entity (e.g., audit 7 yrs, visitor logs 1 yr, deliveries 1 yr).
+- **Erase/anonymise**: tooling driven by `@pii` tags; financial records retained as required by law.
+- **Academic-year rollover**: copies structure (classes/sections/fee structures), creates `enrollments` for promoted students; never mutates past-year rows.
+- **Backups**: nightly `pg_dump` + WAL archiving (when infra allows); monthly restore drill.
+
+## 6. Migrations policy
+Expand → backfill → contract across **separate releases**. No column drops/renames in the same deploy as code that stops using them. Every migration reviewed for lock risk (use `CONCURRENTLY`, batched backfills).

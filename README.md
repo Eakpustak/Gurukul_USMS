@@ -1,31 +1,38 @@
-# EakPusta Gurukul USMS
+# EakPusta Gurukul — USMS
 
-Modern School Management System (USMS) for EakPusta Gurukul.
+> Unified School Management System. Modular, fast, Gen-Z-friendly. **Every feature is a module the admin can switch on/off.**
+
+**Status:** 📄 Documentation phase complete → ready for Phase 0 (Foundation). No application code yet.
 
 ## Product
-- Brand: EakPusta Gurukul
-- Platform: USMS
-- Architecture: Modular monolith
-- Frontend: React + Vite + TypeScript
-- Backend: Node.js + TypeScript
-- API: REST + OpenAPI
-- Database: PostgreSQL
-- ORM: Prisma
-- Validation: Zod
-- Styling: Tailwind CSS + custom design system
-- Deployment: Docker Compose
+- Brand: EakPusta Gurukul · Platform: USMS
+- Architecture: **Modular monolith** (microservice-ready) with runtime module & feature toggles
+- Frontend: React + Vite + TypeScript + Tailwind v4 (PWA)
+- Backend: Node.js + TypeScript (Fastify)
+- API: REST + OpenAPI (from Zod)
+- Database: PostgreSQL · ORM: Prisma · Validation: Zod
+- Jobs: pg-boss · Realtime: SSE · Deployment: Docker Compose
+
+## What's inside (modules)
+Core (auth, RBAC, settings, **module toggles**, audit, files, notifications) · Students · Admissions · Certificates · Academics · Timetable · Attendance · Homework · Exams · Fees & online payments · Payroll · Expenses · Staff · Leave · Communication (notices, SMS/WhatsApp) · Events · Gallery · Helpdesk · Alumni · Library · Transport · Hostel · Inventory · Health · Visitors · Reports · Data tools.
+Full list → [`docs/FEATURES.md`](docs/FEATURES.md)
+
+## Docs (start here)
+👉 [`docs/README.md`](docs/README.md) — index of PRD, Architecture, Phases, Design, Modules, DB, API, RBAC, Security, DevOps, Contributing, ADRs.
 
 ## Design direction
-Inspired by modern SaaS products such as 21st.dev-style UI patterns, Linear, Vercel, Notion and Stripe:
-clean hierarchy, excellent spacing, subtle motion, keyboard-friendly workflows, strong data tables,
-clear empty/loading/error states, and responsive school-admin workflows.
+Dark-first, glow-and-gradient, bento dashboards, ⌘K command palette, streaks & confetti, keyboard-friendly, mobile-first PWA for parents/teachers. Inspired by *patterns* from 21st.dev-style components, Linear, Vercel, Raycast, Notion and Stripe.
+**Do not clone another product's UI** — we build an original EakPusta visual language ([`docs/DESIGN.md`](docs/DESIGN.md)).
 
-Do not clone another product's UI. Build an original EakPusta visual language.
-
-## Start
-1. Copy `.env.example` to `.env`.
+## Start (once apps exist)
+1. `cp .env.example .env`
 2. `docker compose up --build`
-3. Open the web app at `http://localhost:5173`.
-4. API health: `http://localhost:4000/health`.
+3. Web: `http://localhost:5173` · API health: `http://localhost:4000/health`
 
-The starter intentionally keeps infrastructure simple. Redis/object storage can be introduced when a real feature requires them.
+The starter intentionally keeps infrastructure simple. Redis/object storage are introduced only when a real feature requires them.
+
+## Contributing
+Small slices, shipped daily, behind flags. See [`docs/CONTRIBUTING.md`](docs/CONTRIBUTING.md) and [`CLAUDE.md`](CLAUDE.md).
+
+## License
+MIT — see [`LICENSE`](LICENSE).

@@ -1,0 +1,116 @@
+# API — Conventions & Endpoint Catalog (draft v0.1)
+
+REST + OpenAPI 3.1, generated from Zod schemas. Base: `/api/v1`. Interactive docs at `/api/docs` (non-prod or admin-only in prod). Typed client generated into `packages/api-client`.
+
+## 1. Conventions
+
+| Topic | Rule |
+|---|---|
+| Versioning | URL major (`/v1`); additive changes only inside a version |
+| Format | JSON, `camelCase`, ISO-8601 dates (`2026-11-19`, `2026-11-19T09:30:00Z`) |
+| IDs | UUIDv7 strings |
+| Money | integer **paise** (`amountPaise`) |
+| Auth | `Authorization: Bearer <access>`; refresh via httpOnly cookie `usms_rt` |
+| Pagination | Cursor: `?limit=50&cursor=…` → `{ data, page: { nextCursor, hasMore } }` (offset allowed for admin tables: `?page=&pageSize=`) |
+| Filtering | `?filter[classId]=…&filter[status]=active` · search `?q=` · sort `?sort=-createdAt` |
+| Sparse | `?fields=id,name` (where supported) |
+| Idempotency | `Idempotency-Key` header **required** on payment/collection POSTs |
+| Concurrency | `ETag`/`If-Match` on editable resources (409 on conflict) |
+| Errors | `application/problem+json` with stable `code` |
+| Rate limits | per-IP + per-user; `429` + `Retry-After` |
+| Request ID | `X-Request-Id` in/out; logged & shown in error UI |
+| Module off | `403 { code: "MODULE_DISABLED", module: "library" }` |
+| Permission | `403 { code: "FORBIDDEN", required: "fees:receipt:cancel" }` |
+| Bulk | `POST …/bulk` with `{ items: [] }` → per-item result array (207-style body, 200 status) |
+| Files | Upload → `POST /files` (multipart) → returns `fileId`; downloads via short-lived signed URL |
+
+**Standard error codes:** `VALIDATION_ERROR` · `UNAUTHENTICATED` · `FORBIDDEN` · `NOT_FOUND` · `CONFLICT` · `MODULE_DISABLED` · `FLAG_DISABLED` · `RATE_LIMITED` · `PAYMENT_FAILED` · `IDEMPOTENCY_REPLAY` · `INTERNAL`.
+
+## 2. Platform endpoints
+
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/health`, `/ready` | unauthenticated, no `/api` prefix |
+| POST | `/auth/login` · `/auth/refresh` · `/auth/logout` · `/auth/logout-all` | |
+| POST | `/auth/otp/request` · `/auth/otp/verify` | parent phone OTP |
+| POST | `/auth/password/forgot` · `/auth/password/reset` | |
+| POST | `/auth/2fa/setup` · `/auth/2fa/verify` | |
+| GET | `/me` · PATCH `/me` | profile, theme, locale |
+| GET | `/system/bootstrap` | **enabled modules, flags, effective permissions, nav, settings** (one call on app load) |
+| GET | `/system/modules` · GET `/system/modules/:key` | admin |
+| PATCH | `/system/modules/:key` | `{ enabled, config?, roles? }` — dependency-checked |
+| PATCH | `/system/flags/:key` | `{ enabled, rollout?, schedule? }` |
+| GET | `/stream` | SSE |
+| GET/POST/PATCH/DELETE | `/roles`, `/roles/:id/permissions`, `/users`, `/users/:id/roles` | |
+| GET/PATCH | `/settings/school`, `/settings/:scope` | |
+| GET/POST/PATCH | `/academic-years`, `/terms`, `/holidays` | |
+| GET | `/audit-logs` | filters: actor, entity, action, date |
+| POST | `/files` · GET `/files/:id/url` | |
+| GET | `/notifications` · POST `/notifications/:id/read` · POST `/notifications/read-all` | |
+| GET | `/search?q=` | global search (module-aware) |
+
+## 3. Module endpoints (catalog)
+
+> Shape: `GET /x` list · `POST /x` create · `GET /x/:id` · `PATCH /x/:id` · `DELETE /x/:id` unless noted. Permission pattern `module:resource:action`.
+
+**academics** — `/classes` `/sections` `/subjects` `/class-subjects` · `POST /academic-years/:id/rollover`
+
+**students** — `/students` (+`/bulk-import`, `/export`) · `/students/:id/guardians` · `/students/:id/documents` · `/students/:id/timeline` · `POST /students/promote` · `POST /students/:id/status` · `/guardians`
+
+**staff** — `/staff` (+`/bulk-import`) · `/staff/:id/documents`
+
+**attendance** — `GET /attendance/sessions?date&sectionId` · `PUT /attendance/sessions/:id/records` · `POST /attendance/sessions/:id/submit` · `/attendance/leave-requests` · `GET /attendance/reports/{daily,monthly,student,low}`
+
+**timetable** — `/timetable/periods` `/timetable/slots` `/timetable/substitutions` · `GET /timetable/sections/:id` · `GET /timetable/teachers/:id`
+
+**homework** — `/homework/assignments` `/homework/assignments/:id/submissions` `/homework/materials`
+
+**exams** — `/exams` `/exams/:id/papers` `/exams/:id/marks` (grid PUT) · `POST /exams/:id/lock` `/publish` · `GET /exams/:id/report-cards` (PDF/zip) · `/exams/grade-scales` · `GET /exams/:id/hall-tickets`
+
+**fees** — `/fees/heads` `/fees/structures` `/fees/concessions` · `GET /fees/students/:id/ledger` · `POST /fees/invoices/generate` · `POST /fees/payments` (idempotent) · `POST /fees/payments/:id/cancel` · `GET /fees/payments/:id/receipt` (PDF) · `POST /fees/online/orders` · `POST /fees/online/webhook` (signature-verified, no auth) · `GET /fees/reports/{collection,dues,defaulters,day-end}` · `POST /fees/reminders`
+
+**communication** — `/notices` (+`/:id/read`) · `/broadcasts` (+`/:id/send`, `/deliveries`) · `/templates` · `/messages` · `/ptm/slots` `/ptm/bookings` · `POST /alerts/emergency`
+
+**admissions** — `/admissions/enquiries` `/admissions/applications` (+`/:id/stage`, `/:id/convert`) · `/admissions/seat-matrix` · public: `POST /public/admissions/enquiry` (rate-limited, captcha)
+
+**certificates** — `/certificates/templates` · `POST /certificates/issue` · `GET /certificates/:id/pdf` · public: `GET /public/verify/:token`
+
+**leave / events / helpdesk / alumni / library / transport / hostel / inventory / health / visitors / payroll / expenses / reports / data-tools** — added per module doc when started. `reports`: `/reports/widgets/:key`, `/reports/saved`. `data-tools`: `POST /data/imports` (dry-run → commit), `GET /data/imports/:id/errors.csv`, `POST /data/backups`.
+
+## 4. Example payloads
+
+**Bootstrap**
+```json
+{
+  "user": { "id": "…", "name": "Meera Das", "roles": ["teacher"], "locale": "en", "theme": "dark" },
+  "modules": [
+    { "key": "students", "enabled": true, "version": "1.2.0" },
+    { "key": "fees", "enabled": false }
+  ],
+  "flags": { "attendance.devices": false, "fees.online_payments": false },
+  "permissions": ["students:profile:read:own-class", "attendance:session:write:own-class"],
+  "settings": { "school": { "name": "EakPusta Gurukul" }, "academicYear": { "id": "…", "label": "2026-27" } }
+}
+```
+
+**Collect fee**
+```http
+POST /api/v1/fees/payments
+Idempotency-Key: 5f1b…
+{ "studentId": "…", "mode": "UPI", "reference": "TXN123",
+  "lines": [{ "invoiceLineId": "…", "amountPaise": 450000 }] }
+→ 201 { "id": "…", "receiptNo": "R-2627-001284", "amountPaise": 450000, "status": "completed" }
+```
+
+**Toggle module**
+```http
+PATCH /api/v1/system/modules/library   { "enabled": true }
+→ 200 { "key": "library", "enabled": true, "enabledDependencies": ["students"], "flags": { … } }
+→ 409 { "code": "DEPENDENCY_ACTIVE", "blockedBy": ["fees"] }   // when disabling students
+```
+
+## 5. Webhooks & integrations (adapters)
+Provider-agnostic interfaces so vendors are swappable: `PaymentGateway`, `SmsProvider`, `WhatsAppProvider`, `EmailProvider`, `PushProvider`, `StorageDriver`, `BiometricDevice`. Each adapter lives in its module's `integrations/` folder, configured via module settings + env secrets. Webhooks: verify signature → store raw event → process async → idempotent.
+
+## 6. Contract workflow
+1. Define Zod schema in `packages/shared` → 2. route uses it → 3. `pnpm openapi` emits `openapi.json` → 4. `pnpm gen:client` regenerates `packages/api-client` → 5. CI fails if the generated files are stale or if a breaking change lacks a version bump.

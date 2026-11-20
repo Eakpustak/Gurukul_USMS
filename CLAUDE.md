@@ -1,0 +1,21 @@
+# CLAUDE.md — Working agreement for AI-assisted development
+
+Project: **EakPusta Gurukul USMS** — modular school ERP. Read `docs/README.md` first; the docs are the source of truth.
+
+## Ground rules
+1. **One slice at a time** (one screen + one endpoint + tests). Don't scaffold whole modules unprompted.
+2. **Respect module boundaries** (`docs/MODULES.md §5`): public API only, events for side effects, own tables, no deep imports.
+3. **Every feature is a module** with a manifest, permissions, flags, and a toggle contract test. Unfinished work ships behind a flag (default off).
+4. **Stack is fixed** (see `docs/ARCHITECTURE.md`): TS, Fastify+Zod, Prisma/Postgres, React+Vite+Tailwind v4, pg-boss. Propose an ADR before deviating.
+5. **Money = integer paise.** Dates ISO. IDs UUIDv7.
+6. **Security by default:** permission + scope on every route, audit on writes, no PII in logs, never store full Aadhaar.
+7. **UI:** follow `docs/DESIGN.md` tokens, dark-first, mobile-first for portals, empty/loading/error states, a11y, honour reduced-motion. Original look — don't clone other products.
+8. **Update docs in the same change** (module doc, API, DATABASE, CHANGELOG, ADR if needed).
+9. **Tests with the change**; bug fix = failing test first.
+10. If requirements are unclear, check `docs/PRD.md §12 Open questions` and ask — don't guess on money/privacy rules.
+
+## Commands (once apps exist)
+`pnpm check` · `pnpm gen:module <key>` · `pnpm db:migrate:dev` · `pnpm openapi && pnpm gen:client` · `docker compose up --build`
+
+## Current phase
+Docs complete → next: **Phase 0 — Foundation** (`docs/PHASES.md`).
