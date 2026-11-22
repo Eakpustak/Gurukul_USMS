@@ -14,7 +14,7 @@ Config via env only. `.env.example` is the contract (Zod-validated at boot; app 
 cp .env.example .env
 docker compose up --build        # db + api + web
 # web  → http://localhost:5173   api → http://localhost:4000/health
-docker compose exec api pnpm db:seed   # first run: creates the Super Admin from SEED_ADMIN_*
+docker compose exec api ./node_modules/.bin/tsx prisma/seed/index.ts   # first run: creates the Super Admin from SEED_ADMIN_*
 ```
 Without Docker (any Postgres ≥ 16):
 ```bash
@@ -44,6 +44,7 @@ Useful: `pnpm check` (lint+types+test+boundaries) · `pnpm gen:module <key>` · 
 - Keep last 5 images; one-command rollback on the server: `deploy/rollback.sh [tag]` (or GitHub → *Build and Deploy USMS* → *Run workflow* with an older `image_tag`). A failed health check after deploy rolls back automatically.
 
 ## 5a. Deployment pipeline (`.github/workflows/deploy.yml`)
+> Step-by-step for an OCI VM that already runs nginx: **[DEPLOY-OCI.md](./DEPLOY-OCI.md)**.
 | Trigger | What happens |
 |---|---|
 | Push to `main` | `ci.yml` (reusable) → build + push `ghcr.io/<owner>/usms-{api,web}:<sha>` and `:main` → deploy **staging** |
@@ -60,10 +61,10 @@ secrets `DEPLOY_HOST`, `DEPLOY_USER`, `DEPLOY_SSH_KEY` (private key of a deploy-
 sudo install -d -o deploy -m 700 /opt/usms
 # copy deploy/.env.production.example → /opt/usms/.env, fill it in, chmod 600
 # first deploy runs from CI; then, once:
-cd /opt/usms && docker compose -f docker-compose.prod.yml --env-file .env exec api pnpm db:seed
+cd /opt/usms && docker compose -f docker-compose.prod.yml --env-file .env exec api ./node_modules/.bin/tsx prisma/seed/index.ts
 # then remove SEED_ADMIN_* from .env
 ```
-Server files (shipped by every deploy): `docker-compose.prod.yml` (db, api, web, Caddy auto-TLS, log rotation, memory limits), `deploy.sh` (pull → pre-deploy `pg_dump` into `backups/` → up → wait healthy → auto-rollback), `rollback.sh`, `Caddyfile`. State: `.deployed_tag`, `.deploy_history`.
+Server files (shipped by every deploy): `docker-compose.prod.yml` (db, api, web on `127.0.0.1:${WEB_PORT}` for a host nginx, optional Caddy auto-TLS via `COMPOSE_PROFILES=caddy`, log rotation, memory limits), `deploy.sh` (pull → pre-deploy `pg_dump` into `backups/` → up → wait healthy → auto-rollback), `rollback.sh`, `Caddyfile`. State: `.deployed_tag`, `.deploy_history`.
 
 ## 6. Backups & restore
 | What | How | Frequency | Retention |

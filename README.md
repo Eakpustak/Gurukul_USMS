@@ -26,7 +26,7 @@ Dark-first, glow-and-gradient, bento dashboards, ⌘K command palette, streaks &
 
 ## Start
 1. `cp .env.example .env`
-2. `docker compose up --build` then `docker compose exec api pnpm db:seed`
+2. `docker compose up --build` then `docker compose exec api ./node_modules/.bin/tsx prisma/seed/index.ts`
 3. Web: `http://localhost:5173` (sign in with `SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD`) · API: `http://localhost:4000/ready` · API docs: `http://localhost:4000/api/docs`
 
 Without Docker: see [`docs/DEVOPS.md §2`](docs/DEVOPS.md). Add a module: `pnpm gen:module <key> --group <group> --depends a,b`.

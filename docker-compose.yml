@@ -1,6 +1,6 @@
 # Local: cp .env.example .env && docker compose up --build
 # Web → http://localhost:5173 · API (direct) → http://localhost:4000/ready
-# First run: docker compose exec api pnpm db:seed
+# First run: docker compose exec api ./node_modules/.bin/tsx prisma/seed/index.ts
 services:
   db:
     image: postgres:17-alpine

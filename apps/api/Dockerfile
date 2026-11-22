@@ -20,4 +20,5 @@ USER node
 EXPOSE 4000
 HEALTHCHECK --interval=15s --timeout=3s --start-period=20s --retries=5 \
   CMD wget -qO- http://127.0.0.1:4000/ready || exit 1
-CMD ["sh", "-c", "pnpm exec prisma migrate deploy && exec node apps/api/dist/main.js"]
+# Call binaries directly: pnpm (Corepack) is not provisioned for the runtime user.
+CMD ["sh", "-c", "./node_modules/.bin/prisma migrate deploy && exec node apps/api/dist/main.js"]

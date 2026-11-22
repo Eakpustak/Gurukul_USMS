@@ -1,0 +1,32 @@
+# Host nginx site for USMS — /etc/nginx/sites-available/usms
+# Replace usms.example.school with your subdomain and 8080 with WEB_PORT from /opt/usms/.env.
+# Then: sudo ln -s /etc/nginx/sites-available/usms /etc/nginx/sites-enabled/ && sudo nginx -t && sudo systemctl reload nginx
+#       sudo certbot --nginx -d usms.example.school      (adds the HTTPS server block + auto-renewal)
+
+server {
+    listen 80;
+    server_name usms.example.school;
+
+    client_max_body_size 10m;
+
+    # Live updates (server-sent events): no buffering, long timeout.
+    location /api/v1/stream {
+        proxy_pass http://127.0.0.1:8080;
+        proxy_http_version 1.1;
+        proxy_set_header Connection '';
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $remote_addr;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_buffering off;
+        proxy_read_timeout 1h;
+    }
+
+    location / {
+        proxy_pass http://127.0.0.1:8080;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        # $remote_addr (not $proxy_add_x_forwarded_for) so clients can't spoof their IP past the login rate limit.
+        proxy_set_header X-Forwarded-For $remote_addr;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+}
