@@ -52,6 +52,28 @@ export function describeAudit(
       return `deleted subject ${name(e.before)}`;
     case 'academics.class.subjects':
       return `changed the subjects of ${label(e.after)}`;
+    case 'students.student.admit': {
+      const a = e.after as { name?: string; placement?: string } | null;
+      return `admitted ${a?.name ?? 'a student'}${a?.placement ? ` to ${a.placement}` : ''}`;
+    }
+    case 'students.student.update': {
+      const a = e.after as { status?: string } | null;
+      const b = e.before as { status?: string } | null;
+      if (a?.status && b?.status && a.status !== b.status) {
+        return a.status === 'active' ? 're-admitted a student' : `marked a student as ${a.status}`;
+      }
+      return "edited a student's details";
+    }
+    case 'students.enrollment.set': {
+      const a = e.after as { placement?: string } | null;
+      return `moved a student to ${a?.placement ?? 'a section'}`;
+    }
+    case 'students.guardian.link':
+      return 'added a guardian to a student';
+    case 'students.guardian.update':
+      return "updated a student's guardian";
+    case 'students.guardian.unlink':
+      return 'removed a guardian from a student';
     case 'settings.profile.update':
       return 'updated the school profile';
     case 'settings.year.create':

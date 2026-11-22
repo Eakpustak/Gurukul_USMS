@@ -48,10 +48,10 @@ erDiagram
 | `sections` | ✅ id, class_id, name (`B`), capacity · later: class_teacher_id |
 | `subjects` | ✅ id, code (unique), name (unique, case-insensitive), kind (scholastic/co_scholastic) |
 | `class_subjects` | ✅ class_id, subject_id, is_optional · later: teacher_id |
-| `students` | id, admission_no, first/middle/last_name, dob, gender, blood_group, category, photo_file_id, apaar_id?, aadhaar_last4?, udise_pen?, status, admitted_on, previous_school jsonb |
-| `guardians` | id, user_id?, relation, name, phone, email, occupation, address, is_primary |
-| `student_guardians` | student_id, guardian_id, is_primary, can_pickup, can_pay |
-| `enrollments` | id, student_id, academic_year_id, section_id, roll_no, status (active/promoted/detained/left) |
+| `students` | ✅ id, admission_no, first/middle/last_name, dob, gender, blood_group, category, photo_file_id, apaar_id?, aadhaar_last4?, udise_pen?, status, admitted_on, previous_school jsonb |
+| `guardians` | ✅ id, user_id?, relation, name, phone, email, occupation, address, is_primary |
+| `student_guardians` | ✅ student_id, guardian_id, is_primary, can_pickup, can_pay |
+| `enrollments` | ✅ id, student_id, academic_year_id, section_id, roll_no, status (active/promoted/detained/left) |
 | `staff` | id, user_id?, employee_code, name, designation, department, joined_on, phone, status |
 | `files` | id, key, mime, size, sha256, owner_type, owner_id, visibility, created_by |
 | `notifications` | id, user_id, type, title, body, data jsonb, read_at |

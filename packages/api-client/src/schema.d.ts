@@ -1898,6 +1898,890 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/students": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Search and filter students (placements are for the current year) */
+        get: {
+            parameters: {
+                query?: {
+                    q?: string;
+                    classId?: string;
+                    sectionId?: string;
+                    status?: "active" | "left" | "graduated" | "all";
+                    page?: number;
+                    pageSize?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                /** Format: uuid */
+                                id: string;
+                                admissionNo: string;
+                                name: string;
+                                /** @enum {string} */
+                                gender: "male" | "female" | "other";
+                                /** @enum {string} */
+                                status: "active" | "left" | "graduated";
+                                placement: {
+                                    /** Format: uuid */
+                                    enrollmentId: string;
+                                    /** Format: uuid */
+                                    yearId: string;
+                                    yearLabel: string;
+                                    /** Format: uuid */
+                                    classId: string;
+                                    classLabel: string;
+                                    /** Format: uuid */
+                                    sectionId: string;
+                                    sectionName: string;
+                                    rollNo: number | null;
+                                    status: string;
+                                } | null;
+                                primaryGuardian: {
+                                    name: string;
+                                    phone: string;
+                                } | null;
+                            }[];
+                            total: number;
+                            page: number;
+                            pageSize: number;
+                            year: {
+                                /** Format: uuid */
+                                id: string;
+                                label: string;
+                            } | null;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Admit a student (profile, guardians and section in one step) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        admissionNo?: ("" | string) | null;
+                        /** Format: date */
+                        admittedOn?: string;
+                        student: {
+                            firstName: string;
+                            middleName?: ("" | string) | null;
+                            lastName?: ("" | string) | null;
+                            /** @enum {string} */
+                            gender: "male" | "female" | "other";
+                            /** Format: date */
+                            dob: string;
+                            bloodGroup?: ("" | ("A+" | "A-" | "B+" | "B-" | "AB+" | "AB-" | "O+" | "O-")) | null;
+                            category?: ("" | ("general" | "obc" | "sc" | "st" | "ews")) | null;
+                            aadhaarLast4?: ("" | string) | null;
+                            apaarId?: ("" | string) | null;
+                            udisePen?: ("" | string) | null;
+                            address?: ("" | string) | null;
+                            previousSchool?: ("" | string) | null;
+                        };
+                        guardians: ({
+                            /** Format: uuid */
+                            guardianId: string;
+                            /** @enum {string} */
+                            relation: "father" | "mother" | "guardian" | "grandparent" | "other";
+                            /** @default false */
+                            isPrimary?: boolean;
+                        } | {
+                            name: string;
+                            phone: string;
+                            email?: ("" | string) | null;
+                            occupation?: ("" | string) | null;
+                            /** @enum {string} */
+                            relation: "father" | "mother" | "guardian" | "grandparent" | "other";
+                            /** @default false */
+                            isPrimary?: boolean;
+                        })[];
+                        enrollment: {
+                            /** Format: uuid */
+                            sectionId: string;
+                            rollNo?: number | null;
+                        };
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            admissionNo: string;
+                            firstName: string;
+                            middleName: string | null;
+                            lastName: string | null;
+                            name: string;
+                            /** @enum {string} */
+                            gender: "male" | "female" | "other";
+                            /** Format: date */
+                            dob: string;
+                            bloodGroup: ("A+" | "A-" | "B+" | "B-" | "AB+" | "AB-" | "O+" | "O-") | null;
+                            category: ("general" | "obc" | "sc" | "st" | "ews") | null;
+                            aadhaarLast4: string | null;
+                            apaarId: string | null;
+                            udisePen: string | null;
+                            address: string | null;
+                            previousSchool: string | null;
+                            /** @enum {string} */
+                            status: "active" | "left" | "graduated";
+                            /** Format: date */
+                            admittedOn: string;
+                            guardians: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                phone: string;
+                                email: string | null;
+                                occupation: string | null;
+                                /** @enum {string} */
+                                relation: "father" | "mother" | "guardian" | "grandparent" | "other";
+                                isPrimary: boolean;
+                                siblings: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                    admissionNo: string;
+                                }[];
+                            }[];
+                            placements: {
+                                /** Format: uuid */
+                                enrollmentId: string;
+                                /** Format: uuid */
+                                yearId: string;
+                                yearLabel: string;
+                                /** Format: uuid */
+                                classId: string;
+                                classLabel: string;
+                                /** Format: uuid */
+                                sectionId: string;
+                                sectionName: string;
+                                rollNo: number | null;
+                                status: string;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/students/next-admission-no": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Suggested next admission number */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            admissionNo: string;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/students/guardians": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Find guardians by mobile number (to link siblings) */
+        get: {
+            parameters: {
+                query: {
+                    phone: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                phone: string;
+                                students: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                    admissionNo: string;
+                                }[];
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/students/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Student profile */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            admissionNo: string;
+                            firstName: string;
+                            middleName: string | null;
+                            lastName: string | null;
+                            name: string;
+                            /** @enum {string} */
+                            gender: "male" | "female" | "other";
+                            /** Format: date */
+                            dob: string;
+                            bloodGroup: ("A+" | "A-" | "B+" | "B-" | "AB+" | "AB-" | "O+" | "O-") | null;
+                            category: ("general" | "obc" | "sc" | "st" | "ews") | null;
+                            aadhaarLast4: string | null;
+                            apaarId: string | null;
+                            udisePen: string | null;
+                            address: string | null;
+                            previousSchool: string | null;
+                            /** @enum {string} */
+                            status: "active" | "left" | "graduated";
+                            /** Format: date */
+                            admittedOn: string;
+                            guardians: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                phone: string;
+                                email: string | null;
+                                occupation: string | null;
+                                /** @enum {string} */
+                                relation: "father" | "mother" | "guardian" | "grandparent" | "other";
+                                isPrimary: boolean;
+                                siblings: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                    admissionNo: string;
+                                }[];
+                            }[];
+                            placements: {
+                                /** Format: uuid */
+                                enrollmentId: string;
+                                /** Format: uuid */
+                                yearId: string;
+                                yearLabel: string;
+                                /** Format: uuid */
+                                classId: string;
+                                classLabel: string;
+                                /** Format: uuid */
+                                sectionId: string;
+                                sectionName: string;
+                                rollNo: number | null;
+                                status: string;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Edit a student, or mark them as left/graduated */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        firstName?: string;
+                        middleName?: ("" | string) | null;
+                        lastName?: ("" | string) | null;
+                        /** @enum {string} */
+                        gender?: "male" | "female" | "other";
+                        /** Format: date */
+                        dob?: string;
+                        bloodGroup?: ("" | ("A+" | "A-" | "B+" | "B-" | "AB+" | "AB-" | "O+" | "O-")) | null;
+                        category?: ("" | ("general" | "obc" | "sc" | "st" | "ews")) | null;
+                        aadhaarLast4?: ("" | string) | null;
+                        apaarId?: ("" | string) | null;
+                        udisePen?: ("" | string) | null;
+                        address?: ("" | string) | null;
+                        previousSchool?: ("" | string) | null;
+                        admissionNo?: string;
+                        /** Format: date */
+                        admittedOn?: string;
+                        /** @enum {string} */
+                        status?: "active" | "left" | "graduated";
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            admissionNo: string;
+                            firstName: string;
+                            middleName: string | null;
+                            lastName: string | null;
+                            name: string;
+                            /** @enum {string} */
+                            gender: "male" | "female" | "other";
+                            /** Format: date */
+                            dob: string;
+                            bloodGroup: ("A+" | "A-" | "B+" | "B-" | "AB+" | "AB-" | "O+" | "O-") | null;
+                            category: ("general" | "obc" | "sc" | "st" | "ews") | null;
+                            aadhaarLast4: string | null;
+                            apaarId: string | null;
+                            udisePen: string | null;
+                            address: string | null;
+                            previousSchool: string | null;
+                            /** @enum {string} */
+                            status: "active" | "left" | "graduated";
+                            /** Format: date */
+                            admittedOn: string;
+                            guardians: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                phone: string;
+                                email: string | null;
+                                occupation: string | null;
+                                /** @enum {string} */
+                                relation: "father" | "mother" | "guardian" | "grandparent" | "other";
+                                isPrimary: boolean;
+                                siblings: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                    admissionNo: string;
+                                }[];
+                            }[];
+                            placements: {
+                                /** Format: uuid */
+                                enrollmentId: string;
+                                /** Format: uuid */
+                                yearId: string;
+                                yearLabel: string;
+                                /** Format: uuid */
+                                classId: string;
+                                classLabel: string;
+                                /** Format: uuid */
+                                sectionId: string;
+                                sectionName: string;
+                                rollNo: number | null;
+                                status: string;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/api/v1/students/{id}/enrollment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set the student's section and roll no. for the current year */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        sectionId: string;
+                        rollNo?: number | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            admissionNo: string;
+                            firstName: string;
+                            middleName: string | null;
+                            lastName: string | null;
+                            name: string;
+                            /** @enum {string} */
+                            gender: "male" | "female" | "other";
+                            /** Format: date */
+                            dob: string;
+                            bloodGroup: ("A+" | "A-" | "B+" | "B-" | "AB+" | "AB-" | "O+" | "O-") | null;
+                            category: ("general" | "obc" | "sc" | "st" | "ews") | null;
+                            aadhaarLast4: string | null;
+                            apaarId: string | null;
+                            udisePen: string | null;
+                            address: string | null;
+                            previousSchool: string | null;
+                            /** @enum {string} */
+                            status: "active" | "left" | "graduated";
+                            /** Format: date */
+                            admittedOn: string;
+                            guardians: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                phone: string;
+                                email: string | null;
+                                occupation: string | null;
+                                /** @enum {string} */
+                                relation: "father" | "mother" | "guardian" | "grandparent" | "other";
+                                isPrimary: boolean;
+                                siblings: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                    admissionNo: string;
+                                }[];
+                            }[];
+                            placements: {
+                                /** Format: uuid */
+                                enrollmentId: string;
+                                /** Format: uuid */
+                                yearId: string;
+                                yearLabel: string;
+                                /** Format: uuid */
+                                classId: string;
+                                classLabel: string;
+                                /** Format: uuid */
+                                sectionId: string;
+                                sectionName: string;
+                                rollNo: number | null;
+                                status: string;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/students/{id}/guardians": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Link a guardian (new or existing) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        guardianId: string;
+                        /** @enum {string} */
+                        relation: "father" | "mother" | "guardian" | "grandparent" | "other";
+                        /** @default false */
+                        isPrimary?: boolean;
+                    } | {
+                        name: string;
+                        phone: string;
+                        email?: ("" | string) | null;
+                        occupation?: ("" | string) | null;
+                        /** @enum {string} */
+                        relation: "father" | "mother" | "guardian" | "grandparent" | "other";
+                        /** @default false */
+                        isPrimary?: boolean;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            admissionNo: string;
+                            firstName: string;
+                            middleName: string | null;
+                            lastName: string | null;
+                            name: string;
+                            /** @enum {string} */
+                            gender: "male" | "female" | "other";
+                            /** Format: date */
+                            dob: string;
+                            bloodGroup: ("A+" | "A-" | "B+" | "B-" | "AB+" | "AB-" | "O+" | "O-") | null;
+                            category: ("general" | "obc" | "sc" | "st" | "ews") | null;
+                            aadhaarLast4: string | null;
+                            apaarId: string | null;
+                            udisePen: string | null;
+                            address: string | null;
+                            previousSchool: string | null;
+                            /** @enum {string} */
+                            status: "active" | "left" | "graduated";
+                            /** Format: date */
+                            admittedOn: string;
+                            guardians: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                phone: string;
+                                email: string | null;
+                                occupation: string | null;
+                                /** @enum {string} */
+                                relation: "father" | "mother" | "guardian" | "grandparent" | "other";
+                                isPrimary: boolean;
+                                siblings: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                    admissionNo: string;
+                                }[];
+                            }[];
+                            placements: {
+                                /** Format: uuid */
+                                enrollmentId: string;
+                                /** Format: uuid */
+                                yearId: string;
+                                yearLabel: string;
+                                /** Format: uuid */
+                                classId: string;
+                                classLabel: string;
+                                /** Format: uuid */
+                                sectionId: string;
+                                sectionName: string;
+                                rollNo: number | null;
+                                status: string;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/students/{id}/guardians/{guardianId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Unlink a guardian (at least one must remain) */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                    guardianId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            admissionNo: string;
+                            firstName: string;
+                            middleName: string | null;
+                            lastName: string | null;
+                            name: string;
+                            /** @enum {string} */
+                            gender: "male" | "female" | "other";
+                            /** Format: date */
+                            dob: string;
+                            bloodGroup: ("A+" | "A-" | "B+" | "B-" | "AB+" | "AB-" | "O+" | "O-") | null;
+                            category: ("general" | "obc" | "sc" | "st" | "ews") | null;
+                            aadhaarLast4: string | null;
+                            apaarId: string | null;
+                            udisePen: string | null;
+                            address: string | null;
+                            previousSchool: string | null;
+                            /** @enum {string} */
+                            status: "active" | "left" | "graduated";
+                            /** Format: date */
+                            admittedOn: string;
+                            guardians: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                phone: string;
+                                email: string | null;
+                                occupation: string | null;
+                                /** @enum {string} */
+                                relation: "father" | "mother" | "guardian" | "grandparent" | "other";
+                                isPrimary: boolean;
+                                siblings: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                    admissionNo: string;
+                                }[];
+                            }[];
+                            placements: {
+                                /** Format: uuid */
+                                enrollmentId: string;
+                                /** Format: uuid */
+                                yearId: string;
+                                yearLabel: string;
+                                /** Format: uuid */
+                                classId: string;
+                                classLabel: string;
+                                /** Format: uuid */
+                                sectionId: string;
+                                sectionName: string;
+                                rollNo: number | null;
+                                status: string;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        /** Edit a guardian's details, relation or make them the primary contact */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                    guardianId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        name?: string;
+                        phone?: string;
+                        email?: ("" | string) | null;
+                        occupation?: ("" | string) | null;
+                        /** @enum {string} */
+                        relation?: "father" | "mother" | "guardian" | "grandparent" | "other";
+                        /** @enum {boolean} */
+                        isPrimary?: true;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            admissionNo: string;
+                            firstName: string;
+                            middleName: string | null;
+                            lastName: string | null;
+                            name: string;
+                            /** @enum {string} */
+                            gender: "male" | "female" | "other";
+                            /** Format: date */
+                            dob: string;
+                            bloodGroup: ("A+" | "A-" | "B+" | "B-" | "AB+" | "AB-" | "O+" | "O-") | null;
+                            category: ("general" | "obc" | "sc" | "st" | "ews") | null;
+                            aadhaarLast4: string | null;
+                            apaarId: string | null;
+                            udisePen: string | null;
+                            address: string | null;
+                            previousSchool: string | null;
+                            /** @enum {string} */
+                            status: "active" | "left" | "graduated";
+                            /** Format: date */
+                            admittedOn: string;
+                            guardians: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                phone: string;
+                                email: string | null;
+                                occupation: string | null;
+                                /** @enum {string} */
+                                relation: "father" | "mother" | "guardian" | "grandparent" | "other";
+                                isPrimary: boolean;
+                                siblings: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                    admissionNo: string;
+                                }[];
+                            }[];
+                            placements: {
+                                /** Format: uuid */
+                                enrollmentId: string;
+                                /** Format: uuid */
+                                yearId: string;
+                                yearLabel: string;
+                                /** Format: uuid */
+                                classId: string;
+                                classLabel: string;
+                                /** Format: uuid */
+                                sectionId: string;
+                                sectionName: string;
+                                rollNo: number | null;
+                                status: string;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {

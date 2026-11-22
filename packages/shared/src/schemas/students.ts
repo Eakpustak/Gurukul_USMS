@@ -1,0 +1,278 @@
+import { z } from 'zod';
+import { IsoDateSchema } from './settings.js';
+
+export const STUDENTS_PERMISSIONS = {
+  studentRead: 'students:student:read',
+  studentManage: 'students:student:manage',
+} as const;
+
+export const GENDERS = ['male', 'female', 'other'] as const;
+export const GENDER_LABEL: Record<(typeof GENDERS)[number], string> = {
+  male: 'Male',
+  female: 'Female',
+  other: 'Other',
+};
+export const STUDENT_STATUSES = ['active', 'left', 'graduated'] as const;
+export type StudentStatus = (typeof STUDENT_STATUSES)[number];
+export const STUDENT_STATUS_LABEL: Record<StudentStatus, string> = {
+  active: 'Active',
+  left: 'Left',
+  graduated: 'Graduated',
+};
+export const CATEGORIES = ['general', 'obc', 'sc', 'st', 'ews'] as const;
+export const CATEGORY_LABEL: Record<(typeof CATEGORIES)[number], string> = {
+  general: 'General',
+  obc: 'OBC',
+  sc: 'SC',
+  st: 'ST',
+  ews: 'EWS',
+};
+export const BLOOD_GROUPS = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'] as const;
+export const RELATIONS = ['father', 'mother', 'guardian', 'grandparent', 'other'] as const;
+export type Relation = (typeof RELATIONS)[number];
+export const RELATION_LABEL: Record<Relation, string> = {
+  father: 'Father',
+  mother: 'Mother',
+  guardian: 'Guardian',
+  grandparent: 'Grandparent',
+  other: 'Other',
+};
+
+/* ------------------------------------------------------------ primitives */
+
+/** Optional text field: "" (an empty form input) means "not set" → null. */
+const opt = <T extends z.ZodType>(schema: T) =>
+  z
+    .union([z.literal('').transform(() => null), schema])
+    .nullable()
+    .optional();
+
+const personName = z
+  .string()
+  .trim()
+  .min(1, 'Required')
+  .max(60)
+  .regex(/^[\p{L}\p{M} .'-]+$/u, 'Letters, spaces, dots and dashes only');
+
+/** Indian mobile → 10 digits. Accepts spaces, dashes and a +91 / 0 prefix. */
+export const IndianMobileSchema = z
+  .string()
+  .transform((v) => v.replace(/[\s-]/g, '').replace(/^(\+91|91|0)(?=\d{10}$)/, ''))
+  .pipe(z.string().regex(/^[6-9]\d{9}$/, 'Enter a 10-digit mobile number'));
+
+/** Today in IST as YYYY-MM-DD (calendar facts are IST, DATABASE.md §1). */
+export const todayIst = (d = new Date()) =>
+  new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(d);
+
+export const AdmissionNoSchema = z
+  .string()
+  .trim()
+  .min(1)
+  .max(30)
+  .regex(/^[A-Za-z0-9/-]+$/, 'Letters, digits, / and - only')
+  .transform((v) => v.toUpperCase());
+
+/* --------------------------------------------------------------- student */
+
+const studentFields = {
+  firstName: personName,
+  middleName: opt(personName),
+  lastName: opt(personName),
+  gender: z.enum(GENDERS, { error: 'Choose a gender' }),
+  dob: z.iso
+    .date({ error: 'Enter the date of birth' })
+    .refine((d) => d <= todayIst(), 'Date of birth is in the future'),
+  bloodGroup: opt(z.enum(BLOOD_GROUPS)),
+  category: opt(z.enum(CATEGORIES)),
+  aadhaarLast4: opt(
+    z
+      .string()
+      .trim()
+      .refine((v) => !/^\d{12}$/.test(v.replace(/\s/g, '')), {
+        message: "Don't enter the full Aadhaar — only its last 4 digits",
+      })
+      .pipe(z.string().regex(/^\d{4}$/, 'Last 4 digits only')),
+  ),
+  apaarId: opt(
+    z
+      .string()
+      .trim()
+      .regex(/^\d{12}$/, 'APAAR ID is 12 digits'),
+  ),
+  udisePen: opt(
+    z
+      .string()
+      .trim()
+      .regex(/^\d{11}$/, 'PEN is 11 digits'),
+  ),
+  address: opt(z.string().trim().max(300)),
+  previousSchool: opt(z.string().trim().max(120)),
+};
+
+export const StudentPatchSchema = z
+  .object({
+    ...studentFields,
+    admissionNo: AdmissionNoSchema,
+    admittedOn: IsoDateSchema,
+    status: z.enum(STUDENT_STATUSES),
+  })
+  .partial();
+export type StudentPatch = z.input<typeof StudentPatchSchema>;
+
+/* -------------------------------------------------------------- guardian */
+
+const guardianFields = {
+  name: personName,
+  phone: IndianMobileSchema,
+  email: opt(z.email('Enter a valid email').transform((v) => v.toLowerCase())),
+  occupation: opt(z.string().trim().max(60)),
+};
+
+/** Link an existing guardian (sibling) or create a new one. */
+export const GuardianLinkSchema = z.union([
+  z.object({
+    guardianId: z.uuid(),
+    relation: z.enum(RELATIONS),
+    isPrimary: z.boolean().default(false),
+  }),
+  z.object({
+    ...guardianFields,
+    relation: z.enum(RELATIONS),
+    isPrimary: z.boolean().default(false),
+  }),
+]);
+export type GuardianLink = z.input<typeof GuardianLinkSchema>;
+
+export const GuardianPatchSchema = z.object(guardianFields).partial();
+export type GuardianPatch = z.input<typeof GuardianPatchSchema>;
+
+/* -------------------------------------------------------------- admission */
+
+export const AdmissionSchema = z
+  .object({
+    /** Blank → next number (digits only). */
+    admissionNo: opt(AdmissionNoSchema),
+    admittedOn: z.iso.date({ error: 'Enter the admission date' }).optional(),
+    student: z.object(studentFields),
+    guardians: z
+      .array(GuardianLinkSchema)
+      .min(1, 'Add at least one parent or guardian')
+      .max(4, 'Up to 4 guardians'),
+    enrollment: z.object({
+      sectionId: z.uuid({ error: 'Choose a class and section' }),
+      rollNo: z.number().int().min(1).max(999).nullable().optional(),
+    }),
+  })
+  .refine((v) => v.guardians.filter((g) => g.isPrimary).length <= 1, {
+    message: 'Only one primary contact',
+    path: ['guardians'],
+  });
+export type Admission = z.input<typeof AdmissionSchema>;
+
+export const EnrollmentPutSchema = z.object({
+  sectionId: z.uuid(),
+  rollNo: z.number().int().min(1).max(999).nullable().optional(),
+});
+export type EnrollmentPut = z.input<typeof EnrollmentPutSchema>;
+
+/* ---------------------------------------------------------------- outputs */
+
+const Placement = z.object({
+  enrollmentId: z.uuid(),
+  yearId: z.uuid(),
+  yearLabel: z.string(),
+  classId: z.uuid(),
+  classLabel: z.string(),
+  sectionId: z.uuid(),
+  sectionName: z.string(),
+  rollNo: z.number().int().nullable(),
+  status: z.string(),
+});
+export type Placement = z.infer<typeof Placement>;
+
+export const StudentListItemSchema = z.object({
+  id: z.uuid(),
+  admissionNo: z.string(),
+  name: z.string(),
+  gender: z.enum(GENDERS),
+  status: z.enum(STUDENT_STATUSES),
+  placement: Placement.nullable(),
+  primaryGuardian: z.object({ name: z.string(), phone: z.string() }).nullable(),
+});
+export type StudentListItem = z.infer<typeof StudentListItemSchema>;
+
+export const StudentListQuerySchema = z.object({
+  q: z.string().trim().max(60).optional(),
+  classId: z.uuid().optional(),
+  sectionId: z.uuid().optional(),
+  status: z.enum([...STUDENT_STATUSES, 'all']).default('active'),
+  page: z.coerce.number().int().min(1).default(1),
+  pageSize: z.coerce.number().int().min(1).max(100).default(25),
+});
+/** What clients send (numbers, not strings). */
+export type StudentListQuery = Partial<z.output<typeof StudentListQuerySchema>>;
+
+export const StudentListSchema = z.object({
+  data: z.array(StudentListItemSchema),
+  total: z.number().int(),
+  page: z.number().int(),
+  pageSize: z.number().int(),
+  /** Year the placements are for (current year), null if none is set. */
+  year: z.object({ id: z.uuid(), label: z.string() }).nullable(),
+});
+export type StudentList = z.infer<typeof StudentListSchema>;
+
+export const GuardianSchema = z.object({
+  id: z.uuid(),
+  name: z.string(),
+  phone: z.string(),
+  email: z.string().nullable(),
+  occupation: z.string().nullable(),
+  relation: z.enum(RELATIONS),
+  isPrimary: z.boolean(),
+  /** Other students this guardian is linked to (siblings). */
+  siblings: z.array(z.object({ id: z.uuid(), name: z.string(), admissionNo: z.string() })),
+});
+export type Guardian = z.infer<typeof GuardianSchema>;
+
+export const StudentDetailSchema = z.object({
+  id: z.uuid(),
+  admissionNo: z.string(),
+  firstName: z.string(),
+  middleName: z.string().nullable(),
+  lastName: z.string().nullable(),
+  name: z.string(),
+  gender: z.enum(GENDERS),
+  dob: IsoDateSchema,
+  bloodGroup: z.enum(BLOOD_GROUPS).nullable(),
+  category: z.enum(CATEGORIES).nullable(),
+  aadhaarLast4: z.string().nullable(),
+  apaarId: z.string().nullable(),
+  udisePen: z.string().nullable(),
+  address: z.string().nullable(),
+  previousSchool: z.string().nullable(),
+  status: z.enum(STUDENT_STATUSES),
+  admittedOn: IsoDateSchema,
+  guardians: z.array(GuardianSchema),
+  placements: z.array(Placement),
+});
+export type StudentDetail = z.infer<typeof StudentDetailSchema>;
+
+export const GuardianLookupSchema = z.object({
+  data: z.array(
+    z.object({
+      id: z.uuid(),
+      name: z.string(),
+      phone: z.string(),
+      students: z.array(z.object({ id: z.uuid(), name: z.string(), admissionNo: z.string() })),
+    }),
+  ),
+});
+
+export const NextAdmissionNoSchema = z.object({ admissionNo: z.string() });
+
+export const fullName = (s: {
+  firstName: string;
+  middleName?: string | null;
+  lastName?: string | null;
+}) => [s.firstName, s.middleName, s.lastName].filter(Boolean).join(' ');

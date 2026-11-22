@@ -1,6 +1,14 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { standardLadder } from '@usms/shared';
-import { bearer, createTestApp, createUser, login, setModule, type TestApp } from './helpers.js';
+import {
+  bearer,
+  createTestApp,
+  createUser,
+  login,
+  resetSchoolData,
+  setModule,
+  type TestApp,
+} from './helpers.js';
 
 let t: TestApp;
 let admin: string;
@@ -12,8 +20,7 @@ beforeAll(async () => {
   t = await createTestApp();
   await setModule(t, 'academics', true);
   // Classes hang off years; start this file from a clean year table (per-run schema).
-  await t.db.schoolClass.deleteMany();
-  await t.db.academicYear.deleteMany();
+  await resetSchoolData(t.db);
   admin = (await login(t.app, (await createUser(t.db, 'super_admin')).email)).token;
   teacher = (await login(t.app, (await createUser(t.db, 'teacher')).email)).token;
   parent = (await login(t.app, (await createUser(t.db, 'parent')).email)).token;

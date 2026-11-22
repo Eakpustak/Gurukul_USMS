@@ -51,6 +51,10 @@ const cleanName = (name: string) =>
     .replace(/^class\s+/i, '');
 const cleanSection = (name: string) => name.trim().replace(/\s+/g, ' ').toUpperCase();
 
+/** Enrollments reference sections with ON DELETE RESTRICT → Prisma P2003. */
+const isFkViolation = (e: unknown) =>
+  typeof e === 'object' && e !== null && 'code' in e && (e as { code: string }).code === 'P2003';
+
 export function academicsService(ctx: PlatformContext) {
   const changed = (yearId: string) => ctx.sse.broadcast('academics.changed', { yearId });
 
@@ -161,15 +165,24 @@ export function academicsService(ctx: PlatformContext) {
     /** Removes the class and its sections. (Blocked once students are enrolled — students module.) */
     async deleteClass(id: string, meta: AuditRequestMeta) {
       const existing = await classOrFail(id);
-      await ctx.db.$transaction(async (tx) => {
-        await academicsRepo.deleteClass(tx, id);
-        await ctx.audit.record(tx, meta, {
-          action: 'academics.class.delete',
-          entity: 'class',
-          entityId: id,
-          before: toClass(existing),
+      await ctx.db
+        .$transaction(async (tx) => {
+          await academicsRepo.deleteClass(tx, id);
+          await ctx.audit.record(tx, meta, {
+            action: 'academics.class.delete',
+            entity: 'class',
+            entityId: id,
+            before: toClass(existing),
+          });
+        })
+        .catch((e: unknown) => {
+          if (isFkViolation(e)) {
+            throw errors.conflict(
+              `${classLabel(existing.name, existing.stream)} has students enrolled. Move them to another class first.`,
+            );
+          }
+          throw e;
         });
-      });
       changed(existing.academicYearId);
     },
 
@@ -299,15 +312,24 @@ export function academicsService(ctx: PlatformContext) {
       const existing = await academicsRepo.findSection(ctx.db, id);
       if (!existing) throw errors.notFound('Section');
       const cls = await classOrFail(existing.classId);
-      await ctx.db.$transaction(async (tx) => {
-        await academicsRepo.deleteSection(tx, id);
-        await ctx.audit.record(tx, meta, {
-          action: 'academics.section.delete',
-          entity: 'section',
-          entityId: id,
-          before: { label: `${classLabel(cls.name, cls.stream)}-${existing.name}` },
+      await ctx.db
+        .$transaction(async (tx) => {
+          await academicsRepo.deleteSection(tx, id);
+          await ctx.audit.record(tx, meta, {
+            action: 'academics.section.delete',
+            entity: 'section',
+            entityId: id,
+            before: { label: `${classLabel(cls.name, cls.stream)}-${existing.name}` },
+          });
+        })
+        .catch((e: unknown) => {
+          if (isFkViolation(e)) {
+            throw errors.conflict(
+              `Section ${classLabel(cls.name, cls.stream)}-${existing.name} has students enrolled. Move them first.`,
+            );
+          }
+          throw e;
         });
-      });
       changed(cls.academicYearId);
     },
 

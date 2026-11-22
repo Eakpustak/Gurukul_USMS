@@ -7,6 +7,7 @@ import coreRbac from './core-rbac/module.manifest.js';
 import coreSettings from './core-settings/module.manifest.js';
 import demo from './demo/module.manifest.js';
 import academics from './academics/module.manifest.js';
+import students from './students/module.manifest.js';
 
 export const manifests: Manifest[] = [
   coreAudit,
@@ -16,5 +17,6 @@ export const manifests: Manifest[] = [
   coreSettings,
   demo,
   academics,
+  students,
   // @gen:module-insert
 ];

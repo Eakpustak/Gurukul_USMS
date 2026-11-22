@@ -1,0 +1,49 @@
+import { STUDENTS_PERMISSIONS } from '@usms/shared';
+import { defineClientModule } from '../../app/module-kit';
+
+export default defineClientModule({
+  key: 'students',
+  nav: [
+    {
+      label: 'Students',
+      icon: 'graduation-cap',
+      to: '/students',
+      permission: STUDENTS_PERMISSIONS.studentRead,
+    },
+  ],
+  routes: [
+    {
+      path: '/students',
+      title: 'Students',
+      permission: STUDENTS_PERMISSIONS.studentRead,
+      component: () => import('./routes/StudentsPage'),
+    },
+    {
+      path: '/students/new',
+      title: 'Admit a student',
+      permission: STUDENTS_PERMISSIONS.studentManage,
+      component: () => import('./routes/AdmitPage'),
+    },
+    {
+      path: '/students/$id',
+      title: 'Student',
+      permission: STUDENTS_PERMISSIONS.studentRead,
+      component: () => import('./routes/StudentPage'),
+    },
+  ],
+  widgets: {},
+  commands: [
+    {
+      id: 'students.admit',
+      label: 'Admit a student',
+      to: '/students/new',
+      permission: STUDENTS_PERMISSIONS.studentManage,
+    },
+    {
+      id: 'students.list',
+      label: 'Find a student',
+      to: '/students',
+      permission: STUDENTS_PERMISSIONS.studentRead,
+    },
+  ],
+});

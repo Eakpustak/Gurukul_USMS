@@ -27,7 +27,7 @@ Legend: ✅ exit criteria · 📦 deliverables
 - `core.settings` (school profile, academic year, holidays, numbering) — ✅ profile + academic years done; terms, holidays, numbering next
 - `academics` (classes, sections, subjects, mappings, year rollover) — ✅ classes, sections, quick setup, subjects + board starters done; rollover next
 - `staff` (profile, user link) — basic
-- `students` (profile, guardians, documents, promotion), sibling link; guardian relationship verification and correction-request foundation
+- `students` (profile, guardians, documents, promotion), sibling link; guardian relationship verification and correction-request foundation — ✅ profile, guardians, sibling link, enrolment, admission, search done; documents, promotion, correction requests next
 - `data-tools` bulk import/export (students/guardians/staff) with templates, dry-run validation, duplicate detection, row-level errors and filtered exports
 - `core.files` (uploads), student ID card PDF
 - Global search + ⌘K v1

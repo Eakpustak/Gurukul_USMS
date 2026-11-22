@@ -1,0 +1,255 @@
+import type { Db, Prisma } from '../../../platform/db/index.js';
+import type { Tx } from '../../../platform/context.js';
+
+type Q = Db | Tx;
+
+/** A student's enrolment row with its section, class and year (shared-kernel reads). */
+const placementInclude = {
+  academicYear: { select: { id: true, label: true } },
+  section: {
+    select: {
+      id: true,
+      name: true,
+      schoolClass: { select: { id: true, name: true, stream: true, sortOrder: true } },
+    },
+  },
+} as const;
+
+export interface StudentFilter {
+  yearId: string | null;
+  q?: string;
+  classId?: string;
+  sectionId?: string;
+  status: 'active' | 'left' | 'graduated' | 'all';
+}
+
+function whereOf(f: StudentFilter): Prisma.StudentWhereInput {
+  const and: Prisma.StudentWhereInput[] = [];
+  if (f.status !== 'all') and.push({ status: f.status });
+  if (f.q) {
+    const words = f.q.split(/\s+/).filter(Boolean).slice(0, 4);
+    const digits = f.q.replace(/\D/g, '');
+    and.push({
+      OR: [
+        { admissionNo: { contains: f.q, mode: 'insensitive' } },
+        // Every word must match some part of the name ("aarav sharma").
+        {
+          AND: words.map((w) => ({
+            OR: [
+              { firstName: { contains: w, mode: 'insensitive' as const } },
+              { middleName: { contains: w, mode: 'insensitive' as const } },
+              { lastName: { contains: w, mode: 'insensitive' as const } },
+            ],
+          })),
+        },
+        ...(digits.length >= 4
+          ? [{ guardians: { some: { guardian: { phone: { contains: digits } } } } }]
+          : []),
+      ],
+    });
+  }
+  if (f.yearId && (f.classId || f.sectionId)) {
+    and.push({
+      enrollments: {
+        some: {
+          academicYearId: f.yearId,
+          ...(f.sectionId ? { sectionId: f.sectionId } : {}),
+          ...(f.classId ? { section: { classId: f.classId } } : {}),
+        },
+      },
+    });
+  }
+  return { AND: and };
+}
+
+export const studentsRepo = {
+  async list(db: Db, f: StudentFilter, page: number, pageSize: number) {
+    const where = whereOf(f);
+    const [total, rows] = await Promise.all([
+      db.student.count({ where }),
+      db.student.findMany({
+        where,
+        orderBy: [{ firstName: 'asc' }, { lastName: 'asc' }, { admissionNo: 'asc' }],
+        skip: (page - 1) * pageSize,
+        take: pageSize,
+        include: {
+          enrollments: {
+            where: f.yearId ? { academicYearId: f.yearId } : { id: { in: [] } },
+            include: placementInclude,
+          },
+          guardians: {
+            where: { isPrimary: true },
+            include: { guardian: { select: { name: true, phone: true } } },
+          },
+        },
+      }),
+    ]);
+    return { total, rows };
+  },
+
+  findDetail(db: Q, id: string) {
+    return db.student.findUnique({
+      where: { id },
+      include: {
+        enrollments: { include: placementInclude, orderBy: { createdAt: 'desc' } },
+        guardians: {
+          orderBy: [{ isPrimary: 'desc' }],
+          include: {
+            guardian: {
+              include: {
+                students: {
+                  where: { studentId: { not: id } },
+                  select: {
+                    student: {
+                      select: {
+                        id: true,
+                        firstName: true,
+                        middleName: true,
+                        lastName: true,
+                        admissionNo: true,
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+    });
+  },
+  findStudent(db: Q, id: string) {
+    return db.student.findUnique({ where: { id } });
+  },
+
+  /** Highest all-digit admission number, for "next number" suggestions. */
+  async maxNumericAdmissionNo(db: Q): Promise<bigint | null> {
+    const rows = await db.$queryRaw<Array<{ max: bigint | null }>>`
+      SELECT max(admission_no::numeric)::bigint AS max FROM students WHERE admission_no ~ '^[0-9]{1,18}$'`;
+    return rows[0]?.max ?? null;
+  },
+  findByAdmissionNo(db: Q, admissionNo: string) {
+    return db.student.findUnique({ where: { admissionNo }, select: { id: true } });
+  },
+  findByApaar(db: Q, apaarId: string) {
+    return db.student.findUnique({ where: { apaarId }, select: { id: true } });
+  },
+  findByPen(db: Q, udisePen: string) {
+    return db.student.findUnique({ where: { udisePen }, select: { id: true } });
+  },
+  createStudent(tx: Tx, data: Prisma.StudentUncheckedCreateInput) {
+    return tx.student.create({ data });
+  },
+  updateStudent(tx: Tx, id: string, data: Prisma.StudentUncheckedUpdateInput) {
+    return tx.student.update({ where: { id }, data });
+  },
+
+  /* ------------------------------------------------------------ guardians */
+
+  findGuardian(db: Q, id: string) {
+    return db.guardian.findUnique({ where: { id } });
+  },
+  findGuardianByPhoneAndName(db: Q, phone: string, name: string) {
+    return db.guardian.findFirst({
+      where: { phone, name: { equals: name, mode: 'insensitive' } },
+      select: { id: true },
+    });
+  },
+  lookupGuardiansByPhone(db: Q, phone: string) {
+    return db.guardian.findMany({
+      where: { phone },
+      take: 10,
+      include: {
+        students: {
+          select: {
+            student: {
+              select: {
+                id: true,
+                firstName: true,
+                middleName: true,
+                lastName: true,
+                admissionNo: true,
+              },
+            },
+          },
+        },
+      },
+    });
+  },
+  createGuardian(
+    tx: Tx,
+    data: { name: string; phone: string; email: string | null; occupation: string | null },
+    actorId: string | null,
+  ) {
+    return tx.guardian.create({ data: { ...data, createdBy: actorId, updatedBy: actorId } });
+  },
+  updateGuardian(tx: Tx, id: string, data: Prisma.GuardianUncheckedUpdateInput) {
+    return tx.guardian.update({ where: { id }, data });
+  },
+  studentGuardians(db: Q, studentId: string) {
+    return db.studentGuardian.findMany({ where: { studentId } });
+  },
+  link(
+    tx: Tx,
+    data: { studentId: string; guardianId: string; relation: string; isPrimary: boolean },
+  ) {
+    return tx.studentGuardian.create({ data });
+  },
+  unlink(tx: Tx, studentId: string, guardianId: string) {
+    return tx.studentGuardian.delete({
+      where: { studentId_guardianId: { studentId, guardianId } },
+    });
+  },
+  clearPrimary(tx: Tx, studentId: string) {
+    return tx.studentGuardian.updateMany({ where: { studentId }, data: { isPrimary: false } });
+  },
+  setRelation(tx: Tx, studentId: string, guardianId: string, relation: string) {
+    return tx.studentGuardian.update({
+      where: { studentId_guardianId: { studentId, guardianId } },
+      data: { relation },
+    });
+  },
+  /** Clears primary first so the one-primary partial index is never violated. */
+  async setPrimary(tx: Tx, studentId: string, guardianId: string) {
+    await tx.studentGuardian.updateMany({ where: { studentId }, data: { isPrimary: false } });
+    await tx.studentGuardian.update({
+      where: { studentId_guardianId: { studentId, guardianId } },
+      data: { isPrimary: true },
+    });
+  },
+
+  /* ----------------------------------------------------------- enrolment */
+
+  findEnrollment(db: Q, studentId: string, academicYearId: string) {
+    return db.enrollment.findUnique({
+      where: { studentId_academicYearId: { studentId, academicYearId } },
+      include: placementInclude,
+    });
+  },
+  rollHolder(db: Q, sectionId: string, rollNo: number) {
+    return db.enrollment.findUnique({
+      where: { sectionId_rollNo: { sectionId, rollNo } },
+      select: { studentId: true, student: { select: { firstName: true, lastName: true } } },
+    });
+  },
+  upsertEnrollment(
+    tx: Tx,
+    data: { studentId: string; academicYearId: string; sectionId: string; rollNo: number | null },
+    actorId: string | null,
+  ) {
+    return tx.enrollment.upsert({
+      where: {
+        studentId_academicYearId: {
+          studentId: data.studentId,
+          academicYearId: data.academicYearId,
+        },
+      },
+      create: { ...data, createdBy: actorId, updatedBy: actorId },
+      update: { sectionId: data.sectionId, rollNo: data.rollNo, updatedBy: actorId },
+      include: placementInclude,
+    });
+  },
+  setEnrollmentStatus(tx: Tx, studentId: string, academicYearId: string, status: string) {
+    return tx.enrollment.updateMany({ where: { studentId, academicYearId }, data: { status } });
+  },
+};

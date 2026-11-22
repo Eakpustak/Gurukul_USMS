@@ -147,4 +147,17 @@ export const academicsRepo = {
   linkSubjects(tx: Tx, links: Array<{ classId: string; subjectId: string; isOptional: boolean }>) {
     return tx.classSubject.createMany({ data: links, skipDuplicates: true });
   },
+
+  findSectionPlacement(db: Q, sectionId: string) {
+    return db.section.findUnique({
+      where: { id: sectionId },
+      select: {
+        id: true,
+        name: true,
+        schoolClass: {
+          select: { id: true, name: true, stream: true, academicYearId: true },
+        },
+      },
+    });
+  },
 };

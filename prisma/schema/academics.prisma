@@ -36,7 +36,8 @@ model Section {
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
   updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz
 
-  schoolClass SchoolClass @relation(fields: [classId], references: [id], onDelete: Cascade)
+  schoolClass SchoolClass  @relation(fields: [classId], references: [id], onDelete: Cascade)
+  enrollments Enrollment[]
 
   @@unique([classId, name])
   @@map("sections")

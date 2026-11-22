@@ -1,5 +1,12 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { bearer, createTestApp, createUser, login, type TestApp } from './helpers.js';
+import {
+  bearer,
+  createTestApp,
+  createUser,
+  login,
+  resetSchoolData,
+  type TestApp,
+} from './helpers.js';
 
 let t: TestApp;
 let admin: string;
@@ -9,8 +16,7 @@ let teacher: string;
 beforeAll(async () => {
   t = await createTestApp();
   // Years are global, so this file starts from an empty table (each run has its own schema).
-  await t.db.schoolClass.deleteMany(); // classes reference years (FK restrict)
-  await t.db.academicYear.deleteMany();
+  await resetSchoolData(t.db);
   admin = (await login(t.app, (await createUser(t.db, 'super_admin')).email)).token;
   principal = (await login(t.app, (await createUser(t.db, 'principal')).email)).token;
   teacher = (await login(t.app, (await createUser(t.db, 'teacher')).email)).token;

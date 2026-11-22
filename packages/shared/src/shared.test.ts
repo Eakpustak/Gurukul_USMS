@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { CORE_PERMISSIONS, PERMISSION_KEY_RE, ROLE_KEYS, SYSTEM_ROLES } from './permissions.js';
 import { LoginBodySchema, PasswordSchema } from './schemas/auth.js';
 import { ACADEMICS_PERMISSIONS, classLabel, standardLadder } from './schemas/academics.js';
+import { STUDENTS_PERMISSIONS } from './schemas/students.js';
 import { FlagKeySchema, ModuleKeySchema } from './schemas/modules.js';
 
 describe('permissions', () => {
@@ -13,6 +14,7 @@ describe('permissions', () => {
     const known = new Set<string>([
       ...Object.values(CORE_PERMISSIONS),
       ...Object.values(ACADEMICS_PERMISSIONS),
+      ...Object.values(STUDENTS_PERMISSIONS),
     ]);
     for (const r of SYSTEM_ROLES) {
       if (r.grants === '*') continue;
@@ -121,5 +123,26 @@ describe('class ordering', () => {
     expect(defaultSortOrder('8')).toBe(10);
     expect(defaultSortOrder('Bridge course')).toBe(100);
     expect(classLabel('VIII', null)).toBe('Class VIII');
+  });
+});
+
+describe('students', () => {
+  it('normalises Indian mobiles and refuses a full Aadhaar', async () => {
+    const { IndianMobileSchema, AdmissionSchema } = await import('./schemas/students.js');
+    expect(IndianMobileSchema.parse('+91 98765-43210')).toBe('9876543210');
+    expect(IndianMobileSchema.parse('09876543210')).toBe('9876543210');
+    expect(IndianMobileSchema.safeParse('1234567890').success).toBe(false);
+    const base = {
+      student: { firstName: 'Aarav', gender: 'male', dob: '2018-05-01' },
+      guardians: [{ name: 'Rohit', phone: '9876543210', relation: 'father' }],
+      enrollment: { sectionId: '01890000-0000-7000-8000-000000000000' },
+    };
+    expect(AdmissionSchema.safeParse(base).success).toBe(true);
+    const full = AdmissionSchema.safeParse({
+      ...base,
+      student: { ...base.student, aadhaarLast4: '1234 5678 9012' },
+    });
+    expect(full.success).toBe(false);
+    expect(JSON.stringify(full.error?.issues)).toContain('only its last 4 digits');
   });
 });

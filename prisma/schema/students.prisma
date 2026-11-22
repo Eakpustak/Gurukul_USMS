@@ -1,0 +1,106 @@
+// students — the student register, guardians and yearly enrolment (shared kernel tables).
+// PII columns are tagged `/// @pii` for export/erase tooling (DATABASE.md §1). Never store full Aadhaar.
+
+model Student {
+  id            String    @id @default(uuid(7)) @db.Uuid
+  /// School-issued, unique, never reused.
+  admissionNo   String    @unique @map("admission_no")
+  /// @pii
+  firstName     String    @map("first_name")
+  /// @pii
+  middleName    String?   @map("middle_name")
+  /// @pii
+  lastName      String?   @map("last_name")
+  /// male | female | other
+  gender        String
+  /// @pii
+  dob           DateTime  @db.Date
+  bloodGroup    String?   @map("blood_group")
+  /// general | obc | sc | st | ews — for government returns.
+  category      String?
+  /// @pii Only the last 4 digits (SECURITY.md: never store full Aadhaar).
+  aadhaarLast4  String?   @map("aadhaar_last4")
+  /// APAAR ID (12 digits).
+  apaarId       String?   @unique @map("apaar_id")
+  /// UDISE+ PEN.
+  udisePen      String?   @unique @map("udise_pen")
+  /// @pii
+  address       String?
+  previousSchool String?  @map("previous_school")
+  /// active | left | graduated
+  status        String    @default("active")
+  admittedOn    DateTime  @map("admitted_on") @db.Date
+  leftOn        DateTime? @map("left_on") @db.Date
+  createdBy     String?   @map("created_by") @db.Uuid
+  updatedBy     String?   @map("updated_by") @db.Uuid
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt     DateTime  @updatedAt @map("updated_at") @db.Timestamptz
+
+  guardians   StudentGuardian[]
+  enrollments Enrollment[]
+
+  @@index([status])
+  @@index([firstName, lastName])
+  @@map("students")
+}
+
+model Guardian {
+  id         String   @id @default(uuid(7)) @db.Uuid
+  /// @pii
+  name       String
+  /// @pii Indian mobile, stored as 10 digits. Siblings share a guardian.
+  phone      String
+  /// @pii
+  email      String?
+  occupation String?
+  /// Later: the parent's login (core.auth user).
+  userId     String?  @unique @map("user_id") @db.Uuid
+  createdBy  String?  @map("created_by") @db.Uuid
+  updatedBy  String?  @map("updated_by") @db.Uuid
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt  DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  students StudentGuardian[]
+
+  @@index([phone])
+  @@map("guardians")
+}
+
+model StudentGuardian {
+  studentId  String  @map("student_id") @db.Uuid
+  guardianId String  @map("guardian_id") @db.Uuid
+  /// father | mother | guardian | grandparent | other
+  relation   String
+  isPrimary  Boolean @default(false) @map("is_primary")
+
+  student  Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  guardian Guardian @relation(fields: [guardianId], references: [id], onDelete: Restrict)
+
+  @@id([studentId, guardianId])
+  @@index([guardianId])
+  @@map("student_guardians")
+}
+
+/// One row per student per academic year.
+model Enrollment {
+  id             String   @id @default(uuid(7)) @db.Uuid
+  studentId      String   @map("student_id") @db.Uuid
+  academicYearId String   @map("academic_year_id") @db.Uuid
+  sectionId      String   @map("section_id") @db.Uuid
+  rollNo         Int?     @map("roll_no")
+  /// active | promoted | detained | left
+  status         String   @default("active")
+  createdBy      String?  @map("created_by") @db.Uuid
+  updatedBy      String?  @map("updated_by") @db.Uuid
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  student      Student      @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  academicYear AcademicYear @relation(fields: [academicYearId], references: [id], onDelete: Restrict)
+  section      Section      @relation(fields: [sectionId], references: [id], onDelete: Restrict)
+
+  @@unique([studentId, academicYearId])
+  @@unique([sectionId, rollNo])
+  @@index([academicYearId, sectionId])
+  @@map("enrollments")
+}

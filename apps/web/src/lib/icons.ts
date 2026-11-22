@@ -1,6 +1,7 @@
 import {
   Blocks,
   BookOpen,
+  GraduationCap,
   Box,
   KeyRound,
   Lamp,
@@ -16,6 +17,7 @@ import {
 const ICONS: Record<string, LucideIcon> = {
   blocks: Blocks,
   'book-open': BookOpen,
+  'graduation-cap': GraduationCap,
   'key-round': KeyRound,
   lamp: Lamp,
   'layout-dashboard': LayoutDashboard,

@@ -15,6 +15,8 @@ export const REDACT_PATHS = [
   '*.dob',
   '*.aadhaar',
   '*.email',
+  '*.address',
+  '*.aadhaarLast4',
 ];
 
 export function loggerOptions(config: Config): FastifyServerOptions['logger'] {

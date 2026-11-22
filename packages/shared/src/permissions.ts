@@ -44,6 +44,7 @@ export interface SystemRoleSeed {
 }
 
 import { ACADEMICS_PERMISSIONS } from './schemas/academics.js';
+import { STUDENTS_PERMISSIONS } from './schemas/students.js';
 
 const all = (permission: string) => ({ permission, scope: 'all' as const });
 
@@ -70,6 +71,7 @@ export const SYSTEM_ROLES: readonly SystemRoleSeed[] = [
       all(CORE_PERMISSIONS.profileRead),
       all(CORE_PERMISSIONS.yearRead),
       all(ACADEMICS_PERMISSIONS.classRead),
+      all(STUDENTS_PERMISSIONS.studentRead),
     ],
   },
   {
@@ -81,13 +83,15 @@ export const SYSTEM_ROLES: readonly SystemRoleSeed[] = [
       all(CORE_PERMISSIONS.profileRead),
       all(CORE_PERMISSIONS.yearRead),
       all(ACADEMICS_PERMISSIONS.classRead),
+      all(STUDENTS_PERMISSIONS.studentRead),
+      all(STUDENTS_PERMISSIONS.studentManage),
     ],
   },
   {
     key: 'accountant',
     name: 'Accountant',
     description: 'Fees, payments, payroll, expenses, finance reports.',
-    grants: [all(ACADEMICS_PERMISSIONS.classRead)],
+    grants: [all(ACADEMICS_PERMISSIONS.classRead), all(STUDENTS_PERMISSIONS.studentRead)],
   },
   {
     key: 'teacher',
