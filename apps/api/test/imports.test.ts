@@ -259,3 +259,66 @@ describe('imports — excel, report, history, permissions', () => {
     expect((await upload(csv(GOOD[0]!), 'a.csv', 'skip', accountant)).statusCode).toBe(403);
   });
 });
+
+describe('imports — staff', () => {
+  const STAFF_HEAD =
+    'Employee Code,First Name,Last Name,Gender,Designation,Department,Mobile,Email,Joined On';
+  const staffCsv = (...lines: string[]) =>
+    Buffer.from([STAFF_HEAD, ...lines].join('\n')).toString('base64');
+  const uploadStaff = (file: string, onDuplicate = 'skip') =>
+    api('POST', '/imports', staff, { entity: 'staff', fileName: 'staff.csv', file, onDuplicate });
+
+  beforeAll(async () => {
+    await setModule(t, 'staff', true);
+    await t.db.staffAssignment.deleteMany();
+    await t.db.staff.deleteMany();
+  });
+
+  it('the staff template has the staff columns', async () => {
+    const res = await api('GET', '/imports/templates/staff?format=csv', staff);
+    expect(res.statusCode, res.body).toBe(200);
+    expect(res.body).toContain('Employee Code,First Name');
+  });
+
+  it('checks, then imports staff matched by employee code', async () => {
+    const job = (
+      await uploadStaff(
+        staffCsv(
+          'EMP-001,Anita,Rao,F,TGT,Mathematics,98110 00001,anita@school.test,01-06-2020',
+          'EMP-002,Dev,Sen,M,Accountant,,9811000002,,',
+          'EMP-001,Copy,Cat,F,PRT,,,,', // duplicate code in the file
+          'EMP-004,,Nair,X,,,123,,31-02-2020', // many problems
+        ),
+      )
+    ).json();
+    expect(job.summary).toEqual({ total: 4, create: 2, skip: 0, error: 2 });
+    const bad = job.rows
+      .find((r: { row: number }) => r.row === 5)
+      .issues.map((i: { column: string }) => i.column);
+    expect(bad).toEqual(
+      expect.arrayContaining(['First Name', 'Gender', 'Designation', 'Mobile', 'Joined On']),
+    );
+
+    const done = await api('POST', `/imports/${job.id}/commit`, staff, {
+      idempotencyKey: 'staff-key-1',
+    });
+    expect(done.json().result).toEqual({ created: 2, skipped: 0 });
+    const anita = await t.db.staff.findUniqueOrThrow({ where: { employeeCode: 'EMP-001' } });
+    expect(anita).toMatchObject({
+      phone: '9811000001',
+      email: 'anita@school.test',
+      designation: 'TGT',
+    });
+
+    const again = (await uploadStaff(staffCsv('EMP-002,Dev,Sen,M,Accountant,,,,'))).json();
+    expect(again.summary).toMatchObject({ skip: 1, create: 0 });
+  });
+
+  it('is refused while the staff module is off', async () => {
+    await setModule(t, 'staff', false);
+    const res = await uploadStaff(staffCsv('EMP-009,Ira,Das,F,TGT,,,,'));
+    expect(res.statusCode).toBe(403);
+    expect(res.json().code).toBe('MODULE_DISABLED');
+    await setModule(t, 'staff', true);
+  });
+});

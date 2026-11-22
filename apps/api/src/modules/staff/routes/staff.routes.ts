@@ -9,6 +9,8 @@ import {
   ClassTeacherPutSchema,
   TeachingPutSchema,
   STAFF_PERMISSIONS as P,
+  STAFF_COLUMNS,
+  STAFF_TEMPLATE_VERSION,
   StaffCreateSchema,
   StaffDetailSchema,
   StaffListQuerySchema,
@@ -26,6 +28,31 @@ const Id = z.object({ id: z.uuid() });
 export async function staffRoutes(app: FastifyInstance, ctx: PlatformContext) {
   const r = app.withTypeProvider<ZodTypeProvider>();
   const svc = staffService(ctx);
+
+  ctx.imports.provide({
+    entity: 'staff',
+    moduleKey: 'staff',
+    permission: P.staffManage,
+    templateVersion: STAFF_TEMPLATE_VERSION,
+    columns: STAFF_COLUMNS,
+    plan: (rows, onDuplicate) => svc.planImport(rows, onDuplicate),
+    commit: (rows, onDuplicate, meta, ref) => svc.commitImport(rows, onDuplicate, meta, ref),
+  });
+
+  ctx.search.provide('staff', async (who, q, limit) => {
+    if (!who.permissions.has(P.staffRead)) return [];
+    const r = await svc.list({ q, status: 'all', page: 1, pageSize: limit });
+    return r.data.map((s) => ({
+      type: 'staff',
+      id: s.id,
+      title: s.name,
+      subtitle: [s.employeeCode, s.designation, s.status === 'left' ? 'left' : null]
+        .filter(Boolean)
+        .join(' · '),
+      path: `/staff/${s.id}`,
+      imageUrl: null,
+    }));
+  });
 
   // "Own class" for everyone else (students, later attendance/marks) comes from here:
   // sections where the user is class teacher *or* teaches a subject this year.

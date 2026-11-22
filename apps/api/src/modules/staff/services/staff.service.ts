@@ -5,6 +5,8 @@ import {
   type AccessGrantSchema,
   type ClassTeacherPutSchema,
   type TeachingPutSchema,
+  type ImportIssue,
+  type ImportRowOutcome,
   type StaffCreateSchema,
   type StaffDetail,
   type StaffListQuerySchema,
@@ -18,6 +20,8 @@ import { accounts } from '../../core-auth/index.js';
 import { assignableRoles, setUserRoles } from '../../core-rbac/index.js';
 import { resolveAcademicYear } from '../../core-settings/index.js';
 import { staffRepo } from '../repo/staff.repo.js';
+import { parseStaffRow } from './import-rows.js';
+import type { StoredRows } from '../../../platform/imports.js';
 
 type DetailRow = NonNullable<Awaited<ReturnType<typeof staffRepo.findDetail>>>;
 type AssignmentRow = DetailRow['assignments'][number];
@@ -103,6 +107,66 @@ export function staffService(ctx: PlatformContext) {
     const other = await staffRepo.findByCode(ctx.db, code);
     if (other && other.id !== exceptId)
       throw errors.conflict(`Employee code ${code} is already used.`);
+  };
+
+  /** Dry run: every row checked against the register and the rest of the file. */
+  const planImport = async (rows: StoredRows, onDuplicate: 'skip' | 'reject') => {
+    const parsed = rows.map((r) => parseStaffRow(r.row, r.raw));
+    const existing = await staffRepo.existingCodes(
+      ctx.db,
+      parsed.flatMap((p) => (p.data?.employeeCode ? [p.data.employeeCode] : [])),
+    );
+    const seen = new Map<string, number>();
+    const outcomes: ImportRowOutcome[] = [];
+    const toCreate: Array<NonNullable<(typeof parsed)[number]['data']>> = [];
+    for (const p of parsed) {
+      const base = { row: p.row, admissionNo: p.code, name: p.name, placement: null };
+      if (!p.data) {
+        outcomes.push({ ...base, status: 'error', issues: p.issues });
+        continue;
+      }
+      const code = p.data.employeeCode!;
+      const issues: ImportIssue[] = [];
+      const first = seen.get(code);
+      seen.set(code, first ?? p.row);
+      if (existing.has(code)) {
+        if (onDuplicate === 'skip') {
+          outcomes.push({
+            ...base,
+            status: 'skip',
+            issues: [
+              {
+                row: p.row,
+                column: 'Employee Code',
+                code: 'exists',
+                message: 'Already on staff, skipped',
+              },
+            ],
+          });
+          continue;
+        }
+        issues.push({
+          row: p.row,
+          column: 'Employee Code',
+          code: 'exists',
+          message: 'This employee code is already used',
+        });
+      }
+      if (first !== undefined) {
+        issues.push({
+          row: p.row,
+          column: 'Employee Code',
+          code: 'duplicate_in_file',
+          message: `Same employee code as row ${first}`,
+        });
+      }
+      if (issues.length) outcomes.push({ ...base, status: 'error', issues });
+      else {
+        outcomes.push({ ...base, status: 'create', issues: [] });
+        toCreate.push(p.data);
+      }
+    }
+    return { outcomes, toCreate };
   };
 
   return {
@@ -391,6 +455,56 @@ export function staffService(ctx: PlatformContext) {
       });
       changed();
       return detailOrFail(id);
+    },
+
+    /* -------------------------------------------------------------- import */
+
+    planImport,
+
+    async commitImport(
+      rows: StoredRows,
+      onDuplicate: 'skip' | 'reject',
+      meta: AuditRequestMeta,
+      ref: { jobId: string; fileSha256: string; templateVersion: string },
+    ) {
+      const plan = await planImport(rows, onDuplicate);
+      const counts = await ctx.db.$transaction(
+        async (tx) => {
+          for (const d of plan.toCreate) {
+            await staffRepo.create(tx, {
+              employeeCode: d.employeeCode!,
+              firstName: d.firstName,
+              middleName: d.middleName ?? null,
+              lastName: d.lastName ?? null,
+              gender: d.gender,
+              dob: d.dob ? toDate(d.dob) : null,
+              phone: d.phone ?? null,
+              email: d.email ?? null,
+              designation: d.designation,
+              department: d.department ?? null,
+              qualification: d.qualification ?? null,
+              address: d.address ?? null,
+              joinedOn: toDate(d.joinedOn ?? todayIst()),
+              createdBy: meta.actorId,
+              updatedBy: meta.actorId,
+            });
+          }
+          const c = {
+            created: plan.toCreate.length,
+            skipped: plan.outcomes.filter((o) => o.status === 'skip').length,
+            errors: plan.outcomes.filter((o) => o.status === 'error').length,
+          };
+          await ctx.audit.record(tx, meta, {
+            action: 'staff.import',
+            entity: 'staff',
+            after: { ...c, ...ref },
+          });
+          return c;
+        },
+        { timeout: 120_000, maxWait: 10_000 },
+      );
+      if (counts.created) changed();
+      return { ...counts, outcomes: plan.outcomes };
     },
   };
 

@@ -21,11 +21,16 @@ export interface TemplateColumn {
   help: string;
   /** Other header spellings we recognise (compared after normalising). */
   aliases?: string[];
+  /** Keep as text in Excel (IDs, mobiles: no leading-zero loss, no 9.8E+09). */
+  text?: boolean;
+  /** Drop-down choices in the Excel template. */
+  options?: string[];
 }
 
 export const STUDENT_COLUMNS: readonly TemplateColumn[] = [
   {
     key: 'admission_no',
+    text: true,
     header: 'Admission No',
     required: true,
     help: 'Unique. Students are matched by this, never by name.',
@@ -42,6 +47,7 @@ export const STUDENT_COLUMNS: readonly TemplateColumn[] = [
   { key: 'last_name', header: 'Last Name', required: false, help: '', aliases: ['surname'] },
   {
     key: 'gender',
+    options: ['Male', 'Female', 'Other'],
     header: 'Gender',
     required: true,
     help: 'Male / Female / Other (M / F also work).',
@@ -56,6 +62,7 @@ export const STUDENT_COLUMNS: readonly TemplateColumn[] = [
   },
   {
     key: 'class',
+    text: true,
     header: 'Class',
     required: true,
     help: 'Exactly as on the Classes page, e.g. 8, Class 8, LKG.',
@@ -63,12 +70,14 @@ export const STUDENT_COLUMNS: readonly TemplateColumn[] = [
   },
   {
     key: 'stream',
+    options: ['Science', 'Commerce', 'Arts'],
     header: 'Stream',
     required: false,
     help: 'Science / Commerce / Arts, only for streamed classes.',
   },
   {
     key: 'section',
+    text: true,
     header: 'Section',
     required: true,
     help: 'e.g. A',
@@ -76,6 +85,7 @@ export const STUDENT_COLUMNS: readonly TemplateColumn[] = [
   },
   {
     key: 'roll_no',
+    text: true,
     header: 'Roll No',
     required: false,
     help: 'Whole number, unique in the section.',
@@ -88,9 +98,16 @@ export const STUDENT_COLUMNS: readonly TemplateColumn[] = [
     help: 'Admission date. Blank = today.',
     aliases: ['admission date', 'date of admission', 'doa'],
   },
-  { key: 'blood_group', header: 'Blood Group', required: false, help: 'A+, B-, O+ …' },
+  {
+    key: 'blood_group',
+    options: ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'],
+    header: 'Blood Group',
+    required: false,
+    help: 'A+, B-, O+ …',
+  },
   {
     key: 'category',
+    options: ['General', 'OBC', 'SC', 'ST', 'EWS'],
     header: 'Category',
     required: false,
     help: 'General / OBC / SC / ST / EWS',
@@ -98,14 +115,23 @@ export const STUDENT_COLUMNS: readonly TemplateColumn[] = [
   },
   {
     key: 'aadhaar_last4',
+    text: true,
     header: 'Aadhaar Last 4',
     required: false,
     help: 'Only the LAST 4 digits. Full Aadhaar numbers are rejected.',
     aliases: ['aadhaar', 'aadhar', 'aadhar last 4', 'uid'],
   },
-  { key: 'apaar_id', header: 'APAAR ID', required: false, help: '12 digits.', aliases: ['apaar'] },
+  {
+    key: 'apaar_id',
+    text: true,
+    header: 'APAAR ID',
+    required: false,
+    help: '12 digits.',
+    aliases: ['apaar'],
+  },
   {
     key: 'udise_pen',
+    text: true,
     header: 'UDISE PEN',
     required: false,
     help: '11 digits.',
@@ -128,6 +154,7 @@ export const STUDENT_COLUMNS: readonly TemplateColumn[] = [
   },
   {
     key: 'guardian_relation',
+    options: ['Father', 'Mother', 'Guardian', 'Grandparent', 'Other'],
     header: 'Guardian Relation',
     required: true,
     help: 'Father / Mother / Guardian / Grandparent / Other',
@@ -135,6 +162,7 @@ export const STUDENT_COLUMNS: readonly TemplateColumn[] = [
   },
   {
     key: 'guardian_phone',
+    text: true,
     header: 'Guardian Mobile',
     required: true,
     help: '10-digit mobile.',
@@ -165,12 +193,14 @@ export const STUDENT_COLUMNS: readonly TemplateColumn[] = [
   },
   {
     key: 'guardian2_relation',
+    options: ['Father', 'Mother', 'Guardian', 'Grandparent', 'Other'],
     header: 'Guardian 2 Relation',
     required: false,
     help: 'Blank = Mother.',
   },
   {
     key: 'guardian2_phone',
+    text: true,
     header: 'Guardian 2 Mobile',
     required: false,
     help: '',
@@ -206,12 +236,94 @@ export function mapHeaders(
   return { mapping, unknown, missing };
 }
 
+/* ---------------------------------------------------------- staff template */
+
+export const STAFF_TEMPLATE_VERSION = 'staff-v1';
+
+export const STAFF_COLUMNS: readonly TemplateColumn[] = [
+  {
+    key: 'employee_code',
+    header: 'Employee Code',
+    required: true,
+    text: true,
+    help: 'Unique. Staff are matched by this, never by name.',
+    aliases: ['emp code', 'employee id', 'emp id', 'staff code', 'staff id'],
+  },
+  {
+    key: 'first_name',
+    header: 'First Name',
+    required: true,
+    help: '',
+    aliases: ['name', 'staff name'],
+  },
+  { key: 'middle_name', header: 'Middle Name', required: false, help: '' },
+  { key: 'last_name', header: 'Last Name', required: false, help: '', aliases: ['surname'] },
+  {
+    key: 'gender',
+    header: 'Gender',
+    required: true,
+    options: ['Male', 'Female', 'Other'],
+    help: 'Male / Female / Other (M / F also work).',
+    aliases: ['sex'],
+  },
+  {
+    key: 'designation',
+    header: 'Designation',
+    required: true,
+    help: 'e.g. TGT, PRT, Accountant, Driver.',
+    aliases: ['post', 'role', 'position'],
+  },
+  {
+    key: 'department',
+    header: 'Department',
+    required: false,
+    help: 'Or main subject, e.g. Mathematics.',
+    aliases: ['subject', 'dept'],
+  },
+  {
+    key: 'phone',
+    header: 'Mobile',
+    required: false,
+    text: true,
+    help: '10-digit mobile.',
+    aliases: ['phone', 'mobile no', 'contact', 'contact no'],
+  },
+  { key: 'email', header: 'Email', required: false, help: 'Needed later for a login.' },
+  {
+    key: 'dob',
+    header: 'Date of Birth',
+    required: false,
+    help: 'DD-MM-YYYY.',
+    aliases: ['dob', 'birth date'],
+  },
+  {
+    key: 'joined_on',
+    header: 'Joined On',
+    required: false,
+    help: 'DD-MM-YYYY. Blank = today.',
+    aliases: ['date of joining', 'doj', 'joining date'],
+  },
+  { key: 'qualification', header: 'Qualification', required: false, help: 'e.g. M.Sc., B.Ed.' },
+  { key: 'address', header: 'Address', required: false, help: '' },
+];
+
+export const IMPORT_ENTITIES = ['students', 'staff'] as const;
+export type ImportEntity = (typeof IMPORT_ENTITIES)[number];
+export const IMPORT_ENTITY_LABEL: Record<ImportEntity, string> = {
+  students: 'Students',
+  staff: 'Staff',
+};
+export const IMPORT_COLUMNS: Record<ImportEntity, readonly TemplateColumn[]> = {
+  students: STUDENT_COLUMNS,
+  staff: STAFF_COLUMNS,
+};
+
 /* --------------------------------------------------------------- contracts */
 
 export const ON_DUPLICATE = ['skip', 'reject'] as const;
 
 export const ImportCreateSchema = z.object({
-  entity: z.literal('students'),
+  entity: z.enum(IMPORT_ENTITIES),
   fileName: z.string().trim().min(1).max(200),
   /** The file, base64-encoded. */
   file: z

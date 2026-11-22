@@ -42,11 +42,11 @@ location / {
 
 Repo → **Settings → Secrets and variables → Actions**:
 
-| Secret | Value |
-|---|---|
-| `OCI_HOST` | server IP |
-| `OCI_USER` | the SSH user (e.g. `ubuntu`) |
-| `OCI_SSH_KEY` | private key that can SSH into the server |
+| Secret            | Value                                                |
+| ----------------- | ---------------------------------------------------- |
+| `OCI_HOST`        | server IP                                            |
+| `OCI_USER`        | the SSH user (e.g. `ubuntu`)                         |
+| `OCI_SSH_KEY`     | private key that can SSH into the server             |
 | `GHCR_PULL_TOKEN` | Personal access token (classic) with `read:packages` |
 
 Optional variable: `OCI_APP_DIR` (default `/opt/usms`).
@@ -66,9 +66,9 @@ Then delete the `SEED_ADMIN_*` lines from `.env`.
 
 ## If something breaks
 
-| What you need | Command, run in `/opt/usms` |
-|---|---|
-| See what went wrong | `docker compose -f docker-compose.prod.yml --env-file .env logs api --tail 100` |
-| Go back to the previous version | `./rollback.sh` |
+| What you need                   | Command, run in `/opt/usms`                                                     |
+| ------------------------------- | ------------------------------------------------------------------------------- |
+| See what went wrong             | `docker compose -f docker-compose.prod.yml --env-file .env logs api --tail 100` |
+| Go back to the previous version | `./rollback.sh`                                                                 |
 
 `deploy.sh` backs up the database before each deploy, into `backups/`. If the new version doesn't come up healthy, it puts the old one back by itself.

@@ -1,7 +1,8 @@
 import { createHash } from 'node:crypto';
 import {
   mapHeaders,
-  STUDENT_TEMPLATE_VERSION,
+  IMPORT_ENTITY_LABEL,
+  type ImportEntity,
   type ImportCreateSchema,
   type ImportIssue,
   type ImportJob,
@@ -9,20 +10,17 @@ import {
   type ImportRowOutcome,
 } from '@usms/shared';
 import type { z } from 'zod';
-import type { AuditRequestMeta, PlatformContext } from '../../../platform/context.js';
+import type { AuditRequestMeta, PlatformContext, Principal } from '../../../platform/context.js';
 import { DbNull } from '../../../platform/db/index.js';
 import { AppError, errors } from '../../../platform/errors/index.js';
-import { listYearClasses } from '../../academics/index.js';
-import { getBootstrapSettings, resolveAcademicYear } from '../../core-settings/index.js';
-import { studentImports, type RawRow } from '../../students/index.js';
+import type { ImportHandler, RawRow, StoredRows } from '../../../platform/imports.js';
 import { dataRepo } from '../repo/data.repo.js';
 import { parseSpreadsheet } from './file-parse.js';
-import { studentTemplateCsv, studentTemplateXlsx } from './templates.js';
+import { templateCsv, templateXlsx } from './templates.js';
 
 const DRY_RUN_TTL_MS = 24 * 60 * 60 * 1000;
 
 type JobRow = NonNullable<Awaited<ReturnType<typeof dataRepo.find>>>;
-type StoredRows = Array<{ row: number; raw: RawRow }>;
 
 const summarise = (outcomes: ImportRowOutcome[]) => ({
   total: outcomes.length,
@@ -60,7 +58,15 @@ const csvCell = (v: string | number | null) => {
 };
 
 export function importsService(ctx: PlatformContext) {
-  const students = studentImports(ctx);
+  /** The entity's handler, if its module is on and the caller may import it. */
+  const handlerFor = (entity: ImportEntity, who?: Principal): ImportHandler => {
+    const h = ctx.imports.get(entity);
+    if (!h || !ctx.registry.isEnabled(h.moduleKey)) {
+      throw new AppError('MODULE_DISABLED', 403, `${IMPORT_ENTITY_LABEL[entity]} is switched off.`);
+    }
+    if (who && !who.permissions.has(h.permission)) throw errors.forbidden(h.permission);
+    return h;
+  };
 
   const jobOrFail = async (id: string) => {
     const j = await dataRepo.find(ctx.db, id);
@@ -74,26 +80,31 @@ export function importsService(ctx: PlatformContext) {
   });
 
   return {
-    async template(format: 'csv' | 'xlsx') {
-      if (format === 'csv') return studentTemplateCsv();
-      const [year, settings] = await Promise.all([
-        resolveAcademicYear(ctx.db),
-        getBootstrapSettings(ctx.db, ctx.config.SCHOOL_NAME),
-      ]);
-      const classes = year ? await listYearClasses(ctx.db, year.id) : [];
-      return studentTemplateXlsx({
-        schoolName: settings.school.name,
-        yearLabel: year?.label ?? null,
-        classes: classes.map((c) => ({ label: c.label, sections: c.sections.map((s) => s.name) })),
+    async template(entity: ImportEntity, format: 'csv' | 'xlsx', who: Principal) {
+      const h = handlerFor(entity, who);
+      if (format === 'csv') return templateCsv(h.columns);
+      const label = IMPORT_ENTITY_LABEL[entity];
+      return templateXlsx({
+        sheetName: label,
+        title: `${label} import`,
+        version: h.templateVersion,
+        columns: h.columns,
+        matchedBy: h.columns.find((c) => c.required)?.header ?? 'code',
+        extra: h.readMe ? await h.readMe() : [],
       });
     },
 
     /** Upload + dry run. Stores the parsed rows (for commit) and the preview; writes no students. */
-    async create(body: z.output<typeof ImportCreateSchema>, meta: AuditRequestMeta) {
+    async create(
+      body: z.output<typeof ImportCreateSchema>,
+      meta: AuditRequestMeta,
+      who: Principal,
+    ) {
+      const h = handlerFor(body.entity, who);
       await dataRepo.expireStale(ctx.db);
       const buf = Buffer.from(body.file, 'base64');
       const sheet = await parseSpreadsheet(body.fileName, buf);
-      const { mapping, unknown, missing } = mapHeaders(sheet.headers);
+      const { mapping, unknown, missing } = mapHeaders(sheet.headers, h.columns);
       if (missing.length) {
         throw new AppError(
           'VALIDATION_ERROR',
@@ -109,7 +120,7 @@ export function importsService(ctx: PlatformContext) {
         });
         return { row: r.row, raw };
       });
-      const plan = await students.plan(rows, body.onDuplicate);
+      const plan = await h.plan(rows, body.onDuplicate);
       const job = await dataRepo.create(ctx.db, {
         kind: 'import',
         entity: body.entity,
@@ -117,7 +128,7 @@ export function importsService(ctx: PlatformContext) {
         fileName: body.fileName.slice(0, 200),
         fileType: sheet.fileType,
         fileSha256: createHash('sha256').update(buf).digest('hex'),
-        templateVersion: STUDENT_TEMPLATE_VERSION,
+        templateVersion: h.templateVersion,
         onDuplicate: body.onDuplicate,
         rows,
         outcomes: plan.outcomes,
@@ -144,7 +155,7 @@ export function importsService(ctx: PlatformContext) {
      * Commit. Idempotent: the same key returns the first result. Only one commit can run per job
      * (validated → committing is a conditional update). Row data is purged afterwards.
      */
-    async commit(id: string, idempotencyKey: string, meta: AuditRequestMeta) {
+    async commit(id: string, idempotencyKey: string, meta: AuditRequestMeta, who: Principal) {
       // Expired checks lose their row data right away (personal data isn't kept around).
       await dataRepo.expireStale(ctx.db);
       const earlier = await dataRepo.findByIdempotencyKey(ctx.db, idempotencyKey);
@@ -155,6 +166,7 @@ export function importsService(ctx: PlatformContext) {
       }
       const job = await jobOrFail(id);
       if (job.status === 'committed') return detail(job);
+      const h = handlerFor(job.entity as ImportEntity, who);
       const claimed = await dataRepo.transition(ctx.db, id, 'validated', {
         status: 'committing',
         idempotencyKey,
@@ -167,7 +179,7 @@ export function importsService(ctx: PlatformContext) {
         );
       }
       try {
-        const result = await students.commit(
+        const result = await h.commit(
           (job.rows as StoredRows | null) ?? [],
           job.onDuplicate as 'skip' | 'reject',
           meta,

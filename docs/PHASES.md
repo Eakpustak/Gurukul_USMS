@@ -1,6 +1,6 @@
 # PHASES — Delivery Roadmap
 
-> Principle: **vertical slices, shipped daily.** Each phase ends with something a real school person can use. Dates are *targets*, not promises — adjust after Phase 0.
+> Principle: **vertical slices, shipped daily.** Each phase ends with something a real school person can use. Dates are _targets_, not promises — adjust after Phase 0.
 > Today: 2026-11-19. Academic year in India starts April → aim to be **live for admissions/fees before March 2027** and full-year-ready for **April 2027**.
 
 Legend: ✅ exit criteria · 📦 deliverables
@@ -8,9 +8,11 @@ Legend: ✅ exit criteria · 📦 deliverables
 ---
 
 ## Phase 0 — Foundation (week 1–2) — 🟢 built, pending staging deploy
+
 > Status 2026-11-22: everything below is in `main`-bound branch `feat/platform-phase-0` except the first real deploy: the pipeline (`deploy.yml`) needs the OCI server + GitHub secrets from `docs/DEPLOY-OCI.md`. Exit demo verified locally: Super Admin signs in, toggles `demo`, nav changes live in every tab, audit entry recorded, `pnpm check` green.
-**Goal:** a skeleton where adding a module takes 10 minutes.
-📦
+> **Goal:** a skeleton where adding a module takes 10 minutes.
+> 📦
+
 - Monorepo (pnpm + Turborepo), TS configs, ESLint boundaries, Prettier, Husky + commitlint
 - `apps/api` (Fastify, config, logger, errors, health), `apps/web` (Vite, Tailwind v4, router, query)
 - Prisma multi-file schema, first migration, seed runner
@@ -19,88 +21,106 @@ Legend: ✅ exit criteria · 📦 deliverables
 - Design system v0: tokens, Button, Input, Card, Dialog, Toast, Sidebar, DataTable, theme switch
 - Admin shell: login → dashboard (empty bento) → Modules page → Roles page
 - CI (lint, typecheck, test, build), Docker Compose (db/api/web), staging deploy
-✅ Exit: log in as Super Admin, toggle a dummy module, see nav change live, audit entry created, CI green, deployed to staging.
+  ✅ Exit: log in as Super Admin, toggle a dummy module, see nav change live, audit entry created, CI green, deployed to staging.
 
 ## Phase 1 — School setup & Students (week 3–5)
+
 **Goal:** the school's master data lives here.
 📦
+
 - `core.settings` (school profile, academic year, holidays, numbering) — ✅ profile + academic years done; terms, holidays, numbering next
 - `academics` (classes, sections, subjects, mappings, year rollover) — ✅ classes, sections, quick setup, subjects + board starters, year rollover done
-- `staff` (profile, user link) — basic — ✅ register, class teachers, app access with first-sign-in password change done
+- `staff` (profile, user link) — basic — ✅ register, class teachers, subject teachers, app access with first-sign-in password change done
 - `students` (profile, guardians, documents, promotion), sibling link; guardian relationship verification and correction-request foundation — ✅ profile, guardians, sibling link, enrolment, admission, search, promotion done; documents, correction requests next
-- `data-tools` bulk import/export (students/guardians/staff) with templates, dry-run validation, duplicate detection, row-level errors and filtered exports — ✅ student import (Excel/CSV, dry run, commit, error report, history) done; guardians/staff import and exports next
+- `data-tools` bulk import/export (students/guardians/staff) with templates, dry-run validation, duplicate detection, row-level errors and filtered exports — ✅ student and staff import (Excel/CSV, dry run, commit, error report, history) done; guardian-only import and exports later
 - `core.files` (uploads), student ID card PDF — ✅ uploads (local driver, signed links), student photos + documents, printable ID cards done
-- Global search + ⌘K v1
-✅ Exit: import real student list; search/filter/edit a student; promote a class; every change audited.
+- Global search + ⌘K v1 — ✅ students + staff in ⌘K, permission- and own-class-aware
+  ✅ Exit: import real student list; search/filter/edit a student; promote a class; every change audited.
 
 ## Phase 2 — Daily operations (week 6–8)
+
 **Goal:** teachers & parents get daily value.
 📦
+
 - `attendance` (mobile-first class view, parent notification)
 - `communication` v1 (notices/circulars, read receipts and versioned acknowledgement option)
 - `core.notifications` (in-app + email; SMS adapter interface)
 - Parent/Student PWA shell (OTP login, verified child switcher, today view, timetable and notices)
 - `events` calendar & holidays
 - Teacher dashboard, Class-teacher view
-✅ Exit: teacher marks attendance in <30 s on phone; parent sees notice + absence alert same day.
+  ✅ Exit: teacher marks attendance in <30 s on phone; parent sees notice + absence alert same day.
 
-## Phase 3 — Fees & Payments (week 9–12)  ⭐ highest business value
+## Phase 3 — Fees & Payments (week 9–12) ⭐ highest business value
+
 **Goal:** fee collection fully digital.
 📦
+
 - `fees`: heads, structures, concessions, installments, late fine, student ledger, daily cashbook and counter closing
 - Counter collection + **receipt PDF**, cancel/refund with audit, day-end reconciliation and UPI/bank settlement exception queue
 - Dues dashboard, defaulter list, reminders (via communication)
 - **Online payments** (gateway adapter + webhooks + idempotency) behind `fees.online_payments`
 - Reports: collection by day/head/class/mode/cashier; Accountant dashboard
-✅ Exit: a full month's fees collected on staging with reconciliation matching to the paisa; parent can pay via UPI in sandbox.
+  ✅ Exit: a full month's fees collected on staging with reconciliation matching to the paisa; parent can pay via UPI in sandbox.
 
 ## Phase 4 — Exams & Report Cards (week 13–16)
+
 📦
+
 - `exams`: types, schedule, grade scales, weightage, co-scholastic
 - Marks entry grid (paste from Excel), lock/approve, publish toggle
 - Report card PDF templates (school-branded), bulk print, hall tickets
 - Parent result view (after publish)
-- `timetable` v1 (grid, clash detection) *(can slide into Phase 5)*
-✅ Exit: one class's term results entered, approved, published and printed as PDFs.
+- `timetable` v1 (grid, clash detection) _(can slide into Phase 5)_
+  ✅ Exit: one class's term results entered, approved, published and printed as PDFs.
 
 ## Phase 5 — Learning & Communication+ (week 17–20)
+
 📦
+
 - `library` digital resources v1 (upload, class/section/subject assignment, student access, PDF preview) + `homework` (assign, submit, review) linked to library resources; daily class diary
 - `communication` v2: SMS/WhatsApp broadcast, templates, delivery log, emergency alert, PTM booking
 - `leave` (staff + student leave workflow), substitution
 - `timetable` v2 (substitutions); teacher daily teaching diary and syllabus progress
 - Notification preferences, push (PWA)
-✅ Exit: homework loop works end-to-end; SMS/WhatsApp delivery reports visible; leave approvals flow.
+  ✅ Exit: homework loop works end-to-end; SMS/WhatsApp delivery reports visible; leave approvals flow.
 
 ## Phase 6 — Admissions & Certificates (week 21–23)
+
 📦
+
 - `admissions` pipeline (enquiry → admitted), public form, seat matrix, convert-to-student
 - `certificates` (Bonafide/TC/Character, QR verify, approval); RTE/scholarship tracking and configurable board/grade settings
 - Admission fee hook to `fees`
-✅ Exit: new session admissions run fully inside USMS.
+  ✅ Exit: new session admissions run fully inside USMS.
 
 ## Phase 7 — Campus services (week 24–30, modular, pick as needed)
+
 Each is independent — build in the order the school needs.
+
 - `library` physical circulation (catalog, copies, issue/return/fines) · `transport` · `hostel` · `inventory` · `health` · `visitors`
-✅ Exit per module: module-doc complete, toggle contract test green, one real workflow demo.
+  ✅ Exit per module: module-doc complete, toggle contract test green, one real workflow demo.
 
 ## Phase 8 — People & Money back-office (week 28–34)
+
 - `payroll`, `expenses`, staff attendance, service records
 - `reports` v2 (scheduled, saved), analytics dashboards
-✅ Exit: month-end payroll run + payslips; income-vs-expense view.
+  ✅ Exit: month-end payroll run + payslips; income-vs-expense view.
 
 ## Phase 9 — Hardening & Launch (parallel from Phase 3, formal in 2 weeks)
+
 - Security review (ASVS L2 checklist), pen-test, rate limits, 2FA enforcement; consent register, privacy request handling and sensitive-access logs
 - Backups + **restore drill**, monitoring/alerts, load test to 500 concurrent
 - Accessibility audit, i18n pass (Hindi/Odia), training videos + in-app tours
 - DPDP checklist & consent records, privacy notice, data-retention policy
 - Pilot with 1–2 classes → full rollout
-✅ Exit: go-live checklist signed.
+  ✅ Exit: go-live checklist signed.
 
 ## Phase 10+ — Backlog (see `FEATURES.md`)
+
 Question bank/paper builder and competency assessments; parent complaint tracking; pickup authorisation/gate verification; government export packs; scholarship workflows; purchase approvals/assets/budgets; helpdesk, gallery, alumni, physical library, transport/hostel, GPS, AI-assisted drafts, biometric/RFID (privacy review first), multi-campus and website CMS.
 
 ## Scope control for a two-developer team
+
 - Do not implement every P1 feature before the first pilot. Deliver the release-critical path above, then select the next slice from pilot feedback.
 - Keep each feature behind its module/sub-feature flag and ship one vertical slice at a time.
 - Developer ownership should be by module/vertical slice, not both developers editing shared schema, navigation, permissions or global components simultaneously.
@@ -137,17 +157,18 @@ gantt
 
 ## Daily cadence ("update every day")
 
-| When | What |
-|---|---|
-| Morning | Pick 1 slice (≤ 1 day): *one screen + one endpoint + one test*. Write/refresh the module doc stub first. |
-| Work | Branch `feat/<module>-<slice>`; flag-gate anything half-done (`<module>.<feature>` flag default off). |
-| Before merge | `pnpm check` (lint + types + tests + boundaries); PR template ticks DoD. |
-| Merge → `main` | Auto-deploy to **staging**. |
-| Afternoon | Smoke test; flip flag on staging; screenshot/GIF in PR. |
-| Evening (outside 7–15h) | Release to **production** if green; update `CHANGELOG.md`. |
-| Friday | Retro: what slipped, what to cut, update `PHASES.md`. |
+| When                    | What                                                                                                     |
+| ----------------------- | -------------------------------------------------------------------------------------------------------- |
+| Morning                 | Pick 1 slice (≤ 1 day): _one screen + one endpoint + one test_. Write/refresh the module doc stub first. |
+| Work                    | Branch `feat/<module>-<slice>`; flag-gate anything half-done (`<module>.<feature>` flag default off).    |
+| Before merge            | `pnpm check` (lint + types + tests + boundaries); PR template ticks DoD.                                 |
+| Merge → `main`          | Auto-deploy to **staging**.                                                                              |
+| Afternoon               | Smoke test; flip flag on staging; screenshot/GIF in PR.                                                  |
+| Evening (outside 7–15h) | Release to **production** if green; update `CHANGELOG.md`.                                               |
+| Friday                  | Retro: what slipped, what to cut, update `PHASES.md`.                                                    |
 
 ## Definition of Done (per slice)
+
 - [ ] Meets acceptance criteria in module doc
 - [ ] Types + Zod schemas shared; OpenAPI updated
 - [ ] Permissions defined & enforced; audit hook on writes
@@ -160,4 +181,5 @@ gantt
 - [ ] Behind a flag if not fully complete
 
 ## Feature-flag lifecycle
+
 `off (dev)` → `on for Super Admin (staging)` → `on for pilot roles` → `on for all` → **remove flag in next release** (no permanent dead flags).

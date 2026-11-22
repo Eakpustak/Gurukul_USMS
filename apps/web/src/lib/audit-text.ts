@@ -126,6 +126,10 @@ export function describeAudit(
         ? `set a teacher's subjects: ${a.teaches.join(', ')}`
         : "cleared a teacher's subjects";
     }
+    case 'staff.import': {
+      const a = e.after as { created?: number; skipped?: number } | null;
+      return `imported ${a?.created ?? 0} staff${a?.skipped ? ` (${a.skipped} skipped)` : ''}`;
+    }
     case 'staff.access.grant':
       return 'gave a staff member a login';
     case 'staff.access.roles':

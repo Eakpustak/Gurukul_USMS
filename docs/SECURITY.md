@@ -3,19 +3,21 @@
 > We hold **children's data** and **money data**. Treat both as high-risk. Target: **OWASP ASVS Level 2**.
 
 ## 1. Threat model (top risks)
-| Threat | Example | Controls |
-|---|---|---|
-| Account takeover | Weak/stolen password, SIM-swap on OTP | argon2id, breach-password check, rate limit + lockout, 2FA for privileged roles, OTP TTL 5 min/3 tries, session revoke |
-| Broken access control | Parent reads another child | Scope filters in repo layer, guardian-link validation, RBAC tests |
-| Payment fraud/bugs | Double charge, forged webhook | Idempotency keys, signature verification, append-only ledger, reconciliation, alerts |
-| Data leak | DB dump, S3 bucket public, logs with PII | Private buckets + signed URLs, log redaction, encrypted backups, least-privilege DB user |
-| Injection / XSS / CSRF | Notice HTML, import CSV | Zod validation, parametrised queries (Prisma), HTML sanitiser (allow-list), CSP, SameSite cookies, CSV formula escaping |
-| Insider misuse | Staff browsing celebrity-kid records | Audit logging, "reason for access" on sensitive views, anomaly alerts |
-| Upload abuse | Malware, huge files | MIME sniffing, size caps, AV hook, store outside web root, random keys |
-| Supply chain | Malicious npm package | Lockfile, Renovate/Dependabot, `pnpm audit`, pin actions by SHA, SBOM |
-| Availability | Bulk SMS/PDF job floods API | Separate worker, queue limits, rate limiting |
+
+| Threat                 | Example                                  | Controls                                                                                                                |
+| ---------------------- | ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| Account takeover       | Weak/stolen password, SIM-swap on OTP    | argon2id, breach-password check, rate limit + lockout, 2FA for privileged roles, OTP TTL 5 min/3 tries, session revoke  |
+| Broken access control  | Parent reads another child               | Scope filters in repo layer, guardian-link validation, RBAC tests                                                       |
+| Payment fraud/bugs     | Double charge, forged webhook            | Idempotency keys, signature verification, append-only ledger, reconciliation, alerts                                    |
+| Data leak              | DB dump, S3 bucket public, logs with PII | Private buckets + signed URLs, log redaction, encrypted backups, least-privilege DB user                                |
+| Injection / XSS / CSRF | Notice HTML, import CSV                  | Zod validation, parametrised queries (Prisma), HTML sanitiser (allow-list), CSP, SameSite cookies, CSV formula escaping |
+| Insider misuse         | Staff browsing celebrity-kid records     | Audit logging, "reason for access" on sensitive views, anomaly alerts                                                   |
+| Upload abuse           | Malware, huge files                      | MIME sniffing, size caps, AV hook, store outside web root, random keys                                                  |
+| Supply chain           | Malicious npm package                    | Lockfile, Renovate/Dependabot, `pnpm audit`, pin actions by SHA, SBOM                                                   |
+| Availability           | Bulk SMS/PDF job floods API              | Separate worker, queue limits, rate limiting                                                                            |
 
 ## 2. Authentication
+
 - Passwords: argon2id; min 10 chars; block common/breached; no forced rotation (NIST 800-63B).
 - Access token JWT **15 min**; refresh **rotating**, stored hashed, httpOnly + Secure + SameSite=Lax cookie; reuse detection → revoke family.
 - 2FA (TOTP) mandatory: Super Admin, Principal, Accountant. Recovery codes.
@@ -23,9 +25,11 @@
 - Break-glass Super Admin: offline-stored credentials, usage alerts.
 
 ## 3. Authorization
+
 See `RBAC.md`. Deny by default. Every route declares permission or is explicitly `public`.
 
 ## 4. Data protection
+
 - TLS 1.2+ everywhere (HSTS). DB & backups encrypted at rest (disk/provider-level + `pgcrypto` for chosen columns).
 - Secrets via env/secret manager; never in git (`.env` ignored; `.env.example` only).
 - Field-level encryption for: guardian income, health notes, ID-number columns (app-level AES-GCM, key in secret store, rotation plan).
@@ -33,6 +37,7 @@ See `RBAC.md`. Deny by default. Every route declares permission or is explicitly
 - Backups: nightly, 30-day retention (+ monthly 12), **restore drill each term**, stored off-host.
 
 ## 5. Application hardening
+
 - Helmet headers; strict **CSP** (no inline scripts), `Referrer-Policy`, `Permissions-Policy`.
 - CORS allow-list only; CSRF protection for cookie-auth routes (double-submit/Origin check).
 - Rate limits: auth (strict), OTP (very strict), public forms (captcha), API (sane default).
@@ -41,20 +46,23 @@ See `RBAC.md`. Deny by default. Every route declares permission or is explicitly
 - File downloads: `Content-Disposition`, `X-Content-Type-Options: nosniff`, signed URL TTL ≤ 5 min.
 
 ## 6. Audit & monitoring
+
 - Immutable `audit_log` (no UPDATE/DELETE grants to app role).
 - Alert on: failed-login bursts, role changes, receipt cancels, bulk exports, module toggles, off-hours admin activity.
 - Sentry for errors (PII scrubbed), uptime ping on `/ready`, DB/disk alerts.
 
 ## 7. Privacy & compliance (India)
+
 - **DPDP Act 2023** principles: lawful purpose, **verifiable parental consent for minors' data**, data minimisation, accuracy, storage limitation, breach notification, grievance contact.
 - Consent records table (what, who, when, version); privacy notice shown on parent first login.
 - No behavioural tracking/advertising on children; no third-party analytics that fingerprint students.
 - Photo/gallery use requires consent flag; default = not public.
 - Data-principal rights: export a student's data (`data-tools`), correction requests, erasure/anonymisation workflow (financial records retained by law).
 - Retention schedule documented and enforced by jobs.
-- ⚠️ *This is an engineering checklist, not legal advice — get a lawyer's review before go-live.*
+- ⚠️ _This is an engineering checklist, not legal advice — get a lawyer's review before go-live._
 
 ## 8. Secure SDLC
+
 - PR checklist includes security items; CODEOWNERS on `core-auth`, `core-rbac`, `fees`.
 - CI: lint, typecheck, tests, `pnpm audit`, secret scan (gitleaks), SAST (CodeQL/Semgrep), container scan (Trivy).
 - Dependency updates weekly; critical CVEs patched ≤ 72 h.
@@ -62,9 +70,11 @@ See `RBAC.md`. Deny by default. Every route declares permission or is explicitly
 - Incident response: runbook in `DEVOPS.md §8`; 72-h breach assessment clock.
 
 ## 9. Payments (PCI scope minimisation)
+
 Card data **never touches our servers** — hosted gateway checkout/UPI intents only (SAQ-A-like). Store gateway refs + last4 only. Webhooks verified (HMAC), replay-protected, processed idempotently. Daily reconciliation job compares gateway settlement vs ledger.
 
 ## 10. Operational privacy controls for school workflows
+
 - Keep a versioned guardian consent register: purpose, notice version, verified guardian, collection channel, timestamp, evidence and withdrawal.
 - Separate circular acknowledgement from affirmative consent; do not infer consent from opening a notice or receiving a message.
 - Parent access is always resolved through verified guardian-student links. Pickup authorisations are time-bound, revocable and checked at the gate.

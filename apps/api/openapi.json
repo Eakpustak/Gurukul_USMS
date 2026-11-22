@@ -133,6 +133,85 @@
         }
       }
     },
+    "/api/v1/search": {
+      "get": {
+        "summary": "Search students, staff… (only what the caller may see)",
+        "tags": [
+          "system"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 2,
+              "maxLength": 60
+            },
+            "in": "query",
+            "name": "q",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "type": {
+                            "type": "string"
+                          },
+                          "id": {
+                            "type": "string"
+                          },
+                          "title": {
+                            "type": "string"
+                          },
+                          "subtitle": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "path": {
+                            "type": "string"
+                          },
+                          "imageUrl": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "type",
+                          "id",
+                          "title",
+                          "subtitle",
+                          "path",
+                          "imageUrl"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/audit-logs": {
       "get": {
         "summary": "List audit entries (newest first)",
@@ -10343,9 +10422,9 @@
         }
       }
     },
-    "/api/v1/data/imports/templates/students": {
+    "/api/v1/data/imports/templates/{entity}": {
       "get": {
-        "summary": "Download the student import template (xlsx lists your classes)",
+        "summary": "Download an import template (students, staff)",
         "tags": [
           "data-tools"
         ],
@@ -10362,6 +10441,18 @@
             "in": "query",
             "name": "format",
             "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "students",
+                "staff"
+              ]
+            },
+            "in": "path",
+            "name": "entity",
+            "required": true
           }
         ],
         "responses": {
@@ -10558,7 +10649,8 @@
                   "entity": {
                     "type": "string",
                     "enum": [
-                      "students"
+                      "students",
+                      "staff"
                     ]
                   },
                   "fileName": {

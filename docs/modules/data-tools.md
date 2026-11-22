@@ -3,7 +3,7 @@
 - **Status:** In progress (Phase 1, slice 5) · spec: `docs/USMS-V2-IMPLEMENTATION-SPEC.md` §2, delivery steps 1–2
 - **Phase:** 1 · **Version:** 0.1.0
 - **Group:** tools · **On by default**
-- **Depends on:** `students` (row rules + writes), `academics`, `core.settings`
+- **Depends on:** nothing. Entities plug in through `ctx.imports.provide()` (students, staff); imports for a switched-off module are refused (`MODULE_DISABLED`).
 
 ## 1. Purpose
 
@@ -17,7 +17,8 @@ Bring a school's existing class lists in from Excel or CSV safely: download a te
 ## 3. Scope
 
 **In (0.1.0):** students import from `.xlsx` and `.csv` (≤ 2 MB, ≤ 2,000 rows), versioned template (`students-v1`), header aliases, dry run, duplicate policy (skip / report), commit with re-validation and idempotency key, error report, job history, expiry and purge.
-**Next:** manual column mapping, guardians-only and staff imports, exports (filtered CSV/XLSX with scope and sensitive-field rules), background processing (pg-boss) for bigger files, "retry failed rows".
+**Done since:** staff import (`/staff/import`, matched by employee code).
+**Next:** manual column mapping, guardians-only imports, exports (filtered CSV/XLSX with scope and sensitive-field rules), background processing (pg-boss) for bigger files, "retry failed rows".
 **Out (spec):** payments, exam results and attendance corrections are never bulk-imported generically.
 
 ## 4. Screens
@@ -34,14 +35,14 @@ A sub-page of Students (no sidebar entry).
 
 ## 6. API (prefix `/api/v1/data`)
 
-| Method | Path                                  | Permission                                             | Notes                                                                                                       |
-| ------ | ------------------------------------- | ------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------- |
-| GET    | `/imports/templates/students?format=` | `data-tools:import:create` + `students:student:manage` | `xlsx` (drop-downs, text-formatted ID columns, "Read me" with this year's classes) or `csv` (header row).   |
-| POST   | `/imports`                            | same                                                   | `{entity:'students', fileName, file (base64), onDuplicate: skip\|reject}` → job with per-row outcomes. 201. |
-| GET    | `/imports`, `/imports/:id`            | `data-tools:job:read`                                  | History (no row data) / one job.                                                                            |
-| POST   | `/imports/:id/commit`                 | `data-tools:import:commit` + `students:student:manage` | `{idempotencyKey}`. Re-validates against the register now; inserts valid rows in one transaction.           |
-| POST   | `/imports/:id/cancel`                 | `data-tools:import:create`                             | Discards and purges.                                                                                        |
-| GET    | `/imports/:id/errors.csv`             | `data-tools:job:read`                                  | Row, Column, Problem. Formula-safe cells.                                                                   |
+| Method | Path                                 | Permission                                                  | Notes                                                                                                       |
+| ------ | ------------------------------------ | ----------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| GET    | `/imports/templates/:entity?format=` | `data-tools:import:create` + the entity's manage permission | `xlsx` (drop-downs, text-formatted ID columns, "Read me" with this year's classes) or `csv` (header row).   |
+| POST   | `/imports`                           | same                                                        | `{entity:'students', fileName, file (base64), onDuplicate: skip\|reject}` → job with per-row outcomes. 201. |
+| GET    | `/imports`, `/imports/:id`           | `data-tools:job:read`                                       | History (no row data) / one job.                                                                            |
+| POST   | `/imports/:id/commit`                | `data-tools:import:commit` + `students:student:manage`      | `{idempotencyKey}`. Re-validates against the register now; inserts valid rows in one transaction.           |
+| POST   | `/imports/:id/cancel`                | `data-tools:import:create`                                  | Discards and purges.                                                                                        |
+| GET    | `/imports/:id/errors.csv`            | `data-tools:job:read`                                       | Row, Column, Problem. Formula-safe cells.                                                                   |
 
 ## 7. Permissions
 
@@ -49,7 +50,7 @@ A sub-page of Students (no sidebar entry).
 
 ## 8. Rules (who decides what)
 
-- **Row rules live in `students`** (`studentImports().plan/commit`, public API) and reuse the admission wizard's schema, so imports and manual admissions can never disagree.
+- **Row rules live in the owning module** (an `ImportHandler`: columns, template version, `plan`, `commit`, optional Read-me sections). Students reuse the admission wizard's schema and staff reuse `StaffCreateSchema`, so imports and manual entry can never disagree. Upload/commit check the handler's own permission (e.g. `staff:staff:manage`) per request.
 - Students are matched by **admission no. only**, never by name.
 - Siblings: same guardian name + mobile → one guardian, across rows and the existing register.
 - In-file duplicates (admission no., APAAR, PEN, section + roll) and clashes with the register are errors with the other row's number.

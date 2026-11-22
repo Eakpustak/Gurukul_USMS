@@ -8,7 +8,7 @@ import {
   ImportJobDetailSchema,
   ImportJobListSchema,
   IMPORT_LIMITS,
-  STUDENTS_PERMISSIONS,
+  IMPORT_ENTITIES,
 } from '@usms/shared';
 import type { PlatformContext } from '../../../platform/context.js';
 import { auditMeta } from '../../../platform/http/meta.js';
@@ -26,20 +26,20 @@ export async function dataRoutes(app: FastifyInstance, ctx: PlatformContext) {
     onRequest: [authenticate],
     preValidation: perms.map((p) => requirePermission(p)),
   });
-  const manageStudents = STUDENTS_PERMISSIONS.studentManage;
 
   r.get(
-    '/imports/templates/students',
+    '/imports/templates/:entity',
     {
-      ...can(P.importCreate, manageStudents),
+      ...can(P.importCreate),
       schema: {
         tags,
-        summary: 'Download the student import template (xlsx lists your classes)',
+        summary: 'Download an import template (students, staff)',
+        params: z.object({ entity: z.enum(IMPORT_ENTITIES) }),
         querystring: z.object({ format: z.enum(['xlsx', 'csv']).default('xlsx') }),
       },
     },
     async (req, reply) => {
-      const buf = await svc.template(req.query.format);
+      const buf = await svc.template(req.params.entity, req.query.format, req.principal!);
       const xlsx = req.query.format === 'xlsx';
       return reply
         .header(
@@ -50,7 +50,7 @@ export async function dataRoutes(app: FastifyInstance, ctx: PlatformContext) {
         )
         .header(
           'content-disposition',
-          `attachment; filename="students-template.${req.query.format}"`,
+          `attachment; filename="${req.params.entity}-template.${req.query.format}"`,
         )
         .header('cache-control', 'no-store')
         .send(buf);
@@ -69,7 +69,7 @@ export async function dataRoutes(app: FastifyInstance, ctx: PlatformContext) {
   r.post(
     '/imports',
     {
-      ...can(P.importCreate, manageStudents),
+      ...can(P.importCreate),
       // base64 of a 2 MB file plus JSON overhead.
       bodyLimit: Math.ceil(IMPORT_LIMITS.maxBytes * 1.4) + 64 * 1024,
       schema: {
@@ -79,7 +79,8 @@ export async function dataRoutes(app: FastifyInstance, ctx: PlatformContext) {
         response: { 201: ImportJobDetailSchema },
       },
     },
-    async (req, reply) => reply.code(201).send(await svc.create(req.body, auditMeta(req))),
+    async (req, reply) =>
+      reply.code(201).send(await svc.create(req.body, auditMeta(req), req.principal!)),
   );
 
   r.get(
@@ -99,7 +100,7 @@ export async function dataRoutes(app: FastifyInstance, ctx: PlatformContext) {
   r.post(
     '/imports/:id/commit',
     {
-      ...can(P.importCommit, manageStudents),
+      ...can(P.importCommit),
       schema: {
         tags,
         summary: 'Add the valid rows to the register (re-checked first; idempotent)',
@@ -108,7 +109,7 @@ export async function dataRoutes(app: FastifyInstance, ctx: PlatformContext) {
         response: { 200: ImportJobDetailSchema },
       },
     },
-    (req) => svc.commit(req.params.id, req.body.idempotencyKey, auditMeta(req)),
+    (req) => svc.commit(req.params.id, req.body.idempotencyKey, auditMeta(req), req.principal!),
   );
 
   r.post(

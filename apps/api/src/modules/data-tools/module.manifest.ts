@@ -6,12 +6,14 @@ import { dataRoutes } from './routes/data.routes.js';
 export default defineModule<PlatformContext>({
   key: 'data-tools',
   name: 'Data import',
-  description: 'Bring students in from Excel or CSV with a dry run and row-by-row errors.',
+  description:
+    'Bring students and staff in from Excel or CSV with a dry run and row-by-row errors.',
   version: '0.1.0',
   group: 'tools',
   icon: 'upload',
   defaultEnabled: true,
-  dependsOn: ['students', 'academics', 'core.settings'],
+  // Entities plug in through ctx.imports, so data-tools depends on no business module.
+  dependsOn: [],
   prefix: '/api/v1/data',
   pages: 1,
   permissions: [

@@ -193,3 +193,32 @@ describe('subject teachers', () => {
     expect(await names(otherTeacher)).toEqual([]);
   });
 });
+
+describe('global search', () => {
+  const search = async (token: string, q: string) =>
+    (await api('GET', `/search?q=${encodeURIComponent(q)}`, token)).json().data as Array<{
+      type: string;
+      title: string;
+      path: string;
+    }>;
+
+  it('finds students and staff for the office', async () => {
+    const hits = await search(admin, 'aarav');
+    expect(hits).toEqual([
+      expect.objectContaining({ type: 'student', title: 'Aarav', path: `/students/${ids.Aarav}` }),
+    ]);
+    expect((await search(admin, 'meena')).map((h) => h.type)).toEqual(['staff']);
+  });
+
+  it('teachers only find students in their own classes, and no staff', async () => {
+    expect((await search(classTeacher, 'aarav')).map((h) => h.title)).toEqual(['Aarav']);
+    expect(await search(classTeacher, 'chirag')).toEqual([]);
+    expect(await search(classTeacher, 'meena')).toEqual([]);
+  });
+
+  it('switched-off modules are not searched', async () => {
+    await setModule(t, 'staff', false);
+    expect(await search(admin, 'meena')).toEqual([]);
+    await setModule(t, 'staff', true);
+  });
+});

@@ -3,6 +3,7 @@
 Project: **EakPustak Gurukul USMS** — modular school ERP. Read `docs/README.md` first; the docs are the source of truth.
 
 ## Ground rules
+
 1. **One slice at a time** (one screen + one endpoint + tests). Don't scaffold whole modules unprompted.
 2. **Respect module boundaries** (`docs/MODULES.md §5`): public API only, events for side effects, own tables, no deep imports.
 3. **Every feature is a module** with a manifest, permissions, flags, and a toggle contract test. Unfinished work ships behind a flag (default off).
@@ -15,9 +16,11 @@ Project: **EakPustak Gurukul USMS** — modular school ERP. Read `docs/README.md
 10. If requirements are unclear, check `docs/PRD.md §12 Open questions` and ask — don't guess on money/privacy rules.
 
 ## Commands
+
 `pnpm dev` · `pnpm check` · `pnpm boundaries` · `pnpm gen:module <key>` · `pnpm db:migrate:dev` · `pnpm openapi && pnpm gen:client` · `docker compose up --build`
 
 ## Current phase
+
 **Phase 1 — School setup & Students** in progress (`docs/PHASES.md`).
-Done: settings (profile, years), academics (classes, sections, subjects, rollover), students (register, guardians, admission, promotion), data-tools (student import), staff (register, class teachers, app access), own-class scoping for teachers, core.files + student photos/documents + ID cards, subject teachers.
-Next: Phase 1 wrap-up — global search (⌘K over students/staff), staff import.
+Done: settings (profile, years), academics (classes, sections, subjects, rollover), students (register, guardians, admission, promotion), data-tools (student import), staff (register, class teachers, app access), own-class scoping for teachers, core.files + student photos/documents + ID cards, subject teachers, global search (⌘K), staff import.
+Next: Phase 1 exit review, then Phase 2 (attendance, communication).

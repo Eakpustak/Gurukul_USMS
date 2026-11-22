@@ -192,4 +192,12 @@ export const staffRepo = {
       });
     }
   },
+
+  async existingCodes(db: Q, codes: string[]) {
+    const rows = await db.staff.findMany({
+      where: { employeeCode: { in: codes } },
+      select: { employeeCode: true },
+    });
+    return new Set(rows.map((r) => r.employeeCode));
+  },
 };

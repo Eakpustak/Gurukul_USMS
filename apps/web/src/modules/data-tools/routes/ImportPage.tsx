@@ -8,11 +8,12 @@ import {
   RotateCcw,
   Upload,
 } from 'lucide-react';
-import { useMemo, useRef, useState, type DragEvent } from 'react';
+import { createContext, useContext, useMemo, useRef, useState, type DragEvent } from 'react';
 import {
   DATA_TOOLS_PERMISSIONS,
   IMPORT_LIMITS,
-  STUDENT_COLUMNS,
+  IMPORT_COLUMNS,
+  type ImportEntity,
   type ImportJob,
   type ImportRowOutcome,
 } from '@usms/shared';
@@ -32,8 +33,60 @@ import { useCan } from '../../../lib/bootstrap';
 import { formatIst, timeAgo } from '../../../lib/format';
 import { download, toBase64, useCancel, useCommit, useImport, useImports, useUpload } from '../api';
 
-const IMPORT: string = '/students/import';
-const STUDENTS: string = '/students';
+/** Everything that differs between importing students and staff. */
+const COPY: Record<
+  ImportEntity,
+  {
+    list: string;
+    listLabel: string;
+    page: string;
+    title: string;
+    intro: string;
+    one: string;
+    many: string;
+    templateHint: string;
+    existing: string;
+    skipHint: string;
+    rejectHint: string;
+    codeLabel: string;
+  }
+> = {
+  students: {
+    list: '/students',
+    listLabel: 'Students',
+    page: '/students/import',
+    title: 'Import students',
+    intro: 'Bring a class list in from Excel.',
+    one: 'student',
+    many: 'students',
+    templateHint:
+      "The Excel template has drop-downs, keeps mobiles and IDs as text, and lists the classes you've set up for this year.",
+    existing: 'Students already in the register (same admission no.)',
+    skipHint: 'Use this to add new students from a full class list.',
+    rejectHint: 'Use this when every row should be a new admission.',
+    codeLabel: 'Adm. no.',
+  },
+  staff: {
+    list: '/staff',
+    listLabel: 'Staff',
+    page: '/staff/import',
+    title: 'Import staff',
+    intro: 'Bring your staff list in from Excel.',
+    one: 'staff member',
+    many: 'staff',
+    templateHint: 'The Excel template has drop-downs and keeps employee codes and mobiles as text.',
+    existing: 'Staff already on record (same employee code)',
+    skipHint: 'Use this to add new people from a full staff list.',
+    rejectHint: 'Use this when every row should be a new person.',
+    codeLabel: 'Employee code',
+  },
+};
+const EntityCtx = createContext<ImportEntity>('students');
+const useCopy = () => {
+  const entity = useContext(EntityCtx);
+  return { entity, ...COPY[entity] };
+};
+const plural = (n: number, c: { one: string; many: string }) => (n === 1 ? c.one : c.many);
 
 const STATUS_LABEL: Record<ImportJob['status'], string> = {
   validated: 'Checked',
@@ -55,26 +108,39 @@ const STATUS_TONE: Record<
   failed: 'danger',
 };
 
-export default function ImportPage() {
+export default function StudentImportPage() {
+  return <ImportScreen entity="students" />;
+}
+
+export function ImportScreen({ entity }: { entity: ImportEntity }) {
+  return (
+    <EntityCtx.Provider value={entity}>
+      <ImportBody />
+    </EntityCtx.Provider>
+  );
+}
+
+function ImportBody() {
+  const c = useCopy();
   const search = useSearch({ strict: false }) as { job?: string };
   const navigate = useNavigate();
   const jobId = search.job;
   const open = (id?: string) =>
-    void navigate({ to: IMPORT, search: (id ? { job: id } : {}) as never, replace: !id });
+    void navigate({ to: c.page, search: (id ? { job: id } : {}) as never, replace: !id });
 
   return (
     <div className="flex flex-col gap-6">
       <header className="flex max-w-2xl flex-col gap-3">
         <Link
-          to={STUDENTS}
+          to={c.list}
           className="flex w-fit items-center gap-1.5 text-sm text-muted hover:text-text"
         >
-          <ArrowLeft className="size-4" /> Students
+          <ArrowLeft className="size-4" /> {c.listLabel}
         </Link>
-        <h1 className="text-[28px] font-semibold">Import students</h1>
+        <h1 className="text-[28px] font-semibold">{c.title}</h1>
         <p className="text-muted">
-          Bring a class list in from Excel. We check every row first and show you exactly what will
-          happen. Nothing is saved until you confirm.
+          {c.intro} We check every row first and show you exactly what will happen. Nothing is saved
+          until you confirm.
         </p>
       </header>
       {jobId ? <JobView id={jobId} onDone={() => open()} /> : <Start onChecked={open} />}
@@ -86,6 +152,7 @@ export default function ImportPage() {
 /* --------------------------------------------------------------- step 1–2 */
 
 function Start({ onChecked }: { onChecked: (id: string) => void }) {
+  const c = useCopy();
   const canCreate = useCan(DATA_TOOLS_PERMISSIONS.importCreate);
   const upload = useUpload();
   const input = useRef<HTMLInputElement>(null);
@@ -113,7 +180,7 @@ function Start({ onChecked }: { onChecked: (id: string) => void }) {
     setError(null);
     try {
       const job = await upload.mutateAsync({
-        entity: 'students',
+        entity: c.entity,
         fileName: file.name,
         file: await toBase64(file),
         onDuplicate,
@@ -127,8 +194,8 @@ function Start({ onChecked }: { onChecked: (id: string) => void }) {
     setBusyTemplate(format);
     try {
       await download(
-        `/api/v1/data/imports/templates/students?format=${format}`,
-        `students-template.${format}`,
+        `/api/v1/data/imports/templates/${c.entity}?format=${format}`,
+        `${c.entity}-template.${format}`,
       );
     } catch (err) {
       toast.error("The template didn't download", { description: (err as Error).message });
@@ -143,10 +210,7 @@ function Start({ onChecked }: { onChecked: (id: string) => void }) {
       <Card className="flex flex-col gap-4 p-5">
         <div className="flex flex-col gap-1">
           <h2 className="font-medium">1. Get the template</h2>
-          <p className="text-sm text-muted">
-            The Excel template has drop-downs, keeps mobiles and IDs as text, and lists the classes
-            you've set up for this year.
-          </p>
+          <p className="text-sm text-muted">{c.templateHint}</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <Button
@@ -167,13 +231,13 @@ function Start({ onChecked }: { onChecked: (id: string) => void }) {
         <details className="rounded-[var(--radius-input)] border border-border text-sm">
           <summary className="flex h-10 items-center px-3 font-medium">Columns</summary>
           <ul className="flex flex-col gap-1.5 border-t border-border p-3">
-            {STUDENT_COLUMNS.map((c) => (
-              <li key={c.key} className="flex gap-2">
-                <span className={cn('w-36 shrink-0', c.required && 'font-medium')}>
-                  {c.header}
-                  {c.required ? <span className="text-brand-text"> *</span> : null}
+            {IMPORT_COLUMNS[c.entity].map((col) => (
+              <li key={col.key} className="flex gap-2">
+                <span className={cn('w-36 shrink-0', col.required && 'font-medium')}>
+                  {col.header}
+                  {col.required ? <span className="text-brand-text"> *</span> : null}
                 </span>
-                <span className="text-muted">{c.help}</span>
+                <span className="text-muted">{col.help}</span>
               </li>
             ))}
           </ul>
@@ -202,7 +266,7 @@ function Start({ onChecked }: { onChecked: (id: string) => void }) {
             </p>
           ) : (
             <p className="text-sm text-muted">
-              Drop an .xlsx or .csv file here, up to 2 MB and 2,000 students.
+              Drop an .xlsx or .csv file here, up to 2 MB and 2,000 rows.
             </p>
           )}
           <input
@@ -218,17 +282,11 @@ function Start({ onChecked }: { onChecked: (id: string) => void }) {
         </div>
 
         <fieldset className="flex flex-col gap-2">
-          <legend className="mb-1 text-[13px] font-medium">
-            Students already in the register (same admission no.)
-          </legend>
+          <legend className="mb-1 text-[13px] font-medium">{c.existing}</legend>
           {(
             [
-              ['skip', 'Skip them', 'Use this to add new students from a full class list.'],
-              [
-                'reject',
-                'Show them as errors',
-                'Use this when every row should be a new admission.',
-              ],
+              ['skip', 'Skip them', c.skipHint],
+              ['reject', 'Show them as errors', c.rejectHint],
             ] as const
           ).map(([v, label, hint]) => (
             <label key={v} className="flex cursor-pointer items-start gap-2.5 text-sm">
@@ -274,6 +332,7 @@ function Start({ onChecked }: { onChecked: (id: string) => void }) {
 type Filter = 'all' | ImportRowOutcome['status'];
 
 function JobView({ id, onDone }: { id: string; onDone: () => void }) {
+  const c = useCopy();
   const q = useImport(id);
   const canCommit = useCan(DATA_TOOLS_PERMISSIONS.importCommit);
   const commit = useCommit();
@@ -308,7 +367,7 @@ function JobView({ id, onDone }: { id: string; onDone: () => void }) {
       {
         onSuccess: (j) => {
           setConfirming(false);
-          toast.success(`${j.result?.created ?? 0} students imported`, {
+          toast.success(`${j.result?.created ?? 0} ${plural(j.result?.created ?? 0, c)} imported`, {
             description: j.result?.skipped ? `${j.result.skipped} skipped.` : undefined,
           });
         },
@@ -345,12 +404,11 @@ function JobView({ id, onDone }: { id: string; onDone: () => void }) {
         <div className="flex flex-col items-start gap-3 border-b border-border bg-success/5 p-5">
           <p className="flex items-center gap-2 font-medium">
             <CheckCircle2 className="size-5 text-success" aria-hidden />
-            {job.result.created} {job.result.created === 1 ? 'student' : 'students'} added to the
-            register
+            {job.result.created} {plural(job.result.created, c)} added to the register
             {job.result.skipped ? `, ${job.result.skipped} skipped` : ''}.
           </p>
           <Button asChild variant="outline" size="sm">
-            <Link to={STUDENTS}>Open students</Link>
+            <Link to={c.list}>Open {c.listLabel.toLowerCase()}</Link>
           </Button>
         </div>
       ) : null}
@@ -402,9 +460,9 @@ function JobView({ id, onDone }: { id: string; onDone: () => void }) {
               <thead className="sticky top-0 bg-surface-1">
                 <tr className="border-b border-border text-xs text-muted">
                   <th className="h-9 px-4 font-medium">Row</th>
-                  <th className="h-9 px-4 font-medium">Adm. no.</th>
+                  <th className="h-9 px-4 font-medium">{c.codeLabel}</th>
                   <th className="h-9 px-4 font-medium">Name</th>
-                  <th className="h-9 px-4 font-medium">Class</th>
+                  {c.entity === 'students' ? <th className="h-9 px-4 font-medium">Class</th> : null}
                   <th className="h-9 px-4 font-medium">Result</th>
                 </tr>
               </thead>
@@ -416,9 +474,11 @@ function JobView({ id, onDone }: { id: string; onDone: () => void }) {
                     <td className="px-4 py-2.5">
                       {r.name ?? <span className="text-muted">—</span>}
                     </td>
-                    <td className="whitespace-nowrap px-4 py-2.5">
-                      {r.placement ?? <span className="text-muted">—</span>}
-                    </td>
+                    {c.entity === 'students' ? (
+                      <td className="whitespace-nowrap px-4 py-2.5">
+                        {r.placement ?? <span className="text-muted">—</span>}
+                      </td>
+                    ) : null}
                     <td className="px-4 py-2.5">
                       {r.status === 'create' ? (
                         <Badge tone="success">Will be added</Badge>
@@ -482,9 +542,7 @@ function JobView({ id, onDone }: { id: string; onDone: () => void }) {
                 disabled={s.create === 0}
                 onClick={() => setConfirming(true)}
               >
-                {s.create === 0
-                  ? 'Nothing to import'
-                  : `Import ${s.create} ${s.create === 1 ? 'student' : 'students'}`}
+                {s.create === 0 ? 'Nothing to import' : `Import ${s.create} ${plural(s.create, c)}`}
               </Button>
             ) : null}
           </>
@@ -493,7 +551,7 @@ function JobView({ id, onDone }: { id: string; onDone: () => void }) {
 
       <Dialog open={confirming} onOpenChange={setConfirming}>
         <DialogContent
-          title={`Import ${s.create} ${s.create === 1 ? 'student' : 'students'}?`}
+          title={`Import ${s.create} ${plural(s.create, c)}?`}
           description={`We check the file once more against the register, then add every valid row in one go.${s.error ? ` The ${s.error} rows with errors are left out; fix them and import them in a new file.` : ''}`}
           footer={
             <>
@@ -539,8 +597,9 @@ function Stat({
 /* ---------------------------------------------------------------- history */
 
 function History({ current, onOpen }: { current?: string; onOpen: (id: string) => void }) {
+  const { entity } = useCopy();
   const q = useImports();
-  const jobs = q.data?.data ?? [];
+  const jobs = (q.data?.data ?? []).filter((j) => j.entity === entity);
   if (q.isLoading) return <Skeleton className="h-32 w-full" />;
   if (!jobs.length) return null;
   return (

@@ -21,7 +21,8 @@ The student register: who is in the school, their parents and guardians, and whi
 
 **In (0.1.0):** student profile, guardians (shared between siblings), current-year enrolment (section + roll no.), search/filter/paging, admission wizard, profile page, left/graduated/re-admit.
 **Done since:** bulk import (`data-tools`), promotion to next year (0.2.0).
-**Next slices:** documents & photo (needs `core.files`), ID cards, teacher access scoped to their own classes, parent logins.
+**Done since:** documents & photo, ID cards, own-class access, ⌘K search provider (`ctx.search`), import handler (`ctx.imports`).
+**Next slices:** parent logins, correction requests.
 **Out:** fees, attendance (own modules).
 
 ## 4. Screens

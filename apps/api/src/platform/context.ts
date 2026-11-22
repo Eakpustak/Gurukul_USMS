@@ -7,6 +7,8 @@ import type { EventBus } from './events/bus.js';
 import type { SseHub } from './sse/hub.js';
 import type { Guards } from './auth/guards.js';
 import type { Scopes } from './auth/scopes.js';
+import type { Search } from './search.js';
+import type { Imports } from './imports.js';
 import type { Files } from '../modules/core-files/index.js';
 
 export type Tx = Prisma.TransactionClient;
@@ -60,6 +62,10 @@ export interface PlatformContext {
   scopes: Scopes;
   /** Uploads: store / signed link / remove (core.files). */
   files: Files;
+  /** Global search providers (students, staff…). */
+  search: Search;
+  /** Bulk-import handlers (students, staff…) used by data-tools. */
+  imports: Imports;
 }
 
 export type Manifest = ModuleManifest<PlatformContext>;

@@ -20,6 +20,8 @@ import { registerErrorHandling } from './platform/errors/index.js';
 import { healthRoutes } from './platform/http/health.js';
 import { ModuleRegistry } from './platform/registry/registry.js';
 import { Scopes } from './platform/auth/scopes.js';
+import { Search, searchRoutes } from './platform/search.js';
+import { Imports } from './platform/imports.js';
 import { createFiles, type Files } from './modules/core-files/index.js';
 import { createGuards } from './platform/auth/guards.js';
 import { createJwt } from './platform/auth/jwt.js';
@@ -97,10 +99,13 @@ export async function buildApp({
     guards,
     scopes: new Scopes(),
     files: undefined as unknown as Files,
+    search: new Search(registry),
+    imports: new Imports(),
   };
   ctx.files = createFiles(ctx);
 
   await app.register(healthRoutes(db));
+  await app.register(searchRoutes(ctx.search, guards));
 
   // Every module's routes are always mounted; non-core ones are wrapped with requireModule
   // so a disabled module answers 403 MODULE_DISABLED (MODULES.md §3, defence in depth).

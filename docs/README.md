@@ -2,23 +2,23 @@
 
 Read in this order:
 
-| # | Doc | What it answers |
-|---|---|---|
-| 1 | [PRD.md](./PRD.md) | What are we building, for whom, and why? Requirements, NFRs, risks, open questions |
-| 2 | [FEATURES.md](./FEATURES.md) | Every feature, module by module, with P0/P1/P2 priority |
-| 2a | [USMS-V2-IMPLEMENTATION-SPEC.md](./USMS-V2-IMPLEMENTATION-SPEC.md) | Detailed requirements for bulk data tools, digital library, automation, API, data model and acceptance tests |
-| 3 | [MODULES.md](./MODULES.md) | How the plug-in system and admin on/off toggles work |
-| 4 | [ARCHITECTURE.md](./ARCHITECTURE.md) | Stack, structure, request flow, events, evolution to services |
-| 5 | [PHASES.md](./PHASES.md) | Roadmap, daily cadence, Definition of Done |
-| 6 | [DESIGN.md](./DESIGN.md) | Gen-Z visual language, tokens, components, screens |
-| 7 | [DATABASE.md](./DATABASE.md) | Data model & conventions |
-| 8 | [API.md](./API.md) | REST/OpenAPI conventions & endpoint catalog |
-| 9 | [RBAC.md](./RBAC.md) | Roles, permissions, scopes |
-| 10 | [SECURITY.md](./SECURITY.md) | Threat model, privacy (DPDP), hardening |
-| 11 | [DEVOPS.md](./DEVOPS.md) | Environments, CI/CD, backups, runbooks |
-| 11a | [DEPLOY-OCI.md](./DEPLOY-OCI.md) | Deploy to the OCI server (4 steps) |
-| 12 | [CONTRIBUTING.md](./CONTRIBUTING.md) | Daily workflow, conventions, new-module checklist |
-| 13 | [DECISIONS.md](./DECISIONS.md) | ADR log — why we chose what we chose |
-| — | [modules/_TEMPLATE.md](./modules/_TEMPLATE.md) | Copy for each new module's mini-PRD |
+| #   | Doc                                                                | What it answers                                                                                              |
+| --- | ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------ |
+| 1   | [PRD.md](./PRD.md)                                                 | What are we building, for whom, and why? Requirements, NFRs, risks, open questions                           |
+| 2   | [FEATURES.md](./FEATURES.md)                                       | Every feature, module by module, with P0/P1/P2 priority                                                      |
+| 2a  | [USMS-V2-IMPLEMENTATION-SPEC.md](./USMS-V2-IMPLEMENTATION-SPEC.md) | Detailed requirements for bulk data tools, digital library, automation, API, data model and acceptance tests |
+| 3   | [MODULES.md](./MODULES.md)                                         | How the plug-in system and admin on/off toggles work                                                         |
+| 4   | [ARCHITECTURE.md](./ARCHITECTURE.md)                               | Stack, structure, request flow, events, evolution to services                                                |
+| 5   | [PHASES.md](./PHASES.md)                                           | Roadmap, daily cadence, Definition of Done                                                                   |
+| 6   | [DESIGN.md](./DESIGN.md)                                           | Gen-Z visual language, tokens, components, screens                                                           |
+| 7   | [DATABASE.md](./DATABASE.md)                                       | Data model & conventions                                                                                     |
+| 8   | [API.md](./API.md)                                                 | REST/OpenAPI conventions & endpoint catalog                                                                  |
+| 9   | [RBAC.md](./RBAC.md)                                               | Roles, permissions, scopes                                                                                   |
+| 10  | [SECURITY.md](./SECURITY.md)                                       | Threat model, privacy (DPDP), hardening                                                                      |
+| 11  | [DEVOPS.md](./DEVOPS.md)                                           | Environments, CI/CD, backups, runbooks                                                                       |
+| 11a | [DEPLOY-OCI.md](./DEPLOY-OCI.md)                                   | Deploy to the OCI server (4 steps)                                                                           |
+| 12  | [CONTRIBUTING.md](./CONTRIBUTING.md)                               | Daily workflow, conventions, new-module checklist                                                            |
+| 13  | [DECISIONS.md](./DECISIONS.md)                                     | ADR log — why we chose what we chose                                                                         |
+| —   | [modules/_TEMPLATE.md](./modules/_TEMPLATE.md)                     | Copy for each new module's mini-PRD                                                                          |
 
 **Status:** Phase 0 (Foundation) built — see `PHASES.md`. Module docs live in `modules/` (`core-auth`, `core-rbac`, `core-audit`, `core-modules`, `demo`).

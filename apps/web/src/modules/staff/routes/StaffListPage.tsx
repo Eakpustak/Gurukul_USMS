@@ -1,5 +1,5 @@
 import { Link, useNavigate } from '@tanstack/react-router';
-import { ChevronLeft, ChevronRight, IdCard, KeyRound, Plus, Search, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, IdCard, KeyRound, Plus, Search, Upload, X } from 'lucide-react';
 import { useEffect, useState, type FormEvent } from 'react';
 import { DESIGNATIONS, GENDER_LABEL, GENDERS, STAFF_PERMISSIONS, todayIst } from '@usms/shared';
 import {
@@ -22,6 +22,7 @@ import { useCan } from '../../../lib/bootstrap';
 import { useCreateStaff, useNextEmployeeCode, useStaffList } from '../api';
 
 const profile = (id: string): string => `/staff/${id}`;
+const IMPORT: string = '/staff/import';
 const PAGE_SIZE = 25;
 const formatPhone = (p: string) => `${p.slice(0, 5)} ${p.slice(5)}`;
 
@@ -36,6 +37,8 @@ function useDebounced<T>(value: T, ms = 250) {
 
 export default function StaffListPage() {
   const canManage = useCan(STAFF_PERMISSIONS.staffManage);
+  // Link only; the import page belongs to data-tools.
+  const canImport = useCan('data-tools:import:create');
   const navigate = useNavigate();
   const [text, setText] = useState('');
   const [designation, setDesignation] = useState('');
@@ -66,9 +69,18 @@ export default function StaffListPage() {
           </p>
         </div>
         {canManage ? (
-          <Button variant="primary" onClick={() => setAdding(true)}>
-            <Plus /> Add staff
-          </Button>
+          <div className="flex gap-2">
+            {canImport ? (
+              <Button asChild variant="outline">
+                <Link to={IMPORT}>
+                  <Upload /> Import
+                </Link>
+              </Button>
+            ) : null}
+            <Button variant="primary" onClick={() => setAdding(true)}>
+              <Plus /> Add staff
+            </Button>
+          </div>
         ) : null}
       </header>
 

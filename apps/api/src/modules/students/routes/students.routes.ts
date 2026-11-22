@@ -15,6 +15,8 @@ import {
   StudentListSchema,
   StudentPatchSchema,
   STUDENTS_PERMISSIONS as P,
+  STUDENT_COLUMNS,
+  STUDENT_TEMPLATE_VERSION,
   PromotionPreviewQuerySchema,
   PromotionPreviewSchema,
   PromotionResultSchema,
@@ -27,6 +29,8 @@ import {
 import type { PlatformContext } from '../../../platform/context.js';
 import { auditMeta } from '../../../platform/http/meta.js';
 import { studentsService } from '../services/students.service.js';
+import { listYearClasses } from '../../academics/index.js';
+import { resolveAcademicYear } from '../../core-settings/index.js';
 
 const Id = z.object({ id: z.uuid() });
 const StudentGuardianParams = z.object({ id: z.uuid(), guardianId: z.uuid() });
@@ -35,6 +39,55 @@ const StudentGuardianParams = z.object({ id: z.uuid(), guardianId: z.uuid() });
 export async function studentsRoutes(app: FastifyInstance, ctx: PlatformContext) {
   const r = app.withTypeProvider<ZodTypeProvider>();
   const svc = studentsService(ctx);
+
+  // Bulk import (data-tools): row rules stay here, shared with the admission wizard.
+  ctx.imports.provide({
+    entity: 'students',
+    moduleKey: 'students',
+    permission: P.studentManage,
+    templateVersion: STUDENT_TEMPLATE_VERSION,
+    columns: STUDENT_COLUMNS,
+    readMe: async () => {
+      const year = await resolveAcademicYear(ctx.db);
+      const classes = year ? await listYearClasses(ctx.db, year.id) : [];
+      return [
+        {
+          heading: `Classes set up for ${year?.label ?? 'the current year'}`,
+          rows: classes.length
+            ? classes.map((c) => [
+                c.label,
+                '',
+                c.sections.length
+                  ? `Sections: ${c.sections.map((x) => x.name).join(', ')}`
+                  : 'No sections',
+              ])
+            : [['No classes yet. Set them up on the Classes page first.']],
+        },
+      ];
+    },
+    plan: (rows, onDuplicate) => svc.planImport(rows, onDuplicate),
+    commit: (rows, onDuplicate, meta, ref) => svc.commitImport(rows, onDuplicate, meta, ref),
+  });
+
+  // Global search (⌘K): same rules as the list, incl. own-class for teachers.
+  ctx.search.provide('students', async (who, q, limit) => {
+    if (!who.permissions.has(P.studentRead)) return [];
+    const r = await svc.list({ q, status: 'all', page: 1, pageSize: limit }, who);
+    return r.data.map((s) => ({
+      type: 'student',
+      id: s.id,
+      title: s.name,
+      subtitle: [
+        s.admissionNo,
+        s.placement ? `${s.placement.classLabel}-${s.placement.sectionName}` : null,
+        s.status !== 'active' ? s.status : null,
+      ]
+        .filter(Boolean)
+        .join(' · '),
+      path: `/students/${s.id}`,
+      imageUrl: s.photoUrl,
+    }));
+  });
   const { authenticate, requirePermission } = ctx.guards;
   const read = { onRequest: [authenticate], preValidation: [requirePermission(P.studentRead)] };
   const manage = { onRequest: [authenticate], preValidation: [requirePermission(P.studentManage)] };

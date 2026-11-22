@@ -1,7 +1,7 @@
 import { DATA_TOOLS_PERMISSIONS } from '@usms/shared';
 import { defineClientModule } from '../../app/module-kit';
 
-/** No sidebar entry: import is a sub-page of Students (Students → Import). */
+/** No sidebar entry: imports are sub-pages (Students → Import, Staff → Import). */
 export default defineClientModule({
   key: 'data-tools',
   nav: [],
@@ -12,6 +12,12 @@ export default defineClientModule({
       permission: DATA_TOOLS_PERMISSIONS.jobRead,
       component: () => import('./routes/ImportPage'),
     },
+    {
+      path: '/staff/import',
+      title: 'Import staff',
+      permission: DATA_TOOLS_PERMISSIONS.jobRead,
+      component: () => import('./routes/StaffImportPage'),
+    },
   ],
   widgets: {},
   commands: [
@@ -19,6 +25,12 @@ export default defineClientModule({
       id: 'data-tools.import-students',
       label: 'Import students from Excel',
       to: '/students/import',
+      permission: DATA_TOOLS_PERMISSIONS.importCreate,
+    },
+    {
+      id: 'data-tools.import-staff',
+      label: 'Import staff from Excel',
+      to: '/staff/import',
       permission: DATA_TOOLS_PERMISSIONS.importCreate,
     },
   ],

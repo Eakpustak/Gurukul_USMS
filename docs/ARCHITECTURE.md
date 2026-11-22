@@ -6,30 +6,30 @@
 
 ## 1. Tech stack
 
-| Layer | Choice | Why |
-|---|---|---|
-| Language | **TypeScript** everywhere | One language, shared types |
-| Monorepo | **pnpm workspaces + Turborepo** | Fast installs, cached builds |
-| Web | **React 19 + Vite + TypeScript** | Fast DX, SPA/PWA |
-| Routing / data | **TanStack Router + TanStack Query** | Type-safe routes, caching, optimistic UI |
-| Tables / forms | **TanStack Table**, **react-hook-form + Zod** | Strong data tables, shared validation |
-| Styling | **Tailwind CSS v4** + CSS-variable design tokens | Themeable, fast |
-| UI primitives | **Radix UI / shadcn-style** components in `packages/ui` + curated **21st.dev**-style patterns | Accessible, copy-paste ownership |
-| Motion | **Motion (Framer Motion)** | Micro-interactions |
-| Icons / misc | lucide-react, cmdk, sonner, vaul | ⌘K, toasts, drawers |
-| API | **Fastify** + `fastify-type-provider-zod` | Fast, schema-first, typed |
-| API contract | **REST + OpenAPI 3.1** (generated from Zod) | Docs + generated typed client |
-| Validation | **Zod** (shared in `packages/shared`) | Single source of truth |
-| DB | **PostgreSQL 17** | Relational, JSONB, LISTEN/NOTIFY |
-| ORM | **Prisma** (multi-file schema, one file per module) | Productivity + migrations |
-| Jobs / queue | **pg-boss** (Postgres-backed) | No Redis needed initially |
-| Realtime | **SSE** (server-sent events) | Simple, proxy-friendly |
-| Auth | JWT access + rotating refresh (httpOnly cookie), **argon2id** | Secure & stateless-ish |
-| Files | Local volume → **S3-compatible** (MinIO / R2 / S3) | Swap by env var |
-| PDF | Server-side **Playwright/Chromium** or `@react-pdf/renderer` | Receipts, report cards, certificates |
-| Observability | **pino** logs, Sentry, `/health` + `/ready`, OpenTelemetry (later) | |
-| Testing | Vitest, Testcontainers, Playwright (e2e), MSW | |
-| CI/CD | GitHub Actions → Docker images → Compose on VPS | |
+| Layer          | Choice                                                                                        | Why                                      |
+| -------------- | --------------------------------------------------------------------------------------------- | ---------------------------------------- |
+| Language       | **TypeScript** everywhere                                                                     | One language, shared types               |
+| Monorepo       | **pnpm workspaces + Turborepo**                                                               | Fast installs, cached builds             |
+| Web            | **React 19 + Vite + TypeScript**                                                              | Fast DX, SPA/PWA                         |
+| Routing / data | **TanStack Router + TanStack Query**                                                          | Type-safe routes, caching, optimistic UI |
+| Tables / forms | **TanStack Table**, **react-hook-form + Zod**                                                 | Strong data tables, shared validation    |
+| Styling        | **Tailwind CSS v4** + CSS-variable design tokens                                              | Themeable, fast                          |
+| UI primitives  | **Radix UI / shadcn-style** components in `packages/ui` + curated **21st.dev**-style patterns | Accessible, copy-paste ownership         |
+| Motion         | **Motion (Framer Motion)**                                                                    | Micro-interactions                       |
+| Icons / misc   | lucide-react, cmdk, sonner, vaul                                                              | ⌘K, toasts, drawers                      |
+| API            | **Fastify** + `fastify-type-provider-zod`                                                     | Fast, schema-first, typed                |
+| API contract   | **REST + OpenAPI 3.1** (generated from Zod)                                                   | Docs + generated typed client            |
+| Validation     | **Zod** (shared in `packages/shared`)                                                         | Single source of truth                   |
+| DB             | **PostgreSQL 17**                                                                             | Relational, JSONB, LISTEN/NOTIFY         |
+| ORM            | **Prisma** (multi-file schema, one file per module)                                           | Productivity + migrations                |
+| Jobs / queue   | **pg-boss** (Postgres-backed)                                                                 | No Redis needed initially                |
+| Realtime       | **SSE** (server-sent events)                                                                  | Simple, proxy-friendly                   |
+| Auth           | JWT access + rotating refresh (httpOnly cookie), **argon2id**                                 | Secure & stateless-ish                   |
+| Files          | Local volume → **S3-compatible** (MinIO / R2 / S3)                                            | Swap by env var                          |
+| PDF            | Server-side **Playwright/Chromium** or `@react-pdf/renderer`                                  | Receipts, report cards, certificates     |
+| Observability  | **pino** logs, Sentry, `/health` + `/ready`, OpenTelemetry (later)                            |                                          |
+| Testing        | Vitest, Testcontainers, Playwright (e2e), MSW                                                 |                                          |
+| CI/CD          | GitHub Actions → Docker images → Compose on VPS                                               |                                          |
 
 > README says "Redis/object storage when a real feature requires them" — we follow that: **no Redis in v1** (pg-boss + in-memory cache). Add Redis when we need cross-instance cache/rate-limit or sockets.
 
@@ -65,13 +65,13 @@ flowchart LR
 
 ## 3. Container view
 
-| Container | Tech | Responsibility |
-|---|---|---|
-| `web` | React SPA served by nginx | UI, PWA, lazy-loaded module chunks |
-| `api` | Node 22 + Fastify | REST API, module registry, auth, SSE, workers (same process in v1; separable via `WORKER=1`) |
-| `db` | Postgres 17 | All data, queue tables, outbox |
-| `storage` (optional) | MinIO | Files (docs, photos, PDFs) |
-| `proxy` (prod) | Caddy / Traefik | TLS, compression, rate limit |
+| Container            | Tech                      | Responsibility                                                                               |
+| -------------------- | ------------------------- | -------------------------------------------------------------------------------------------- |
+| `web`                | React SPA served by nginx | UI, PWA, lazy-loaded module chunks                                                           |
+| `api`                | Node 22 + Fastify         | REST API, module registry, auth, SSE, workers (same process in v1; separable via `WORKER=1`) |
+| `db`                 | Postgres 17               | All data, queue tables, outbox                                                               |
+| `storage` (optional) | MinIO                     | Files (docs, photos, PDFs)                                                                   |
+| `proxy` (prod)       | Caddy / Traefik           | TLS, compression, rate limit                                                                 |
 
 ## 4. Repository layout (target)
 
@@ -138,28 +138,41 @@ Request → requestId → rate-limit → auth(JWT) → loadUser+permissions
 ```
 
 ### 5.3 Module registry
+
 Boots all manifests → validates dependency graph (no cycles) → reads `module_state` → exposes `registry.isEnabled(key)`, `registry.flags(key)`, `registry.list()`. Reloads on toggle (`LISTEN/NOTIFY` for multi-instance). Details: `MODULES.md`.
 
 ### 5.4 Events (in-process, outbox-backed)
+
 - Typed contracts in `packages/shared/events`. `publish(type, payload)` writes to **`event_outbox` in the same DB transaction**, then a dispatcher delivers to subscribers (at-least-once, idempotent handlers).
 - Why: guarantees no lost side-effects, and later the dispatcher can push to a broker (NATS/Redis Streams) if a module is extracted.
 - Example: `student.admitted` → `fees` creates fee plan; `communication` sends welcome; `library` creates member.
 
 ### 5.5 Background jobs
+
 `pg-boss` queues per module (`fees.reminders`, `communication.sms`, `reports.scheduled`). Cron-like schedules registered by the module manifest; paused when module disabled.
 
 ### 5.6 Realtime
+
 SSE `/api/v1/stream` (auth'd): `notification`, `modules.changed`, `attendance.updated`, `payment.received`. Client auto-reconnects with `Last-Event-ID`.
 
 ### 5.7 Errors
+
 RFC 9457 `application/problem+json`:
+
 ```json
-{ "type": "https://usms.dev/errors/MODULE_DISABLED", "title": "Module disabled",
-  "status": 403, "code": "MODULE_DISABLED", "detail": "Library is switched off.",
-  "requestId": "01JC…", "errors": [] }
+{
+  "type": "https://usms.dev/errors/MODULE_DISABLED",
+  "title": "Module disabled",
+  "status": 403,
+  "code": "MODULE_DISABLED",
+  "detail": "Library is switched off.",
+  "requestId": "01JC…",
+  "errors": []
+}
 ```
 
 ### 5.8 Config
+
 Zod-validated env at boot (fail fast). Secrets only via env/secret store. `.env.example` is the contract.
 
 ## 6. Frontend architecture
@@ -184,21 +197,24 @@ Zod-validated env at boot (fail fast). Secrets only via env/secret store. `.env.
 - Migrations: **expand → migrate → contract**; never destructive in the same release.
 
 ## 8. Security architecture (summary)
+
 AuthN (JWT+refresh, 2FA) → AuthZ (RBAC + scopes) → Audit → Validation (Zod) → Rate limit → Secure headers/CSP → Encrypted backups. Full: `SECURITY.md`.
 
 ## 9. Evolution: modular monolith → services
 
-| Step | Trigger | Action |
-|---|---|---|
-| 0 | Now | One process, modules in-proc, events via outbox |
-| 1 | Heavy jobs (PDF, bulk SMS) | Run same image with `WORKER=1` as separate container |
-| 2 | One module needs independent scaling/team | Extract: copy module folder → own service; replace in-proc `index.ts` calls with HTTP client generated from its OpenAPI; swap outbox dispatcher to broker |
-| 3 | Separate data ownership | Move that module's tables to its own DB (no FKs into it — already true by rule 5) |
+| Step | Trigger                                   | Action                                                                                                                                                    |
+| ---- | ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0    | Now                                       | One process, modules in-proc, events via outbox                                                                                                           |
+| 1    | Heavy jobs (PDF, bulk SMS)                | Run same image with `WORKER=1` as separate container                                                                                                      |
+| 2    | One module needs independent scaling/team | Extract: copy module folder → own service; replace in-proc `index.ts` calls with HTTP client generated from its OpenAPI; swap outbox dispatcher to broker |
+| 3    | Separate data ownership                   | Move that module's tables to its own DB (no FKs into it — already true by rule 5)                                                                         |
 
 Because modules already talk via **public APIs + events** and own their tables, step 2–3 is mechanical, not a rewrite.
 
 ## 10. Environments & deploy
+
 `local` (Compose) → `staging` (auto-deploy on `main`) → `production` (tag release, manual approve). Details: `DEVOPS.md`.
 
 ## 11. Key decisions
+
 See `DECISIONS.md` (ADR-001…).

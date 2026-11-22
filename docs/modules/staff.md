@@ -20,7 +20,8 @@ The staff register, who is class teacher of which section, and the bridge from a
 
 **In (0.1.0):** staff profile, search/filter (name, code, designation, phone; designation, status), employee-code suggestion, class teacher per section (current year), app access (grant / roles / reset / switch off), mark left / rejoin. Core additions: `users.must_change_password`, `POST /me/password`, `PASSWORD_CHANGE_REQUIRED` guard.
 **Done since:** own-class scoping (0.2), subject teachers (0.3).
-**Next:** staff import (`data-tools`), documents.
+**Done since:** staff import (Staff → Import, matched by employee code; audit `staff.import`), ⌘K search (staff need `staff:staff:read`).
+**Next:** staff documents.
 
 ## 4. Screens
 
@@ -82,3 +83,4 @@ Core: `POST /api/v1/me/password {currentPassword, newPassword}` (rate-limited; s
 
 - 0.1.0 — staff register, class teachers, app access, first-sign-in password change.
 - 0.3.0 — subject teachers (Teaches card, Teaching column); own-class covers them.
+- 0.4.0 — staff import, global search provider.

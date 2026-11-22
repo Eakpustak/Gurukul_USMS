@@ -99,6 +99,53 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Search students, staff… (only what the caller may see) */
+        get: {
+            parameters: {
+                query: {
+                    q: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                type: string;
+                                id: string;
+                                title: string;
+                                subtitle: string | null;
+                                path: string;
+                                imageUrl: string | null;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/audit-logs": {
         parameters: {
             query?: never;
@@ -3776,21 +3823,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/data/imports/templates/students": {
+    "/api/v1/data/imports/templates/{entity}": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** Download the student import template (xlsx lists your classes) */
+        /** Download an import template (students, staff) */
         get: {
             parameters: {
                 query?: {
                     format?: "xlsx" | "csv";
                 };
                 header?: never;
-                path?: never;
+                path: {
+                    entity: "students" | "staff";
+                };
                 cookie?: never;
             };
             requestBody?: never;
@@ -3882,7 +3931,7 @@ export interface paths {
                 content: {
                     "application/json": {
                         /** @enum {string} */
-                        entity: "students";
+                        entity: "students" | "staff";
                         fileName: string;
                         /** Format: byte */
                         file: string;

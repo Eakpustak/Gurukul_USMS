@@ -1,87 +1,93 @@
 # RBAC — Roles, Permissions & Data Scopes
 
 ## 1. Model
+
 ```
 User ──< UserRole >── Role ──< RolePermission(permission, scope) >── Permission(module:resource:action)
 ```
+
 - **Permission key:** `module:resource:action` — e.g. `fees:receipt:cancel`, `attendance:session:write`, `students:profile:read`.
 - **Scope** (per role-permission): `all` · `own-class` (sections the user teaches/leads) · `own-children` (guardian's linked students) · `own-record` (self).
-  - **How `own-class` is enforced (implemented):** the platform context has `scopes.ownSections(userId, yearId)`. The `staff` module provides it (sections where the signed-in user's *current* staff record is class teacher **or teaches a subject** this year). Modules holding class data ask it: `students` limits lists to those sections and answers **404** for anyone else (no leaking who studies at the school). No provider, staff module off, or staff marked left → no sections. `own-children` / `own-record` currently grant nothing until the parent/student portals exist.
+  - **How `own-class` is enforced (implemented):** the platform context has `scopes.ownSections(userId, yearId)`. The `staff` module provides it (sections where the signed-in user's _current_ staff record is class teacher **or teaches a subject** this year). Modules holding class data ask it: `students` limits lists to those sections and answers **404** for anyone else (no leaking who studies at the school). No provider, staff module off, or staff marked left → no sections. `own-children` / `own-record` currently grant nothing until the parent/student portals exist.
 - **Effective permissions** = union of the user's roles, **minus** permissions of disabled modules, **minus** flag-gated actions that are off.
-- Super Admin has everything *including* module management; cannot be locked out (break-glass account documented in `SECURITY.md`).
+- Super Admin has everything _including_ module management; cannot be locked out (break-glass account documented in `SECURITY.md`).
 - System roles are editable only by Super Admin; custom roles unlimited.
 
 ## 2. Default roles
-| Role | Intent |
-|---|---|
-| **Super Admin** | Platform owner: modules, roles, settings, audit, backups |
-| **Principal** | Read everything, approve, dashboards; no destructive config |
-| **Admin Staff** | Students, admissions, certificates, notices, events |
-| **Accountant** | Fees, payments, payroll, expenses, finance reports |
-| **Teacher** | Own classes: attendance, marks, homework, timetable, notices to own class |
-| **Class Teacher** | Teacher + class-wide view: all subjects' marks, parent contacts, leave approval |
-| **Librarian / Transport Mgr / Warden / Storekeeper / Receptionist** | Own module only |
-| **Parent** | `own-children`: attendance, fees (pay), notices, results, homework, leave apply |
-| **Student** | `own-record`: timetable, homework, results, notices, library |
 
-## 3. Starter matrix (✓ = yes · own = scoped · — = no) — *seed defaults; editable*
-| Capability | SA | Principal | Admin | Acct | Teacher | CT | Parent | Student |
-|---|---|---|---|---|---|---|---|---|
-| Manage modules/flags | ✓ | — | — | — | — | — | — | — |
-| Manage roles/users | ✓ | — | — | — | — | — | — | — |
-| View audit log | ✓ | ✓ | — | — | — | — | — | — |
-| Students: read | ✓ | ✓ | ✓ | ✓ | own | own | own | own |
-| Students: create/edit | ✓ | — | ✓ | — | — | — | — | — |
-| Students: promote | ✓ | ✓ | ✓ | — | — | — | — | — |
-| Attendance: mark | ✓ | — | ✓ | — | own | own | — | — |
-| Attendance: view | ✓ | ✓ | ✓ | — | own | own | own | own |
-| Exams: enter marks | ✓ | — | — | — | own | own | — | — |
-| Exams: approve/publish | ✓ | ✓ | ✓ | — | — | — | — | — |
-| Results: view | ✓ | ✓ | ✓ | — | own | own | own | own |
-| Fees: structure edit | ✓ | — | — | ✓ | — | — | — | — |
-| Fees: collect | ✓ | — | ✓ | ✓ | — | — | pay | — |
-| Fees: cancel receipt | ✓ | ✓ | — | ✓* | — | — | — | — |
-| Fees: view dues | ✓ | ✓ | ✓ | ✓ | — | own | own | — |
-| Notices: publish | ✓ | ✓ | ✓ | — | own | own | — | — |
-| Notices: read | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
-| Certificates: issue | ✓ | approve | ✓ | — | — | — | — | — |
-| Reports: finance | ✓ | ✓ | — | ✓ | — | — | — | — |
-| Data import/export | ✓ | — | ✓ | — | — | — | — | — |
+| Role                                                                | Intent                                                                          |
+| ------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| **Super Admin**                                                     | Platform owner: modules, roles, settings, audit, backups                        |
+| **Principal**                                                       | Read everything, approve, dashboards; no destructive config                     |
+| **Admin Staff**                                                     | Students, admissions, certificates, notices, events                             |
+| **Accountant**                                                      | Fees, payments, payroll, expenses, finance reports                              |
+| **Teacher**                                                         | Own classes: attendance, marks, homework, timetable, notices to own class       |
+| **Class Teacher**                                                   | Teacher + class-wide view: all subjects' marks, parent contacts, leave approval |
+| **Librarian / Transport Mgr / Warden / Storekeeper / Receptionist** | Own module only                                                                 |
+| **Parent**                                                          | `own-children`: attendance, fees (pay), notices, results, homework, leave apply |
+| **Student**                                                         | `own-record`: timetable, homework, results, notices, library                    |
+
+## 3. Starter matrix (✓ = yes · own = scoped · — = no) — _seed defaults; editable_
+
+| Capability             | SA  | Principal | Admin | Acct | Teacher | CT  | Parent | Student |
+| ---------------------- | --- | --------- | ----- | ---- | ------- | --- | ------ | ------- |
+| Manage modules/flags   | ✓   | —         | —     | —    | —       | —   | —      | —       |
+| Manage roles/users     | ✓   | —         | —     | —    | —       | —   | —      | —       |
+| View audit log         | ✓   | ✓         | —     | —    | —       | —   | —      | —       |
+| Students: read         | ✓   | ✓         | ✓     | ✓    | own     | own | own    | own     |
+| Students: create/edit  | ✓   | —         | ✓     | —    | —       | —   | —      | —       |
+| Students: promote      | ✓   | ✓         | ✓     | —    | —       | —   | —      | —       |
+| Attendance: mark       | ✓   | —         | ✓     | —    | own     | own | —      | —       |
+| Attendance: view       | ✓   | ✓         | ✓     | —    | own     | own | own    | own     |
+| Exams: enter marks     | ✓   | —         | —     | —    | own     | own | —      | —       |
+| Exams: approve/publish | ✓   | ✓         | ✓     | —    | —       | —   | —      | —       |
+| Results: view          | ✓   | ✓         | ✓     | —    | own     | own | own    | own     |
+| Fees: structure edit   | ✓   | —         | —     | ✓    | —       | —   | —      | —       |
+| Fees: collect          | ✓   | —         | ✓     | ✓    | —       | —   | pay    | —       |
+| Fees: cancel receipt   | ✓   | ✓         | —     | ✓*   | —       | —   | —      | —       |
+| Fees: view dues        | ✓   | ✓         | ✓     | ✓    | —       | own | own    | —       |
+| Notices: publish       | ✓   | ✓         | ✓     | —    | own     | own | —      | —       |
+| Notices: read          | ✓   | ✓         | ✓     | ✓    | ✓       | ✓   | ✓      | ✓       |
+| Certificates: issue    | ✓   | approve   | ✓     | —    | —       | —   | —      | —       |
+| Reports: finance       | ✓   | ✓         | —     | ✓    | —       | —   | —      | —       |
+| Data import/export     | ✓   | —         | ✓     | —    | —       | —   | —      | —       |
 
 \* needs reason + second-person approval above a threshold (configurable).
 
 ## 4. Enforcement
-1. **API**: `requirePermission('fees:receipt:cancel')` + scope resolver injects a `where` filter (`classIds`, `studentIds`) into repo queries — *scope is applied in the repo layer, not just the route*.
+
+1. **API**: `requirePermission('fees:receipt:cancel')` + scope resolver injects a `where` filter (`classIds`, `studentIds`) into repo queries — _scope is applied in the repo layer, not just the route_.
 2. **UI**: `<Can>` hides actions; never the only guard.
 3. **Sensitive fields** (health, discipline, guardian income, Aadhaar-last4) need explicit `…:sensitive:read`.
 4. **Approvals**: two-person rules for refunds, receipt cancel, marks unlock, role change (configurable).
 5. **Tests**: matrix is machine-readable (`packages/shared/permissions`); a test iterates role × endpoint and asserts allow/deny.
 
 ## 5. Parent/guardian specifics
+
 - One guardian user ↔ many students (siblings). `GuardianSwitcher` in UI; API param `studentId` always validated against `student_guardians`.
 - Flags per link: `can_pay`, `can_pickup`, `receives_sms`.
 - Separated/divorced families: admin can restrict a guardian's visibility/pickup with a court-order note.
 
 ## 6. Change management
-Every role/permission change → audit log + notification to Super Admins; effective-permission cache invalidated immediately; sessions keep working (permissions are loaded per request, not baked into long-lived tokens).
 
+Every role/permission change → audit log + notification to Super Admins; effective-permission cache invalidated immediately; sessions keep working (permissions are loaded per request, not baked into long-lived tokens).
 
 ## 7. Digital library and data-tools permissions
 
-| Permission | Default access |
-|---|---|
-| `library:resource:read` | Teachers for assigned classes; students for assigned resources; Librarian/Admin/Principal as configured |
-| `library:resource:create` | Teacher, Librarian, Admin Staff |
-| `library:resource:update` | Creator, Librarian or Admin Staff; Super Admin |
-| `library:resource:publish` | Librarian, Principal or delegated publisher |
-| `library:resource:delete` | Librarian/Admin Staff; soft-delete only, audited |
-| `library:resource:assign` | Teacher for own classes; Librarian/Admin Staff for broader scope |
-| `library:activity:read` | Librarian/Principal/Admin Staff; aggregate activity by default |
-| `data-tools:import:create` | Super Admin and authorized Admin Staff |
-| `data-tools:import:commit` | Super Admin and authorized Admin Staff; separate from preview |
-| `data-tools:export:create` | Role- and field-scoped; sensitive fields excluded by default |
-| `data-tools:job:read` | Creator plus authorized administrators |
-| `data-tools:bulk-action:execute` | Explicit permission per action (e.g. student promotion) |
+| Permission                       | Default access                                                                                          |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `library:resource:read`          | Teachers for assigned classes; students for assigned resources; Librarian/Admin/Principal as configured |
+| `library:resource:create`        | Teacher, Librarian, Admin Staff                                                                         |
+| `library:resource:update`        | Creator, Librarian or Admin Staff; Super Admin                                                          |
+| `library:resource:publish`       | Librarian, Principal or delegated publisher                                                             |
+| `library:resource:delete`        | Librarian/Admin Staff; soft-delete only, audited                                                        |
+| `library:resource:assign`        | Teacher for own classes; Librarian/Admin Staff for broader scope                                        |
+| `library:activity:read`          | Librarian/Principal/Admin Staff; aggregate activity by default                                          |
+| `data-tools:import:create`       | Super Admin and authorized Admin Staff                                                                  |
+| `data-tools:import:commit`       | Super Admin and authorized Admin Staff; separate from preview                                           |
+| `data-tools:export:create`       | Role- and field-scoped; sensitive fields excluded by default                                            |
+| `data-tools:job:read`            | Creator plus authorized administrators                                                                  |
+| `data-tools:bulk-action:execute` | Explicit permission per action (e.g. student promotion)                                                 |
 
 Class and section assignment is an authorization boundary, not merely a display filter. Students can only retrieve resources assigned to their current academic-year class/section or explicitly shared school-wide. Teachers can assign resources only within their effective `own-class` scope unless separately granted broader scope.
 
@@ -89,20 +95,20 @@ Bulk exports must apply the same row-level scopes as list APIs. Sensitive fields
 
 ## 8. Additional operations, privacy and academic permissions
 
-| Permission family | Default scope / rule |
-|---|---|
-| `diary:entry:read/create/update/publish` | Teacher `own-class`; parents `own-children` read only after publish |
-| `communication:acknowledgement:record` | Verified guardian for linked child; one acknowledgement per circular version/child |
-| `guardian:contact-correction:create` | Verified guardian for linked child; approval required before master record changes |
-| `guardian:contact-correction:approve` | Authorized Admin Staff / Principal; audited |
-| `guardian:pickup:manage` | Verified guardian may request; school staff approves/validates; time-bound |
-| `exams:question:manage`, `exams:paper:build` | Teacher own subject/class; exam coordinator broader scope |
-| `fees:cashbook:read/close/reopen` | Accountant/cashier; reopen requires reason and elevated permission |
-| `fees:reconciliation:read/resolve` | Accountant; resolution audited and ledger-safe |
-| `fees:waiver:approve`, `fees:dispute:manage` | Threshold-based approval; maker/checker where configured |
-| `privacy:consent:read/record/withdraw` | Authorized privacy/admin roles; guardian identity and child link verified |
-| `privacy:request:create/review/complete` | Guardian may request for linked child; designated privacy/admin role reviews and completes |
-| `privacy:sensitive-access:read` | Principal / designated privacy officer; audit of audit-log access |
-| `visitors:gate-pass:read/create/approve`, `visitors:pickup:verify` | Reception/security staff only; no broad teacher access by default |
+| Permission family                                                  | Default scope / rule                                                                       |
+| ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------ |
+| `diary:entry:read/create/update/publish`                           | Teacher `own-class`; parents `own-children` read only after publish                        |
+| `communication:acknowledgement:record`                             | Verified guardian for linked child; one acknowledgement per circular version/child         |
+| `guardian:contact-correction:create`                               | Verified guardian for linked child; approval required before master record changes         |
+| `guardian:contact-correction:approve`                              | Authorized Admin Staff / Principal; audited                                                |
+| `guardian:pickup:manage`                                           | Verified guardian may request; school staff approves/validates; time-bound                 |
+| `exams:question:manage`, `exams:paper:build`                       | Teacher own subject/class; exam coordinator broader scope                                  |
+| `fees:cashbook:read/close/reopen`                                  | Accountant/cashier; reopen requires reason and elevated permission                         |
+| `fees:reconciliation:read/resolve`                                 | Accountant; resolution audited and ledger-safe                                             |
+| `fees:waiver:approve`, `fees:dispute:manage`                       | Threshold-based approval; maker/checker where configured                                   |
+| `privacy:consent:read/record/withdraw`                             | Authorized privacy/admin roles; guardian identity and child link verified                  |
+| `privacy:request:create/review/complete`                           | Guardian may request for linked child; designated privacy/admin role reviews and completes |
+| `privacy:sensitive-access:read`                                    | Principal / designated privacy officer; audit of audit-log access                          |
+| `visitors:gate-pass:read/create/approve`, `visitors:pickup:verify` | Reception/security staff only; no broad teacher access by default                          |
 
 Health, discipline, family restrictions and pickup authorisations require field-level checks, not merely access to the student profile. A circular read/acknowledgement must never be treated as consent for optional processing or public photography.
