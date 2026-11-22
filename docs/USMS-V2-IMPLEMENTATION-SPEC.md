@@ -183,3 +183,97 @@ Use tabs and contextual actions; do not add a top-level nav item for every small
 7. Bulk student actions and saved export presets.
 
 Ship each slice behind its module/feature flag. Do not implement the whole scope in one oversized PR.
+
+## 12. Daily school operations and parent/teacher portals
+
+### 12.1 Daily diary and circular acknowledgement
+- A teacher can post a daily class diary entry containing classwork, homework summary, reminders and an optional attachment.
+- Entries target a class/section and academic date; corrections create an edit history rather than erasing the original.
+- Parents see only their linked child's class/section entries. Teachers see only assigned classes unless granted broader access.
+- Circulars can require acknowledgement. Store guardian, child, circular version, acknowledgement timestamp and channel; reminder jobs are deduplicated.
+- Do not treat a read receipt as legally valid consent. Consent forms need explicit purpose, notice version, guardian identity verification and affirmative action.
+
+### 12.2 Parent portal minimum useful scope
+- Multi-child switcher backed by verified guardian-student relationships.
+- Attendance, timetable, daily diary, homework, digital library, published results, fee ledger/receipts, leave requests, PTM booking and notices.
+- Transport information only when transport is enabled; pickup authorisation only when visitor/gate controls are enabled.
+- Guardian contact correction requests enter an admin review queue; parents cannot directly overwrite identity or finance records.
+- Parent-facing complaint/grievance status and communication history.
+
+### 12.3 Teacher workspace
+- Today's timetable/classes, attendance shortcuts, homework/learning resources, pending marks and notices.
+- Daily teaching diary, lesson plans, chapter progress, substitution board and class-level student notes.
+- Student notes must have explicit visibility (private staff note vs parent-visible remark) and separate permissions.
+- Avoid a separate workflow engine: use existing attendance, homework, exams, library and notification modules.
+
+## 13. Assessment and academic quality
+- Add a question bank with subject, class, chapter, learning-outcome, question-type, difficulty, marks and source metadata.
+- Paper builder supports templates, section/marks constraints, manual selection and printable output. Random selection is optional and deterministic once a paper is generated.
+- Assessment records distinguish raw marks, grade mapping, weightage and published result; preserve the grading-rule version used for each result.
+- Competency and holistic-progress fields are configurable by school/board. Do not hardcode CBSE/ICSE/Odisha rules or infer a student's ability from opaque scores.
+- Remedial groups are teacher-created or teacher-approved; recommendations are advisory and explainable.
+
+## 14. Finance and office operations
+- Add a daily cashbook with opening balance, collections, refunds, expenses, closing balance, cashier and counter; enforce a close/reopen permission and audit reason.
+- Reconcile UPI/bank gateway settlements against payment records using provider reference + amount + date. Unmatched items go to an exception queue; never silently mark a payment paid based only on a client callback.
+- Support multiple counters/cashier shifts, configurable receipt series, fee waiver/refund approvals and fee-dispute tickets.
+- Add fee ageing and collection reports. Department budgets, purchase requests, vendor quotes, asset register and depreciation are later finance/admin slices.
+- Keep payments append-only/ledger-based. Corrections use reversal/adjustment entries, never destructive edits to settled transactions.
+
+## 15. India-specific configuration and data governance
+- Board, grading, promotion, academic calendar, holidays, language and report-card formats are configuration, not hardcoded conditionals.
+- Store UDISE+, APAAR/ABC and PEN identifiers only when the school has a defined purpose and lawful basis. Do not collect full Aadhaar by default; current data model's `aadhaar_last4`-only rule remains the baseline.
+- UDISE+ and other government exports must be schema-versioned and validated against the official format in force at implementation time. Do not claim government integration merely because a CSV export exists.
+- Track RTE seats/concessions, scholarships, TC/migration records and affiliation documents only to the extent required by the pilot school.
+- Add a consent register with purpose, notice version, guardian verification, evidence, collection channel, timestamp and withdrawal. A notice acknowledgement is not a substitute for consent.
+- Add data correction, portability/export and erasure/anonymisation request handling with identity checks, legal-retention checks and audit history. Do not automatically erase accounting, statutory or dispute records that must be retained.
+- Add field-level/sensitive access logs for health, discipline and restricted family records; retention policies and backup/restore drills are operational requirements.
+
+## 16. Access-control additions
+Suggested permission families (exact keys to be added to the permission registry):
+- `diary:entry:read|create|update|publish` with own-class scope; `communication:acknowledgement:read|record`.
+- `parent-portal:child:read` constrained to verified guardian links; `guardian:contact-correction:create` and `guardian:contact-correction:approve`.
+- `exams:question:manage`, `exams:paper:build`, `exams:competency:manage` with subject/class scopes.
+- `fees:cashbook:read|close|reopen`, `fees:reconciliation:read|resolve`, `fees:waiver:approve`, `fees:dispute:manage`.
+- `privacy:consent:read|record|withdraw`, `privacy:request:create|review|complete`, `privacy:sensitive-access:read`.
+- `visitors:gate-pass:read|create|approve` and `visitors:pickup:verify`.
+Permission keys are illustrative; keep the existing `module:resource:action` convention and apply scopes in repository queries.
+
+## 17. API additions (proposal)
+- Diary: `GET/POST /diary/entries`, `PATCH /diary/entries/:id`, `POST /diary/entries/:id/publish`.
+- Acknowledgements: `POST /communication/circulars/:id/acknowledgements`, `GET /communication/circulars/:id/acknowledgements` (staff-scoped).
+- Guardian requests: `POST /guardians/me/contact-corrections`, `GET /admin/guardian-corrections`, `POST /admin/guardian-corrections/:id/decision`.
+- Question bank/papers: `GET/POST /exams/questions`, `POST /exams/papers`, `POST /exams/papers/:id/finalize`.
+- Cashbook/reconciliation: `GET/POST /fees/cashbook/sessions`, `POST /fees/cashbook/sessions/:id/close`, `GET /fees/reconciliation/exceptions`, `POST /fees/reconciliation/exceptions/:id/resolve`.
+- Privacy: `GET/POST /privacy/consents`, `POST /privacy/requests`, `POST /privacy/requests/:id/review`, `POST /privacy/requests/:id/complete`.
+- Gate: `POST /visitors/pickup/verify`, `GET/POST /visitors/gate-passes`.
+All endpoints require Zod validation, permission checks, idempotency where applicable, audit events and OpenAPI updates.
+
+## 18. Additional data entities (proposal only)
+- `diary_entry`, `diary_entry_revision`, `circular_acknowledgement`.
+- `guardian_contact_correction_request`, `guardian_pickup_authorisation` (valid-from/to, authorised person, relationship, verification status, created-by).
+- `question_bank_item`, `question_bank_tag`, `exam_paper`, `exam_paper_item`, `grading_rule_version`.
+- `cashbook_session`, `cashbook_entry`, `settlement_batch`, `reconciliation_exception`, `fee_dispute`.
+- `consent_record`, `consent_notice_version`, `privacy_request`, `retention_policy`, `sensitive_access_event`.
+- `purchase_request`, `vendor_quote`, `asset_record`, `department_budget` (later phase).
+Use existing school/academic-year conventions, foreign keys, indexes and audit hooks; finalize schema only after checking the current Prisma model and module ownership.
+
+## 19. Prioritisation and explicit non-goals
+**Release-critical:** core setup, student/staff records, safe import/export, attendance, notices, parent portal basics, fees/receipts/reconciliation, digital library, homework, exams/results, consent and backup/restore.
+**Next:** diary, circular acknowledgements, teacher productivity, question bank/paper builder, pickup authorisation, privacy requests, cashbook, scholarship/RTE tracking and government export packs.
+**Later:** budgeting/procurement/assets, transport GPS, physical library circulation, hostel, alumni, helpdesk and advanced analytics.
+**Do not build now:** generic visual workflow builder, microservices, AI-generated decisions, face recognition, native apps before a proven PWA, or multi-tenant SaaS before the single-school product is stable.
+
+## 20. Expanded acceptance criteria
+- [ ] Parent can switch only among verified linked children; all endpoints enforce the same relationship.
+- [ ] Diary entries are scoped by active class/section and preserve revision history.
+- [ ] Circular acknowledgement is distinct from explicit consent and is versioned.
+- [ ] Guardian contact changes require review; pickup permissions have expiry and gate verification.
+- [ ] Question paper finalization freezes its selected questions and grading-rule version.
+- [ ] Cashbook cannot close with unexplained imbalance unless an authorized override records a reason.
+- [ ] Settlement exceptions require authorized resolution and create ledger adjustments, never destructive payment edits.
+- [ ] Consent withdrawal and privacy requests are tracked; statutory retention exceptions are documented.
+- [ ] Sensitive access is logged; full Aadhaar is not collected by default.
+- [ ] Board/government exports are versioned, tested against current official templates and clearly labelled by format/version.
+- [ ] Backup restore is tested in a clean environment before production launch.
+

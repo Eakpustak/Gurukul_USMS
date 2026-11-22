@@ -164,14 +164,15 @@ Checklist is in `CONTRIBUTING.md §4`.
 
 | Key | Depends on | Optional with | Group |
 |---|---|---|---|
-| `core.auth`, `core.rbac`, `core.settings`, `core.modules`, `core.audit`, `core.files`, `core.notifications` | — | — | core 🔒 |
+| `core.auth`, `core.rbac`, `core.settings`, `core.modules`, `core.audit`, `core.files`, `core.notifications`, `core.privacy` | — | — | core 🔒 |
 | `students` | `academics` | `certificates`, `communication` | lifecycle |
 | `academics` | — | — | academics |
 | `admissions` | `students`, `academics` | `fees`, `communication` | lifecycle |
 | `certificates` | `students` | — | lifecycle |
 | `attendance` | `students`, `academics` | `communication`, `leave` | academics |
 | `timetable` | `academics`, `staff` | `leave` | academics |
-| `homework` | `students`, `academics`, `staff` | `communication` | academics |
+| `homework` | `students`, `academics`, `staff` | `communication`, `library` | academics |
+| `diary` | `students`, `academics`, `staff` | `communication`, `homework` | academics |
 | `exams` | `students`, `academics` | `communication` | academics |
 | `fees` | `students`, `academics` | `communication`, `transport`, `hostel` | money |
 | `payroll` | `staff` | `leave`, `expenses` | money |
@@ -179,6 +180,7 @@ Checklist is in `CONTRIBUTING.md §4`.
 | `staff` | — | — | people |
 | `leave` | `staff` | `timetable` | people |
 | `communication` | `students` | — | comms |
+| `privacy` (capabilities exposed through locked `core.privacy`) | `students`, `guardians` | `communication` | core 🔒 |
 | `events` | — | `communication` | engagement |
 | `gallery` | `events` | — | engagement |
 | `helpdesk` | `students` | `communication` | engagement |

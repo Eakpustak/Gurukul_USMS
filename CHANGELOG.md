@@ -14,3 +14,12 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 - Added class/section/subject assignment, student access rules, PDF preview, publishing, expiry and homework integration.
 - Added proposed API endpoints, RBAC permissions, data-model guidance, automation rules and acceptance criteria.
 - Added `docs/USMS-V2-IMPLEMENTATION-SPEC.md`.
+## [Unreleased] — V2 scope expansion
+- Expanded parent and student portal, teacher productivity, daily diary and circular acknowledgement requirements.
+- Added question bank, paper builder, competency/remedial learning and configurable board/grading requirements.
+- Added cashbook, counter closing, settlement reconciliation, fee disputes and later procurement/asset controls.
+- Added guardian pickup authorisation, gate-pass validation, consent/privacy request workflows and sensitive-access logging.
+- Added India-specific configurable identifiers, RTE/scholarship tracking and versioned government export requirements.
+- Updated RBAC, security, PRD, roadmap and implementation specification.
+- Documentation only: no application features are implemented by this change.
+

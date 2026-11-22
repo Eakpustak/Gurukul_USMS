@@ -47,6 +47,10 @@ Each module = one folder in `apps/api/src/modules/<key>` + `apps/web/src/modules
 - P0 Storage drivers: local volume → S3-compatible (MinIO/R2/S3)
 - P1 Image resize/thumbnails, PDF preview
 
+### core.privacy
+- P0 Consent notice/version registry and guardian-consent evidence records
+- P1 Data correction/export/erasure request tracking, retention schedules and sensitive-access audit hooks
+
 ### core.notifications
 - P0 In-app notification center (SSE live updates)
 - P1 Channel router: email, SMS, WhatsApp, web-push; user preferences; quiet hours
@@ -76,7 +80,10 @@ Each module = one folder in `apps/api/src/modules/<key>` + `apps/web/src/modules
 - P1 Status lifecycle: Active → Alumni / TC issued / Withdrawn / Suspended
 - P1 Student ID card generator (QR) — print-ready PDF
 - P1 Digital profile timeline (attendance, fees, remarks, awards)
-- P2 Discipline/behaviour log; achievements & badges
+- P1 Student daily diary: teacher remarks, classwork/homework summary and parent-visible notes with visibility controls
+- P1 Student profile correction requests from verified guardians; admin review and audit trail
+- P1 Parent pickup authorisation list, emergency contacts and temporary pickup permissions with expiry
+- P1 Discipline/behaviour log with restricted access, incident category, action and parent communication; achievements & badges
 
 ### certificates
 - P1 Templates: Bonafide, Transfer Certificate, Character, Fee, Study, DOB, custom
@@ -92,6 +99,10 @@ Each module = one folder in `apps/api/src/modules/<key>` + `apps/web/src/modules
 - P0 Classes, sections, streams, subjects (scholastic / co-scholastic)
 - P0 Subject-teacher mapping, class-teacher assignment, capacity
 - P0 Academic-year rollover (copy structure to next year)
+- P1 Teacher daily teaching diary, lesson plans and chapter-wise syllabus progress
+- P1 Class substitution board and teacher workload view
+- P1 Classroom tools: class diary, teacher remarks, class announcements and shared resources
+- P1 Configurable board/grade framework (CBSE, ICSE, state-board and school-defined; no hardcoded grading rules)
 - P2 Syllabus tracker, lesson plans, chapter-wise completion
 
 ### timetable
@@ -107,7 +118,13 @@ Each module = one folder in `apps/api/src/modules/<key>` + `apps/web/src/modules
 - P1 Period-wise attendance
 - P1 Leave applications from parents + approval
 - P1 Monthly/student/class reports, low-attendance alerts, streaks 🔥
+- P1 Attendance correction request and approval trail; no silent edits to historical attendance
 - P2 QR / biometric / RFID device integration (sub-feature `attendance.devices`)
+
+### diary
+- P1 Daily class diary entries for classwork, homework summary, reminders and teacher remarks
+- P1 Class/section targeting, parent visibility controls, revisions and publish scheduling
+- P1 Parent acknowledgement where requested; distinct from legal/optional consent
 
 ### homework
 - P1 Assign homework/classwork per class-section-subject with attachments, due date
@@ -122,6 +139,10 @@ Each module = one folder in `apps/api/src/modules/<key>` + `apps/web/src/modules
 - P1 Report card PDF (school-branded templates), bulk print
 - P1 Hall tickets, seating plan
 - P1 Result publish toggle (parents see only after publish)
+- P1 Question bank tagged by subject, chapter, learning outcome, question type and difficulty
+- P1 Paper builder with templates, marks/section rules, manual selection and printable export
+- P1 Competency/learning-outcome assessment and configurable holistic progress card support
+- P1 Remedial groups, follow-up notes and progress tracking (teacher-controlled, not automated high-stakes decisions)
 - P2 Rank lists, analysis (subject-wise, question-wise), re-evaluation requests
 
 ---
@@ -137,7 +158,11 @@ Each module = one folder in `apps/api/src/modules/<key>` + `apps/web/src/modules
 - P0 Late fine rules
 - P1 **Online payment** (UPI/cards/netbanking via gateway) — sub-feature `fees.online_payments`
 - P1 Reminders (SMS/WhatsApp/email) + defaulter list
-- P1 Day-end cash reconciliation, collection reports by head/class/mode/cashier
+- P1 Day-end cashbook and counter closing, collection reports by head/class/mode/cashier
+- P1 Bank/UPI settlement reconciliation with unmatched transaction queue and controlled adjustments
+- P1 Multiple fee counters, cashier shifts, receipt series and configurable approval for waivers/refunds
+- P1 Fee dispute/query tracking and overdue ageing report
+- P2 Annual/department budgets and budget-vs-actual reporting
 - P1 Refunds, fee-transfer between heads/students
 - P2 Auto-debit / payment links, GST/80C-friendly receipts
 
@@ -149,6 +174,7 @@ Each module = one folder in `apps/api/src/modules/<key>` + `apps/web/src/modules
 ### expenses
 - P2 Expense heads, vouchers, petty cash, vendor ledger, approvals
 - P2 Income vs expense dashboard
+- P2 Purchase requests/approvals, vendor quotations, asset register and depreciation schedule
 
 ---
 
@@ -173,12 +199,16 @@ Each module = one folder in `apps/api/src/modules/<key>` + `apps/web/src/modules
 - P1 Broadcast SMS / WhatsApp / email with templates, scheduling, delivery status & cost log
 - P1 Parent–teacher messaging (opt-in, moderated, office hours)
 - P1 PTM slot booking
+- P1 Circular acknowledgement and permission/consent form tracking
+- P1 Daily school diary and parent-facing class updates
+- P1 Parent complaint/grievance tracking with status and response history
 - P1 Emergency alert (one-tap to all guardians)
 - P2 Polls & consent forms (field trip permission)
 
 ### events
 - P1 School calendar (holidays, exams, events, PTMs), iCal feed
 - P1 Event registration, attendance, photos link
+- P1 School substitution/closure notices and holiday calendar sync
 - P2 Sports day / competition results
 
 ### gallery
@@ -223,13 +253,16 @@ Each module = one folder in `apps/api/src/modules/<key>` + `apps/web/src/modules
 - P2 Annual health check records
 
 ### visitors
-- P2 Visitor check-in (photo, host, purpose), gate pass, pre-approval, parent pickup authorisation
+- P1 Gate pass and visitor check-in (host, purpose, time, optional photo), pre-approval and audit trail
+- P1 Parent pickup authorisation validation at gate; temporary permissions expire automatically
 
 ---
 
 ## 📊 Insight & tools
 
 ### reports
+- P1 Government/board export packs with configurable UDISE+ and school-defined formats; validate against current official schemas before release
+- P1 Fee ageing, daily cashbook, reconciliation exceptions and counter-closing reports
 - P1 Role-based dashboards (Principal, Accountant, Teacher, Class Teacher)
 - P1 Saved reports, filters, export CSV/XLSX/PDF, scheduled email
 - P2 Trend analytics, comparison across years/classes, AI summaries
@@ -240,6 +273,26 @@ Each module = one folder in `apps/api/src/modules/<key>` + `apps/web/src/modules
 - P2 Archive & purge by policy, Excel template downloads
 
 ---
+
+## 👪 Parent and student experience
+
+- P1 Parent portal: multiple-child switcher; attendance timeline; timetable; daily diary; homework/materials; exam schedule/results after publication; fee ledger/receipts/payment; leave requests; PTM booking; circular acknowledgement; bus/transport details when enabled; document access; guardian contact correction requests; complaint tracking and notification preferences
+- P1 Student portal: today's timetable, homework, digital library, notices, attendance and published results; only expose features enabled by school and role
+- P1 Guardian relationship controls: per-child access, payment/pickup permissions, verified contact channels and restricted access where legally documented
+
+## 👩‍🏫 Teacher productivity
+
+- P1 Teacher home: today's classes, timetable, attendance shortcuts, homework due, notices and pending marks
+- P1 Teaching diary, lesson plans, syllabus progress, student notes with visibility restrictions, substitution view and workload summary
+- P1 Parent communication history and class-level resource sharing
+
+## 🇮🇳 India / school-board configuration
+
+- P1 Configurable academic year, state/district holidays, board, grading, promotion rules, report-card templates and language
+- P1 UDISE+ / APAAR / PEN identifiers as optional, purpose-limited fields; school-level government-report exports must use current official formats
+- P1 RTE quota and fee-concession tracking; scholarship applications/renewals and reconciliation
+- P1 TC/migration certificate data and affiliation/recognition document reminders
+- P2 State-specific reporting packs (Odisha first only if confirmed by pilot-school requirements)
 
 ## 🌟 Gen-Z experience layer (cross-cutting)
 
@@ -253,5 +306,15 @@ Each module = one folder in `apps/api/src/modules/<key>` + `apps/web/src/modules
 
 ---
 
+## Security, privacy and reliability (cross-cutting)
+
+- P0/P1 Verifiable guardian consent register with purpose, notice version, timestamp, channel, evidence and withdrawal history
+- P1 Data-principal correction/export/erasure request queue with identity verification, legal retention checks and completion audit
+- P1 Configurable retention schedules, archive/anonymisation jobs and legal-hold exceptions
+- P1 Sensitive-record access logging for health, discipline and restricted guardian data
+- P1 Parent/guardian verification and account recovery controls; suspicious-login alerts and session revocation
+- P1 Backup verification, restore drills, incident/breach register and operational runbooks
+- P1 API keys/webhooks with scoped permissions, rotation, expiry and delivery logs
+
 ## Future / backlog ideas
-Canteen & wallet · Online admissions payment links · Parent community board · Scholarship tracker · AI report-card comments · Proctored online exams · Biometric/face attendance · ERP mobile native apps · Multi-campus / multi-school tenancy · Public school website CMS · NEP 2020 holistic progress card (HPC) · Teacher appraisal
+Canteen & wallet · Online admissions payment links · Parent community board · Advanced scholarship automation · AI-assisted report-card draft suggestions (teacher-reviewed) · Proctored online exams · Biometric/RFID attendance (privacy/legal review first; avoid face recognition by default) · Native mobile apps · Multi-campus / multi-school tenancy · Public school website CMS · Advanced NEP 2020 holistic progress card (HPC) · Teacher appraisal

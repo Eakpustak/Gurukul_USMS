@@ -39,4 +39,4 @@ MIT — see [`LICENSE`](LICENSE).
 
 
 ## V2 planning update
-See [`docs/USMS-V2-IMPLEMENTATION-SPEC.md`](./docs/USMS-V2-IMPLEMENTATION-SPEC.md) for expanded bulk import/export, digital library, class assignment, lightweight automation, API, permissions, data model and acceptance criteria. This repository remains documentation-first; the spec describes planned work and does not imply implementation is complete.
+See [`docs/USMS-V2-IMPLEMENTATION-SPEC.md`](./docs/USMS-V2-IMPLEMENTATION-SPEC.md) for bulk import/export, digital library, parent/teacher portals, daily diary, academic assessment, finance controls, privacy workflows, API/data proposals and acceptance criteria. See [`docs/FEATURES.md`](./docs/FEATURES.md) and [`docs/PHASES.md`](./docs/PHASES.md) for the full catalogue and phased delivery plan. This repository remains documentation-first; the spec describes planned work and does not imply implementation is complete.

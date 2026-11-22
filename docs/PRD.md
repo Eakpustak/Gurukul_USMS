@@ -132,6 +132,19 @@ Priority: **P0** = MVP, **P1** = next, **P2** = later. IDs are stable — refere
 - **FR-R-02 (P1)** Export any list/report to CSV/XLSX/PDF.
 - **FR-R-03 (P2)** Trend analytics (attendance, performance, collection).
 
+
+
+### 7.8 Parent and teacher productivity
+- Parent portal: verified multi-child access to attendance, timetable, diary, homework, resources, published results, fees, leave, PTM, circular acknowledgement and grievance status.
+- Teacher workspace: today's classes, attendance, homework, teaching diary, lesson progress, marks and substitution information.
+- Guardian contact corrections and pickup permissions are reviewed and auditable; parents cannot directly edit authoritative student/finance records.
+
+### 7.9 Governance and India-specific operations
+- Configurable board, grading, promotion, academic calendar, language and report templates.
+- Optional purpose-limited school identifiers and versioned government export formats; no claim of live government integration without an approved integration.
+- Guardian consent, privacy request handling, retention, sensitive access logging and verified backup restoration.
+- Cashbook, counter closing and settlement reconciliation for finance operations.
+
 ## 8. Non-functional requirements
 
 | Area | Requirement |

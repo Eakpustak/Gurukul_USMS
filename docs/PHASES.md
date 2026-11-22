@@ -26,7 +26,7 @@ Legend: ✅ exit criteria · 📦 deliverables
 - `core.settings` (school profile, academic year, holidays, numbering)
 - `academics` (classes, sections, subjects, mappings, year rollover)
 - `staff` (profile, user link) — basic
-- `students` (profile, guardians, documents, promotion), sibling link
+- `students` (profile, guardians, documents, promotion), sibling link; guardian relationship verification and correction-request foundation
 - `data-tools` bulk import/export (students/guardians/staff) with templates, dry-run validation, duplicate detection, row-level errors and filtered exports
 - `core.files` (uploads), student ID card PDF
 - Global search + ⌘K v1
@@ -36,9 +36,9 @@ Legend: ✅ exit criteria · 📦 deliverables
 **Goal:** teachers & parents get daily value.
 📦
 - `attendance` (mobile-first class view, parent notification)
-- `communication` v1 (notices/circulars, read receipts)
+- `communication` v1 (notices/circulars, read receipts and versioned acknowledgement option)
 - `core.notifications` (in-app + email; SMS adapter interface)
-- Parent/Student PWA shell (OTP login, child switcher, today view)
+- Parent/Student PWA shell (OTP login, verified child switcher, today view, timetable and notices)
 - `events` calendar & holidays
 - Teacher dashboard, Class-teacher view
 ✅ Exit: teacher marks attendance in <30 s on phone; parent sees notice + absence alert same day.
@@ -46,8 +46,8 @@ Legend: ✅ exit criteria · 📦 deliverables
 ## Phase 3 — Fees & Payments (week 9–12)  ⭐ highest business value
 **Goal:** fee collection fully digital.
 📦
-- `fees`: heads, structures, concessions, installments, late fine, student ledger
-- Counter collection + **receipt PDF**, cancel/refund with audit, day-end reconciliation
+- `fees`: heads, structures, concessions, installments, late fine, student ledger, daily cashbook and counter closing
+- Counter collection + **receipt PDF**, cancel/refund with audit, day-end reconciliation and UPI/bank settlement exception queue
 - Dues dashboard, defaulter list, reminders (via communication)
 - **Online payments** (gateway adapter + webhooks + idempotency) behind `fees.online_payments`
 - Reports: collection by day/head/class/mode/cashier; Accountant dashboard
@@ -64,17 +64,17 @@ Legend: ✅ exit criteria · 📦 deliverables
 
 ## Phase 5 — Learning & Communication+ (week 17–20)
 📦
-- `library` digital resources v1 (upload, class/section/subject assignment, student access, PDF preview) + `homework` (assign, submit, review) linked to library resources
+- `library` digital resources v1 (upload, class/section/subject assignment, student access, PDF preview) + `homework` (assign, submit, review) linked to library resources; daily class diary
 - `communication` v2: SMS/WhatsApp broadcast, templates, delivery log, emergency alert, PTM booking
 - `leave` (staff + student leave workflow), substitution
-- `timetable` v2 (substitutions)
+- `timetable` v2 (substitutions); teacher daily teaching diary and syllabus progress
 - Notification preferences, push (PWA)
 ✅ Exit: homework loop works end-to-end; SMS/WhatsApp delivery reports visible; leave approvals flow.
 
 ## Phase 6 — Admissions & Certificates (week 21–23)
 📦
 - `admissions` pipeline (enquiry → admitted), public form, seat matrix, convert-to-student
-- `certificates` (Bonafide/TC/Character, QR verify, approval)
+- `certificates` (Bonafide/TC/Character, QR verify, approval); RTE/scholarship tracking and configurable board/grade settings
 - Admission fee hook to `fees`
 ✅ Exit: new session admissions run fully inside USMS.
 
@@ -89,7 +89,7 @@ Each is independent — build in the order the school needs.
 ✅ Exit: month-end payroll run + payslips; income-vs-expense view.
 
 ## Phase 9 — Hardening & Launch (parallel from Phase 3, formal in 2 weeks)
-- Security review (ASVS L2 checklist), pen-test, rate limits, 2FA enforcement
+- Security review (ASVS L2 checklist), pen-test, rate limits, 2FA enforcement; consent register, privacy request handling and sensitive-access logs
 - Backups + **restore drill**, monitoring/alerts, load test to 500 concurrent
 - Accessibility audit, i18n pass (Hindi/Odia), training videos + in-app tours
 - DPDP checklist & consent records, privacy notice, data-retention policy
@@ -97,7 +97,14 @@ Each is independent — build in the order the school needs.
 ✅ Exit: go-live checklist signed.
 
 ## Phase 10+ — Backlog (see `FEATURES.md`)
-Helpdesk, gallery, alumni, quizzes, AI assistants, biometric/RFID, GPS tracking, multi-campus, website CMS, NEP 2020 HPC.
+Question bank/paper builder and competency assessments; parent complaint tracking; pickup authorisation/gate verification; government export packs; scholarship workflows; purchase approvals/assets/budgets; helpdesk, gallery, alumni, physical library, transport/hostel, GPS, AI-assisted drafts, biometric/RFID (privacy review first), multi-campus and website CMS.
+
+## Scope control for a two-developer team
+- Do not implement every P1 feature before the first pilot. Deliver the release-critical path above, then select the next slice from pilot feedback.
+- Keep each feature behind its module/sub-feature flag and ship one vertical slice at a time.
+- Developer ownership should be by module/vertical slice, not both developers editing shared schema, navigation, permissions or global components simultaneously.
+- One developer owns a migration at a time; agree API/Zod contracts before parallel frontend/backend work.
+- AI, face recognition, generic workflow builders and native apps are explicitly excluded from the first pilot.
 
 ---
 

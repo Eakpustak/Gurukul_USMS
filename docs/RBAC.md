@@ -85,3 +85,23 @@ Every role/permission change → audit log + notification to Super Admins; effec
 Class and section assignment is an authorization boundary, not merely a display filter. Students can only retrieve resources assigned to their current academic-year class/section or explicitly shared school-wide. Teachers can assign resources only within their effective `own-class` scope unless separately granted broader scope.
 
 Bulk exports must apply the same row-level scopes as list APIs. Sensitive fields (Aadhaar, health, guardian details and internal remarks) are excluded unless the caller has the matching sensitive-read permission. Every import commit, export generation, bulk action, resource publish/archive and assignment change is audited.
+
+## 8. Additional operations, privacy and academic permissions
+
+| Permission family | Default scope / rule |
+|---|---|
+| `diary:entry:read/create/update/publish` | Teacher `own-class`; parents `own-children` read only after publish |
+| `communication:acknowledgement:record` | Verified guardian for linked child; one acknowledgement per circular version/child |
+| `guardian:contact-correction:create` | Verified guardian for linked child; approval required before master record changes |
+| `guardian:contact-correction:approve` | Authorized Admin Staff / Principal; audited |
+| `guardian:pickup:manage` | Verified guardian may request; school staff approves/validates; time-bound |
+| `exams:question:manage`, `exams:paper:build` | Teacher own subject/class; exam coordinator broader scope |
+| `fees:cashbook:read/close/reopen` | Accountant/cashier; reopen requires reason and elevated permission |
+| `fees:reconciliation:read/resolve` | Accountant; resolution audited and ledger-safe |
+| `fees:waiver:approve`, `fees:dispute:manage` | Threshold-based approval; maker/checker where configured |
+| `privacy:consent:read/record/withdraw` | Authorized privacy/admin roles; guardian identity and child link verified |
+| `privacy:request:create/review/complete` | Guardian may request for linked child; designated privacy/admin role reviews and completes |
+| `privacy:sensitive-access:read` | Principal / designated privacy officer; audit of audit-log access |
+| `visitors:gate-pass:read/create/approve`, `visitors:pickup:verify` | Reception/security staff only; no broad teacher access by default |
+
+Health, discipline, family restrictions and pickup authorisations require field-level checks, not merely access to the student profile. A circular read/acknowledgement must never be treated as consent for optional processing or public photography.

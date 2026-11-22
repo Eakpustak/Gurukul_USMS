@@ -63,3 +63,14 @@ See `RBAC.md`. Deny by default. Every route declares permission or is explicitly
 
 ## 9. Payments (PCI scope minimisation)
 Card data **never touches our servers** — hosted gateway checkout/UPI intents only (SAQ-A-like). Store gateway refs + last4 only. Webhooks verified (HMAC), replay-protected, processed idempotently. Daily reconciliation job compares gateway settlement vs ledger.
+
+## 10. Operational privacy controls for school workflows
+- Keep a versioned guardian consent register: purpose, notice version, verified guardian, collection channel, timestamp, evidence and withdrawal.
+- Separate circular acknowledgement from affirmative consent; do not infer consent from opening a notice or receiving a message.
+- Parent access is always resolved through verified guardian-student links. Pickup authorisations are time-bound, revocable and checked at the gate.
+- Contact correction, data export, correction and erasure/anonymisation requests use identity verification, review, retention checks and an auditable completion record.
+- Do not collect full Aadhaar by default. The database baseline remains `aadhaar_last4` only unless a documented legal requirement and security review approve otherwise.
+- Health, discipline, family-court restrictions and pickup records require least-privilege access and sensitive-access audit events.
+- CSV/XLSX exports must neutralize spreadsheet formulas; export files use expiring links and are re-authorized at download.
+- Backup success means restore has been verified. Run periodic restore drills and record results; a successful backup job alone is insufficient.
+- Treat DPDP and other regulatory requirements as legal/compliance work requiring qualified review; product controls do not by themselves certify compliance.
