@@ -65,6 +65,8 @@ REST + OpenAPI 3.1, generated from Zod schemas. Base: `/api/v1`. Interactive doc
 
 **homework** — `/homework/assignments` `/homework/assignments/:id/submissions` `/homework/materials`
 
+**library (digital resources v1)** — `GET/POST /library/resources` · `GET/PATCH/DELETE /library/resources/:id` · `POST /library/resources/:id/publish` · `POST /library/resources/:id/archive` · `PUT /library/resources/:id/assignments` · `GET /library/my-resources` · `GET /library/resources/:id/file-url` · `GET /library/reports/activity` · filters: class, section, subject, type, status, search
+
 **exams** — `/exams` `/exams/:id/papers` `/exams/:id/marks` (grid PUT) · `POST /exams/:id/lock` `/publish` · `GET /exams/:id/report-cards` (PDF/zip) · `/exams/grade-scales` · `GET /exams/:id/hall-tickets`
 
 **fees** — `/fees/heads` `/fees/structures` `/fees/concessions` · `GET /fees/students/:id/ledger` · `POST /fees/invoices/generate` · `POST /fees/payments` (idempotent) · `POST /fees/payments/:id/cancel` · `GET /fees/payments/:id/receipt` (PDF) · `POST /fees/online/orders` · `POST /fees/online/webhook` (signature-verified, no auth) · `GET /fees/reports/{collection,dues,defaulters,day-end}` · `POST /fees/reminders`
@@ -75,7 +77,7 @@ REST + OpenAPI 3.1, generated from Zod schemas. Base: `/api/v1`. Interactive doc
 
 **certificates** — `/certificates/templates` · `POST /certificates/issue` · `GET /certificates/:id/pdf` · public: `GET /public/verify/:token`
 
-**leave / events / helpdesk / alumni / library / transport / hostel / inventory / health / visitors / payroll / expenses / reports / data-tools** — added per module doc when started. `reports`: `/reports/widgets/:key`, `/reports/saved`. `data-tools`: `POST /data/imports` (dry-run → commit), `GET /data/imports/:id/errors.csv`, `POST /data/backups`.
+**leave / events / helpdesk / alumni / library / transport / hostel / inventory / health / visitors / payroll / expenses / reports / data-tools** — added per module doc when started. `reports`: `/reports/widgets/:key`, `/reports/saved`. `data-tools`: `GET /data/imports/templates/:entity` · `POST /data/imports` (create dry-run job) · `GET /data/imports/:id` (validation/progress/result) · `POST /data/imports/:id/commit` · `POST /data/imports/:id/cancel` · `GET /data/imports/:id/errors.csv` · `POST /data/exports` · `GET /data/exports/:id` · `GET /data/exports/:id/download` · `POST /data/bulk-actions/students` · `POST /data/backups` (Super Admin only).
 
 ## 4. Example payloads
 

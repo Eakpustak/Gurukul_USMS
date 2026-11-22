@@ -6,6 +6,7 @@ Read in this order:
 |---|---|---|
 | 1 | [PRD.md](./PRD.md) | What are we building, for whom, and why? Requirements, NFRs, risks, open questions |
 | 2 | [FEATURES.md](./FEATURES.md) | Every feature, module by module, with P0/P1/P2 priority |
+| 2a | [USMS-V2-IMPLEMENTATION-SPEC.md](./USMS-V2-IMPLEMENTATION-SPEC.md) | Detailed requirements for bulk data tools, digital library, automation, API, data model and acceptance tests |
 | 3 | [MODULES.md](./MODULES.md) | How the plug-in system and admin on/off toggles work |
 | 4 | [ARCHITECTURE.md](./ARCHITECTURE.md) | Stack, structure, request flow, events, evolution to services |
 | 5 | [PHASES.md](./PHASES.md) | Roadmap, daily cadence, Definition of Done |

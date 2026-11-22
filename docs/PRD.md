@@ -181,5 +181,5 @@ Priority: **P0** = MVP, **P1** = next, **P2** = later. IDs are stable — refere
 6. **Messaging**: SMS, WhatsApp, or both? Existing provider/account?
 7. **Hostel / Transport / Library**: needed in v1 or later?
 8. **Hosting**: where will it run (VPS, AWS, on-prem)? Who handles backups?
-9. **Brand**: confirm spelling — **EakPusta Gurukul** (README) vs "Eakpustak" (LICENSE).
+9. **Brand**:  **EakPustak Gurukul** 
 10. **Existing data**: any Excel/old ERP data to migrate?

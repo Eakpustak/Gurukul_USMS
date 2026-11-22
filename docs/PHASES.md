@@ -27,7 +27,7 @@ Legend: ✅ exit criteria · 📦 deliverables
 - `academics` (classes, sections, subjects, mappings, year rollover)
 - `staff` (profile, user link) — basic
 - `students` (profile, guardians, documents, promotion), sibling link
-- `data-tools` bulk import (students/guardians/staff) with dry-run
+- `data-tools` bulk import/export (students/guardians/staff) with templates, dry-run validation, duplicate detection, row-level errors and filtered exports
 - `core.files` (uploads), student ID card PDF
 - Global search + ⌘K v1
 ✅ Exit: import real student list; search/filter/edit a student; promote a class; every change audited.
@@ -64,7 +64,7 @@ Legend: ✅ exit criteria · 📦 deliverables
 
 ## Phase 5 — Learning & Communication+ (week 17–20)
 📦
-- `homework` (assign, submit, review) + study material
+- `library` digital resources v1 (upload, class/section/subject assignment, student access, PDF preview) + `homework` (assign, submit, review) linked to library resources
 - `communication` v2: SMS/WhatsApp broadcast, templates, delivery log, emergency alert, PTM booking
 - `leave` (staff + student leave workflow), substitution
 - `timetable` v2 (substitutions)
@@ -80,7 +80,7 @@ Legend: ✅ exit criteria · 📦 deliverables
 
 ## Phase 7 — Campus services (week 24–30, modular, pick as needed)
 Each is independent — build in the order the school needs.
-- `library` · `transport` · `hostel` · `inventory` · `health` · `visitors`
+- `library` physical circulation (catalog, copies, issue/return/fines) · `transport` · `hostel` · `inventory` · `health` · `visitors`
 ✅ Exit per module: module-doc complete, toggle contract test green, one real workflow demo.
 
 ## Phase 8 — People & Money back-office (week 28–34)

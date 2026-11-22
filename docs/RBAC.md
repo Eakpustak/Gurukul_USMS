@@ -63,3 +63,25 @@ User ──< UserRole >── Role ──< RolePermission(permission, scope) >�
 
 ## 6. Change management
 Every role/permission change → audit log + notification to Super Admins; effective-permission cache invalidated immediately; sessions keep working (permissions are loaded per request, not baked into long-lived tokens).
+
+
+## 7. Digital library and data-tools permissions
+
+| Permission | Default access |
+|---|---|
+| `library:resource:read` | Teachers for assigned classes; students for assigned resources; Librarian/Admin/Principal as configured |
+| `library:resource:create` | Teacher, Librarian, Admin Staff |
+| `library:resource:update` | Creator, Librarian or Admin Staff; Super Admin |
+| `library:resource:publish` | Librarian, Principal or delegated publisher |
+| `library:resource:delete` | Librarian/Admin Staff; soft-delete only, audited |
+| `library:resource:assign` | Teacher for own classes; Librarian/Admin Staff for broader scope |
+| `library:activity:read` | Librarian/Principal/Admin Staff; aggregate activity by default |
+| `data-tools:import:create` | Super Admin and authorized Admin Staff |
+| `data-tools:import:commit` | Super Admin and authorized Admin Staff; separate from preview |
+| `data-tools:export:create` | Role- and field-scoped; sensitive fields excluded by default |
+| `data-tools:job:read` | Creator plus authorized administrators |
+| `data-tools:bulk-action:execute` | Explicit permission per action (e.g. student promotion) |
+
+Class and section assignment is an authorization boundary, not merely a display filter. Students can only retrieve resources assigned to their current academic-year class/section or explicitly shared school-wide. Teachers can assign resources only within their effective `own-class` scope unless separately granted broader scope.
+
+Bulk exports must apply the same row-level scopes as list APIs. Sensitive fields (Aadhaar, health, guardian details and internal remarks) are excluded unless the caller has the matching sensitive-read permission. Every import commit, export generation, bulk action, resource publish/archive and assignment change is audited.

@@ -112,7 +112,7 @@ Each module = one folder in `apps/api/src/modules/<key>` + `apps/web/src/modules
 ### homework
 - P1 Assign homework/classwork per class-section-subject with attachments, due date
 - P1 Student submission (file/text), teacher review, remarks
-- P1 Study material library (per subject/class)
+- P1 Study material library (per subject/class), backed by reusable digital-library resources
 - P2 Quizzes (MCQ) with auto-grading
 
 ### exams 🎛️
@@ -196,9 +196,13 @@ Each module = one folder in `apps/api/src/modules/<key>` + `apps/web/src/modules
 ## 🏫 Campus services
 
 ### library
-- P2 Catalog (ISBN lookup, barcode), categories, copies
+- P1 Digital library: upload PDFs, eBooks, notes, worksheets, question papers and links
+- P1 Assign resources to one or more classes, sections and subjects; support school-wide resources
+- P1 Student/teacher library view with search, filters, PDF preview and permission-controlled download
+- P1 Draft/published/archived states, optional availability dates, file version replacement and audit history
+- P1 Resource view/download activity summaries (no invasive student tracking)
+- P2 Physical catalog (ISBN lookup, barcode), categories, copies
 - P2 Issue/return/renew, fines, reservations, member limits
-- P2 Digital resources, new-arrivals feed
 
 ### transport
 - P2 Vehicles, drivers, attendants, documents expiry alerts
