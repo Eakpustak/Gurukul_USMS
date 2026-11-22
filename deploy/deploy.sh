@@ -76,10 +76,74 @@ fi
 echo "$TAG" > .deployed_tag
 log "✓ $TAG is live"
 
-# Keep the last 5 releases' images (DEVOPS.md §5); drop older ones.
-for app in api web; do
-  sudo -n docker images "$PREFIX/usms-$app" --format '{{.Tag}}' \
-    | grep -vxE "$TAG|${PREVIOUS:-__none__}|latest|main" \
-    | tail -n +4 | while read -r old; do sudo -n docker rmi "$PREFIX/usms-$app:$old" >/dev/null 2>&1 || true; done
-done
-sudo -n docker image prune -f >/dev/null
+# ---------------------------------------------------------------------------------------------
+# Post-deploy cleanup. The release is already live, so nothing below may fail the deploy:
+# cleanup runs in a subshell with `set +e` and its exit status is ignored.
+#
+# Removes every image on this host that no container uses (running or stopped), including old
+# Gurukul releases and other apps' unused images, then dangling images and build cache.
+# Keeps: images used by any container, and the current + previous Gurukul release (rollback.sh
+# redeploys the previous one with SKIP_PULL=1, so it must still be on disk).
+# Never touches containers, volumes or data: no `--volumes`, no `volume prune`, no `rmi -f`.
+# ---------------------------------------------------------------------------------------------
+docker_avail_kb() {
+  local root
+  root="$(sudo -n docker info --format '{{.DockerRootDir}}' 2>/dev/null || echo /var/lib/docker)"
+  df -Pk "$root" 2>/dev/null | awk 'NR == 2 { print $4 }'
+}
+
+cleanup_images() {
+  set +e +o pipefail
+  local before after ref id t app removed=0 keep
+
+  before="$(docker_avail_kb)"
+  log "cleanup: disk usage before"
+  sudo -n docker system df 2>/dev/null
+
+  # Image IDs to keep: whatever any container is using, plus this and the previous release.
+  local containers
+  if ! containers="$(sudo -n docker ps -aq 2>/dev/null)"; then
+    log "cleanup: could not list containers — skipping image removal to be safe"
+    return 0
+  fi
+  keep="$(
+    printf '%s\n' "$containers" | xargs -r sudo -n docker inspect --format '{{.Image}}' 2>/dev/null
+    for t in "$TAG" "${PREVIOUS:-}"; do
+      [ -n "$t" ] || continue
+      for app in api web; do
+        sudo -n docker image inspect --format '{{.Id}}' "$PREFIX/usms-$app:$t" 2>/dev/null
+      done
+    done
+  )"
+  keep="$(printf '%s\n' "$keep" | grep -v '^$' | sort -u)"
+  if [ -z "$keep" ]; then
+    log "cleanup: could not resolve the images to keep — skipping image removal to be safe"
+  else
+    # One line per tag (or per untagged image). Plain `rmi` refuses images a container uses.
+    while read -r id ref; do
+      [ -n "$id" ] || continue
+      printf '%s\n' "$keep" | grep -qxF "$id" && continue
+      [ "$ref" = "<none>:<none>" ] && ref="$id"
+      if sudo -n docker rmi "$ref" >/dev/null 2>&1; then
+        removed=$((removed + 1))
+        log "cleanup: removed $ref"
+      fi
+    done < <(sudo -n docker images --no-trunc --format '{{.ID}} {{.Repository}}:{{.Tag}}' 2>/dev/null)
+  fi
+
+  sudo -n docker image prune -f >/dev/null 2>&1    # dangling layers left behind
+  sudo -n docker builder prune -af >/dev/null 2>&1 # unused build cache
+
+  after="$(docker_avail_kb)"
+  log "cleanup: disk usage after"
+  sudo -n docker system df 2>/dev/null
+  if [ -n "$before" ] && [ -n "$after" ]; then
+    log "cleanup: removed $removed image tag(s), reclaimed $(((after - before) / 1024)) MB (free: $((after / 1024)) MB)"
+  else
+    log "cleanup: removed $removed image tag(s)"
+  fi
+  return 0
+}
+
+( cleanup_images ) || log "cleanup failed — ignored, $TAG is still live"
+exit 0

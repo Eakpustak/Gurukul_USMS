@@ -41,7 +41,7 @@ Useful: `pnpm check` (lint+types+test+boundaries) · `pnpm gen:module <key>` · 
 - Deploy windows: avoid 07:00–15:00 IST on school days unless hotfix.
 - Migrations: expand/contract → rollback = redeploy previous image (schema stays compatible).
 - Instant mitigation: flip a **feature flag** or **disable the module** in the Admin Panel.
-- Keep last 5 images; one-command rollback on the server: `deploy/rollback.sh [tag]` (or GitHub → *Build and Deploy USMS* → *Run workflow* with an older `image_tag`). A failed health check after deploy rolls back automatically.
+- After each healthy deploy, `deploy.sh` removes every image no container uses (also other apps' unused images), dangling images and build cache — keeping the current and previous release for rollback. Never touches volumes or containers; cleanup failures never fail the deploy. One-command rollback on the server: `deploy/rollback.sh [tag]` (or GitHub → *Build and Deploy USMS* → *Run workflow* with an older `image_tag`). A failed health check after deploy rolls back automatically.
 
 ## 5a. Deployment pipeline (current)
 Push to `main` → `ci.yml` → build multi-arch images to `ghcr.io/<owner>/usms-{api,web}:{sha,latest}` → SSH to the OCI server → `deploy.sh` (pull, pre-deploy DB backup, start, wait healthy, auto-rollback). One environment for now; a separate staging server can be added when the school goes live. Setup: **[DEPLOY-OCI.md](./DEPLOY-OCI.md)**.
