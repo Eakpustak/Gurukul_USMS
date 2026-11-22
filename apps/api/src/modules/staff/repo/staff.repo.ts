@@ -4,6 +4,7 @@ import type { Tx } from '../../../platform/context.js';
 type Q = Db | Tx;
 
 const assignmentInclude = {
+  subject: { select: { id: true, code: true, name: true } },
   section: {
     select: {
       id: true,
@@ -149,5 +150,46 @@ export const staffRepo = {
       select: { sectionId: true },
     });
     return [...new Set(rows.map((r) => r.sectionId))];
+  },
+
+  /** Who already teaches these section + subject pairs (other than `exceptStaffId`). */
+  subjectTeachersOf(
+    db: Q,
+    pairs: Array<{ sectionId: string; subjectId: string }>,
+    exceptStaffId: string,
+  ) {
+    if (!pairs.length) return Promise.resolve([]);
+    return db.staffAssignment.findMany({
+      where: {
+        role: 'subject_teacher',
+        staffId: { not: exceptStaffId },
+        OR: pairs.map((p) => ({ sectionId: p.sectionId, subjectId: p.subjectId })),
+      },
+      select: {
+        sectionId: true,
+        subjectId: true,
+        staff: { select: { firstName: true, lastName: true } },
+      },
+    });
+  },
+  async replaceTeaching(
+    tx: Tx,
+    staffId: string,
+    yearId: string,
+    pairs: Array<{ sectionId: string; subjectId: string }>,
+    actorId: string | null,
+  ) {
+    await tx.staffAssignment.deleteMany({
+      where: {
+        staffId,
+        role: 'subject_teacher',
+        section: { schoolClass: { academicYearId: yearId } },
+      },
+    });
+    if (pairs.length) {
+      await tx.staffAssignment.createMany({
+        data: pairs.map((p) => ({ staffId, ...p, role: 'subject_teacher', createdBy: actorId })),
+      });
+    }
   },
 };

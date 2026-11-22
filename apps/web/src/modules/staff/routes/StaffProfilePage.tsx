@@ -7,6 +7,8 @@ import {
   Mail,
   Pencil,
   Phone,
+  Plus,
+  Trash2,
   ShieldOff,
   UserMinus,
   UserPlus,
@@ -23,6 +25,7 @@ import {
   ErrorState,
   Field,
   Input,
+  inputClass,
   Skeleton,
   toast,
 } from '@usms/ui';
@@ -36,6 +39,7 @@ import {
   useRevokeAccess,
   useSectionOptions,
   useSetClassTeacher,
+  useSetTeaching,
   useSetRoles,
   useStaff,
   useUpdateStaff,
@@ -144,6 +148,7 @@ export default function StaffProfilePage() {
             </dl>
           </Card>
           <ClassTeacherCard s={s} canManage={canManage && active} />
+          <TeachingCard s={s} canManage={canManage && active} />
         </div>
         <AccessCard s={s} canAccess={canAccess} />
       </div>
@@ -614,5 +619,181 @@ function EditDialog({ s, open, onClose }: { s: StaffDetail; open: boolean; onClo
         </form>
       </DialogContent>
     </Dialog>
+  );
+}
+
+/* ------------------------------------------------------------- subjects */
+
+type Pair = { sectionId: string; subjectId: string };
+
+function TeachingCard({ s, canManage }: { s: StaffDetail; canManage: boolean }) {
+  const classes = useSectionOptions();
+  const save = useSetTeaching();
+  const year = classes.data?.year;
+  const current = s.teaches.filter((t) => t.yearLabel === year?.label);
+  const [editing, setEditing] = useState(false);
+  const [pairs, setPairs] = useState<Pair[]>([]);
+  const [classId, setClassId] = useState('');
+  const [sectionId, setSectionId] = useState('');
+  const [subjectId, setSubjectId] = useState('');
+  useEffect(() => {
+    if (!editing) return;
+    setPairs(current.map((t) => ({ sectionId: t.sectionId, subjectId: t.subjectId })));
+    setClassId('');
+    setSectionId('');
+    setSubjectId('');
+  }, [editing]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const all = classes.data?.data ?? [];
+  const cls = all.find((c) => c.id === classId);
+  const labelOf = (p: Pair) => {
+    const c = all.find((x) => x.sections.some((y) => y.id === p.sectionId));
+    const sec = c?.sections.find((y) => y.id === p.sectionId);
+    const sub = c?.subjects.find((y) => y.id === p.subjectId);
+    return { place: c && sec ? `${c.label}-${sec.name}` : '—', subject: sub?.name ?? '—' };
+  };
+  const add = () => {
+    if (!sectionId || !subjectId) return;
+    if (!pairs.some((p) => p.sectionId === sectionId && p.subjectId === subjectId)) {
+      setPairs([...pairs, { sectionId, subjectId }]);
+    }
+    setSubjectId('');
+  };
+
+  return (
+    <Card>
+      <div className="flex items-center justify-between border-b border-border px-5 py-2">
+        <h2 className="text-sm font-medium">Teaches{year ? ` (${year.label})` : ''}</h2>
+        {canManage && !editing ? (
+          <Button size="sm" variant="ghost" onClick={() => setEditing(true)}>
+            <Pencil /> Change
+          </Button>
+        ) : null}
+      </div>
+      {!editing ? (
+        current.length ? (
+          <ul className="flex flex-wrap gap-1.5 px-5 py-4">
+            {current.map((t) => (
+              <li
+                key={`${t.sectionId}:${t.subjectId}`}
+                className="rounded-[var(--radius-input)] border border-border px-2.5 py-1 text-sm"
+              >
+                {t.sectionLabel} <span className="text-muted">· {t.subjectName}</span>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="px-5 py-4 text-sm text-muted">
+            No subjects this year. Teachers see the students of the sections they teach.
+          </p>
+        )
+      ) : (
+        <div className="flex flex-col gap-3 p-5">
+          {pairs.length ? (
+            <ul className="flex flex-col divide-y divide-border rounded-[var(--radius-input)] border border-border">
+              {pairs.map((p) => {
+                const l = labelOf(p);
+                return (
+                  <li
+                    key={`${p.sectionId}:${p.subjectId}`}
+                    className="flex items-center gap-3 px-3 py-2 text-sm"
+                  >
+                    <span className="w-28 shrink-0">{l.place}</span>
+                    <span className="flex-1">{l.subject}</span>
+                    <Button
+                      size="icon-sm"
+                      variant="ghost"
+                      aria-label={`Remove ${l.subject} in ${l.place}`}
+                      onClick={() => setPairs(pairs.filter((x) => x !== p))}
+                    >
+                      <Trash2 />
+                    </Button>
+                  </li>
+                );
+              })}
+            </ul>
+          ) : (
+            <p className="text-sm text-muted">
+              Nothing yet. Add a class, section and subject below.
+            </p>
+          )}
+          <div className="flex flex-wrap items-end gap-2">
+            <select
+              aria-label="Class"
+              value={classId}
+              onChange={(e) => {
+                setClassId(e.target.value);
+                setSectionId('');
+                setSubjectId('');
+              }}
+              className={`${inputClass} h-9 w-40`}
+            >
+              <option value="">Class…</option>
+              {all.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.label}
+                </option>
+              ))}
+            </select>
+            <select
+              aria-label="Section"
+              value={sectionId}
+              disabled={!cls}
+              onChange={(e) => setSectionId(e.target.value)}
+              className={`${inputClass} h-9 w-24`}
+            >
+              <option value="">Sec…</option>
+              {cls?.sections.map((x) => (
+                <option key={x.id} value={x.id}>
+                  {x.name}
+                </option>
+              ))}
+            </select>
+            <select
+              aria-label="Subject"
+              value={subjectId}
+              disabled={!cls}
+              onChange={(e) => setSubjectId(e.target.value)}
+              className={`${inputClass} h-9 w-48`}
+            >
+              <option value="">
+                {cls && !cls.subjects.length ? 'No subjects in this class' : 'Subject…'}
+              </option>
+              {cls?.subjects.map((x) => (
+                <option key={x.id} value={x.id}>
+                  {x.name}
+                </option>
+              ))}
+            </select>
+            <Button size="sm" variant="outline" disabled={!sectionId || !subjectId} onClick={add}>
+              <Plus /> Add
+            </Button>
+          </div>
+          <div className="flex justify-end gap-2">
+            <Button variant="ghost" onClick={() => setEditing(false)}>
+              Cancel
+            </Button>
+            <Button
+              variant="primary"
+              loading={save.isPending}
+              onClick={() =>
+                save.mutate(
+                  { id: s.id, body: { assignments: pairs } },
+                  {
+                    onSuccess: () => {
+                      setEditing(false);
+                      toast.success('Subjects saved');
+                    },
+                    onError: (err) => toast.error("That didn't save", { description: err.message }),
+                  },
+                )
+              }
+            >
+              Save
+            </Button>
+          </div>
+        </div>
+      )}
+    </Card>
   );
 }

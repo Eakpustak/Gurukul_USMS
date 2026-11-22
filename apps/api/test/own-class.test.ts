@@ -118,3 +118,78 @@ describe('own class', () => {
     await t.db.staff.update({ where: { id: ids.staff }, data: { status: 'active' } });
   });
 });
+
+describe('subject teachers', () => {
+  let maths: string;
+  let otherStaff: string;
+  let otherUserId: string;
+
+  beforeAll(async () => {
+    maths = (
+      await api('POST', '/academics/subjects', admin, { code: 'MATH', name: 'Mathematics' })
+    ).json().id;
+    const c8 = (await api('GET', '/academics/classes', admin)).json().data[0];
+    await api('PUT', `/academics/classes/${c8.id}/subjects`, admin, {
+      subjects: [{ subjectId: maths }],
+    });
+    // The "other" teacher gets a staff record linked to their login.
+    otherUserId = (
+      await t.db.user.findFirstOrThrow({
+        where: { roles: { some: { role: { key: 'teacher' } } }, id: { not: teacherUserId } },
+        orderBy: { createdAt: 'desc' },
+      })
+    ).id;
+    const s = (
+      await api('POST', '/staff', admin, { firstName: 'Ravi', gender: 'male', designation: 'TGT' })
+    ).json();
+    await t.db.staff.update({ where: { id: s.id }, data: { userId: otherUserId } });
+    otherStaff = s.id;
+  });
+
+  it('teaching a subject in a section gives own-class access to it', async () => {
+    const res = await api('PUT', `/staff/${otherStaff}/subjects`, admin, {
+      assignments: [{ sectionId: sec8B, subjectId: maths }],
+    });
+    expect(res.statusCode, res.body).toBe(200);
+    expect(res.json().teaches).toEqual([
+      expect.objectContaining({
+        sectionLabel: 'Class 8-B',
+        subjectCode: 'MATH',
+        yearLabel: '2026-27',
+      }),
+    ]);
+    expect(await names(otherTeacher)).toEqual(['Chirag']);
+    const list = (await api('GET', '/students', otherTeacher)).json();
+    expect(list.scope.sections).toEqual([{ id: sec8B, label: 'Class 8-B' }]);
+  });
+
+  it('a class teacher who also teaches elsewhere sees both', async () => {
+    const res = await api('PUT', `/staff/${ids.staff}/subjects`, admin, {
+      assignments: [{ sectionId: sec8A, subjectId: maths }],
+    });
+    expect(res.statusCode, res.body).toBe(200);
+    expect(await names(classTeacher)).toEqual(['Aarav', 'Bhavya']);
+  });
+
+  it('one teacher per subject per section, and only subjects the class takes', async () => {
+    const clash = await api('PUT', `/staff/${ids.staff}/subjects`, admin, {
+      assignments: [{ sectionId: sec8B, subjectId: maths }],
+    });
+    expect(clash.statusCode).toBe(409);
+    expect(clash.json().detail).toBe('Class 8-B MATH is already taught by Ravi.');
+
+    const eng = (
+      await api('POST', '/academics/subjects', admin, { code: 'ENG', name: 'English' })
+    ).json().id;
+    const notTaken = await api('PUT', `/staff/${otherStaff}/subjects`, admin, {
+      assignments: [{ sectionId: sec8B, subjectId: eng }],
+    });
+    expect(notTaken.statusCode).toBe(409);
+    expect(notTaken.json().detail).toContain("doesn't take that subject");
+  });
+
+  it('removing the subject removes the access', async () => {
+    await api('PUT', `/staff/${otherStaff}/subjects`, admin, { assignments: [] });
+    expect(await names(otherTeacher)).toEqual([]);
+  });
+});

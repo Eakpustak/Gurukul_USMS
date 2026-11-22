@@ -120,6 +120,12 @@ export function describeAudit(
         ? `made a teacher class teacher of ${a.sections.join(', ')}`
         : 'removed a class teacher';
     }
+    case 'staff.teaching.set': {
+      const a = e.after as { teaches?: string[] } | null;
+      return a?.teaches?.length
+        ? `set a teacher's subjects: ${a.teaches.join(', ')}`
+        : "cleared a teacher's subjects";
+    }
     case 'staff.access.grant':
       return 'gave a staff member a login';
     case 'staff.access.roles':

@@ -7,6 +7,7 @@ import {
   AccessRolesSchema,
   AssignableRolesSchema,
   ClassTeacherPutSchema,
+  TeachingPutSchema,
   STAFF_PERMISSIONS as P,
   StaffCreateSchema,
   StaffDetailSchema,
@@ -26,7 +27,8 @@ export async function staffRoutes(app: FastifyInstance, ctx: PlatformContext) {
   const r = app.withTypeProvider<ZodTypeProvider>();
   const svc = staffService(ctx);
 
-  // "Own class" for everyone else (students, later attendance/marks) comes from here.
+  // "Own class" for everyone else (students, later attendance/marks) comes from here:
+  // sections where the user is class teacher *or* teaches a subject this year.
   ctx.scopes.provideOwnSections(async (userId, yearId) =>
     ctx.registry.isEnabled('staff') ? staffRepo.sectionsTaughtBy(ctx.db, userId, yearId) : [],
   );
@@ -122,6 +124,21 @@ export async function staffRoutes(app: FastifyInstance, ctx: PlatformContext) {
       },
     },
     (req) => svc.setClassTeacher(req.params.id, req.body, auditMeta(req)),
+  );
+
+  r.put(
+    '/:id/subjects',
+    {
+      ...can(P.staffManage),
+      schema: {
+        tags,
+        summary: 'Subjects they teach, per section (current year). Widens their own-class access.',
+        params: Id,
+        body: TeachingPutSchema,
+        response: { 200: StaffDetailSchema },
+      },
+    },
+    (req) => svc.setTeaching(req.params.id, req.body, auditMeta(req)),
   );
 
   // App access: sensitive, separate permission.

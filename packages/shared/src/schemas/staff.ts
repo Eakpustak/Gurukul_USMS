@@ -85,6 +85,16 @@ export const StaffListQuerySchema = z.object({
 export type StaffListQuery = Partial<z.output<typeof StaffListQuerySchema>>;
 
 const ClassTeacherOf = z.object({ sectionId: z.uuid(), label: z.string(), yearLabel: z.string() });
+const Teaches = z.object({
+  sectionId: z.uuid(),
+  subjectId: z.uuid(),
+  /** "Class 8-A" */
+  sectionLabel: z.string(),
+  subjectName: z.string(),
+  subjectCode: z.string(),
+  yearLabel: z.string(),
+});
+export type TeachingAssignment = z.infer<typeof Teaches>;
 
 export const StaffListItemSchema = z.object({
   id: z.uuid(),
@@ -96,6 +106,7 @@ export const StaffListItemSchema = z.object({
   status: z.enum(STAFF_STATUSES),
   hasLogin: z.boolean(),
   classTeacherOf: z.array(ClassTeacherOf),
+  teaches: z.array(Teaches),
 });
 export type StaffListItem = z.infer<typeof StaffListItemSchema>;
 
@@ -134,6 +145,7 @@ export const StaffDetailSchema = z.object({
   status: z.enum(STAFF_STATUSES),
   login: LoginSchema.nullable(),
   classTeacherOf: z.array(ClassTeacherOf),
+  teaches: z.array(Teaches),
 });
 export type StaffDetail = z.infer<typeof StaffDetailSchema>;
 
@@ -168,3 +180,13 @@ export const ClassTeacherPutSchema = z.object({
   sectionIds: z.array(z.uuid()).max(10),
 });
 export type ClassTeacherPut = z.input<typeof ClassTeacherPutSchema>;
+
+/* -------------------------------------------------------- subject teacher */
+
+export const TeachingPutSchema = z.object({
+  /** Section + subject pairs (current year) this person teaches. Replaces the current list. */
+  assignments: z
+    .array(z.object({ sectionId: z.uuid(), subjectId: z.uuid() }))
+    .max(40, 'Up to 40 subject–section pairs'),
+});
+export type TeachingPut = z.input<typeof TeachingPutSchema>;

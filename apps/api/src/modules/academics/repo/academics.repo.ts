@@ -160,4 +160,17 @@ export const academicsRepo = {
       },
     });
   },
+
+  sectionSubjects(db: Q, sectionId: string) {
+    return db.section.findUnique({
+      where: { id: sectionId },
+      select: {
+        schoolClass: {
+          select: {
+            subjects: { select: { subject: { select: { id: true, code: true, name: true } } } },
+          },
+        },
+      },
+    });
+  },
 };

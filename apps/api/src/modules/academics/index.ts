@@ -31,3 +31,9 @@ export async function listYearClasses(db: Db, academicYearId: string) {
     sections: c.sections.map((s) => ({ id: s.id, name: s.name })),
   }));
 }
+
+/** Subjects the section's class takes (empty if the section doesn't exist). */
+export async function sectionSubjects(db: Db, sectionId: string) {
+  const r = await academicsRepo.sectionSubjects(db, sectionId);
+  return r?.schoolClass.subjects.map((x) => x.subject) ?? [];
+}

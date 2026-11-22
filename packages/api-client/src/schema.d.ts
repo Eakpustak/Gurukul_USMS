@@ -4279,6 +4279,16 @@ export interface paths {
                                     label: string;
                                     yearLabel: string;
                                 }[];
+                                teaches: {
+                                    /** Format: uuid */
+                                    sectionId: string;
+                                    /** Format: uuid */
+                                    subjectId: string;
+                                    sectionLabel: string;
+                                    subjectName: string;
+                                    subjectCode: string;
+                                    yearLabel: string;
+                                }[];
                             }[];
                             total: number;
                             page: number;
@@ -4362,6 +4372,16 @@ export interface paths {
                                 /** Format: uuid */
                                 sectionId: string;
                                 label: string;
+                                yearLabel: string;
+                            }[];
+                            teaches: {
+                                /** Format: uuid */
+                                sectionId: string;
+                                /** Format: uuid */
+                                subjectId: string;
+                                sectionLabel: string;
+                                subjectName: string;
+                                subjectCode: string;
                                 yearLabel: string;
                             }[];
                         };
@@ -4518,6 +4538,16 @@ export interface paths {
                                 label: string;
                                 yearLabel: string;
                             }[];
+                            teaches: {
+                                /** Format: uuid */
+                                sectionId: string;
+                                /** Format: uuid */
+                                subjectId: string;
+                                sectionLabel: string;
+                                subjectName: string;
+                                subjectCode: string;
+                                yearLabel: string;
+                            }[];
                         };
                     };
                 };
@@ -4606,6 +4636,16 @@ export interface paths {
                                 label: string;
                                 yearLabel: string;
                             }[];
+                            teaches: {
+                                /** Format: uuid */
+                                sectionId: string;
+                                /** Format: uuid */
+                                subjectId: string;
+                                sectionLabel: string;
+                                subjectName: string;
+                                subjectCode: string;
+                                yearLabel: string;
+                            }[];
                         };
                     };
                 };
@@ -4681,6 +4721,113 @@ export interface paths {
                                 /** Format: uuid */
                                 sectionId: string;
                                 label: string;
+                                yearLabel: string;
+                            }[];
+                            teaches: {
+                                /** Format: uuid */
+                                sectionId: string;
+                                /** Format: uuid */
+                                subjectId: string;
+                                sectionLabel: string;
+                                subjectName: string;
+                                subjectCode: string;
+                                yearLabel: string;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/staff/{id}/subjects": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Subjects they teach, per section (current year). Widens their own-class access. */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        assignments: {
+                            /** Format: uuid */
+                            sectionId: string;
+                            /** Format: uuid */
+                            subjectId: string;
+                        }[];
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            employeeCode: string;
+                            firstName: string;
+                            middleName: string | null;
+                            lastName: string | null;
+                            name: string;
+                            /** @enum {string} */
+                            gender: "male" | "female" | "other";
+                            dob: string | null;
+                            phone: string | null;
+                            email: string | null;
+                            designation: string;
+                            department: string | null;
+                            qualification: string | null;
+                            address: string | null;
+                            /** Format: date */
+                            joinedOn: string;
+                            /** @enum {string} */
+                            status: "active" | "left";
+                            login: {
+                                email: string | null;
+                                /** @enum {string} */
+                                status: "active" | "disabled";
+                                lastLoginAt: string | null;
+                                mustChangePassword: boolean;
+                                roles: {
+                                    key: string;
+                                    name: string;
+                                }[];
+                            } | null;
+                            classTeacherOf: {
+                                /** Format: uuid */
+                                sectionId: string;
+                                label: string;
+                                yearLabel: string;
+                            }[];
+                            teaches: {
+                                /** Format: uuid */
+                                sectionId: string;
+                                /** Format: uuid */
+                                subjectId: string;
+                                sectionLabel: string;
+                                subjectName: string;
+                                subjectCode: string;
                                 yearLabel: string;
                             }[];
                         };
@@ -4770,6 +4917,16 @@ export interface paths {
                                     label: string;
                                     yearLabel: string;
                                 }[];
+                                teaches: {
+                                    /** Format: uuid */
+                                    sectionId: string;
+                                    /** Format: uuid */
+                                    subjectId: string;
+                                    sectionLabel: string;
+                                    subjectName: string;
+                                    subjectCode: string;
+                                    yearLabel: string;
+                                }[];
                             };
                         };
                     };
@@ -4852,6 +5009,16 @@ export interface paths {
                                 label: string;
                                 yearLabel: string;
                             }[];
+                            teaches: {
+                                /** Format: uuid */
+                                sectionId: string;
+                                /** Format: uuid */
+                                subjectId: string;
+                                sectionLabel: string;
+                                subjectName: string;
+                                subjectCode: string;
+                                yearLabel: string;
+                            }[];
                         };
                     };
                 };
@@ -4931,6 +5098,16 @@ export interface paths {
                                     label: string;
                                     yearLabel: string;
                                 }[];
+                                teaches: {
+                                    /** Format: uuid */
+                                    sectionId: string;
+                                    /** Format: uuid */
+                                    subjectId: string;
+                                    sectionLabel: string;
+                                    subjectName: string;
+                                    subjectCode: string;
+                                    yearLabel: string;
+                                }[];
                             };
                         };
                     };
@@ -5006,6 +5183,16 @@ export interface paths {
                                 /** Format: uuid */
                                 sectionId: string;
                                 label: string;
+                                yearLabel: string;
+                            }[];
+                            teaches: {
+                                /** Format: uuid */
+                                sectionId: string;
+                                /** Format: uuid */
+                                subjectId: string;
+                                sectionLabel: string;
+                                subjectName: string;
+                                subjectCode: string;
                                 yearLabel: string;
                             }[];
                         };

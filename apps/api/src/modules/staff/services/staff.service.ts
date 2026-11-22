@@ -4,6 +4,7 @@ import {
   todayIst,
   type AccessGrantSchema,
   type ClassTeacherPutSchema,
+  type TeachingPutSchema,
   type StaffCreateSchema,
   type StaffDetail,
   type StaffListQuerySchema,
@@ -12,7 +13,7 @@ import {
 import type { z } from 'zod';
 import type { AuditRequestMeta, PlatformContext } from '../../../platform/context.js';
 import { errors } from '../../../platform/errors/index.js';
-import { getSectionPlacement } from '../../academics/index.js';
+import { getSectionPlacement, sectionSubjects } from '../../academics/index.js';
 import { accounts } from '../../core-auth/index.js';
 import { assignableRoles, setUserRoles } from '../../core-rbac/index.js';
 import { resolveAcademicYear } from '../../core-settings/index.js';
@@ -24,6 +25,16 @@ type AssignmentRow = DetailRow['assignments'][number];
 const toDate = (d: string) => new Date(`${d}T00:00:00.000Z`);
 const fromDate = (d: Date) => d.toISOString().slice(0, 10);
 const PII_FIELDS = new Set(['dob', 'phone', 'email', 'address']);
+
+const teaches = (a: AssignmentRow) => ({
+  sectionId: a.section.id,
+  subjectId: a.subject!.id,
+  sectionLabel: `${classLabel(a.section.schoolClass.name, a.section.schoolClass.stream)}-${a.section.name}`,
+  subjectName: a.subject!.name,
+  subjectCode: a.subject!.code,
+  yearLabel: a.section.schoolClass.academicYear.label,
+});
+const isSubject = (a: AssignmentRow) => a.role === 'subject_teacher' && a.subject !== null;
 
 const classTeacherOf = (a: AssignmentRow) => ({
   sectionId: a.section.id,
@@ -74,6 +85,7 @@ export function staffService(ctx: PlatformContext) {
           }
         : null,
       classTeacherOf: r.assignments.filter((a) => a.role === 'class_teacher').map(classTeacherOf),
+      teaches: r.assignments.filter(isSubject).map(teaches),
     };
   };
 
@@ -123,6 +135,7 @@ export function staffService(ctx: PlatformContext) {
           classTeacherOf: r.assignments
             .filter((a) => a.role === 'class_teacher')
             .map(classTeacherOf),
+          teaches: r.assignments.filter(isSubject).map(teaches),
         })),
       };
     },
@@ -324,6 +337,56 @@ export function staffService(ctx: PlatformContext) {
             year: year.label,
             sections: placements.map((p) => `${p!.classLabel}-${p!.sectionName}`),
           },
+        });
+      });
+      changed();
+      return detailOrFail(id);
+    },
+
+    /* ------------------------------------------------------ subject teacher */
+
+    /** Replaces the subjects this person teaches this year (section + subject pairs). */
+    async setTeaching(
+      id: string,
+      body: z.output<typeof TeachingPutSchema>,
+      meta: AuditRequestMeta,
+    ) {
+      const s = await staffOrFail(id);
+      const year = await resolveAcademicYear(ctx.db);
+      if (!year) throw errors.conflict('Set the current academic year first.');
+      const pairs = [
+        ...new Map(body.assignments.map((p) => [`${p.sectionId}:${p.subjectId}`, p])).values(),
+      ];
+      if (pairs.length && s.status !== 'active')
+        throw errors.conflict('Former staff cannot teach.');
+
+      const labels: string[] = [];
+      for (const p of pairs) {
+        const place = await getSectionPlacement(ctx.db, p.sectionId);
+        if (!place) throw errors.notFound('Section');
+        if (place.yearId !== year.id) throw errors.conflict(`That section isn't in ${year.label}.`);
+        const subj = (await sectionSubjects(ctx.db, p.sectionId)).find((x) => x.id === p.subjectId);
+        if (!subj) {
+          throw errors.conflict(
+            `${place.classLabel} doesn't take that subject. Add it to the class on the Classes page first.`,
+          );
+        }
+        labels.push(`${place.classLabel}-${place.sectionName} ${subj.code}`);
+      }
+      const taken = await staffRepo.subjectTeachersOf(ctx.db, pairs, id);
+      if (taken[0]) {
+        const i = pairs.findIndex(
+          (p) => p.sectionId === taken[0]!.sectionId && p.subjectId === taken[0]!.subjectId,
+        );
+        throw errors.conflict(`${labels[i]} is already taught by ${fullName(taken[0].staff)}.`);
+      }
+      await ctx.db.$transaction(async (tx) => {
+        await staffRepo.replaceTeaching(tx, id, year.id, pairs, meta.actorId);
+        await ctx.audit.record(tx, meta, {
+          action: 'staff.teaching.set',
+          entity: 'staff',
+          entityId: id,
+          after: { year: year.label, teaches: labels },
         });
       });
       changed();

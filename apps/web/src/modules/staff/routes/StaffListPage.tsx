@@ -169,7 +169,7 @@ export default function StaffListPage() {
                     <th className="h-10 px-4 font-medium">Code</th>
                     <th className="h-10 px-4 font-medium">Name</th>
                     <th className="h-10 px-4 font-medium">Designation</th>
-                    <th className="hidden h-10 px-4 font-medium md:table-cell">Class teacher</th>
+                    <th className="hidden h-10 px-4 font-medium md:table-cell">Teaching</th>
                     <th className="hidden h-10 px-4 font-medium md:table-cell">Phone</th>
                     <th className="h-10 px-4 font-medium">
                       <span className="sr-only">Login</span>
@@ -203,11 +203,10 @@ export default function StaffListPage() {
                         {s.department ? <span className="text-muted">, {s.department}</span> : null}
                       </td>
                       <td className="hidden px-4 md:table-cell">
-                        {s.classTeacherOf.length ? (
-                          s.classTeacherOf.map((c) => c.label).join(', ')
-                        ) : (
-                          <span className="text-muted">—</span>
-                        )}
+                        {[
+                          ...s.classTeacherOf.map((c) => `${c.label} (CT)`),
+                          ...s.teaches.map((t) => `${t.sectionLabel} ${t.subjectCode}`),
+                        ].join(', ') || <span className="text-muted">—</span>}
                       </td>
                       <td className="hidden px-4 tabular text-muted md:table-cell">
                         {s.phone ? formatPhone(s.phone) : '—'}

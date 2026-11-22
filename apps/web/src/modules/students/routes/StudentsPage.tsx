@@ -103,8 +103,8 @@ export default function StudentsPage() {
           <p className="text-muted">
             {own
               ? own.length
-                ? `Your class: ${own.map((x) => x.label).join(', ')}.`
-                : "You aren't class teacher of a section this year."
+                ? `Your ${own.length === 1 ? 'class' : 'classes'}: ${own.map((x) => x.label).join(', ')}.`
+                : "You don't teach a section this year."
               : data && !filtered
                 ? `${data.total} active ${data.total === 1 ? 'student' : 'students'}.`
                 : 'The student register: search by name, admission no. or a parent’s phone.'}

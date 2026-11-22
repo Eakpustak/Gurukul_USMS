@@ -5,6 +5,7 @@ import type {
   StaffCreate,
   StaffListQuery,
   StaffPatch,
+  TeachingPut,
 } from '@usms/shared';
 import { api, unwrap } from '../../lib/api';
 
@@ -89,4 +90,8 @@ export const useResetAccess = () =>
 export const useRevokeAccess = () =>
   useWrite((id: string) =>
     unwrap(api.POST('/api/v1/staff/{id}/access/revoke', { params: { path: { id } } })),
+  );
+export const useSetTeaching = () =>
+  useWrite(({ id, body }: { id: string; body: TeachingPut }) =>
+    unwrap(api.PUT('/api/v1/staff/{id}/subjects', { params: { path: { id } }, body })),
   );

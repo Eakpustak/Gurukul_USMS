@@ -44,18 +44,22 @@ model Staff {
   @@map("staff")
 }
 
-/// Who teaches where. 0.1: class teacher of a section (one per section). Subject teachers next.
+/// Who teaches where: class teacher of a section (one per section), or teacher of a subject in a
+/// section (one per section + subject).
 model StaffAssignment {
   id        String   @id @default(uuid(7)) @db.Uuid
   staffId   String   @map("staff_id") @db.Uuid
   sectionId String   @map("section_id") @db.Uuid
-  /// class_teacher (subject_teacher later)
+  /// class_teacher | subject_teacher
   role      String   @default("class_teacher")
+  /// Set for subject_teacher only.
+  subjectId String?  @map("subject_id") @db.Uuid
   createdBy String?  @map("created_by") @db.Uuid
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
 
   staff   Staff   @relation(fields: [staffId], references: [id], onDelete: Cascade)
-  section Section @relation(fields: [sectionId], references: [id], onDelete: Cascade)
+  section Section  @relation(fields: [sectionId], references: [id], onDelete: Cascade)
+  subject Subject? @relation(fields: [subjectId], references: [id], onDelete: Cascade)
 
   @@index([staffId])
   @@index([sectionId])

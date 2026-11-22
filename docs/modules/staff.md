@@ -19,7 +19,8 @@ The staff register, who is class teacher of which section, and the bridge from a
 ## 3. Scope
 
 **In (0.1.0):** staff profile, search/filter (name, code, designation, phone; designation, status), employee-code suggestion, class teacher per section (current year), app access (grant / roles / reset / switch off), mark left / rejoin. Core additions: `users.must_change_password`, `POST /me/password`, `PASSWORD_CHANGE_REQUIRED` guard.
-**Next:** subject teachers, own-class scoping for teachers, staff import (`data-tools`), documents.
+**Done since:** own-class scoping (0.2), subject teachers (0.3).
+**Next:** staff import (`data-tools`), documents.
 
 ## 4. Screens
 
@@ -33,7 +34,8 @@ The staff register, who is class teacher of which section, and the bridge from a
 ## 5. Data
 
 - `staff` (shared kernel) — `employee_code` (unique), names, `gender`, `dob`, `phone`, `email`, `designation` (free text), `department`, `qualification`, `address`, `joined_on`, `status` (`active`/`left`), `left_on`, `user_id` (unique, FK `users`, SET NULL). PII tagged.
-- `staff_assignments` — `staff_id`, `section_id` (cascade), `role` (`class_teacher`; subject teachers later). **One class teacher per section** (partial unique index).
+- `staff_assignments` — `staff_id`, `section_id` (cascade), `role` (`class_teacher` | `subject_teacher`), `subject_id` (subject teachers only, DB check). **One class teacher per section** and **one teacher per subject per section** (partial unique indexes).
+- **Own-class** (RBAC) = sections where the signed-in user is class teacher _or_ teaches a subject this year, while they are current staff.
 - `users.must_change_password` (core.auth).
 
 ## 6. API (prefix `/api/v1/staff`)
@@ -79,3 +81,4 @@ Core: `POST /api/v1/me/password {currentPassword, newPassword}` (rate-limited; s
 ## 14. Changelog
 
 - 0.1.0 — staff register, class teachers, app access, first-sign-in password change.
+- 0.3.0 — subject teachers (Teaches card, Teaching column); own-class covers them.
