@@ -223,6 +223,11 @@ export const StudentListSchema = z.object({
   pageSize: z.number().int(),
   /** Year the placements are for (current year), null if none is set. */
   year: z.object({ id: z.uuid(), label: z.string() }).nullable(),
+  /** What the caller may see: everyone, or only their own class(es) (teachers). */
+  scope: z.object({
+    kind: z.enum(['all', 'own-class']),
+    sections: z.array(z.object({ id: z.uuid(), label: z.string() })),
+  }),
 });
 export type StudentList = z.infer<typeof StudentListSchema>;
 

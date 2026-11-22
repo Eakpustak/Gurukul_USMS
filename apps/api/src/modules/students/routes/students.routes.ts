@@ -47,7 +47,7 @@ export async function studentsRoutes(app: FastifyInstance, ctx: PlatformContext)
         response: { 200: StudentListSchema },
       },
     },
-    (req) => svc.list(req.query),
+    (req) => svc.list(req.query, req.principal!),
   );
 
   r.get(
@@ -102,7 +102,7 @@ export async function studentsRoutes(app: FastifyInstance, ctx: PlatformContext)
         response: { 200: StudentDetailSchema },
       },
     },
-    (req) => svc.get(req.params.id),
+    (req) => svc.get(req.params.id, req.principal!),
   );
 
   r.patch(

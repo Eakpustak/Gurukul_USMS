@@ -6,6 +6,7 @@ User ──< UserRole >── Role ──< RolePermission(permission, scope) >�
 ```
 - **Permission key:** `module:resource:action` — e.g. `fees:receipt:cancel`, `attendance:session:write`, `students:profile:read`.
 - **Scope** (per role-permission): `all` · `own-class` (sections the user teaches/leads) · `own-children` (guardian's linked students) · `own-record` (self).
+  - **How `own-class` is enforced (implemented):** the platform context has `scopes.ownSections(userId, yearId)`. The `staff` module provides it (sections where the signed-in user's *current* staff record is class teacher this year; subject teachers will be added to the same provider). Modules holding class data ask it: `students` limits lists to those sections and answers **404** for anyone else (no leaking who studies at the school). No provider, staff module off, or staff marked left → no sections. `own-children` / `own-record` currently grant nothing until the parent/student portals exist.
 - **Effective permissions** = union of the user's roles, **minus** permissions of disabled modules, **minus** flag-gated actions that are off.
 - Super Admin has everything *including* module management; cannot be locked out (break-glass account documented in `SECURITY.md`).
 - System roles are editable only by Super Admin; custom roles unlimited.

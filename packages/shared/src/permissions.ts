@@ -49,6 +49,7 @@ import { DATA_TOOLS_PERMISSIONS } from './schemas/data-tools.js';
 import { STAFF_PERMISSIONS } from './schemas/staff.js';
 
 const all = (permission: string) => ({ permission, scope: 'all' as const });
+const ownClass = (permission: string) => ({ permission, scope: 'own-class' as const });
 
 /**
  * Machine-readable starter matrix (RBAC.md §3) — seed defaults, editable afterwards.
@@ -105,13 +106,13 @@ export const SYSTEM_ROLES: readonly SystemRoleSeed[] = [
     key: 'teacher',
     name: 'Teacher',
     description: 'Own classes: attendance, marks, homework, timetable.',
-    grants: [all(ACADEMICS_PERMISSIONS.classRead)],
+    grants: [all(ACADEMICS_PERMISSIONS.classRead), ownClass(STUDENTS_PERMISSIONS.studentRead)],
   },
   {
     key: 'class_teacher',
     name: 'Class Teacher',
     description: 'Teacher plus class-wide view and leave approval.',
-    grants: [all(ACADEMICS_PERMISSIONS.classRead)],
+    grants: [all(ACADEMICS_PERMISSIONS.classRead), ownClass(STUDENTS_PERMISSIONS.studentRead)],
   },
   {
     key: 'parent',

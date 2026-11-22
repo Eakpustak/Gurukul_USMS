@@ -228,10 +228,11 @@ describe('students — protects the register', () => {
     expect(res.json().detail).toContain('has students enrolled');
   });
 
-  it('accountant can view but not admit; teacher cannot view (no class scoping yet)', async () => {
+  it('accountant can view but not admit; a teacher with no class sees nobody', async () => {
     expect((await api('GET', '/students', accountant)).statusCode).toBe(200);
     expect((await api('POST', '/students', accountant, admission())).statusCode).toBe(403);
-    expect((await api('GET', '/students', teacher)).statusCode).toBe(403);
+    const mine = (await api('GET', '/students', teacher)).json();
+    expect(mine).toMatchObject({ total: 0, scope: { kind: 'own-class', sections: [] } });
   });
 });
 

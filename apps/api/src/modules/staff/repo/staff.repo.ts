@@ -138,4 +138,16 @@ export const staffRepo = {
       });
     }
   },
+
+  /** Sections a *signed-in user* is class teacher of in a year (only while they're current staff). */
+  async sectionsTaughtBy(db: Q, userId: string, academicYearId: string) {
+    const rows = await db.staffAssignment.findMany({
+      where: {
+        staff: { userId, status: 'active' },
+        section: { schoolClass: { academicYearId } },
+      },
+      select: { sectionId: true },
+    });
+    return [...new Set(rows.map((r) => r.sectionId))];
+  },
 };

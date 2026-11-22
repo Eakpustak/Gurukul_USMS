@@ -21,6 +21,8 @@ export interface StudentFilter {
   classId?: string;
   sectionId?: string;
   status: 'active' | 'left' | 'graduated' | 'all';
+  /** Own-class scope: only students enrolled (this year) in these sections. */
+  onlySections?: string[];
 }
 
 function whereOf(f: StudentFilter): Prisma.StudentWhereInput {
@@ -56,6 +58,13 @@ function whereOf(f: StudentFilter): Prisma.StudentWhereInput {
           ...(f.sectionId ? { sectionId: f.sectionId } : {}),
           ...(f.classId ? { section: { classId: f.classId } } : {}),
         },
+      },
+    });
+  }
+  if (f.onlySections) {
+    and.push({
+      enrollments: {
+        some: { academicYearId: f.yearId ?? '', sectionId: { in: f.onlySections } },
       },
     });
   }
@@ -117,6 +126,12 @@ export const studentsRepo = {
         },
       },
     });
+  },
+  async isEnrolledIn(db: Q, studentId: string, academicYearId: string, sectionIds: string[]) {
+    const n = await db.enrollment.count({
+      where: { studentId, academicYearId, sectionId: { in: sectionIds } },
+    });
+    return n > 0;
   },
   findStudent(db: Q, id: string) {
     return db.student.findUnique({ where: { id } });

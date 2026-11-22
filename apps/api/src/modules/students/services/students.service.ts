@@ -18,9 +18,16 @@ import {
   type StudentPatchSchema,
 } from '@usms/shared';
 import type { z } from 'zod';
-import type { AuditRequestMeta, PlatformContext, Tx } from '../../../platform/context.js';
+import type {
+  AuditRequestMeta,
+  PlatformContext,
+  Principal,
+  Tx,
+} from '../../../platform/context.js';
+import { scopeFor } from '../../../platform/auth/scopes.js';
 import { AppError, errors } from '../../../platform/errors/index.js';
 import { getSectionPlacement, listYearClasses } from '../../academics/index.js';
+import { STUDENTS_PERMISSIONS } from '@usms/shared';
 import {
   currentYearContext,
   getAcademicYear,
@@ -262,6 +269,14 @@ export function studentsService(ctx: PlatformContext) {
     return { student, admissionNo, guardianCount: linked.size };
   };
 
+  /** 'all', or the section ids an own-class reader may see this year. */
+  const visibleSections = async (who: Principal, yearId: string | null) => {
+    const scope = scopeFor(who, STUDENTS_PERMISSIONS.studentRead);
+    if (scope === 'all') return 'all' as const;
+    if (scope === 'own-class' && yearId) return ctx.scopes.ownSections(who.userId, yearId);
+    return [] as string[];
+  };
+
   const detailOrFail = async (id: string) => {
     const row = await studentsRepo.findDetail(ctx.db, id);
     if (!row) throw errors.notFound('Student');
@@ -362,8 +377,22 @@ export function studentsService(ctx: PlatformContext) {
   };
 
   return {
-    async list(q: z.output<typeof StudentListQuerySchema>): Promise<StudentList> {
+    async list(q: z.output<typeof StudentListQuerySchema>, who: Principal): Promise<StudentList> {
       const year = await resolveAcademicYear(ctx.db);
+      const visible = await visibleSections(who, year?.id ?? null);
+      const sectionLabels =
+        visible === 'all'
+          ? []
+          : (await Promise.all(visible.map((id) => getSectionPlacement(ctx.db, id)))).flatMap(
+              (p) => (p ? [{ id: p.sectionId, label: `${p.classLabel}-${p.sectionName}` }] : []),
+            );
+      const scope = {
+        kind: visible === 'all' ? ('all' as const) : ('own-class' as const),
+        sections: sectionLabels.sort((x, y) => x.label.localeCompare(y.label)),
+      };
+      if (visible !== 'all' && (!year || visible.length === 0)) {
+        return { year, total: 0, page: q.page, pageSize: q.pageSize, data: [], scope };
+      }
       const { total, rows } = await studentsRepo.list(
         ctx.db,
         {
@@ -372,12 +401,14 @@ export function studentsService(ctx: PlatformContext) {
           classId: q.classId,
           sectionId: q.sectionId,
           status: q.status,
+          onlySections: visible === 'all' ? undefined : visible,
         },
         q.page,
         q.pageSize,
       );
       return {
         year,
+        scope,
         total,
         page: q.page,
         pageSize: q.pageSize,
@@ -395,7 +426,18 @@ export function studentsService(ctx: PlatformContext) {
       };
     },
 
-    get: detailOrFail,
+    /** Outside the caller's scope the student simply doesn't exist (no leaking who studies here). */
+    async get(id: string, who: Principal) {
+      const year = await resolveAcademicYear(ctx.db);
+      const visible = await visibleSections(who, year?.id ?? null);
+      if (
+        visible !== 'all' &&
+        (!year || !(await studentsRepo.isEnrolledIn(ctx.db, id, year.id, visible)))
+      ) {
+        throw errors.notFound('Student');
+      }
+      return detailOrFail(id);
+    },
 
     nextAdmissionNo: async () => ({ admissionNo: await nextAdmissionNo() }),
 

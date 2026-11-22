@@ -6,6 +6,7 @@ import type { ModuleRegistry } from './registry/registry.js';
 import type { EventBus } from './events/bus.js';
 import type { SseHub } from './sse/hub.js';
 import type { Guards } from './auth/guards.js';
+import type { Scopes } from './auth/scopes.js';
 
 export type Tx = Prisma.TransactionClient;
 
@@ -54,6 +55,8 @@ export interface PlatformContext {
   events: EventBus;
   sse: SseHub;
   guards: Guards;
+  /** Row-level scope providers (own class…). */
+  scopes: Scopes;
 }
 
 export type Manifest = ModuleManifest<PlatformContext>;

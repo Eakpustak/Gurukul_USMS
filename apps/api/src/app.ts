@@ -19,6 +19,7 @@ import { loggerOptions } from './platform/logger/index.js';
 import { registerErrorHandling } from './platform/errors/index.js';
 import { healthRoutes } from './platform/http/health.js';
 import { ModuleRegistry } from './platform/registry/registry.js';
+import { Scopes } from './platform/auth/scopes.js';
 import { createGuards } from './platform/auth/guards.js';
 import { createJwt } from './platform/auth/jwt.js';
 import { EventBus } from './platform/events/bus.js';
@@ -93,6 +94,7 @@ export async function buildApp({
     events: new EventBus(db, registry),
     sse: new SseHub(),
     guards,
+    scopes: new Scopes(),
   };
 
   await app.register(healthRoutes(db));

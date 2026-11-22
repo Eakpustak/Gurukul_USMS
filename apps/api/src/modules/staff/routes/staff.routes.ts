@@ -16,6 +16,7 @@ import {
 } from '@usms/shared';
 import type { PlatformContext } from '../../../platform/context.js';
 import { auditMeta } from '../../../platform/http/meta.js';
+import { staffRepo } from '../repo/staff.repo.js';
 import { staffService } from '../services/staff.service.js';
 
 const Id = z.object({ id: z.uuid() });
@@ -24,6 +25,11 @@ const Id = z.object({ id: z.uuid() });
 export async function staffRoutes(app: FastifyInstance, ctx: PlatformContext) {
   const r = app.withTypeProvider<ZodTypeProvider>();
   const svc = staffService(ctx);
+
+  // "Own class" for everyone else (students, later attendance/marks) comes from here.
+  ctx.scopes.provideOwnSections(async (userId, yearId) =>
+    ctx.registry.isEnabled('staff') ? staffRepo.sectionsTaughtBy(ctx.db, userId, yearId) : [],
+  );
   const { authenticate, requirePermission } = ctx.guards;
   const can = (...perms: string[]) => ({
     onRequest: [authenticate],

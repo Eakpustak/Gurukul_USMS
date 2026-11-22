@@ -61,7 +61,7 @@ Errors: 409 for duplicate admission no. / APAAR / PEN, a taken roll no. ("Roll n
 | `students:student:read`   | Principal, Admin Staff, Accountant    |
 | `students:student:manage` | Admin Staff (Super Admin: everything) |
 
-Teachers get no access yet: they'll get **own-class** scoped access once staff ↔ section assignment exists. Existing installations keep their role grants; grant these from **Roles**.
+Teachers and class teachers get `students:student:read` with scope **own-class** (new installs): only students of sections they are class teacher of this year; others are 404. `GET /students` returns `scope: {kind: 'all' | 'own-class', sections}` so the UI can say "Your class: Class 8-A". Dashboard tile "Students" shows their class count (or the school total for office staff). Existing installations keep their role grants; grant these from **Roles**.
 
 ## 8. Events
 

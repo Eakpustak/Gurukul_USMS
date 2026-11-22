@@ -37,7 +37,14 @@ export default defineClientModule({
       component: () => import('./routes/StudentPage'),
     },
   ],
-  widgets: {},
+  widgets: {
+    'students.count': {
+      title: 'Students',
+      size: '1x1',
+      permission: STUDENTS_PERMISSIONS.studentRead,
+      component: () => import('./widgets/StudentsWidget'),
+    },
+  },
   commands: [
     {
       id: 'students.admit',

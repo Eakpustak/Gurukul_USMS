@@ -2177,6 +2177,15 @@ export interface paths {
                                 id: string;
                                 label: string;
                             } | null;
+                            scope: {
+                                /** @enum {string} */
+                                kind: "all" | "own-class";
+                                sections: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    label: string;
+                                }[];
+                            };
                         };
                     };
                 };

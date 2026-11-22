@@ -76,6 +76,7 @@ export default function StudentsPage() {
   const from = data && data.total ? (data.page - 1) * data.pageSize + 1 : 0;
   const to = data ? Math.min(data.total, data.page * data.pageSize) : 0;
 
+  const own = data?.scope.kind === 'own-class' ? data.scope.sections : null;
   const noYear = classes.data && !classes.data.year;
   const noClasses = classes.data?.year && classes.data.data.length === 0;
 
@@ -88,9 +89,13 @@ export default function StudentsPage() {
             {data?.year ? <Badge tone="outline">{data.year.label}</Badge> : null}
           </h1>
           <p className="text-muted">
-            {data && !filtered
-              ? `${data.total} active ${data.total === 1 ? 'student' : 'students'}.`
-              : 'The student register: search by name, admission no. or a parent’s phone.'}
+            {own
+              ? own.length
+                ? `Your class: ${own.map((x) => x.label).join(', ')}.`
+                : "You aren't class teacher of a section this year."
+              : data && !filtered
+                ? `${data.total} active ${data.total === 1 ? 'student' : 'students'}.`
+                : 'The student register: search by name, admission no. or a parent’s phone.'}
           </p>
         </div>
         {canManage && !noYear && !noClasses ? (
@@ -152,36 +157,56 @@ export default function StudentsPage() {
               />
             </label>
             <div className="grid grid-cols-3 gap-2 lg:flex">
-              <select
-                aria-label="Class"
-                value={classId}
-                onChange={(e) => {
-                  setClassId(e.target.value);
-                  setSectionId('');
-                }}
-                className={cn(inputClass, 'h-9 lg:w-44')}
-              >
-                <option value="">All classes</option>
-                {classes.data?.data.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.label}
-                  </option>
-                ))}
-              </select>
-              <select
-                aria-label="Section"
-                value={sectionId}
-                disabled={!classId}
-                onChange={(e) => setSectionId(e.target.value)}
-                className={cn(inputClass, 'h-9 lg:w-32')}
-              >
-                <option value="">All sections</option>
-                {sections.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    Section {s.name}
-                  </option>
-                ))}
-              </select>
+              {own ? (
+                own.length > 1 ? (
+                  <select
+                    aria-label="Section"
+                    value={sectionId}
+                    onChange={(e) => setSectionId(e.target.value)}
+                    className={cn(inputClass, 'col-span-2 h-9 lg:w-44')}
+                  >
+                    <option value="">All my sections</option>
+                    {own.map((x) => (
+                      <option key={x.id} value={x.id}>
+                        {x.label}
+                      </option>
+                    ))}
+                  </select>
+                ) : null
+              ) : (
+                <>
+                  <select
+                    aria-label="Class"
+                    value={classId}
+                    onChange={(e) => {
+                      setClassId(e.target.value);
+                      setSectionId('');
+                    }}
+                    className={cn(inputClass, 'h-9 lg:w-44')}
+                  >
+                    <option value="">All classes</option>
+                    {classes.data?.data.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.label}
+                      </option>
+                    ))}
+                  </select>
+                  <select
+                    aria-label="Section"
+                    value={sectionId}
+                    disabled={!classId}
+                    onChange={(e) => setSectionId(e.target.value)}
+                    className={cn(inputClass, 'h-9 lg:w-32')}
+                  >
+                    <option value="">All sections</option>
+                    {sections.map((s) => (
+                      <option key={s.id} value={s.id}>
+                        Section {s.name}
+                      </option>
+                    ))}
+                  </select>
+                </>
+              )}
               <select
                 aria-label="Status"
                 value={status}
@@ -225,6 +250,10 @@ export default function StudentsPage() {
               requestId={list.error instanceof ApiError ? list.error.requestId : undefined}
               onRetry={() => void list.refetch()}
             />
+          ) : own && own.length === 0 ? (
+            <EmptyState icon={<GraduationCap />} title="No class assigned to you">
+              Once the office makes you class teacher of a section, its students appear here.
+            </EmptyState>
           ) : !data || data.data.length === 0 ? (
             filtered ? (
               <p className="px-4 py-12 text-center text-sm text-muted">
