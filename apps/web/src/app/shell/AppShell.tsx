@@ -1,13 +1,15 @@
-import { Outlet } from '@tanstack/react-router';
+import { Link, Outlet } from '@tanstack/react-router';
+import { Menu } from 'lucide-react';
 import { Dialog as RDialog } from 'radix-ui';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { cn, Dialog, DialogContent, ErrorState, Kbd } from '@usms/ui';
 import { useAuth } from '../../lib/auth';
 import { useBootstrap, hasPermission } from '../../lib/bootstrap';
+import { iconFor } from '../../lib/icons';
 import { useLiveUpdates } from '../../lib/stream';
 import { ApiError } from '../../lib/api';
 import { clientModules } from '../../modules/_registry.gen';
-import { adminNav, CORE_NAV, moduleNav } from './nav';
+import { adminNav, CORE_NAV, moduleNav, type NavEntry } from './nav';
 import { Sidebar } from './Sidebar';
 import { TopBar } from './TopBar';
 import { CommandPalette } from './CommandPalette';
@@ -40,9 +42,10 @@ export function AppShell() {
 
   const openPalette = useCallback(() => setPalette((v) => !v), []);
   const openHelp = useCallback(() => setHelp(true), []);
-  useShortcuts({ pages, onPalette: openPalette, onHelp: openHelp });
+  const toggleSidebar = useCallback(() => setCollapsed((v) => !v), []);
+  useShortcuts({ pages, onPalette: openPalette, onHelp: openHelp, onToggleSidebar: toggleSidebar });
 
-  const schoolName = boot.data?.settings.school.name ?? 'EakPusta Gurukul';
+  const schoolName = boot.data?.settings.school.name ?? 'EakPustak Gurukul';
   const shownUser = boot.data?.user ?? user;
 
   return (
@@ -56,7 +59,7 @@ export function AppShell() {
       <aside
         className={cn(
           'sticky top-0 hidden h-dvh shrink-0 border-r border-border bg-surface-1 transition-[width] duration-200 lg:block',
-          collapsed ? 'w-[72px]' : 'w-64',
+          collapsed ? 'w-[60px]' : 'w-60',
         )}
       >
         <Sidebar
@@ -65,15 +68,15 @@ export function AppShell() {
           modules={mods}
           admin={admin}
           collapsed={collapsed}
-          onToggleCollapsed={() => setCollapsed((v) => !v)}
+          onToggleCollapsed={toggleSidebar}
         />
       </aside>
 
       {/* Mobile drawer */}
       <RDialog.Root open={drawer} onOpenChange={setDrawer}>
         <RDialog.Portal>
-          <RDialog.Overlay className="fixed inset-0 z-50 bg-black/55 backdrop-blur-sm lg:hidden" />
-          <RDialog.Content className="fixed inset-y-0 left-0 z-50 w-[min(86vw,300px)] border-r border-border bg-surface-1 shadow-card animate-rise lg:hidden">
+          <RDialog.Overlay className="fixed inset-0 z-50 bg-black/60 lg:hidden" />
+          <RDialog.Content className="fixed inset-y-0 left-0 z-50 w-[min(86vw,288px)] border-r border-border bg-surface-1 shadow-pop animate-rise lg:hidden">
             <RDialog.Title className="sr-only">Navigation</RDialog.Title>
             <RDialog.Description className="sr-only">Main navigation</RDialog.Description>
             <Sidebar
@@ -100,7 +103,7 @@ export function AppShell() {
         ) : null}
         <main
           id="main"
-          className="mx-auto w-full max-w-[1440px] flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8"
+          className="mx-auto w-full max-w-[1400px] flex-1 px-4 pb-24 pt-6 sm:px-6 lg:px-8 lg:py-8"
         >
           {boot.isLoading ? (
             <PageSkeleton />
@@ -116,6 +119,8 @@ export function AppShell() {
           )}
         </main>
       </div>
+
+      <BottomNav items={pages.slice(0, 4)} onMore={() => setDrawer(true)} />
 
       <CommandPalette
         open={palette}
@@ -148,6 +153,11 @@ export function AppShell() {
                   </dd>
                 </div>
               ))}
+            <dt>Collapse or expand the sidebar</dt>
+            <dd className="flex gap-1">
+              <Kbd>⌘</Kbd>
+              <Kbd>B</Kbd>
+            </dd>
             <dt>Show this list</dt>
             <dd>
               <Kbd>?</Kbd>
@@ -156,5 +166,31 @@ export function AppShell() {
         </DialogContent>
       </Dialog>
     </div>
+  );
+}
+
+/** Phone navigation: the first four pages as tabs, the rest behind "More" (DESIGN §4). */
+function BottomNav({ items, onMore }: { items: NavEntry[]; onMore: () => void }) {
+  const tab =
+    'flex min-h-14 flex-1 flex-col items-center justify-center gap-1 text-[11px] text-muted transition-colors data-[status=active]:text-text';
+  return (
+    <nav
+      aria-label="Quick"
+      className="fixed inset-x-0 bottom-0 z-30 flex border-t border-border bg-glass pb-[env(safe-area-inset-bottom)] backdrop-blur-md lg:hidden"
+    >
+      {items.map((p) => {
+        const Icon = iconFor(p.icon);
+        return (
+          <Link key={p.to} to={p.to} activeOptions={{ exact: p.to === '/' }} className={tab}>
+            <Icon className="size-5" strokeWidth={1.75} aria-hidden />
+            <span className="max-w-full truncate px-1">{p.label}</span>
+          </Link>
+        );
+      })}
+      <button type="button" onClick={onMore} className={tab}>
+        <Menu className="size-5" strokeWidth={1.75} aria-hidden />
+        More
+      </button>
+    </nav>
   );
 }

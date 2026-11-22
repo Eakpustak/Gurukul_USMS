@@ -93,7 +93,7 @@ REST + OpenAPI 3.1, generated from Zod schemas. Base: `/api/v1`. Interactive doc
   ],
   "flags": { "attendance.devices": false, "fees.online_payments": false },
   "permissions": ["students:profile:read:own-class", "attendance:session:write:own-class"],
-  "settings": { "school": { "name": "EakPusta Gurukul" }, "academicYear": { "id": "…", "label": "2026-27" } }
+  "settings": { "school": { "name": "EakPustak Gurukul" }, "academicYear": { "id": "…", "label": "2026-27" } }
 }
 ```
 

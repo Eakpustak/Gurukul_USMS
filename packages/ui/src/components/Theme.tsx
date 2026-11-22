@@ -1,4 +1,4 @@
-import { Check, Monitor, Moon, Sun } from 'lucide-react';
+import { Monitor, Moon, Sun } from 'lucide-react';
 import {
   createContext,
   useCallback,
@@ -11,25 +11,14 @@ import {
 import { cn } from '../lib/cn.js';
 
 export type ThemePref = 'dark' | 'light' | 'system';
-export type Accent = 'violet' | 'saffron' | 'pink' | 'mint' | 'sky';
-export const ACCENTS: Array<{ key: Accent; label: string; swatch: string }> = [
-  { key: 'violet', label: 'Violet', swatch: '#7c5cff' },
-  { key: 'saffron', label: 'Saffron', swatch: '#ff9f1c' },
-  { key: 'pink', label: 'Pink', swatch: '#ff5c93' },
-  { key: 'mint', label: 'Mint', swatch: '#2ee6a6' },
-  { key: 'sky', label: 'Sky', swatch: '#4cc9ff' },
-];
 
 interface ThemeCtx {
   pref: ThemePref;
   resolved: 'dark' | 'light';
-  accent: Accent;
   setPref: (p: ThemePref) => void;
-  setAccent: (a: Accent) => void;
 }
 const Ctx = createContext<ThemeCtx | null>(null);
 const KEY = 'usms.theme';
-const ACCENT_KEY = 'usms.accent';
 
 const systemDark = () =>
   typeof matchMedia === 'function' && matchMedia('(prefers-color-scheme: dark)').matches;
@@ -53,13 +42,6 @@ export function ThemeProvider({
   const [pref, setPrefState] = useState<ThemePref>(() =>
     read(KEY, ['dark', 'light', 'system'] as const, 'dark'),
   );
-  const [accent, setAccentState] = useState<Accent>(() =>
-    read(
-      ACCENT_KEY,
-      ACCENTS.map((a) => a.key),
-      'violet',
-    ),
-  );
   const [sysDark, setSysDark] = useState(systemDark);
 
   useEffect(() => {
@@ -74,9 +56,7 @@ export function ThemeProvider({
 
   useEffect(() => {
     document.documentElement.dataset.theme = resolved;
-    if (accent === 'violet') delete document.documentElement.dataset.accent;
-    else document.documentElement.dataset.accent = accent;
-  }, [resolved, accent]);
+  }, [resolved]);
 
   const setPref = useCallback(
     (p: ThemePref) => {
@@ -90,19 +70,8 @@ export function ThemeProvider({
     },
     [onChange],
   );
-  const setAccent = useCallback((a: Accent) => {
-    setAccentState(a);
-    try {
-      localStorage.setItem(ACCENT_KEY, a);
-    } catch {
-      /* private mode */
-    }
-  }, []);
 
-  const value = useMemo(
-    () => ({ pref, resolved, accent, setPref, setAccent }),
-    [pref, resolved, accent, setPref, setAccent],
-  );
+  const value = useMemo(() => ({ pref, resolved, setPref }), [pref, resolved, setPref]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 
@@ -125,7 +94,7 @@ export function ThemeSwitch({ className }: { className?: string }) {
     <div
       role="radiogroup"
       aria-label="Theme"
-      className={cn('inline-flex rounded-full border border-border bg-surface-2 p-0.5', className)}
+      className={cn('inline-flex rounded-full border border-border bg-surface-1 p-0.5', className)}
     >
       {OPTIONS.map(({ key, label, Icon }) => (
         <button
@@ -137,34 +106,11 @@ export function ThemeSwitch({ className }: { className?: string }) {
           title={label}
           onClick={() => setPref(key)}
           className={cn(
-            'grid size-8 place-items-center rounded-full text-muted transition-colors',
-            pref === key ? 'bg-surface-1 text-text shadow-card' : 'hover:text-text',
+            'grid size-7 place-items-center rounded-full text-muted transition-colors',
+            pref === key ? 'bg-surface-3 text-text' : 'hover:text-text',
           )}
         >
-          <Icon className="size-4" />
-        </button>
-      ))}
-    </div>
-  );
-}
-
-export function AccentPicker({ className }: { className?: string }) {
-  const { accent, setAccent } = useTheme();
-  return (
-    <div role="radiogroup" aria-label="Accent colour" className={cn('flex gap-2', className)}>
-      {ACCENTS.map((a) => (
-        <button
-          key={a.key}
-          type="button"
-          role="radio"
-          aria-checked={accent === a.key}
-          aria-label={a.label}
-          title={a.label}
-          onClick={() => setAccent(a.key)}
-          className="grid size-8 place-items-center rounded-full ring-offset-2 ring-offset-surface-1 transition-transform hover:scale-110 aria-checked:ring-2 aria-checked:ring-text"
-          style={{ background: a.swatch }}
-        >
-          {accent === a.key ? <Check className="size-4 text-black/70" /> : null}
+          <Icon className="size-3.5" />
         </button>
       ))}
     </div>

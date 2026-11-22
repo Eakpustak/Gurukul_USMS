@@ -27,10 +27,10 @@ export function DialogContent({
 }: ContentProps) {
   return (
     <RDialog.Portal>
-      <RDialog.Overlay className="fixed inset-0 z-50 bg-black/55 backdrop-blur-sm" />
+      <RDialog.Overlay className="fixed inset-0 z-50 bg-black/60 backdrop-blur-[2px]" />
       <RDialog.Content
         className={cn(
-          'fixed z-50 flex max-h-[90dvh] w-full flex-col gap-4 overflow-y-auto border border-border bg-surface-1 p-6 shadow-card',
+          'fixed z-50 flex max-h-[90dvh] w-full flex-col gap-4 overflow-y-auto bg-surface-1 p-6 shadow-pop',
           'focus-visible:outline-none',
           variant === 'center' &&
             'left-1/2 top-1/2 max-w-md -translate-x-1/2 -translate-y-1/2 rounded-[var(--radius-dialog)] animate-rise',

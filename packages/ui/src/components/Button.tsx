@@ -6,22 +6,25 @@ import { Spinner } from './Spinner.js';
 
 export const buttonVariants = cva(
   'relative inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-[var(--radius-input)] font-medium ' +
-    'transition-[background-color,box-shadow,transform,color] duration-150 ease-[var(--ease-out)] ' +
-    'active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0',
+    'transition-[background-color,border-color,box-shadow,transform,color] duration-150 ease-[var(--ease-out)] ' +
+    'active:scale-[0.985] disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0',
   {
     variants: {
       variant: {
         /** The one loud button on a screen. */
-        primary: 'bg-brand text-on-brand hover:bg-brand-hover hover:shadow-glow',
-        soft: 'bg-surface-3 text-text hover:bg-border',
+        primary: 'bg-brand text-on-brand hover:bg-brand-hover',
+        /** High-contrast neutral (white on dark, black on light). */
+        solid: 'bg-text text-bg hover:bg-text/85',
+        soft: 'bg-surface-2 text-text hover:bg-surface-3',
         ghost: 'text-muted hover:bg-surface-2 hover:text-text',
-        outline: 'border border-border bg-transparent text-text hover:bg-surface-2',
+        outline:
+          'border border-border bg-surface-1 text-text shadow-card hover:border-border-strong hover:bg-surface-2',
         destructive: 'bg-danger text-white hover:brightness-110',
       },
       size: {
         sm: 'h-8 px-3 text-[13px]',
-        md: 'h-10 px-4 text-sm',
-        lg: 'h-12 px-5 text-base',
+        md: 'h-9 px-3.5 text-sm',
+        lg: 'h-11 px-5 text-[15px]',
         icon: 'size-10',
         'icon-sm': 'size-8',
       },

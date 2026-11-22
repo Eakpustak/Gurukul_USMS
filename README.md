@@ -1,11 +1,11 @@
-# EakPusta Gurukul — USMS
+# EakPustak Gurukul — USMS
 
 > Unified School Management System. Modular, fast, Gen-Z-friendly. **Every feature is a module the admin can switch on/off.**
 
 **Status:** 🟢 Phase 0 (Foundation) built — sign-in, roles, audit log, live module toggles, design system v0. Next: Phase 1 (school setup & students).
 
 ## Product
-- Brand: EakPusta Gurukul · Platform: USMS
+- Brand: EakPustak Gurukul · Platform: USMS
 - Architecture: **Modular monolith** (microservice-ready) with runtime module & feature toggles
 - Frontend: React + Vite + TypeScript + Tailwind v4 (PWA)
 - Backend: Node.js + TypeScript (Fastify)
@@ -22,7 +22,7 @@ Full list → [`docs/FEATURES.md`](docs/FEATURES.md)
 
 ## Design direction
 Dark-first, glow-and-gradient, bento dashboards, ⌘K command palette, streaks & confetti, keyboard-friendly, mobile-first PWA for parents/teachers. Inspired by *patterns* from 21st.dev-style components, Linear, Vercel, Raycast, Notion and Stripe.
-**Do not clone another product's UI** — we build an original EakPusta visual language ([`docs/DESIGN.md`](docs/DESIGN.md)).
+**Do not clone another product's UI** — we build an original EakPustak visual language ([`docs/DESIGN.md`](docs/DESIGN.md)).
 
 ## Start
 1. `cp .env.example .env`

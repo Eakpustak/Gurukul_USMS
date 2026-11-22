@@ -1,115 +1,94 @@
-# DESIGN — EakPusta Visual Language
+# DESIGN — EakPustak Visual Language
 
-> Vibe: **"Late-night study-group energy, but organised."** Dark-first, glowy, fast, playful — never childish. Inspired by the *patterns* of 21st.dev-style components, Linear, Vercel, Raycast, Arc, Notion & Stripe. **Original look — we do not clone anyone's UI.**
+> Vibe: **"Quiet, precise, fast."** A monochrome workspace: black/white/neutral surfaces, hairline borders, one blue accent for the action that matters. Inspired by the _patterns_ of Vercel/Geist, shadcn/ui and 21st.dev components. **Original look — we do not clone anyone's UI.** (ADR-019)
 
 ---
 
 ## 1. Design principles
 
-1. **Calm surface, loud moments.** Neutral layered surfaces; colour and motion are reserved for *meaning* (success, urgency, delight).
+1. **Monochrome first, colour means something.** Surfaces are neutral. Blue = primary action / focus / selection. Green, amber, red = status only.
 2. **Fast feels good.** Optimistic updates, skeletons, <100 ms feedback, keyboard everywhere.
-3. **One accent, many moods.** Brand gradient + a user-pickable accent.
+3. **Structure over decoration.** Borders, spacing and type weight build hierarchy. No decorative gradients, blobs or glows.
 4. **Dense when needed, airy when not.** Office staff get compact tables; parents get big, thumb-friendly cards.
-5. **Friendly, not cringe.** Playful microcopy in low-stakes spots (empty states, success). Serious and clear in money, discipline, health.
-6. **Accessible by default.** WCAG 2.2 AA, focus rings, reduced-motion respected.
+5. **Friendly, not cringe.** Plain, helpful copy. Serious and clear in money, discipline, health.
+6. **Accessible by default.** WCAG 2.2 AA in both themes, focus rings, reduced-motion respected.
 
 ## 2. Brand & colour
 
-Name: **EakPusta Gurukul** · Brand motif: *a lit lamp / open book* → warm saffron glow on deep ink.
+Company: **EakPustak** · Product: **Gurukul** (USMS) · Shown as **EakPustak Gurukul**. Mark: an open book ("pustak") drawn in `currentColor` on a rounded square (`packages/ui` `Logo`).
 
-### 2.1 Core palette (dark-first)
+### 2.1 Core palette
 
-| Token | Dark | Light | Use |
-|---|---|---|---|
-| `--bg` | `#0A0A12` | `#FAFAFC` | App background |
-| `--surface-1` | `#11111C` | `#FFFFFF` | Cards, sidebar |
-| `--surface-2` | `#181826` | `#F2F2F8` | Raised / hover |
-| `--surface-3` | `#222236` | `#E8E8F1` | Inputs, chips |
-| `--border` | `#2A2A40` | `#E1E1EC` | Hairlines |
-| `--text` | `#F4F4FA` | `#0E0E18` | Primary text |
-| `--text-muted` | `#9A9AB5` | `#5E5E78` | Secondary |
-| `--brand` | `#7C5CFF` (Electric Violet) | `#6A4BFF` | Primary actions |
-| `--brand-2` | `#FF9F1C` (Diya Saffron) | `#F08800` | Highlights, streaks |
-| `--accent-pink` | `#FF5C93` | `#F0397A` | Playful accents |
-| `--accent-mint` | `#2EE6A6` | `#0FBF86` | Success, "present" |
-| `--accent-sky` | `#4CC9FF` | `#1AA7E8` | Info |
-| `--warning` | `#FFC247` | `#E5A100` | Late / due soon |
-| `--danger` | `#FF5470` | `#E5304F` | Absent / overdue / destructive |
+| Token             | Dark      | Light     | Use                                |
+| ----------------- | --------- | --------- | ---------------------------------- |
+| `--bg`            | `#000000` | `#FAFAFA` | App background                     |
+| `--surface-1`     | `#0A0A0A` | `#FFFFFF` | Cards, sidebar, inputs             |
+| `--surface-2`     | `#161616` | `#F4F4F4` | Hover                              |
+| `--surface-3`     | `#1F1F1F` | `#EBEBEB` | Selected / chips                   |
+| `--border`        | `#262626` | `#E6E6E6` | Hairlines                          |
+| `--border-strong` | `#3A3A3A` | `#CFCFCF` | Hover / emphasised borders         |
+| `--text`          | `#EDEDED` | `#171717` | Primary text                       |
+| `--text-muted`    | `#A1A1A1` | `#636363` | Secondary                          |
+| `--brand`         | `#0A72EF` | `#0068D6` | Primary buttons, switches, focus   |
+| `--brand-text`    | `#52A8FF` | `#005BC0` | Blue text / links (AA on surfaces) |
+| `--success`       | `#3FB950` | `#107D32` | Present, paid, healthy             |
+| `--warning`       | `#F5A524` | `#A35200` | Late, due soon                     |
+| `--danger`        | `#FF5C5C` | `#D8222F` | Absent, overdue, destructive       |
+| `--info`          | `#52A8FF` | `#005BC0` | Informational chips                |
 
-**Brand gradient:** `linear-gradient(135deg, #7C5CFF 0%, #FF5C93 55%, #FF9F1C 100%)` — hero moments only (login, big CTA, streak card, success).
-**Glow:** `0 0 0 1px rgb(124 92 255 / .35), 0 8px 40px -8px rgb(124 92 255 / .45)` on focused/primary elements.
-
-**Accent picker** (Settings → Appearance): Violet (default) · Saffron · Pink · Mint · Sky. Swaps `--brand`; gradient adapts.
+No gradients and no glow. Elevation is a hairline plus a soft shadow: `--shadow-card` for cards, `--shadow-pop` for popovers, dialogs and the palette. Focus is a 2 px blue outline; inputs use the `--shadow-focus` halo.
 
 **Semantic mapping (never rely on colour alone — add icon/text):**
-Present = mint ✓ · Absent = danger ✕ · Late = warning ◔ · Leave = sky ✈ · Paid = mint · Due = warning · Overdue = danger.
+Present = success ✓ · Absent = danger ✕ · Late = warning ◔ · Leave = info ✈ · Paid = success · Due = warning · Overdue = danger.
 
-### 2.2 Tokens as CSS variables (Tailwind v4 `@theme`)
+### 2.2 Tokens
 
-```css
-:root {
-  --bg:#0A0A12; --surface-1:#11111C; --surface-2:#181826; --surface-3:#222236;
-  --border:#2A2A40; --text:#F4F4FA; --text-muted:#9A9AB5;
-  --brand:#7C5CFF; --brand-2:#FF9F1C; --accent-pink:#FF5C93; --accent-mint:#2EE6A6; --accent-sky:#4CC9FF;
-  --warning:#FFC247; --danger:#FF5470;
-  --radius-sm:8px; --radius-md:12px; --radius-lg:16px; --radius-xl:24px;
-  --shadow-glow:0 0 0 1px rgb(124 92 255/.35),0 8px 40px -8px rgb(124 92 255/.45);
-  --ease-out:cubic-bezier(.22,1,.36,1); --dur-fast:120ms; --dur:200ms; --dur-slow:360ms;
-}
-[data-theme="light"] { --bg:#FAFAFC; --surface-1:#fff; --surface-2:#F2F2F8; --surface-3:#E8E8F1;
-  --border:#E1E1EC; --text:#0E0E18; --text-muted:#5E5E78; --brand:#6A4BFF; }
-@media (prefers-reduced-motion: reduce){ *{animation-duration:.01ms!important;transition-duration:.01ms!important} }
-```
+Live in `packages/ui/src/styles/tokens.css` as CSS variables, mapped to Tailwind v4 via `@theme inline` (`bg-surface-1`, `text-muted`, `border-border`, `bg-brand`, `text-brand-text`, `shadow-pop`, …). Components never use raw hex.
 
 ## 3. Typography
 
-| Role | Font | Notes |
-|---|---|---|
-| Display / headings | **Space Grotesk** (or *Cabinet Grotesk*) | Characterful, tight tracking `-0.02em` |
-| UI / body | **Inter** (variable) | `font-feature-settings: "cv11","ss01"` |
-| Numbers / receipts / IDs | **JetBrains Mono** or Inter tabular-nums | Fees & marks align perfectly |
-| Hindi / Odia | **Noto Sans Devanagari / Noto Sans Oriya** | Self-host, subset |
+| Role                  | Font                                                               | Notes                                                     |
+| --------------------- | ------------------------------------------------------------------ | --------------------------------------------------------- |
+| UI, body and headings | **Geist** (variable, self-hosted via `@fontsource-variable/geist`) | Headings `-0.025em` tracking, page titles up to `-0.04em` |
+| Numbers / IDs / code  | **Geist Mono**                                                     | Or Geist with `tabular-nums` for fees & marks             |
+| Hindi / Odia          | **Noto Sans Devanagari / Noto Sans Oriya**                         | Self-host, subset (Phase 1+)                              |
 
-Scale (px): 12 · 13 · 14 (base) · 16 · 18 · 22 · 28 · 36 · 48. Line-height 1.5 body / 1.15 display. Self-host fonts (privacy + speed).
+Scale (px): 12 · 13 · 14 (base) · 15 · 16 · 20 · 24 · 32 · 48 · 60. Line-height 1.5 body / 1.2 headings. Sentence case everywhere, no all-caps labels.
 
 ## 4. Layout & spacing
 
 - 4-px base grid; spacing tokens `1,2,3,4,6,8,12,16`.
-- Radii: inputs 10, cards 16, modals 24, pills 999.
-- **Admin shell**: collapsible left sidebar (icon-only mode), top bar with ⌘K search, breadcrumb, notifications, avatar. Content max-width 1440, fluid tables.
-- **Mobile (teacher/parent)**: bottom tab bar (4–5 tabs), sticky top greeting, large 48-px tap targets, pull-to-refresh, sheet-style modals (vaul).
+- Radii by hierarchy: controls 6, cards 10, dialogs/popovers 12, pills 999.
+- **Admin shell**: collapsible left sidebar (240 px ↔ 60 px icon rail, `⌘B`), 56 px top bar with ⌘K search, live status, theme toggle, activity bell, account menu. Content max-width 1400.
+- **Mobile**: bottom tab bar (first four pages + More → drawer), 56 px tap rows, sheet-style dialogs, safe-area padding.
 - Breakpoints: `sm 640 · md 768 · lg 1024 · xl 1280 · 2xl 1536`. Design **360 px first** for portals.
 
-## 5. Signature patterns ("the Gen-Z layer")
+## 5. Signature patterns
 
-| Pattern | Description |
-|---|---|
-| **⌘K Command palette** | Global; search students/staff/pages; run actions ("Collect fee for Aarav"); recent items; module-aware (disabled modules vanish). |
-| **Bento dashboards** | Responsive grid of tiles (1×1, 2×1, 2×2): live counters, sparklines, mini calendars. Drag-to-rearrange (P2). |
-| **Glass + glow, sparingly** | Frosted top bar / sheets (`backdrop-blur-xl`, 60% surface), gradient hairline borders on hero cards. |
-| **Aurora background** | Subtle animated blurred gradient blobs on login & portal home only. |
-| **Streaks 🔥** | Attendance streak chip for students/classes; saffron flame, bounces on increment. |
-| **Confetti** | Fee paid, result published, admission confirmed (one burst, 1.2 s, skipped if reduced-motion). |
-| **Stickers / avatars** | Default avatars = gradient initials; optional emoji "sticker" avatars for students. |
-| **Undo toasts** | Replace most confirm dialogs ("Receipt cancelled · Undo"). Confirm dialogs only for irreversible/financial. |
-| **Inline editing** | Click-to-edit in profile cards; Enter saves, Esc cancels. |
-| **Skeletons & shimmer** | Never spinners on pages; spinners only inside buttons. |
-| **Spotlight cards** | Mouse-follow radial highlight on dashboard tiles (desktop only). |
-| **Playful microcopy** | See §9. |
-| **Keyboard hints** | `<Kbd>` chips in menus/tooltips; `?` opens shortcut sheet. |
+| Pattern                 | Description                                                                                                                 |
+| ----------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| **⌘K Command palette**  | Global; pages, module actions, theme, sign-out; module-aware (disabled modules vanish).                                     |
+| **Bento dashboards**    | Responsive grid of tiles (1×1, 2×1, 2×2) from enabled modules' widgets plus core tiles. Real data only.                     |
+| **Activity center**     | Bell in the top bar showing the latest audit entries (needs `audit:log:read`), unread dot per device, link to the full log. |
+| **Hairline grid**       | Faint 48 px grid, masked to fade out — login hero only. The one decorative element.                                         |
+| **Undo toasts**         | Replace most confirm dialogs. Confirm dialogs only for irreversible/financial.                                              |
+| **Inline editing**      | Click-to-edit in profile cards; Enter saves, Esc cancels.                                                                   |
+| **Skeletons & shimmer** | Never spinners on pages; spinners only inside buttons.                                                                      |
+| **Spotlight cards**     | Very faint neutral mouse-follow highlight on dashboard tiles (desktop only).                                                |
+| **Keyboard hints**      | `<Kbd>` chips in menus/tooltips; `?` opens shortcut sheet; `g d/m/r/a` jumps.                                               |
 
 ### Motion rules
-- Durations: 120 (hover) / 200 (UI) / 360 (page/sheet). Easing `--ease-out`.
-- Spring for toggles & sheets (`stiffness 420, damping 32`).
-- List enter: stagger 30 ms, max 8 items. Page transition: fade+8px rise.
+
+- Durations: 120 (hover) / 200 (UI, popovers, page rise 4 px). Easing `--ease-out`. No springy overshoot.
+- Motion answers an action (open, toggle, confirm); nothing loops in the background.
 - Never animate layout-heavy tables; never block interaction.
 - **Always** honour `prefers-reduced-motion`.
 
 ## 6. Component inventory (`packages/ui`)
 
-Build on Radix primitives + shadcn-style ownership; borrow *patterns* from 21st.dev (check each component's license before copying; credit in file header).
+Build on Radix primitives + shadcn-style ownership; borrow _patterns_ from 21st.dev (check each component's license before copying; credit in file header).
 
-**Foundations:** Button (primary-gradient, soft, ghost, destructive, icon) · IconButton · Input · Textarea · Select · Combobox · MultiSelect · DatePicker (IST, Indian formats) · TimePicker · Switch · Checkbox · Radio · Slider · FileDropzone · AvatarUpload · OTPInput · SegmentedControl · Tabs · Tooltip · Popover · DropdownMenu · ContextMenu · Dialog · Sheet/Drawer (vaul) · Toast (sonner) · Skeleton · Badge/Chip · Progress/Ring · Kbd · Separator · Accordion · Breadcrumb · Pagination
+**Foundations:** Button (primary, solid, soft, outline, ghost, destructive, icon) · IconButton · Input · Textarea · Select · Combobox · MultiSelect · DatePicker (IST, Indian formats) · TimePicker · Switch · Checkbox · Radio · Slider · FileDropzone · AvatarUpload · OTPInput · SegmentedControl · Tabs · Tooltip · Popover · DropdownMenu · ContextMenu · Dialog · Sheet/Drawer (vaul) · Toast (sonner) · Skeleton · Badge/Chip · Progress/Ring · Kbd · Separator · Accordion · Breadcrumb · Pagination
 
 **Data:** `DataTable` (server paging, sort, filters, column toggle, saved views, row actions, bulk select, sticky header, export) · KeyValueList · Timeline · Stat tile · Sparkline · Chart wrappers (bar/line/area/donut, accessible) · Calendar · Kanban board · Heatmap (attendance) · Tree
 
@@ -121,44 +100,45 @@ Every component ships with: Storybook story (light/dark), a11y notes, loading/em
 
 ## 7. Key screens (wireframe intent)
 
-| Screen | Intent |
-|---|---|
-| **Login** | Split: aurora gradient left w/ tagline, glass card right. Phone-OTP tab for parents. |
-| **Admin dashboard** | Bento: *Today attendance ring · Fees today · Dues · Birthdays · Notices · Quick actions · Calendar*. Tiles come from enabled modules' widgets. |
-| **Modules page** | Cards grouped by category; big switch; dependency chips; impact preview sheet. |
-| **Students list** | Dense DataTable, filter chips (class/section/status), saved views, bulk actions, ⌘K. |
-| **Student profile** | Hero header (photo, class, streak), tabs: Overview · Guardians · Attendance · Fees · Exams · Documents · Timeline. |
-| **Attendance (teacher/mobile)** | Class header, big student tiles, tap cycles P→A→L, "Mark all present", sticky Submit, progress ring. |
-| **Fee counter** | Search student (⌘K) → ledger → add payment lines → receipt preview → print/share WhatsApp. Keyboard-only possible. |
-| **Marks entry** | Spreadsheet grid, paste from Excel, validation inline, autosave, lock banner. |
-| **Parent home (PWA)** | Child switcher chip row → "Today" card (attendance, homework due), Fees due banner w/ **Pay now**, latest notices, results. |
-| **Notices** | Feed with pinned, read/unread, attachments. |
-| **Settings → Appearance** | Theme, accent picker, density (comfortable/compact), language, reduce-motion. |
+| Screen                          | Intent                                                                                                                                                                 |
+| ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Login**                       | Split: left panel with brand, headline and what the product does over a fading hairline grid; right a plain form with theme switch. Phone-OTP tab for parents (later). |
+| **Admin dashboard**             | Bento: _Today attendance ring · Fees today · Dues · Birthdays · Notices · Quick actions · Calendar_. Tiles come from enabled modules' widgets.                         |
+| **Modules page**                | Cards grouped by category; big switch; dependency chips; impact preview sheet.                                                                                         |
+| **Students list**               | Dense DataTable, filter chips (class/section/status), saved views, bulk actions, ⌘K.                                                                                   |
+| **Student profile**             | Hero header (photo, class, streak), tabs: Overview · Guardians · Attendance · Fees · Exams · Documents · Timeline.                                                     |
+| **Attendance (teacher/mobile)** | Class header, big student tiles, tap cycles P→A→L, "Mark all present", sticky Submit, progress ring.                                                                   |
+| **Fee counter**                 | Search student (⌘K) → ledger → add payment lines → receipt preview → print/share WhatsApp. Keyboard-only possible.                                                     |
+| **Marks entry**                 | Spreadsheet grid, paste from Excel, validation inline, autosave, lock banner.                                                                                          |
+| **Parent home (PWA)**           | Child switcher chip row → "Today" card (attendance, homework due), Fees due banner w/ **Pay now**, latest notices, results.                                            |
+| **Notices**                     | Feed with pinned, read/unread, attachments.                                                                                                                            |
+| **Settings → Appearance**       | Theme (dark/light/system), density (comfortable/compact), language, reduce-motion.                                                                                     |
 
 ## 8. States & feedback
 
 - **Empty:** illustration (simple, 2-colour), one-line friendly copy, primary CTA.
 - **Loading:** skeleton matching final layout; >2 s adds "Still working…".
 - **Error:** what happened + what to do + retry; show `requestId` in a copyable chip.
-- **Success:** subtle toast; big moments get confetti.
+- **Success:** subtle toast with the result; no confetti.
 - **Destructive:** type-to-confirm for irreversible money/data ops.
 - **Offline:** banner "You're offline — showing saved data", queued actions flagged.
 
 ## 9. Microcopy (tone: friendly senior, never baby-talk)
 
-| Moment | Copy |
-|---|---|
-| Empty students | "No students yet. Import a class in 30 seconds →" |
-| Attendance done | "All marked. Class 8-B is 96% present today 🔥" |
-| Fee paid | "Payment received. ₹4,500 — receipt on its way 🎉" |
-| Module off | "Library is switched off. Admins can turn it on in Modules." |
-| No permission | "This area is for Accountants. Ask your admin for access." |
-| Error | "That didn't go through. Nothing was charged. Try again?" |
-| Greeting | "Good evening, Meera 👋" (time-aware, name-aware) |
+| Moment          | Copy                                                         |
+| --------------- | ------------------------------------------------------------ |
+| Empty students  | "No students yet. Import a class in 30 seconds →"            |
+| Attendance done | "All marked. Class 8-B is 96% present today."                |
+| Fee paid        | "Payment received. ₹4,500 — receipt on its way."             |
+| Module off      | "Library is switched off. Admins can turn it on in Modules." |
+| No permission   | "This area is for Accountants. Ask your admin for access."   |
+| Error           | "That didn't go through. Nothing was charged. Try again?"    |
+| Greeting        | "Good evening, Meera" (time-aware, name-aware)               |
 
 Rules: sentence case · no all-caps buttons · emojis ≤1 per message, never in money/discipline/health · amounts as `₹12,500` (Indian grouping `₹1,25,000` in lists).
 
 ## 10. Accessibility checklist
+
 - Contrast ≥ 4.5:1 text, ≥ 3:1 UI; check **both** themes.
 - Focus ring 2 px brand + offset; visible in dark.
 - All interactive reachable by keyboard; dialogs trap focus; `Esc` closes.
@@ -168,13 +148,15 @@ Rules: sentence case · no all-caps buttons · emojis ≤1 per message, never in
 - Screen-reader labels for icon buttons; live region for toasts.
 
 ## 11. Print & PDF design
+
 Receipts, report cards, ID cards, certificates use **PrintLayout**: school letterhead, QR, serial no., watermark option, A4/A5 + thermal 80 mm receipt. Fonts embedded (incl. Devanagari/Oriya). Light theme always.
 
 ## 12. Implementation notes
+
 - Tailwind v4 with `@theme` mapped to the CSS vars above; `packages/ui` exports the preset.
 - shadcn-style CLI config in `packages/ui/components.json`; components owned in-repo.
 - Storybook + Chromatic (or Playwright screenshots) for visual regression.
 - Icons: **lucide-react** (consistent 1.5 px stroke).
-- Illustrations: simple SVGs in brand colours (no stock cartoons of children; avoid real child photos in marketing).
+- Illustrations: simple monochrome line SVGs (no stock cartoons of children; avoid real child photos in marketing).
 - **21st.dev usage**: use as inspiration/starting point; verify each component's licence, rewrite to our tokens, and keep attribution comments. Don't ship third-party brand assets.
 - Performance budget: initial JS ≤ 180 kB gz (shell), each module chunk ≤ 80 kB gz; LCP ≤ 2.5 s on 4G.

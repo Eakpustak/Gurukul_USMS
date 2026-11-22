@@ -65,7 +65,7 @@ export async function buildApp({
   await app.register(swagger, {
     openapi: {
       openapi: '3.1.0',
-      info: { title: 'EakPusta Gurukul USMS API', version: '0.1.0' },
+      info: { title: 'EakPustak Gurukul USMS API', version: '0.1.0' },
       components: {
         securitySchemes: { bearer: { type: 'http', scheme: 'bearer', bearerFormat: 'JWT' } },
       },

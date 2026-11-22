@@ -303,29 +303,21 @@ function ModuleCard({
   return (
     <article
       className={cn(
-        'relative flex flex-col gap-4 rounded-[var(--radius-card)] p-5 transition-[box-shadow,border-color] duration-300',
-        lit ? 'ring-diya shadow-glow' : 'border border-border bg-surface-1 shadow-card',
+        'relative flex flex-col gap-4 rounded-[var(--radius-card)] border bg-surface-1 p-5 shadow-card transition-colors duration-200',
+        lit ? 'border-border-strong' : 'border-border',
       )}
     >
-      {/* The diya: a soft lamp-glow behind switched-on modules. */}
-      {lit ? (
-        <div
-          aria-hidden
-          className="pointer-events-none absolute -right-6 -top-10 size-32 rounded-full bg-saffron/20 blur-2xl"
-        />
-      ) : null}
-
       <div className="relative flex items-start gap-3">
         <div
           className={cn(
-            'grid size-11 shrink-0 place-items-center rounded-xl border',
-            lit ? 'border-transparent bg-diya text-white' : 'border-border bg-surface-2 text-muted',
+            'grid size-10 shrink-0 place-items-center rounded-lg border transition-colors',
+            lit ? 'border-transparent bg-text text-bg' : 'border-border bg-surface-2 text-muted',
           )}
         >
           <Icon className="size-5" strokeWidth={1.75} />
         </div>
         <div className="min-w-0 flex-1">
-          <h3 className="font-display text-base font-semibold">
+          <h3 className="text-[15px] font-semibold">
             <label htmlFor={switchId}>{m.name}</label>
           </h3>
           <p className="font-mono text-[11px] text-muted">

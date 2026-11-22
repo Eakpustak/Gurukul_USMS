@@ -10,28 +10,6 @@
   }
 }
 
-/* Aurora — login only (DESIGN §5). Blobs drift slowly; reduced-motion freezes them via tokens.css. */
-@keyframes aurora-drift {
-  0%,
-  100% {
-    transform: translate3d(0, 0, 0) scale(1);
-  }
-  50% {
-    transform: translate3d(6%, -4%, 0) scale(1.08);
-  }
-}
-.aurora-blob {
-  animation: aurora-drift 18s ease-in-out infinite;
-  will-change: transform;
-}
-.aurora-blob:nth-child(2) {
-  animation-duration: 24s;
-  animation-direction: reverse;
-}
-.aurora-blob:nth-child(3) {
-  animation-duration: 30s;
-}
-
 [cmdk-group-heading] {
   padding: 8px 12px 4px;
   font-size: 12px;

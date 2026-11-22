@@ -1,9 +1,9 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
-import { Activity, ArrowUpRight, Blocks, ShieldCheck } from 'lucide-react';
+import { Activity, ArrowUpRight, Blocks, ShieldCheck, Zap } from 'lucide-react';
 import { lazy, Suspense, useMemo, type ReactNode } from 'react';
 import { CORE_PERMISSIONS } from '@usms/shared';
-import { Avatar, Badge, Button, cn, Ring, Skeleton, SpotlightCard } from '@usms/ui';
+import { Avatar, Badge, Button, cn, Kbd, Ring, Skeleton, SpotlightCard } from '@usms/ui';
 import { useAuth } from '../../lib/auth';
 import { hasPermission, useBootstrap } from '../../lib/bootstrap';
 import { describeAudit } from '../../lib/audit-text';
@@ -12,6 +12,8 @@ import { useAudit } from '../../lib/queries';
 import { clientModules } from '../../modules/_registry.gen';
 import type { ClientWidget } from '../module-kit';
 import { roleLabel } from '../shell/TopBar';
+import { adminNav } from '../shell/nav';
+import { iconFor } from '../../lib/icons';
 
 const SIZE: Record<ClientWidget['size'], string> = {
   '1x1': 'lg:col-span-1',
@@ -35,7 +37,7 @@ function Tile({
   return (
     <SpotlightCard className={cn('flex flex-col gap-4 p-5', className)}>
       <div className="relative flex items-center justify-between gap-2">
-        <h2 className="flex items-center gap-2 font-sans text-sm font-medium text-muted [&_svg]:size-4">
+        <h2 className="flex items-center gap-2 font-sans text-[13px] font-medium tracking-normal text-muted [&_svg]:size-4">
           {icon}
           {title}
         </h2>
@@ -79,7 +81,7 @@ function ReadyTile() {
         <div className="flex flex-col gap-1">
           <p className="flex items-center gap-2 font-display text-2xl font-semibold">
             <span
-              className={cn('size-2.5 rounded-full', q.data?.ok ? 'bg-mint' : 'bg-danger')}
+              className={cn('size-2.5 rounded-full', q.data?.ok ? 'bg-success' : 'bg-danger')}
               aria-hidden
             />
             {q.data?.ok ? 'All good' : 'Needs a look'}
@@ -136,6 +138,34 @@ function ActivityTile({ moduleName }: { moduleName: (k: string) => string }) {
   );
 }
 
+/** Shortcuts to the admin pages this person can open — real routes only. */
+function QuickActions({ perms }: { perms: readonly string[] | undefined }) {
+  const { data: boot } = useBootstrap();
+  const items = adminNav(boot);
+  if (!items.length || !perms) return null;
+  return (
+    <Tile title="Jump to" icon={<Zap />} className="lg:row-span-2">
+      <ul className="-mx-2 flex flex-col">
+        {items.map((i) => {
+          const Icon = iconFor(i.icon);
+          return (
+            <li key={i.to}>
+              <Link
+                to={i.to}
+                className="flex h-9 items-center gap-2.5 rounded-[var(--radius-input)] px-2 text-sm hover:bg-surface-2"
+              >
+                <Icon className="size-4 text-muted" strokeWidth={1.75} aria-hidden />
+                <span className="flex-1">{i.label}</span>
+                {i.shortcut ? <Kbd>{i.shortcut}</Kbd> : null}
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </Tile>
+  );
+}
+
 export function DashboardPage() {
   const { user } = useAuth();
   const { data: boot } = useBootstrap();
@@ -160,8 +190,8 @@ export function DashboardPage() {
     <div className="flex flex-col gap-8">
       <header className="flex flex-col gap-1">
         <p className="text-sm text-muted">{formatToday()}</p>
-        <h1 className="text-[28px] font-semibold sm:text-4xl">
-          {greeting(name)} <span aria-hidden>👋</span>
+        <h1 className="text-2xl font-semibold tracking-[-0.03em] sm:text-[32px]">
+          {greeting(name)}
         </h1>
       </header>
 
@@ -223,6 +253,8 @@ export function DashboardPage() {
         {canAudit ? <ActivityTile moduleName={moduleName} /> : null}
 
         <ReadyTile />
+
+        <QuickActions perms={perms} />
 
         <Tile title="Your access" icon={<ShieldCheck />}>
           <div className="flex flex-col gap-2">

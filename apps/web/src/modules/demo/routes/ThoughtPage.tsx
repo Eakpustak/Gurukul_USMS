@@ -13,10 +13,6 @@ export default function ThoughtPage() {
         </p>
       </header>
       <Card className="relative overflow-hidden p-8 sm:p-12">
-        <div
-          aria-hidden
-          className="pointer-events-none absolute -right-24 -top-24 size-72 rounded-full bg-saffron/15 blur-3xl"
-        />
         {isLoading ? (
           <div className="flex flex-col gap-4">
             <Skeleton className="h-10 w-4/5" />
@@ -32,7 +28,7 @@ export default function ThoughtPage() {
           <figure className="relative flex flex-col gap-6">
             <blockquote
               lang="sa"
-              className="font-display text-4xl font-medium leading-tight sm:text-5xl"
+              className="text-3xl font-medium leading-tight tracking-[-0.02em] sm:text-4xl"
             >
               {data.verse}
             </blockquote>

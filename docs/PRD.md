@@ -1,7 +1,7 @@
-# PRD — EakPusta Gurukul USMS
+# PRD — EakPustak Gurukul USMS
 
 > **USMS** = Unified School Management System. Product Requirements Document.
-> Status: **Draft v0.1** · Owner: EakPusta · Last updated: 2026-11-19
+> Status: **Draft v0.1** · Owner: EakPustak · Last updated: 2026-11-19
 
 ---
 
@@ -88,7 +88,7 @@ Priority: **P0** = MVP, **P1** = next, **P2** = later. IDs are stable — refere
 - **FR-P-04 (P0)** Audit log for all writes + all toggles/permission changes.
 - **FR-P-05 (P0)** School profile, academic year, terms, working days, holidays.
 - **FR-P-06 (P1)** Notification center (in-app, email, SMS, WhatsApp, push) with per-user preferences.
-- **FR-P-07 (P1)** Theming: light/dark + accent picker; school logo & colors on printables.
+- **FR-P-07 (P1)** Theming: light/dark/system (one blue accent, ADR-019); school logo & colors on printables.
 - **FR-P-08 (P1)** i18n: English, Hindi, Odia (content + UI strings).
 
 ### 7.2 Student lifecycle
@@ -170,7 +170,7 @@ Priority: **P0** = MVP, **P1** = next, **P2** = later. IDs are stable — refere
 
 ## 10. Assumptions & dependencies
 
-- One school (EakPusta Gurukul), possibly multiple campuses later.
+- One school (EakPustak Gurukul), possibly multiple campuses later.
 - Payment gateway (Razorpay / PayU / Cashfree — TBD), SMS provider (MSG91 / Twilio — TBD), WhatsApp Business API provider — TBD.
 - Hosting: single VPS / cloud VM with Docker Compose to start.
 
@@ -194,5 +194,5 @@ Priority: **P0** = MVP, **P1** = next, **P2** = later. IDs are stable — refere
 6. **Messaging**: SMS, WhatsApp, or both? Existing provider/account?
 7. **Hostel / Transport / Library**: needed in v1 or later?
 8. **Hosting**: where will it run (VPS, AWS, on-prem)? Who handles backups?
-9. **Brand**:  **EakPustak Gurukul** 
+9. **Brand**: ✅ Company **EakPustak**, product shown as **EakPustak Gurukul** (ADR-019).
 10. **Existing data**: any Excel/old ERP data to migrate?

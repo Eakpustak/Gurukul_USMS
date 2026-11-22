@@ -23,21 +23,21 @@ export function CommandPalette({ open, onOpenChange, pages, commands, onSignOut 
     fn();
   };
   const item =
-    'flex h-11 cursor-pointer items-center gap-3 rounded-[var(--radius-input)] px-3 text-sm text-muted aria-disabled:opacity-50 [&_svg]:size-4';
+    'flex h-10 cursor-pointer items-center gap-3 rounded-[var(--radius-input)] px-3 text-sm text-muted aria-disabled:opacity-50 [&_svg]:size-4';
 
   return (
     <Command.Dialog
       open={open}
       onOpenChange={onOpenChange}
       label="Search or jump to"
-      overlayClassName="fixed inset-0 z-50 bg-black/55 backdrop-blur-sm"
-      contentClassName="fixed left-1/2 top-[12vh] z-50 w-[min(92vw,600px)] -translate-x-1/2 overflow-hidden rounded-[var(--radius-dialog)] border border-border bg-surface-1 shadow-card animate-rise"
+      overlayClassName="fixed inset-0 z-50 bg-black/60 backdrop-blur-[2px]"
+      contentClassName="fixed left-1/2 top-[12vh] z-50 w-[min(92vw,600px)] -translate-x-1/2 overflow-hidden rounded-[var(--radius-dialog)] bg-surface-1 shadow-pop animate-rise"
     >
       <div className="flex items-center gap-3 border-b border-border px-4">
         <Search className="size-4 text-muted" aria-hidden />
         <Command.Input
           placeholder="Search pages and actions…"
-          className="h-14 flex-1 bg-transparent text-[15px] text-text outline-none placeholder:text-muted/70"
+          className="h-12 flex-1 bg-transparent text-[15px] text-text outline-none placeholder:text-muted/70"
         />
         <Kbd>Esc</Kbd>
       </div>

@@ -50,7 +50,7 @@ export function SpotlightCard({
       className={cn(
         'group/spot relative overflow-hidden',
         'before:pointer-events-none before:absolute before:inset-0 before:opacity-0 before:transition-opacity before:duration-300',
-        'before:bg-[radial-gradient(420px_circle_at_var(--mx)_var(--my),color-mix(in_oklab,var(--brand)_10%,transparent),transparent_60%)]',
+        'before:bg-[radial-gradient(360px_circle_at_var(--mx)_var(--my),color-mix(in_oklab,var(--text)_5%,transparent),transparent_60%)]',
         'lg:hover:before:opacity-100',
         className,
       )}

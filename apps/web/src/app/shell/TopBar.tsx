@@ -1,6 +1,7 @@
 import { Popover } from 'radix-ui';
-import { LogOut, Menu, Search } from 'lucide-react';
-import { AccentPicker, Avatar, Button, Kbd, ThemeSwitch, Tooltip, cn } from '@usms/ui';
+import { LogOut, Menu, Moon, Search, Sun } from 'lucide-react';
+import { Avatar, Button, Kbd, ThemeSwitch, Tooltip, cn, useTheme } from '@usms/ui';
+import { NotificationCenter } from './NotificationCenter';
 import type { AuthUser } from '@usms/shared';
 import type { LiveStatus } from '../../lib/stream';
 
@@ -25,8 +26,16 @@ const ROLE_LABEL: Record<string, string> = {
 export const roleLabel = (k: string) => ROLE_LABEL[k] ?? k;
 
 export function TopBar({ user, live, onMenu, onPalette, onSignOut }: Props) {
+  const { resolved, setPref } = useTheme();
+  const liveText =
+    live === 'live'
+      ? 'Live — changes appear instantly'
+      : live === 'connecting'
+        ? 'Connecting…'
+        : 'Reconnecting — showing saved data';
+
   return (
-    <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-border bg-glass px-4 backdrop-blur-xl sm:px-6">
+    <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b border-border bg-glass px-3 backdrop-blur-md sm:gap-3 sm:px-6">
       <Button
         variant="ghost"
         size="icon"
@@ -40,7 +49,7 @@ export function TopBar({ user, live, onMenu, onPalette, onSignOut }: Props) {
       <button
         type="button"
         onClick={onPalette}
-        className="flex h-10 min-w-0 flex-1 items-center gap-3 rounded-full border border-border bg-surface-2/70 px-4 text-sm text-muted transition-colors hover:border-border-strong hover:text-text sm:max-w-md"
+        className="flex h-9 min-w-0 flex-1 items-center gap-2.5 rounded-[var(--radius-input)] border border-border bg-surface-1 px-3 text-sm text-muted transition-colors hover:border-border-strong hover:text-text sm:max-w-sm"
       >
         <Search className="size-4 shrink-0" aria-hidden />
         <span className="truncate">Search or jump to…</span>
@@ -50,28 +59,16 @@ export function TopBar({ user, live, onMenu, onPalette, onSignOut }: Props) {
         </span>
       </button>
 
-      <div className="ml-auto flex items-center gap-2">
-        <Tooltip
-          content={
-            live === 'live'
-              ? 'Live — changes appear instantly'
-              : live === 'connecting'
-                ? 'Connecting…'
-                : 'Reconnecting — showing saved data'
-          }
-        >
+      <div className="ml-auto flex items-center gap-1">
+        <Tooltip content={liveText}>
           <span
-            className="hidden items-center gap-2 rounded-full px-2 py-1 text-xs text-muted sm:flex"
+            className="mr-1 hidden items-center gap-1.5 rounded-full border border-border px-2 py-0.5 text-xs text-muted sm:flex"
             role="status"
           >
             <span
               className={cn(
-                'size-2 rounded-full',
-                live === 'live'
-                  ? 'bg-mint shadow-[0_0_10px_var(--accent-mint)]'
-                  : live === 'connecting'
-                    ? 'bg-warning'
-                    : 'bg-danger',
+                'size-1.5 rounded-full',
+                live === 'live' ? 'bg-success' : live === 'connecting' ? 'bg-warning' : 'bg-danger',
               )}
               aria-hidden
             />
@@ -79,45 +76,54 @@ export function TopBar({ user, live, onMenu, onPalette, onSignOut }: Props) {
           </span>
         </Tooltip>
 
+        <Tooltip content={resolved === 'dark' ? 'Light theme' : 'Dark theme'}>
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={() => setPref(resolved === 'dark' ? 'light' : 'dark')}
+            aria-label={resolved === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
+          >
+            {resolved === 'dark' ? <Sun /> : <Moon />}
+          </Button>
+        </Tooltip>
+
+        <NotificationCenter />
+
         <Popover.Root>
           <Popover.Trigger asChild>
             <button
               type="button"
-              className="flex h-10 items-center gap-2 rounded-full p-1 pr-1 transition-colors hover:bg-surface-2 sm:pr-3"
-              aria-label="Account and appearance"
+              className="ml-1 grid size-9 place-items-center rounded-full transition-opacity hover:opacity-80"
+              aria-label="Account"
             >
               <Avatar name={user.name} />
-              <span className="hidden text-sm font-medium sm:inline">
-                {user.name.split(' ')[0]}
-              </span>
             </button>
           </Popover.Trigger>
           <Popover.Portal>
             <Popover.Content
               align="end"
               sideOffset={8}
-              className="z-50 flex w-72 flex-col gap-4 rounded-[var(--radius-card)] border border-border bg-surface-1 p-4 shadow-card animate-rise"
+              className="z-50 flex w-64 flex-col rounded-[var(--radius-card)] bg-surface-1 p-1 text-sm shadow-pop animate-rise"
             >
-              <div className="flex items-center gap-3">
-                <Avatar name={user.name} className="size-10 text-sm" />
-                <div className="min-w-0">
-                  <p className="truncate font-medium">{user.name}</p>
-                  <p className="truncate text-xs text-muted">
-                    {user.roles.map(roleLabel).join(', ')}
-                  </p>
-                </div>
+              <div className="flex flex-col px-3 py-2.5">
+                <p className="truncate font-medium">{user.name}</p>
+                <p className="truncate text-xs text-muted">
+                  {user.roles.map(roleLabel).join(', ')}
+                </p>
               </div>
-              <div className="flex flex-col gap-2">
-                <p className="text-xs text-muted">Theme</p>
+              <div className="my-1 h-px bg-border" />
+              <div className="flex items-center justify-between px-3 py-1.5">
+                <span className="text-muted">Theme</span>
                 <ThemeSwitch />
               </div>
-              <div className="flex flex-col gap-2">
-                <p className="text-xs text-muted">Accent</p>
-                <AccentPicker />
-              </div>
-              <Button variant="outline" onClick={onSignOut} className="justify-start">
-                <LogOut /> Sign out
-              </Button>
+              <div className="my-1 h-px bg-border" />
+              <button
+                type="button"
+                onClick={onSignOut}
+                className="flex h-9 items-center gap-2 rounded-[var(--radius-input)] px-3 text-muted hover:bg-surface-2 hover:text-text"
+              >
+                <LogOut className="size-4" /> Sign out
+              </button>
             </Popover.Content>
           </Popover.Portal>
         </Popover.Root>

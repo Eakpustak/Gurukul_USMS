@@ -1,4 +1,4 @@
-# ARCHITECTURE — EakPusta Gurukul USMS
+# ARCHITECTURE — EakPustak Gurukul USMS
 
 > Style: **Modular monolith**, microservice-ready. One deployable, many strictly-bounded modules, each toggleable at runtime. Status: Draft v0.1.
 

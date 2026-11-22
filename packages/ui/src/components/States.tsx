@@ -52,7 +52,7 @@ export function RequestIdChip({ id }: { id: string }) {
       className="inline-flex h-7 items-center gap-1.5 rounded-full border border-border bg-surface-2 px-2.5 font-mono text-[11px] text-muted hover:text-text"
       aria-label={`Copy request ID ${id}`}
     >
-      {copied ? <Check className="size-3 text-mint" /> : <Copy className="size-3" />}
+      {copied ? <Check className="size-3 text-success" /> : <Copy className="size-3" />}
       {id.slice(0, 18)}
       {id.length > 18 ? '…' : ''}
     </button>

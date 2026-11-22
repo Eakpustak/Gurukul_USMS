@@ -1,6 +1,6 @@
 # CLAUDE.md — Working agreement for AI-assisted development
 
-Project: **EakPusta Gurukul USMS** — modular school ERP. Read `docs/README.md` first; the docs are the source of truth.
+Project: **EakPustak Gurukul USMS** — modular school ERP. Read `docs/README.md` first; the docs are the source of truth.
 
 ## Ground rules
 1. **One slice at a time** (one screen + one endpoint + tests). Don't scaffold whole modules unprompted.
