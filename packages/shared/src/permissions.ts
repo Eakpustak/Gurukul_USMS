@@ -1,0 +1,102 @@
+/**
+ * Permission keys follow `module:resource:action` (RBAC.md §1).
+ * Core permissions live here; module permissions are declared in each module manifest
+ * and synced into the `permissions` table at boot.
+ */
+export const CORE_PERMISSIONS = {
+  moduleRead: 'system:module:read',
+  moduleManage: 'system:module:manage',
+  flagManage: 'system:flag:manage',
+  roleRead: 'rbac:role:read',
+  roleManage: 'rbac:role:manage',
+  userRead: 'rbac:user:read',
+  auditRead: 'audit:log:read',
+} as const;
+export type CorePermission = (typeof CORE_PERMISSIONS)[keyof typeof CORE_PERMISSIONS];
+
+export const SCOPES = ['all', 'own-class', 'own-children', 'own-record'] as const;
+export type Scope = (typeof SCOPES)[number];
+
+export const ROLE_KEYS = [
+  'super_admin',
+  'principal',
+  'admin_staff',
+  'accountant',
+  'teacher',
+  'class_teacher',
+  'parent',
+  'student',
+] as const;
+export type RoleKey = (typeof ROLE_KEYS)[number];
+
+export const PERMISSION_KEY_RE = /^[a-z][a-z0-9-]*:[a-z][a-z0-9-]*:[a-z][a-z0-9-]*$/;
+
+export interface SystemRoleSeed {
+  key: RoleKey;
+  name: string;
+  description: string;
+  /** `*` = every permission, including ones added later (Super Admin only). */
+  grants: ReadonlyArray<{ permission: string; scope: Scope }> | '*';
+}
+
+const all = (permission: string) => ({ permission, scope: 'all' as const });
+
+/**
+ * Machine-readable starter matrix (RBAC.md §3) — seed defaults, editable afterwards.
+ * Only core permissions are mapped in Phase 0; modules add their own as they arrive.
+ */
+export const SYSTEM_ROLES: readonly SystemRoleSeed[] = [
+  {
+    key: 'super_admin',
+    name: 'Super Admin',
+    description: 'Platform owner: modules, roles, settings, audit, backups.',
+    grants: '*',
+  },
+  {
+    key: 'principal',
+    name: 'Principal',
+    description: 'Reads everything, approves, dashboards. No destructive config.',
+    grants: [
+      all(CORE_PERMISSIONS.moduleRead),
+      all(CORE_PERMISSIONS.roleRead),
+      all(CORE_PERMISSIONS.userRead),
+      all(CORE_PERMISSIONS.auditRead),
+    ],
+  },
+  {
+    key: 'admin_staff',
+    name: 'Admin Staff',
+    description: 'Students, admissions, certificates, notices, events.',
+    grants: [all(CORE_PERMISSIONS.moduleRead)],
+  },
+  {
+    key: 'accountant',
+    name: 'Accountant',
+    description: 'Fees, payments, payroll, expenses, finance reports.',
+    grants: [],
+  },
+  {
+    key: 'teacher',
+    name: 'Teacher',
+    description: 'Own classes: attendance, marks, homework, timetable.',
+    grants: [],
+  },
+  {
+    key: 'class_teacher',
+    name: 'Class Teacher',
+    description: 'Teacher plus class-wide view and leave approval.',
+    grants: [],
+  },
+  {
+    key: 'parent',
+    name: 'Parent',
+    description: "Own children's attendance, fees, notices, results.",
+    grants: [],
+  },
+  {
+    key: 'student',
+    name: 'Student',
+    description: 'Own timetable, homework, results, notices.',
+    grants: [],
+  },
+];
