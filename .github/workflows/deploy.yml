@@ -1,62 +1,39 @@
 name: Build and Deploy USMS
 
-# DEVOPS.md §4–5:
-#   push to main      → CI → build + publish images (ghcr.io/<owner>/usms-{api,web}:<sha>) → deploy staging
-#   push tag v*       → promote the SAME images to production (approval via the `production` environment)
-#   manual dispatch   → (re)deploy any already-built <sha> to staging or production — this is also the rollback path
 on:
   push:
-    branches: [main]
-    tags: ['v*']
-  workflow_dispatch:
-    inputs:
-      environment:
-        description: Where to deploy
-        type: choice
-        options: [staging, production]
-        default: staging
-      image_tag:
-        description: Commit SHA of an image already in GHCR (blank = this commit)
-        type: string
-        required: false
-      hotfix:
-        description: Allow a production deploy during school hours (07:00–15:00 IST, Mon–Sat)
-        type: boolean
-        default: false
+    branches:
+      - main
 
 permissions:
   contents: read
+  packages: write
 
-# One deployment per environment at a time; a running deploy is never cancelled half way.
+# One deployment at a time; a running deploy is never cancelled half way.
 concurrency:
-  group: usms-deploy-${{ github.event_name == 'workflow_dispatch' && inputs.environment || (startsWith(github.ref, 'refs/tags/') && 'production' || 'staging') }}
+  group: usms-production
   cancel-in-progress: false
 
 jobs:
-  # Lint, typecheck, boundaries, tests, OpenAPI drift, build and audit must pass before anything is published.
+  # Lint, types, boundaries, tests, audit and the secrets scan must pass before anything is published.
   ci:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     uses: ./.github/workflows/ci.yml
 
   build:
     needs: ci
     runs-on: ubuntu-latest
-    timeout-minutes: 60
-    permissions:
-      contents: read
-      packages: write
     strategy:
       matrix:
         app: [api, web]
     steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - name: Checkout
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
 
       - name: Image prefix (registry paths must be lower case)
         id: img
         run: echo "prefix=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}" >> "$GITHUB_OUTPUT"
 
-      # OCI's Ampere (ARM) VMs are common, so publish both architectures.
-      - uses: docker/setup-qemu-action@c7c53464625b32c7a7e944ae62b3e17d2b600130 # v3
+      - uses: docker/setup-qemu-action@c7c53464625b32c7a7e944ae62b3e17d2b600130 # v3 (ARM builds for OCI Ampere)
       - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
 
       - name: Login to GHCR
@@ -66,55 +43,49 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      # Build context is the repo root because apps depend on workspace packages (ADR-009).
-      - name: Build and publish usms-${{ matrix.app }}
+      - name: Build and publish ${{ matrix.app }} image
         uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
         with:
-          context: .
+          context: . # repo root: the apps use shared workspace packages
           file: apps/${{ matrix.app }}/Dockerfile
           platforms: linux/amd64,linux/arm64
           push: true
           tags: |
+            ${{ steps.img.outputs.prefix }}/usms-${{ matrix.app }}:latest
             ${{ steps.img.outputs.prefix }}/usms-${{ matrix.app }}:${{ github.sha }}
-            ${{ steps.img.outputs.prefix }}/usms-${{ matrix.app }}:main
-          labels: |
-            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
-            org.opencontainers.image.revision=${{ github.sha }}
           cache-from: type=gha,scope=${{ matrix.app }}
           cache-to: type=gha,mode=max,scope=${{ matrix.app }}
 
-  staging:
+  deploy:
     needs: build
-    permissions:
-      contents: read
-      packages: write
-    uses: ./.github/workflows/_deploy.yml
-    with:
-      environment: staging
-      image_tag: ${{ github.sha }}
-    secrets: inherit
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
 
-  # Tag v* → promote the image that main already built and staging already ran. No rebuild.
-  production:
-    if: startsWith(github.ref, 'refs/tags/v')
-    permissions:
-      contents: read
-      packages: write
-    uses: ./.github/workflows/_deploy.yml
-    with:
-      environment: production
-      image_tag: ${{ github.sha }}
-      release: ${{ github.ref_name }}
-    secrets: inherit
+      - name: Deploy to OCI
+        env:
+          OCI_HOST: ${{ secrets.OCI_HOST }}
+          OCI_USER: ${{ secrets.OCI_USER }}
+          OCI_SSH_KEY: ${{ secrets.OCI_SSH_KEY }}
+          GHCR_TOKEN: ${{ secrets.GHCR_PULL_TOKEN }}
+          OCI_APP_DIR: ${{ vars.OCI_APP_DIR || '/opt/usms' }}
+        run: |
+          set -euo pipefail
+          prefix="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}"
 
-  manual:
-    if: github.event_name == 'workflow_dispatch'
-    permissions:
-      contents: read
-      packages: write
-    uses: ./.github/workflows/_deploy.yml
-    with:
-      environment: ${{ inputs.environment }}
-      image_tag: ${{ inputs.image_tag || github.sha }}
-      hotfix: ${{ inputs.hotfix }}
-    secrets: inherit
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+          printf '%s\n' "$OCI_SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          ssh-keyscan -H "$OCI_HOST" >> ~/.ssh/known_hosts
+
+          ssh_opts=(-i ~/.ssh/deploy_key -o IdentitiesOnly=yes)
+
+          # Ship the compose file and scripts so the server always matches this commit.
+          ssh "${ssh_opts[@]}" "$OCI_USER@$OCI_HOST" "mkdir -p '$OCI_APP_DIR'"
+          scp "${ssh_opts[@]}" docker-compose.prod.yml deploy/deploy.sh deploy/rollback.sh "$OCI_USER@$OCI_HOST:$OCI_APP_DIR/"
+
+          # The pull token travels over stdin, never on a command line.
+          printf '%s\n' "$GHCR_TOKEN" | ssh "${ssh_opts[@]}" "$OCI_USER@$OCI_HOST" \
+            "bash '$OCI_APP_DIR/deploy.sh' '${GITHUB_SHA}' '$prefix' '${GITHUB_REPOSITORY_OWNER}'"

@@ -8,7 +8,7 @@ Legend: ✅ exit criteria · 📦 deliverables
 ---
 
 ## Phase 0 — Foundation (week 1–2) — 🟢 built, pending staging deploy
-> Status 2026-11-22: everything below is in `main`-bound branch `feat/platform-phase-0` except the **staging deploy**: the pipeline exists (`deploy.yml`) but needs a staging server + environment secrets (DEVOPS.md §5a). Exit demo verified locally: Super Admin signs in, toggles `demo`, nav changes live in every tab, audit entry recorded, `pnpm check` green.
+> Status 2026-11-22: everything below is in `main`-bound branch `feat/platform-phase-0` except the first real deploy: the pipeline (`deploy.yml`) needs the OCI server + GitHub secrets from `docs/DEPLOY-OCI.md`. Exit demo verified locally: Super Admin signs in, toggles `demo`, nav changes live in every tab, audit entry recorded, `pnpm check` green.
 **Goal:** a skeleton where adding a module takes 10 minutes.
 📦
 - Monorepo (pnpm + Turborepo), TS configs, ESLint boundaries, Prettier, Husky + commitlint

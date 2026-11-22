@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Usage: printf '%s\n' "$GHCR_TOKEN" | deploy.sh <image-tag> <image-prefix> <ghcr-user>
-# Runs on the server (called by .github/workflows/_deploy.yml). Idempotent.
+# Runs on the server (called by .github/workflows/deploy.yml). Idempotent.
 #   1. pull the new images        2. back up the database
 #   3. start the new release      4. wait for /ready (api healthcheck)
 #   5. on failure: restore the previous release automatically
