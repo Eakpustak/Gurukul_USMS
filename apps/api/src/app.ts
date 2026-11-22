@@ -1,0 +1,121 @@
+import Fastify, { type FastifyInstance } from 'fastify';
+import cookie from '@fastify/cookie';
+import cors from '@fastify/cors';
+import helmet from '@fastify/helmet';
+import rateLimit from '@fastify/rate-limit';
+import swagger from '@fastify/swagger';
+import swaggerUi from '@fastify/swagger-ui';
+import {
+  jsonSchemaTransform,
+  serializerCompiler,
+  validatorCompiler,
+} from 'fastify-type-provider-zod';
+import { randomUUID } from 'node:crypto';
+import { v7 as uuidv7 } from 'uuid';
+import type { Config } from './platform/config/index.js';
+import type { Db } from './platform/db/index.js';
+import type { Manifest, PlatformContext } from './platform/context.js';
+import { loggerOptions } from './platform/logger/index.js';
+import { registerErrorHandling } from './platform/errors/index.js';
+import { healthRoutes } from './platform/http/health.js';
+import { ModuleRegistry } from './platform/registry/registry.js';
+import { createGuards } from './platform/auth/guards.js';
+import { createJwt } from './platform/auth/jwt.js';
+import { EventBus } from './platform/events/bus.js';
+import { SseHub } from './platform/sse/hub.js';
+import { manifests as defaultManifests } from './modules/_registry.gen.js';
+import { createAuditWriter } from './modules/core-audit/index.js';
+import { createPrincipalLoader } from './modules/core-rbac/index.js';
+
+export interface BuildOptions {
+  config: Config;
+  db: Db;
+  manifests?: Manifest[];
+}
+
+/** Composition root. Pure wiring — no I/O until `ctx.registry.sync()` / `app.listen()`. */
+export async function buildApp({
+  config,
+  db,
+  manifests = defaultManifests,
+}: BuildOptions): Promise<{
+  app: FastifyInstance;
+  ctx: PlatformContext;
+}> {
+  const app = Fastify({
+    logger: loggerOptions(config),
+    genReqId: (req) => {
+      const incoming = req.headers['x-request-id'];
+      return typeof incoming === 'string' && /^[\w-]{8,64}$/.test(incoming) ? incoming : uuidv7();
+    },
+    trustProxy: true,
+    bodyLimit: 1_048_576,
+  });
+  app.setValidatorCompiler(validatorCompiler);
+  app.setSerializerCompiler(serializerCompiler);
+
+  await app.register(helmet, { contentSecurityPolicy: config.apiDocs ? false : undefined });
+  await app.register(cors, { origin: config.CORS_ORIGINS, credentials: true });
+  await app.register(cookie);
+  await app.register(rateLimit, { global: false });
+  app.addHook('onSend', async (req, reply) => {
+    reply.header('x-request-id', req.id);
+  });
+
+  await app.register(swagger, {
+    openapi: {
+      openapi: '3.1.0',
+      info: { title: 'EakPusta Gurukul USMS API', version: '0.1.0' },
+      components: {
+        securitySchemes: { bearer: { type: 'http', scheme: 'bearer', bearerFormat: 'JWT' } },
+      },
+      security: [{ bearer: [] }],
+    },
+    transform: jsonSchemaTransform,
+  });
+  if (config.apiDocs) await app.register(swaggerUi, { routePrefix: '/api/docs' });
+
+  registerErrorHandling(app);
+
+  const registry = new ModuleRegistry(manifests, db);
+  const jwt = createJwt(config.JWT_SECRET, config.ACCESS_TOKEN_TTL_SEC);
+  const guards = createGuards({
+    jwt,
+    registry,
+    loadPrincipal: createPrincipalLoader(db, registry),
+  });
+  const ctx: PlatformContext = {
+    instanceId: randomUUID(),
+    config,
+    db,
+    registry,
+    audit: createAuditWriter(),
+    events: new EventBus(db, registry),
+    sse: new SseHub(),
+    guards,
+  };
+
+  await app.register(healthRoutes(db));
+
+  // Every module's routes are always mounted; non-core ones are wrapped with requireModule
+  // so a disabled module answers 403 MODULE_DISABLED (MODULES.md §3, defence in depth).
+  for (const key of registry.order) {
+    const m = registry.get(key)!;
+    if (!m.routes) continue;
+    const routes = m.routes;
+    await app.register(
+      async (scope) => {
+        if (!m.locked) scope.addHook('preHandler', guards.requireModule(m.key));
+        await routes(scope, ctx);
+      },
+      { prefix: m.prefix ?? `/api/v1/${m.key}` },
+    );
+  }
+
+  app.addHook('onClose', async () => {
+    ctx.events.stop();
+    ctx.sse.close();
+  });
+
+  return { app, ctx };
+}

@@ -1,0 +1,104 @@
+import { useQueryClient } from '@tanstack/react-query';
+import type { AuthUser } from '@usms/shared';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from 'react';
+import { api, onTokenChange, refreshSession, setAccessToken, shareToken, unwrap } from './api';
+
+type Status = 'loading' | 'signed-in' | 'signed-out';
+
+export interface AuthState {
+  status: Status;
+  user: AuthUser | null;
+  signIn: (email: string, password: string) => Promise<AuthUser>;
+  signOut: () => Promise<void>;
+  /** Resolves once the initial silent refresh has finished. Router guards await it. */
+  ready: Promise<void>;
+}
+
+const Ctx = createContext<AuthState | null>(null);
+
+let resolveReady!: () => void;
+const ready = new Promise<void>((r) => (resolveReady = r));
+let currentStatus: Status = 'loading';
+export const authSnapshot = {
+  get status() {
+    return currentStatus;
+  },
+  ready,
+};
+
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const qc = useQueryClient();
+  const [status, setStatus] = useState<Status>('loading');
+  const [user, setUser] = useState<AuthUser | null>(null);
+
+  const apply = useCallback((s: Status, u: AuthUser | null) => {
+    currentStatus = s;
+    setStatus(s);
+    setUser(u);
+  }, []);
+
+  useEffect(() => {
+    let alive = true;
+    refreshSession()
+      .then((res) => {
+        if (!alive) return;
+        apply(res ? 'signed-in' : 'signed-out', res?.user ?? null);
+      })
+      .catch(() => alive && apply('signed-out', null))
+      .finally(resolveReady);
+    return () => {
+      alive = false;
+    };
+  }, [apply]);
+
+  // Another tab signed out → follow it.
+  useEffect(
+    () =>
+      onTokenChange((t) => {
+        if (t === null && currentStatus === 'signed-in') {
+          qc.clear();
+          apply('signed-out', null);
+        }
+      }),
+    [apply, qc],
+  );
+
+  const signIn = useCallback(
+    async (email: string, password: string) => {
+      const res = await unwrap(api.POST('/api/v1/auth/login', { body: { email, password } }));
+      setAccessToken(res.accessToken);
+      shareToken(res.accessToken);
+      apply('signed-in', res.user);
+      return res.user;
+    },
+    [apply],
+  );
+
+  const signOut = useCallback(async () => {
+    await api.POST('/api/v1/auth/logout').catch(() => undefined);
+    setAccessToken(null);
+    shareToken(null);
+    qc.clear();
+    apply('signed-out', null);
+  }, [apply, qc]);
+
+  const value = useMemo(
+    () => ({ status, user, signIn, signOut, ready }),
+    [status, user, signIn, signOut],
+  );
+  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
+}
+
+export function useAuth(): AuthState {
+  const v = useContext(Ctx);
+  if (!v) throw new Error('useAuth outside <AuthProvider>');
+  return v;
+}

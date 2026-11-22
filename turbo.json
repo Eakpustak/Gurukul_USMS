@@ -1,0 +1,9 @@
+{
+  "$schema": "https://turbo.build/schema.json",
+  "tasks": {
+    "build": { "dependsOn": ["^build"], "outputs": ["dist/**"] },
+    "typecheck": { "dependsOn": ["^typecheck"] },
+    "test": { "env": ["DATABASE_URL", "TEST_DATABASE_URL", "JWT_SECRET"] },
+    "dev": { "cache": false, "persistent": true }
+  }
+}

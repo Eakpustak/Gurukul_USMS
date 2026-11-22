@@ -1,0 +1,46 @@
+import { z } from 'zod';
+
+const bool = z.enum(['true', 'false', '1', '0']).transform((v) => v === 'true' || v === '1');
+
+/** `.env.example` is the contract; the app refuses to boot on bad config (ARCHITECTURE §5.8). */
+const EnvSchema = z.object({
+  NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+  API_HOST: z.string().default('0.0.0.0'),
+  API_PORT: z.coerce.number().int().min(1).max(65535).default(4000),
+  LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
+  DATABASE_URL: z.string().startsWith('postgres'),
+  JWT_SECRET: z.string().min(32, 'JWT_SECRET must be at least 32 characters'),
+  ACCESS_TOKEN_TTL_SEC: z.coerce.number().int().min(60).max(3600).default(900),
+  REFRESH_TOKEN_TTL_DAYS: z.coerce.number().int().min(1).max(90).default(30),
+  CORS_ORIGINS: z
+    .string()
+    .default('http://localhost:5173')
+    .transform((v) =>
+      v
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean),
+    ),
+  COOKIE_SECURE: bool.default(false),
+  AUTH_RATE_LIMIT_PER_MIN: z.coerce.number().int().min(1).default(10),
+  ENABLE_API_DOCS: bool.optional(),
+  SCHOOL_NAME: z.string().default('EakPusta Gurukul'),
+});
+
+export type Config = z.infer<typeof EnvSchema> & { isProd: boolean; apiDocs: boolean };
+
+export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
+  const parsed = EnvSchema.safeParse(env);
+  if (!parsed.success) {
+    const lines = parsed.error.issues.map((i) => `  - ${i.path.join('.')}: ${i.message}`);
+    throw new Error(`Invalid configuration:\n${lines.join('\n')}`);
+  }
+  const c = parsed.data;
+  const isProd = c.NODE_ENV === 'production';
+  if (isProd && c.JWT_SECRET.includes('change-me')) {
+    throw new Error(
+      'Invalid configuration:\n  - JWT_SECRET: replace the example secret in production',
+    );
+  }
+  return { ...c, isProd, apiDocs: c.ENABLE_API_DOCS ?? !isProd };
+}

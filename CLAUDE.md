@@ -14,8 +14,8 @@ Project: **EakPusta Gurukul USMS** — modular school ERP. Read `docs/README.md`
 9. **Tests with the change**; bug fix = failing test first.
 10. If requirements are unclear, check `docs/PRD.md §12 Open questions` and ask — don't guess on money/privacy rules.
 
-## Commands (once apps exist)
-`pnpm check` · `pnpm gen:module <key>` · `pnpm db:migrate:dev` · `pnpm openapi && pnpm gen:client` · `docker compose up --build`
+## Commands
+`pnpm dev` · `pnpm check` · `pnpm boundaries` · `pnpm gen:module <key>` · `pnpm db:migrate:dev` · `pnpm openapi && pnpm gen:client` · `docker compose up --build`
 
 ## Current phase
-Docs complete → next: **Phase 0 — Foundation** (`docs/PHASES.md`).
+Phase 0 built (staging deploy pending) → next: **Phase 1 — School setup & Students** (`docs/PHASES.md`).

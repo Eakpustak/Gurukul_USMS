@@ -1,0 +1,44 @@
+import { describe, expect, it } from 'vitest';
+import { CORE_PERMISSIONS, PERMISSION_KEY_RE, ROLE_KEYS, SYSTEM_ROLES } from './permissions.js';
+import { LoginBodySchema, PasswordSchema } from './schemas/auth.js';
+import { FlagKeySchema, ModuleKeySchema } from './schemas/modules.js';
+
+describe('permissions', () => {
+  it('core permission keys are module:resource:action', () => {
+    for (const k of Object.values(CORE_PERMISSIONS)) expect(k).toMatch(PERMISSION_KEY_RE);
+  });
+  it('seed matrix covers every role exactly once and only grants known core permissions', () => {
+    expect(SYSTEM_ROLES.map((r) => r.key).sort()).toEqual([...ROLE_KEYS].sort());
+    const known = new Set<string>(Object.values(CORE_PERMISSIONS));
+    for (const r of SYSTEM_ROLES) {
+      if (r.grants === '*') continue;
+      for (const g of r.grants)
+        expect(known.has(g.permission), `${r.key} → ${g.permission}`).toBe(true);
+    }
+  });
+  it('only Super Admin gets the wildcard (no accidental god roles)', () => {
+    expect(SYSTEM_ROLES.filter((r) => r.grants === '*').map((r) => r.key)).toEqual(['super_admin']);
+  });
+  it('principal can read the audit log but not manage modules (RBAC.md §3)', () => {
+    const p = SYSTEM_ROLES.find((r) => r.key === 'principal')!;
+    const perms = p.grants === '*' ? [] : p.grants.map((g) => g.permission);
+    expect(perms).toContain(CORE_PERMISSIONS.auditRead);
+    expect(perms).not.toContain(CORE_PERMISSIONS.moduleManage);
+  });
+});
+
+describe('schemas', () => {
+  it('login lower-cases email', () => {
+    expect(LoginBodySchema.parse({ email: 'A@B.IN', password: 'x' }).email).toBe('a@b.in');
+  });
+  it('passwords need 10+ chars', () => {
+    expect(PasswordSchema.safeParse('short').success).toBe(false);
+    expect(PasswordSchema.safeParse('long enough pw').success).toBe(true);
+  });
+  it('module and flag keys', () => {
+    expect(ModuleKeySchema.safeParse('core.audit').success).toBe(true);
+    expect(ModuleKeySchema.safeParse('Fees').success).toBe(false);
+    expect(FlagKeySchema.safeParse('fees.online_payments').success).toBe(true);
+    expect(FlagKeySchema.safeParse('fees').success).toBe(false);
+  });
+});

@@ -1,0 +1,107 @@
+import {
+  createRootRouteWithContext,
+  createRoute,
+  createRouter,
+  lazyRouteComponent,
+  Outlet,
+  redirect,
+} from '@tanstack/react-router';
+import type { QueryClient } from '@tanstack/react-query';
+import { authSnapshot } from '../lib/auth';
+import { clientModules } from '../modules/_registry.gen';
+import { AppShell } from './shell/AppShell';
+import { ModuleGate } from './shell/ModuleGate';
+import { LoginPage } from './pages/LoginPage';
+import { DashboardPage } from './pages/DashboardPage';
+import { NotFoundPage, RouteErrorPage } from './pages/StatusPages';
+
+interface RouterContext {
+  queryClient: QueryClient;
+}
+
+const rootRoute = createRootRouteWithContext<RouterContext>()({
+  component: Outlet,
+  notFoundComponent: NotFoundPage,
+  errorComponent: RouteErrorPage,
+});
+
+const loginRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/login',
+  validateSearch: (s: Record<string, unknown>): { redirect?: string } =>
+    typeof s.redirect === 'string' ? { redirect: s.redirect } : {},
+  beforeLoad: async () => {
+    await authSnapshot.ready;
+    if (authSnapshot.status === 'signed-in') throw redirect({ to: '/' });
+  },
+  component: LoginPage,
+});
+
+const appRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  id: 'app',
+  beforeLoad: async ({ location }) => {
+    await authSnapshot.ready;
+    if (authSnapshot.status !== 'signed-in') {
+      throw redirect({
+        to: '/login',
+        search: { redirect: location.href === '/' ? undefined : location.href },
+      });
+    }
+  },
+  component: AppShell,
+});
+
+const dashboardRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/',
+  component: DashboardPage,
+});
+// Admin pages are split out of the shell chunk (DESIGN §12 budget: shell ≤ 180 kB gz).
+const modulesRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/modules',
+  component: lazyRouteComponent(() => import('./pages/ModulesPage'), 'ModulesPage'),
+});
+const rolesRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/roles',
+  component: lazyRouteComponent(() => import('./pages/RolesPage'), 'RolesPage'),
+});
+const auditRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/audit',
+  component: lazyRouteComponent(() => import('./pages/AuditPage'), 'AuditPage'),
+});
+
+// Module routes are always registered so deep links resolve; ModuleGate shows "module is off"
+// and only downloads the chunk when the module is enabled (MODULES.md §3).
+const moduleRoutes = clientModules.flatMap((m) =>
+  (m.routes ?? []).map((r) =>
+    createRoute({
+      getParentRoute: () => appRoute,
+      path: r.path,
+      component: () => <ModuleGate moduleKey={m.key} route={r} />,
+    }),
+  ),
+);
+
+const routeTree = rootRoute.addChildren([
+  loginRoute,
+  appRoute.addChildren([dashboardRoute, modulesRoute, rolesRoute, auditRoute, ...moduleRoutes]),
+]);
+
+export function makeRouter(queryClient: QueryClient) {
+  return createRouter({
+    routeTree,
+    context: { queryClient },
+    defaultPreload: 'intent',
+    scrollRestoration: true,
+  });
+}
+
+declare module '@tanstack/react-router' {
+  interface Register {
+    router: ReturnType<typeof makeRouter>;
+  }
+}

@@ -193,6 +193,7 @@ Checklist is in `CONTRIBUTING.md §4`.
 | `visitors` | — | `students` | campus |
 | `reports` | — | (reads any enabled module's widgets) | insight |
 | `data-tools` | — | — | tools |
+| `demo` (Phase 0 dummy, removable) | — | — | engagement |
 
 > `students` ↔ `academics`: classes/sections live in `academics` (shared kernel); `academics` is therefore a dependency of nearly everything and is enabled by the setup wizard.
 

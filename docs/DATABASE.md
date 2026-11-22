@@ -62,6 +62,9 @@ erDiagram
 
 > `aadhaar_last4` only — **never store full Aadhaar** unless legally required and encrypted.
 
+### Implemented in Phase 0
+`users` (+ `failed_logins`, `locked_until`, `theme`), `sessions` (+ `family_id`, `rotated_at` for refresh-reuse detection; `refresh_hash` = sha-256), `roles` (+ `all_permissions` wildcard flag for Super Admin), `permissions`, `role_permissions`, `user_roles`, `audit_log` (UPDATE/DELETE/TRUNCATE blocked by trigger), `module_state`, `feature_flag`, `event_outbox`. Schema files: `prisma/schema/{base,core-auth,core-rbac,core-audit,core-modules}.prisma`.
+
 ## 3. Module tables (key entities)
 
 ### attendance (`att_*`)

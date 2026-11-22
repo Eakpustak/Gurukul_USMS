@@ -1,0 +1,56 @@
+// core.auth — users & refresh-token sessions. `users` is shared-kernel.
+
+enum UserStatus {
+  active
+  disabled
+}
+
+enum ThemePref {
+  dark
+  light
+  system
+}
+
+model User {
+  id           String     @id @default(uuid(7)) @db.Uuid
+  /// @pii
+  email        String?    @unique
+  /// @pii
+  phone        String?    @unique
+  /// @pii
+  name         String
+  passwordHash String?    @map("password_hash")
+  status       UserStatus @default(active)
+  locale       String     @default("en")
+  theme        ThemePref  @default(dark)
+  lastLoginAt  DateTime?  @map("last_login_at") @db.Timestamptz
+  failedLogins Int        @default(0) @map("failed_logins")
+  lockedUntil  DateTime?  @map("locked_until") @db.Timestamptz
+  createdAt    DateTime   @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt    DateTime   @updatedAt @map("updated_at") @db.Timestamptz
+
+  sessions Session[]
+  roles    UserRole[]
+
+  @@map("users")
+}
+
+/// Rotating refresh tokens. `familyId` groups a login's rotations for reuse detection.
+model Session {
+  id          String    @id @default(uuid(7)) @db.Uuid
+  userId      String    @map("user_id") @db.Uuid
+  familyId    String    @map("family_id") @db.Uuid
+  refreshHash String    @unique @map("refresh_hash")
+  ip          String?
+  userAgent   String?   @map("user_agent")
+  expiresAt   DateTime  @map("expires_at") @db.Timestamptz
+  rotatedAt   DateTime? @map("rotated_at") @db.Timestamptz
+  revokedAt   DateTime? @map("revoked_at") @db.Timestamptz
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([familyId])
+  @@map("sessions")
+}

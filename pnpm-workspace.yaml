@@ -1,0 +1,11 @@
+packages:
+  - apps/*
+  - packages/*
+onlyBuiltDependencies:
+  - prisma
+  - '@prisma/engines'
+  - esbuild
+allowBuilds:
+  prisma: true
+  '@prisma/engines': true
+  esbuild: true

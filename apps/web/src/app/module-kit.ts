@@ -1,0 +1,44 @@
+import type { ComponentType, LazyExoticComponent } from 'react';
+
+export interface ClientNavItem {
+  label: string;
+  /** lucide icon key from lib/icons.ts */
+  icon: string;
+  to: string;
+  permission?: string;
+}
+
+export interface ClientRoute {
+  path: string;
+  title: string;
+  permission?: string;
+  component: () => Promise<{ default: ComponentType }>;
+}
+
+export interface ClientWidget {
+  title: string;
+  /** Bento footprint (DESIGN §5): 1×1, 2×1, 2×2. */
+  size: '1x1' | '2x1' | '2x2';
+  permission?: string;
+  component: () => Promise<{ default: ComponentType }>;
+}
+
+export interface ClientCommand {
+  id: string;
+  label: string;
+  to: string;
+  permission?: string;
+}
+
+/** Frontend counterpart of a module manifest (MODULES.md §2). Lazy everything. */
+export interface ClientModule {
+  key: string;
+  nav?: ClientNavItem[];
+  routes?: ClientRoute[];
+  widgets?: Record<string, ClientWidget>;
+  commands?: ClientCommand[];
+}
+
+export const defineClientModule = (m: ClientModule) => m;
+
+export type LazyComponent = LazyExoticComponent<ComponentType>;

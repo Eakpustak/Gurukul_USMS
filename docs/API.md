@@ -24,9 +24,11 @@ REST + OpenAPI 3.1, generated from Zod schemas. Base: `/api/v1`. Interactive doc
 | Bulk | `POST …/bulk` with `{ items: [] }` → per-item result array (207-style body, 200 status) |
 | Files | Upload → `POST /files` (multipart) → returns `fileId`; downloads via short-lived signed URL |
 
-**Standard error codes:** `VALIDATION_ERROR` · `UNAUTHENTICATED` · `FORBIDDEN` · `NOT_FOUND` · `CONFLICT` · `MODULE_DISABLED` · `FLAG_DISABLED` · `RATE_LIMITED` · `PAYMENT_FAILED` · `IDEMPOTENCY_REPLAY` · `INTERNAL`.
+**Standard error codes:** `DEPENDENCY_ACTIVE` · `DEPENDENCY_MISSING` · `MODULE_LOCKED` · `VALIDATION_ERROR` · `UNAUTHENTICATED` · `FORBIDDEN` · `NOT_FOUND` · `CONFLICT` · `MODULE_DISABLED` · `FLAG_DISABLED` · `RATE_LIMITED` · `PAYMENT_FAILED` · `IDEMPOTENCY_REPLAY` · `INTERNAL`.
 
 ## 2. Platform endpoints
+
+> **Implemented in Phase 0:** `/health`, `/ready`, `POST /auth/login|refresh|logout`, `GET|PATCH /me`, `GET /system/bootstrap`, `GET /system/modules[/:key]`, `PATCH /system/modules/:key`, `PATCH /system/flags/:key`, `GET /stream`, `GET /roles`, `GET /permissions`, `PUT /roles/:id/permissions`, `GET /audit-logs`. Extra error codes in use: `DEPENDENCY_ACTIVE` (with `blockedBy`), `MODULE_LOCKED`. Live spec: `apps/api/openapi.json` (regenerate with `pnpm openapi && pnpm gen:client`). Module details: `docs/modules/core-*.md`.
 
 | Method | Path | Notes |
 |---|---|---|

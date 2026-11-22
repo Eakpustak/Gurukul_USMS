@@ -1,0 +1,13 @@
+// Shared generator + datasource. One schema file per module lives beside this one (ADR-004).
+generator client {
+  provider               = "prisma-client"
+  output                 = "../../apps/api/src/generated/prisma"
+  moduleFormat           = "esm"
+  runtime                = "nodejs"
+  importFileExtension    = "js"
+  generatedFileExtension = "ts"
+}
+
+datasource db {
+  provider = "postgresql"
+}

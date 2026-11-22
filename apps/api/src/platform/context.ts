@@ -1,0 +1,64 @@
+import type { ModuleManifest } from '@usms/module-kit';
+import type { Scope } from '@usms/shared';
+import type { Config } from './config/index.js';
+import type { Db, Prisma } from './db/index.js';
+import type { ModuleRegistry } from './registry/registry.js';
+import type { EventBus } from './events/bus.js';
+import type { SseHub } from './sse/hub.js';
+import type { Guards } from './auth/guards.js';
+
+export type Tx = Prisma.TransactionClient;
+
+/** Who is making the request. Permissions are loaded per request (RBAC.md §6). */
+export interface Principal {
+  userId: string;
+  sessionId: string;
+  name: string;
+  email: string | null;
+  roles: string[];
+  /** Effective permissions → scope. Disabled modules' permissions are already removed. */
+  permissions: Map<string, Scope>;
+  theme: 'dark' | 'light' | 'system';
+  locale: string;
+}
+
+export interface AuditInput {
+  action: string;
+  entity: string;
+  entityId?: string | null;
+  before?: unknown;
+  after?: unknown;
+}
+
+/** Writes are audited in the same transaction as the change (CLAUDE.md rule 6). */
+export interface AuditWriter {
+  record(tx: Tx, req: AuditRequestMeta, input: AuditInput): Promise<void>;
+}
+
+export interface AuditRequestMeta {
+  actorId: string | null;
+  actorRole: string | null;
+  ip: string | null;
+  ua: string | null;
+  requestId: string | null;
+}
+
+export interface PlatformContext {
+  /** Unique per process; used to ignore our own NOTIFYs. */
+  instanceId: string;
+  config: Config;
+  db: Db;
+  registry: ModuleRegistry;
+  audit: AuditWriter;
+  events: EventBus;
+  sse: SseHub;
+  guards: Guards;
+}
+
+export type Manifest = ModuleManifest<PlatformContext>;
+
+declare module 'fastify' {
+  interface FastifyRequest {
+    principal?: Principal;
+  }
+}

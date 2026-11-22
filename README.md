@@ -2,7 +2,7 @@
 
 > Unified School Management System. Modular, fast, Gen-Z-friendly. **Every feature is a module the admin can switch on/off.**
 
-**Status:** 📄 Documentation phase complete → ready for Phase 0 (Foundation). No application code yet.
+**Status:** 🟢 Phase 0 (Foundation) built — sign-in, roles, audit log, live module toggles, design system v0. Next: Phase 1 (school setup & students).
 
 ## Product
 - Brand: EakPusta Gurukul · Platform: USMS
@@ -24,10 +24,12 @@ Full list → [`docs/FEATURES.md`](docs/FEATURES.md)
 Dark-first, glow-and-gradient, bento dashboards, ⌘K command palette, streaks & confetti, keyboard-friendly, mobile-first PWA for parents/teachers. Inspired by *patterns* from 21st.dev-style components, Linear, Vercel, Raycast, Notion and Stripe.
 **Do not clone another product's UI** — we build an original EakPusta visual language ([`docs/DESIGN.md`](docs/DESIGN.md)).
 
-## Start (once apps exist)
+## Start
 1. `cp .env.example .env`
-2. `docker compose up --build`
-3. Web: `http://localhost:5173` · API health: `http://localhost:4000/health`
+2. `docker compose up --build` then `docker compose exec api pnpm db:seed`
+3. Web: `http://localhost:5173` (sign in with `SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD`) · API: `http://localhost:4000/ready` · API docs: `http://localhost:4000/api/docs`
+
+Without Docker: see [`docs/DEVOPS.md §2`](docs/DEVOPS.md). Add a module: `pnpm gen:module <key> --group <group> --depends a,b`.
 
 The starter intentionally keeps infrastructure simple. Redis/object storage are introduced only when a real feature requires them.
 

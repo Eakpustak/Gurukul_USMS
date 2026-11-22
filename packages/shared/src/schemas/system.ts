@@ -1,0 +1,29 @@
+import { z } from 'zod';
+import { AuthUserSchema } from './auth.js';
+import { MODULE_GROUPS } from './modules.js';
+
+export const BootstrapSchema = z.object({
+  user: AuthUserSchema,
+  modules: z.array(
+    z.object({
+      key: z.string(),
+      name: z.string(),
+      group: z.enum(MODULE_GROUPS),
+      icon: z.string(),
+      version: z.string(),
+      enabled: z.boolean(),
+    }),
+  ),
+  flags: z.record(z.string(), z.boolean()),
+  permissions: z.array(z.string()),
+  settings: z.object({
+    school: z.object({ name: z.string() }),
+  }),
+});
+export type Bootstrap = z.infer<typeof BootstrapSchema>;
+
+export const HealthSchema = z.object({ status: z.literal('ok'), uptime: z.number() });
+export const ReadySchema = z.object({
+  status: z.enum(['ready', 'degraded']),
+  checks: z.record(z.string(), z.enum(['ok', 'fail'])),
+});

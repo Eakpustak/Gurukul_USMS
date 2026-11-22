@@ -1,0 +1,23 @@
+# Build context = repo root (ADR-009): docker build -f apps/api/Dockerfile .
+FROM node:22-bookworm-slim AS base
+ENV PNPM_HOME=/pnpm PATH=/pnpm:$PATH CI=true
+RUN corepack enable && apt-get update && apt-get install -y --no-install-recommends openssl ca-certificates wget \
+  && rm -rf /var/lib/apt/lists/*
+WORKDIR /repo
+
+FROM base AS build
+COPY . .
+RUN pnpm install --frozen-lockfile \
+  && pnpm exec prisma generate \
+  && pnpm --filter @usms/api build
+
+# v1 keeps dev deps in the runtime image: `prisma migrate deploy` runs on boot (MODULES.md §6).
+# Slimming (pnpm deploy + separate migrate job) is a later optimisation.
+FROM base AS runtime
+ENV NODE_ENV=production API_PORT=4000
+COPY --from=build --chown=node:node /repo /repo
+USER node
+EXPOSE 4000
+HEALTHCHECK --interval=15s --timeout=3s --start-period=20s --retries=5 \
+  CMD wget -qO- http://127.0.0.1:4000/ready || exit 1
+CMD ["sh", "-c", "pnpm exec prisma migrate deploy && exec node apps/api/dist/main.js"]
