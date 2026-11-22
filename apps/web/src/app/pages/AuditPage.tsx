@@ -24,6 +24,8 @@ const ENTITIES = [
   { value: 'role', label: 'Roles' },
   { value: 'session', label: 'Sign-ins' },
   { value: 'user', label: 'Users' },
+  { value: 'school_profile', label: 'School profile' },
+  { value: 'academic_year', label: 'Academic years' },
 ];
 
 function Json({ label, value }: { label: string; value: unknown }) {

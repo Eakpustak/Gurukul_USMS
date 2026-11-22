@@ -4,6 +4,7 @@ import type { AuditRequestMeta, PlatformContext, Principal } from '../../../plat
 import { AppError, errors } from '../../../platform/errors/index.js';
 import { MODULES_CHANNEL } from '../../../platform/registry/notify.js';
 import { permissionList } from '../../core-rbac/index.js';
+import { getBootstrapSettings } from '../../core-settings/index.js';
 import { modulesRepo } from '../repo/modules.repo.js';
 
 export function createModulesService(ctx: PlatformContext, instanceId: string) {
@@ -15,7 +16,7 @@ export function createModulesService(ctx: PlatformContext, instanceId: string) {
   };
 
   return {
-    bootstrap(p: Principal): Bootstrap {
+    async bootstrap(p: Principal): Promise<Bootstrap> {
       return {
         user: {
           id: p.userId,
@@ -35,7 +36,7 @@ export function createModulesService(ctx: PlatformContext, instanceId: string) {
         })),
         flags: registry.flags(),
         permissions: permissionList(p),
-        settings: { school: { name: ctx.config.SCHOOL_NAME } },
+        settings: await getBootstrapSettings(ctx.db, ctx.config.SCHOOL_NAME),
       };
     },
 

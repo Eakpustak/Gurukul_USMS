@@ -11,6 +11,10 @@ export const CORE_PERMISSIONS = {
   roleManage: 'rbac:role:manage',
   userRead: 'rbac:user:read',
   auditRead: 'audit:log:read',
+  profileRead: 'settings:profile:read',
+  profileManage: 'settings:profile:manage',
+  yearRead: 'settings:year:read',
+  yearManage: 'settings:year:manage',
 } as const;
 export type CorePermission = (typeof CORE_PERMISSIONS)[keyof typeof CORE_PERMISSIONS];
 
@@ -61,13 +65,19 @@ export const SYSTEM_ROLES: readonly SystemRoleSeed[] = [
       all(CORE_PERMISSIONS.roleRead),
       all(CORE_PERMISSIONS.userRead),
       all(CORE_PERMISSIONS.auditRead),
+      all(CORE_PERMISSIONS.profileRead),
+      all(CORE_PERMISSIONS.yearRead),
     ],
   },
   {
     key: 'admin_staff',
     name: 'Admin Staff',
     description: 'Students, admissions, certificates, notices, events.',
-    grants: [all(CORE_PERMISSIONS.moduleRead)],
+    grants: [
+      all(CORE_PERMISSIONS.moduleRead),
+      all(CORE_PERMISSIONS.profileRead),
+      all(CORE_PERMISSIONS.yearRead),
+    ],
   },
   {
     key: 'accountant',

@@ -1,0 +1,463 @@
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { CalendarRange, Pencil, Plus } from 'lucide-react';
+import { useEffect, useState, type FormEvent } from 'react';
+import {
+  CORE_PERMISSIONS,
+  defaultAcademicYear,
+  type AcademicYear,
+  type SchoolProfile,
+} from '@usms/shared';
+import {
+  Badge,
+  Button,
+  Card,
+  Dialog,
+  DialogContent,
+  EmptyState,
+  ErrorState,
+  Field,
+  Input,
+  Skeleton,
+  toast,
+} from '@usms/ui';
+import { api, ApiError, unwrap } from '../../lib/api';
+import { bootstrapKey, useCan } from '../../lib/bootstrap';
+import { formatDate } from '../../lib/format';
+import { useAcademicYears, useSchoolProfile } from '../../lib/queries';
+
+type FieldErrors = Record<string, string>;
+
+/** Maps a problem+json `errors[]` onto form fields. */
+function fieldErrors(err: unknown): FieldErrors {
+  if (!(err instanceof ApiError)) return {};
+  const list = (err.problem.errors ?? []) as Array<{ path?: string; message: string }>;
+  return Object.fromEntries(
+    list.map((e) => [
+      String(e.path ?? '')
+        .replace(/^\/?(body\.)?/, '')
+        .split(/[./]/)[0],
+      e.message,
+    ]),
+  );
+}
+
+function useInvalidate() {
+  const qc = useQueryClient();
+  return () => {
+    void qc.invalidateQueries({ queryKey: ['settings'] });
+    void qc.invalidateQueries({ queryKey: bootstrapKey });
+    void qc.invalidateQueries({ queryKey: ['audit'] });
+  };
+}
+
+export function SettingsPage() {
+  const canProfile = useCan(CORE_PERMISSIONS.profileRead);
+  const canYears = useCan(CORE_PERMISSIONS.yearRead);
+  return (
+    <div className="flex flex-col gap-8">
+      <header className="flex max-w-2xl flex-col gap-1">
+        <h1 className="text-[28px] font-semibold">Settings</h1>
+        <p className="text-muted">
+          Your school's details and academic years. Other modules read these, so set them first.
+        </p>
+      </header>
+      {canYears ? <YearsSection /> : null}
+      {canProfile ? <ProfileSection /> : null}
+    </div>
+  );
+}
+
+/* ---------------------------------------------------------------- profile */
+
+const PROFILE_FIELDS: Array<{
+  key: keyof Omit<SchoolProfile, 'updatedAt'>;
+  label: string;
+  hint?: string;
+  type?: string;
+  inputMode?: 'tel' | 'email' | 'url' | 'numeric';
+  wide?: boolean;
+}> = [
+  { key: 'name', label: 'School name', wide: true },
+  { key: 'address', label: 'Address', wide: true },
+  { key: 'affiliationNo', label: 'Board affiliation no.', hint: 'As printed on certificates' },
+  { key: 'udiseCode', label: 'UDISE+ code', hint: '11 digits', inputMode: 'numeric' },
+  { key: 'phone', label: 'Phone', type: 'tel', inputMode: 'tel' },
+  { key: 'email', label: 'Email', type: 'email', inputMode: 'email' },
+  { key: 'website', label: 'Website', type: 'url', inputMode: 'url', hint: 'https://…' },
+];
+type ProfileDraft = Record<(typeof PROFILE_FIELDS)[number]['key'], string>;
+const toDraft = (p: SchoolProfile): ProfileDraft =>
+  Object.fromEntries(PROFILE_FIELDS.map((f) => [f.key, p[f.key] ?? ''])) as ProfileDraft;
+
+function ProfileSection() {
+  const q = useSchoolProfile();
+  const canEdit = useCan(CORE_PERMISSIONS.profileManage);
+  const invalidate = useInvalidate();
+  const [draft, setDraft] = useState<ProfileDraft | null>(null);
+  const [errors, setErrors] = useState<FieldErrors>({});
+
+  useEffect(() => {
+    if (q.data) setDraft(toDraft(q.data));
+  }, [q.data]);
+
+  const original = q.data ? toDraft(q.data) : null;
+  const changed =
+    draft && original ? PROFILE_FIELDS.filter((f) => draft[f.key] !== original[f.key]) : [];
+
+  const save = useMutation({
+    mutationFn: () =>
+      unwrap(
+        api.PATCH('/api/v1/settings/school', {
+          body: Object.fromEntries(changed.map((f) => [f.key, draft![f.key]])),
+        }),
+      ),
+    onSuccess: () => {
+      setErrors({});
+      toast.success('School profile saved');
+      invalidate();
+    },
+    onError: (err) => {
+      const fe = fieldErrors(err);
+      setErrors(fe);
+      // Field problems are shown next to the field; only toast what has nowhere else to go.
+      if (!Object.keys(fe).length)
+        toast.error("Profile wasn't saved", { description: err.message });
+    },
+  });
+
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    if (changed.length) save.mutate();
+  };
+
+  return (
+    <section aria-labelledby="profile-h" className="flex flex-col gap-3">
+      <div className="flex flex-col gap-0.5">
+        <h2 id="profile-h" className="text-lg font-semibold">
+          School profile
+        </h2>
+        <p className="text-sm text-muted">
+          Shown in the app and on receipts, ID cards and report cards.
+        </p>
+      </div>
+      <Card>
+        {q.isLoading || !draft ? (
+          q.error ? (
+            <ErrorState
+              detail={q.error.message}
+              requestId={q.error instanceof ApiError ? q.error.requestId : undefined}
+              onRetry={() => void q.refetch()}
+            />
+          ) : (
+            <div className="grid gap-4 p-5 sm:grid-cols-2">
+              {PROFILE_FIELDS.map((f) => (
+                <Skeleton key={f.key} className={f.wide ? 'h-16 sm:col-span-2' : 'h-16'} />
+              ))}
+            </div>
+          )
+        ) : (
+          <form onSubmit={submit} noValidate>
+            <fieldset disabled={!canEdit} className="grid gap-4 p-5 sm:grid-cols-2">
+              {PROFILE_FIELDS.map((f) => (
+                <div key={f.key} className={f.wide ? 'sm:col-span-2' : undefined}>
+                  <Field label={f.label} hint={f.hint} error={errors[f.key]}>
+                    {(p) => (
+                      <Input
+                        {...p}
+                        type={f.type ?? 'text'}
+                        inputMode={f.inputMode}
+                        value={draft[f.key]}
+                        required={f.key === 'name'}
+                        onChange={(e) => setDraft({ ...draft, [f.key]: e.target.value })}
+                      />
+                    )}
+                  </Field>
+                </div>
+              ))}
+            </fieldset>
+            {canEdit ? (
+              <div className="flex items-center justify-end gap-3 border-t border-border px-5 py-3">
+                {changed.length ? (
+                  <>
+                    <span className="mr-auto text-sm text-muted">
+                      {changed.length === 1
+                        ? '1 unsaved change'
+                        : `${changed.length} unsaved changes`}
+                    </span>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      onClick={() => {
+                        setDraft(original);
+                        setErrors({});
+                      }}
+                    >
+                      Discard
+                    </Button>
+                  </>
+                ) : null}
+                <Button
+                  type="submit"
+                  variant="primary"
+                  loading={save.isPending}
+                  disabled={!changed.length}
+                >
+                  Save profile
+                </Button>
+              </div>
+            ) : (
+              <p className="border-t border-border px-5 py-3 text-sm text-muted">
+                Only Super Admin can edit the school profile.
+              </p>
+            )}
+          </form>
+        )}
+      </Card>
+    </section>
+  );
+}
+
+/* ------------------------------------------------------------------ years */
+
+/** The year after the latest one, or the April–March year containing today. */
+function suggestYear(years: AcademicYear[]) {
+  const latest = years[0];
+  if (!latest) return defaultAcademicYear();
+  const dayAfter = new Date(Date.parse(`${latest.endDate}T00:00:00Z`) + 86_400_000);
+  return defaultAcademicYear(dayAfter);
+}
+
+function YearsSection() {
+  const q = useAcademicYears();
+  const canEdit = useCan(CORE_PERMISSIONS.yearManage);
+  const invalidate = useInvalidate();
+  const [editing, setEditing] = useState<AcademicYear | 'new' | null>(null);
+  const years = q.data?.data ?? [];
+
+  const makeCurrent = useMutation({
+    mutationFn: (y: AcademicYear) =>
+      unwrap(api.POST('/api/v1/academic-years/{id}/current', { params: { path: { id: y.id } } })),
+    onSuccess: (y) => {
+      toast.success(`${y.label} is now the current year`, {
+        description: 'Everyone sees it on their next click.',
+      });
+      invalidate();
+    },
+    onError: (err) => toast.error("Year wasn't switched", { description: err.message }),
+  });
+
+  return (
+    <section aria-labelledby="years-h" className="flex flex-col gap-3">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div className="flex flex-col gap-0.5">
+          <h2 id="years-h" className="text-lg font-semibold">
+            Academic years
+          </h2>
+          <p className="text-sm text-muted">
+            The current year is what classes, attendance and fees use by default.
+          </p>
+        </div>
+        {canEdit && years.length ? (
+          <Button variant="outline" onClick={() => setEditing('new')}>
+            <Plus /> Add year
+          </Button>
+        ) : null}
+      </div>
+
+      <Card className="overflow-hidden">
+        {q.isLoading ? (
+          <div className="flex flex-col gap-3 p-5">
+            <Skeleton className="h-10 w-full" />
+            <Skeleton className="h-10 w-full" />
+          </div>
+        ) : q.error ? (
+          <ErrorState
+            detail={q.error.message}
+            requestId={q.error instanceof ApiError ? q.error.requestId : undefined}
+            onRetry={() => void q.refetch()}
+          />
+        ) : years.length === 0 ? (
+          <EmptyState
+            icon={<CalendarRange />}
+            title="No academic year yet"
+            action={
+              canEdit ? (
+                <Button variant="primary" onClick={() => setEditing('new')}>
+                  <Plus /> Add {defaultAcademicYear().label}
+                </Button>
+              ) : undefined
+            }
+          >
+            {canEdit
+              ? 'Add the year you are in now. It becomes the current year.'
+              : 'Ask your admin to add the current academic year.'}
+          </EmptyState>
+        ) : (
+          <ul className="divide-y divide-border">
+            {years.map((y) => (
+              <li key={y.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3.5">
+                <div className="flex min-w-0 flex-1 items-center gap-3">
+                  <span className="whitespace-nowrap text-[15px] font-semibold tabular">
+                    {y.label}
+                  </span>
+                  {y.isCurrent ? <Badge tone="brand">Current</Badge> : null}
+                </div>
+                <span className="text-sm text-muted tabular">
+                  {formatDate(y.startDate)} – {formatDate(y.endDate)}
+                </span>
+                {canEdit ? (
+                  <div className="flex items-center gap-1">
+                    {!y.isCurrent ? (
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        loading={makeCurrent.isPending && makeCurrent.variables?.id === y.id}
+                        onClick={() => makeCurrent.mutate(y)}
+                      >
+                        Make current
+                      </Button>
+                    ) : null}
+                    <Button
+                      size="icon-sm"
+                      variant="ghost"
+                      aria-label={`Edit ${y.label}`}
+                      onClick={() => setEditing(y)}
+                    >
+                      <Pencil />
+                    </Button>
+                  </div>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        )}
+      </Card>
+
+      <YearDialog
+        year={editing}
+        suggestion={suggestYear(years)}
+        onClose={() => setEditing(null)}
+        onSaved={invalidate}
+      />
+    </section>
+  );
+}
+
+function YearDialog({
+  year,
+  suggestion,
+  onClose,
+  onSaved,
+}: {
+  year: AcademicYear | 'new' | null;
+  suggestion: { label: string; startDate: string; endDate: string };
+  onClose: () => void;
+  onSaved: () => void;
+}) {
+  const isNew = year === 'new';
+  const [form, setForm] = useState(suggestion);
+  const [errors, setErrors] = useState<FieldErrors>({});
+  const [formError, setFormError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (year === null) return;
+    setForm(year === 'new' ? suggestion : year);
+    setErrors({});
+    setFormError(null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- reset only when the dialog opens
+  }, [year]);
+
+  const save = useMutation({
+    mutationFn: () =>
+      isNew
+        ? unwrap(api.POST('/api/v1/academic-years', { body: { ...form, makeCurrent: false } }))
+        : unwrap(
+            api.PATCH('/api/v1/academic-years/{id}', {
+              params: { path: { id: (year as AcademicYear).id } },
+              body: form,
+            }),
+          ),
+    onSuccess: (y) => {
+      toast.success(isNew ? `${y.label} added` : `${y.label} saved`, {
+        description: y.isCurrent && isNew ? "It's now the current year." : undefined,
+      });
+      onSaved();
+      onClose();
+    },
+    onError: (err) => {
+      const fe = fieldErrors(err);
+      setErrors(fe);
+      setFormError(Object.keys(fe).length ? null : err.message);
+    },
+  });
+
+  return (
+    <Dialog open={year !== null} onOpenChange={(o) => (o ? undefined : onClose())}>
+      <DialogContent
+        variant="sheet"
+        title={isNew ? 'Add academic year' : `Edit ${(year as AcademicYear | null)?.label ?? ''}`}
+        description="Years can't overlap. Most schools in India run April to March."
+      >
+        <form
+          id="year-form"
+          noValidate
+          onSubmit={(e) => {
+            e.preventDefault();
+            save.mutate();
+          }}
+          className="flex flex-col gap-4"
+        >
+          <Field label="Label" hint="Like 2026-27" error={errors.label}>
+            {(p) => (
+              <Input
+                {...p}
+                value={form.label}
+                inputMode="numeric"
+                autoFocus
+                onChange={(e) => setForm({ ...form, label: e.target.value })}
+              />
+            )}
+          </Field>
+          <div className="grid grid-cols-2 gap-3">
+            <Field label="Starts" error={errors.startDate}>
+              {(p) => (
+                <Input
+                  {...p}
+                  type="date"
+                  value={form.startDate}
+                  onChange={(e) => setForm({ ...form, startDate: e.target.value })}
+                />
+              )}
+            </Field>
+            <Field label="Ends" error={errors.endDate}>
+              {(p) => (
+                <Input
+                  {...p}
+                  type="date"
+                  value={form.endDate}
+                  onChange={(e) => setForm({ ...form, endDate: e.target.value })}
+                />
+              )}
+            </Field>
+          </div>
+          {formError ? (
+            <p
+              role="alert"
+              className="rounded-[var(--radius-input)] border border-danger/30 bg-danger/10 p-3 text-sm"
+            >
+              {formError}
+            </p>
+          ) : null}
+          <div className="mt-2 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+            <Button type="button" variant="ghost" onClick={onClose}>
+              Cancel
+            </Button>
+            <Button type="submit" variant="primary" loading={save.isPending}>
+              {isNew ? 'Add year' : 'Save year'}
+            </Button>
+          </div>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}

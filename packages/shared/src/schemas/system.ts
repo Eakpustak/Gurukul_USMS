@@ -18,6 +18,8 @@ export const BootstrapSchema = z.object({
   permissions: z.array(z.string()),
   settings: z.object({
     school: z.object({ name: z.string() }),
+    /** The current academic year, or null until an admin sets one. */
+    academicYear: z.object({ id: z.uuid(), label: z.string() }).nullable(),
   }),
 });
 export type Bootstrap = z.infer<typeof BootstrapSchema>;

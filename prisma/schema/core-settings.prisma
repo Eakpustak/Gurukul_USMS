@@ -1,0 +1,37 @@
+// core.settings — school profile and academic years (DATABASE.md §2, docs/modules/core-settings.md).
+
+/// One row per installation (single school, PRD §5). `singleton` keeps it to one row.
+model SchoolProfile {
+  id            String   @id @default(uuid(7)) @db.Uuid
+  singleton     Boolean  @default(true) @unique
+  name          String
+  address       String?
+  /// Board affiliation number (e.g. CBSE).
+  affiliationNo String?  @map("affiliation_no")
+  /// UDISE+ school code (11 digits).
+  udiseCode     String?  @map("udise_code")
+  phone         String?
+  email         String?
+  website       String?
+  updatedBy     String?  @map("updated_by") @db.Uuid
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt     DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@map("school_profile")
+}
+
+/// Shared kernel. At most one row has is_current = true (partial unique index in SQL).
+model AcademicYear {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  label     String   @unique
+  startDate DateTime @map("start_date") @db.Date
+  endDate   DateTime @map("end_date") @db.Date
+  isCurrent Boolean  @default(false) @map("is_current")
+  createdBy String?  @map("created_by") @db.Uuid
+  updatedBy String?  @map("updated_by") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@index([startDate])
+  @@map("academic_years")
+}

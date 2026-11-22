@@ -33,6 +33,13 @@ export const ADMIN_NAV: NavEntry[] = [
     permission: CORE_PERMISSIONS.auditRead,
     shortcut: 'g a',
   },
+  {
+    label: 'Settings',
+    icon: 'settings',
+    to: '/settings',
+    permission: CORE_PERMISSIONS.profileRead,
+    shortcut: 'g s',
+  },
 ];
 
 const allowed = (b: Bootstrap | undefined) => (item: { permission?: string }) =>

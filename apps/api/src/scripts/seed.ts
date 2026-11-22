@@ -3,6 +3,7 @@ import { createPrisma } from '../platform/db/index.js';
 import { ModuleRegistry } from '../platform/registry/registry.js';
 import { manifests } from '../modules/_registry.gen.js';
 import { seedSystemRoles } from '../modules/core-rbac/index.js';
+import { ensureSchoolProfile } from '../modules/core-settings/index.js';
 import { hashPassword } from '../modules/core-auth/index.js';
 
 /** Idempotent dev/first-run seed: modules, permissions, system roles, first Super Admin. */
@@ -12,6 +13,7 @@ export async function seed(env: NodeJS.ProcessEnv = process.env) {
   try {
     await new ModuleRegistry(manifests, db).sync();
     await seedSystemRoles(db);
+    await ensureSchoolProfile(db, config.SCHOOL_NAME);
 
     const email = env.SEED_ADMIN_EMAIL?.toLowerCase();
     const password = env.SEED_ADMIN_PASSWORD;

@@ -73,6 +73,11 @@ const auditRoute = createRoute({
   path: '/audit',
   component: lazyRouteComponent(() => import('./pages/AuditPage'), 'AuditPage'),
 });
+const settingsRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/settings',
+  component: lazyRouteComponent(() => import('./pages/SettingsPage'), 'SettingsPage'),
+});
 
 // Module routes are always registered so deep links resolve; ModuleGate shows "module is off"
 // and only downloads the chunk when the module is enabled (MODULES.md §3).
@@ -88,7 +93,14 @@ const moduleRoutes = clientModules.flatMap((m) =>
 
 const routeTree = rootRoute.addChildren([
   loginRoute,
-  appRoute.addChildren([dashboardRoute, modulesRoute, rolesRoute, auditRoute, ...moduleRoutes]),
+  appRoute.addChildren([
+    dashboardRoute,
+    modulesRoute,
+    rolesRoute,
+    auditRoute,
+    settingsRoute,
+    ...moduleRoutes,
+  ]),
 ]);
 
 export function makeRouter(queryClient: QueryClient) {

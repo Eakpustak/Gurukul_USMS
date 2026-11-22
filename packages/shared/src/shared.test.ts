@@ -42,3 +42,16 @@ describe('schemas', () => {
     expect(FlagKeySchema.safeParse('fees').success).toBe(false);
   });
 });
+
+describe('settings', () => {
+  it('default academic year runs April → March', async () => {
+    const { defaultAcademicYear } = await import('./schemas/settings.js');
+    expect(defaultAcademicYear(new Date('2026-11-22T00:00:00Z'))).toEqual({
+      label: '2026-27',
+      startDate: '2026-04-01',
+      endDate: '2027-03-31',
+    });
+    expect(defaultAcademicYear(new Date('2027-02-10T00:00:00Z')).label).toBe('2026-27');
+    expect(defaultAcademicYear(new Date('2099-04-01T00:00:00Z')).label).toBe('2099-00');
+  });
+});

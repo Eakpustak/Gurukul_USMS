@@ -45,3 +45,19 @@ export function useAudit(filters: AuditFilters, limit = 30, enabled = true) {
     getNextPageParam: (last) => last.page.nextCursor ?? undefined,
   });
 }
+
+export function useSchoolProfile(enabled = true) {
+  return useQuery({
+    queryKey: ['settings', 'school'],
+    enabled,
+    queryFn: () => unwrap(api.GET('/api/v1/settings/school')),
+  });
+}
+
+export function useAcademicYears(enabled = true) {
+  return useQuery({
+    queryKey: ['settings', 'years'],
+    enabled,
+    queryFn: () => unwrap(api.GET('/api/v1/academic-years')),
+  });
+}

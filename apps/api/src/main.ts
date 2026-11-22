@@ -3,6 +3,7 @@ import { loadConfig } from './platform/config/index.js';
 import { createPrisma } from './platform/db/index.js';
 import { listenForModuleChanges } from './platform/registry/notify.js';
 import { seedSystemRoles } from './modules/core-rbac/index.js';
+import { ensureSchoolProfile } from './modules/core-settings/index.js';
 
 async function main() {
   const config = loadConfig();
@@ -12,6 +13,7 @@ async function main() {
   // Boot order (ARCHITECTURE §5.3): manifests → graph check (in constructor) → state sync → roles.
   await ctx.registry.sync();
   await seedSystemRoles(db);
+  await ensureSchoolProfile(db, config.SCHOOL_NAME);
 
   const stopListening = await listenForModuleChanges(
     config.DATABASE_URL,

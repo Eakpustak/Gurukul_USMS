@@ -10,7 +10,7 @@ const boot = (enabled: boolean, permissions: string[]): Bootstrap => ({
   ],
   flags: {},
   permissions,
-  settings: { school: { name: 'S' } },
+  settings: { school: { name: 'S' }, academicYear: null },
 });
 const demo = defineClientModule({
   key: 'demo',

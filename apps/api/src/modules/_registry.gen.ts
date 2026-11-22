@@ -4,6 +4,7 @@ import coreAudit from './core-audit/module.manifest.js';
 import coreAuth from './core-auth/module.manifest.js';
 import coreModules from './core-modules/module.manifest.js';
 import coreRbac from './core-rbac/module.manifest.js';
+import coreSettings from './core-settings/module.manifest.js';
 import demo from './demo/module.manifest.js';
 
 export const manifests: Manifest[] = [
@@ -11,6 +12,7 @@ export const manifests: Manifest[] = [
   coreAuth,
   coreRbac,
   coreModules,
+  coreSettings,
   demo,
   // @gen:module-insert
 ];

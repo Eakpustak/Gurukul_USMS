@@ -11,7 +11,7 @@ export default defineModule<PlatformContext>({
   group: 'core',
   icon: 'blocks',
   locked: true,
-  dependsOn: ['core.rbac', 'core.audit'],
+  dependsOn: ['core.rbac', 'core.audit', 'core.settings'],
   prefix: '/api/v1',
   pages: 1,
   permissions: [

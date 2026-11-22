@@ -24,7 +24,7 @@ Legend: ✅ exit criteria · 📦 deliverables
 ## Phase 1 — School setup & Students (week 3–5)
 **Goal:** the school's master data lives here.
 📦
-- `core.settings` (school profile, academic year, holidays, numbering)
+- `core.settings` (school profile, academic year, holidays, numbering) — ✅ profile + academic years done; terms, holidays, numbering next
 - `academics` (classes, sections, subjects, mappings, year rollover)
 - `staff` (profile, user link) — basic
 - `students` (profile, guardians, documents, promotion), sibling link; guardian relationship verification and correction-request foundation

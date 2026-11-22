@@ -2,6 +2,16 @@
 
 All notable changes to this project are documented here. Format: [Keep a Changelog](https://keepachangelog.com), versioning: [SemVer](https://semver.org).
 
+## [Unreleased] — Phase 1: School setup & Students
+
+### Added
+
+- `core.settings` (locked core module): school profile and academic years. API `GET|PATCH /settings/school`, `GET|POST /academic-years`, `PATCH /academic-years/:id`, `POST /academic-years/:id/current`; permissions `settings:profile:read|manage`, `settings:year:read|manage`; every write audited; outbox events `settings.profile.updated`, `settings.year.current_changed`; SSE `settings.changed`.
+- Migration `core_settings`: `school_profile` (single row), `academic_years` with one-current partial unique index and date check.
+- Bootstrap returns the school name from the profile and the current academic year.
+- Web: Settings page (`/settings`, `g s`) with academic years and school profile; dashboard nudge until a year is set; audit text and filters for settings changes.
+- Docs: `docs/modules/core-settings.md`.
+
 ## [Unreleased] — Phase 0: Foundation
 
 ### Changed

@@ -34,3 +34,12 @@ export function greeting(name: string, d = new Date()): string {
     h < 5 ? 'Up late' : h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
   return `${part}, ${name.split(' ')[0]}`;
 }
+
+const calendar = new Intl.DateTimeFormat('en-IN', {
+  timeZone: 'UTC',
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+});
+/** Calendar date `YYYY-MM-DD` → `1 Apr 2026` (no timezone shift: it's a date, not an instant). */
+export const formatDate = (ymd: string) => calendar.format(new Date(`${ymd}T00:00:00Z`));

@@ -6,3 +6,4 @@ export * from './schemas/modules.js';
 export * from './schemas/rbac.js';
 export * from './schemas/audit.js';
 export * from './schemas/system.js';
+export * from './schemas/settings.js';

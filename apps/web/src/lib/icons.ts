@@ -5,6 +5,7 @@ import {
   Lamp,
   LayoutDashboard,
   ScrollText,
+  Settings,
   ShieldCheck,
   type LucideIcon,
 } from 'lucide-react';
@@ -16,6 +17,7 @@ const ICONS: Record<string, LucideIcon> = {
   lamp: Lamp,
   'layout-dashboard': LayoutDashboard,
   'scroll-text': ScrollText,
+  settings: Settings,
   'shield-check': ShieldCheck,
 };
 

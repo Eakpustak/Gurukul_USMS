@@ -39,8 +39,8 @@ erDiagram
 | `permissions` | key (`fees:receipt:cancel`), module_key, description |
 | `role_permissions` | role_id, permission_key, scope (`all/own-class/own-children/own-record`) |
 | `user_roles` | user_id, role_id |
-| `school_profile` | name, logo_file_id, address, affiliation_no, udise_code, contact, letterhead |
-| `academic_years` | id, label (`2026-27`), start_date, end_date, is_current |
+| `school_profile` | ✅ name, address, affiliation_no, udise_code, phone, email, website (single row) · later: logo_file_id, letterhead |
+| `academic_years` | ✅ id, label (`2026-27`, unique), start_date, end_date, is_current (≤1 current, end > start) |
 | `terms` | id, academic_year_id, name, start_date, end_date |
 | `holidays` | id, date, title, type |
 | `classes` | id, academic_year_id, name (`8`), stream?, order |
