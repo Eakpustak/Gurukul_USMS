@@ -3,6 +3,7 @@
 PostgreSQL 17 · Prisma multi-file schema (`prisma/schema/*.prisma`, one per module). Conventions first, then entities per module.
 
 ## 1. Conventions
+- **Hand-written indexes** (partial, `NULLS NOT DISTINCT`, expression) can't be modelled by Prisma, so `prisma migrate dev` tries to `DROP` them in the next migration. Always read the generated SQL and delete those lines; `apps/api/test/migrations.test.ts` fails CI if one slips through.
 - PK: `id uuid` (UUIDv7, time-sortable). Public-facing codes (admission no., receipt no.) are separate unique columns.
 - Audit columns: `created_at, updated_at, created_by, updated_by`; `deleted_at` for soft-delete where legal/audit needs.
 - **Money = `bigint` paise**; currency implicit INR. Never float.
@@ -45,8 +46,8 @@ erDiagram
 | `holidays` | id, date, title, type |
 | `classes` | ✅ id, academic_year_id, name (`8`), stream? (science/commerce/arts), sort_order · unique (year, name, stream) NULLS NOT DISTINCT |
 | `sections` | ✅ id, class_id, name (`B`), capacity · later: class_teacher_id |
-| `subjects` | id, code, name, type (scholastic/co-scholastic), is_optional |
-| `class_subjects` | class_id, subject_id, teacher_id? |
+| `subjects` | ✅ id, code (unique), name (unique, case-insensitive), kind (scholastic/co_scholastic) |
+| `class_subjects` | ✅ class_id, subject_id, is_optional · later: teacher_id |
 | `students` | id, admission_no, first/middle/last_name, dob, gender, blood_group, category, photo_file_id, apaar_id?, aadhaar_last4?, udise_pen?, status, admitted_on, previous_school jsonb |
 | `guardians` | id, user_id?, relation, name, phone, email, occupation, address, is_primary |
 | `student_guardians` | student_id, guardian_id, is_primary, can_pickup, can_pay |

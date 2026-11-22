@@ -18,4 +18,4 @@ Project: **EakPustak Gurukul USMS** — modular school ERP. Read `docs/README.md
 `pnpm dev` · `pnpm check` · `pnpm boundaries` · `pnpm gen:module <key>` · `pnpm db:migrate:dev` · `pnpm openapi && pnpm gen:client` · `docker compose up --build`
 
 ## Current phase
-**Phase 1 — School setup & Students** in progress (`docs/PHASES.md`): `core.settings` profile + years and `academics` classes + sections done → next: subjects, then `students`.
+**Phase 1 — School setup & Students** in progress (`docs/PHASES.md`): `core.settings` profile + years and `academics` classes, sections and subjects done → next: `students`.

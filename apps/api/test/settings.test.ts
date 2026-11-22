@@ -51,6 +51,16 @@ describe('core.settings — school profile', () => {
     expect(boot.json().settings.school.name).toBe('Sunrise Public School');
   });
 
+  it('stores the board, and rejects one we do not know', async () => {
+    const ok = await call('PATCH', '/settings/school', admin, {
+      board: 'state',
+      boardName: 'BSE Odisha',
+    });
+    expect(ok.json()).toMatchObject({ board: 'state', boardName: 'BSE Odisha' });
+    const bad = await call('PATCH', '/settings/school', admin, { board: 'ib' });
+    expect(bad.statusCode).toBe(400);
+  });
+
   it('rejects a malformed UDISE+ code with a field error', async () => {
     const res = await call('PATCH', '/settings/school', admin, { udiseCode: '123' });
     expect(res.statusCode).toBe(400);

@@ -12,6 +12,15 @@ const optionalText = (max: number) =>
     .nullable()
     .optional();
 
+export const BOARDS = ['cbse', 'icse', 'state', 'other'] as const;
+export type Board = (typeof BOARDS)[number];
+export const BOARD_LABEL: Record<Board, string> = {
+  cbse: 'CBSE',
+  icse: 'CISCE (ICSE / ISC)',
+  state: 'State board',
+  other: 'Other',
+};
+
 export const SchoolProfileSchema = z.object({
   name: z.string(),
   address: z.string().nullable(),
@@ -20,6 +29,8 @@ export const SchoolProfileSchema = z.object({
   phone: z.string().nullable(),
   email: z.string().nullable(),
   website: z.string().nullable(),
+  board: z.enum(BOARDS).nullable(),
+  boardName: z.string().nullable(),
   updatedAt: z.string().nullable(),
 });
 export type SchoolProfile = z.infer<typeof SchoolProfileSchema>;
@@ -53,6 +64,9 @@ export const SchoolProfilePatchSchema = z
       .transform((v) => (v === '' ? null : v))
       .nullable()
       .optional(),
+    board: z.enum(BOARDS).nullable().optional(),
+    /** e.g. "BSE Odisha" — mostly for state boards. */
+    boardName: optionalText(80),
   })
   .partial();
 export type SchoolProfilePatch = z.input<typeof SchoolProfilePatchSchema>;

@@ -186,9 +186,9 @@ Priority: **P0** = MVP, **P1** = next, **P2** = later. IDs are stable — refere
 
 ## 12. Open questions (please answer — they shape Phase 1)
 
-1. **Board & grading**: CBSE / ICSE / Odisha board / mixed? Grades, marks, or both?
+1. **Board & grading**: ✅ Any — the product is board-agnostic (each school picks CBSE / CISCE / State board in Settings). Grading scheme per board is decided with `exams`.
 2. **Size**: approx. students/staff count? One campus or more?
-3. **Classes**: Nursery–12? Streams (Sci/Com/Arts) in 11–12?
+3. **Classes**: ✅ Nursery–12 with Science / Commerce / Arts streams in 11–12 (configurable per school).
 4. **Languages**: English + Hindi + Odia for UI? Report cards bilingual?
 5. **Payments**: preferred gateway? Offline-only for v1?
 6. **Messaging**: SMS, WhatsApp, or both? Existing provider/account?

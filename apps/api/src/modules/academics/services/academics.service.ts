@@ -9,6 +9,14 @@ import {
   type SectionCreateSchema,
   type SectionPatchSchema,
   type Stream,
+  type Subject,
+  type SubjectKind,
+  type SubjectCreateSchema,
+  type SubjectPatchSchema,
+  type ClassSubjectsPutSchema,
+  type StarterApplySchema,
+  BOARD_STARTERS,
+  starterFor,
 } from '@usms/shared';
 import type { z } from 'zod';
 import type { AuditRequestMeta, PlatformContext } from '../../../platform/context.js';
@@ -25,6 +33,14 @@ const toClass = (r: ClassRow): SchoolClass => ({
   label: classLabel(r.name, r.stream),
   sortOrder: r.sortOrder,
   sections: r.sections,
+  subjects: r.subjects
+    .map((cs) => ({
+      ...cs.subject,
+      kind: cs.subject.kind as SubjectKind,
+      isOptional: cs.isOptional,
+    }))
+    // Scholastic first, then co-scholastic; alphabetical inside each.
+    .sort((a, b) => b.kind.localeCompare(a.kind) || a.name.localeCompare(b.name)),
 });
 
 /** "class 8" → "8", collapse spaces. Pre-primary names keep their case ("LKG"). */
@@ -282,6 +298,205 @@ export function academicsService(ctx: PlatformContext) {
         });
       });
       changed(cls.academicYearId);
+    },
+
+    /* ------------------------------------------------------------ subjects */
+
+    async listSubjects(yearId?: string): Promise<Subject[]> {
+      const year = await resolveAcademicYear(ctx.db, yearId);
+      if (!year && yearId) throw errors.notFound('Academic year');
+      if (!year) {
+        return (await academicsRepo.listSubjectsPlain(ctx.db)).map((x) => ({
+          id: x.id,
+          code: x.code,
+          name: x.name,
+          kind: x.kind as SubjectKind,
+          classCount: 0,
+        }));
+      }
+      return (await academicsRepo.listSubjects(ctx.db, year.id)).map((x) => ({
+        id: x.id,
+        code: x.code,
+        name: x.name,
+        kind: x.kind as SubjectKind,
+        classCount: x._count.classes,
+      }));
+    },
+
+    async createSubject(body: z.output<typeof SubjectCreateSchema>, meta: AuditRequestMeta) {
+      const name = body.name.replace(/\s+/g, ' ');
+      const clash = await academicsRepo.findSubjectClash(ctx.db, body.code, name);
+      if (clash) {
+        throw errors.conflict(
+          clash.code === body.code
+            ? `Code ${body.code} is already used by ${clash.name}.`
+            : `${clash.name} already exists (code ${clash.code}).`,
+        );
+      }
+      return ctx.db.$transaction(async (tx) => {
+        const x = await academicsRepo.createSubject(
+          tx,
+          { code: body.code, name, kind: body.kind },
+          meta.actorId,
+        );
+        await ctx.audit.record(tx, meta, {
+          action: 'academics.subject.create',
+          entity: 'subject',
+          entityId: x.id,
+          after: { code: x.code, name: x.name, kind: x.kind },
+        });
+        return { id: x.id, code: x.code, name: x.name, kind: x.kind as SubjectKind, classCount: 0 };
+      });
+    },
+
+    async updateSubject(
+      id: string,
+      patch: z.output<typeof SubjectPatchSchema>,
+      meta: AuditRequestMeta,
+    ) {
+      const existing = await academicsRepo.findSubject(ctx.db, id);
+      if (!existing) throw errors.notFound('Subject');
+      const code = patch.code ?? existing.code;
+      const name = patch.name ? patch.name.replace(/\s+/g, ' ') : existing.name;
+      const clash = await academicsRepo.findSubjectClash(ctx.db, code, name);
+      if (clash && clash.id !== id) {
+        throw errors.conflict(
+          clash.code === code
+            ? `Code ${code} is already used by ${clash.name}.`
+            : `${clash.name} already exists (code ${clash.code}).`,
+        );
+      }
+      const result = await ctx.db.$transaction(async (tx) => {
+        const x = await academicsRepo.updateSubject(
+          tx,
+          id,
+          { code, name, kind: patch.kind },
+          meta.actorId,
+        );
+        await ctx.audit.record(tx, meta, {
+          action: 'academics.subject.update',
+          entity: 'subject',
+          entityId: id,
+          before: { code: existing.code, name: existing.name, kind: existing.kind },
+          after: { code: x.code, name: x.name, kind: x.kind },
+        });
+        return x;
+      });
+      ctx.sse.broadcast('academics.changed', {});
+      const year = await resolveAcademicYear(ctx.db);
+      const row = year
+        ? (await academicsRepo.listSubjects(ctx.db, year.id)).find((x) => x.id === result.id)
+        : undefined;
+      return {
+        id: result.id,
+        code: result.code,
+        name: result.name,
+        kind: result.kind as SubjectKind,
+        classCount: row?._count.classes ?? 0,
+      };
+    },
+
+    /** Removes the subject and its class links. (Exams/timetable will block this later.) */
+    async deleteSubject(id: string, meta: AuditRequestMeta) {
+      const existing = await academicsRepo.findSubject(ctx.db, id);
+      if (!existing) throw errors.notFound('Subject');
+      await ctx.db.$transaction(async (tx) => {
+        await academicsRepo.deleteSubject(tx, id);
+        await ctx.audit.record(tx, meta, {
+          action: 'academics.subject.delete',
+          entity: 'subject',
+          entityId: id,
+          before: { code: existing.code, name: existing.name, kind: existing.kind },
+        });
+      });
+      ctx.sse.broadcast('academics.changed', {});
+    },
+
+    /** Replaces the subjects a class takes. */
+    async setClassSubjects(
+      classId: string,
+      body: z.output<typeof ClassSubjectsPutSchema>,
+      meta: AuditRequestMeta,
+    ) {
+      const cls = await classOrFail(classId);
+      const links = [...new Map(body.subjects.map((l) => [l.subjectId, l])).values()];
+      const ids = links.map((l) => l.subjectId);
+      const known = new Set((await academicsRepo.existingSubjectIds(ctx.db, ids)).map((x) => x.id));
+      const unknown = ids.filter((i) => !known.has(i));
+      if (unknown.length) {
+        throw new AppError('VALIDATION_ERROR', 400, 'Some subjects no longer exist.', {
+          errors: unknown.map((i) => ({ path: 'subjects', message: `Unknown subject ${i}` })),
+        });
+      }
+      const before = toClass(cls).subjects.map((x) => x.code);
+      const updated = await ctx.db.$transaction(async (tx) => {
+        await academicsRepo.replaceClassSubjects(tx, classId, links);
+        const row = toClass((await academicsRepo.findClass(tx, classId))!);
+        await ctx.audit.record(tx, meta, {
+          action: 'academics.class.subjects',
+          entity: 'class',
+          entityId: classId,
+          before: { label: row.label, subjects: before },
+          after: {
+            label: row.label,
+            subjects: row.subjects.map((x) => (x.isOptional ? `${x.code} (optional)` : x.code)),
+          },
+        });
+        return row;
+      });
+      changed(cls.academicYearId);
+      return updated;
+    },
+
+    /**
+     * Adds a board's starter subjects to the catalog (reusing ones with the same code or name)
+     * and links them to this year's classes by stage and stream. Never removes anything.
+     */
+    async applyStarter(body: z.output<typeof StarterApplySchema>, meta: AuditRequestMeta) {
+      const year = await yearOrFail(body.yearId);
+      const classes = await academicsRepo.listClasses(ctx.db, year.id);
+      if (!classes.length) {
+        throw new AppError(
+          'CONFLICT',
+          409,
+          `Add classes to ${year.label} first, then apply subjects.`,
+        );
+      }
+      const starter = BOARD_STARTERS[body.board];
+      let subjectsCreated = 0;
+      let subjectsReused = 0;
+      let links = 0;
+      await ctx.db.$transaction(async (tx) => {
+        const idByCode = new Map<string, string>();
+        for (const st of starter) {
+          const found = await academicsRepo.findSubjectClash(tx, st.code, st.name);
+          if (found) {
+            idByCode.set(st.code, found.id);
+            subjectsReused++;
+          } else {
+            const x = await academicsRepo.createSubject(
+              tx,
+              { code: st.code, name: st.name, kind: st.kind },
+              meta.actorId,
+            );
+            idByCode.set(st.code, x.id);
+            subjectsCreated++;
+          }
+        }
+        const rows = classes.flatMap((c) =>
+          starterFor(body.board, { sortOrder: c.sortOrder, stream: c.stream as Stream | null }).map(
+            (l) => ({ classId: c.id, subjectId: idByCode.get(l.code)!, isOptional: l.optional }),
+          ),
+        );
+        links = (await academicsRepo.linkSubjects(tx, rows)).count;
+        await ctx.audit.record(tx, meta, {
+          action: 'academics.subject.starter',
+          entity: 'subject',
+          after: { board: body.board, year: year.label, subjectsCreated, subjectsReused, links },
+        });
+      });
+      changed(year.id);
+      return { subjectsCreated, subjectsReused, links };
     },
   };
 }

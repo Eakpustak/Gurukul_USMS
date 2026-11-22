@@ -574,6 +574,8 @@ export interface paths {
                             phone: string | null;
                             email: string | null;
                             website: string | null;
+                            board: ("cbse" | "icse" | "state" | "other") | null;
+                            boardName: string | null;
                             updatedAt: string | null;
                         };
                     };
@@ -603,6 +605,8 @@ export interface paths {
                         phone?: string | null;
                         email?: ("" | string) | null;
                         website?: ("" | string) | null;
+                        board?: ("cbse" | "icse" | "state" | "other") | null;
+                        boardName?: string | null;
                     };
                 };
             };
@@ -621,6 +625,8 @@ export interface paths {
                             phone: string | null;
                             email: string | null;
                             website: string | null;
+                            board: ("cbse" | "icse" | "state" | "other") | null;
+                            boardName: string | null;
                             updatedAt: string | null;
                         };
                     };
@@ -1263,6 +1269,15 @@ export interface paths {
                                     name: string;
                                     capacity: number | null;
                                 }[];
+                                subjects: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    code: string;
+                                    name: string;
+                                    /** @enum {string} */
+                                    kind: "scholastic" | "co_scholastic";
+                                    isOptional: boolean;
+                                }[];
                             }[];
                         };
                     };
@@ -1309,6 +1324,15 @@ export interface paths {
                                 id: string;
                                 name: string;
                                 capacity: number | null;
+                            }[];
+                            subjects: {
+                                /** Format: uuid */
+                                id: string;
+                                code: string;
+                                name: string;
+                                /** @enum {string} */
+                                kind: "scholastic" | "co_scholastic";
+                                isOptional: boolean;
                             }[];
                         };
                     };
@@ -1450,6 +1474,15 @@ export interface paths {
                                 name: string;
                                 capacity: number | null;
                             }[];
+                            subjects: {
+                                /** Format: uuid */
+                                id: string;
+                                code: string;
+                                name: string;
+                                /** @enum {string} */
+                                kind: "scholastic" | "co_scholastic";
+                                isOptional: boolean;
+                            }[];
                         };
                     };
                 };
@@ -1576,6 +1609,292 @@ export interface paths {
                 };
             };
         };
+        trace?: never;
+    };
+    "/api/v1/academics/subjects": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Subject catalog with how many classes take each (current year unless yearId) */
+        get: {
+            parameters: {
+                query?: {
+                    yearId?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                /** Format: uuid */
+                                id: string;
+                                code: string;
+                                name: string;
+                                /** @enum {string} */
+                                kind: "scholastic" | "co_scholastic";
+                                classCount: number;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Add a subject */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        code: string;
+                        name: string;
+                        /**
+                         * @default scholastic
+                         * @enum {string}
+                         */
+                        kind?: "scholastic" | "co_scholastic";
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            code: string;
+                            name: string;
+                            /** @enum {string} */
+                            kind: "scholastic" | "co_scholastic";
+                            classCount: number;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/academics/subjects/starter": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add a board's starter subjects and link them to this year's classes */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        board: "cbse" | "icse" | "state";
+                        /** Format: uuid */
+                        yearId?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            subjectsCreated: number;
+                            subjectsReused: number;
+                            links: number;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/academics/subjects/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete a subject (and its class links) */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        /** Rename or recode a subject */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        code?: string;
+                        name?: string;
+                        /**
+                         * @default scholastic
+                         * @enum {string}
+                         */
+                        kind?: "scholastic" | "co_scholastic";
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            code: string;
+                            name: string;
+                            /** @enum {string} */
+                            kind: "scholastic" | "co_scholastic";
+                            classCount: number;
+                        };
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/api/v1/academics/classes/{id}/subjects": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set the subjects a class takes */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        subjects: {
+                            /** Format: uuid */
+                            subjectId: string;
+                            /** @default false */
+                            isOptional?: boolean;
+                        }[];
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            name: string;
+                            stream: ("science" | "commerce" | "arts") | null;
+                            label: string;
+                            sortOrder: number;
+                            sections: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                capacity: number | null;
+                            }[];
+                            subjects: {
+                                /** Format: uuid */
+                                id: string;
+                                code: string;
+                                name: string;
+                                /** @enum {string} */
+                                kind: "scholastic" | "co_scholastic";
+                                isOptional: boolean;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
 }

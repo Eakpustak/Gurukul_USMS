@@ -1,6 +1,6 @@
 import { Link } from '@tanstack/react-router';
-import { CalendarRange, Pencil, Plus, School, Search, Trash2, Wand2 } from 'lucide-react';
-import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
+import { BookOpen, CalendarRange, Pencil, Plus, School, Search, Trash2, Wand2 } from 'lucide-react';
+import { Fragment, useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import {
   ACADEMICS_PERMISSIONS,
   PRE_PRIMARY,
@@ -31,6 +31,8 @@ import { ApiError } from '../../../lib/api';
 import { useCan } from '../../../lib/bootstrap';
 import {
   useAddSection,
+  useSetClassSubjects,
+  useSubjects,
   useClasses,
   useCreateClass,
   useDeleteClass,
@@ -50,6 +52,9 @@ const STAGES: Array<{ label: string; test: (o: number) => boolean }> = [
   { label: 'Other', test: (o) => o > 14 },
 ];
 
+// Module routes are registered at runtime, so they aren't in the router's typed path union.
+const SUBJECTS_PAGE: string = '/subjects';
+
 const fieldErrors = (err: unknown): Record<string, string> => {
   if (!(err instanceof ApiError)) return {};
   const list = (err.problem.errors ?? []) as Array<{ path?: string; message: string }>;
@@ -67,6 +72,7 @@ type Editing =
   | { kind: 'class'; cls: SchoolClass | null }
   | { kind: 'section'; cls: SchoolClass; section: Section | null }
   | { kind: 'delete-class'; cls: SchoolClass }
+  | { kind: 'subjects'; cls: SchoolClass }
   | null;
 
 export default function ClassesPage() {
@@ -197,6 +203,7 @@ export default function ClassesPage() {
                           onEdit={() => setEditing({ kind: 'class', cls: c })}
                           onDelete={() => setEditing({ kind: 'delete-class', cls: c })}
                           onSection={(section) => setEditing({ kind: 'section', cls: c, section })}
+                          onSubjects={() => setEditing({ kind: 'subjects', cls: c })}
                         />
                       ))}
                     </Card>
@@ -219,6 +226,11 @@ export default function ClassesPage() {
         section={editing?.kind === 'section' ? editing.section : null}
         onClose={() => setEditing(null)}
       />
+      <ClassSubjectsDialog
+        cls={editing?.kind === 'subjects' ? editing.cls : null}
+        canManage={canManage}
+        onClose={() => setEditing(null)}
+      />
       <DeleteClassDialog
         cls={editing?.kind === 'delete-class' ? editing.cls : null}
         onClose={() => setEditing(null)}
@@ -233,13 +245,16 @@ function ClassRow({
   onEdit,
   onDelete,
   onSection,
+  onSubjects,
 }: {
   cls: SchoolClass;
   canManage: boolean;
   onEdit: () => void;
   onDelete: () => void;
   onSection: (s: Section | null) => void;
+  onSubjects: () => void;
 }) {
+  const n = cls.subjects.length;
   return (
     <div className="grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-2 px-4 py-3 sm:grid-cols-[11rem_1fr_auto] sm:px-5">
       <p className="font-medium">{cls.label}</p>
@@ -282,22 +297,38 @@ function ClassRow({
           </li>
         ) : null}
       </ul>
-      {canManage ? (
-        <div className="col-start-2 row-start-1 flex gap-1 sm:col-start-3">
-          <Button size="icon-sm" variant="ghost" onClick={onEdit} aria-label={`Edit ${cls.label}`}>
-            <Pencil />
-          </Button>
-          <Button
-            size="icon-sm"
-            variant="ghost"
-            onClick={onDelete}
-            aria-label={`Delete ${cls.label}`}
-            className="hover:text-danger"
-          >
-            <Trash2 />
-          </Button>
-        </div>
-      ) : null}
+      <div className="col-start-2 row-start-1 flex items-center gap-1 sm:col-start-3">
+        <Button
+          size="sm"
+          variant="ghost"
+          onClick={onSubjects}
+          aria-label={`Subjects for ${cls.label}: ${n}`}
+          className={cn(n === 0 && 'text-warning hover:text-warning')}
+        >
+          <BookOpen /> {n === 0 ? 'No subjects' : `${n} subject${n === 1 ? '' : 's'}`}
+        </Button>
+        {canManage ? (
+          <>
+            <Button
+              size="icon-sm"
+              variant="ghost"
+              onClick={onEdit}
+              aria-label={`Edit ${cls.label}`}
+            >
+              <Pencil />
+            </Button>
+            <Button
+              size="icon-sm"
+              variant="ghost"
+              onClick={onDelete}
+              aria-label={`Delete ${cls.label}`}
+              className="hover:text-danger"
+            >
+              <Trash2 />
+            </Button>
+          </>
+        ) : null}
+      </div>
     </div>
   );
 }
@@ -744,6 +775,154 @@ function DeleteClassDialog({ cls, onClose }: { cls: SchoolClass | null; onClose:
           </>
         }
       />
+    </Dialog>
+  );
+}
+
+function ClassSubjectsDialog({
+  cls,
+  canManage,
+  onClose,
+}: {
+  cls: SchoolClass | null;
+  canManage: boolean;
+  onClose: () => void;
+}) {
+  const catalog = useSubjects();
+  const save = useSetClassSubjects();
+  // subjectId → optional?
+  const [picked, setPicked] = useState<Map<string, boolean>>(new Map());
+
+  useEffect(() => {
+    if (cls) setPicked(new Map(cls.subjects.map((s) => [s.id, s.isOptional])));
+  }, [cls]);
+
+  // The class's current subjects first (fixed when the dialog opens, so rows don't jump while
+  // ticking), then everything else.
+  const initial = useMemo(() => new Set(cls?.subjects.map((s) => s.id)), [cls]);
+  const all = useMemo(() => {
+    const list = catalog.data?.data ?? [];
+    return [...list.filter((s) => initial.has(s.id)), ...list.filter((s) => !initial.has(s.id))];
+  }, [catalog.data, initial]);
+  const visible = canManage ? all : all.filter((s) => picked.has(s.id));
+  const firstOther = visible.find((s) => !initial.has(s.id))?.id;
+  const dirty =
+    cls !== null &&
+    (picked.size !== cls.subjects.length ||
+      cls.subjects.some((s) => picked.get(s.id) !== s.isOptional));
+
+  const set = (id: string, on: boolean, optional = false) =>
+    setPicked((prev) => {
+      const next = new Map(prev);
+      if (on) next.set(id, optional);
+      else next.delete(id);
+      return next;
+    });
+
+  return (
+    <Dialog open={cls !== null} onOpenChange={(o) => (o ? undefined : onClose())}>
+      <DialogContent
+        variant="sheet"
+        className="sm:max-w-lg"
+        title={cls ? `Subjects for ${cls.label}` : 'Subjects'}
+        description={
+          canManage
+            ? 'Tick what this class studies. Mark electives as optional.'
+            : 'What this class studies.'
+        }
+      >
+        {catalog.isLoading ? (
+          <Skeleton className="h-40 w-full" />
+        ) : all.length === 0 ? (
+          <p className="text-sm text-muted">
+            No subjects yet.{' '}
+            <Link to={SUBJECTS_PAGE} className="text-brand-text underline-offset-2 hover:underline">
+              Add subjects first
+            </Link>
+            .
+          </p>
+        ) : (
+          <ul className="-mx-2 flex max-h-[50vh] flex-col overflow-y-auto">
+            {visible.map((s) => {
+              const on = picked.has(s.id);
+              return (
+                <Fragment key={s.id}>
+                  {s.id === firstOther && initial.size ? (
+                    <li className="mt-2 border-t border-border px-2 pb-1 pt-3 text-xs font-medium text-muted">
+                      Other subjects
+                    </li>
+                  ) : null}
+                  <li className="flex min-h-11 items-center gap-3 rounded-[var(--radius-input)] px-2 hover:bg-surface-2">
+                    <label className="flex flex-1 cursor-pointer items-center gap-3 py-2">
+                      <input
+                        type="checkbox"
+                        checked={on}
+                        disabled={!canManage}
+                        onChange={(e) => set(s.id, e.target.checked)}
+                        className="size-4 accent-[var(--brand)]"
+                      />
+                      <span className="flex-1 text-sm">{s.name}</span>
+                      <span className="font-mono text-[11px] text-muted">{s.code}</span>
+                    </label>
+                    {on ? (
+                      canManage ? (
+                        <label className="flex items-center gap-1.5 text-xs text-muted">
+                          <input
+                            type="checkbox"
+                            checked={picked.get(s.id) ?? false}
+                            onChange={(e) => set(s.id, true, e.target.checked)}
+                            className="size-3.5 accent-[var(--brand)]"
+                          />
+                          Optional
+                        </label>
+                      ) : picked.get(s.id) ? (
+                        <Badge tone="outline">Optional</Badge>
+                      ) : null
+                    ) : null}
+                  </li>
+                </Fragment>
+              );
+            })}
+          </ul>
+        )}
+        <div className="mt-2 flex flex-col-reverse gap-2 sm:flex-row sm:items-center">
+          <p className="text-sm text-muted sm:mr-auto">{picked.size} selected</p>
+          <Button variant="ghost" onClick={onClose}>
+            {canManage ? 'Cancel' : 'Close'}
+          </Button>
+          {canManage ? (
+            <Button
+              variant="primary"
+              disabled={!dirty}
+              loading={save.isPending}
+              onClick={() =>
+                cls &&
+                save.mutate(
+                  {
+                    classId: cls.id,
+                    body: {
+                      subjects: [...picked].map(([subjectId, isOptional]) => ({
+                        subjectId,
+                        isOptional,
+                      })),
+                    },
+                  },
+                  {
+                    onSuccess: (c) => {
+                      toast.success(`${c.label} subjects saved`);
+                      onClose();
+                    },
+                    onError: (err) =>
+                      toast.error("Subjects weren't saved", { description: err.message }),
+                  },
+                )
+              }
+            >
+              Save subjects
+            </Button>
+          ) : null}
+        </div>
+      </DialogContent>
     </Dialog>
   );
 }

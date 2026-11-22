@@ -12,6 +12,8 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 - Web: Settings page (`/settings`, `g s`) with academic years and school profile; dashboard nudge until a year is set; audit text and filters for settings changes.
 - Docs: `docs/modules/core-settings.md`.
 - `academics` module (on by default): classes per academic year with optional Science/Commerce/Arts streams, sections with optional seats, one-click **quick setup** (Nursery, LKG, UKG, Classes 1–12, streams in 11–12). API under `/api/v1/academics`; permissions `academics:class:read|manage`; audited writes; SSE `academics.changed`. Migration `academics_classes_sections` (unique per year with NULLS NOT DISTINCT). Web: Classes page grouped by stage with search. Docs: `docs/modules/academics.md`.
+- **Subjects** (academics 0.2.0): school-wide subject catalog (code, name, scholastic/co-scholastic), class ↔ subject links with optional electives, and one-click **board starters** for CBSE, CISCE (ICSE/ISC) and State board, mapped by stage and stream. School profile gains `board` + `board_name`. Web: Subjects page (search, type filter, class counts) and a per-class subject picker. Migration `subjects_and_board`.
+- Guard test: CI fails if a migration drops a hand-written index Prisma can't model (partial / NULLS NOT DISTINCT / expression).
 
 ## [Unreleased] — Phase 0: Foundation
 

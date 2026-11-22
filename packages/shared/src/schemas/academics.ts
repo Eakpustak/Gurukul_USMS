@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { ClassSubjectSchema } from './subjects.js';
 
 export const ACADEMICS_PERMISSIONS = {
   classRead: 'academics:class:read',
@@ -79,6 +80,7 @@ export const SchoolClassSchema = z.object({
   label: z.string(),
   sortOrder: z.number().int(),
   sections: z.array(SectionSchema),
+  subjects: z.array(ClassSubjectSchema),
 });
 export type SchoolClass = z.infer<typeof SchoolClassSchema>;
 

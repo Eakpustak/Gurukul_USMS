@@ -1,3 +1,4 @@
+const name = (v: unknown) => (v as { name?: string } | null)?.name ?? '';
 const label = (v: unknown) => (v as { label?: string } | null)?.label ?? '';
 
 /** Turns an audit row into a sentence a school admin understands (no system jargon). */
@@ -39,6 +40,18 @@ export function describeAudit(
       return 'edited a section';
     case 'academics.section.delete':
       return `deleted section ${label(e.before)}`;
+    case 'academics.subject.starter': {
+      const a = e.after as { board?: string; subjectsCreated?: number; links?: number } | null;
+      return `added ${(a?.board ?? '').toUpperCase()} starter subjects (${a?.subjectsCreated ?? 0} new, ${a?.links ?? 0} class links)`;
+    }
+    case 'academics.subject.create':
+      return `added subject ${name(e.after)}`;
+    case 'academics.subject.update':
+      return `edited subject ${name(e.after)}`;
+    case 'academics.subject.delete':
+      return `deleted subject ${name(e.before)}`;
+    case 'academics.class.subjects':
+      return `changed the subjects of ${label(e.after)}`;
     case 'settings.profile.update':
       return 'updated the school profile';
     case 'settings.year.create':

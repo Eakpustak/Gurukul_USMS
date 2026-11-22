@@ -21,7 +21,7 @@ beforeAll(async () => {
 afterAll(() => t.close());
 
 const call = (
-  method: 'GET' | 'POST' | 'PATCH' | 'DELETE',
+  method: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE',
   url: string,
   token: string,
   payload?: object,
@@ -141,5 +141,100 @@ describe('academics — permissions', () => {
     expect(res.statusCode).toBe(403);
     expect(res.json().required).toBe('academics:class:manage');
     expect((await call('GET', '/classes', parent)).statusCode).toBe(403);
+  });
+});
+
+describe('academics — subjects', () => {
+  type Subj = { id: string; code: string; name: string; classCount: number };
+  type ClsS = Cls & {
+    stream: string | null;
+    subjects: Array<{ code: string; isOptional: boolean }>;
+  };
+  const classes = async () => (await list()).data as ClsS[];
+  const subjects = async () => (await call('GET', '/subjects', admin)).json().data as Subj[];
+
+  it('applies the CBSE starter by stage and stream', async () => {
+    const res = await call('POST', '/subjects/starter', admin, { board: 'cbse' });
+    expect(res.statusCode).toBe(200);
+    const body = res.json();
+    expect(body.subjectsCreated).toBeGreaterThan(20);
+    expect(body.links).toBeGreaterThan(100);
+
+    const all = await classes();
+    const sci11 = all.find((c) => c.label === 'Class 11 Science')!;
+    const codes = Object.fromEntries(sci11.subjects.map((s) => [s.code, s.isOptional]));
+    expect(codes).toMatchObject({ ENG: false, PHY: false, CHEM: false, MATH: false, BIO: true });
+    expect(codes).not.toHaveProperty('ACC');
+    const nursery = all.find((c) => c.label === 'Nursery')!;
+    expect(nursery.subjects.map((s) => s.code)).toContain('LIT');
+
+    const eng = (await subjects()).find((s) => s.code === 'ENG')!;
+    expect(eng.classCount).toBeGreaterThan(10);
+  });
+
+  it('applying it again adds nothing', async () => {
+    const res = await call('POST', '/subjects/starter', admin, { board: 'cbse' });
+    expect(res.json()).toMatchObject({ subjectsCreated: 0, links: 0 });
+  });
+
+  it('rejects a duplicate code or name', async () => {
+    const dupCode = await call('POST', '/subjects', admin, { code: 'eng', name: 'Spoken English' });
+    expect(dupCode.statusCode).toBe(409);
+    expect(dupCode.json().detail).toBe('Code ENG is already used by English.');
+    const dupName = await call('POST', '/subjects', admin, { code: 'ENG2', name: 'english' });
+    expect(dupName.statusCode).toBe(409);
+  });
+
+  it('sets a class subject list (audited) and deleting a subject unlinks it', async () => {
+    const add = await call('POST', '/subjects', admin, {
+      code: 'yoga',
+      name: 'Yoga',
+      kind: 'co_scholastic',
+    });
+    expect(add.statusCode).toBe(201);
+    expect(add.json()).toMatchObject({ code: 'YOGA', kind: 'co_scholastic', classCount: 0 });
+
+    const c8 = (await classes()).find((c) => c.label === 'Class 8')!;
+    const ids = Object.fromEntries((await subjects()).map((s) => [s.code, s.id]));
+    const put = await call('PUT', `/classes/${c8.id}/subjects`, admin, {
+      subjects: [
+        { subjectId: ids.ENG, isOptional: false },
+        { subjectId: ids.MATH },
+        { subjectId: add.json().id, isOptional: true },
+      ],
+    });
+    expect(put.statusCode, put.body).toBe(200);
+    expect(put.json().subjects.map((s: { code: string }) => s.code)).toEqual([
+      'ENG',
+      'MATH',
+      'YOGA',
+    ]);
+    const audit = await t.db.auditLog.findFirst({
+      where: { action: 'academics.class.subjects', entityId: c8.id },
+    });
+    expect((audit?.after as { subjects: string[] }).subjects).toEqual([
+      'ENG',
+      'MATH',
+      'YOGA (optional)',
+    ]);
+
+    expect((await call('DELETE', `/subjects/${add.json().id}`, admin)).statusCode).toBe(204);
+    const after = (await classes()).find((c) => c.label === 'Class 8')!;
+    expect(after.subjects.map((s) => s.code)).toEqual(['ENG', 'MATH']);
+  });
+
+  it('rejects linking a subject that does not exist', async () => {
+    const c8 = (await classes()).find((c) => c.label === 'Class 8')!;
+    const res = await call('PUT', `/classes/${c8.id}/subjects`, admin, {
+      subjects: [{ subjectId: '01890000-0000-7000-8000-000000000000' }],
+    });
+    expect(res.statusCode).toBe(400);
+  });
+
+  it('teacher can read subjects but not change them', async () => {
+    expect((await call('GET', '/subjects', teacher)).statusCode).toBe(200);
+    expect(
+      (await call('POST', '/subjects', teacher, { code: 'XX', name: 'Nope' })).statusCode,
+    ).toBe(403);
   });
 });

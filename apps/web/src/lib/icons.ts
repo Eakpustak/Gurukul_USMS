@@ -1,5 +1,6 @@
 import {
   Blocks,
+  BookOpen,
   Box,
   KeyRound,
   Lamp,
@@ -14,6 +15,7 @@ import {
 /** Explicit map keeps the bundle small (no importing every lucide icon by name). */
 const ICONS: Record<string, LucideIcon> = {
   blocks: Blocks,
+  'book-open': BookOpen,
   'key-round': KeyRound,
   lamp: Lamp,
   'layout-dashboard': LayoutDashboard,

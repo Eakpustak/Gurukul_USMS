@@ -26,6 +26,7 @@ const ENTITIES = [
   { value: 'user', label: 'Users' },
   { value: 'class', label: 'Classes' },
   { value: 'section', label: 'Sections' },
+  { value: 'subject', label: 'Subjects' },
   { value: 'school_profile', label: 'School profile' },
   { value: 'academic_year', label: 'Academic years' },
 ];

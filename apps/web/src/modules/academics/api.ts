@@ -2,9 +2,13 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type {
   ClassCreate,
   ClassPatch,
+  ClassSubjectsPut,
   QuickSetup,
   SectionCreate,
   SectionPatch,
+  StarterApply,
+  SubjectCreate,
+  SubjectPatch,
 } from '@usms/shared';
 import { api, unwrap } from '../../lib/api';
 
@@ -65,4 +69,41 @@ export const useUpdateSection = () =>
 export const useDeleteSection = () =>
   useWrite((id: string) =>
     unwrap(api.DELETE('/api/v1/academics/sections/{id}', { params: { path: { id } } })),
+  );
+
+export const subjectsKey = ['academics', 'subjects'] as const;
+
+export function useSubjects() {
+  return useQuery({
+    queryKey: subjectsKey,
+    queryFn: () => unwrap(api.GET('/api/v1/academics/subjects')),
+  });
+}
+
+export const useCreateSubject = () =>
+  useWrite((body: SubjectCreate) => unwrap(api.POST('/api/v1/academics/subjects', { body })));
+
+export const useUpdateSubject = () =>
+  useWrite(({ id, body }: { id: string; body: SubjectPatch }) =>
+    unwrap(api.PATCH('/api/v1/academics/subjects/{id}', { params: { path: { id } }, body })),
+  );
+
+export const useDeleteSubject = () =>
+  useWrite((id: string) =>
+    unwrap(api.DELETE('/api/v1/academics/subjects/{id}', { params: { path: { id } } })),
+  );
+
+export const useApplyStarter = () =>
+  useWrite((body: StarterApply) =>
+    unwrap(api.POST('/api/v1/academics/subjects/starter', { body })),
+  );
+
+export const useSetClassSubjects = () =>
+  useWrite(({ classId, body }: { classId: string; body: ClassSubjectsPut }) =>
+    unwrap(
+      api.PUT('/api/v1/academics/classes/{id}/subjects', {
+        params: { path: { id: classId } },
+        body,
+      }),
+    ),
   );

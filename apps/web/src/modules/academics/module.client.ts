@@ -10,6 +10,12 @@ export default defineClientModule({
       to: '/classes',
       permission: ACADEMICS_PERMISSIONS.classRead,
     },
+    {
+      label: 'Subjects',
+      icon: 'book-open',
+      to: '/subjects',
+      permission: ACADEMICS_PERMISSIONS.classRead,
+    },
   ],
   routes: [
     {
@@ -17,6 +23,12 @@ export default defineClientModule({
       title: 'Classes & sections',
       permission: ACADEMICS_PERMISSIONS.classRead,
       component: () => import('./routes/ClassesPage'),
+    },
+    {
+      path: '/subjects',
+      title: 'Subjects',
+      permission: ACADEMICS_PERMISSIONS.classRead,
+      component: () => import('./routes/SubjectsPage'),
     },
   ],
   widgets: {},

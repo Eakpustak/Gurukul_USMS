@@ -13,6 +13,13 @@ import {
   SectionCreateSchema,
   SectionPatchSchema,
   SectionSchema,
+  ClassSubjectsPutSchema,
+  StarterApplySchema,
+  StarterResultSchema,
+  SubjectCreateSchema,
+  SubjectListSchema,
+  SubjectPatchSchema,
+  SubjectSchema,
 } from '@usms/shared';
 import type { PlatformContext } from '../../../platform/context.js';
 import { auditMeta } from '../../../platform/http/meta.js';
@@ -133,5 +140,86 @@ export async function academicsRoutes(app: FastifyInstance, ctx: PlatformContext
       await svc.deleteSection(req.params.id, auditMeta(req));
       return reply.code(204).send();
     },
+  );
+
+  r.get(
+    '/subjects',
+    {
+      ...read,
+      schema: {
+        tags,
+        summary: 'Subject catalog with how many classes take each (current year unless yearId)',
+        querystring: ClassListQuerySchema,
+        response: { 200: SubjectListSchema },
+      },
+    },
+    async (req) => ({ data: await svc.listSubjects(req.query.yearId) }),
+  );
+
+  r.post(
+    '/subjects',
+    {
+      ...manage,
+      schema: {
+        tags,
+        summary: 'Add a subject',
+        body: SubjectCreateSchema,
+        response: { 201: SubjectSchema },
+      },
+    },
+    async (req, reply) => reply.code(201).send(await svc.createSubject(req.body, auditMeta(req))),
+  );
+
+  r.post(
+    '/subjects/starter',
+    {
+      ...manage,
+      schema: {
+        tags,
+        summary: "Add a board's starter subjects and link them to this year's classes",
+        body: StarterApplySchema,
+        response: { 200: StarterResultSchema },
+      },
+    },
+    (req) => svc.applyStarter(req.body, auditMeta(req)),
+  );
+
+  r.patch(
+    '/subjects/:id',
+    {
+      ...manage,
+      schema: {
+        tags,
+        summary: 'Rename or recode a subject',
+        params: Id,
+        body: SubjectPatchSchema,
+        response: { 200: SubjectSchema },
+      },
+    },
+    (req) => svc.updateSubject(req.params.id, req.body, auditMeta(req)),
+  );
+
+  r.delete(
+    '/subjects/:id',
+    { ...manage, schema: { tags, summary: 'Delete a subject (and its class links)', params: Id } },
+    async (req, reply) => {
+      await svc.deleteSubject(req.params.id, auditMeta(req));
+      return reply.code(204).send();
+    },
+  );
+
+  r.put(
+    '/classes/:id/subjects',
+    {
+      ...manage,
+      schema: {
+        tags,
+        summary: 'Set the subjects a class takes',
+        params: Id,
+        body: ClassSubjectsPutSchema,
+        response: { 200: SchoolClassSchema },
+      },
+    },
+    (req) => svc.setClassSubjects(req.params.id, req.body, auditMeta(req)),
   );
 }

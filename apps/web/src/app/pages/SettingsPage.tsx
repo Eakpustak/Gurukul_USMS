@@ -2,6 +2,8 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { CalendarRange, Pencil, Plus } from 'lucide-react';
 import { useEffect, useState, type FormEvent } from 'react';
 import {
+  BOARD_LABEL,
+  BOARDS,
   CORE_PERMISSIONS,
   defaultAcademicYear,
   type AcademicYear,
@@ -17,6 +19,7 @@ import {
   ErrorState,
   Field,
   Input,
+  inputClass,
   Skeleton,
   toast,
 } from '@usms/ui';
@@ -76,8 +79,19 @@ const PROFILE_FIELDS: Array<{
   type?: string;
   inputMode?: 'tel' | 'email' | 'url' | 'numeric';
   wide?: boolean;
+  options?: Array<{ value: string; label: string }>;
 }> = [
   { key: 'name', label: 'School name', wide: true },
+  {
+    key: 'board',
+    label: 'Board',
+    hint: 'Used for subject starters and, later, grading defaults',
+    options: [
+      { value: '', label: 'Not set' },
+      ...BOARDS.map((b) => ({ value: b, label: BOARD_LABEL[b] })),
+    ],
+  },
+  { key: 'boardName', label: 'Board name', hint: 'Optional, e.g. BSE Odisha' },
   { key: 'address', label: 'Address', wide: true },
   { key: 'affiliationNo', label: 'Board affiliation no.', hint: 'As printed on certificates' },
   { key: 'udiseCode', label: 'UDISE+ code', hint: '11 digits', inputMode: 'numeric' },
@@ -108,7 +122,10 @@ function ProfileSection() {
     mutationFn: () =>
       unwrap(
         api.PATCH('/api/v1/settings/school', {
-          body: Object.fromEntries(changed.map((f) => [f.key, draft![f.key]])),
+          // An empty select means "not set" → null (enums don't accept "").
+          body: Object.fromEntries(
+            changed.map((f) => [f.key, f.options && !draft![f.key] ? null : draft![f.key]]),
+          ),
         }),
       ),
     onSuccess: () => {
@@ -161,16 +178,31 @@ function ProfileSection() {
               {PROFILE_FIELDS.map((f) => (
                 <div key={f.key} className={f.wide ? 'sm:col-span-2' : undefined}>
                   <Field label={f.label} hint={f.hint} error={errors[f.key]}>
-                    {(p) => (
-                      <Input
-                        {...p}
-                        type={f.type ?? 'text'}
-                        inputMode={f.inputMode}
-                        value={draft[f.key]}
-                        required={f.key === 'name'}
-                        onChange={(e) => setDraft({ ...draft, [f.key]: e.target.value })}
-                      />
-                    )}
+                    {(p) =>
+                      f.options ? (
+                        <select
+                          {...p}
+                          value={draft[f.key]}
+                          onChange={(e) => setDraft({ ...draft, [f.key]: e.target.value })}
+                          className={inputClass}
+                        >
+                          {f.options.map((o) => (
+                            <option key={o.value} value={o.value}>
+                              {o.label}
+                            </option>
+                          ))}
+                        </select>
+                      ) : (
+                        <Input
+                          {...p}
+                          type={f.type ?? 'text'}
+                          inputMode={f.inputMode}
+                          value={draft[f.key]}
+                          required={f.key === 'name'}
+                          onChange={(e) => setDraft({ ...draft, [f.key]: e.target.value })}
+                        />
+                      )
+                    }
                   </Field>
                 </div>
               ))}

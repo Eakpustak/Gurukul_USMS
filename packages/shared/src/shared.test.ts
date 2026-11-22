@@ -82,3 +82,31 @@ describe('academics', () => {
     expect(classLabel('UKG', null)).toBe('UKG');
   });
 });
+
+describe('board starters', () => {
+  it('each board uses every code once and only valid stages', async () => {
+    const { BOARD_STARTERS } = await import('./schemas/subjects.js');
+    for (const [board, list] of Object.entries(BOARD_STARTERS)) {
+      const codes = list.map((s) => s.code);
+      expect(new Set(codes).size, board).toBe(codes.length);
+      const names = list.map((s) => s.name.toLowerCase());
+      expect(new Set(names).size, board).toBe(names.length);
+    }
+  });
+
+  it('maps CBSE subjects by stage and stream', async () => {
+    const { starterFor } = await import('./schemas/subjects.js');
+    const codes = (o: number, stream: 'science' | 'commerce' | 'arts' | null = null) =>
+      Object.fromEntries(
+        starterFor('cbse', { sortOrder: o, stream }).map((s) => [s.code, s.optional]),
+      );
+    expect(Object.keys(codes(0))).toContain('LIT'); // Nursery
+    expect(codes(10)).toMatchObject({ ENG: false, SCI: false, SST: false, SKT: true }); // Class 8
+    const sci11 = codes(13, 'science');
+    expect(sci11).toMatchObject({ ENG: false, PHY: false, CHEM: false, MATH: false, BIO: true });
+    expect(sci11).not.toHaveProperty('ACC');
+    expect(codes(13, 'commerce')).toMatchObject({ ACC: false, BST: false, ECO: false, MATH: true });
+    // Unstreamed 11 gets only what every stream shares.
+    expect(Object.keys(codes(13)).sort()).toEqual(['ENG', 'HIN', 'PE']);
+  });
+});

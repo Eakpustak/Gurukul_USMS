@@ -26,6 +26,8 @@ const toProfile = (r: ProfileRow): SchoolProfile => ({
   phone: r.phone,
   email: r.email,
   website: r.website,
+  board: r.board as SchoolProfile['board'],
+  boardName: r.boardName,
   updatedAt: r.updatedAt.toISOString(),
 });
 

@@ -5,6 +5,12 @@ type Q = Db | Tx;
 
 const withSections = {
   sections: { orderBy: { name: 'asc' as const }, select: { id: true, name: true, capacity: true } },
+  subjects: {
+    select: {
+      isOptional: true,
+      subject: { select: { id: true, code: true, name: true, kind: true } },
+    },
+  },
 };
 
 export const academicsRepo = {
@@ -82,5 +88,63 @@ export const academicsRepo = {
   },
   deleteSection(tx: Tx, id: string) {
     return tx.section.delete({ where: { id } });
+  },
+
+  /** Catalog with how many classes of `academicYearId` take each subject. */
+  listSubjects(db: Q, academicYearId: string) {
+    return db.subject.findMany({
+      orderBy: [{ kind: 'desc' }, { name: 'asc' }] /* scholastic first */,
+      include: {
+        _count: { select: { classes: { where: { schoolClass: { academicYearId } } } } },
+      },
+    });
+  },
+  listSubjectsPlain(db: Q) {
+    return db.subject.findMany({
+      orderBy: [{ kind: 'desc' }, { name: 'asc' }] /* scholastic first */,
+    });
+  },
+  findSubject(db: Q, id: string) {
+    return db.subject.findUnique({ where: { id } });
+  },
+  findSubjectClash(db: Q, code: string, name: string) {
+    return db.subject.findFirst({
+      where: { OR: [{ code }, { name: { equals: name, mode: 'insensitive' } }] },
+      select: { id: true, code: true, name: true },
+    });
+  },
+  createSubject(
+    tx: Tx,
+    data: { code: string; name: string; kind: string },
+    actorId: string | null,
+  ) {
+    return tx.subject.create({ data: { ...data, createdBy: actorId, updatedBy: actorId } });
+  },
+  updateSubject(
+    tx: Tx,
+    id: string,
+    data: { code?: string; name?: string; kind?: string },
+    actorId: string | null,
+  ) {
+    return tx.subject.update({ where: { id }, data: { ...data, updatedBy: actorId } });
+  },
+  deleteSubject(tx: Tx, id: string) {
+    return tx.subject.delete({ where: { id } });
+  },
+  existingSubjectIds(db: Q, ids: string[]) {
+    return db.subject.findMany({ where: { id: { in: ids } }, select: { id: true } });
+  },
+  async replaceClassSubjects(
+    tx: Tx,
+    classId: string,
+    links: Array<{ subjectId: string; isOptional: boolean }>,
+  ) {
+    await tx.classSubject.deleteMany({ where: { classId } });
+    if (links.length) {
+      await tx.classSubject.createMany({ data: links.map((l) => ({ ...l, classId })) });
+    }
+  },
+  linkSubjects(tx: Tx, links: Array<{ classId: string; subjectId: string; isOptional: boolean }>) {
+    return tx.classSubject.createMany({ data: links, skipDuplicates: true });
   },
 };

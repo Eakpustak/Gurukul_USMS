@@ -8,3 +8,4 @@ export * from './schemas/audit.js';
 export * from './schemas/system.js';
 export * from './schemas/settings.js';
 export * from './schemas/academics.js';
+export * from './schemas/subjects.js';

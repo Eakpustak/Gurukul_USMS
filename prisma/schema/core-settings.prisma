@@ -13,6 +13,10 @@ model SchoolProfile {
   phone         String?
   email         String?
   website       String?
+  /// cbse | icse | state | other — drives subject starters and (later) grading defaults.
+  board         String?
+  /// Free text, e.g. "BSE Odisha" for a state board.
+  boardName     String?  @map("board_name")
   updatedBy     String?  @map("updated_by") @db.Uuid
   createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz
   updatedAt     DateTime @updatedAt @map("updated_at") @db.Timestamptz
