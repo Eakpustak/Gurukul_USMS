@@ -238,3 +238,22 @@ describe('academics — subjects', () => {
     ).toBe(403);
   });
 });
+
+describe('academics — quick setup per class', () => {
+  it('creates only the chosen classes, each with its own sections', async () => {
+    const res = await call('POST', '/classes/quick-setup', admin, {
+      classes: [
+        { name: 'Play Group', sections: [] },
+        { name: '9', sections: ['A', 'B', 'C', 'D'] }, // exists already → skipped untouched
+        { name: 'KG', sections: ['Rose', 'Lily'] },
+      ],
+      sections: ['A'],
+    });
+    expect(res.json()).toEqual({ created: 2, skipped: 1 });
+    const all = (await list()).data as Cls[];
+    const by = (l: string) => all.find((c) => c.label === l)!.sections.map((s) => s.name);
+    expect(by('Play Group')).toEqual([]);
+    expect(by('KG')).toEqual(['LILY', 'ROSE']);
+    expect(by('Class 9')).toEqual(['A', 'B']); // unchanged
+  });
+});

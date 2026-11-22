@@ -2974,6 +2974,16 @@
                               "type": "null"
                             }
                           ]
+                        },
+                        "sections": {
+                          "maxItems": 26,
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 20,
+                            "pattern": "^[\\p{L}\\p{N} -]+$"
+                          }
                         }
                       },
                       "required": [

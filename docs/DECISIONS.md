@@ -36,6 +36,7 @@ Format: **Status** (Accepted/Proposed/Superseded) · **Context** · **Decision**
 
 **Decision:** One school/trust per deployment; optional `campus` later. No `tenant_id` everywhere now.
 **Consequences:** Simpler queries/security. If SaaS later: add tenant column via migration or deploy-per-school.
+**Update 2026-11-22:** the product is a SaaS for many schools (any board). The owner chose to defer the multi-school approach (shared DB with `school_id` + RLS vs. deployment per school); this ADR stands until then. Meanwhile everything school-specific stays configurable (class ladder, streams, sections per class, board, subjects).
 
 ### ADR-007 — Money as integer paise; append-only fee ledger (Accepted)
 

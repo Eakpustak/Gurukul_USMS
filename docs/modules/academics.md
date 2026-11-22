@@ -11,7 +11,7 @@ The class ladder for each academic year — Nursery, LKG, UKG, Classes 1–12, w
 
 ## 2. Users & stories
 
-- As a **Super Admin**, I set up all classes for the year in one click and adjust what's different (drop UKG, add section C, set seats).
+- As a **Super Admin**, I tick exactly the classes my school runs (no fixed Nursery → 12), give each its own number of sections, and add custom names like Play Group or Bridge course.
 - As a **Teacher / Accountant / Principal**, I can see the class list.
 
 ## 3. Scope
@@ -40,7 +40,7 @@ The class ladder for each academic year — Nursery, LKG, UKG, Classes 1–12, w
 | -------------- | ----------------------- | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | GET            | `/classes?yearId=`      | `academics:class:read`   | Current year by default. `{ year: null, data: [] }` when no year is set.                                                                                                              |
 | POST           | `/classes`              | `academics:class:manage` | `{name, stream?, sortOrder?, yearId?}`. "class 8" is stored as "8". 409 on duplicate; 409 if there's no current year.                                                                 |
-| POST           | `/classes/quick-setup`  | `academics:class:manage` | `{classes: [{name, stream}], sections: ["A","B"], yearId?}` → `{created, skipped}`. Idempotent. One audit entry.                                                                      |
+| POST           | `/classes/quick-setup`  | `academics:class:manage` | `{classes: [{name, stream, sections?}], sections (default), yearId?}` → `{created, skipped}`. Idempotent. One audit entry.                                                            |
 | PATCH          | `/classes/:id`          | `academics:class:manage` | Rename, change stream or order.                                                                                                                                                       |
 | DELETE         | `/classes/:id`          | `academics:class:manage` | Deletes the class and its sections. 204.                                                                                                                                              |
 | POST           | `/classes/:id/sections` | `academics:class:manage` | `{name, capacity?}`. 409 on duplicate name.                                                                                                                                           |
@@ -94,3 +94,4 @@ None yet.
 
 - 0.1.0 — classes, sections, quick setup.
 - 0.2.0 — subjects, class subjects, board starters (CBSE, CISCE, State board).
+- 0.2.1 — flexible setup: pick any classes and streams, sections per class; class names like Play Group / KG / Sr. KG and Roman numerals (VIII) sort into the right stage; stage picker for custom names.

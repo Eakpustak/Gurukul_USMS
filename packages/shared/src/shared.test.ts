@@ -110,3 +110,16 @@ describe('board starters', () => {
     expect(Object.keys(codes(13)).sort()).toEqual(['ENG', 'HIN', 'PE']);
   });
 });
+
+describe('class ordering', () => {
+  it('understands common names and Roman numerals', async () => {
+    const { defaultSortOrder, classLabel } = await import('./schemas/academics.js');
+    expect(defaultSortOrder('Play Group')).toBe(0);
+    expect(defaultSortOrder('KG')).toBe(1);
+    expect(defaultSortOrder('Sr. KG')).toBe(2);
+    expect(defaultSortOrder('VIII')).toBe(10);
+    expect(defaultSortOrder('8')).toBe(10);
+    expect(defaultSortOrder('Bridge course')).toBe(100);
+    expect(classLabel('VIII', null)).toBe('Class VIII');
+  });
+});

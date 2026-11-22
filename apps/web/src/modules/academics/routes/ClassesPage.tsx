@@ -1,13 +1,16 @@
 import { Link } from '@tanstack/react-router';
 import { BookOpen, CalendarRange, Pencil, Plus, School, Search, Trash2, Wand2 } from 'lucide-react';
-import { Fragment, useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
+import { Fragment, useEffect, useMemo, useState, type FormEvent } from 'react';
 import {
   ACADEMICS_PERMISSIONS,
   PRE_PRIMARY,
+  STAGE_LABEL,
+  STAGE_ORDER,
   STREAM_LABEL,
   STREAMS,
   classLabel,
-  standardLadder,
+  defaultSortOrder,
+  sectionLetters,
   type SchoolClass,
   type Section,
   type Stream,
@@ -333,34 +336,49 @@ function ClassRow({
   );
 }
 
+type StageKey = keyof typeof STAGE_ORDER;
+const stageKeyOf = (order: number): StageKey =>
+  order <= 2
+    ? 'pre'
+    : order <= 7
+      ? 'primary'
+      : order <= 10
+        ? 'middle'
+        : order <= 12
+          ? 'secondary'
+          : order <= 14
+            ? 'senior'
+            : 'other';
+
 /* ------------------------------------------------------------ quick setup */
 
-function Check({
-  checked,
-  onChange,
-  children,
-}: {
-  checked: boolean;
-  onChange: (v: boolean) => void;
-  children: ReactNode;
-}) {
-  return (
-    <label
-      className={cn(
-        'inline-flex h-9 cursor-pointer items-center gap-2 rounded-[var(--radius-input)] border px-3 text-sm transition-colors',
-        checked ? 'border-border-strong bg-surface-3' : 'border-border hover:bg-surface-2',
-      )}
-    >
-      <input
-        type="checkbox"
-        checked={checked}
-        onChange={(e) => onChange(e.target.checked)}
-        className="size-4 accent-[var(--brand)]"
-      />
-      {children}
-    </label>
-  );
+interface Candidate {
+  key: string;
+  name: string;
+  stream: Stream | null;
+  label: string;
 }
+const keyOf = (name: string, stream: string | null) => `${name.toLowerCase()}|${stream ?? ''}`;
+
+/** Every class a school might have, grouped by stage. Schools tick only the ones they run. */
+const CANDIDATE_GROUPS: Array<{ id: string; label: string; items: Candidate[] }> = (() => {
+  const make = (name: string, stream: Stream | null = null): Candidate => ({
+    key: keyOf(name, stream),
+    name,
+    stream,
+    label: classLabel(name, stream),
+  });
+  const range = (a: number, b: number) =>
+    Array.from({ length: b - a + 1 }, (_, i) => make(String(a + i)));
+  const senior = ['11', '12'].flatMap((n) => [make(n), ...STREAMS.map((st) => make(n, st))]);
+  return [
+    { id: 'pre', label: 'Pre-primary', items: PRE_PRIMARY.map((n) => make(n)) },
+    { id: 'primary', label: 'Classes 1–5', items: range(1, 5) },
+    { id: 'middle', label: 'Classes 6–8', items: range(6, 8) },
+    { id: 'secondary', label: 'Classes 9–10', items: range(9, 10) },
+    { id: 'senior', label: 'Classes 11–12', items: senior },
+  ];
+})();
 
 function QuickSetup({
   yearLabel,
@@ -373,29 +391,51 @@ function QuickSetup({
   onDone: () => void;
   onCancel?: () => void;
 }) {
-  const [pre, setPre] = useState<string[]>([...PRE_PRIMARY]);
-  const [streams, setStreams] = useState<Stream[]>([...STREAMS]);
-  const [sections, setSections] = useState('A');
+  const have = useMemo(() => new Set(existing.map((c) => keyOf(c.name, c.stream))), [existing]);
+  // key → number of sections for each ticked class.
+  const [picked, setPicked] = useState<Map<string, number>>(new Map());
+  const [bulk, setBulk] = useState('1');
   const setup = useQuickSetup();
 
-  const ladder = standardLadder({ preprimary: pre, streams });
-  const have = new Set(existing.map((c) => `${c.name.toLowerCase()}|${c.stream ?? ''}`));
-  const fresh = ladder.filter((c) => !have.has(`${c.name.toLowerCase()}|${c.stream ?? ''}`));
-  const sectionList = [
-    ...new Set(
-      sections
-        .split(/[,\s]+/)
-        .map((s) => s.trim().toUpperCase())
-        .filter(Boolean),
-    ),
-  ];
-  const toggle = <T,>(list: T[], v: T, on: boolean) =>
-    on ? [...list, v] : list.filter((x) => x !== v);
+  const all = CANDIDATE_GROUPS.flatMap((g) => g.items);
+  const selected = all.filter((c) => picked.has(c.key));
+  const sectionTotal = selected.reduce((n, c) => n + (picked.get(c.key) ?? 0), 0);
+
+  const update = (fn: (m: Map<string, number>) => void) =>
+    setPicked((prev) => {
+      const next = new Map(prev);
+      fn(next);
+      return next;
+    });
+  const toggle = (c: Candidate, on: boolean) =>
+    update((m) => (on ? m.set(c.key, m.get(c.key) ?? (Number(bulk) || 1)) : m.delete(c.key)));
+  const toggleGroup = (items: Candidate[]) => {
+    const free = items.filter((c) => !have.has(c.key));
+    // 11–12: default to the three streams, not the unstreamed class.
+    const target = free.some((c) => c.stream) ? free.filter((c) => c.stream) : free;
+    const allOn = target.length > 0 && target.every((c) => picked.has(c.key));
+    update((m) => {
+      for (const c of free) m.delete(c.key);
+      if (!allOn) for (const c of target) m.set(c.key, Number(bulk) || 1);
+    });
+  };
+  const applyBulk = () => {
+    const n = Math.max(0, Math.min(26, Number(bulk) || 0));
+    update((m) => {
+      for (const k of m.keys()) m.set(k, n);
+    });
+  };
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
     setup.mutate(
-      { classes: fresh, sections: sectionList },
+      {
+        classes: selected.map((c) => ({
+          name: c.name,
+          stream: c.stream,
+          sections: sectionLetters(picked.get(c.key) ?? 0),
+        })),
+      },
       {
         onSuccess: (r) => {
           toast.success(
@@ -406,6 +446,7 @@ function QuickSetup({
                 : undefined,
             },
           );
+          setPicked(new Map());
           onDone();
         },
         onError: (err) => toast.error("Classes weren't added", { description: err.message }),
@@ -417,60 +458,117 @@ function QuickSetup({
     <Card>
       <form onSubmit={submit} className="flex flex-col gap-5 p-5">
         <div className="flex flex-col gap-1">
-          <h2 className="text-lg font-semibold">Quick setup for {yearLabel}</h2>
-          <p className="text-sm text-muted">
-            Creates the standard ladder in one go. Classes that already exist are skipped, and you
-            can rename or remove anything afterwards.
+          <h2 className="text-lg font-semibold">Set up classes for {yearLabel}</h2>
+          <p className="max-w-2xl text-sm text-muted">
+            Tick the classes your school runs and how many sections each has. Use{' '}
+            <span className="font-medium text-text">Add class</span> for names not listed here, like
+            Play Group or Bridge course. You can rename sections or change anything later.
           </p>
         </div>
 
-        <fieldset className="flex flex-col gap-2">
-          <legend className="mb-2 text-[13px] font-medium">Pre-primary</legend>
-          <div className="flex flex-wrap gap-2">
-            {PRE_PRIMARY.map((p) => (
-              <Check key={p} checked={pre.includes(p)} onChange={(v) => setPre(toggle(pre, p, v))}>
-                {p}
-              </Check>
-            ))}
+        <div className="flex flex-wrap items-end gap-x-6 gap-y-3">
+          <div className="flex flex-col gap-1.5">
+            <span className="text-[13px] font-medium">Select a stage</span>
+            <div className="flex flex-wrap gap-1.5">
+              {CANDIDATE_GROUPS.map((g) => (
+                <Button
+                  key={g.id}
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() => toggleGroup(g.items)}
+                >
+                  {g.label}
+                </Button>
+              ))}
+            </div>
           </div>
-        </fieldset>
-
-        <p className="text-sm">
-          <span className="font-medium">Classes 1 to 12</span>{' '}
-          <span className="text-muted">are always included.</span>
-        </p>
-
-        <fieldset className="flex flex-col gap-2">
-          <legend className="mb-2 text-[13px] font-medium">Streams in Classes 11 and 12</legend>
-          <div className="flex flex-wrap gap-2">
-            {STREAMS.map((s) => (
-              <Check
-                key={s}
-                checked={streams.includes(s)}
-                onChange={(v) => setStreams(toggle(streams, s, v))}
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor="qs-bulk" className="text-[13px] font-medium">
+              Sections for every ticked class
+            </label>
+            <div className="flex items-center gap-2">
+              <input
+                id="qs-bulk"
+                type="number"
+                min={0}
+                max={26}
+                value={bulk}
+                onChange={(e) => setBulk(e.target.value)}
+                className={cn(inputClass, 'h-8 w-20')}
+              />
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={applyBulk}
+                disabled={!selected.length}
               >
-                {STREAM_LABEL[s]}
-              </Check>
-            ))}
+                Apply
+              </Button>
+            </div>
           </div>
-          {streams.length === 0 ? (
-            <p className="text-[13px] text-muted">
-              No streams: 11 and 12 are created as single classes.
-            </p>
-          ) : null}
-        </fieldset>
+        </div>
 
-        <div className="max-w-xs">
-          <Field label="Sections in each class" hint="Separate with commas, e.g. A, B, C">
-            {(p) => <Input {...p} value={sections} onChange={(e) => setSections(e.target.value)} />}
-          </Field>
+        <div className="grid gap-x-8 gap-y-5 md:grid-cols-2 xl:grid-cols-3">
+          {CANDIDATE_GROUPS.map((g) => (
+            <fieldset key={g.id} className="flex flex-col">
+              <legend className="mb-1 text-[13px] font-medium text-muted">{g.label}</legend>
+              {g.items.map((c) => {
+                const exists = have.has(c.key);
+                const on = picked.has(c.key);
+                const n = picked.get(c.key) ?? 0;
+                return (
+                  <div
+                    key={c.key}
+                    className={cn(
+                      'flex min-h-10 items-center gap-3 rounded-[var(--radius-input)] px-2',
+                      on && 'bg-surface-2',
+                    )}
+                  >
+                    <label className="flex flex-1 cursor-pointer items-center gap-2.5 text-sm">
+                      <input
+                        type="checkbox"
+                        checked={on}
+                        disabled={exists}
+                        onChange={(e) => toggle(c, e.target.checked)}
+                        className="size-4 accent-[var(--brand)]"
+                      />
+                      <span className={cn(exists && 'text-muted')}>{c.label}</span>
+                      {exists ? <span className="text-xs text-muted">Added</span> : null}
+                    </label>
+                    {on ? (
+                      <label className="flex items-center gap-2 text-xs text-muted">
+                        <span className="sr-only">Sections in {c.label}</span>
+                        <input
+                          type="number"
+                          min={0}
+                          max={26}
+                          value={n}
+                          onChange={(e) =>
+                            update((m) =>
+                              m.set(c.key, Math.max(0, Math.min(26, Number(e.target.value) || 0))),
+                            )
+                          }
+                          className={cn(inputClass, 'h-8 w-16 px-2 text-center')}
+                        />
+                        <span className="w-12 tabular">
+                          {n === 0 ? 'none' : n === 1 ? 'A' : `A–${sectionLetters(n).at(-1)}`}
+                        </span>
+                      </label>
+                    ) : null}
+                  </div>
+                );
+              })}
+            </fieldset>
+          ))}
         </div>
 
         <div className="flex flex-col gap-3 border-t border-border pt-4 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-sm text-muted" aria-live="polite">
-            {fresh.length
-              ? `Adds ${fresh.length} ${fresh.length === 1 ? 'class' : 'classes'}${sectionList.length ? ` with sections ${sectionList.join(', ')}` : ' without sections'}.`
-              : 'Every class here already exists.'}
+            {selected.length
+              ? `Adds ${selected.length} ${selected.length === 1 ? 'class' : 'classes'} with ${sectionTotal} ${sectionTotal === 1 ? 'section' : 'sections'}.`
+              : 'Tick the classes your school runs.'}
           </p>
           <div className="flex flex-col-reverse gap-2 sm:flex-row">
             {onCancel ? (
@@ -482,11 +580,11 @@ function QuickSetup({
               type="submit"
               variant="primary"
               loading={setup.isPending}
-              disabled={!fresh.length}
+              disabled={!selected.length}
             >
-              {fresh.length
-                ? `Create ${fresh.length} ${fresh.length === 1 ? 'class' : 'classes'}`
-                : 'Nothing to add'}
+              {selected.length
+                ? `Create ${selected.length} ${selected.length === 1 ? 'class' : 'classes'}`
+                : 'Create classes'}
             </Button>
           </div>
         </div>
@@ -508,6 +606,7 @@ function ClassDialog({
 }) {
   const [name, setName] = useState('');
   const [stream, setStream] = useState<Stream | ''>('');
+  const [stage, setStage] = useState<StageKey | 'auto'>('auto');
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
   const create = useCreateClass();
@@ -517,6 +616,7 @@ function ClassDialog({
     if (!open) return;
     setName(cls?.name ?? '');
     setStream(cls?.stream ?? '');
+    setStage('auto');
     setErrors({});
     setFormError(null);
   }, [open, cls]);
@@ -529,7 +629,8 @@ function ClassDialog({
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    const body = { name, stream: stream || null };
+    const sortOrder = stage === 'auto' ? undefined : STAGE_ORDER[stage];
+    const body = { name, stream: stream || null, sortOrder };
     if (cls) {
       update.mutate(
         { id: cls.id, body },
@@ -569,6 +670,34 @@ function ClassDialog({
                 placeholder="e.g. 8 or UKG"
                 onChange={(e) => setName(e.target.value)}
               />
+            )}
+          </Field>
+          <Field
+            label="Stage"
+            hint={
+              stage === 'auto'
+                ? cls
+                  ? 'Keeps its place in the list'
+                  : `Placed in ${STAGE_LABEL[stageKeyOf(defaultSortOrder(name.trim().replace(/^class\s+/i, '') || '-'))]}`
+                : 'Where it appears in the class list'
+            }
+          >
+            {(p) => (
+              <select
+                {...p}
+                value={stage}
+                onChange={(e) => setStage(e.target.value as StageKey | 'auto')}
+                className={inputClass}
+              >
+                <option value="auto">
+                  {cls ? 'Keep current position' : 'Automatic (from the name)'}
+                </option>
+                {(Object.keys(STAGE_ORDER) as StageKey[]).map((k) => (
+                  <option key={k} value={k}>
+                    {STAGE_LABEL[k]}
+                  </option>
+                ))}
+              </select>
             )}
           </Field>
           <Field label="Stream" hint="Only for classes split by stream, usually 11 and 12">

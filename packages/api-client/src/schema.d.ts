@@ -1371,6 +1371,7 @@ export interface paths {
                             name: string;
                             /** @default null */
                             stream?: ("science" | "commerce" | "arts") | null;
+                            sections?: string[];
                         }[];
                         /**
                          * @default [

@@ -173,17 +173,26 @@ export function academicsService(ctx: PlatformContext) {
       changed(existing.academicYearId);
     },
 
-    /** Creates the classes that don't exist yet, each with the given sections. Idempotent. */
+    /**
+     * Creates the classes that don't exist yet. Each class gets its own sections (or the shared
+     * default), so schools with 1 section in Nursery and 4 in Class 9 set it up in one go.
+     * Idempotent: existing classes are skipped untouched.
+     */
     async quickSetup(body: z.output<typeof QuickSetupSchema>, meta: AuditRequestMeta) {
       const year = await yearOrFail(body.yearId);
-      const sections = [...new Set(body.sections.map(cleanSection).filter(Boolean))];
+      const tidy = (list: string[]) => [...new Set(list.map(cleanSection).filter(Boolean))];
+      const fallback = tidy(body.sections);
       const wanted = new Map(
         body.classes.map((c) => {
           const name = cleanName(c.name);
-          return [`${name.toLowerCase()}|${c.stream ?? ''}`, { name, stream: c.stream }];
+          return [
+            `${name.toLowerCase()}|${c.stream ?? ''}`,
+            { name, stream: c.stream, sections: c.sections ? tidy(c.sections) : fallback },
+          ];
         }),
       );
       const created: string[] = [];
+      let sectionCount = 0;
       let skipped = 0;
       await ctx.db.$transaction(async (tx) => {
         for (const c of wanted.values()) {
@@ -201,15 +210,17 @@ export function academicsService(ctx: PlatformContext) {
             },
             meta.actorId,
           );
-          if (sections.length)
-            await academicsRepo.createSections(tx, row.id, sections, meta.actorId);
+          if (c.sections.length) {
+            await academicsRepo.createSections(tx, row.id, c.sections, meta.actorId);
+            sectionCount += c.sections.length;
+          }
           created.push(classLabel(c.name, c.stream));
         }
         if (created.length) {
           await ctx.audit.record(tx, meta, {
             action: 'academics.class.quick_setup',
             entity: 'class',
-            after: { year: year.label, classes: created, sections },
+            after: { year: year.label, classes: created, sections: sectionCount },
           });
           await ctx.events.publish(tx, 'academics.classes.created', {
             yearId: year.id,

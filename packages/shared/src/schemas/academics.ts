@@ -18,16 +18,55 @@ export const STREAM_LABEL: Record<Stream, string> = {
 export const PRE_PRIMARY = ['Nursery', 'LKG', 'UKG'] as const;
 export const STREAMED_GRADES = ['11', '12'] as const;
 
+const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'];
+const PRE_ALIASES: Record<string, number> = {
+  'pre-nursery': 0,
+  'pre nursery': 0,
+  'play group': 0,
+  playgroup: 0,
+  nursery: 0,
+  lkg: 1,
+  kg: 1,
+  'kg 1': 1,
+  'kg i': 1,
+  'jr kg': 1,
+  kindergarten: 1,
+  ukg: 2,
+  'kg 2': 2,
+  'kg ii': 2,
+  'sr kg': 2,
+};
+
+/** Ladder position: pre-primary 0–2, Class n = n + 2 (also "VIII"), anything else 100. */
 export function defaultSortOrder(name: string): number {
-  const pre = (PRE_PRIMARY as readonly string[]).indexOf(name);
-  if (pre >= 0) return pre;
-  const n = Number(name);
+  const key = name.trim().toLowerCase().replace(/\./g, '');
+  if (key in PRE_ALIASES) return PRE_ALIASES[key]!;
+  const roman = ROMAN.indexOf(name.trim().toUpperCase());
+  const n = roman >= 0 ? roman + 1 : Number(name);
   return Number.isInteger(n) && n >= 1 && n <= 12 ? n + 2 : 100;
 }
 
+/** Stage → the sort order a class in that stage gets (for names the ladder doesn't know). */
+export const STAGE_ORDER = {
+  pre: 0,
+  primary: 3,
+  middle: 8,
+  secondary: 11,
+  senior: 13,
+  other: 100,
+} as const;
+export const STAGE_LABEL: Record<keyof typeof STAGE_ORDER, string> = {
+  pre: 'Pre-primary',
+  primary: 'Primary (1–5)',
+  middle: 'Middle (6–8)',
+  secondary: 'Secondary (9–10)',
+  senior: 'Senior secondary (11–12)',
+  other: 'Other',
+};
+
 /** "Nursery", "Class 8", "Class 11 Science". */
 export function classLabel(name: string, stream: string | null | undefined): string {
-  const base = /^\d+$/.test(name) ? `Class ${name}` : name;
+  const base = /^(\d+|[IVX]+)$/.test(name) ? `Class ${name}` : name;
   return stream ? `${base} ${STREAM_LABEL[stream as Stream] ?? stream}` : base;
 }
 
@@ -108,13 +147,26 @@ export type ClassPatch = z.input<typeof ClassPatchSchema>;
 export const QuickSetupSchema = z.object({
   yearId: z.uuid().optional(),
   classes: z
-    .array(z.object({ name: className, stream: stream.default(null) }))
+    .array(
+      z.object({
+        name: className,
+        stream: stream.default(null),
+        /** This class's sections, e.g. ["A", "B", "C"]. Falls back to `sections`. Empty = none. */
+        sections: z.array(sectionName).max(26).optional(),
+      }),
+    )
     .min(1, 'Pick at least one class')
     .max(60),
-  /** Section names created in every new class, e.g. ["A", "B"]. */
+  /** Default sections for classes that don't list their own. */
   sections: z.array(sectionName).max(26).default(['A']),
 });
 export type QuickSetup = z.input<typeof QuickSetupSchema>;
+
+/** 3 → ["A", "B", "C"]. Section letters for a count (max 26). */
+export const sectionLetters = (n: number) =>
+  Array.from({ length: Math.max(0, Math.min(26, Math.floor(n))) }, (_, i) =>
+    String.fromCharCode(65 + i),
+  );
 export const QuickSetupResultSchema = z.object({
   created: z.number().int(),
   skipped: z.number().int(),
