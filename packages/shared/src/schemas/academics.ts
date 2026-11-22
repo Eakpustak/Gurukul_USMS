@@ -181,3 +181,19 @@ export const SectionPatchSchema = z
   .object({ name: sectionName, capacity: z.number().int().min(1).max(500).nullable() })
   .partial();
 export type SectionPatch = z.input<typeof SectionPatchSchema>;
+
+/* ------------------------------------------------------------- rollover */
+
+export const RolloverSchema = z.object({
+  /** Copy from this year (default: the current year)… */
+  fromYearId: z.uuid().optional(),
+  /** …into this (later) year. */
+  toYearId: z.uuid(),
+});
+export type Rollover = z.input<typeof RolloverSchema>;
+export const RolloverResultSchema = z.object({
+  classesCreated: z.number().int(),
+  classesSkipped: z.number().int(),
+  sectionsCreated: z.number().int(),
+  subjectLinks: z.number().int(),
+});

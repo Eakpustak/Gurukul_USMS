@@ -14,6 +14,7 @@ import {
   type SubjectCreateSchema,
   type SubjectPatchSchema,
   type ClassSubjectsPutSchema,
+  type RolloverSchema,
   type StarterApplySchema,
   BOARD_STARTERS,
   starterFor,
@@ -21,7 +22,7 @@ import {
 import type { z } from 'zod';
 import type { AuditRequestMeta, PlatformContext } from '../../../platform/context.js';
 import { AppError, errors } from '../../../platform/errors/index.js';
-import { resolveAcademicYear } from '../../core-settings/index.js';
+import { getAcademicYear, resolveAcademicYear } from '../../core-settings/index.js';
 import { academicsRepo } from '../repo/academics.repo.js';
 
 type ClassRow = NonNullable<Awaited<ReturnType<typeof academicsRepo.findClass>>>;
@@ -530,6 +531,73 @@ export function academicsService(ctx: PlatformContext) {
       });
       changed(year.id);
       return { subjectsCreated, subjectsReused, links };
+    },
+
+    /* ------------------------------------------------------------ rollover */
+
+    /**
+     * Copies a year's classes (with sections, seats and subject links) into a later year.
+     * Classes that already exist in the target year are left untouched. Students are not moved:
+     * that's promotion, in the students module.
+     */
+    async rollover(body: z.output<typeof RolloverSchema>, meta: AuditRequestMeta) {
+      const from = body.fromYearId
+        ? await getAcademicYear(ctx.db, body.fromYearId)
+        : await resolveAcademicYear(ctx.db).then((y) => (y ? getAcademicYear(ctx.db, y.id) : null));
+      const to = await getAcademicYear(ctx.db, body.toYearId);
+      if (!from) throw errors.conflict('Set the current academic year first.');
+      if (!to) throw errors.notFound('Academic year');
+      if (to.startDate <= from.startDate) {
+        throw errors.conflict(`Copy forward only: ${to.label} starts before ${from.label}.`);
+      }
+      const source = await academicsRepo.listClasses(ctx.db, from.id);
+      if (!source.length) throw errors.conflict(`${from.label} has no classes to copy.`);
+
+      const result = { classesCreated: 0, classesSkipped: 0, sectionsCreated: 0, subjectLinks: 0 };
+      await ctx.db.$transaction(
+        async (tx) => {
+          for (const c of source) {
+            if (await academicsRepo.findClassByKey(tx, to.id, c.name, c.stream)) {
+              result.classesSkipped++;
+              continue;
+            }
+            const copy = await academicsRepo.createClass(
+              tx,
+              { academicYearId: to.id, name: c.name, stream: c.stream, sortOrder: c.sortOrder },
+              meta.actorId,
+            );
+            result.classesCreated++;
+            for (const sec of c.sections) {
+              await academicsRepo.createSection(
+                tx,
+                { classId: copy.id, name: sec.name, capacity: sec.capacity },
+                meta.actorId,
+              );
+              result.sectionsCreated++;
+            }
+            if (c.subjects.length) {
+              result.subjectLinks += (
+                await academicsRepo.linkSubjects(
+                  tx,
+                  c.subjects.map((x) => ({
+                    classId: copy.id,
+                    subjectId: x.subject.id,
+                    isOptional: x.isOptional,
+                  })),
+                )
+              ).count;
+            }
+          }
+          await ctx.audit.record(tx, meta, {
+            action: 'academics.class.rollover',
+            entity: 'class',
+            after: { from: from.label, to: to.label, ...result },
+          });
+        },
+        { timeout: 60_000 },
+      );
+      changed(to.id);
+      return result;
     },
   };
 }

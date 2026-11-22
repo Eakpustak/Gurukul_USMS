@@ -1898,6 +1898,56 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/academics/rollover": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Copy classes, sections and subjects into a later academic year */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        fromYearId?: string;
+                        /** Format: uuid */
+                        toYearId: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            classesCreated: number;
+                            classesSkipped: number;
+                            sectionsCreated: number;
+                            subjectLinks: number;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/students": {
         parameters: {
             query?: never;
@@ -2780,6 +2830,145 @@ export interface paths {
                 };
             };
         };
+        trace?: never;
+    };
+    "/api/v1/students/promotion/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A section's students with a suggested next step (nothing is saved) */
+        get: {
+            parameters: {
+                query: {
+                    sectionId: string;
+                    toYearId: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            from: {
+                                /** Format: uuid */
+                                yearId: string;
+                                yearLabel: string;
+                                /** Format: uuid */
+                                classId: string;
+                                classLabel: string;
+                                sectionName: string;
+                            };
+                            to: {
+                                /** Format: uuid */
+                                yearId: string;
+                                yearLabel: string;
+                            };
+                            targets: {
+                                /** Format: uuid */
+                                classId: string;
+                                label: string;
+                                sortOrder: number;
+                                sections: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                }[];
+                            }[];
+                            repeatClassId: string | null;
+                            nextClassId: string | null;
+                            students: {
+                                /** Format: uuid */
+                                studentId: string;
+                                name: string;
+                                admissionNo: string;
+                                rollNo: number | null;
+                                alreadyIn: string | null;
+                                suggestion: {
+                                    /** @enum {string} */
+                                    action: "promote" | "detain" | "leave" | "graduate";
+                                    sectionId: string | null;
+                                };
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/students/promotion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Promote, keep back, or close out students into the next year (all or nothing) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        fromYearId: string;
+                        /** Format: uuid */
+                        toYearId: string;
+                        items: {
+                            /** Format: uuid */
+                            studentId: string;
+                            /** @enum {string} */
+                            action: "promote" | "detain" | "leave" | "graduate";
+                            sectionId?: string | null;
+                        }[];
+                        /** @default false */
+                        renumber?: boolean;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            promoted: number;
+                            detained: number;
+                            left: number;
+                            graduated: number;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/data/imports/templates/students": {

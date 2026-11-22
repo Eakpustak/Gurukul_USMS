@@ -1,5 +1,14 @@
 import { Link, useNavigate } from '@tanstack/react-router';
-import { ChevronLeft, ChevronRight, GraduationCap, Plus, Search, Upload, X } from 'lucide-react';
+import {
+  ArrowUpRight,
+  ChevronLeft,
+  ChevronRight,
+  GraduationCap,
+  Plus,
+  Search,
+  Upload,
+  X,
+} from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import {
   STUDENT_STATUS_LABEL,
@@ -15,6 +24,7 @@ import { useClassOptions, useStudents } from '../api';
 // Module routes are registered at runtime, so they aren't in the router's typed path union.
 const ADMIT: string = '/students/new';
 const IMPORT: string = '/import';
+const PROMOTE: string = '/students/promote';
 const SETTINGS: string = '/settings';
 const CLASSES: string = '/classes';
 const profile = (id: string): string => `/students/${id}`;
@@ -85,6 +95,11 @@ export default function StudentsPage() {
         </div>
         {canManage && !noYear && !noClasses ? (
           <div className="flex gap-2">
+            <Button asChild variant="ghost">
+              <Link to={PROMOTE}>
+                <ArrowUpRight /> Promote
+              </Link>
+            </Button>
             {canImport ? (
               <Button asChild variant="outline">
                 <Link to={IMPORT}>

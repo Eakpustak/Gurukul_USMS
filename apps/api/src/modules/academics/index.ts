@@ -12,6 +12,9 @@ export async function getSectionPlacement(db: Db, sectionId: string) {
     sectionName: s.name,
     classId: s.schoolClass.id,
     classLabel: classLabel(s.schoolClass.name, s.schoolClass.stream),
+    className: s.schoolClass.name,
+    stream: s.schoolClass.stream,
+    sortOrder: s.schoolClass.sortOrder,
     yearId: s.schoolClass.academicYearId,
   };
 }
@@ -23,6 +26,7 @@ export async function listYearClasses(db: Db, academicYearId: string) {
     id: c.id,
     name: c.name,
     stream: c.stream,
+    sortOrder: c.sortOrder,
     label: classLabel(c.name, c.stream),
     sections: c.sections.map((s) => ({ id: s.id, name: s.name })),
   }));

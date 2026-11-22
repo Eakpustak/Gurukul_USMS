@@ -68,6 +68,22 @@ export function describeAudit(
       const a = e.after as { created?: number; skipped?: number } | null;
       return `imported ${a?.created ?? 0} students${a?.skipped ? ` (${a.skipped} skipped)` : ''}`;
     }
+    case 'students.promotion': {
+      const a = e.after as {
+        from?: string;
+        to?: string;
+        promoted?: number;
+        detained?: number;
+        left?: number;
+        graduated?: number;
+      } | null;
+      const n = (a?.promoted ?? 0) + (a?.detained ?? 0) + (a?.left ?? 0) + (a?.graduated ?? 0);
+      return `moved ${n} students from ${a?.from ?? ''} to ${a?.to ?? ''}`;
+    }
+    case 'academics.class.rollover': {
+      const a = e.after as { to?: string; classesCreated?: number } | null;
+      return `copied ${a?.classesCreated ?? 0} classes to ${a?.to ?? 'next year'}`;
+    }
     case 'students.enrollment.set': {
       const a = e.after as { placement?: string } | null;
       return `moved a student to ${a?.placement ?? 'a section'}`;

@@ -20,6 +20,8 @@ import {
   SubjectListSchema,
   SubjectPatchSchema,
   SubjectSchema,
+  RolloverSchema,
+  RolloverResultSchema,
 } from '@usms/shared';
 import type { PlatformContext } from '../../../platform/context.js';
 import { auditMeta } from '../../../platform/http/meta.js';
@@ -221,5 +223,19 @@ export async function academicsRoutes(app: FastifyInstance, ctx: PlatformContext
       },
     },
     (req) => svc.setClassSubjects(req.params.id, req.body, auditMeta(req)),
+  );
+
+  r.post(
+    '/rollover',
+    {
+      ...manage,
+      schema: {
+        tags,
+        summary: 'Copy classes, sections and subjects into a later academic year',
+        body: RolloverSchema,
+        response: { 200: RolloverResultSchema },
+      },
+    },
+    (req) => svc.rollover(req.body, auditMeta(req)),
   );
 }

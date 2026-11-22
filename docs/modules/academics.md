@@ -94,4 +94,5 @@ None yet.
 
 - 0.1.0 — classes, sections, quick setup.
 - 0.2.0 — subjects, class subjects, board starters (CBSE, CISCE, State board).
+- 0.3.0 — `POST /academics/rollover {fromYearId?, toYearId}`: copy classes, sections, seats and subject links into a later year (idempotent, forward only, audited). UI: Classes → Copy to next year.
 - 0.2.1 — flexible setup: pick any classes and streams, sections per class; class names like Play Group / KG / Sr. KG and Roman numerals (VIII) sort into the right stage; stage picker for custom names.

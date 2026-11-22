@@ -25,6 +25,12 @@ export default defineClientModule({
       component: () => import('./routes/AdmitPage'),
     },
     {
+      path: '/students/promote',
+      title: 'Promote students',
+      permission: STUDENTS_PERMISSIONS.studentManage,
+      component: () => import('./routes/PromotePage'),
+    },
+    {
       path: '/students/$id',
       title: 'Student',
       permission: STUDENTS_PERMISSIONS.studentRead,
@@ -37,6 +43,12 @@ export default defineClientModule({
       id: 'students.admit',
       label: 'Admit a student',
       to: '/students/new',
+      permission: STUDENTS_PERMISSIONS.studentManage,
+    },
+    {
+      id: 'students.promote',
+      label: 'Promote students to next year',
+      to: '/students/promote',
       permission: STUDENTS_PERMISSIONS.studentManage,
     },
     {

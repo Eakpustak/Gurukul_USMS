@@ -20,7 +20,8 @@ The student register: who is in the school, their parents and guardians, and whi
 ## 3. Scope
 
 **In (0.1.0):** student profile, guardians (shared between siblings), current-year enrolment (section + roll no.), search/filter/paging, admission wizard, profile page, left/graduated/re-admit.
-**Next slices:** bulk import from Excel with dry run (`data-tools`), promotion to next year, documents & photo (needs `core.files`), ID cards, teacher access scoped to their own classes, parent logins.
+**Done since:** bulk import (`data-tools`), promotion to next year (0.2.0).
+**Next slices:** documents & photo (needs `core.files`), ID cards, teacher access scoped to their own classes, parent logins.
 **Out:** fees, attendance (own modules).
 
 ## 4. Screens
@@ -66,6 +67,13 @@ Teachers get no access yet: they'll get **own-class** scoped access once staff �
 
 **Publishes:** `students.student.admitted {studentId, sectionId, yearId}`. SSE `students.changed`.
 
+## 8a. Promotion (0.2.0)
+
+Year-end flow: add next year in Settings → **Classes → Copy to next year** (academics rollover) → **Students → Promote**, one section at a time → make next year current.
+
+- `GET /students/promotion/preview?sectionId&toYearId` — the section's students with a suggestion each: promote to the next class in the ladder (same section letter when it exists; same stream; after Class 10 the user picks a stream), graduate at the top of the ladder. Students already placed in the target year are shown as done.
+- `POST /students/promotion` `{fromYearId, toYearId, items:[{studentId, action: promote|detain|leave|graduate, sectionId?}], renumber}` — all or nothing. Promote must go to a higher class; "Repeat class" (detain) must stay in the same class and stream. Creates the new year's enrolment and marks last year's as `promoted` / `detained` / `left` (history kept). Leave/graduate set the student's status and `left_on`. `renumber` gives the new arrivals roll numbers in name order after the section's last roll no. One `students.promotion` audit entry; event `students.promoted`.
+
 ## 9. Privacy
 
 - Full Aadhaar is rejected by validation ("only its last 4 digits") and blocked by a DB check.
@@ -86,3 +94,4 @@ Teachers get no access yet: they'll get **own-class** scoped access once staff �
 ## 14. Changelog
 
 - 0.1.0 — register, guardians, enrolment, admission wizard, profile.
+- 0.2.0 — promotion to the next year (preview with suggestions, promote / repeat / left / graduated, renumbering).

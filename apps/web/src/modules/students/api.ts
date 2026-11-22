@@ -4,6 +4,7 @@ import type {
   EnrollmentPut,
   GuardianLink,
   GuardianPatch,
+  Promotion,
   Relation,
   StudentListQuery,
   StudentPatch,
@@ -112,3 +113,27 @@ export const useRemoveGuardian = () =>
       }),
     ),
   );
+
+/** All academic years (Settings API) — promotion targets a later one. */
+export function useYears() {
+  return useQuery({
+    queryKey: ['settings', 'years'],
+    queryFn: () => unwrap(api.GET('/api/v1/academic-years')),
+  });
+}
+
+export function usePromotionPreview(sectionId: string, toYearId: string) {
+  return useQuery({
+    queryKey: [...studentsKey, 'promotion', sectionId, toYearId],
+    enabled: Boolean(sectionId && toYearId),
+    queryFn: () =>
+      unwrap(
+        api.GET('/api/v1/students/promotion/preview', {
+          params: { query: { sectionId, toYearId } },
+        }),
+      ),
+  });
+}
+
+export const usePromote = () =>
+  useWrite((body: Promotion) => unwrap(api.POST('/api/v1/students/promotion', { body })));

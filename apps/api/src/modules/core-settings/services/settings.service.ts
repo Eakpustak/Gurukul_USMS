@@ -60,6 +60,12 @@ export async function resolveAcademicYear(db: Db, id?: string) {
   return y ? { id: y.id, label: y.label } : null;
 }
 
+/** One year with dates, for modules that need to order years (rollover, promotion). */
+export async function getAcademicYear(db: Db, id: string) {
+  const y = await settingsRepo.findYear(db, id);
+  return y ? toYear(y) : null;
+}
+
 /** Years are 1–18 months long and never overlap, so "which year is this date in" has one answer. */
 const MAX_DAYS = 548;
 

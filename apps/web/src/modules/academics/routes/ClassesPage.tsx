@@ -1,5 +1,15 @@
 import { Link } from '@tanstack/react-router';
-import { BookOpen, CalendarRange, Pencil, Plus, School, Search, Trash2, Wand2 } from 'lucide-react';
+import {
+  BookOpen,
+  CalendarRange,
+  CopyPlus,
+  Pencil,
+  Plus,
+  School,
+  Search,
+  Trash2,
+  Wand2,
+} from 'lucide-react';
 import { Fragment, useEffect, useMemo, useState, type FormEvent } from 'react';
 import {
   ACADEMICS_PERMISSIONS,
@@ -32,8 +42,10 @@ import {
 } from '@usms/ui';
 import { ApiError } from '../../../lib/api';
 import { useCan } from '../../../lib/bootstrap';
+import { useAcademicYears } from '../../../lib/queries';
 import {
   useAddSection,
+  useRollover,
   useSetClassSubjects,
   useSubjects,
   useClasses,
@@ -118,7 +130,8 @@ export default function ClassesPage() {
           </p>
         </div>
         {canManage && year && classes.length ? (
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
+            <CopyForward />
             <Button variant="outline" onClick={() => setSetupOpen((v) => !v)}>
               <Wand2 /> Quick setup
             </Button>
@@ -1053,5 +1066,84 @@ function ClassSubjectsDialog({
         </div>
       </DialogContent>
     </Dialog>
+  );
+}
+
+/** Copy this year's classes, sections and subjects into a later year (before promotion). */
+function CopyForward() {
+  const years = useAcademicYears();
+  const rollover = useRollover();
+  const [open, setOpen] = useState(false);
+  const [toYearId, setToYearId] = useState('');
+  const list = years.data?.data ?? [];
+  const current = list.find((y) => y.isCurrent);
+  const later = list
+    .filter((y) => current && y.startDate > current.startDate)
+    .sort((a, b) => a.startDate.localeCompare(b.startDate));
+  if (!current || later.length === 0) return null;
+  const target = later.find((y) => y.id === toYearId) ?? later[0]!;
+
+  return (
+    <>
+      <Button variant="outline" onClick={() => setOpen(true)}>
+        <CopyPlus /> Copy to {later[0]!.label}
+      </Button>
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent
+          title={`Copy classes to ${target.label}?`}
+          description={`Creates the same classes, sections, seat limits and subjects in ${target.label}. Classes that already exist there are left alone. Students are not moved: do that on Students → Promote.`}
+          footer={
+            <>
+              <Button variant="ghost" onClick={() => setOpen(false)}>
+                Cancel
+              </Button>
+              <Button
+                variant="primary"
+                loading={rollover.isPending}
+                onClick={() =>
+                  rollover.mutate(
+                    { fromYearId: current.id, toYearId: target.id },
+                    {
+                      onSuccess: (r) => {
+                        setOpen(false);
+                        toast.success(
+                          r.classesCreated
+                            ? `${r.classesCreated} classes copied to ${target.label}`
+                            : `${target.label} already has these classes`,
+                          {
+                            description: r.classesCreated
+                              ? `${r.sectionsCreated} sections, ${r.subjectLinks} subject links.${r.classesSkipped ? ` ${r.classesSkipped} already existed.` : ''}`
+                              : undefined,
+                          },
+                        );
+                      },
+                      onError: (err) =>
+                        toast.error("Classes weren't copied", { description: err.message }),
+                    },
+                  )
+                }
+              >
+                Copy classes
+              </Button>
+            </>
+          }
+        >
+          {later.length > 1 ? (
+            <select
+              aria-label="Target year"
+              value={target.id}
+              onChange={(e) => setToYearId(e.target.value)}
+              className={inputClass}
+            >
+              {later.map((y) => (
+                <option key={y.id} value={y.id}>
+                  {y.label}
+                </option>
+              ))}
+            </select>
+          ) : null}
+        </DialogContent>
+      </Dialog>
+    </>
   );
 }

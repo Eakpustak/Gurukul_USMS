@@ -4,6 +4,7 @@ import type {
   ClassPatch,
   ClassSubjectsPut,
   QuickSetup,
+  Rollover,
   SectionCreate,
   SectionPatch,
   StarterApply,
@@ -107,3 +108,6 @@ export const useSetClassSubjects = () =>
       }),
     ),
   );
+
+export const useRollover = () =>
+  useWrite((body: Rollover) => unwrap(api.POST('/api/v1/academics/rollover', { body })));

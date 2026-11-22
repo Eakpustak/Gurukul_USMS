@@ -155,7 +155,7 @@ export const academicsRepo = {
         id: true,
         name: true,
         schoolClass: {
-          select: { id: true, name: true, stream: true, academicYearId: true },
+          select: { id: true, name: true, stream: true, sortOrder: true, academicYearId: true },
         },
       },
     });

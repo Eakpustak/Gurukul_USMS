@@ -15,6 +15,10 @@ import {
   StudentListSchema,
   StudentPatchSchema,
   STUDENTS_PERMISSIONS as P,
+  PromotionPreviewQuerySchema,
+  PromotionPreviewSchema,
+  PromotionResultSchema,
+  PromotionSchema,
 } from '@usms/shared';
 import type { PlatformContext } from '../../../platform/context.js';
 import { auditMeta } from '../../../platform/http/meta.js';
@@ -176,5 +180,33 @@ export async function studentsRoutes(app: FastifyInstance, ctx: PlatformContext)
       },
     },
     (req) => svc.removeGuardian(req.params.id, req.params.guardianId, auditMeta(req)),
+  );
+
+  r.get(
+    '/promotion/preview',
+    {
+      ...manage,
+      schema: {
+        tags,
+        summary: "A section's students with a suggested next step (nothing is saved)",
+        querystring: PromotionPreviewQuerySchema,
+        response: { 200: PromotionPreviewSchema },
+      },
+    },
+    (req) => svc.promotionPreview(req.query.sectionId, req.query.toYearId),
+  );
+
+  r.post(
+    '/promotion',
+    {
+      ...manage,
+      schema: {
+        tags,
+        summary: 'Promote, keep back, or close out students into the next year (all or nothing)',
+        body: PromotionSchema,
+        response: { 200: PromotionResultSchema },
+      },
+    },
+    (req) => svc.promote(req.body, auditMeta(req)),
   );
 }

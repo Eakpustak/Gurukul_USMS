@@ -277,4 +277,62 @@ export const studentsRepo = {
     });
     return new Set(rows.map((r) => `${r.sectionId}:${r.rollNo}`));
   },
+
+  /* ----------------------------------------------------------- promotion */
+
+  /** A section's students who are still in school, incl. those already moved on (shown as done). */
+  sectionRoster(db: Q, sectionId: string) {
+    return db.enrollment.findMany({
+      where: {
+        sectionId,
+        status: { in: ['active', 'promoted', 'detained'] },
+        student: { status: 'active' },
+      },
+      orderBy: [{ rollNo: { sort: 'asc', nulls: 'last' } }],
+      select: {
+        rollNo: true,
+        academicYearId: true,
+        student: {
+          select: {
+            id: true,
+            firstName: true,
+            middleName: true,
+            lastName: true,
+            admissionNo: true,
+          },
+        },
+      },
+    });
+  },
+  enrollmentsIn(db: Q, studentIds: string[], academicYearId: string) {
+    return db.enrollment.findMany({
+      where: { studentId: { in: studentIds }, academicYearId },
+      include: {
+        ...placementInclude,
+        student: {
+          select: { id: true, firstName: true, middleName: true, lastName: true, status: true },
+        },
+      },
+    });
+  },
+  createEnrollment(
+    tx: Tx,
+    data: { studentId: string; academicYearId: string; sectionId: string; rollNo: number | null },
+    actorId: string | null,
+  ) {
+    return tx.enrollment.create({ data: { ...data, createdBy: actorId, updatedBy: actorId } });
+  },
+  setEnrollmentStatusById(tx: Tx, id: string, status: string, actorId: string | null) {
+    return tx.enrollment.update({ where: { id }, data: { status, updatedBy: actorId } });
+  },
+  async maxRoll(db: Q, sectionId: string) {
+    const r = await db.enrollment.aggregate({ where: { sectionId }, _max: { rollNo: true } });
+    return r._max.rollNo ?? 0;
+  },
+  setRoll(tx: Tx, studentId: string, academicYearId: string, rollNo: number) {
+    return tx.enrollment.update({
+      where: { studentId_academicYearId: { studentId, academicYearId } },
+      data: { rollNo },
+    });
+  },
 };

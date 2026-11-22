@@ -5,6 +5,8 @@ import {
   type AdmissionSchema,
   type AdmissionData,
   type ImportIssue,
+  type PromotionPreview,
+  type PromotionSchema,
   type ImportRowOutcome,
   type EnrollmentPutSchema,
   type GuardianLinkSchema,
@@ -19,6 +21,7 @@ import type { z } from 'zod';
 import type { AuditRequestMeta, PlatformContext, Tx } from '../../../platform/context.js';
 import { AppError, errors } from '../../../platform/errors/index.js';
 import { getSectionPlacement, listYearClasses } from '../../academics/index.js';
+import { getAcademicYear } from '../../core-settings/index.js';
 import { parseStudentRow, type RawRow } from './import-rows.js';
 import { resolveAcademicYear } from '../../core-settings/index.js';
 import { studentsRepo } from '../repo/students.repo.js';
@@ -657,6 +660,206 @@ export function studentsService(ctx: PlatformContext) {
       );
       if (created.created) changed();
       return { ...created, outcomes: plan.outcomes };
+    },
+
+    /* ----------------------------------------------------------- promotion */
+
+    /** A section's students with a suggested next step for each (nothing is saved). */
+    async promotionPreview(sectionId: string, toYearId: string): Promise<PromotionPreview> {
+      const src = await getSectionPlacement(ctx.db, sectionId);
+      if (!src) throw errors.notFound('Section');
+      const [from, to] = await Promise.all([
+        getAcademicYear(ctx.db, src.yearId),
+        getAcademicYear(ctx.db, toYearId),
+      ]);
+      if (!from || !to) throw errors.notFound('Academic year');
+      if (to.startDate <= from.startDate) {
+        throw errors.conflict(`Promote forward only: ${to.label} starts before ${from.label}.`);
+      }
+      const targets = await listYearClasses(ctx.db, to.id);
+      const roster = await studentsRepo.sectionRoster(ctx.db, sectionId);
+      const already = new Map(
+        (
+          await studentsRepo.enrollmentsIn(
+            ctx.db,
+            roster.map((e) => e.student.id),
+            to.id,
+          )
+        ).map((e) => [e.studentId, toPlacement(e)]),
+      );
+
+      const repeat =
+        targets.find((c) => c.name === src.className && c.stream === src.stream) ?? null;
+      const higher = targets.filter((c) => c.sortOrder > src.sortOrder);
+      const nextOrder = higher.length ? Math.min(...higher.map((c) => c.sortOrder)) : null;
+      const nextOptions = higher.filter((c) => c.sortOrder === nextOrder);
+      // One obvious next class, or the same stream one step up; otherwise the user picks a stream.
+      const next =
+        nextOptions.length === 1
+          ? nextOptions[0]!
+          : (nextOptions.find((c) => c.stream && c.stream === src.stream) ?? null);
+      const sectionIn = (c: (typeof targets)[number] | null) =>
+        c?.sections.find((x) => x.name === src.sectionName)?.id ??
+        (c?.sections.length === 1 ? c.sections[0]!.id : null);
+      const topOfLadder = nextOptions.length === 0;
+
+      return {
+        from: {
+          yearId: from.id,
+          yearLabel: from.label,
+          classId: src.classId,
+          classLabel: src.classLabel,
+          sectionName: src.sectionName,
+        },
+        to: { yearId: to.id, yearLabel: to.label },
+        targets: targets.map((c) => ({
+          classId: c.id,
+          label: c.label,
+          sortOrder: c.sortOrder,
+          sections: c.sections,
+        })),
+        repeatClassId: repeat?.id ?? null,
+        nextClassId: next?.id ?? null,
+        students: roster.map((e) => {
+          const placed = already.get(e.student.id);
+          return {
+            studentId: e.student.id,
+            name: fullName(e.student),
+            admissionNo: e.student.admissionNo,
+            rollNo: e.rollNo,
+            alreadyIn: placed ? `${placed.classLabel}-${placed.sectionName}` : null,
+            suggestion: topOfLadder
+              ? { action: 'graduate' as const, sectionId: null }
+              : { action: 'promote' as const, sectionId: sectionIn(next) },
+          };
+        }),
+      };
+    },
+
+    /**
+     * Moves students into the next year in one transaction. The old year's enrolment is kept
+     * (marked promoted / detained / left) so class history stays intact. All or nothing.
+     */
+    async promote(body: z.output<typeof PromotionSchema>, meta: AuditRequestMeta) {
+      const [from, to] = await Promise.all([
+        getAcademicYear(ctx.db, body.fromYearId),
+        getAcademicYear(ctx.db, body.toYearId),
+      ]);
+      if (!from || !to) throw errors.notFound('Academic year');
+      if (to.startDate <= from.startDate) {
+        throw errors.conflict(`Promote forward only: ${to.label} starts before ${from.label}.`);
+      }
+      const items = [...new Map(body.items.map((i) => [i.studentId, i])).values()];
+      const ids = items.map((i) => i.studentId);
+      const [current, next] = await Promise.all([
+        studentsRepo.enrollmentsIn(ctx.db, ids, from.id),
+        studentsRepo.enrollmentsIn(ctx.db, ids, to.id),
+      ]);
+      const cur = new Map(current.map((e) => [e.studentId, e]));
+      const placedNext = new Set(next.map((e) => e.studentId));
+      const sectionIds = [...new Set(items.flatMap((i) => (i.sectionId ? [i.sectionId] : [])))];
+      const targets = new Map(
+        (await Promise.all(sectionIds.map((id) => getSectionPlacement(ctx.db, id)))).flatMap((p) =>
+          p ? [[p.sectionId, p] as const] : [],
+        ),
+      );
+
+      const problems: Array<{ path: string; message: string }> = [];
+      items.forEach((it, i) => {
+        const e = cur.get(it.studentId);
+        const who = e ? fullName(e.student) : 'A student';
+        const say = (message: string) =>
+          problems.push({ path: `items.${i}`, message: `${who}: ${message}` });
+        if (!e || e.status !== 'active' || e.student.status !== 'active') {
+          return say(`isn't an active student in ${from.label}`);
+        }
+        if (placedNext.has(it.studentId)) return say(`is already placed in ${to.label}`);
+        if (it.action === 'promote' || it.action === 'detain') {
+          const t = it.sectionId ? targets.get(it.sectionId) : undefined;
+          if (!t) return say('choose a class and section');
+          if (t.yearId !== to.id) return say(`that section isn't in ${to.label}`);
+          const srcClass = e.section.schoolClass;
+          if (it.action === 'promote' && t.sortOrder <= srcClass.sortOrder) {
+            return say('promotion has to go to a higher class (use "Repeat class" to stay)');
+          }
+          if (
+            it.action === 'detain' &&
+            (t.className !== srcClass.name || t.stream !== srcClass.stream)
+          ) {
+            return say('"Repeat class" keeps the same class');
+          }
+        }
+      });
+      if (problems.length) {
+        throw new AppError('VALIDATION_ERROR', 400, problems[0]!.message, { errors: problems });
+      }
+
+      const counts = { promoted: 0, detained: 0, left: 0, graduated: 0 };
+      const added = new Map<string, Array<{ studentId: string; name: string }>>();
+      const today = toDate(todayIst());
+      await ctx.db.$transaction(
+        async (tx) => {
+          for (const it of items) {
+            const e = cur.get(it.studentId)!;
+            if (it.action === 'promote' || it.action === 'detain') {
+              await studentsRepo.createEnrollment(
+                tx,
+                {
+                  studentId: it.studentId,
+                  academicYearId: to.id,
+                  sectionId: it.sectionId!,
+                  rollNo: null,
+                },
+                meta.actorId,
+              );
+              await studentsRepo.setEnrollmentStatusById(
+                tx,
+                e.id,
+                it.action === 'promote' ? 'promoted' : 'detained',
+                meta.actorId,
+              );
+              const list = added.get(it.sectionId!) ?? [];
+              list.push({ studentId: it.studentId, name: fullName(e.student) });
+              added.set(it.sectionId!, list);
+              counts[it.action === 'promote' ? 'promoted' : 'detained']++;
+            } else {
+              await studentsRepo.updateStudent(tx, it.studentId, {
+                status: it.action === 'leave' ? 'left' : 'graduated',
+                leftOn: today,
+                updatedBy: meta.actorId,
+              });
+              await studentsRepo.setEnrollmentStatusById(
+                tx,
+                e.id,
+                it.action === 'leave' ? 'left' : 'promoted',
+                meta.actorId,
+              );
+              counts[it.action === 'leave' ? 'left' : 'graduated']++;
+            }
+          }
+          if (body.renumber) {
+            for (const [sectionId, list] of added) {
+              let roll = await studentsRepo.maxRoll(tx, sectionId);
+              for (const s of list.sort((a, b) => a.name.localeCompare(b.name))) {
+                await studentsRepo.setRoll(tx, s.studentId, to.id, ++roll);
+              }
+            }
+          }
+          await ctx.audit.record(tx, meta, {
+            action: 'students.promotion',
+            entity: 'student',
+            after: { from: from.label, to: to.label, ...counts, renumbered: body.renumber },
+          });
+          await ctx.events.publish(tx, 'students.promoted', {
+            fromYearId: from.id,
+            toYearId: to.id,
+            studentIds: ids,
+          });
+        },
+        { timeout: 60_000 },
+      );
+      changed();
+      return counts;
     },
   };
 }

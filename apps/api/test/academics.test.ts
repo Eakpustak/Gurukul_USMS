@@ -74,6 +74,7 @@ describe('academics — quick setup', () => {
 
     const audit = await t.db.auditLog.findFirst({
       where: { action: 'academics.class.quick_setup' },
+      orderBy: { at: 'desc' }, // the audit log is append-only and shared by all test files
     });
     expect((audit?.after as { classes: string[] }).classes).toHaveLength(19);
   });

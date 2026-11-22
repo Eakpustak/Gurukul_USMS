@@ -280,3 +280,84 @@ export const fullName = (s: {
   middleName?: string | null;
   lastName?: string | null;
 }) => [s.firstName, s.middleName, s.lastName].filter(Boolean).join(' ');
+
+/* -------------------------------------------------------------- promotion */
+
+export const PROMOTION_ACTIONS = ['promote', 'detain', 'leave', 'graduate'] as const;
+export type PromotionAction = (typeof PROMOTION_ACTIONS)[number];
+export const PROMOTION_ACTION_LABEL: Record<PromotionAction, string> = {
+  promote: 'Promote',
+  detain: 'Repeat class',
+  leave: 'Left school',
+  graduate: 'Graduated',
+};
+
+export const PromotionPreviewQuerySchema = z.object({
+  sectionId: z.uuid(),
+  toYearId: z.uuid(),
+});
+
+const TargetClass = z.object({
+  classId: z.uuid(),
+  label: z.string(),
+  sortOrder: z.number().int(),
+  sections: z.array(z.object({ id: z.uuid(), name: z.string() })),
+});
+
+export const PromotionPreviewSchema = z.object({
+  from: z.object({
+    yearId: z.uuid(),
+    yearLabel: z.string(),
+    classId: z.uuid(),
+    classLabel: z.string(),
+    sectionName: z.string(),
+  }),
+  to: z.object({ yearId: z.uuid(), yearLabel: z.string() }),
+  /** Every class in the target year, in ladder order. */
+  targets: z.array(TargetClass),
+  /** Where "Repeat class" goes: the same class in the target year, if it exists. */
+  repeatClassId: z.uuid().nullable(),
+  /** Where "Promote" goes by default; null at the top of the ladder or when a stream must be chosen. */
+  nextClassId: z.uuid().nullable(),
+  students: z.array(
+    z.object({
+      studentId: z.uuid(),
+      name: z.string(),
+      admissionNo: z.string(),
+      rollNo: z.number().int().nullable(),
+      /** Already placed in the target year (e.g. promoted earlier): left alone. */
+      alreadyIn: z.string().nullable(),
+      suggestion: z.object({
+        action: z.enum(PROMOTION_ACTIONS),
+        sectionId: z.uuid().nullable(),
+      }),
+    }),
+  ),
+});
+export type PromotionPreview = z.infer<typeof PromotionPreviewSchema>;
+
+export const PromotionSchema = z.object({
+  fromYearId: z.uuid(),
+  toYearId: z.uuid(),
+  items: z
+    .array(
+      z.object({
+        studentId: z.uuid(),
+        action: z.enum(PROMOTION_ACTIONS),
+        /** Required for promote and repeat. */
+        sectionId: z.uuid().nullable().optional(),
+      }),
+    )
+    .min(1, 'Choose at least one student')
+    .max(500),
+  /** Give the newly placed students roll numbers in name order, after the section's last roll no. */
+  renumber: z.boolean().default(false),
+});
+export type Promotion = z.input<typeof PromotionSchema>;
+
+export const PromotionResultSchema = z.object({
+  promoted: z.number().int(),
+  detained: z.number().int(),
+  left: z.number().int(),
+  graduated: z.number().int(),
+});
