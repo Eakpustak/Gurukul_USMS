@@ -18,4 +18,6 @@ Project: **EakPustak Gurukul USMS** — modular school ERP. Read `docs/README.md
 `pnpm dev` · `pnpm check` · `pnpm boundaries` · `pnpm gen:module <key>` · `pnpm db:migrate:dev` · `pnpm openapi && pnpm gen:client` · `docker compose up --build`
 
 ## Current phase
-**Phase 1 — School setup & Students** in progress (`docs/PHASES.md`): `core.settings` profile + years and `academics` classes, sections, subjects and `students` (register, guardians, admission) done and `data-tools` student import done and year-end promotion done → next: `staff` (profiles, user link), then documents + ID cards.
+**Phase 1 — School setup & Students** in progress (`docs/PHASES.md`).
+Done: settings (profile, years), academics (classes, sections, subjects, rollover), students (register, guardians, admission, promotion), data-tools (student import), staff (register, class teachers, app access).
+Next: teacher own-class scoping → documents + ID cards (`core.files`).

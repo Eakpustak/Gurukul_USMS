@@ -54,4 +54,63 @@ export const authRepo = {
   updatePrefs(tx: Tx, id: string, data: { theme?: 'dark' | 'light' | 'system'; locale?: string }) {
     return tx.user.update({ where: { id }, data });
   },
+
+  /* ----------------------------------------------- accounts (other modules) */
+
+  async emailTaken(db: Db | Tx, email: string) {
+    return Boolean(await db.user.findUnique({ where: { email }, select: { id: true } }));
+  },
+  createUser(
+    tx: Tx,
+    data: { name: string; email: string; passwordHash: string; mustChangePassword: boolean },
+  ) {
+    return tx.user.create({ data, select: { id: true } });
+  },
+  setPassword(db: Db | Tx, id: string, passwordHash: string, mustChangePassword: boolean) {
+    return db.user.update({
+      where: { id },
+      data: {
+        passwordHash,
+        mustChangePassword,
+        status: 'active',
+        failedLogins: 0,
+        lockedUntil: null,
+      },
+    });
+  },
+  setStatus(tx: Tx, id: string, status: 'active' | 'disabled') {
+    return tx.user.update({ where: { id }, data: { status } });
+  },
+  setName(tx: Tx, id: string, name: string) {
+    return tx.user.update({ where: { id }, data: { name } });
+  },
+  findPasswordHash(db: Db | Tx, id: string) {
+    return db.user.findUnique({ where: { id }, select: { passwordHash: true } });
+  },
+  /** Ends every session of a user, optionally keeping one login (family). */
+  revokeUserSessions(db: Db | Tx, userId: string, keepFamilyId?: string) {
+    return db.session.updateMany({
+      where: {
+        userId,
+        revokedAt: null,
+        ...(keepFamilyId ? { familyId: { not: keepFamilyId } } : {}),
+      },
+      data: { revokedAt: new Date() },
+    });
+  },
+  findSessionFamily(db: Db | Tx, sessionId: string) {
+    return db.session.findUnique({ where: { id: sessionId }, select: { familyId: true } });
+  },
+  loginInfo(db: Db | Tx, id: string) {
+    return db.user.findUnique({
+      where: { id },
+      select: {
+        email: true,
+        status: true,
+        lastLoginAt: true,
+        mustChangePassword: true,
+        roles: { select: { role: { select: { key: true, name: true } } } },
+      },
+    });
+  },
 };

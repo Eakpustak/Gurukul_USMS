@@ -15,6 +15,7 @@ export const rbacRepo = {
             status: true,
             theme: true,
             locale: true,
+            mustChangePassword: true,
             roles: {
               select: {
                 role: {
@@ -86,5 +87,26 @@ export const rbacRepo = {
   },
   existingPermissionKeys(tx: Tx, keys: string[]) {
     return tx.permission.findMany({ where: { key: { in: keys } }, select: { key: true } });
+  },
+
+  rolesByKeys(db: Db | Tx, keys: string[]) {
+    return db.role.findMany({
+      where: { key: { in: keys } },
+      select: { id: true, key: true, allPermissions: true },
+    });
+  },
+  /** Roles a user can be given through other modules' screens (no god role, no portal roles). */
+  assignableRoles(db: Db | Tx) {
+    return db.role.findMany({
+      where: { allPermissions: false, key: { notIn: ['parent', 'student'] } },
+      orderBy: [{ isSystem: 'desc' }, { name: 'asc' }],
+      select: { key: true, name: true, description: true },
+    });
+  },
+  async replaceUserRoles(tx: Tx, userId: string, roleIds: string[]) {
+    await tx.userRole.deleteMany({ where: { userId } });
+    if (roleIds.length) {
+      await tx.userRole.createMany({ data: roleIds.map((roleId) => ({ userId, roleId })) });
+    }
   },
 };

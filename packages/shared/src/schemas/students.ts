@@ -41,7 +41,7 @@ export const RELATION_LABEL: Record<Relation, string> = {
 /* ------------------------------------------------------------ primitives */
 
 /** Optional text field: "" (an empty form input) means "not set" → null. Keeps the field's own messages. */
-const opt = <T extends z.ZodType>(schema: T) =>
+export const opt = <T extends z.ZodType>(schema: T) =>
   z
     .string()
     .transform((v) => (v.trim() === '' ? null : v))
@@ -49,7 +49,7 @@ const opt = <T extends z.ZodType>(schema: T) =>
     .nullable()
     .optional();
 
-const personName = z
+export const personName = z
   .string()
   .trim()
   .min(1, 'Required')

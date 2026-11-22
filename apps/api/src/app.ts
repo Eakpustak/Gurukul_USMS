@@ -105,7 +105,7 @@ export async function buildApp({
     const routes = m.routes;
     await app.register(
       async (scope) => {
-        if (!m.locked) scope.addHook('preHandler', guards.requireModule(m.key));
+        if (!m.locked) scope.addHook('preValidation', guards.requireModule(m.key));
         await routes(scope, ctx);
       },
       { prefix: m.prefix ?? `/api/v1/${m.key}` },

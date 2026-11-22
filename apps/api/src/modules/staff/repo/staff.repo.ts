@@ -1,0 +1,141 @@
+import type { Db, Prisma } from '../../../platform/db/index.js';
+import type { Tx } from '../../../platform/context.js';
+
+type Q = Db | Tx;
+
+const assignmentInclude = {
+  section: {
+    select: {
+      id: true,
+      name: true,
+      schoolClass: {
+        select: { name: true, stream: true, academicYear: { select: { id: true, label: true } } },
+      },
+    },
+  },
+} as const;
+
+export interface StaffFilter {
+  q?: string;
+  designation?: string;
+  status: 'active' | 'left' | 'all';
+}
+
+function whereOf(f: StaffFilter): Prisma.StaffWhereInput {
+  const and: Prisma.StaffWhereInput[] = [];
+  if (f.status !== 'all') and.push({ status: f.status });
+  if (f.designation) and.push({ designation: { equals: f.designation, mode: 'insensitive' } });
+  if (f.q) {
+    const words = f.q.split(/\s+/).filter(Boolean).slice(0, 4);
+    const digits = f.q.replace(/\D/g, '');
+    and.push({
+      OR: [
+        { employeeCode: { contains: f.q, mode: 'insensitive' } },
+        {
+          AND: words.map((w) => ({
+            OR: [
+              { firstName: { contains: w, mode: 'insensitive' as const } },
+              { lastName: { contains: w, mode: 'insensitive' as const } },
+              { designation: { contains: w, mode: 'insensitive' as const } },
+            ],
+          })),
+        },
+        ...(digits.length >= 4 ? [{ phone: { contains: digits } }] : []),
+      ],
+    });
+  }
+  return { AND: and };
+}
+
+export const staffRepo = {
+  async list(db: Db, f: StaffFilter, yearId: string | null, page: number, pageSize: number) {
+    const where = whereOf(f);
+    const [total, rows] = await Promise.all([
+      db.staff.count({ where }),
+      db.staff.findMany({
+        where,
+        orderBy: [{ firstName: 'asc' }, { lastName: 'asc' }],
+        skip: (page - 1) * pageSize,
+        take: pageSize,
+        include: {
+          assignments: {
+            where: yearId
+              ? { section: { schoolClass: { academicYearId: yearId } } }
+              : { id: { in: [] } },
+            include: assignmentInclude,
+          },
+        },
+      }),
+    ]);
+    return { total, rows };
+  },
+  async designations(db: Db) {
+    const rows = await db.staff.findMany({
+      distinct: ['designation'],
+      select: { designation: true },
+      orderBy: { designation: 'asc' },
+    });
+    return rows.map((r) => r.designation);
+  },
+  findDetail(db: Q, id: string) {
+    return db.staff.findUnique({
+      where: { id },
+      include: { assignments: { include: assignmentInclude, orderBy: { createdAt: 'desc' } } },
+    });
+  },
+  find(db: Q, id: string) {
+    return db.staff.findUnique({ where: { id } });
+  },
+  findByCode(db: Q, employeeCode: string) {
+    return db.staff.findUnique({ where: { employeeCode }, select: { id: true } });
+  },
+  latestCode(db: Q) {
+    return db.staff.findFirst({ orderBy: { createdAt: 'desc' }, select: { employeeCode: true } });
+  },
+  count(db: Q) {
+    return db.staff.count();
+  },
+  create(tx: Tx, data: Prisma.StaffUncheckedCreateInput) {
+    return tx.staff.create({ data });
+  },
+  update(tx: Tx, id: string, data: Prisma.StaffUncheckedUpdateInput) {
+    return tx.staff.update({ where: { id }, data });
+  },
+
+  /** Class teachers of these sections (other than `exceptStaffId`). */
+  classTeachersOf(db: Q, sectionIds: string[], exceptStaffId: string) {
+    return db.staffAssignment.findMany({
+      where: {
+        sectionId: { in: sectionIds },
+        role: 'class_teacher',
+        staffId: { not: exceptStaffId },
+      },
+      select: { sectionId: true, staff: { select: { firstName: true, lastName: true } } },
+    });
+  },
+  async replaceClassTeacher(
+    tx: Tx,
+    staffId: string,
+    yearId: string,
+    sectionIds: string[],
+    actorId: string | null,
+  ) {
+    await tx.staffAssignment.deleteMany({
+      where: {
+        staffId,
+        role: 'class_teacher',
+        section: { schoolClass: { academicYearId: yearId } },
+      },
+    });
+    if (sectionIds.length) {
+      await tx.staffAssignment.createMany({
+        data: sectionIds.map((sectionId) => ({
+          staffId,
+          sectionId,
+          role: 'class_teacher',
+          createdBy: actorId,
+        })),
+      });
+    }
+  },
+};

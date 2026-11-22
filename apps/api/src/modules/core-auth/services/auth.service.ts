@@ -4,7 +4,7 @@ import { AppError, errors } from '../../../platform/errors/index.js';
 import type { AuditRequestMeta, PlatformContext } from '../../../platform/context.js';
 import type { Jwt } from '../../../platform/auth/jwt.js';
 import { authRepo } from '../repo/auth.repo.js';
-import { burnVerify, verifyPassword } from './password.js';
+import { burnVerify, hashPassword, verifyPassword } from './password.js';
 import { hashRefreshToken, newRefreshToken } from './tokens.js';
 
 export const REFRESH_COOKIE = 'usms_rt';
@@ -25,6 +25,7 @@ export function toAuthUser(u: UserWithRoles): AuthUser {
     roles: u.roles.map((r) => r.role.key),
     theme: u.theme,
     locale: u.locale,
+    mustChangePassword: u.mustChangePassword,
   };
 }
 
@@ -156,6 +157,33 @@ export function createAuthService(ctx: PlatformContext, jwt: Jwt) {
         });
         const user = await authRepo.findUserById(tx, userId);
         return toAuthUser(user!);
+      });
+    },
+
+    /** The signed-in user changes their password. Other devices are signed out; this one stays. */
+    async changePassword(
+      userId: string,
+      sessionId: string,
+      body: { currentPassword: string; newPassword: string },
+      meta: AuditRequestMeta,
+    ): Promise<AuthUser> {
+      const row = await authRepo.findPasswordHash(ctx.db, userId);
+      if (!row?.passwordHash || !(await verifyPassword(row.passwordHash, body.currentPassword))) {
+        throw new AppError('VALIDATION_ERROR', 400, 'Your current password is not right.', {
+          errors: [{ path: 'currentPassword', message: 'Your current password is not right.' }],
+        });
+      }
+      const hash = await hashPassword(body.newPassword);
+      const family = await authRepo.findSessionFamily(ctx.db, sessionId);
+      return ctx.db.$transaction(async (tx) => {
+        await authRepo.setPassword(tx, userId, hash, false);
+        await authRepo.revokeUserSessions(tx, userId, family?.familyId);
+        await ctx.audit.record(tx, meta, {
+          action: 'auth.password.change',
+          entity: 'user',
+          entityId: userId,
+        });
+        return toAuthUser((await authRepo.findUserById(tx, userId))!);
       });
     },
   };

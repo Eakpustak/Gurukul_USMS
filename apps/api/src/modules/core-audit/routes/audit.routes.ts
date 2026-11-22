@@ -10,7 +10,7 @@ export async function auditRoutes(app: FastifyInstance, ctx: PlatformContext) {
     '/audit-logs',
     {
       onRequest: [ctx.guards.authenticate],
-      preHandler: [ctx.guards.requirePermission(CORE_PERMISSIONS.auditRead)],
+      preValidation: [ctx.guards.requirePermission(CORE_PERMISSIONS.auditRead)],
       schema: {
         tags: ['audit'],
         summary: 'List audit entries (newest first)',

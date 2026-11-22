@@ -206,6 +206,7 @@ export interface paths {
                                 /** @enum {string} */
                                 theme: "dark" | "light" | "system";
                                 locale: string;
+                                mustChangePassword: boolean;
                             };
                         };
                     };
@@ -255,6 +256,7 @@ export interface paths {
                                 /** @enum {string} */
                                 theme: "dark" | "light" | "system";
                                 locale: string;
+                                mustChangePassword: boolean;
                             };
                         };
                     };
@@ -337,6 +339,7 @@ export interface paths {
                             /** @enum {string} */
                             theme: "dark" | "light" | "system";
                             locale: string;
+                            mustChangePassword: boolean;
                         };
                     };
                 };
@@ -380,11 +383,65 @@ export interface paths {
                             /** @enum {string} */
                             theme: "dark" | "light" | "system";
                             locale: string;
+                            mustChangePassword: boolean;
                         };
                     };
                 };
             };
         };
+        trace?: never;
+    };
+    "/api/v1/me/password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Change my password (signs out my other devices) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        currentPassword: string;
+                        newPassword: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            name: string;
+                            email: string | null;
+                            roles: string[];
+                            /** @enum {string} */
+                            theme: "dark" | "light" | "system";
+                            locale: string;
+                            mustChangePassword: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/roles": {
@@ -860,6 +917,7 @@ export interface paths {
                                 /** @enum {string} */
                                 theme: "dark" | "light" | "system";
                                 locale: string;
+                                mustChangePassword: boolean;
                             };
                             modules: {
                                 key: string;
@@ -3421,6 +3479,793 @@ export interface paths {
         };
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/staff": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Search staff */
+        get: {
+            parameters: {
+                query?: {
+                    q?: string;
+                    designation?: string;
+                    status?: "active" | "left" | "all";
+                    page?: number;
+                    pageSize?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                /** Format: uuid */
+                                id: string;
+                                employeeCode: string;
+                                name: string;
+                                designation: string;
+                                department: string | null;
+                                phone: string | null;
+                                /** @enum {string} */
+                                status: "active" | "left";
+                                hasLogin: boolean;
+                                classTeacherOf: {
+                                    /** Format: uuid */
+                                    sectionId: string;
+                                    label: string;
+                                    yearLabel: string;
+                                }[];
+                            }[];
+                            total: number;
+                            page: number;
+                            pageSize: number;
+                            designations: string[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Add a staff member */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        firstName: string;
+                        middleName?: string | null;
+                        lastName?: string | null;
+                        /** @enum {string} */
+                        gender: "male" | "female" | "other";
+                        dob?: string | null;
+                        phone?: string | null;
+                        email?: string | null;
+                        designation: string;
+                        department?: string | null;
+                        qualification?: string | null;
+                        address?: string | null;
+                        employeeCode?: string | null;
+                        /** Format: date */
+                        joinedOn?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            employeeCode: string;
+                            firstName: string;
+                            middleName: string | null;
+                            lastName: string | null;
+                            name: string;
+                            /** @enum {string} */
+                            gender: "male" | "female" | "other";
+                            dob: string | null;
+                            phone: string | null;
+                            email: string | null;
+                            designation: string;
+                            department: string | null;
+                            qualification: string | null;
+                            address: string | null;
+                            /** Format: date */
+                            joinedOn: string;
+                            /** @enum {string} */
+                            status: "active" | "left";
+                            login: {
+                                email: string | null;
+                                /** @enum {string} */
+                                status: "active" | "disabled";
+                                lastLoginAt: string | null;
+                                mustChangePassword: boolean;
+                                roles: {
+                                    key: string;
+                                    name: string;
+                                }[];
+                            } | null;
+                            classTeacherOf: {
+                                /** Format: uuid */
+                                sectionId: string;
+                                label: string;
+                                yearLabel: string;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/staff/next-employee-code": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Suggested next employee code */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            employeeCode: string;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/staff/roles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Roles that can be given to staff logins */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                key: string;
+                                name: string;
+                                description: string | null;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/staff/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Staff profile */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            employeeCode: string;
+                            firstName: string;
+                            middleName: string | null;
+                            lastName: string | null;
+                            name: string;
+                            /** @enum {string} */
+                            gender: "male" | "female" | "other";
+                            dob: string | null;
+                            phone: string | null;
+                            email: string | null;
+                            designation: string;
+                            department: string | null;
+                            qualification: string | null;
+                            address: string | null;
+                            /** Format: date */
+                            joinedOn: string;
+                            /** @enum {string} */
+                            status: "active" | "left";
+                            login: {
+                                email: string | null;
+                                /** @enum {string} */
+                                status: "active" | "disabled";
+                                lastLoginAt: string | null;
+                                mustChangePassword: boolean;
+                                roles: {
+                                    key: string;
+                                    name: string;
+                                }[];
+                            } | null;
+                            classTeacherOf: {
+                                /** Format: uuid */
+                                sectionId: string;
+                                label: string;
+                                yearLabel: string;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Edit a staff member (leaving also switches off their login) */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        firstName?: string;
+                        middleName?: string | null;
+                        lastName?: string | null;
+                        /** @enum {string} */
+                        gender?: "male" | "female" | "other";
+                        dob?: string | null;
+                        phone?: string | null;
+                        email?: string | null;
+                        designation?: string;
+                        department?: string | null;
+                        qualification?: string | null;
+                        address?: string | null;
+                        employeeCode?: string;
+                        /** Format: date */
+                        joinedOn?: string;
+                        /** @enum {string} */
+                        status?: "active" | "left";
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            employeeCode: string;
+                            firstName: string;
+                            middleName: string | null;
+                            lastName: string | null;
+                            name: string;
+                            /** @enum {string} */
+                            gender: "male" | "female" | "other";
+                            dob: string | null;
+                            phone: string | null;
+                            email: string | null;
+                            designation: string;
+                            department: string | null;
+                            qualification: string | null;
+                            address: string | null;
+                            /** Format: date */
+                            joinedOn: string;
+                            /** @enum {string} */
+                            status: "active" | "left";
+                            login: {
+                                email: string | null;
+                                /** @enum {string} */
+                                status: "active" | "disabled";
+                                lastLoginAt: string | null;
+                                mustChangePassword: boolean;
+                                roles: {
+                                    key: string;
+                                    name: string;
+                                }[];
+                            } | null;
+                            classTeacherOf: {
+                                /** Format: uuid */
+                                sectionId: string;
+                                label: string;
+                                yearLabel: string;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/api/v1/staff/{id}/class-teacher": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Sections they are class teacher of (current year) */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        sectionIds: string[];
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            employeeCode: string;
+                            firstName: string;
+                            middleName: string | null;
+                            lastName: string | null;
+                            name: string;
+                            /** @enum {string} */
+                            gender: "male" | "female" | "other";
+                            dob: string | null;
+                            phone: string | null;
+                            email: string | null;
+                            designation: string;
+                            department: string | null;
+                            qualification: string | null;
+                            address: string | null;
+                            /** Format: date */
+                            joinedOn: string;
+                            /** @enum {string} */
+                            status: "active" | "left";
+                            login: {
+                                email: string | null;
+                                /** @enum {string} */
+                                status: "active" | "disabled";
+                                lastLoginAt: string | null;
+                                mustChangePassword: boolean;
+                                roles: {
+                                    key: string;
+                                    name: string;
+                                }[];
+                            } | null;
+                            classTeacherOf: {
+                                /** Format: uuid */
+                                sectionId: string;
+                                label: string;
+                                yearLabel: string;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/staff/{id}/access": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Give app access (returns a one-time temporary password) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: email */
+                        email: string;
+                        roles: string[];
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            temporaryPassword: string;
+                            staff: {
+                                /** Format: uuid */
+                                id: string;
+                                employeeCode: string;
+                                firstName: string;
+                                middleName: string | null;
+                                lastName: string | null;
+                                name: string;
+                                /** @enum {string} */
+                                gender: "male" | "female" | "other";
+                                dob: string | null;
+                                phone: string | null;
+                                email: string | null;
+                                designation: string;
+                                department: string | null;
+                                qualification: string | null;
+                                address: string | null;
+                                /** Format: date */
+                                joinedOn: string;
+                                /** @enum {string} */
+                                status: "active" | "left";
+                                login: {
+                                    email: string | null;
+                                    /** @enum {string} */
+                                    status: "active" | "disabled";
+                                    lastLoginAt: string | null;
+                                    mustChangePassword: boolean;
+                                    roles: {
+                                        key: string;
+                                        name: string;
+                                    }[];
+                                } | null;
+                                classTeacherOf: {
+                                    /** Format: uuid */
+                                    sectionId: string;
+                                    label: string;
+                                    yearLabel: string;
+                                }[];
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/staff/{id}/access/roles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Change their login's roles */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        roles: string[];
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            employeeCode: string;
+                            firstName: string;
+                            middleName: string | null;
+                            lastName: string | null;
+                            name: string;
+                            /** @enum {string} */
+                            gender: "male" | "female" | "other";
+                            dob: string | null;
+                            phone: string | null;
+                            email: string | null;
+                            designation: string;
+                            department: string | null;
+                            qualification: string | null;
+                            address: string | null;
+                            /** Format: date */
+                            joinedOn: string;
+                            /** @enum {string} */
+                            status: "active" | "left";
+                            login: {
+                                email: string | null;
+                                /** @enum {string} */
+                                status: "active" | "disabled";
+                                lastLoginAt: string | null;
+                                mustChangePassword: boolean;
+                                roles: {
+                                    key: string;
+                                    name: string;
+                                }[];
+                            } | null;
+                            classTeacherOf: {
+                                /** Format: uuid */
+                                sectionId: string;
+                                label: string;
+                                yearLabel: string;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/staff/{id}/access/reset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** New temporary password (re-enables a switched-off login) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            temporaryPassword: string;
+                            staff: {
+                                /** Format: uuid */
+                                id: string;
+                                employeeCode: string;
+                                firstName: string;
+                                middleName: string | null;
+                                lastName: string | null;
+                                name: string;
+                                /** @enum {string} */
+                                gender: "male" | "female" | "other";
+                                dob: string | null;
+                                phone: string | null;
+                                email: string | null;
+                                designation: string;
+                                department: string | null;
+                                qualification: string | null;
+                                address: string | null;
+                                /** Format: date */
+                                joinedOn: string;
+                                /** @enum {string} */
+                                status: "active" | "left";
+                                login: {
+                                    email: string | null;
+                                    /** @enum {string} */
+                                    status: "active" | "disabled";
+                                    lastLoginAt: string | null;
+                                    mustChangePassword: boolean;
+                                    roles: {
+                                        key: string;
+                                        name: string;
+                                    }[];
+                                } | null;
+                                classTeacherOf: {
+                                    /** Format: uuid */
+                                    sectionId: string;
+                                    label: string;
+                                    yearLabel: string;
+                                }[];
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/staff/{id}/access/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Switch off their login and sign them out everywhere */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            employeeCode: string;
+                            firstName: string;
+                            middleName: string | null;
+                            lastName: string | null;
+                            name: string;
+                            /** @enum {string} */
+                            gender: "male" | "female" | "other";
+                            dob: string | null;
+                            phone: string | null;
+                            email: string | null;
+                            designation: string;
+                            department: string | null;
+                            qualification: string | null;
+                            address: string | null;
+                            /** Format: date */
+                            joinedOn: string;
+                            /** @enum {string} */
+                            status: "active" | "left";
+                            login: {
+                                email: string | null;
+                                /** @enum {string} */
+                                status: "active" | "disabled";
+                                lastLoginAt: string | null;
+                                mustChangePassword: boolean;
+                                roles: {
+                                    key: string;
+                                    name: string;
+                                }[];
+                            } | null;
+                            classTeacherOf: {
+                                /** Format: uuid */
+                                sectionId: string;
+                                label: string;
+                                yearLabel: string;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;

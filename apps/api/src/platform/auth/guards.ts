@@ -1,5 +1,5 @@
 import type { FastifyReply, FastifyRequest } from 'fastify';
-import { errors } from '../errors/index.js';
+import { AppError, errors } from '../errors/index.js';
 import type { Principal } from '../context.js';
 import type { ModuleRegistry } from '../registry/registry.js';
 import type { Jwt } from './jwt.js';
@@ -10,11 +10,18 @@ type Hook = (req: FastifyRequest, reply: FastifyReply) => Promise<void>;
 export interface Guards {
   /** onRequest: verifies the access token and loads the principal. */
   authenticate: Hook;
-  /** preHandler: deny unless the principal has the permission (any scope). */
+  /** preValidation: deny unless the principal has the permission (any scope). */
   requirePermission: (permission: string) => Hook;
-  /** preHandler: 403 MODULE_DISABLED when the module is off. Mounted automatically per module. */
+  /** preValidation: 403 MODULE_DISABLED when the module is off. Mounted automatically per module. */
   requireModule: (key: string) => Hook;
 }
+
+const ALLOWED_BEFORE_PASSWORD = new Set([
+  '/api/v1/me',
+  '/api/v1/me/password',
+  '/api/v1/system/bootstrap',
+  '/api/v1/stream',
+]);
 
 export function createGuards(deps: {
   jwt: Jwt;
@@ -31,6 +38,17 @@ export function createGuards(deps: {
       const principal = await deps.loadPrincipal(claims.sub, claims.sid);
       if (!principal) throw errors.unauthenticated('Your session has ended. Sign in again.');
       req.principal = principal;
+      // Temporary password: only "who am I", "set my password" and sign-out work until it's changed.
+      if (
+        principal.mustChangePassword &&
+        !ALLOWED_BEFORE_PASSWORD.has(req.routeOptions.url ?? '')
+      ) {
+        throw new AppError(
+          'PASSWORD_CHANGE_REQUIRED',
+          403,
+          'Choose your own password to continue.',
+        );
+      }
     },
     requirePermission(permission) {
       return async (req) => {

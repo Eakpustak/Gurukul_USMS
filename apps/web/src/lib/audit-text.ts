@@ -94,6 +94,34 @@ export function describeAudit(
       return "updated a student's guardian";
     case 'students.guardian.unlink':
       return 'removed a guardian from a student';
+    case 'staff.create':
+      return `added staff member ${name(e.after)}`;
+    case 'staff.update': {
+      const a = e.after as { status?: string } | null;
+      const b = e.before as { status?: string } | null;
+      if (a?.status && b?.status && a.status !== b.status) {
+        return a.status === 'left'
+          ? 'marked a staff member as left'
+          : 'brought a staff member back';
+      }
+      return "edited a staff member's details";
+    }
+    case 'staff.class_teacher.set': {
+      const a = e.after as { sections?: string[] } | null;
+      return a?.sections?.length
+        ? `made a teacher class teacher of ${a.sections.join(', ')}`
+        : 'removed a class teacher';
+    }
+    case 'staff.access.grant':
+      return 'gave a staff member a login';
+    case 'staff.access.roles':
+      return "changed a staff member's roles";
+    case 'staff.access.reset':
+      return "reset a staff member's password";
+    case 'staff.access.revoke':
+      return "switched off a staff member's login";
+    case 'auth.password.change':
+      return 'changed their password';
     case 'settings.profile.update':
       return 'updated the school profile';
     case 'settings.year.create':

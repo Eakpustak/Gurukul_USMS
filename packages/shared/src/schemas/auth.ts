@@ -16,6 +16,8 @@ export const AuthUserSchema = z.object({
   roles: z.array(z.string()),
   theme: z.enum(['dark', 'light', 'system']),
   locale: z.string(),
+  /** Signed in with a temporary password: must choose their own before anything else. */
+  mustChangePassword: z.boolean(),
 });
 export type AuthUser = z.infer<typeof AuthUserSchema>;
 
@@ -28,3 +30,14 @@ export type TokenResponse = z.infer<typeof TokenResponseSchema>;
 
 /** Passwords: min 10 chars, no forced complexity games (SECURITY.md §2, NIST 800-63B). */
 export const PasswordSchema = z.string().min(10, 'Use at least 10 characters').max(256);
+
+export const ChangePasswordSchema = z
+  .object({
+    currentPassword: z.string().min(1, 'Enter your current password').max(256),
+    newPassword: PasswordSchema,
+  })
+  .refine((v) => v.newPassword !== v.currentPassword, {
+    message: 'Choose a password different from the current one',
+    path: ['newPassword'],
+  });
+export type ChangePassword = z.input<typeof ChangePasswordSchema>;

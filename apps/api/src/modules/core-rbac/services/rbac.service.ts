@@ -1,6 +1,11 @@
 import type { Role, RoleGrant, Scope } from '@usms/shared';
 import { SCOPES, SYSTEM_ROLES } from '@usms/shared';
-import type { AuditRequestMeta, PlatformContext, Principal } from '../../../platform/context.js';
+import type {
+  AuditRequestMeta,
+  PlatformContext,
+  Principal,
+  Tx,
+} from '../../../platform/context.js';
 import type { Db } from '../../../platform/db/index.js';
 import type { ModuleRegistry } from '../../../platform/registry/registry.js';
 import { AppError, errors } from '../../../platform/errors/index.js';
@@ -47,6 +52,7 @@ export function createPrincipalLoader(db: Db, registry: ModuleRegistry) {
       permissions,
       theme: row.user.theme,
       locale: row.user.locale,
+      mustChangePassword: row.user.mustChangePassword,
     };
   };
 }
@@ -132,3 +138,26 @@ export function createRbacService(ctx: PlatformContext) {
     },
   };
 }
+
+/**
+ * Gives a user exactly these roles. Used by staff "app access". Refuses the all-permissions role
+ * (Super Admin is never handed out from a staff screen) and portal roles (parent/student).
+ */
+export async function setUserRoles(tx: Tx, userId: string, roleKeys: string[]) {
+  const keys = [...new Set(roleKeys)];
+  const roles = await rbacRepo.rolesByKeys(tx, keys);
+  const unknown = keys.filter((k) => !roles.some((r) => r.key === k));
+  if (unknown.length)
+    throw new AppError('VALIDATION_ERROR', 400, `Unknown role: ${unknown.join(', ')}`);
+  if (roles.some((r) => r.allPermissions || r.key === 'parent' || r.key === 'student')) {
+    throw new AppError('FORBIDDEN', 403, "That role can't be given from here.");
+  }
+  await rbacRepo.replaceUserRoles(
+    tx,
+    userId,
+    roles.map((r) => r.id),
+  );
+  return roles.map((r) => r.key);
+}
+
+export const assignableRoles = (db: Db) => rbacRepo.assignableRoles(db);

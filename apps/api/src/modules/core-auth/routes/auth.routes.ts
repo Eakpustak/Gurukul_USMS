@@ -1,7 +1,13 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
-import { AuthUserSchema, LoginBodySchema, OkSchema, TokenResponseSchema } from '@usms/shared';
+import {
+  AuthUserSchema,
+  ChangePasswordSchema,
+  LoginBodySchema,
+  OkSchema,
+  TokenResponseSchema,
+} from '@usms/shared';
 import type { PlatformContext } from '../../../platform/context.js';
 import { createJwt } from '../../../platform/auth/jwt.js';
 import { AppError } from '../../../platform/errors/index.js';
@@ -113,5 +119,26 @@ export async function authRoutes(app: FastifyInstance, ctx: PlatformContext) {
       },
     },
     async (req) => auth.updatePrefs(req.principal!.userId, req.body, auditMeta(req)),
+  );
+
+  r.post(
+    '/me/password',
+    {
+      onRequest: [ctx.guards.authenticate],
+      config: { rateLimit },
+      schema: {
+        tags: ['auth'],
+        summary: 'Change my password (signs out my other devices)',
+        body: ChangePasswordSchema,
+        response: { 200: AuthUserSchema },
+      },
+    },
+    async (req) =>
+      auth.changePassword(
+        req.principal!.userId,
+        req.principal!.sessionId,
+        req.body,
+        auditMeta(req),
+      ),
   );
 }

@@ -16,6 +16,7 @@ const TITLES: Record<ErrorCode, string> = {
   RATE_LIMITED: 'Too many requests',
   PAYMENT_FAILED: 'Payment failed',
   IDEMPOTENCY_REPLAY: 'Request already processed',
+  PASSWORD_CHANGE_REQUIRED: 'Set your own password first',
   INTERNAL: 'Something went wrong',
 };
 

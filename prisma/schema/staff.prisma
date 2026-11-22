@@ -1,0 +1,63 @@
+// staff — the staff register (shared kernel `staff`) and class-teacher assignments.
+// PII columns tagged `/// @pii`.
+
+model Staff {
+  id            String    @id @default(uuid(7)) @db.Uuid
+  /// School-issued, unique.
+  employeeCode  String    @unique @map("employee_code")
+  /// @pii
+  firstName     String    @map("first_name")
+  /// @pii
+  middleName    String?   @map("middle_name")
+  /// @pii
+  lastName      String?   @map("last_name")
+  /// male | female | other
+  gender        String
+  /// @pii
+  dob           DateTime? @db.Date
+  /// @pii 10-digit Indian mobile.
+  phone         String?
+  /// @pii
+  email         String?
+  /// Free text: "TGT Mathematics", "Accountant", "Driver"…
+  designation   String
+  department    String?
+  qualification String?
+  /// @pii
+  address       String?
+  joinedOn      DateTime  @map("joined_on") @db.Date
+  /// active | left
+  status        String    @default("active")
+  leftOn        DateTime? @map("left_on") @db.Date
+  /// Their login (core.auth), when given app access.
+  userId        String?   @unique @map("user_id") @db.Uuid
+  createdBy     String?   @map("created_by") @db.Uuid
+  updatedBy     String?   @map("updated_by") @db.Uuid
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt     DateTime  @updatedAt @map("updated_at") @db.Timestamptz
+
+  user        User?               @relation(fields: [userId], references: [id], onDelete: SetNull)
+  assignments StaffAssignment[]
+
+  @@index([status])
+  @@index([firstName, lastName])
+  @@map("staff")
+}
+
+/// Who teaches where. 0.1: class teacher of a section (one per section). Subject teachers next.
+model StaffAssignment {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  staffId   String   @map("staff_id") @db.Uuid
+  sectionId String   @map("section_id") @db.Uuid
+  /// class_teacher (subject_teacher later)
+  role      String   @default("class_teacher")
+  createdBy String?  @map("created_by") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  staff   Staff   @relation(fields: [staffId], references: [id], onDelete: Cascade)
+  section Section @relation(fields: [sectionId], references: [id], onDelete: Cascade)
+
+  @@index([staffId])
+  @@index([sectionId])
+  @@map("staff_assignments")
+}

@@ -38,6 +38,7 @@ model Section {
 
   schoolClass SchoolClass  @relation(fields: [classId], references: [id], onDelete: Cascade)
   enrollments Enrollment[]
+  staff       StaffAssignment[]
 
   @@unique([classId, name])
   @@map("sections")

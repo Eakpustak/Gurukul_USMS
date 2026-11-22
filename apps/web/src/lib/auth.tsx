@@ -18,6 +18,8 @@ export interface AuthState {
   user: AuthUser | null;
   signIn: (email: string, password: string) => Promise<AuthUser>;
   signOut: () => Promise<void>;
+  /** Replace the signed-in user (e.g. after changing password). */
+  updateUser: (u: AuthUser) => void;
   /** Resolves once the initial silent refresh has finished. Router guards await it. */
   ready: Promise<void>;
 }
@@ -90,9 +92,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     apply('signed-out', null);
   }, [apply, qc]);
 
+  const updateUser = useCallback((u: AuthUser) => setUser(u), []);
+
   const value = useMemo(
-    () => ({ status, user, signIn, signOut, ready }),
-    [status, user, signIn, signOut],
+    () => ({ status, user, signIn, signOut, updateUser, ready }),
+    [status, user, signIn, signOut, updateUser],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

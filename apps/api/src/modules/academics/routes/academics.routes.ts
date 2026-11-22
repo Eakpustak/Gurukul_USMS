@@ -34,8 +34,8 @@ export async function academicsRoutes(app: FastifyInstance, ctx: PlatformContext
   const r = app.withTypeProvider<ZodTypeProvider>();
   const svc = academicsService(ctx);
   const { authenticate, requirePermission } = ctx.guards;
-  const read = { onRequest: [authenticate], preHandler: [requirePermission(P.classRead)] };
-  const manage = { onRequest: [authenticate], preHandler: [requirePermission(P.classManage)] };
+  const read = { onRequest: [authenticate], preValidation: [requirePermission(P.classRead)] };
+  const manage = { onRequest: [authenticate], preValidation: [requirePermission(P.classManage)] };
   const tags = ['academics'];
 
   r.get(

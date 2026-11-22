@@ -24,7 +24,7 @@ export async function dataRoutes(app: FastifyInstance, ctx: PlatformContext) {
   const tags = ['data-tools'];
   const can = (...perms: string[]) => ({
     onRequest: [authenticate],
-    preHandler: perms.map((p) => requirePermission(p)),
+    preValidation: perms.map((p) => requirePermission(p)),
   });
   const manageStudents = STUDENTS_PERMISSIONS.studentManage;
 

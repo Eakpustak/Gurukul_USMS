@@ -52,7 +52,7 @@ erDiagram
 | `guardians` | ✅ id, user_id?, relation, name, phone, email, occupation, address, is_primary |
 | `student_guardians` | ✅ student_id, guardian_id, is_primary, can_pickup, can_pay |
 | `enrollments` | ✅ id, student_id, academic_year_id, section_id, roll_no, status (active/promoted/detained/left) |
-| `staff` | id, user_id?, employee_code, name, designation, department, joined_on, phone, status |
+| `staff` | ✅ id, user_id?, employee_code, name, designation, department, joined_on, phone, status |
 | `files` | id, key, mime, size, sha256, owner_type, owner_id, visibility, created_by |
 | `notifications` | id, user_id, type, title, body, data jsonb, read_at |
 | `audit_log` | id, at, actor_id, actor_role, action, entity, entity_id, before jsonb, after jsonb, ip, ua, request_id |

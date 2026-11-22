@@ -46,6 +46,7 @@ export interface SystemRoleSeed {
 import { ACADEMICS_PERMISSIONS } from './schemas/academics.js';
 import { STUDENTS_PERMISSIONS } from './schemas/students.js';
 import { DATA_TOOLS_PERMISSIONS } from './schemas/data-tools.js';
+import { STAFF_PERMISSIONS } from './schemas/staff.js';
 
 const all = (permission: string) => ({ permission, scope: 'all' as const });
 
@@ -73,6 +74,7 @@ export const SYSTEM_ROLES: readonly SystemRoleSeed[] = [
       all(CORE_PERMISSIONS.yearRead),
       all(ACADEMICS_PERMISSIONS.classRead),
       all(STUDENTS_PERMISSIONS.studentRead),
+      all(STAFF_PERMISSIONS.staffRead),
     ],
   },
   {
@@ -89,6 +91,8 @@ export const SYSTEM_ROLES: readonly SystemRoleSeed[] = [
       all(DATA_TOOLS_PERMISSIONS.importCreate),
       all(DATA_TOOLS_PERMISSIONS.importCommit),
       all(DATA_TOOLS_PERMISSIONS.jobRead),
+      all(STAFF_PERMISSIONS.staffRead),
+      all(STAFF_PERMISSIONS.staffManage),
     ],
   },
   {

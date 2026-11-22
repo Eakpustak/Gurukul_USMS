@@ -36,7 +36,7 @@ export async function modulesRoutes(app: FastifyInstance, ctx: PlatformContext) 
     '/system/modules',
     {
       onRequest: [authenticate],
-      preHandler: [requirePermission(CORE_PERMISSIONS.moduleRead)],
+      preValidation: [requirePermission(CORE_PERMISSIONS.moduleRead)],
       schema: { tags: ['system'], response: { 200: ModuleListSchema } },
     },
     async () => ({ data: ctx.registry.list() }),
@@ -46,7 +46,7 @@ export async function modulesRoutes(app: FastifyInstance, ctx: PlatformContext) 
     '/system/modules/:key',
     {
       onRequest: [authenticate],
-      preHandler: [requirePermission(CORE_PERMISSIONS.moduleRead)],
+      preValidation: [requirePermission(CORE_PERMISSIONS.moduleRead)],
       schema: {
         tags: ['system'],
         params: z.object({ key: z.string().max(64) }),
@@ -60,7 +60,7 @@ export async function modulesRoutes(app: FastifyInstance, ctx: PlatformContext) 
     '/system/modules/:key',
     {
       onRequest: [authenticate],
-      preHandler: [requirePermission(CORE_PERMISSIONS.moduleManage)],
+      preValidation: [requirePermission(CORE_PERMISSIONS.moduleManage)],
       schema: {
         tags: ['system'],
         summary: 'Turn a module on/off (dependency-checked, audited)',
@@ -76,7 +76,7 @@ export async function modulesRoutes(app: FastifyInstance, ctx: PlatformContext) 
     '/system/flags/:key',
     {
       onRequest: [authenticate],
-      preHandler: [requirePermission(CORE_PERMISSIONS.flagManage)],
+      preValidation: [requirePermission(CORE_PERMISSIONS.flagManage)],
       schema: {
         tags: ['system'],
         params: z.object({ key: z.string().max(128) }),

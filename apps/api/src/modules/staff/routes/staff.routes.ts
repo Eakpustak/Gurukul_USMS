@@ -1,0 +1,177 @@
+import type { FastifyInstance } from 'fastify';
+import type { ZodTypeProvider } from 'fastify-type-provider-zod';
+import { z } from 'zod';
+import {
+  AccessGrantSchema,
+  AccessIssuedSchema,
+  AccessRolesSchema,
+  AssignableRolesSchema,
+  ClassTeacherPutSchema,
+  STAFF_PERMISSIONS as P,
+  StaffCreateSchema,
+  StaffDetailSchema,
+  StaffListQuerySchema,
+  StaffListSchema,
+  StaffPatchSchema,
+} from '@usms/shared';
+import type { PlatformContext } from '../../../platform/context.js';
+import { auditMeta } from '../../../platform/http/meta.js';
+import { staffService } from '../services/staff.service.js';
+
+const Id = z.object({ id: z.uuid() });
+
+/** Mounted at /api/v1/staff. */
+export async function staffRoutes(app: FastifyInstance, ctx: PlatformContext) {
+  const r = app.withTypeProvider<ZodTypeProvider>();
+  const svc = staffService(ctx);
+  const { authenticate, requirePermission } = ctx.guards;
+  const can = (...perms: string[]) => ({
+    onRequest: [authenticate],
+    preValidation: perms.map((p) => requirePermission(p)),
+  });
+  const tags = ['staff'];
+
+  r.get(
+    '',
+    {
+      ...can(P.staffRead),
+      schema: {
+        tags,
+        summary: 'Search staff',
+        querystring: StaffListQuerySchema,
+        response: { 200: StaffListSchema },
+      },
+    },
+    (req) => svc.list(req.query),
+  );
+  r.get(
+    '/next-employee-code',
+    {
+      ...can(P.staffManage),
+      schema: {
+        tags,
+        summary: 'Suggested next employee code',
+        response: { 200: z.object({ employeeCode: z.string() }) },
+      },
+    },
+    () => svc.nextEmployeeCode(),
+  );
+  r.get(
+    '/roles',
+    {
+      ...can(P.accessManage),
+      schema: {
+        tags,
+        summary: 'Roles that can be given to staff logins',
+        response: { 200: AssignableRolesSchema },
+      },
+    },
+    () => svc.roles(),
+  );
+  r.post(
+    '',
+    {
+      ...can(P.staffManage),
+      schema: {
+        tags,
+        summary: 'Add a staff member',
+        body: StaffCreateSchema,
+        response: { 201: StaffDetailSchema },
+      },
+    },
+    async (req, reply) => reply.code(201).send(await svc.create(req.body, auditMeta(req))),
+  );
+  r.get(
+    '/:id',
+    {
+      ...can(P.staffRead),
+      schema: { tags, summary: 'Staff profile', params: Id, response: { 200: StaffDetailSchema } },
+    },
+    (req) => svc.get(req.params.id),
+  );
+  r.patch(
+    '/:id',
+    {
+      ...can(P.staffManage),
+      schema: {
+        tags,
+        summary: 'Edit a staff member (leaving also switches off their login)',
+        params: Id,
+        body: StaffPatchSchema,
+        response: { 200: StaffDetailSchema },
+      },
+    },
+    (req) => svc.update(req.params.id, req.body, auditMeta(req)),
+  );
+  r.put(
+    '/:id/class-teacher',
+    {
+      ...can(P.staffManage),
+      schema: {
+        tags,
+        summary: 'Sections they are class teacher of (current year)',
+        params: Id,
+        body: ClassTeacherPutSchema,
+        response: { 200: StaffDetailSchema },
+      },
+    },
+    (req) => svc.setClassTeacher(req.params.id, req.body, auditMeta(req)),
+  );
+
+  // App access: sensitive, separate permission.
+  r.post(
+    '/:id/access',
+    {
+      ...can(P.accessManage),
+      schema: {
+        tags,
+        summary: 'Give app access (returns a one-time temporary password)',
+        params: Id,
+        body: AccessGrantSchema,
+        response: { 201: AccessIssuedSchema },
+      },
+    },
+    async (req, reply) =>
+      reply.code(201).send(await svc.grantAccess(req.params.id, req.body, auditMeta(req))),
+  );
+  r.put(
+    '/:id/access/roles',
+    {
+      ...can(P.accessManage),
+      schema: {
+        tags,
+        summary: "Change their login's roles",
+        params: Id,
+        body: AccessRolesSchema,
+        response: { 200: StaffDetailSchema },
+      },
+    },
+    (req) => svc.setRoles(req.params.id, req.body.roles, auditMeta(req)),
+  );
+  r.post(
+    '/:id/access/reset',
+    {
+      ...can(P.accessManage),
+      schema: {
+        tags,
+        summary: 'New temporary password (re-enables a switched-off login)',
+        params: Id,
+        response: { 200: AccessIssuedSchema },
+      },
+    },
+    (req) => svc.resetAccess(req.params.id, auditMeta(req)),
+  );
+  r.post(
+    '/:id/access/revoke',
+    {
+      ...can(P.accessManage),
+      schema: {
+        tags,
+        summary: 'Switch off their login and sign them out everywhere',
+        params: Id,
+        response: { 200: StaffDetailSchema },
+      },
+    },
+    (req) => svc.revokeAccess(req.params.id, auditMeta(req)),
+  );
+}

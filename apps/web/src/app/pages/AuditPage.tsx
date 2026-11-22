@@ -25,6 +25,7 @@ const ENTITIES = [
   { value: 'session', label: 'Sign-ins' },
   { value: 'user', label: 'Users' },
   { value: 'student', label: 'Students' },
+  { value: 'staff', label: 'Staff' },
   { value: 'class', label: 'Classes' },
   { value: 'section', label: 'Sections' },
   { value: 'subject', label: 'Subjects' },

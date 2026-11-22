@@ -18,7 +18,7 @@ export async function demoRoutes(app: FastifyInstance, ctx: PlatformContext) {
     '/thought',
     {
       onRequest: [ctx.guards.authenticate],
-      preHandler: [ctx.guards.requirePermission('demo:thought:read')],
+      preValidation: [ctx.guards.requirePermission('demo:thought:read')],
       schema: { tags: ['demo'], summary: "Today's thought", response: { 200: ThoughtSchema } },
     },
     async () => {

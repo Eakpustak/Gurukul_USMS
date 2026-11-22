@@ -20,6 +20,7 @@ export interface Principal {
   permissions: Map<string, Scope>;
   theme: 'dark' | 'light' | 'system';
   locale: string;
+  mustChangePassword: boolean;
 }
 
 export interface AuditInput {

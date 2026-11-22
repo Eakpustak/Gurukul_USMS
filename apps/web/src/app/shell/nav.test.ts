@@ -4,7 +4,15 @@ import { adminNav, moduleNav } from './nav';
 import { defineClientModule } from '../module-kit';
 
 const boot = (enabled: boolean, permissions: string[]): Bootstrap => ({
-  user: { id: '1', name: 'A', email: null, roles: [], theme: 'dark', locale: 'en' },
+  user: {
+    id: '1',
+    name: 'A',
+    email: null,
+    roles: [],
+    theme: 'dark',
+    locale: 'en',
+    mustChangePassword: false,
+  },
   modules: [
     { key: 'demo', name: 'Demo', group: 'engagement', icon: 'lamp', version: '0.1.0', enabled },
   ],

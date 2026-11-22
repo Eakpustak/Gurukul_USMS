@@ -21,7 +21,7 @@ export async function rbacRoutes(app: FastifyInstance, ctx: PlatformContext) {
     '/roles',
     {
       onRequest: [authenticate],
-      preHandler: [requirePermission(CORE_PERMISSIONS.roleRead)],
+      preValidation: [requirePermission(CORE_PERMISSIONS.roleRead)],
       schema: {
         tags: ['rbac'],
         summary: 'List roles with grants',
@@ -35,7 +35,7 @@ export async function rbacRoutes(app: FastifyInstance, ctx: PlatformContext) {
     '/permissions',
     {
       onRequest: [authenticate],
-      preHandler: [requirePermission(CORE_PERMISSIONS.roleRead)],
+      preValidation: [requirePermission(CORE_PERMISSIONS.roleRead)],
       schema: {
         tags: ['rbac'],
         summary: 'List grantable permissions (enabled modules only)',
@@ -49,7 +49,7 @@ export async function rbacRoutes(app: FastifyInstance, ctx: PlatformContext) {
     '/roles/:id/permissions',
     {
       onRequest: [authenticate],
-      preHandler: [requirePermission(CORE_PERMISSIONS.roleManage)],
+      preValidation: [requirePermission(CORE_PERMISSIONS.roleManage)],
       schema: {
         tags: ['rbac'],
         summary: "Replace a role's grants",

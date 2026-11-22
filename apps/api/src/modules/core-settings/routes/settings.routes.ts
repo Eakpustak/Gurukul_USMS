@@ -25,7 +25,7 @@ export async function settingsRoutes(app: FastifyInstance, ctx: PlatformContext)
     '/settings/school',
     {
       onRequest: [authenticate],
-      preHandler: [requirePermission(P.profileRead)],
+      preValidation: [requirePermission(P.profileRead)],
       schema: { tags, summary: 'School profile', response: { 200: SchoolProfileSchema } },
     },
     () => svc.getProfile(),
@@ -35,7 +35,7 @@ export async function settingsRoutes(app: FastifyInstance, ctx: PlatformContext)
     '/settings/school',
     {
       onRequest: [authenticate],
-      preHandler: [requirePermission(P.profileManage)],
+      preValidation: [requirePermission(P.profileManage)],
       schema: {
         tags,
         summary: 'Update the school profile',
@@ -50,7 +50,7 @@ export async function settingsRoutes(app: FastifyInstance, ctx: PlatformContext)
     '/academic-years',
     {
       onRequest: [authenticate],
-      preHandler: [requirePermission(P.yearRead)],
+      preValidation: [requirePermission(P.yearRead)],
       schema: {
         tags,
         summary: 'List academic years, newest first',
@@ -64,7 +64,7 @@ export async function settingsRoutes(app: FastifyInstance, ctx: PlatformContext)
     '/academic-years',
     {
       onRequest: [authenticate],
-      preHandler: [requirePermission(P.yearManage)],
+      preValidation: [requirePermission(P.yearManage)],
       schema: {
         tags,
         summary: 'Add an academic year (the first one becomes current)',
@@ -79,7 +79,7 @@ export async function settingsRoutes(app: FastifyInstance, ctx: PlatformContext)
     '/academic-years/:id',
     {
       onRequest: [authenticate],
-      preHandler: [requirePermission(P.yearManage)],
+      preValidation: [requirePermission(P.yearManage)],
       schema: {
         tags,
         summary: 'Rename or re-date an academic year',
@@ -95,7 +95,7 @@ export async function settingsRoutes(app: FastifyInstance, ctx: PlatformContext)
     '/academic-years/:id/current',
     {
       onRequest: [authenticate],
-      preHandler: [requirePermission(P.yearManage)],
+      preValidation: [requirePermission(P.yearManage)],
       schema: {
         tags,
         summary: 'Make this the current academic year',

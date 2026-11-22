@@ -1,0 +1,342 @@
+import {
+  classLabel,
+  fullName,
+  todayIst,
+  type AccessGrantSchema,
+  type ClassTeacherPutSchema,
+  type StaffCreateSchema,
+  type StaffDetail,
+  type StaffListQuerySchema,
+  type StaffPatchSchema,
+} from '@usms/shared';
+import type { z } from 'zod';
+import type { AuditRequestMeta, PlatformContext } from '../../../platform/context.js';
+import { errors } from '../../../platform/errors/index.js';
+import { getSectionPlacement } from '../../academics/index.js';
+import { accounts } from '../../core-auth/index.js';
+import { assignableRoles, setUserRoles } from '../../core-rbac/index.js';
+import { resolveAcademicYear } from '../../core-settings/index.js';
+import { staffRepo } from '../repo/staff.repo.js';
+
+type DetailRow = NonNullable<Awaited<ReturnType<typeof staffRepo.findDetail>>>;
+type AssignmentRow = DetailRow['assignments'][number];
+
+const toDate = (d: string) => new Date(`${d}T00:00:00.000Z`);
+const fromDate = (d: Date) => d.toISOString().slice(0, 10);
+const PII_FIELDS = new Set(['dob', 'phone', 'email', 'address']);
+
+const classTeacherOf = (a: AssignmentRow) => ({
+  sectionId: a.section.id,
+  label: `${classLabel(a.section.schoolClass.name, a.section.schoolClass.stream)}-${a.section.name}`,
+  yearLabel: a.section.schoolClass.academicYear.label,
+});
+
+/**
+ * Next code in the school's own pattern: after "EMP-007" comes "EMP-008";
+ * with no pattern to follow, the next plain number.
+ */
+export function nextCode(latest: string | null, count: number): string {
+  const m = latest ? /^(.*?)(\d+)$/.exec(latest) : null;
+  if (!m) return String(count + 1);
+  const n = String(Number(m[2]) + 1).padStart(m[2]!.length, '0');
+  return `${m[1]}${n}`;
+}
+
+export function staffService(ctx: PlatformContext) {
+  const changed = () => ctx.sse.broadcast('staff.changed', {});
+
+  const toDetail = async (r: DetailRow): Promise<StaffDetail> => {
+    const login = r.userId ? await accounts.loginInfo(ctx.db, r.userId) : null;
+    return {
+      id: r.id,
+      employeeCode: r.employeeCode,
+      firstName: r.firstName,
+      middleName: r.middleName,
+      lastName: r.lastName,
+      name: fullName(r),
+      gender: r.gender as StaffDetail['gender'],
+      dob: r.dob ? fromDate(r.dob) : null,
+      phone: r.phone,
+      email: r.email,
+      designation: r.designation,
+      department: r.department,
+      qualification: r.qualification,
+      address: r.address,
+      joinedOn: fromDate(r.joinedOn),
+      status: r.status as StaffDetail['status'],
+      login: login
+        ? {
+            email: login.email,
+            status: login.status,
+            lastLoginAt: login.lastLoginAt?.toISOString() ?? null,
+            mustChangePassword: login.mustChangePassword,
+            roles: login.roles.map((x) => x.role),
+          }
+        : null,
+      classTeacherOf: r.assignments.filter((a) => a.role === 'class_teacher').map(classTeacherOf),
+    };
+  };
+
+  const detailOrFail = async (id: string) => {
+    const r = await staffRepo.findDetail(ctx.db, id);
+    if (!r) throw errors.notFound('Staff member');
+    return toDetail(r);
+  };
+  const staffOrFail = async (id: string) => {
+    const r = await staffRepo.find(ctx.db, id);
+    if (!r) throw errors.notFound('Staff member');
+    return r;
+  };
+  const assertCodeFree = async (code: string, exceptId?: string) => {
+    const other = await staffRepo.findByCode(ctx.db, code);
+    if (other && other.id !== exceptId)
+      throw errors.conflict(`Employee code ${code} is already used.`);
+  };
+
+  return {
+    async list(q: z.output<typeof StaffListQuerySchema>) {
+      const year = await resolveAcademicYear(ctx.db);
+      const [{ total, rows }, designations] = await Promise.all([
+        staffRepo.list(
+          ctx.db,
+          { q: q.q, designation: q.designation, status: q.status },
+          year?.id ?? null,
+          q.page,
+          q.pageSize,
+        ),
+        staffRepo.designations(ctx.db),
+      ]);
+      return {
+        total,
+        page: q.page,
+        pageSize: q.pageSize,
+        designations,
+        data: rows.map((r) => ({
+          id: r.id,
+          employeeCode: r.employeeCode,
+          name: fullName(r),
+          designation: r.designation,
+          department: r.department,
+          phone: r.phone,
+          status: r.status as 'active' | 'left',
+          hasLogin: Boolean(r.userId),
+          classTeacherOf: r.assignments
+            .filter((a) => a.role === 'class_teacher')
+            .map(classTeacherOf),
+        })),
+      };
+    },
+
+    get: detailOrFail,
+
+    nextEmployeeCode: async () => ({ employeeCode: await suggestCode() }),
+
+    async create(body: z.output<typeof StaffCreateSchema>, meta: AuditRequestMeta) {
+      const code = body.employeeCode ?? (await suggestCode());
+      await assertCodeFree(code);
+      const id = await ctx.db.$transaction(async (tx) => {
+        const s = await staffRepo.create(tx, {
+          employeeCode: code,
+          firstName: body.firstName,
+          middleName: body.middleName ?? null,
+          lastName: body.lastName ?? null,
+          gender: body.gender,
+          dob: body.dob ? toDate(body.dob) : null,
+          phone: body.phone ?? null,
+          email: body.email ?? null,
+          designation: body.designation,
+          department: body.department ?? null,
+          qualification: body.qualification ?? null,
+          address: body.address ?? null,
+          joinedOn: toDate(body.joinedOn ?? todayIst()),
+          createdBy: meta.actorId,
+          updatedBy: meta.actorId,
+        });
+        await ctx.audit.record(tx, meta, {
+          action: 'staff.create',
+          entity: 'staff',
+          entityId: s.id,
+          after: { employeeCode: code, name: fullName(s), designation: s.designation },
+        });
+        return s.id;
+      });
+      changed();
+      return detailOrFail(id);
+    },
+
+    async update(id: string, patch: z.output<typeof StaffPatchSchema>, meta: AuditRequestMeta) {
+      const before = await staffOrFail(id);
+      if (patch.employeeCode) await assertCodeFree(patch.employeeCode, id);
+      const leaving = patch.status === 'left' && before.status === 'active';
+      await ctx.db.$transaction(async (tx) => {
+        const after = await staffRepo.update(tx, id, {
+          ...patch,
+          dob: patch.dob === undefined ? undefined : patch.dob ? toDate(patch.dob) : null,
+          joinedOn: patch.joinedOn ? toDate(patch.joinedOn) : undefined,
+          leftOn: leaving ? toDate(todayIst()) : patch.status === 'active' ? null : undefined,
+          updatedBy: meta.actorId,
+        });
+        if (before.userId) {
+          if (leaving) await accounts.disableLogin(tx, before.userId); // former staff can't sign in
+          if (fullName(after) !== fullName(before))
+            await accounts.renameLogin(tx, before.userId, fullName(after));
+        }
+        const fields = Object.keys(patch).filter(
+          (k) => patch[k as keyof typeof patch] !== undefined,
+        );
+        await ctx.audit.record(tx, meta, {
+          action: 'staff.update',
+          entity: 'staff',
+          entityId: id,
+          before: { status: before.status, designation: before.designation },
+          after: {
+            status: after.status,
+            designation: after.designation,
+            fields,
+            personalFields: fields.filter((f) => PII_FIELDS.has(f)).length,
+            loginDisabled: leaving && Boolean(before.userId),
+          },
+        });
+      });
+      changed();
+      return detailOrFail(id);
+    },
+
+    /* ---------------------------------------------------------- app access */
+
+    roles: async () => ({ data: await assignableRoles(ctx.db) }),
+
+    /** Creates their login with a one-time temporary password (returned once, never stored). */
+    async grantAccess(
+      id: string,
+      body: z.output<typeof AccessGrantSchema>,
+      meta: AuditRequestMeta,
+    ) {
+      const s = await staffOrFail(id);
+      if (s.status !== 'active') throw errors.conflict('Only current staff can be given a login.');
+      if (s.userId) throw errors.conflict('They already have a login. Reset the password instead.');
+      const issued = await ctx.db.$transaction(async (tx) => {
+        const login = await accounts.createLogin(tx, { name: fullName(s), email: body.email });
+        const roles = await setUserRoles(tx, login.userId, body.roles);
+        await staffRepo.update(tx, id, {
+          userId: login.userId,
+          email: s.email ?? body.email,
+          updatedBy: meta.actorId,
+        });
+        await ctx.audit.record(tx, meta, {
+          action: 'staff.access.grant',
+          entity: 'staff',
+          entityId: id,
+          after: { userId: login.userId, roles },
+        });
+        return login.temporaryPassword;
+      });
+      changed();
+      return { temporaryPassword: issued, staff: await detailOrFail(id) };
+    },
+
+    async setRoles(id: string, roles: string[], meta: AuditRequestMeta) {
+      const s = await staffOrFail(id);
+      if (!s.userId) throw errors.conflict('They have no login yet.');
+      await ctx.db.$transaction(async (tx) => {
+        const before = await accounts.loginInfo(tx, s.userId!);
+        const after = await setUserRoles(tx, s.userId!, roles);
+        await ctx.audit.record(tx, meta, {
+          action: 'staff.access.roles',
+          entity: 'staff',
+          entityId: id,
+          before: { roles: before?.roles.map((x) => x.role.key) ?? [] },
+          after: { roles: after },
+        });
+      });
+      changed();
+      return detailOrFail(id);
+    },
+
+    /** New temporary password; also re-enables a switched-off login. */
+    async resetAccess(id: string, meta: AuditRequestMeta) {
+      const s = await staffOrFail(id);
+      if (!s.userId) throw errors.conflict('They have no login yet.');
+      if (s.status !== 'active') throw errors.conflict('Former staff cannot sign in.');
+      const issued = await ctx.db.$transaction(async (tx) => {
+        const r = await accounts.resetLogin(tx, s.userId!);
+        await ctx.audit.record(tx, meta, {
+          action: 'staff.access.reset',
+          entity: 'staff',
+          entityId: id,
+        });
+        return r.temporaryPassword;
+      });
+      changed();
+      return { temporaryPassword: issued, staff: await detailOrFail(id) };
+    },
+
+    async revokeAccess(id: string, meta: AuditRequestMeta) {
+      const s = await staffOrFail(id);
+      if (!s.userId) throw errors.conflict('They have no login.');
+      await ctx.db.$transaction(async (tx) => {
+        await accounts.disableLogin(tx, s.userId!);
+        await ctx.audit.record(tx, meta, {
+          action: 'staff.access.revoke',
+          entity: 'staff',
+          entityId: id,
+        });
+      });
+      changed();
+      return detailOrFail(id);
+    },
+
+    /* -------------------------------------------------------- class teacher */
+
+    async setClassTeacher(
+      id: string,
+      body: z.output<typeof ClassTeacherPutSchema>,
+      meta: AuditRequestMeta,
+    ) {
+      const s = await staffOrFail(id);
+      const year = await resolveAcademicYear(ctx.db);
+      if (!year) throw errors.conflict('Set the current academic year first.');
+      const sectionIds = [...new Set(body.sectionIds)];
+      if (sectionIds.length && s.status !== 'active') {
+        throw errors.conflict('Former staff cannot be class teachers.');
+      }
+      const placements = await Promise.all(
+        sectionIds.map((sid) => getSectionPlacement(ctx.db, sid)),
+      );
+      for (const p of placements) {
+        if (!p) throw errors.notFound('Section');
+        if (p.yearId !== year.id) throw errors.conflict(`That section isn't in ${year.label}.`);
+      }
+      const taken = await staffRepo.classTeachersOf(ctx.db, sectionIds, id);
+      if (taken[0]) {
+        const p = placements.find((x) => x!.sectionId === taken[0]!.sectionId)!;
+        throw errors.conflict(
+          `${p.classLabel}-${p.sectionName} already has a class teacher (${fullName(taken[0].staff)}). Remove them first.`,
+        );
+      }
+      await ctx.db.$transaction(async (tx) => {
+        await staffRepo.replaceClassTeacher(tx, id, year.id, sectionIds, meta.actorId);
+        await ctx.audit.record(tx, meta, {
+          action: 'staff.class_teacher.set',
+          entity: 'staff',
+          entityId: id,
+          after: {
+            year: year.label,
+            sections: placements.map((p) => `${p!.classLabel}-${p!.sectionName}`),
+          },
+        });
+      });
+      changed();
+      return detailOrFail(id);
+    },
+  };
+
+  /** Hoisted helper: the next employee code in the school's own pattern. */
+  async function suggestCode() {
+    const [latest, count] = await Promise.all([
+      staffRepo.latestCode(ctx.db),
+      staffRepo.count(ctx.db),
+    ]);
+    return nextCode(latest?.employeeCode ?? null, count);
+  }
+}

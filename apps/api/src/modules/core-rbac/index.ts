@@ -1,2 +1,8 @@
 // Public API of core.rbac.
-export { createPrincipalLoader, permissionList, seedSystemRoles } from './services/rbac.service.js';
+export {
+  assignableRoles,
+  createPrincipalLoader,
+  permissionList,
+  seedSystemRoles,
+  setUserRoles,
+} from './services/rbac.service.js';

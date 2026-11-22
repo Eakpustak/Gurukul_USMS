@@ -15,6 +15,7 @@ import { TopBar } from './TopBar';
 import { CommandPalette } from './CommandPalette';
 import { useShortcuts } from './useShortcuts';
 import { PageSkeleton } from './ModuleGate';
+import { SetPasswordScreen } from './SetPasswordScreen';
 
 const COLLAPSE_KEY = 'usms.sidebar.collapsed';
 
@@ -47,6 +48,10 @@ export function AppShell() {
 
   const schoolName = boot.data?.settings.school.name ?? 'EakPustak Gurukul';
   const shownUser = boot.data?.user ?? user;
+
+  if (shownUser?.mustChangePassword) {
+    return <SetPasswordScreen name={shownUser.name} onSignOut={() => void signOut()} />;
+  }
 
   return (
     <div className="flex min-h-dvh bg-bg">

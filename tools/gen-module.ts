@@ -100,7 +100,7 @@ export async function ${camel}Routes(app: FastifyInstance, ctx: PlatformContext)
     '/ping',
     {
       onRequest: [ctx.guards.authenticate],
-      preHandler: [ctx.guards.requirePermission('${k}:item:read')],
+      preValidation: [ctx.guards.requirePermission('${k}:item:read')],
       schema: { tags: ['${k}'], response: { 200: z.object({ ok: z.literal(true), module: z.string() }) } },
     },
     async () => svc.ping(),

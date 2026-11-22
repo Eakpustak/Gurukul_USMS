@@ -20,6 +20,8 @@ model User {
   /// @pii
   name         String
   passwordHash String?    @map("password_hash")
+  /// Set for accounts created with a temporary password; cleared when the user picks their own.
+  mustChangePassword Boolean @default(false) @map("must_change_password")
   status       UserStatus @default(active)
   locale       String     @default("en")
   theme        ThemePref  @default(dark)
@@ -31,6 +33,7 @@ model User {
 
   sessions Session[]
   roles    UserRole[]
+  staff    Staff?
 
   @@map("users")
 }
