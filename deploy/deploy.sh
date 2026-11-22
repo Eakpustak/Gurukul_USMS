@@ -24,12 +24,12 @@ done
 # Token arrives on stdin so it never shows up in `ps` or shell history.
 IFS= read -r GHCR_TOKEN || true
 if [ -n "${GHCR_TOKEN:-}" ]; then
-  printf '%s\n' "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USER" --password-stdin >/dev/null
-  trap 'docker logout ghcr.io >/dev/null 2>&1 || true' EXIT
+  printf '%s\n' "$GHCR_TOKEN" | sudo -n docker login ghcr.io -u "$GHCR_USER" --password-stdin >/dev/null
+  trap 'sudo -n docker logout ghcr.io >/dev/null 2>&1 || true' EXIT
 fi
 unset GHCR_TOKEN
 
-compose() { IMAGE_PREFIX="$PREFIX" IMAGE_TAG="$1" docker compose -f docker-compose.prod.yml --env-file .env "${@:2}"; }
+compose() { sudo -n env IMAGE_PREFIX="$PREFIX" IMAGE_TAG="$1" docker compose -f docker-compose.prod.yml --env-file .env "${@:2}"; }
 
 PREVIOUS="$(cat .deployed_tag 2>/dev/null || true)"
 log "deploying $TAG (previous: ${PREVIOUS:-none})"
@@ -53,7 +53,7 @@ wait_healthy() {
   local id status
   id="$(compose "$1" ps -q api)"
   for _ in $(seq 1 60); do
-    status="$(docker inspect --format '{{if .State.Health}}{{.State.Health.Status}}{{else}}{{.State.Status}}{{end}}' "$id" 2>/dev/null || echo missing)"
+    status="$(sudo -n docker inspect --format '{{if .State.Health}}{{.State.Health.Status}}{{else}}{{.State.Status}}{{end}}' "$id" 2>/dev/null || echo missing)"
     [ "$status" = healthy ] && return 0
     [ "$status" = unhealthy ] && return 1
     sleep 3
@@ -78,8 +78,8 @@ log "✓ $TAG is live"
 
 # Keep the last 5 releases' images (DEVOPS.md §5); drop older ones.
 for app in api web; do
-  docker images "$PREFIX/usms-$app" --format '{{.Tag}}' \
+  sudo -n docker images "$PREFIX/usms-$app" --format '{{.Tag}}' \
     | grep -vxE "$TAG|${PREVIOUS:-__none__}|latest|main" \
-    | tail -n +4 | while read -r old; do docker rmi "$PREFIX/usms-$app:$old" >/dev/null 2>&1 || true; done
+    | tail -n +4 | while read -r old; do sudo -n docker rmi "$PREFIX/usms-$app:$old" >/dev/null 2>&1 || true; done
 done
-docker image prune -f >/dev/null
+sudo -n docker image prune -f >/dev/null

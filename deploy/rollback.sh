@@ -10,7 +10,7 @@ CURRENT="$(cat .deployed_tag 2>/dev/null || true)"
 TARGET="${1:-$(tail -n 1 .deploy_history 2>/dev/null || true)}"
 [ -n "$TARGET" ] || { echo "No previous release recorded. Pass an image tag."; exit 1; }
 
-PREFIX="$(docker inspect --format '{{.Config.Image}}' "$(docker compose -f docker-compose.prod.yml ps -q api)" | sed 's|/usms-api:.*||')"
+PREFIX="$(sudo -n docker inspect --format '{{.Config.Image}}' "$(sudo -n docker compose -f docker-compose.prod.yml ps -q api)" | sed 's|/usms-api:.*||')"
 echo "Rolling back to $TARGET ($PREFIX)"
 # Uses images already on this host (no registry login needed).
 SKIP_PULL=1 bash ./deploy.sh "$TARGET" "$PREFIX" rollback < /dev/null
