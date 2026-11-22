@@ -1,7 +1,23 @@
 # Changelog
 All notable changes to this project are documented here. Format: [Keep a Changelog](https://keepachangelog.com), versioning: [SemVer](https://semver.org).
 
-## [Unreleased]
+## [Unreleased] — Phase 0: Foundation
+### Added
+- Monorepo: pnpm workspaces + Turborepo, strict TS 5.9, ESLint (flat) + Prettier, Husky + commitlint, `pnpm check`.
+- `packages/shared` (Zod contracts, error codes, permission matrix), `packages/module-kit` (`defineModule`, dependency-graph logic), `packages/ui` (design system v0), `packages/api-client` (generated from OpenAPI).
+- `apps/api`: Fastify 5 + Zod type provider, Zod-validated config, pino with PII redaction, RFC 9457 errors with request IDs, `/health` + `/ready`, OpenAPI 3.1 at `/api/docs`, module registry with boot-time sync, transactional outbox, SSE hub, `LISTEN/NOTIFY` registry invalidation.
+- Core modules: `core.auth` (argon2id, 15-min JWT, rotating refresh cookie with reuse detection, lockout, CSRF Origin check), `core.rbac` (seeded system roles, per-request effective permissions), `core.audit` (append-only, DB-trigger enforced), `core.modules` (toggle API with dependency checks, flags, bootstrap).
+- `demo` module ("Thought of the day") to exercise the toggle loop.
+- Prisma 7 multi-file schema, first migrations, idempotent seed (modules, permissions, roles, first Super Admin).
+- `apps/web`: React 19 + Vite 8 + Tailwind v4 + TanStack Router/Query. Login, dashboard bento, Modules, Roles (permission matrix), Audit log, ⌘K palette, `g x` shortcuts and `?` sheet, live module updates over SSE, dark/light/system theme + accent picker, mobile drawer.
+- `pnpm gen:module <key>` scaffolder; auto toggle-contract test for every non-locked module; `pnpm boundaries`.
+- Docker: repo-root build context (ADR-009), nginx with CSP + API proxy; GitHub Actions CI (lint, typecheck, boundaries, tests on Postgres, OpenAPI drift, build, audit, image build).
+- Deployment: `.github/workflows/deploy.yml` (main → staging, tag `v*` → production with approval + school-hours freeze, manual redeploy/rollback), reusable `_deploy.yml` (SSH with pinned host key, GHCR token over stdin), `docker-compose.prod.yml` with Caddy auto-TLS, `deploy/deploy.sh` (pre-deploy DB backup, health-gated, auto-rollback), `deploy/rollback.sh`, `deploy/.env.production.example`. `ci.yml` is now reusable.
+- Module docs: `core-auth`, `core-rbac`, `core-audit`, `core-modules`, `demo`. ADR-015…018.
+### Removed
+- Stray duplicate `download` and `env.example` files (copies of `.gitignore` / `.env.example`).
+
+## [0.0.0] — Documentation
 ### Added
 - Full documentation set: PRD, FEATURES, MODULES, ARCHITECTURE, PHASES, DESIGN, DATABASE, API, RBAC, SECURITY, DEVOPS, CONTRIBUTING, DECISIONS.
 - `CLAUDE.md` working agreement for AI-assisted development.

@@ -14,7 +14,14 @@ Config via env only. `.env.example` is the contract (Zod-validated at boot; app 
 cp .env.example .env
 docker compose up --build        # db + api + web
 # web  → http://localhost:5173   api → http://localhost:4000/health
-pnpm db:migrate && pnpm db:seed  # once apps exist
+docker compose exec api pnpm db:seed   # first run: creates the Super Admin from SEED_ADMIN_*
+```
+Without Docker (any Postgres ≥ 16):
+```bash
+pnpm install && pnpm db:generate
+pnpm db:migrate && pnpm db:seed
+pnpm dev                         # api :4000 (tsx watch) + web :5173 (Vite proxy → api)
+pnpm check                       # lint + typecheck + boundaries + tests (needs TEST_DATABASE_URL)
 ```
 Useful: `pnpm check` (lint+types+test+boundaries) · `pnpm gen:module <key>` · `pnpm openapi && pnpm gen:client` · `pnpm db:studio`.
 
@@ -34,7 +41,29 @@ Useful: `pnpm check` (lint+types+test+boundaries) · `pnpm gen:module <key>` · 
 - Deploy windows: avoid 07:00–15:00 IST on school days unless hotfix.
 - Migrations: expand/contract → rollback = redeploy previous image (schema stays compatible).
 - Instant mitigation: flip a **feature flag** or **disable the module** in the Admin Panel.
-- Keep last 5 images; one-command rollback `./tools/rollback.sh <tag>`.
+- Keep last 5 images; one-command rollback on the server: `deploy/rollback.sh [tag]` (or GitHub → *Build and Deploy USMS* → *Run workflow* with an older `image_tag`). A failed health check after deploy rolls back automatically.
+
+## 5a. Deployment pipeline (`.github/workflows/deploy.yml`)
+| Trigger | What happens |
+|---|---|
+| Push to `main` | `ci.yml` (reusable) → build + push `ghcr.io/<owner>/usms-{api,web}:<sha>` and `:main` → deploy **staging** |
+| Push tag `v*` | No rebuild: verify `:<sha>` exists, tag it `:vX.Y.Z` + `:latest` → deploy **production** (waits for environment approval) |
+| *Run workflow* | Deploy any already-built `<sha>` to staging/production — also the rollback path. `hotfix=true` bypasses the school-hours freeze |
+
+Production deploys are refused Mon–Sat 07:00–15:00 IST unless `hotfix=true`. The server never builds anything; it pulls images.
+
+**GitHub setup (once):** Settings → Environments → create `staging` and `production` (give `production` required reviewers). In each add
+secrets `DEPLOY_HOST`, `DEPLOY_USER`, `DEPLOY_SSH_KEY` (private key of a deploy-only user), `DEPLOY_KNOWN_HOSTS` (output of `ssh-keyscan -H <host>` — host key is pinned, no trust-on-first-use), `GHCR_PULL_TOKEN` (PAT with `read:packages` only), and vars `DEPLOY_APP_DIR` (default `/opt/usms`) and `PUBLIC_URL` (e.g. `https://usms.example.school`, used for the smoke test).
+
+**Server setup (once per environment):** Ubuntu/Debian VM with Docker Engine + Compose plugin; a `deploy` user in the `docker` group with the public key in `authorized_keys`; DNS `A` record → server; ports 80/443 open.
+```bash
+sudo install -d -o deploy -m 700 /opt/usms
+# copy deploy/.env.production.example → /opt/usms/.env, fill it in, chmod 600
+# first deploy runs from CI; then, once:
+cd /opt/usms && docker compose -f docker-compose.prod.yml --env-file .env exec api pnpm db:seed
+# then remove SEED_ADMIN_* from .env
+```
+Server files (shipped by every deploy): `docker-compose.prod.yml` (db, api, web, Caddy auto-TLS, log rotation, memory limits), `deploy.sh` (pull → pre-deploy `pg_dump` into `backups/` → up → wait healthy → auto-rollback), `rollback.sh`, `Caddyfile`. State: `.deployed_tag`, `.deploy_history`.
 
 ## 6. Backups & restore
 | What | How | Frequency | Retention |

@@ -20,4 +20,4 @@ Read in this order:
 | 13 | [DECISIONS.md](./DECISIONS.md) | ADR log — why we chose what we chose |
 | — | [modules/_TEMPLATE.md](./modules/_TEMPLATE.md) | Copy for each new module's mini-PRD |
 
-**Status:** documentation-first, no application code yet. Next step → Phase 0 (see `PHASES.md`).
+**Status:** Phase 0 (Foundation) built — see `PHASES.md`. Module docs live in `modules/` (`core-auth`, `core-rbac`, `core-audit`, `core-modules`, `demo`).
