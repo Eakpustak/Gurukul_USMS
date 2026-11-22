@@ -25,10 +25,16 @@ import {
   IdCardsQuerySchema,
   IdCardsSchema,
   PhotoUploadSchema,
+  CorrectionCreateSchema,
+  CorrectionDecisionSchema,
+  CorrectionListQuerySchema,
+  CorrectionListSchema,
+  CorrectionSchema,
 } from '@usms/shared';
 import type { PlatformContext } from '../../../platform/context.js';
 import { auditMeta } from '../../../platform/http/meta.js';
 import { studentsService } from '../services/students.service.js';
+import { correctionsService } from '../services/corrections.service.js';
 import { listYearClasses } from '../../academics/index.js';
 import { resolveAcademicYear } from '../../core-settings/index.js';
 
@@ -92,6 +98,100 @@ export async function studentsRoutes(app: FastifyInstance, ctx: PlatformContext)
   const read = { onRequest: [authenticate], preValidation: [requirePermission(P.studentRead)] };
   const manage = { onRequest: [authenticate], preValidation: [requirePermission(P.studentManage)] };
   const tags = ['students'];
+  const corrections = correctionsService(ctx, svc);
+  const raise = {
+    onRequest: [authenticate],
+    preValidation: [requirePermission(P.correctionCreate)],
+  };
+  const review = {
+    onRequest: [authenticate],
+    preValidation: [requirePermission(P.correctionReview)],
+  };
+  const ctags = ['students', 'corrections'];
+
+  // Correction requests: raised by people who can't edit (teachers; parents later), reviewed
+  // by the office/principal. Listing shows reviewers everything, others their own requests.
+  r.get(
+    '/corrections',
+    {
+      onRequest: [authenticate],
+      preValidation: [
+        async (req, reply) => {
+          const who = req.principal!;
+          if (
+            !who.permissions.has(P.correctionReview) &&
+            !who.permissions.has(P.correctionCreate)
+          ) {
+            return requirePermission(P.correctionCreate)(req, reply);
+          }
+        },
+      ],
+      schema: {
+        tags: ctags,
+        summary: 'Correction requests (reviewers: all; others: the ones they raised)',
+        querystring: CorrectionListQuerySchema,
+        response: { 200: CorrectionListSchema },
+      },
+    },
+    (req) => corrections.list(req.query, req.principal!),
+  );
+  r.post(
+    '/corrections/:id/decision',
+    {
+      ...review,
+      schema: {
+        tags: ctags,
+        summary: 'Approve (applies the change) or reject a correction request',
+        params: Id,
+        body: CorrectionDecisionSchema,
+        response: { 200: CorrectionSchema },
+      },
+    },
+    (req) => corrections.decide(req.params.id, req.body, req.principal!, auditMeta(req)),
+  );
+  r.post(
+    '/corrections/:id/withdraw',
+    {
+      ...raise,
+      schema: {
+        tags: ctags,
+        summary: 'Withdraw a pending request you raised',
+        params: Id,
+        response: { 200: CorrectionSchema },
+      },
+    },
+    (req) => corrections.withdraw(req.params.id, req.principal!, auditMeta(req)),
+  );
+  r.get(
+    '/:id/corrections',
+    {
+      ...read,
+      schema: {
+        tags: ctags,
+        summary: "A student's correction requests",
+        params: Id,
+        response: { 200: CorrectionListSchema },
+      },
+    },
+    (req) => corrections.forStudent(req.params.id, req.principal!),
+  );
+  r.post(
+    '/:id/corrections',
+    {
+      ...raise,
+      schema: {
+        tags: ctags,
+        summary: 'Ask for a change to a student or guardian detail (applied only when approved)',
+        params: Id,
+        body: CorrectionCreateSchema,
+        response: { 201: CorrectionSchema },
+      },
+    },
+    async (req, reply) =>
+      reply
+        .code(201)
+        .send(await corrections.create(req.params.id, req.body, req.principal!, auditMeta(req))),
+  );
 
   r.get(
     '',

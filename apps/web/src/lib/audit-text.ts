@@ -64,6 +64,17 @@ export function describeAudit(
       }
       return "edited a student's details";
     }
+    case 'students.correction.create': {
+      const a = e.after as { fields?: string[]; fromGuardian?: boolean } | null;
+      const n = a?.fields?.length ?? 0;
+      return `asked for ${n} ${n === 1 ? 'correction' : 'corrections'} to a student${a?.fromGuardian ? ' for a parent' : ''}`;
+    }
+    case 'students.correction.approve':
+      return 'approved a correction request';
+    case 'students.correction.reject':
+      return 'rejected a correction request';
+    case 'students.correction.withdraw':
+      return 'withdrew a correction request';
     case 'students.student.import': {
       const a = e.after as { created?: number; skipped?: number } | null;
       return `imported ${a?.created ?? 0} students${a?.skipped ? ` (${a.skipped} skipped)` : ''}`;

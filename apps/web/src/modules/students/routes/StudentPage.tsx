@@ -7,6 +7,7 @@ import {
   FileText,
   X,
   Mail,
+  MessageSquareWarning,
   Pencil,
   Phone,
   Plus,
@@ -52,6 +53,7 @@ import { ApiError } from '../../../lib/api';
 import { useCan } from '../../../lib/bootstrap';
 import { formatDate } from '../../../lib/format';
 import { formatSize, resizePhoto, toBase64 } from '../files';
+import { CorrectionItem, RequestCorrectionDialog } from '../corrections';
 import {
   useAddDocument,
   useAddGuardian,
@@ -62,6 +64,7 @@ import {
   useRemoveGuardian,
   useSetEnrollment,
   useStudent,
+  useStudentCorrections,
   useUpdateGuardian,
   useUpdateStudent,
 } from '../api';
@@ -97,6 +100,7 @@ const formatPhone = (p: string) => `${p.slice(0, 5)} ${p.slice(5)}`;
 
 type Dlg =
   | { kind: 'edit' }
+  | { kind: 'correction' }
   | { kind: 'move' }
   | { kind: 'status' }
   | { kind: 'guardian'; guardian: Guardian | null }
@@ -106,6 +110,7 @@ export default function StudentPage() {
   const { id } = useParams({ strict: false }) as { id?: string };
   const q = useStudent(id);
   const canManage = useCan(STUDENTS_PERMISSIONS.studentManage);
+  const canRequest = useCan(STUDENTS_PERMISSIONS.correctionCreate);
   const [dlg, setDlg] = useState<Dlg>(null);
 
   if (q.isLoading) {
@@ -167,11 +172,21 @@ export default function StudentPage() {
             </p>
           </div>
         </div>
+        {canRequest && !canManage ? (
+          <Button variant="outline" onClick={() => setDlg({ kind: 'correction' })}>
+            <MessageSquareWarning /> Request a correction
+          </Button>
+        ) : null}
         {canManage ? (
           <div className="flex flex-wrap gap-2">
             <Button variant="outline" onClick={() => setDlg({ kind: 'edit' })}>
               <Pencil /> Edit
             </Button>
+            {canRequest ? (
+              <Button variant="ghost" onClick={() => setDlg({ kind: 'correction' })}>
+                <MessageSquareWarning /> Log a parent's request
+              </Button>
+            ) : null}
             {s.status === 'active' ? (
               <>
                 <Button variant="outline" onClick={() => setDlg({ kind: 'move' })}>
@@ -212,6 +227,7 @@ export default function StudentPage() {
             </dl>
           </Card>
           {s.documents ? <DocumentsCard s={s} canManage={canManage} /> : null}
+          <StudentCorrections id={s.id} />
           <Card>
             <h2 className="border-b border-border px-5 py-3 text-sm font-medium">Class history</h2>
             {s.placements.length ? (
@@ -264,6 +280,11 @@ export default function StudentPage() {
       </div>
 
       <EditDialog s={s} open={dlg?.kind === 'edit'} onClose={() => setDlg(null)} />
+      <RequestCorrectionDialog
+        s={s}
+        open={dlg?.kind === 'correction'}
+        onClose={() => setDlg(null)}
+      />
       <MoveDialog s={s} open={dlg?.kind === 'move'} onClose={() => setDlg(null)} />
       <StatusDialog s={s} open={dlg?.kind === 'status'} onClose={() => setDlg(null)} />
       <GuardianDialog
@@ -1156,5 +1177,27 @@ function AddDocumentDialog({
         </form>
       </DialogContent>
     </Dialog>
+  );
+}
+
+/** Correction requests for this student; hidden until there is one. */
+function StudentCorrections({ id }: { id: string }) {
+  const q = useStudentCorrections(id);
+  const list = q.data?.data ?? [];
+  if (!list.length) return null;
+  return (
+    <Card>
+      <h2 className="border-b border-border px-5 py-3 text-sm font-medium">
+        Correction requests
+        {q.data?.pendingCount ? (
+          <span className="ml-2 text-muted">{q.data.pendingCount} waiting</span>
+        ) : null}
+      </h2>
+      <div className="divide-y divide-border">
+        {list.map((c) => (
+          <CorrectionItem key={c.id} c={c} showStudent={false} />
+        ))}
+      </div>
+    </Card>
   );
 }

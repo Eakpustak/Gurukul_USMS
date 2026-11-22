@@ -23,5 +23,5 @@ Project: **EakPustak Gurukul USMS** — modular school ERP. Read `docs/README.md
 
 **Phase 1 — School setup & Students** in progress (`docs/PHASES.md`).
 Done: settings (profile, years), academics (classes, sections, subjects, rollover), students (register, guardians, admission, promotion), data-tools (student import), staff (register, class teachers, app access), own-class scoping for teachers, core.files + student photos/documents + ID cards, subject teachers, global search (⌘K), staff import.
-Phase 1 exit check passed (2026-11-22); school calendar done; carried over: correction requests, guardian relationship verification.
-Next: Phase 2 — attendance, communication.
+Phase 1 exit check passed (2026-11-22); school calendar and correction requests done; guardian relationship verification waits for parent logins.
+Next: Phase 2 — attendance (uses `schoolDay`/`schoolDays`), communication.

@@ -41,7 +41,8 @@ model Student {
   guardians   StudentGuardian[]
   enrollments Enrollment[]
   documents   StudentDocument[]
-  photo       StoredFile?       @relation("StudentPhoto", fields: [photoFileId], references: [id], onDelete: SetNull)
+  corrections StudentCorrection[]
+  photo       StoredFile?         @relation("StudentPhoto", fields: [photoFileId], references: [id], onDelete: SetNull)
 
   @@index([status])
   @@index([firstName, lastName])
@@ -64,7 +65,8 @@ model Guardian {
   createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz
   updatedAt  DateTime @updatedAt @map("updated_at") @db.Timestamptz
 
-  students StudentGuardian[]
+  students    StudentGuardian[]
+  corrections StudentCorrection[]
 
   @@index([phone])
   @@map("guardians")
@@ -121,9 +123,40 @@ model StudentDocument {
   uploadedBy String?  @map("uploaded_by") @db.Uuid
   createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz
 
-  student Student    @relation(fields: [studentId], references: [id], onDelete: Cascade)
-  file    StoredFile @relation(fields: [fileId], references: [id], onDelete: Restrict)
+  student Student             @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  file    StoredFile          @relation(fields: [fileId], references: [id], onDelete: Restrict)
+  cited   StudentCorrection[]
 
   @@index([studentId])
   @@map("student_documents")
+}
+
+/// A requested change to a student's (or their guardian's) details. Nothing changes until a
+/// reviewer approves it; then the change goes through the normal edit path.
+model StudentCorrection {
+  id                    String    @id @default(uuid(7)) @db.Uuid
+  studentId             String    @map("student_id") @db.Uuid
+  /// pending | approved | rejected | withdrawn
+  status                String    @default("pending")
+  /// @pii [{target, guardianId?, field, from, to}] — values as they were when asked.
+  changes               Json
+  reason                String
+  requestedBy           String?   @map("requested_by") @db.Uuid
+  /// The guardian who asked (phone, letter, at the desk); null = noticed by staff.
+  requestedByGuardianId String?   @map("requested_by_guardian_id") @db.Uuid
+  evidenceDocumentId    String?   @map("evidence_document_id") @db.Uuid
+  decidedBy             String?   @map("decided_by") @db.Uuid
+  decidedAt             DateTime? @map("decided_at") @db.Timestamptz
+  decisionNote          String?   @map("decision_note")
+  createdAt             DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt             DateTime  @updatedAt @map("updated_at") @db.Timestamptz
+
+  student  Student          @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  guardian Guardian?        @relation(fields: [requestedByGuardianId], references: [id], onDelete: SetNull)
+  evidence StudentDocument? @relation(fields: [evidenceDocumentId], references: [id], onDelete: SetNull)
+
+  @@index([status, createdAt])
+  @@index([studentId, createdAt])
+  @@index([requestedBy])
+  @@map("student_corrections")
 }

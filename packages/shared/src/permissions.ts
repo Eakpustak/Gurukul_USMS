@@ -78,6 +78,7 @@ export const SYSTEM_ROLES: readonly SystemRoleSeed[] = [
       all(CORE_PERMISSIONS.calendarRead),
       all(ACADEMICS_PERMISSIONS.classRead),
       all(STUDENTS_PERMISSIONS.studentRead),
+      all(STUDENTS_PERMISSIONS.correctionReview),
       all(STAFF_PERMISSIONS.staffRead),
     ],
   },
@@ -94,6 +95,8 @@ export const SYSTEM_ROLES: readonly SystemRoleSeed[] = [
       all(ACADEMICS_PERMISSIONS.classRead),
       all(STUDENTS_PERMISSIONS.studentRead),
       all(STUDENTS_PERMISSIONS.studentManage),
+      all(STUDENTS_PERMISSIONS.correctionCreate),
+      all(STUDENTS_PERMISSIONS.correctionReview),
       all(DATA_TOOLS_PERMISSIONS.importCreate),
       all(DATA_TOOLS_PERMISSIONS.importCommit),
       all(DATA_TOOLS_PERMISSIONS.jobRead),
@@ -119,6 +122,7 @@ export const SYSTEM_ROLES: readonly SystemRoleSeed[] = [
       all(CORE_PERMISSIONS.calendarRead),
       all(ACADEMICS_PERMISSIONS.classRead),
       ownClass(STUDENTS_PERMISSIONS.studentRead),
+      ownClass(STUDENTS_PERMISSIONS.correctionCreate),
     ],
   },
   {
@@ -129,6 +133,7 @@ export const SYSTEM_ROLES: readonly SystemRoleSeed[] = [
       all(CORE_PERMISSIONS.calendarRead),
       all(ACADEMICS_PERMISSIONS.classRead),
       ownClass(STUDENTS_PERMISSIONS.studentRead),
+      ownClass(STUDENTS_PERMISSIONS.correctionCreate),
     ],
   },
   {

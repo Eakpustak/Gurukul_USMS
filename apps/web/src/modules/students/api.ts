@@ -1,6 +1,9 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type {
   Admission,
+  CorrectionCreate,
+  CorrectionDecision,
+  CorrectionListQuery,
   EnrollmentPut,
   GuardianLink,
   GuardianPatch,
@@ -173,3 +176,36 @@ export function useIdCards(sectionId: string) {
       unwrap(api.GET('/api/v1/students/id-cards', { params: { query: { sectionId } } })),
   });
 }
+
+/* ---------------------------------------------------------- corrections */
+
+export function useCorrections(query: CorrectionListQuery, enabled = true) {
+  return useQuery({
+    queryKey: [...studentsKey, 'corrections', query],
+    enabled,
+    queryFn: () => unwrap(api.GET('/api/v1/students/corrections', { params: { query } })),
+  });
+}
+
+export function useStudentCorrections(id: string) {
+  return useQuery({
+    queryKey: [...studentsKey, 'corrections', 'student', id],
+    queryFn: () =>
+      unwrap(api.GET('/api/v1/students/{id}/corrections', { params: { path: { id } } })),
+  });
+}
+
+export const useCreateCorrection = () =>
+  useWrite(({ id, body }: { id: string; body: CorrectionCreate }) =>
+    unwrap(api.POST('/api/v1/students/{id}/corrections', { params: { path: { id } }, body })),
+  );
+export const useDecideCorrection = () =>
+  useWrite(({ id, body }: { id: string; body: CorrectionDecision }) =>
+    unwrap(
+      api.POST('/api/v1/students/corrections/{id}/decision', { params: { path: { id } }, body }),
+    ),
+  );
+export const useWithdrawCorrection = () =>
+  useWrite((id: string) =>
+    unwrap(api.POST('/api/v1/students/corrections/{id}/withdraw', { params: { path: { id } } })),
+  );

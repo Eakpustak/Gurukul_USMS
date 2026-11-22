@@ -1,3 +1,4 @@
+import { SYSTEM_ROLES } from '@usms/shared';
 import { appendFileSync } from 'node:fs';
 import { config as loadEnv } from 'dotenv';
 import { tmpdir } from 'node:os';
@@ -37,6 +38,7 @@ export async function createTestApp(manifests?: Manifest[]): Promise<TestApp> {
   const { app, ctx } = await buildApp({ config, db, manifests });
   await ctx.registry.sync();
   await seedSystemRoles(db);
+  await resetSystemRoleGrants(db);
   if (process.env.AUDIT_COVERAGE) {
     // Exit check: note every successful write and whether it left an audit entry.
     app.addHook('onResponse', async (req, reply) => {
@@ -112,4 +114,28 @@ export async function resetSchoolData(db: Db) {
   await db.dataJob.deleteMany();
   await db.numberCounter.deleteMany();
   await db.numberSeries.deleteMany();
+}
+
+/**
+ * Each test file starts with the system roles' default grants. The test database is shared
+ * across files, and some suites edit roles (e.g. empty the Teacher role); without this, the
+ * order files run in would decide what later files see.
+ */
+export async function resetSystemRoleGrants(db: Db) {
+  const known = new Set(
+    (await db.permission.findMany({ select: { key: true } })).map((p) => p.key),
+  );
+  for (const seed of SYSTEM_ROLES) {
+    if (seed.grants === '*') continue;
+    const role = await db.role.findUnique({ where: { key: seed.key } });
+    if (!role) continue;
+    await db.$transaction([
+      db.rolePermission.deleteMany({ where: { roleId: role.id } }),
+      db.rolePermission.createMany({
+        data: seed.grants
+          .filter((g) => known.has(g.permission))
+          .map((g) => ({ roleId: role.id, permissionKey: g.permission, scope: g.scope })),
+      }),
+    ]);
+  }
 }

@@ -4,6 +4,7 @@ import {
   ChevronLeft,
   ChevronRight,
   GraduationCap,
+  ClipboardCheck,
   IdCard,
   Plus,
   Search,
@@ -30,13 +31,14 @@ import {
 } from '@usms/ui';
 import { ApiError } from '../../../lib/api';
 import { useCan } from '../../../lib/bootstrap';
-import { useClassOptions, useStudents } from '../api';
+import { useClassOptions, useStudents, useCorrections } from '../api';
 
 // Module routes are registered at runtime, so they aren't in the router's typed path union.
 const ADMIT: string = '/students/new';
 const IMPORT: string = '/students/import';
 const PROMOTE: string = '/students/promote';
 const ID_CARDS: string = '/students/id-cards';
+const CORRECTIONS: string = '/students/corrections';
 const SETTINGS: string = '/settings';
 const CLASSES: string = '/classes';
 const profile = (id: string): string => `/students/${id}`;
@@ -59,6 +61,10 @@ export default function StudentsPage() {
   const canManage = useCan(STUDENTS_PERMISSIONS.studentManage);
   // Link only; the import lives in the data-tools module (web modules don't import each other).
   const canImport = useCan('data-tools:import:create');
+  const canReview = useCan(STUDENTS_PERMISSIONS.correctionReview);
+  const canRequest = useCan(STUDENTS_PERMISSIONS.correctionCreate);
+  const corrections = useCorrections({ status: 'pending' }, canReview || canRequest);
+  const waiting = corrections.data?.pendingCount ?? 0;
   const navigate = useNavigate();
   const classes = useClassOptions();
   const [text, setText] = useState('');
@@ -110,8 +116,24 @@ export default function StudentsPage() {
                 : 'The student register: search by name, admission no. or a parent’s phone.'}
           </p>
         </div>
+        {(canReview || canRequest) && !canManage ? (
+          <Button asChild variant="ghost">
+            <Link to={CORRECTIONS}>
+              <ClipboardCheck /> Corrections
+              {waiting ? <Badge tone="warning">{waiting}</Badge> : null}
+            </Link>
+          </Button>
+        ) : null}
         {canManage && !noYear && !noClasses ? (
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
+            {canReview || canRequest ? (
+              <Button asChild variant="ghost">
+                <Link to={CORRECTIONS}>
+                  <ClipboardCheck /> Corrections
+                  {waiting ? <Badge tone="warning">{waiting}</Badge> : null}
+                </Link>
+              </Button>
+            ) : null}
             <Button asChild variant="ghost">
               <Link to={ID_CARDS}>
                 <IdCard /> ID cards

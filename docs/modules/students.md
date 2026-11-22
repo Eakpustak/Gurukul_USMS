@@ -1,7 +1,7 @@
 # Module: `students` — Students
 
 - **Status:** In progress (Phase 1, slice 4)
-- **Phase:** 1 · **Version:** 0.1.0
+- **Phase:** 1 · **Version:** 0.4.0
 - **Group:** lifecycle · **On by default**
 - **Depends on:** `academics`, `core.settings` · **Used by (planned):** `attendance`, `fees`, `exams`, `communication`, `data-tools`
 
@@ -57,10 +57,12 @@ Errors: 409 for duplicate admission no. / APAAR / PEN, a taken roll no. ("Roll n
 
 ## 7. Permissions
 
-| Permission                | Default roles (new installs)          |
-| ------------------------- | ------------------------------------- |
-| `students:student:read`   | Principal, Admin Staff, Accountant    |
-| `students:student:manage` | Admin Staff (Super Admin: everything) |
+| Permission                   | Default roles (new installs)                          |
+| ---------------------------- | ----------------------------------------------------- |
+| `students:student:read`      | Principal, Admin Staff, Accountant                    |
+| `students:student:manage`    | Admin Staff (Super Admin: everything)                 |
+| `students:correction:create` | Admin Staff (all); Teacher, Class Teacher (own-class) |
+| `students:correction:review` | Admin Staff, Principal                                |
 
 Teachers and class teachers get `students:student:read` with scope **own-class** (new installs): only students of sections they are class teacher of this year; others are 404. `GET /students` returns `scope: {kind: 'all' | 'own-class', sections}` so the UI can say "Your class: Class 8-A". Dashboard tile "Students" shows their class count (or the school total for office staff). Existing installations keep their role grants; grant these from **Roles**.
 
@@ -81,6 +83,18 @@ Year-end flow: add next year in Settings → **Classes → Copy to next year** (
 - **Documents:** `POST /students/:id/documents` `{type, title?, fileName, file}` (PDF/JPG/PNG ≤ 5 MB), `DELETE /students/:id/documents/:documentId`. Types: birth certificate, TC, previous marksheet, caste, income, medical, migration, other — **no Aadhaar copy** (we keep only its last 4 digits). `documents` appear on the profile only for `students:student:manage` (office); `null` for teachers.
 - **ID cards:** `GET /students/id-cards?sectionId=` (manage) → school name/contact, year + validity, one card per active student (photo link, adm. no., roll, DOB, blood group, primary guardian + phone, address). The web page `/students/id-cards` prints 85.6 × 54 mm cards, 10 per A4, from the browser ("Save as PDF" for a file). QR holds `ADM:<admission no.>` only — no personal data.
 - Audit: `students.photo.set/remove`, `students.document.add/remove` with file id, size and hash, never content or names.
+
+## 8c. Correction requests (0.4.0)
+
+People who can't edit a record ask for a change; a reviewer approves or rejects it. Office staff keep editing directly (decision 2026-11-22); they can also **log a parent's request** (phone, letter, at the desk) for the record. Parents will raise requests in the same queue once the parent portal exists.
+
+- **Fields:** student — first/middle/last name, gender, DOB, blood group, category, Aadhaar last 4, APAAR ID, UDISE PEN, address, previous school; guardian — name, mobile, email (shared by siblings).
+- **Raise:** `POST /students/:id/corrections` `{changes:[{target:'student', field, to} | {target:'guardian', guardianId, field, to}], reason, requestedByGuardianId?, evidenceDocumentId?}` (`students:correction:create`; own-class teachers get 404 outside their sections). Values are checked with the **same schemas as a direct edit** and stored normalised (e.g. mobile as 10 digits), with the value at the time (`from`). No-op changes, a field twice, and a second open request for the same field are refused.
+- **Review:** `GET /students/corrections?status=` (reviewers: all; others: their own; `pendingCount`), `GET /students/:id/corrections` (anyone who can see the student), `POST /students/corrections/:id/decision` `{decision: approve|reject, note}` (`students:correction:review`; reject needs a note), `POST /students/corrections/:id/withdraw` (requester or reviewer).
+- **Approval** claims the request atomically (`pending → approved`), then applies it through `update` / `updateGuardian` — the normal edit path, rules and audit. If that fails, the request goes back to pending. It is refused when a field **changed after the request** ("…was changed after this request was made") or a guardian was unlinked.
+- **Table** `student_corrections` — `student_id` (cascade), `status` (DB check), `changes` jsonb (`@pii`: from/to values), `reason`, `requested_by`, `requested_by_guardian_id` (set null), `evidence_document_id` (set null), `decided_by/at`, `decision_note`.
+- **Audit:** `students.correction.create|approve|reject|withdraw` with field names, guardian-asked and proof flags — never the values. Proof links are shown to reviewers and office staff only.
+- **Web:** "Request a correction" on the student page (teachers) / "Log a parent's request" (office); request history card on the profile; `/students/corrections` queue with Waiting/Approved/Rejected/Withdrawn/All tabs, Was → Should be table, warning when the record changed since; "Corrections" link with the waiting count on the Students page; ⌘K "Review correction requests".
 
 ## 9. Privacy
 
@@ -103,4 +117,5 @@ Year-end flow: add next year in Settings → **Classes → Copy to next year** (
 
 - 0.1.0 — register, guardians, enrolment, admission wizard, profile.
 - 0.3.0 — photos, documents, ID cards.
+- 0.4.0 — correction requests (raise, review queue, approve applies via the normal edit path).
 - 0.2.0 — promotion to the next year (preview with suggestions, promote / repeat / left / graduated, renumbering).

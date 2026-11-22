@@ -4,6 +4,8 @@ import { IsoDateSchema } from './settings.js';
 export const STUDENTS_PERMISSIONS = {
   studentRead: 'students:student:read',
   studentManage: 'students:student:manage',
+  correctionCreate: 'students:correction:create',
+  correctionReview: 'students:correction:review',
 } as const;
 
 export const GENDERS = ['male', 'female', 'other'] as const;

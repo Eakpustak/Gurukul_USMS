@@ -37,6 +37,12 @@ export default defineClientModule({
       component: () => import('./routes/IdCardsPage'),
     },
     {
+      path: '/students/corrections',
+      title: 'Correction requests',
+      permission: STUDENTS_PERMISSIONS.studentRead,
+      component: () => import('./routes/CorrectionsPage'),
+    },
+    {
       path: '/students/$id',
       title: 'Student',
       permission: STUDENTS_PERMISSIONS.studentRead,
@@ -52,6 +58,12 @@ export default defineClientModule({
     },
   },
   commands: [
+    {
+      id: 'students.corrections',
+      label: 'Review correction requests',
+      to: '/students/corrections',
+      permission: STUDENTS_PERMISSIONS.correctionReview,
+    },
     {
       id: 'students.admit',
       label: 'Admit a student',

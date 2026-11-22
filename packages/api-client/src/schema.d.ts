@@ -2768,6 +2768,476 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/students/corrections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Correction requests (reviewers: all; others: the ones they raised) */
+        get: {
+            parameters: {
+                query?: {
+                    status?: "pending" | "approved" | "rejected" | "withdrawn" | "all";
+                    studentId?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                /** Format: uuid */
+                                id: string;
+                                /** @enum {string} */
+                                status: "pending" | "approved" | "rejected" | "withdrawn";
+                                student: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                    admissionNo: string;
+                                    placement: string | null;
+                                };
+                                changes: {
+                                    /** @enum {string} */
+                                    target: "student" | "guardian";
+                                    guardianId: string | null;
+                                    whose: string;
+                                    field: string;
+                                    label: string;
+                                    from: string | null;
+                                    to: string | null;
+                                    current: string | null;
+                                }[];
+                                reason: string;
+                                requestedBy: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                } | null;
+                                onBehalfOf: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                    relation: string;
+                                } | null;
+                                evidence: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    title: string;
+                                    url: string;
+                                } | null;
+                                decidedBy: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                } | null;
+                                decidedAt: string | null;
+                                decisionNote: string | null;
+                                createdAt: string;
+                                canWithdraw: boolean;
+                                canDecide: boolean;
+                            }[];
+                            pendingCount: number;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/students/corrections/{id}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Approve (applies the change) or reject a correction request */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        decision: "approve" | "reject";
+                        /** @default  */
+                        note?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            /** @enum {string} */
+                            status: "pending" | "approved" | "rejected" | "withdrawn";
+                            student: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                admissionNo: string;
+                                placement: string | null;
+                            };
+                            changes: {
+                                /** @enum {string} */
+                                target: "student" | "guardian";
+                                guardianId: string | null;
+                                whose: string;
+                                field: string;
+                                label: string;
+                                from: string | null;
+                                to: string | null;
+                                current: string | null;
+                            }[];
+                            reason: string;
+                            requestedBy: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                            } | null;
+                            onBehalfOf: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                relation: string;
+                            } | null;
+                            evidence: {
+                                /** Format: uuid */
+                                id: string;
+                                title: string;
+                                url: string;
+                            } | null;
+                            decidedBy: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                            } | null;
+                            decidedAt: string | null;
+                            decisionNote: string | null;
+                            createdAt: string;
+                            canWithdraw: boolean;
+                            canDecide: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/students/corrections/{id}/withdraw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Withdraw a pending request you raised */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            /** @enum {string} */
+                            status: "pending" | "approved" | "rejected" | "withdrawn";
+                            student: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                admissionNo: string;
+                                placement: string | null;
+                            };
+                            changes: {
+                                /** @enum {string} */
+                                target: "student" | "guardian";
+                                guardianId: string | null;
+                                whose: string;
+                                field: string;
+                                label: string;
+                                from: string | null;
+                                to: string | null;
+                                current: string | null;
+                            }[];
+                            reason: string;
+                            requestedBy: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                            } | null;
+                            onBehalfOf: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                relation: string;
+                            } | null;
+                            evidence: {
+                                /** Format: uuid */
+                                id: string;
+                                title: string;
+                                url: string;
+                            } | null;
+                            decidedBy: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                            } | null;
+                            decidedAt: string | null;
+                            decisionNote: string | null;
+                            createdAt: string;
+                            canWithdraw: boolean;
+                            canDecide: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/students/{id}/corrections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A student's correction requests */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                /** Format: uuid */
+                                id: string;
+                                /** @enum {string} */
+                                status: "pending" | "approved" | "rejected" | "withdrawn";
+                                student: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                    admissionNo: string;
+                                    placement: string | null;
+                                };
+                                changes: {
+                                    /** @enum {string} */
+                                    target: "student" | "guardian";
+                                    guardianId: string | null;
+                                    whose: string;
+                                    field: string;
+                                    label: string;
+                                    from: string | null;
+                                    to: string | null;
+                                    current: string | null;
+                                }[];
+                                reason: string;
+                                requestedBy: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                } | null;
+                                onBehalfOf: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                    relation: string;
+                                } | null;
+                                evidence: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    title: string;
+                                    url: string;
+                                } | null;
+                                decidedBy: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                } | null;
+                                decidedAt: string | null;
+                                decisionNote: string | null;
+                                createdAt: string;
+                                canWithdraw: boolean;
+                                canDecide: boolean;
+                            }[];
+                            pendingCount: number;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Ask for a change to a student or guardian detail (applied only when approved) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        changes: ({
+                            /** @enum {string} */
+                            target: "student";
+                            /** @enum {string} */
+                            field: "firstName" | "middleName" | "lastName" | "gender" | "dob" | "bloodGroup" | "category" | "aadhaarLast4" | "apaarId" | "udisePen" | "address" | "previousSchool";
+                            to: string | null;
+                        } | {
+                            /** @enum {string} */
+                            target: "guardian";
+                            /** Format: uuid */
+                            guardianId: string;
+                            /** @enum {string} */
+                            field: "name" | "phone" | "email";
+                            to: string | null;
+                        })[];
+                        reason: string;
+                        /** @default null */
+                        requestedByGuardianId?: string | null;
+                        /** @default null */
+                        evidenceDocumentId?: string | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            /** @enum {string} */
+                            status: "pending" | "approved" | "rejected" | "withdrawn";
+                            student: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                admissionNo: string;
+                                placement: string | null;
+                            };
+                            changes: {
+                                /** @enum {string} */
+                                target: "student" | "guardian";
+                                guardianId: string | null;
+                                whose: string;
+                                field: string;
+                                label: string;
+                                from: string | null;
+                                to: string | null;
+                                current: string | null;
+                            }[];
+                            reason: string;
+                            requestedBy: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                            } | null;
+                            onBehalfOf: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                relation: string;
+                            } | null;
+                            evidence: {
+                                /** Format: uuid */
+                                id: string;
+                                title: string;
+                                url: string;
+                            } | null;
+                            decidedBy: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                            } | null;
+                            decidedAt: string | null;
+                            decisionNote: string | null;
+                            createdAt: string;
+                            canWithdraw: boolean;
+                            canDecide: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/students": {
         parameters: {
             query?: never;

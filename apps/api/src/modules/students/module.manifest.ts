@@ -20,6 +20,14 @@ export default defineModule<PlatformContext>({
       key: STUDENTS_PERMISSIONS.studentManage,
       description: 'Admit students, edit profiles and guardians, move sections',
     },
+    {
+      key: STUDENTS_PERMISSIONS.correctionCreate,
+      description: 'Ask for a correction to a student or guardian detail (needs approval)',
+    },
+    {
+      key: STUDENTS_PERMISSIONS.correctionReview,
+      description: 'Approve or reject correction requests (approval applies the change)',
+    },
   ],
   flags: [],
   widgets: [],

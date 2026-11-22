@@ -11,6 +11,7 @@ export * from './schemas/calendar.js';
 export * from './schemas/academics.js';
 export * from './schemas/subjects.js';
 export * from './schemas/students.js';
+export * from './schemas/corrections.js';
 export * from './schemas/data-tools.js';
 export * from './schemas/staff.js';
 export * from './schemas/numbering.js';
