@@ -17,7 +17,7 @@ umask 077
 log() { printf '[deploy %s] %s\n' "$(date -u +%H:%M:%S)" "$*"; }
 
 [ -f .env ] || { log "missing $APP_DIR/.env — copy deploy/.env.production.example and fill it in"; exit 1; }
-for v in DOMAIN PUBLIC_ORIGIN POSTGRES_PASSWORD JWT_SECRET; do
+for v in PUBLIC_ORIGIN POSTGRES_PASSWORD JWT_SECRET; do
   grep -qE "^${v}=.+" .env || { log "$v is empty in .env"; exit 1; }
 done
 

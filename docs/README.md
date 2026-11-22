@@ -16,6 +16,7 @@ Read in this order:
 | 9 | [RBAC.md](./RBAC.md) | Roles, permissions, scopes |
 | 10 | [SECURITY.md](./SECURITY.md) | Threat model, privacy (DPDP), hardening |
 | 11 | [DEVOPS.md](./DEVOPS.md) | Environments, CI/CD, backups, runbooks |
+| 11a | [DEPLOY-OCI.md](./DEPLOY-OCI.md) | Step-by-step: deploy to an OCI server behind your nginx |
 | 12 | [CONTRIBUTING.md](./CONTRIBUTING.md) | Daily workflow, conventions, new-module checklist |
 | 13 | [DECISIONS.md](./DECISIONS.md) | ADR log — why we chose what we chose |
 | — | [modules/_TEMPLATE.md](./modules/_TEMPLATE.md) | Copy for each new module's mini-PRD |
