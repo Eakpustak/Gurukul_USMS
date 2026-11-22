@@ -1,0 +1,12 @@
+# Auto-TLS reverse proxy in front of the web container (nginx serves the SPA and proxies /api).
+{$DOMAIN} {
+	encode zstd gzip
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		-Server
+	}
+	reverse_proxy web:80 {
+		# Stream SSE (/api/v1/stream) without buffering.
+		flush_interval -1
+	}
+}
