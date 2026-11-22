@@ -28,7 +28,7 @@ Useful: `pnpm check` (lint+types+test+boundaries) · `pnpm gen:module <key>` · 
 ## 3. Docker
 - Multi-stage builds, non-root user, pinned base images, `HEALTHCHECK` on `/ready`.
 - Compose services: `db`, `api`, `web` (+ optional `minio`, `worker`, `proxy` via profiles).
-- Prod: `docker-compose.prod.yml` adds Caddy (auto-TLS), resource limits, restart policies, log rotation, volumes on a backed-up disk.
+- Prod: `docker-compose.prod.yml` (images from GHCR, web on `127.0.0.1:${WEB_PORT}` behind the server's nginx + certbot TLS, restart policies, log rotation).
 - When workspace packages arrive: build context = repo root (ADR-009).
 
 ## 4. CI (GitHub Actions)
@@ -43,28 +43,8 @@ Useful: `pnpm check` (lint+types+test+boundaries) · `pnpm gen:module <key>` · 
 - Instant mitigation: flip a **feature flag** or **disable the module** in the Admin Panel.
 - Keep last 5 images; one-command rollback on the server: `deploy/rollback.sh [tag]` (or GitHub → *Build and Deploy USMS* → *Run workflow* with an older `image_tag`). A failed health check after deploy rolls back automatically.
 
-## 5a. Deployment pipeline (`.github/workflows/deploy.yml`)
-> Step-by-step for an OCI VM that already runs nginx: **[DEPLOY-OCI.md](./DEPLOY-OCI.md)**.
-| Trigger | What happens |
-|---|---|
-| Push to `main` | `ci.yml` (reusable) → build + push `ghcr.io/<owner>/usms-{api,web}:<sha>` and `:main` → deploy **staging** |
-| Push tag `v*` | No rebuild: verify `:<sha>` exists, tag it `:vX.Y.Z` + `:latest` → deploy **production** (waits for environment approval) |
-| *Run workflow* | Deploy any already-built `<sha>` to staging/production — also the rollback path. `hotfix=true` bypasses the school-hours freeze |
-
-Production deploys are refused Mon–Sat 07:00–15:00 IST unless `hotfix=true`. The server never builds anything; it pulls images.
-
-**GitHub setup (once):** Settings → Environments → create `staging` and `production` (give `production` required reviewers). In each add
-secrets `DEPLOY_HOST`, `DEPLOY_USER`, `DEPLOY_SSH_KEY` (private key of a deploy-only user), `DEPLOY_KNOWN_HOSTS` (output of `ssh-keyscan -H <host>` — host key is pinned, no trust-on-first-use), `GHCR_PULL_TOKEN` (PAT with `read:packages` only), and vars `DEPLOY_APP_DIR` (default `/opt/usms`) and `PUBLIC_URL` (e.g. `https://usms.example.school`, used for the smoke test).
-
-**Server setup (once per environment):** Ubuntu/Debian VM with Docker Engine + Compose plugin; a `deploy` user in the `docker` group with the public key in `authorized_keys`; DNS `A` record → server; ports 80/443 open.
-```bash
-sudo install -d -o deploy -m 700 /opt/usms
-# copy deploy/.env.production.example → /opt/usms/.env, fill it in, chmod 600
-# first deploy runs from CI; then, once:
-cd /opt/usms && docker compose -f docker-compose.prod.yml --env-file .env exec api ./node_modules/.bin/tsx prisma/seed/index.ts
-# then remove SEED_ADMIN_* from .env
-```
-Server files (shipped by every deploy): `docker-compose.prod.yml` (db, api, web on `127.0.0.1:${WEB_PORT}` for a host nginx, optional Caddy auto-TLS via `COMPOSE_PROFILES=caddy`, log rotation, memory limits), `deploy.sh` (pull → pre-deploy `pg_dump` into `backups/` → up → wait healthy → auto-rollback), `rollback.sh`, `Caddyfile`. State: `.deployed_tag`, `.deploy_history`.
+## 5a. Deployment pipeline (current)
+Push to `main` → `ci.yml` → build multi-arch images to `ghcr.io/<owner>/usms-{api,web}:{sha,latest}` → SSH to the OCI server → `deploy.sh` (pull, pre-deploy DB backup, start, wait healthy, auto-rollback). One environment for now; a separate staging server can be added when the school goes live. Setup: **[DEPLOY-OCI.md](./DEPLOY-OCI.md)**.
 
 ## 6. Backups & restore
 | What | How | Frequency | Retention |
