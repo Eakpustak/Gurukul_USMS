@@ -202,6 +202,8 @@ export const StudentListItemSchema = z.object({
   status: z.enum(STUDENT_STATUSES),
   placement: Placement.nullable(),
   primaryGuardian: z.object({ name: z.string(), phone: z.string() }).nullable(),
+  /** Short-lived signed link, or null. */
+  photoUrl: z.string().nullable(),
 });
 export type StudentListItem = z.infer<typeof StudentListItemSchema>;
 
@@ -264,6 +266,9 @@ export const StudentDetailSchema = z.object({
   admittedOn: IsoDateSchema,
   guardians: z.array(GuardianSchema),
   placements: z.array(Placement),
+  photoUrl: z.string().nullable(),
+  /** Only for people who can manage students (office); null for read-only roles. */
+  documents: z.array(z.lazy(() => StudentDocumentSchema)).nullable(),
 });
 export type StudentDetail = z.infer<typeof StudentDetailSchema>;
 
@@ -366,3 +371,89 @@ export const PromotionResultSchema = z.object({
   left: z.number().int(),
   graduated: z.number().int(),
 });
+
+/* --------------------------------------------------- photo and documents */
+
+/** No "Aadhaar copy": a scan would put the full Aadhaar number on file (SECURITY.md). */
+export const DOCUMENT_TYPES = [
+  'birth_certificate',
+  'transfer_certificate',
+  'previous_marksheet',
+  'caste_certificate',
+  'income_certificate',
+  'medical',
+  'migration_certificate',
+  'other',
+] as const;
+export type DocumentType = (typeof DOCUMENT_TYPES)[number];
+export const DOCUMENT_TYPE_LABEL: Record<DocumentType, string> = {
+  birth_certificate: 'Birth certificate',
+  transfer_certificate: 'Transfer certificate (TC)',
+  previous_marksheet: 'Previous marksheet / report card',
+  caste_certificate: 'Caste certificate',
+  income_certificate: 'Income certificate',
+  medical: 'Medical record',
+  migration_certificate: 'Migration certificate',
+  other: 'Other',
+};
+
+const base64Of = (maxBytes: number, label: string) =>
+  z.base64().max(Math.ceil((maxBytes * 4) / 3) + 4, `The file is larger than ${label}`);
+
+export const PhotoUploadSchema = z.object({
+  fileName: z.string().trim().min(1).max(200),
+  /** Image as base64. The web app resizes to 600 px and re-encodes (drops camera metadata). */
+  file: base64Of(2 * 1024 * 1024, '2 MB'),
+});
+export type PhotoUpload = z.input<typeof PhotoUploadSchema>;
+
+export const DocumentUploadSchema = z.object({
+  type: z.enum(DOCUMENT_TYPES),
+  title: opt(z.string().trim().max(80)),
+  fileName: z.string().trim().min(1).max(200),
+  file: base64Of(5 * 1024 * 1024, '5 MB'),
+});
+export type DocumentUpload = z.input<typeof DocumentUploadSchema>;
+
+export const StudentDocumentSchema = z.object({
+  id: z.uuid(),
+  type: z.enum(DOCUMENT_TYPES),
+  title: z.string().nullable(),
+  fileName: z.string(),
+  mime: z.string(),
+  size: z.number().int(),
+  uploadedAt: z.string(),
+  /** Open in the browser (5-minute link). */
+  url: z.string(),
+  /** Download (5-minute link). */
+  downloadUrl: z.string(),
+});
+export type StudentDocument = z.infer<typeof StudentDocumentSchema>;
+
+/* --------------------------------------------------------------- ID cards */
+
+export const IdCardsQuerySchema = z.object({ sectionId: z.uuid() });
+export const IdCardsSchema = z.object({
+  school: z.object({
+    name: z.string(),
+    address: z.string().nullable(),
+    phone: z.string().nullable(),
+  }),
+  year: z.object({ label: z.string(), validTill: IsoDateSchema }),
+  placement: z.string(),
+  cards: z.array(
+    z.object({
+      studentId: z.uuid(),
+      name: z.string(),
+      admissionNo: z.string(),
+      rollNo: z.number().int().nullable(),
+      dob: IsoDateSchema,
+      bloodGroup: z.string().nullable(),
+      guardianName: z.string().nullable(),
+      guardianPhone: z.string().nullable(),
+      address: z.string().nullable(),
+      photoUrl: z.string().nullable(),
+    }),
+  ),
+});
+export type IdCards = z.infer<typeof IdCardsSchema>;

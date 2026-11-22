@@ -52,6 +52,12 @@ export async function ensureSchoolProfile(db: Db, name: string) {
   await settingsRepo.createProfile(db, name);
 }
 
+/** Name and contact details for printables (ID cards, receipts). */
+export async function getSchoolContact(db: Db, fallbackName: string) {
+  const p = await settingsRepo.findProfile(db);
+  return { name: p?.name ?? fallbackName, address: p?.address ?? null, phone: p?.phone ?? null };
+}
+
 /** What every client needs on load (API.md §4 bootstrap). */
 export async function getBootstrapSettings(db: Db, fallbackName: string) {
   const [profile, year] = await Promise.all([

@@ -6,5 +6,6 @@ export {
   peekNumber,
   takeNumber,
   getBootstrapSettings,
+  getSchoolContact,
   resolveAcademicYear,
 } from './services/settings.service.js';

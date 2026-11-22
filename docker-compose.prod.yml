@@ -36,6 +36,10 @@ services:
       SCHOOL_NAME: ${SCHOOL_NAME:-EakPustak Gurukul}
       SEED_ADMIN_EMAIL: ${SEED_ADMIN_EMAIL:-}
       SEED_ADMIN_PASSWORD: ${SEED_ADMIN_PASSWORD:-}
+      FILES_DIR: /data/files
+    volumes:
+      # Photos and documents. Survives deploys; back it up with the database.
+      - files:/data/files
     depends_on:
       db: { condition: service_healthy }
     logging: *logging
@@ -51,3 +55,4 @@ services:
 
 volumes:
   postgres_data:
+  files:

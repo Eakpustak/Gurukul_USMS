@@ -101,6 +101,12 @@ export const studentsRepo = {
       where: { id },
       include: {
         enrollments: { include: placementInclude, orderBy: { createdAt: 'desc' } },
+        documents: {
+          orderBy: { createdAt: 'desc' },
+          include: {
+            file: { select: { originalName: true, mime: true, size: true, deletedAt: true } },
+          },
+        },
         guardians: {
           orderBy: [{ isPrimary: 'desc' }],
           include: {
@@ -348,6 +354,58 @@ export const studentsRepo = {
     return tx.enrollment.update({
       where: { studentId_academicYearId: { studentId, academicYearId } },
       data: { rollNo },
+    });
+  },
+
+  /* ---------------------------------------------------- photo, documents */
+
+  setPhoto(tx: Tx, id: string, photoFileId: string | null, actorId: string | null) {
+    return tx.student.update({ where: { id }, data: { photoFileId, updatedBy: actorId } });
+  },
+  addDocument(
+    tx: Tx,
+    data: {
+      studentId: string;
+      fileId: string;
+      type: string;
+      title: string | null;
+      uploadedBy: string | null;
+    },
+  ) {
+    return tx.studentDocument.create({ data });
+  },
+  findDocument(db: Q, studentId: string, id: string) {
+    return db.studentDocument.findFirst({ where: { id, studentId } });
+  },
+  deleteDocument(tx: Tx, id: string) {
+    return tx.studentDocument.delete({ where: { id } });
+  },
+
+  /** Students on a section's roll this year, for ID cards. */
+  cardRows(db: Q, sectionId: string, academicYearId: string) {
+    return db.enrollment.findMany({
+      where: { sectionId, academicYearId, status: 'active', student: { status: 'active' } },
+      orderBy: [{ rollNo: { sort: 'asc', nulls: 'last' } }],
+      select: {
+        rollNo: true,
+        student: {
+          select: {
+            id: true,
+            admissionNo: true,
+            firstName: true,
+            middleName: true,
+            lastName: true,
+            dob: true,
+            bloodGroup: true,
+            address: true,
+            photoFileId: true,
+            guardians: {
+              where: { isPrimary: true },
+              select: { guardian: { select: { name: true, phone: true } } },
+            },
+          },
+        },
+      },
     });
   },
 };

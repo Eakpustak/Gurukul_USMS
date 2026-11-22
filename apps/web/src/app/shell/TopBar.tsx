@@ -48,7 +48,7 @@ export function TopBar({ user, live, onMenu, onPalette, onSignOut }: Props) {
         : 'Reconnecting — showing saved data';
 
   return (
-    <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b border-border bg-glass px-3 backdrop-blur-md sm:gap-3 sm:px-6">
+    <header className="sticky top-0 z-30 flex h-14 print:hidden items-center gap-2 border-b border-border bg-glass px-3 backdrop-blur-md sm:gap-3 sm:px-6">
       <Button
         variant="ghost"
         size="icon"

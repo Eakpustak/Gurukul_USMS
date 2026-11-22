@@ -19,5 +19,5 @@ Project: **EakPustak Gurukul USMS** — modular school ERP. Read `docs/README.md
 
 ## Current phase
 **Phase 1 — School setup & Students** in progress (`docs/PHASES.md`).
-Done: settings (profile, years), academics (classes, sections, subjects, rollover), students (register, guardians, admission, promotion), data-tools (student import), staff (register, class teachers, app access), own-class scoping for teachers.
-Next: documents + ID cards (`core.files`), then subject teachers.
+Done: settings (profile, years), academics (classes, sections, subjects, rollover), students (register, guardians, admission, promotion), data-tools (student import), staff (register, class teachers, app access), own-class scoping for teachers, core.files + student photos/documents + ID cards.
+Next: subject teachers (widen own-class), then Phase 1 wrap-up (staff import, global search).

@@ -1,4 +1,6 @@
 import { config as loadEnv } from 'dotenv';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { FastifyInstance } from 'fastify';
 import { buildApp } from '../src/app.js';
@@ -27,6 +29,8 @@ export async function createTestApp(manifests?: Manifest[]): Promise<TestApp> {
     DATABASE_URL: process.env.TEST_DATABASE_URL,
     CORS_ORIGINS: ORIGIN,
     AUTH_RATE_LIMIT_PER_MIN: '10000',
+    // Uploads go to a throwaway folder per test run.
+    FILES_DIR: join(tmpdir(), `usms-test-files-${process.pid}`),
   });
   const db = createPrisma(config.DATABASE_URL);
   const { app, ctx } = await buildApp({ config, db, manifests });

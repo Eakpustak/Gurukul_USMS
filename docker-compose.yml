@@ -33,6 +33,8 @@ services:
       LOG_LEVEL: ${LOG_LEVEL:-info}
       SEED_ADMIN_EMAIL: ${SEED_ADMIN_EMAIL}
       SEED_ADMIN_PASSWORD: ${SEED_ADMIN_PASSWORD}
+    volumes:
+      - files:/data/files
     ports:
       - "${API_PORT}:4000"
     depends_on:
@@ -52,3 +54,4 @@ services:
 
 volumes:
   postgres_data:
+  files:

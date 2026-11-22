@@ -1,0 +1,26 @@
+// core.files — uploaded files (shared kernel `files`). Content lives in a storage driver
+// (local volume now, S3-compatible later); rows hold metadata only.
+
+model StoredFile {
+  id           String    @id @default(uuid(7)) @db.Uuid
+  /// Random storage key (never derived from the file name).
+  key          String    @unique
+  /// @pii Original name, for downloads.
+  originalName String    @map("original_name")
+  /// Sniffed from the content, not trusted from the browser.
+  mime         String
+  size         Int
+  sha256       String
+  /// Which record owns it, e.g. owner_type "student" + owner_id.
+  ownerType    String    @map("owner_type")
+  ownerId      String    @map("owner_id") @db.Uuid
+  createdBy    String?   @map("created_by") @db.Uuid
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  deletedAt    DateTime? @map("deleted_at") @db.Timestamptz
+
+  studentPhoto    Student?         @relation("StudentPhoto")
+  studentDocument StudentDocument?
+
+  @@index([ownerType, ownerId])
+  @@map("files")
+}

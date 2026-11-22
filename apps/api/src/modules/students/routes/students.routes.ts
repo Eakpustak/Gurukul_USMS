@@ -19,6 +19,10 @@ import {
   PromotionPreviewSchema,
   PromotionResultSchema,
   PromotionSchema,
+  DocumentUploadSchema,
+  IdCardsQuerySchema,
+  IdCardsSchema,
+  PhotoUploadSchema,
 } from '@usms/shared';
 import type { PlatformContext } from '../../../platform/context.js';
 import { auditMeta } from '../../../platform/http/meta.js';
@@ -208,5 +212,77 @@ export async function studentsRoutes(app: FastifyInstance, ctx: PlatformContext)
       },
     },
     (req) => svc.promote(req.body, auditMeta(req)),
+  );
+
+  const upload = (maxBytes: number) => Math.ceil(maxBytes * 1.4) + 16 * 1024;
+
+  r.put(
+    '/:id/photo',
+    {
+      ...manage,
+      bodyLimit: upload(2 * 1024 * 1024),
+      schema: {
+        tags,
+        summary: 'Set or replace the photo (JPG/PNG/WebP ≤ 2 MB)',
+        params: Id,
+        body: PhotoUploadSchema,
+        response: { 200: StudentDetailSchema },
+      },
+    },
+    (req) => svc.setPhoto(req.params.id, req.body, auditMeta(req)),
+  );
+  r.delete(
+    '/:id/photo',
+    {
+      ...manage,
+      schema: {
+        tags,
+        summary: 'Remove the photo',
+        params: Id,
+        response: { 200: StudentDetailSchema },
+      },
+    },
+    (req) => svc.removePhoto(req.params.id, auditMeta(req)),
+  );
+  r.post(
+    '/:id/documents',
+    {
+      ...manage,
+      bodyLimit: upload(5 * 1024 * 1024),
+      schema: {
+        tags,
+        summary: 'Add a document (PDF/JPG/PNG ≤ 5 MB)',
+        params: Id,
+        body: DocumentUploadSchema,
+        response: { 200: StudentDetailSchema },
+      },
+    },
+    (req) => svc.addDocument(req.params.id, req.body, auditMeta(req)),
+  );
+  r.delete(
+    '/:id/documents/:documentId',
+    {
+      ...manage,
+      schema: {
+        tags,
+        summary: 'Remove a document',
+        params: z.object({ id: z.uuid(), documentId: z.uuid() }),
+        response: { 200: StudentDetailSchema },
+      },
+    },
+    (req) => svc.removeDocument(req.params.id, req.params.documentId, auditMeta(req)),
+  );
+  r.get(
+    '/id-cards',
+    {
+      ...manage,
+      schema: {
+        tags,
+        summary: "A section's ID card data (print from the browser)",
+        querystring: IdCardsQuerySchema,
+        response: { 200: IdCardsSchema },
+      },
+    },
+    (req) => svc.idCards(req.query.sectionId),
   );
 }

@@ -444,6 +444,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/files/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Download a file through a signed, short-lived link */
+        get: {
+            parameters: {
+                query: {
+                    exp: number;
+                    sig: string;
+                    dl?: "1";
+                };
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/roles": {
         parameters: {
             query?: never;
@@ -2168,6 +2208,7 @@ export interface paths {
                                     name: string;
                                     phone: string;
                                 } | null;
+                                photoUrl: string | null;
                             }[];
                             total: number;
                             page: number;
@@ -2309,6 +2350,20 @@ export interface paths {
                                 rollNo: number | null;
                                 status: string;
                             }[];
+                            photoUrl: string | null;
+                            documents: {
+                                /** Format: uuid */
+                                id: string;
+                                /** @enum {string} */
+                                type: "birth_certificate" | "transfer_certificate" | "previous_marksheet" | "caste_certificate" | "income_certificate" | "medical" | "migration_certificate" | "other";
+                                title: string | null;
+                                fileName: string;
+                                mime: string;
+                                size: number;
+                                uploadedAt: string;
+                                url: string;
+                                downloadUrl: string;
+                            }[] | null;
                         };
                     };
                 };
@@ -2489,6 +2544,20 @@ export interface paths {
                                 rollNo: number | null;
                                 status: string;
                             }[];
+                            photoUrl: string | null;
+                            documents: {
+                                /** Format: uuid */
+                                id: string;
+                                /** @enum {string} */
+                                type: "birth_certificate" | "transfer_certificate" | "previous_marksheet" | "caste_certificate" | "income_certificate" | "medical" | "migration_certificate" | "other";
+                                title: string | null;
+                                fileName: string;
+                                mime: string;
+                                size: number;
+                                uploadedAt: string;
+                                url: string;
+                                downloadUrl: string;
+                            }[] | null;
                         };
                     };
                 };
@@ -2596,6 +2665,20 @@ export interface paths {
                                 rollNo: number | null;
                                 status: string;
                             }[];
+                            photoUrl: string | null;
+                            documents: {
+                                /** Format: uuid */
+                                id: string;
+                                /** @enum {string} */
+                                type: "birth_certificate" | "transfer_certificate" | "previous_marksheet" | "caste_certificate" | "income_certificate" | "medical" | "migration_certificate" | "other";
+                                title: string | null;
+                                fileName: string;
+                                mime: string;
+                                size: number;
+                                uploadedAt: string;
+                                url: string;
+                                downloadUrl: string;
+                            }[] | null;
                         };
                     };
                 };
@@ -2692,6 +2775,20 @@ export interface paths {
                                 rollNo: number | null;
                                 status: string;
                             }[];
+                            photoUrl: string | null;
+                            documents: {
+                                /** Format: uuid */
+                                id: string;
+                                /** @enum {string} */
+                                type: "birth_certificate" | "transfer_certificate" | "previous_marksheet" | "caste_certificate" | "income_certificate" | "medical" | "migration_certificate" | "other";
+                                title: string | null;
+                                fileName: string;
+                                mime: string;
+                                size: number;
+                                uploadedAt: string;
+                                url: string;
+                                downloadUrl: string;
+                            }[] | null;
                         };
                     };
                 };
@@ -2806,6 +2903,20 @@ export interface paths {
                                 rollNo: number | null;
                                 status: string;
                             }[];
+                            photoUrl: string | null;
+                            documents: {
+                                /** Format: uuid */
+                                id: string;
+                                /** @enum {string} */
+                                type: "birth_certificate" | "transfer_certificate" | "previous_marksheet" | "caste_certificate" | "income_certificate" | "medical" | "migration_certificate" | "other";
+                                title: string | null;
+                                fileName: string;
+                                mime: string;
+                                size: number;
+                                uploadedAt: string;
+                                url: string;
+                                downloadUrl: string;
+                            }[] | null;
                         };
                     };
                 };
@@ -2901,6 +3012,20 @@ export interface paths {
                                 rollNo: number | null;
                                 status: string;
                             }[];
+                            photoUrl: string | null;
+                            documents: {
+                                /** Format: uuid */
+                                id: string;
+                                /** @enum {string} */
+                                type: "birth_certificate" | "transfer_certificate" | "previous_marksheet" | "caste_certificate" | "income_certificate" | "medical" | "migration_certificate" | "other";
+                                title: string | null;
+                                fileName: string;
+                                mime: string;
+                                size: number;
+                                uploadedAt: string;
+                                url: string;
+                                downloadUrl: string;
+                            }[] | null;
                         };
                     };
                 };
@@ -2995,6 +3120,20 @@ export interface paths {
                                 rollNo: number | null;
                                 status: string;
                             }[];
+                            photoUrl: string | null;
+                            documents: {
+                                /** Format: uuid */
+                                id: string;
+                                /** @enum {string} */
+                                type: "birth_certificate" | "transfer_certificate" | "previous_marksheet" | "caste_certificate" | "income_certificate" | "medical" | "migration_certificate" | "other";
+                                title: string | null;
+                                fileName: string;
+                                mime: string;
+                                size: number;
+                                uploadedAt: string;
+                                url: string;
+                                downloadUrl: string;
+                            }[] | null;
                         };
                     };
                 };
@@ -3135,6 +3274,502 @@ export interface paths {
                 };
             };
         };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/students/{id}/photo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set or replace the photo (JPG/PNG/WebP ≤ 2 MB) */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        fileName: string;
+                        /** Format: byte */
+                        file: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            admissionNo: string;
+                            firstName: string;
+                            middleName: string | null;
+                            lastName: string | null;
+                            name: string;
+                            /** @enum {string} */
+                            gender: "male" | "female" | "other";
+                            /** Format: date */
+                            dob: string;
+                            bloodGroup: ("A+" | "A-" | "B+" | "B-" | "AB+" | "AB-" | "O+" | "O-") | null;
+                            category: ("general" | "obc" | "sc" | "st" | "ews") | null;
+                            aadhaarLast4: string | null;
+                            apaarId: string | null;
+                            udisePen: string | null;
+                            address: string | null;
+                            previousSchool: string | null;
+                            /** @enum {string} */
+                            status: "active" | "left" | "graduated";
+                            /** Format: date */
+                            admittedOn: string;
+                            guardians: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                phone: string;
+                                email: string | null;
+                                occupation: string | null;
+                                /** @enum {string} */
+                                relation: "father" | "mother" | "guardian" | "grandparent" | "other";
+                                isPrimary: boolean;
+                                siblings: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                    admissionNo: string;
+                                }[];
+                            }[];
+                            placements: {
+                                /** Format: uuid */
+                                enrollmentId: string;
+                                /** Format: uuid */
+                                yearId: string;
+                                yearLabel: string;
+                                /** Format: uuid */
+                                classId: string;
+                                classLabel: string;
+                                /** Format: uuid */
+                                sectionId: string;
+                                sectionName: string;
+                                rollNo: number | null;
+                                status: string;
+                            }[];
+                            photoUrl: string | null;
+                            documents: {
+                                /** Format: uuid */
+                                id: string;
+                                /** @enum {string} */
+                                type: "birth_certificate" | "transfer_certificate" | "previous_marksheet" | "caste_certificate" | "income_certificate" | "medical" | "migration_certificate" | "other";
+                                title: string | null;
+                                fileName: string;
+                                mime: string;
+                                size: number;
+                                uploadedAt: string;
+                                url: string;
+                                downloadUrl: string;
+                            }[] | null;
+                        };
+                    };
+                };
+            };
+        };
+        post?: never;
+        /** Remove the photo */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            admissionNo: string;
+                            firstName: string;
+                            middleName: string | null;
+                            lastName: string | null;
+                            name: string;
+                            /** @enum {string} */
+                            gender: "male" | "female" | "other";
+                            /** Format: date */
+                            dob: string;
+                            bloodGroup: ("A+" | "A-" | "B+" | "B-" | "AB+" | "AB-" | "O+" | "O-") | null;
+                            category: ("general" | "obc" | "sc" | "st" | "ews") | null;
+                            aadhaarLast4: string | null;
+                            apaarId: string | null;
+                            udisePen: string | null;
+                            address: string | null;
+                            previousSchool: string | null;
+                            /** @enum {string} */
+                            status: "active" | "left" | "graduated";
+                            /** Format: date */
+                            admittedOn: string;
+                            guardians: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                phone: string;
+                                email: string | null;
+                                occupation: string | null;
+                                /** @enum {string} */
+                                relation: "father" | "mother" | "guardian" | "grandparent" | "other";
+                                isPrimary: boolean;
+                                siblings: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                    admissionNo: string;
+                                }[];
+                            }[];
+                            placements: {
+                                /** Format: uuid */
+                                enrollmentId: string;
+                                /** Format: uuid */
+                                yearId: string;
+                                yearLabel: string;
+                                /** Format: uuid */
+                                classId: string;
+                                classLabel: string;
+                                /** Format: uuid */
+                                sectionId: string;
+                                sectionName: string;
+                                rollNo: number | null;
+                                status: string;
+                            }[];
+                            photoUrl: string | null;
+                            documents: {
+                                /** Format: uuid */
+                                id: string;
+                                /** @enum {string} */
+                                type: "birth_certificate" | "transfer_certificate" | "previous_marksheet" | "caste_certificate" | "income_certificate" | "medical" | "migration_certificate" | "other";
+                                title: string | null;
+                                fileName: string;
+                                mime: string;
+                                size: number;
+                                uploadedAt: string;
+                                url: string;
+                                downloadUrl: string;
+                            }[] | null;
+                        };
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/students/{id}/documents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add a document (PDF/JPG/PNG ≤ 5 MB) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        type: "birth_certificate" | "transfer_certificate" | "previous_marksheet" | "caste_certificate" | "income_certificate" | "medical" | "migration_certificate" | "other";
+                        title?: string | null;
+                        fileName: string;
+                        /** Format: byte */
+                        file: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            admissionNo: string;
+                            firstName: string;
+                            middleName: string | null;
+                            lastName: string | null;
+                            name: string;
+                            /** @enum {string} */
+                            gender: "male" | "female" | "other";
+                            /** Format: date */
+                            dob: string;
+                            bloodGroup: ("A+" | "A-" | "B+" | "B-" | "AB+" | "AB-" | "O+" | "O-") | null;
+                            category: ("general" | "obc" | "sc" | "st" | "ews") | null;
+                            aadhaarLast4: string | null;
+                            apaarId: string | null;
+                            udisePen: string | null;
+                            address: string | null;
+                            previousSchool: string | null;
+                            /** @enum {string} */
+                            status: "active" | "left" | "graduated";
+                            /** Format: date */
+                            admittedOn: string;
+                            guardians: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                phone: string;
+                                email: string | null;
+                                occupation: string | null;
+                                /** @enum {string} */
+                                relation: "father" | "mother" | "guardian" | "grandparent" | "other";
+                                isPrimary: boolean;
+                                siblings: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                    admissionNo: string;
+                                }[];
+                            }[];
+                            placements: {
+                                /** Format: uuid */
+                                enrollmentId: string;
+                                /** Format: uuid */
+                                yearId: string;
+                                yearLabel: string;
+                                /** Format: uuid */
+                                classId: string;
+                                classLabel: string;
+                                /** Format: uuid */
+                                sectionId: string;
+                                sectionName: string;
+                                rollNo: number | null;
+                                status: string;
+                            }[];
+                            photoUrl: string | null;
+                            documents: {
+                                /** Format: uuid */
+                                id: string;
+                                /** @enum {string} */
+                                type: "birth_certificate" | "transfer_certificate" | "previous_marksheet" | "caste_certificate" | "income_certificate" | "medical" | "migration_certificate" | "other";
+                                title: string | null;
+                                fileName: string;
+                                mime: string;
+                                size: number;
+                                uploadedAt: string;
+                                url: string;
+                                downloadUrl: string;
+                            }[] | null;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/students/{id}/documents/{documentId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove a document */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                    documentId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            admissionNo: string;
+                            firstName: string;
+                            middleName: string | null;
+                            lastName: string | null;
+                            name: string;
+                            /** @enum {string} */
+                            gender: "male" | "female" | "other";
+                            /** Format: date */
+                            dob: string;
+                            bloodGroup: ("A+" | "A-" | "B+" | "B-" | "AB+" | "AB-" | "O+" | "O-") | null;
+                            category: ("general" | "obc" | "sc" | "st" | "ews") | null;
+                            aadhaarLast4: string | null;
+                            apaarId: string | null;
+                            udisePen: string | null;
+                            address: string | null;
+                            previousSchool: string | null;
+                            /** @enum {string} */
+                            status: "active" | "left" | "graduated";
+                            /** Format: date */
+                            admittedOn: string;
+                            guardians: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                phone: string;
+                                email: string | null;
+                                occupation: string | null;
+                                /** @enum {string} */
+                                relation: "father" | "mother" | "guardian" | "grandparent" | "other";
+                                isPrimary: boolean;
+                                siblings: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                    admissionNo: string;
+                                }[];
+                            }[];
+                            placements: {
+                                /** Format: uuid */
+                                enrollmentId: string;
+                                /** Format: uuid */
+                                yearId: string;
+                                yearLabel: string;
+                                /** Format: uuid */
+                                classId: string;
+                                classLabel: string;
+                                /** Format: uuid */
+                                sectionId: string;
+                                sectionName: string;
+                                rollNo: number | null;
+                                status: string;
+                            }[];
+                            photoUrl: string | null;
+                            documents: {
+                                /** Format: uuid */
+                                id: string;
+                                /** @enum {string} */
+                                type: "birth_certificate" | "transfer_certificate" | "previous_marksheet" | "caste_certificate" | "income_certificate" | "medical" | "migration_certificate" | "other";
+                                title: string | null;
+                                fileName: string;
+                                mime: string;
+                                size: number;
+                                uploadedAt: string;
+                                url: string;
+                                downloadUrl: string;
+                            }[] | null;
+                        };
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/students/id-cards": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A section's ID card data (print from the browser) */
+        get: {
+            parameters: {
+                query: {
+                    sectionId: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            school: {
+                                name: string;
+                                address: string | null;
+                                phone: string | null;
+                            };
+                            year: {
+                                label: string;
+                                /** Format: date */
+                                validTill: string;
+                            };
+                            placement: string;
+                            cards: {
+                                /** Format: uuid */
+                                studentId: string;
+                                name: string;
+                                admissionNo: string;
+                                rollNo: number | null;
+                                /** Format: date */
+                                dob: string;
+                                bloodGroup: string | null;
+                                guardianName: string | null;
+                                guardianPhone: string | null;
+                                address: string | null;
+                                photoUrl: string | null;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;

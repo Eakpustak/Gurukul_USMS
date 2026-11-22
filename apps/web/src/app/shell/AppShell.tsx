@@ -63,7 +63,7 @@ export function AppShell() {
       </a>
       <aside
         className={cn(
-          'sticky top-0 hidden h-dvh shrink-0 border-r border-border bg-surface-1 transition-[width] duration-200 lg:block',
+          'sticky top-0 hidden h-dvh shrink-0 border-r border-border bg-surface-1 transition-[width] duration-200 lg:block print:hidden',
           collapsed ? 'w-[60px]' : 'w-60',
         )}
       >
@@ -108,7 +108,7 @@ export function AppShell() {
         ) : null}
         <main
           id="main"
-          className="mx-auto w-full max-w-[1400px] flex-1 px-4 pb-24 pt-6 sm:px-6 lg:px-8 lg:py-8"
+          className="mx-auto w-full max-w-[1400px] flex-1 px-4 pb-24 pt-6 sm:px-6 lg:px-8 lg:py-8 print:m-0 print:max-w-none print:p-0"
         >
           {boot.isLoading ? (
             <PageSkeleton />
@@ -181,7 +181,7 @@ function BottomNav({ items, onMore }: { items: NavEntry[]; onMore: () => void })
   return (
     <nav
       aria-label="Quick"
-      className="fixed inset-x-0 bottom-0 z-30 flex border-t border-border bg-glass pb-[env(safe-area-inset-bottom)] backdrop-blur-md lg:hidden"
+      className="fixed inset-x-0 bottom-0 z-30 flex border-t border-border bg-glass pb-[env(safe-area-inset-bottom)] backdrop-blur-md lg:hidden print:hidden"
     >
       {items.map((p) => {
         const Icon = iconFor(p.icon);

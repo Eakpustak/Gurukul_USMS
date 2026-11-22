@@ -19,3 +19,33 @@
   background: var(--surface-2);
   color: var(--text);
 }
+
+/* Printing (ID cards, later receipts): white page, exact colours, A4 with small margins. */
+@media print {
+  @page {
+    size: A4;
+    margin: 8mm;
+  }
+  /* Paper is white whatever the screen theme is. */
+  :root,
+  [data-theme='dark'],
+  [data-theme='light'] {
+    --bg: #fff;
+    --surface-1: #fff;
+    --surface-2: #fff;
+    --text: #000;
+    --text-muted: #555;
+    --border: #ccc;
+    color-scheme: light;
+  }
+  html,
+  body {
+    background: #fff !important;
+    color: #000;
+  }
+  .id-card {
+    break-inside: avoid;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}

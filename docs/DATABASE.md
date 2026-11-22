@@ -4,6 +4,7 @@ PostgreSQL 17 · Prisma multi-file schema (`prisma/schema/*.prisma`, one per mod
 
 ## 1. Conventions
 - **Hand-written indexes** (partial, `NULLS NOT DISTINCT`, expression) can't be modelled by Prisma, so `prisma migrate dev` tries to `DROP` them in the next migration. Always read the generated SQL and delete those lines; `apps/api/test/migrations.test.ts` fails CI if one slips through.
+- If `prisma migrate dev` refuses to run non-interactively (it asks to confirm warnings such as a new unique constraint), generate the SQL with `pnpm exec prisma migrate diff --from-config-datasource --to-schema prisma/schema --script > prisma/migrations/<timestamp>_<name>/migration.sql`, review it (remove `DROP INDEX` of hand-written indexes), then `prisma migrate deploy`.
 - PK: `id uuid` (UUIDv7, time-sortable). Public-facing codes (admission no., receipt no.) are separate unique columns.
 - Audit columns: `created_at, updated_at, created_by, updated_by`; `deleted_at` for soft-delete where legal/audit needs.
 - **Money = `bigint` paise**; currency implicit INR. Never float.
@@ -53,7 +54,7 @@ erDiagram
 | `student_guardians` | ✅ student_id, guardian_id, is_primary, can_pickup, can_pay |
 | `enrollments` | ✅ id, student_id, academic_year_id, section_id, roll_no, status (active/promoted/detained/left) |
 | `staff` | ✅ id, user_id?, employee_code, name, designation, department, joined_on, phone, status |
-| `files` | id, key, mime, size, sha256, owner_type, owner_id, visibility, created_by |
+| `files` | ✅ id, key, original_name, mime (sniffed), size, sha256, owner_type, owner_id, created_by, deleted_at |
 | `notifications` | id, user_id, type, title, body, data jsonb, read_at |
 | `audit_log` | id, at, actor_id, actor_role, action, entity, entity_id, before jsonb, after jsonb, ip, ua, request_id |
 | `event_outbox` | id, type, payload jsonb, created_at, processed_at, attempts, error |

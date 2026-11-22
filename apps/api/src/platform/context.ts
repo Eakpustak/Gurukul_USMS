@@ -7,6 +7,7 @@ import type { EventBus } from './events/bus.js';
 import type { SseHub } from './sse/hub.js';
 import type { Guards } from './auth/guards.js';
 import type { Scopes } from './auth/scopes.js';
+import type { Files } from '../modules/core-files/index.js';
 
 export type Tx = Prisma.TransactionClient;
 
@@ -57,6 +58,8 @@ export interface PlatformContext {
   guards: Guards;
   /** Row-level scope providers (own class…). */
   scopes: Scopes;
+  /** Uploads: store / signed link / remove (core.files). */
+  files: Files;
 }
 
 export type Manifest = ModuleManifest<PlatformContext>;

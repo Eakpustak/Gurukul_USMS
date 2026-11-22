@@ -74,6 +74,13 @@ Year-end flow: add next year in Settings → **Classes → Copy to next year** (
 - `GET /students/promotion/preview?sectionId&toYearId` — the section's students with a suggestion each: promote to the next class in the ladder (same section letter when it exists; same stream; after Class 10 the user picks a stream), graduate at the top of the ladder. Students already placed in the target year are shown as done.
 - `POST /students/promotion` `{fromYearId, toYearId, items:[{studentId, action: promote|detain|leave|graduate, sectionId?}], renumber}` — all or nothing. Promote must go to a higher class; "Repeat class" (detain) must stay in the same class and stream. Creates the new year's enrolment and marks last year's as `promoted` / `detained` / `left` (history kept). Leave/graduate set the student's status and `left_on`. `renumber` gives the new arrivals roll numbers in name order after the section's last roll no. One `students.promotion` audit entry; event `students.promoted`.
 
+## 8b. Photo, documents and ID cards (0.3.0)
+
+- **Photo:** `PUT /students/:id/photo` `{fileName, file (base64)}` (manage), `DELETE` to remove. The web app resizes to 600 px and re-encodes as JPEG first (drops EXIF/GPS). Readers (incl. own-class teachers) get a signed `photoUrl` in list and profile.
+- **Documents:** `POST /students/:id/documents` `{type, title?, fileName, file}` (PDF/JPG/PNG ≤ 5 MB), `DELETE /students/:id/documents/:documentId`. Types: birth certificate, TC, previous marksheet, caste, income, medical, migration, other — **no Aadhaar copy** (we keep only its last 4 digits). `documents` appear on the profile only for `students:student:manage` (office); `null` for teachers.
+- **ID cards:** `GET /students/id-cards?sectionId=` (manage) → school name/contact, year + validity, one card per active student (photo link, adm. no., roll, DOB, blood group, primary guardian + phone, address). The web page `/students/id-cards` prints 85.6 × 54 mm cards, 10 per A4, from the browser ("Save as PDF" for a file). QR holds `ADM:<admission no.>` only — no personal data.
+- Audit: `students.photo.set/remove`, `students.document.add/remove` with file id, size and hash, never content or names.
+
 ## 9. Privacy
 
 - Full Aadhaar is rejected by validation ("only its last 4 digits") and blocked by a DB check.
@@ -94,4 +101,5 @@ Year-end flow: add next year in Settings → **Classes → Copy to next year** (
 ## 14. Changelog
 
 - 0.1.0 — register, guardians, enrolment, admission wizard, profile.
+- 0.3.0 — photos, documents, ID cards.
 - 0.2.0 — promotion to the next year (preview with suggestions, promote / repeat / left / graduated, renumbering).

@@ -84,6 +84,14 @@ export function describeAudit(
       const a = e.after as { to?: string; classesCreated?: number } | null;
       return `copied ${a?.classesCreated ?? 0} classes to ${a?.to ?? 'next year'}`;
     }
+    case 'students.photo.set':
+      return "updated a student's photo";
+    case 'students.photo.remove':
+      return "removed a student's photo";
+    case 'students.document.add':
+      return 'added a document to a student';
+    case 'students.document.remove':
+      return "removed a student's document";
     case 'students.enrollment.set': {
       const a = e.after as { placement?: string } | null;
       return `moved a student to ${a?.placement ?? 'a section'}`;

@@ -5,6 +5,10 @@ import {
   type AdmissionSchema,
   type AdmissionData,
   type ImportIssue,
+  type DocumentType,
+  type DocumentUploadSchema,
+  type IdCards,
+  type PhotoUploadSchema,
   type PromotionPreview,
   type PromotionSchema,
   type ImportRowOutcome,
@@ -31,6 +35,7 @@ import { STUDENTS_PERMISSIONS } from '@usms/shared';
 import {
   currentYearContext,
   getAcademicYear,
+  getSchoolContact,
   peekNumber,
   takeNumber,
 } from '../../core-settings/index.js';
@@ -74,6 +79,8 @@ const toDetail = (r: DetailRow): StudentDetail => ({
   previousSchool: r.previousSchool,
   status: r.status as StudentDetail['status'],
   admittedOn: fromDate(r.admittedOn),
+  photoUrl: null,
+  documents: null,
   guardians: r.guardians.map((g) => ({
     id: g.guardian.id,
     name: g.guardian.name,
@@ -277,10 +284,29 @@ export function studentsService(ctx: PlatformContext) {
     return [] as string[];
   };
 
-  const detailOrFail = async (id: string) => {
+  /** Profile with signed links. Documents only for people who manage students (office). */
+  const detailOrFail = async (id: string, withDocuments = true) => {
     const row = await studentsRepo.findDetail(ctx.db, id);
     if (!row) throw errors.notFound('Student');
-    return toDetail(row);
+    return {
+      ...toDetail(row),
+      photoUrl: row.photoFileId ? ctx.files.link(row.photoFileId) : null,
+      documents: withDocuments
+        ? row.documents
+            .filter((d) => !d.file.deletedAt)
+            .map((d) => ({
+              id: d.id,
+              type: d.type as DocumentType,
+              title: d.title,
+              fileName: d.file.originalName,
+              mime: d.file.mime,
+              size: d.file.size,
+              uploadedAt: d.createdAt.toISOString(),
+              url: ctx.files.link(d.fileId),
+              downloadUrl: ctx.files.link(d.fileId, true),
+            }))
+        : null,
+    };
   };
 
   /**
@@ -419,6 +445,7 @@ export function studentsService(ctx: PlatformContext) {
           gender: r.gender as StudentList['data'][number]['gender'],
           status: r.status as StudentList['data'][number]['status'],
           placement: r.enrollments[0] ? toPlacement(r.enrollments[0]) : null,
+          photoUrl: r.photoFileId ? ctx.files.link(r.photoFileId) : null,
           primaryGuardian: r.guardians[0]
             ? { name: r.guardians[0].guardian.name, phone: r.guardians[0].guardian.phone }
             : null,
@@ -436,7 +463,7 @@ export function studentsService(ctx: PlatformContext) {
       ) {
         throw errors.notFound('Student');
       }
-      return detailOrFail(id);
+      return detailOrFail(id, who.permissions.has(STUDENTS_PERMISSIONS.studentManage));
     },
 
     nextAdmissionNo: async () => ({ admissionNo: await nextAdmissionNo() }),
@@ -925,6 +952,131 @@ export function studentsService(ctx: PlatformContext) {
       );
       changed();
       return counts;
+    },
+
+    /* -------------------------------------------------- photo, documents */
+
+    async setPhoto(id: string, body: z.output<typeof PhotoUploadSchema>, meta: AuditRequestMeta) {
+      const s = await studentsRepo.findStudent(ctx.db, id);
+      if (!s) throw errors.notFound('Student');
+      await ctx.db.$transaction(async (tx) => {
+        const file = await ctx.files.store(tx, {
+          data: Buffer.from(body.file, 'base64'),
+          fileName: body.fileName,
+          kind: 'image',
+          ownerType: 'student',
+          ownerId: id,
+          actorId: meta.actorId,
+        });
+        if (s.photoFileId) await ctx.files.remove(tx, s.photoFileId);
+        await studentsRepo.setPhoto(tx, id, file.id, meta.actorId);
+        await ctx.audit.record(tx, meta, {
+          action: 'students.photo.set',
+          entity: 'student',
+          entityId: id,
+          after: { fileId: file.id, size: file.size },
+        });
+      });
+      changed();
+      return detailOrFail(id);
+    },
+
+    async removePhoto(id: string, meta: AuditRequestMeta) {
+      const s = await studentsRepo.findStudent(ctx.db, id);
+      if (!s) throw errors.notFound('Student');
+      if (s.photoFileId) {
+        await ctx.db.$transaction(async (tx) => {
+          await ctx.files.remove(tx, s.photoFileId!);
+          await studentsRepo.setPhoto(tx, id, null, meta.actorId);
+          await ctx.audit.record(tx, meta, {
+            action: 'students.photo.remove',
+            entity: 'student',
+            entityId: id,
+          });
+        });
+        changed();
+      }
+      return detailOrFail(id);
+    },
+
+    async addDocument(
+      id: string,
+      body: z.output<typeof DocumentUploadSchema>,
+      meta: AuditRequestMeta,
+    ) {
+      if (!(await studentsRepo.findStudent(ctx.db, id))) throw errors.notFound('Student');
+      await ctx.db.$transaction(async (tx) => {
+        const file = await ctx.files.store(tx, {
+          data: Buffer.from(body.file, 'base64'),
+          fileName: body.fileName,
+          kind: 'document',
+          ownerType: 'student',
+          ownerId: id,
+          actorId: meta.actorId,
+        });
+        const doc = await studentsRepo.addDocument(tx, {
+          studentId: id,
+          fileId: file.id,
+          type: body.type,
+          title: body.title ?? null,
+          uploadedBy: meta.actorId,
+        });
+        await ctx.audit.record(tx, meta, {
+          action: 'students.document.add',
+          entity: 'student',
+          entityId: id,
+          after: { documentId: doc.id, type: body.type, size: file.size, sha256: file.sha256 },
+        });
+      });
+      changed();
+      return detailOrFail(id);
+    },
+
+    async removeDocument(id: string, documentId: string, meta: AuditRequestMeta) {
+      const doc = await studentsRepo.findDocument(ctx.db, id, documentId);
+      if (!doc) throw errors.notFound('Document');
+      await ctx.db.$transaction(async (tx) => {
+        await studentsRepo.deleteDocument(tx, doc.id);
+        await ctx.files.remove(tx, doc.fileId);
+        await ctx.audit.record(tx, meta, {
+          action: 'students.document.remove',
+          entity: 'student',
+          entityId: id,
+          before: { documentId: doc.id, type: doc.type },
+        });
+      });
+      changed();
+      return detailOrFail(id);
+    },
+
+    /* ------------------------------------------------------------ ID cards */
+
+    async idCards(sectionId: string): Promise<IdCards> {
+      const placement = await getSectionPlacement(ctx.db, sectionId);
+      if (!placement) throw errors.notFound('Section');
+      const year = await getAcademicYear(ctx.db, placement.yearId);
+      if (!year) throw errors.notFound('Academic year');
+      const [school, rows] = await Promise.all([
+        getSchoolContact(ctx.db, ctx.config.SCHOOL_NAME),
+        studentsRepo.cardRows(ctx.db, sectionId, year.id),
+      ]);
+      return {
+        school,
+        year: { label: year.label, validTill: year.endDate },
+        placement: `${placement.classLabel}-${placement.sectionName}`,
+        cards: rows.map((e) => ({
+          studentId: e.student.id,
+          name: fullName(e.student),
+          admissionNo: e.student.admissionNo,
+          rollNo: e.rollNo,
+          dob: fromDate(e.student.dob),
+          bloodGroup: e.student.bloodGroup,
+          guardianName: e.student.guardians[0]?.guardian.name ?? null,
+          guardianPhone: e.student.guardians[0]?.guardian.phone ?? null,
+          address: e.student.address,
+          photoUrl: e.student.photoFileId ? ctx.files.link(e.student.photoFileId) : null,
+        })),
+      };
     },
   };
 }

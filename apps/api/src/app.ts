@@ -20,6 +20,7 @@ import { registerErrorHandling } from './platform/errors/index.js';
 import { healthRoutes } from './platform/http/health.js';
 import { ModuleRegistry } from './platform/registry/registry.js';
 import { Scopes } from './platform/auth/scopes.js';
+import { createFiles, type Files } from './modules/core-files/index.js';
 import { createGuards } from './platform/auth/guards.js';
 import { createJwt } from './platform/auth/jwt.js';
 import { EventBus } from './platform/events/bus.js';
@@ -95,7 +96,9 @@ export async function buildApp({
     sse: new SseHub(),
     guards,
     scopes: new Scopes(),
+    files: undefined as unknown as Files,
   };
+  ctx.files = createFiles(ctx);
 
   await app.register(healthRoutes(db));
 

@@ -4,6 +4,7 @@ import {
   ChevronLeft,
   ChevronRight,
   GraduationCap,
+  IdCard,
   Plus,
   Search,
   Upload,
@@ -16,7 +17,17 @@ import {
   STUDENTS_PERMISSIONS,
   type StudentListItem,
 } from '@usms/shared';
-import { Badge, Button, Card, cn, EmptyState, ErrorState, inputClass, Skeleton } from '@usms/ui';
+import {
+  Avatar,
+  Badge,
+  Button,
+  Card,
+  cn,
+  EmptyState,
+  ErrorState,
+  inputClass,
+  Skeleton,
+} from '@usms/ui';
 import { ApiError } from '../../../lib/api';
 import { useCan } from '../../../lib/bootstrap';
 import { useClassOptions, useStudents } from '../api';
@@ -25,6 +36,7 @@ import { useClassOptions, useStudents } from '../api';
 const ADMIT: string = '/students/new';
 const IMPORT: string = '/students/import';
 const PROMOTE: string = '/students/promote';
+const ID_CARDS: string = '/students/id-cards';
 const SETTINGS: string = '/settings';
 const CLASSES: string = '/classes';
 const profile = (id: string): string => `/students/${id}`;
@@ -100,6 +112,11 @@ export default function StudentsPage() {
         </div>
         {canManage && !noYear && !noClasses ? (
           <div className="flex gap-2">
+            <Button asChild variant="ghost">
+              <Link to={ID_CARDS}>
+                <IdCard /> ID cards
+              </Link>
+            </Button>
             <Button asChild variant="ghost">
               <Link to={PROMOTE}>
                 <ArrowUpRight /> Promote
@@ -342,13 +359,20 @@ function Row({ s, onOpen }: { s: StudentListItem; onOpen: () => void }) {
     >
       <td className="h-12 px-4 font-mono text-xs text-muted">{s.admissionNo}</td>
       <td className="px-4">
-        <Link
-          to={profile(s.id)}
-          onClick={(e) => e.stopPropagation()}
-          className="font-medium hover:underline"
-        >
-          {s.name}
-        </Link>
+        <span className="flex items-center gap-2.5">
+          {s.photoUrl ? (
+            <img src={s.photoUrl} alt="" className="size-7 shrink-0 rounded-full object-cover" />
+          ) : (
+            <Avatar name={s.name} className="size-7 text-[10px]" />
+          )}
+          <Link
+            to={profile(s.id)}
+            onClick={(e) => e.stopPropagation()}
+            className="font-medium hover:underline"
+          >
+            {s.name}
+          </Link>
+        </span>
         {s.status !== 'active' ? (
           <Badge tone="outline" className="ml-2">
             {STUDENT_STATUS_LABEL[s.status]}

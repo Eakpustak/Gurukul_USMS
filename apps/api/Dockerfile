@@ -16,6 +16,9 @@ RUN pnpm install --frozen-lockfile \
 FROM base AS runtime
 ENV NODE_ENV=production API_PORT=4000
 COPY --from=build --chown=node:node /repo /repo
+# Uploaded files (core.files local driver) — mount a volume here in production.
+RUN mkdir -p /data/files && chown node:node /data/files
+ENV FILES_DIR=/data/files
 USER node
 EXPOSE 4000
 HEALTHCHECK --interval=15s --timeout=3s --start-period=20s --retries=5 \

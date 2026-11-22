@@ -31,6 +31,12 @@ export default defineClientModule({
       component: () => import('./routes/PromotePage'),
     },
     {
+      path: '/students/id-cards',
+      title: 'ID cards',
+      permission: STUDENTS_PERMISSIONS.studentManage,
+      component: () => import('./routes/IdCardsPage'),
+    },
+    {
       path: '/students/$id',
       title: 'Student',
       permission: STUDENTS_PERMISSIONS.studentRead,
@@ -56,6 +62,12 @@ export default defineClientModule({
       id: 'students.promote',
       label: 'Promote students to next year',
       to: '/students/promote',
+      permission: STUDENTS_PERMISSIONS.studentManage,
+    },
+    {
+      id: 'students.id-cards',
+      label: 'Print ID cards',
+      to: '/students/id-cards',
       permission: STUDENTS_PERMISSIONS.studentManage,
     },
     {

@@ -4,6 +4,7 @@ import type {
   EnrollmentPut,
   GuardianLink,
   GuardianPatch,
+  DocumentUpload,
   Promotion,
   Relation,
   StudentListQuery,
@@ -137,3 +138,38 @@ export function usePromotionPreview(sectionId: string, toYearId: string) {
 
 export const usePromote = () =>
   useWrite((body: Promotion) => unwrap(api.POST('/api/v1/students/promotion', { body })));
+
+export const useSetPhoto = () =>
+  useWrite(({ id, fileName, file }: { id: string; fileName: string; file: string }) =>
+    unwrap(
+      api.PUT('/api/v1/students/{id}/photo', {
+        params: { path: { id } },
+        body: { fileName, file },
+      }),
+    ),
+  );
+export const useRemovePhoto = () =>
+  useWrite((id: string) =>
+    unwrap(api.DELETE('/api/v1/students/{id}/photo', { params: { path: { id } } })),
+  );
+export const useAddDocument = () =>
+  useWrite(({ id, body }: { id: string; body: DocumentUpload }) =>
+    unwrap(api.POST('/api/v1/students/{id}/documents', { params: { path: { id } }, body })),
+  );
+export const useRemoveDocument = () =>
+  useWrite(({ id, documentId }: { id: string; documentId: string }) =>
+    unwrap(
+      api.DELETE('/api/v1/students/{id}/documents/{documentId}', {
+        params: { path: { id, documentId } },
+      }),
+    ),
+  );
+
+export function useIdCards(sectionId: string) {
+  return useQuery({
+    queryKey: [...studentsKey, 'id-cards', sectionId],
+    enabled: Boolean(sectionId),
+    queryFn: () =>
+      unwrap(api.GET('/api/v1/students/id-cards', { params: { query: { sectionId } } })),
+  });
+}

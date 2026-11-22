@@ -11,3 +11,7 @@ coverage
 .DS_Store
 *.log
 apps/api/src/generated
+
+# Local uploads (core.files)
+data/
+apps/api/data/

@@ -31,6 +31,8 @@ model Student {
   status        String    @default("active")
   admittedOn    DateTime  @map("admitted_on") @db.Date
   leftOn        DateTime? @map("left_on") @db.Date
+  /// Current photo (core.files).
+  photoFileId   String?   @unique @map("photo_file_id") @db.Uuid
   createdBy     String?   @map("created_by") @db.Uuid
   updatedBy     String?   @map("updated_by") @db.Uuid
   createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz
@@ -38,6 +40,8 @@ model Student {
 
   guardians   StudentGuardian[]
   enrollments Enrollment[]
+  documents   StudentDocument[]
+  photo       StoredFile?       @relation("StudentPhoto", fields: [photoFileId], references: [id], onDelete: SetNull)
 
   @@index([status])
   @@index([firstName, lastName])
@@ -103,4 +107,23 @@ model Enrollment {
   @@unique([sectionId, rollNo])
   @@index([academicYearId, sectionId])
   @@map("enrollments")
+}
+
+/// Documents on file for a student (birth certificate, TC…). Bytes live in core.files.
+model StudentDocument {
+  id         String   @id @default(uuid(7)) @db.Uuid
+  studentId  String   @map("student_id") @db.Uuid
+  fileId     String   @unique @map("file_id") @db.Uuid
+  /// birth_certificate | transfer_certificate | previous_marksheet | caste_certificate |
+  /// income_certificate | medical | migration_certificate | other
+  type       String
+  title      String?
+  uploadedBy String?  @map("uploaded_by") @db.Uuid
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  student Student    @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  file    StoredFile @relation(fields: [fileId], references: [id], onDelete: Restrict)
+
+  @@index([studentId])
+  @@map("student_documents")
 }

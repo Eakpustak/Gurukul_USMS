@@ -12,7 +12,7 @@ export default defineModule<PlatformContext>({
   icon: 'graduation-cap',
   // The register is the heart of the school; on by default like academics.
   defaultEnabled: true,
-  dependsOn: ['academics', 'core.settings'],
+  dependsOn: ['academics', 'core.settings', 'core.files'],
   pages: 3,
   permissions: [
     { key: STUDENTS_PERMISSIONS.studentRead, description: 'View students and their guardians' },

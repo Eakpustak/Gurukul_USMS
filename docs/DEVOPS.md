@@ -50,6 +50,7 @@ Push to `main` → `ci.yml` → build multi-arch images to `ghcr.io/<owner>/usms
 | What | How | Frequency | Retention |
 |---|---|---|---|
 | Postgres | `pg_dump` (custom format) → encrypted → off-host (S3/R2/other VPS) | Nightly (+ WAL archiving if available) | 30 daily / 12 monthly |
+| Uploaded files (`files` volume, `/data/files`) | `tar`/`restic` of the volume → encrypted → off-host (same target as Postgres) | Nightly, together with the DB dump | 30 daily / 12 monthly |
 | Files | Object-store versioning or `rclone` sync | Nightly | 30 days |
 | Config/secrets | Secret manager + offline copy | On change | — |
 **Restore drill every term** (restore to scratch DB, run smoke test, record time). RPO ≤ 24 h (target 1 h with WAL), RTO ≤ 4 h.

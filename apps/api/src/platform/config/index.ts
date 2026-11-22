@@ -25,6 +25,8 @@ const EnvSchema = z.object({
   AUTH_RATE_LIMIT_PER_MIN: z.coerce.number().int().min(1).default(10),
   ENABLE_API_DOCS: bool.optional(),
   SCHOOL_NAME: z.string().default('EakPustak Gurukul'),
+  /** Where uploaded files live (local driver). A Docker volume in production. */
+  FILES_DIR: z.string().default('./data/files'),
 });
 
 export type Config = z.infer<typeof EnvSchema> & { isProd: boolean; apiDocs: boolean };

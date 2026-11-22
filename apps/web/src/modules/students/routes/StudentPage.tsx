@@ -2,6 +2,10 @@ import { Link, useParams } from '@tanstack/react-router';
 import {
   ArrowLeft,
   ArrowRightLeft,
+  Camera,
+  Download,
+  FileText,
+  X,
   Mail,
   Pencil,
   Phone,
@@ -11,7 +15,7 @@ import {
   UserMinus,
   UserPlus,
 } from 'lucide-react';
-import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import {
   BLOOD_GROUPS,
   CATEGORIES,
@@ -19,6 +23,9 @@ import {
   GENDER_LABEL,
   GENDERS,
   RELATION_LABEL,
+  DOCUMENT_TYPE_LABEL,
+  DOCUMENT_TYPES,
+  type DocumentType,
   RELATIONS,
   STUDENT_STATUS_LABEL,
   STUDENTS_PERMISSIONS,
@@ -38,13 +45,19 @@ import {
   Input,
   inputClass,
   Skeleton,
+  Spinner,
   toast,
 } from '@usms/ui';
 import { ApiError } from '../../../lib/api';
 import { useCan } from '../../../lib/bootstrap';
 import { formatDate } from '../../../lib/format';
+import { formatSize, resizePhoto, toBase64 } from '../files';
 import {
+  useAddDocument,
   useAddGuardian,
+  useRemoveDocument,
+  useRemovePhoto,
+  useSetPhoto,
   useClassOptions,
   useRemoveGuardian,
   useSetEnrollment,
@@ -132,7 +145,7 @@ export default function StudentPage() {
 
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div className="flex items-center gap-4">
-          <Avatar name={s.name} className="size-14 text-lg" />
+          <StudentPhoto s={s} canManage={canManage} />
           <div className="flex flex-col gap-1">
             <h1 className="flex flex-wrap items-center gap-2 text-[26px] font-semibold">
               {s.name}
@@ -198,6 +211,7 @@ export default function StudentPage() {
               </Item>
             </dl>
           </Card>
+          {s.documents ? <DocumentsCard s={s} canManage={canManage} /> : null}
           <Card>
             <h2 className="border-b border-border px-5 py-3 text-sm font-medium">Class history</h2>
             {s.placements.length ? (
@@ -896,6 +910,249 @@ function GuardianDialog({
             busy={add.isPending || update.isPending}
             label={guardian ? 'Save guardian' : 'Add guardian'}
           />
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+/* --------------------------------------------------------------- photo */
+
+function StudentPhoto({ s, canManage }: { s: StudentDetail; canManage: boolean }) {
+  const setPhoto = useSetPhoto();
+  const removePhoto = useRemovePhoto();
+  const input = useRef<HTMLInputElement>(null);
+  const [busy, setBusy] = useState(false);
+  const busyAny = busy || setPhoto.isPending || removePhoto.isPending;
+
+  const pick = async (f: File | undefined) => {
+    if (!f) return;
+    setBusy(true);
+    try {
+      const blob = await resizePhoto(f);
+      await setPhoto.mutateAsync({ id: s.id, fileName: f.name, file: await toBase64(blob) });
+      toast.success('Photo saved');
+    } catch (err) {
+      toast.error("The photo wasn't saved", { description: (err as Error).message });
+    } finally {
+      setBusy(false);
+      if (input.current) input.current.value = '';
+    }
+  };
+
+  const face = s.photoUrl ? (
+    <img
+      src={s.photoUrl}
+      alt={`Photo of ${s.name}`}
+      className="size-16 rounded-full border border-border object-cover"
+    />
+  ) : (
+    <Avatar name={s.name} className="size-16 text-lg" />
+  );
+  if (!canManage) return face;
+  return (
+    <div className="group relative">
+      <button
+        type="button"
+        onClick={() => input.current?.click()}
+        disabled={busyAny}
+        className="relative block rounded-full"
+        aria-label={s.photoUrl ? 'Change photo' : 'Add photo'}
+        title={s.photoUrl ? 'Change photo' : 'Add photo'}
+      >
+        {face}
+        <span className="absolute inset-0 grid place-items-center rounded-full bg-black/55 text-white opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
+          {busyAny ? <Spinner className="size-4" /> : <Camera className="size-4" aria-hidden />}
+        </span>
+      </button>
+      {s.photoUrl ? (
+        <button
+          type="button"
+          onClick={() =>
+            removePhoto.mutate(s.id, { onSuccess: () => toast.success('Photo removed') })
+          }
+          className="absolute -bottom-1 -right-1 grid size-6 place-items-center rounded-full border border-border bg-surface-1 text-muted opacity-0 transition-opacity hover:text-danger group-hover:opacity-100 group-focus-within:opacity-100"
+          aria-label="Remove photo"
+        >
+          <X className="size-3" />
+        </button>
+      ) : null}
+      <input
+        ref={input}
+        type="file"
+        accept="image/jpeg,image/png,image/webp"
+        className="sr-only"
+        onChange={(e) => void pick(e.target.files?.[0])}
+      />
+    </div>
+  );
+}
+
+/* ----------------------------------------------------------- documents */
+
+function DocumentsCard({ s, canManage }: { s: StudentDetail; canManage: boolean }) {
+  const remove = useRemoveDocument();
+  const [adding, setAdding] = useState(false);
+  const docs = s.documents ?? [];
+  return (
+    <Card>
+      <div className="flex items-center justify-between border-b border-border px-5 py-2">
+        <h2 className="text-sm font-medium">Documents</h2>
+        {canManage ? (
+          <Button size="sm" variant="ghost" onClick={() => setAdding(true)}>
+            <Plus /> Add
+          </Button>
+        ) : null}
+      </div>
+      {docs.length === 0 ? (
+        <p className="px-5 py-5 text-sm text-muted">
+          No documents yet. Add the birth certificate, TC or previous report card here.
+        </p>
+      ) : (
+        <ul className="divide-y divide-border">
+          {docs.map((d) => (
+            <li key={d.id} className="flex items-center gap-3 px-5 py-3 text-sm">
+              <FileText className="size-4 shrink-0 text-muted" aria-hidden />
+              <div className="min-w-0 flex-1">
+                <a
+                  href={d.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-medium hover:underline"
+                >
+                  {d.title || DOCUMENT_TYPE_LABEL[d.type]}
+                </a>
+                <p className="truncate text-xs text-muted">
+                  {d.title ? `${DOCUMENT_TYPE_LABEL[d.type]} · ` : ''}
+                  {d.fileName} · {formatSize(d.size)} · {formatDate(d.uploadedAt.slice(0, 10))}
+                </p>
+              </div>
+              <Button asChild size="icon-sm" variant="ghost" aria-label={`Download ${d.fileName}`}>
+                <a href={d.downloadUrl}>
+                  <Download />
+                </a>
+              </Button>
+              {canManage ? (
+                <Button
+                  size="icon-sm"
+                  variant="ghost"
+                  className="hover:text-danger"
+                  aria-label={`Remove ${d.fileName}`}
+                  onClick={() =>
+                    remove.mutate(
+                      { id: s.id, documentId: d.id },
+                      { onSuccess: () => toast.success('Document removed') },
+                    )
+                  }
+                >
+                  <Trash2 />
+                </Button>
+              ) : null}
+            </li>
+          ))}
+        </ul>
+      )}
+      <AddDocumentDialog s={s} open={adding} onClose={() => setAdding(false)} />
+    </Card>
+  );
+}
+
+function AddDocumentDialog({
+  s,
+  open,
+  onClose,
+}: {
+  s: StudentDetail;
+  open: boolean;
+  onClose: () => void;
+}) {
+  const add = useAddDocument();
+  const [type, setType] = useState<DocumentType>('birth_certificate');
+  const [title, setTitle] = useState('');
+  const [file, setFile] = useState<File | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    if (!open) return;
+    setType('birth_certificate');
+    setTitle('');
+    setFile(null);
+    setError(null);
+  }, [open]);
+
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!file) return setError('Choose a file.');
+    if (file.size > 5 * 1024 * 1024) return setError('The file is larger than 5 MB.');
+    setError(null);
+    try {
+      await add.mutateAsync({
+        id: s.id,
+        body: { type, title, fileName: file.name, file: await toBase64(file) },
+      });
+      toast.success('Document added');
+      onClose();
+    } catch (err) {
+      setError((err as Error).message);
+    }
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={(o) => (o ? undefined : onClose())}>
+      <DialogContent
+        variant="sheet"
+        title={`Add a document for ${s.name}`}
+        description="PDF, JPG or PNG, up to 5 MB."
+      >
+        <form onSubmit={(e) => void submit(e)} noValidate className="flex flex-col gap-4">
+          <Field label="Type">
+            {(p) => (
+              <select
+                {...p}
+                value={type}
+                onChange={(e) => setType(e.target.value as DocumentType)}
+                className={inputClass}
+              >
+                {DOCUMENT_TYPES.map((t) => (
+                  <option key={t} value={t}>
+                    {DOCUMENT_TYPE_LABEL[t]}
+                  </option>
+                ))}
+              </select>
+            )}
+          </Field>
+          <Field label="Title" hint="Optional, e.g. TC from previous school">
+            {(p) => <Input {...p} value={title} onChange={(e) => setTitle(e.target.value)} />}
+          </Field>
+          <Field label="File">
+            {(p) => (
+              <input
+                {...p}
+                type="file"
+                accept="application/pdf,image/jpeg,image/png"
+                onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+                className="text-sm file:mr-3 file:h-9 file:rounded-[var(--radius-input)] file:border file:border-border file:bg-surface-2 file:px-3 file:text-sm file:text-text"
+              />
+            )}
+          </Field>
+          <p className="text-xs text-muted">
+            Don't upload an Aadhaar card copy: we only keep the last 4 digits of Aadhaar.
+          </p>
+          {error ? (
+            <p
+              role="alert"
+              className="rounded-[var(--radius-input)] border border-danger/30 bg-danger/10 p-3 text-sm"
+            >
+              {error}
+            </p>
+          ) : null}
+          <div className="mt-2 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+            <Button type="button" variant="ghost" onClick={onClose}>
+              Cancel
+            </Button>
+            <Button type="submit" variant="primary" loading={add.isPending} disabled={!file}>
+              Add document
+            </Button>
+          </div>
         </form>
       </DialogContent>
     </Dialog>
