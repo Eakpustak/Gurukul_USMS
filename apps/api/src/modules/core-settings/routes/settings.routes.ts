@@ -9,6 +9,9 @@ import {
   CORE_PERMISSIONS,
   SchoolProfilePatchSchema,
   SchoolProfileSchema,
+  NumberingSchema,
+  NumberSeriesPutSchema,
+  NUMBER_SERIES,
 } from '@usms/shared';
 import type { PlatformContext } from '../../../platform/context.js';
 import { auditMeta } from '../../../platform/http/meta.js';
@@ -104,5 +107,35 @@ export async function settingsRoutes(app: FastifyInstance, ctx: PlatformContext)
       },
     },
     (req) => svc.makeCurrent(req.params.id, auditMeta(req)),
+  );
+
+  r.get(
+    '/settings/numbering',
+    {
+      onRequest: [authenticate],
+      preValidation: [requirePermission(P.profileRead)],
+      schema: {
+        tags,
+        summary: 'Numbering formats (admission no.) and what comes next',
+        response: { 200: NumberingSchema },
+      },
+    },
+    () => svc.getNumbering(),
+  );
+
+  r.put(
+    '/settings/numbering/:key',
+    {
+      onRequest: [authenticate],
+      preValidation: [requirePermission(P.profileManage)],
+      schema: {
+        tags,
+        summary: 'Change a numbering format, optionally continuing from a given number',
+        params: z.object({ key: z.enum(NUMBER_SERIES) }),
+        body: NumberSeriesPutSchema,
+        response: { 200: NumberingSchema },
+      },
+    },
+    (req) => svc.putSeries(req.params.key, req.body, auditMeta(req)),
   );
 }

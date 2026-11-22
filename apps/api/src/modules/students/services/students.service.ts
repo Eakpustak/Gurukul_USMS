@@ -21,7 +21,12 @@ import type { z } from 'zod';
 import type { AuditRequestMeta, PlatformContext, Tx } from '../../../platform/context.js';
 import { AppError, errors } from '../../../platform/errors/index.js';
 import { getSectionPlacement, listYearClasses } from '../../academics/index.js';
-import { getAcademicYear } from '../../core-settings/index.js';
+import {
+  currentYearContext,
+  getAcademicYear,
+  peekNumber,
+  takeNumber,
+} from '../../core-settings/index.js';
 import { parseStudentRow, type RawRow } from './import-rows.js';
 import { resolveAcademicYear } from '../../core-settings/index.js';
 import { studentsRepo } from '../repo/students.repo.js';
@@ -143,9 +148,27 @@ export function studentsService(ctx: PlatformContext) {
       );
   };
 
-  const nextAdmissionNo = async (tx: Tx | PlatformContext['db'] = ctx.db) => {
-    const max = await studentsRepo.maxNumericAdmissionNo(tx);
-    return String((max ?? 0n) + 1n);
+  /** Admission numbers follow Settings → Numbering; numbers already in use are skipped. */
+  const admissionNumbering = async (db: Tx | PlatformContext['db']) => {
+    const year = await currentYearContext(ctx.db);
+    if (!year)
+      throw new AppError('CONFLICT', 409, 'Set the current academic year in Settings first.');
+    const max = await studentsRepo.maxNumericAdmissionNo(db);
+    return {
+      year,
+      opts: {
+        exists: async (v: string) => Boolean(await studentsRepo.findByAdmissionNo(db, v)),
+        startAfter: max === null ? 0 : Number(max),
+      },
+    };
+  };
+  const nextAdmissionNo = async () => {
+    const { year, opts } = await admissionNumbering(ctx.db);
+    return peekNumber(ctx.db, 'admission', year, opts);
+  };
+  const takeAdmissionNo = async (tx: Tx) => {
+    const { year, opts } = await admissionNumbering(tx);
+    return takeNumber(tx, 'admission', year, opts);
   };
 
   /** Creates or reuses a guardian and links them. Same phone + same name = the same person (siblings). */
@@ -194,7 +217,7 @@ export function studentsService(ctx: PlatformContext) {
       0,
       body.guardians.findIndex((g) => g.isPrimary),
     );
-    const admissionNo = body.admissionNo ?? (await nextAdmissionNo(tx));
+    const admissionNo = body.admissionNo ?? (await takeAdmissionNo(tx));
     const student = await studentsRepo.createStudent(tx, {
       admissionNo,
       firstName: s.firstName,

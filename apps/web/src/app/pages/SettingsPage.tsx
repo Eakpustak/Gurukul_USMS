@@ -2,6 +2,10 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { CalendarRange, Pencil, Plus } from 'lucide-react';
 import { useEffect, useState, type FormEvent } from 'react';
 import {
+  formatNumber,
+  NUMBERING_PRESETS,
+  patternProblems,
+  type Reset,
   BOARD_LABEL,
   BOARDS,
   CORE_PERMISSIONS,
@@ -26,7 +30,7 @@ import {
 import { api, ApiError, unwrap } from '../../lib/api';
 import { bootstrapKey, useCan } from '../../lib/bootstrap';
 import { formatDate } from '../../lib/format';
-import { useAcademicYears, useSchoolProfile } from '../../lib/queries';
+import { useAcademicYears, useNumbering, useSchoolProfile } from '../../lib/queries';
 
 type FieldErrors = Record<string, string>;
 
@@ -65,6 +69,7 @@ export function SettingsPage() {
         </p>
       </header>
       {canYears ? <YearsSection /> : null}
+      {canProfile ? <NumberingSection /> : null}
       {canProfile ? <ProfileSection /> : null}
     </div>
   );
@@ -491,5 +496,189 @@ function YearDialog({
         </form>
       </DialogContent>
     </Dialog>
+  );
+}
+
+/* -------------------------------------------------------------- numbering */
+
+const TOKENS: Array<[string, string]> = [
+  ['{SEQ}', 'running number'],
+  ['{SEQ:4}', 'padded, 0001'],
+  ['{YYYY}', 'year, 2026'],
+  ['{YY}', 'year, 26'],
+  ['{AY}', 'academic year, 2026-27'],
+];
+
+function NumberingSection() {
+  const q = useNumbering();
+  const years = useAcademicYears();
+  const canEdit = useCan(CORE_PERMISSIONS.profileManage);
+  const invalidate = useInvalidate();
+  const series = q.data?.data.find((x) => x.key === 'admission');
+  const current = years.data?.data.find((y) => y.isCurrent);
+  const year = current
+    ? { label: current.label, startYear: Number(current.startDate.slice(0, 4)) }
+    : null;
+
+  const [pattern, setPattern] = useState('');
+  const [reset, setReset] = useState<Reset>('never');
+  const [next, setNext] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    if (!series) return;
+    setPattern(series.pattern);
+    setReset(series.reset);
+    setNext('');
+  }, [series]);
+
+  const problems = pattern ? patternProblems(pattern, reset) : ['Enter a pattern'];
+  const start = next ? Number(next) : (series?.nextValue ?? 1);
+  const examples =
+    year && !problems.length ? [0, 1, 2].map((i) => formatNumber(pattern, start + i, year)) : [];
+  const dirty = series && (pattern !== series.pattern || reset !== series.reset || next !== '');
+
+  const save = useMutation({
+    mutationFn: () =>
+      unwrap(
+        api.PUT('/api/v1/settings/numbering/{key}', {
+          params: { path: { key: 'admission' } },
+          body: { pattern, reset, ...(next ? { nextValue: Number(next) } : {}) },
+        }),
+      ),
+    onSuccess: () => {
+      setError(null);
+      toast.success('Admission numbering saved');
+      invalidate();
+    },
+    onError: (err) => setError(err.message),
+  });
+
+  return (
+    <section aria-labelledby="num-h" className="flex flex-col gap-3">
+      <div className="flex flex-col gap-0.5">
+        <h2 id="num-h" className="text-lg font-semibold">
+          Admission numbers
+        </h2>
+        <p className="text-sm text-muted">
+          How new admission numbers look. Leave the number blank when admitting and the next one is
+          used; numbers already taken are skipped.
+        </p>
+      </div>
+      <Card>
+        {q.isLoading || !series ? (
+          <Skeleton className="m-5 h-24" />
+        ) : (
+          <fieldset disabled={!canEdit} className="flex flex-col gap-5 p-5">
+            <div className="flex flex-col gap-2">
+              <span className="text-[13px] font-medium">Start from a common format</span>
+              <div className="flex flex-wrap gap-1.5">
+                {NUMBERING_PRESETS.map((p) => (
+                  <Button
+                    key={p.pattern}
+                    type="button"
+                    size="sm"
+                    variant={pattern === p.pattern && reset === p.reset ? 'soft' : 'outline'}
+                    onClick={() => {
+                      setPattern(p.pattern);
+                      setReset(p.reset);
+                    }}
+                  >
+                    {p.label}
+                  </Button>
+                ))}
+              </div>
+            </div>
+            <div className="grid gap-4 sm:grid-cols-[1fr_200px_160px]">
+              <Field
+                label="Pattern"
+                error={pattern && problems.length ? problems[0] : undefined}
+                hint="Your own text plus tokens below. Letters, digits, - and / only."
+              >
+                {(p) => (
+                  <Input
+                    {...p}
+                    value={pattern}
+                    className="font-mono"
+                    onChange={(e) => setPattern(e.target.value)}
+                  />
+                )}
+              </Field>
+              <Field label="Restart numbering">
+                {(p) => (
+                  <select
+                    {...p}
+                    value={reset}
+                    onChange={(e) => setReset(e.target.value as Reset)}
+                    className={inputClass}
+                  >
+                    <option value="never">Never</option>
+                    <option value="yearly">Every academic year</option>
+                  </select>
+                )}
+              </Field>
+              <Field label="Next number" hint={`Now ${series.nextValue}`}>
+                {(p) => (
+                  <Input
+                    {...p}
+                    inputMode="numeric"
+                    value={next}
+                    placeholder={String(series.nextValue)}
+                    onChange={(e) => setNext(e.target.value.replace(/\D/g, ''))}
+                  />
+                )}
+              </Field>
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {TOKENS.map(([tok, label]) => (
+                <button
+                  key={tok}
+                  type="button"
+                  onClick={() => setPattern((v) => v + tok)}
+                  className="inline-flex h-7 items-center gap-1.5 rounded-[var(--radius-input)] border border-border px-2 text-xs hover:border-border-strong"
+                  title={`Add ${tok}`}
+                >
+                  <code className="font-mono">{tok}</code>
+                  <span className="text-muted">{label}</span>
+                </button>
+              ))}
+            </div>
+            <div className="flex flex-col gap-3 border-t border-border pt-4 sm:flex-row sm:items-center sm:justify-between">
+              <p className="text-sm" aria-live="polite">
+                {examples.length ? (
+                  <>
+                    <span className="text-muted">Next numbers: </span>
+                    <span className="font-mono">{examples.join(', ')}</span>
+                  </>
+                ) : (
+                  <span className="text-muted">
+                    {year
+                      ? 'Fix the pattern to see examples.'
+                      : 'Add the current academic year to see examples.'}
+                  </span>
+                )}
+              </p>
+              {canEdit ? (
+                <Button
+                  variant="primary"
+                  loading={save.isPending}
+                  disabled={!dirty || problems.length > 0}
+                  onClick={() => save.mutate()}
+                >
+                  Save format
+                </Button>
+              ) : null}
+            </div>
+            {error ? (
+              <p
+                role="alert"
+                className="rounded-[var(--radius-input)] border border-danger/30 bg-danger/10 p-3 text-sm"
+              >
+                {error}
+              </p>
+            ) : null}
+          </fieldset>
+        )}
+      </Card>
+    </section>
   );
 }

@@ -122,6 +122,10 @@ export function describeAudit(
       return "switched off a staff member's login";
     case 'auth.password.change':
       return 'changed their password';
+    case 'settings.numbering.update': {
+      const a = e.after as { pattern?: string } | null;
+      return `changed the admission number format to ${a?.pattern ?? ''}`;
+    }
     case 'settings.profile.update':
       return 'updated the school profile';
     case 'settings.year.create':

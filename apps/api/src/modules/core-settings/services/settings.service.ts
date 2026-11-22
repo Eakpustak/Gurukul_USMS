@@ -1,3 +1,11 @@
+import {
+  formatNumber,
+  periodOf,
+  type NumberSeriesKey,
+  type NumberSeriesPutSchema,
+  type Reset,
+  type YearContext,
+} from '@usms/shared';
 import type {
   AcademicYear,
   SchoolProfile,
@@ -6,9 +14,9 @@ import type {
   AcademicYearPatchSchema,
 } from '@usms/shared';
 import type { z } from 'zod';
-import type { AuditRequestMeta, PlatformContext } from '../../../platform/context.js';
+import type { AuditRequestMeta, PlatformContext, Tx } from '../../../platform/context.js';
 import type { Db } from '../../../platform/db/index.js';
-import { errors } from '../../../platform/errors/index.js';
+import { AppError, errors } from '../../../platform/errors/index.js';
 import { settingsRepo } from '../repo/settings.repo.js';
 
 type ProfileRow = NonNullable<Awaited<ReturnType<typeof settingsRepo.findProfile>>>;
@@ -66,6 +74,81 @@ export async function getAcademicYear(db: Db, id: string) {
   return y ? toYear(y) : null;
 }
 
+/* ------------------------------------------------------------- numbering */
+
+const DEFAULT_SERIES = { pattern: '{SEQ}', reset: 'never' as Reset };
+
+async function seriesOf(db: Db | Tx, key: NumberSeriesKey) {
+  const row = await settingsRepo.findSeries(db, key);
+  return row ? { pattern: row.pattern, reset: row.reset as Reset } : DEFAULT_SERIES;
+}
+
+const yearContext = (y: { label: string; startDate: string }): YearContext => ({
+  label: y.label,
+  startYear: Number(y.startDate.slice(0, 4)),
+});
+
+/** The current year as a numbering context (label + start year), or null. */
+export async function currentYearContext(db: Db): Promise<YearContext | null> {
+  const current = await settingsRepo.findCurrentYear(db);
+  const y = current ? await getAcademicYear(db, current.id) : null;
+  return y ? yearContext(y) : null;
+}
+
+interface NumberOptions {
+  /** Skip numbers that are already in use (e.g. typed by hand or imported). */
+  exists: (value: string) => Promise<boolean>;
+  /** Plain "{SEQ}" pattern only: where a brand-new counter starts (the highest plain number in use). */
+  startAfter?: number;
+}
+
+/** Continuing after existing plain numbers only makes sense for "{SEQ}" itself. */
+const plainStart = (pattern: string, opts: NumberOptions) =>
+  pattern === '{SEQ}' ? (opts.startAfter ?? 0) : 0;
+
+/** What the next number would be, without using it up. */
+export async function peekNumber(
+  db: Db,
+  key: NumberSeriesKey,
+  year: YearContext,
+  opts: NumberOptions,
+) {
+  const s = await seriesOf(db, key);
+  let n =
+    ((await settingsRepo.lastValue(db, key, periodOf(s.reset, year))) ??
+      plainStart(s.pattern, opts)) + 1;
+  for (let guard = 0; guard < 1000; guard++, n++) {
+    const value = formatNumber(s.pattern, n, year);
+    if (!(await opts.exists(value))) return value;
+  }
+  throw new AppError(
+    'CONFLICT',
+    409,
+    'Could not find a free number. Check the numbering settings.',
+  );
+}
+
+/** Hands out the next free number (inside the caller's transaction). */
+export async function takeNumber(
+  tx: Tx,
+  key: NumberSeriesKey,
+  year: YearContext,
+  opts: NumberOptions,
+) {
+  const s = await seriesOf(tx, key);
+  const period = periodOf(s.reset, year);
+  for (let guard = 0; guard < 1000; guard++) {
+    const n = await settingsRepo.increment(tx, key, period, plainStart(s.pattern, opts));
+    const value = formatNumber(s.pattern, n, year);
+    if (!(await opts.exists(value))) return value;
+  }
+  throw new AppError(
+    'CONFLICT',
+    409,
+    'Could not find a free number. Check the numbering settings.',
+  );
+}
+
 /** Years are 1–18 months long and never overlap, so "which year is this date in" has one answer. */
 const MAX_DAYS = 548;
 
@@ -87,6 +170,24 @@ export function createSettingsService(ctx: PlatformContext) {
     }
     const overlap = await settingsRepo.findOverlap(ctx.db, start, end, exceptId);
     if (overlap) throw errors.conflict(`These dates overlap ${overlap.label}.`);
+  };
+
+  const getNumbering = async () => {
+    const year = await currentYearContext(ctx.db);
+    const key: NumberSeriesKey = 'admission';
+    const s = await seriesOf(ctx.db, key);
+    const last = year ? await settingsRepo.lastValue(ctx.db, key, periodOf(s.reset, year)) : null;
+    const nextValue = (last ?? 0) + 1;
+    return {
+      data: [
+        {
+          key,
+          ...s,
+          nextValue,
+          preview: year ? formatNumber(s.pattern, nextValue, year) : null,
+        },
+      ],
+    };
   };
 
   return {
@@ -214,6 +315,39 @@ export function createSettingsService(ctx: PlatformContext) {
       });
       changed();
       return year;
+    },
+
+    /* ---------------------------------------------------------- numbering */
+
+    getNumbering,
+
+    async putSeries(
+      key: NumberSeriesKey,
+      body: z.output<typeof NumberSeriesPutSchema>,
+      meta: AuditRequestMeta,
+    ) {
+      const year = await currentYearContext(ctx.db);
+      await ctx.db.$transaction(async (tx) => {
+        const before = await seriesOf(tx, key);
+        await settingsRepo.upsertSeries(
+          tx,
+          key,
+          { pattern: body.pattern, reset: body.reset },
+          meta.actorId,
+        );
+        if (body.nextValue !== undefined && year) {
+          await settingsRepo.setLastValue(tx, key, periodOf(body.reset, year), body.nextValue - 1);
+        }
+        await ctx.audit.record(tx, meta, {
+          action: 'settings.numbering.update',
+          entity: 'number_series',
+          entityId: key,
+          before,
+          after: { pattern: body.pattern, reset: body.reset, nextValue: body.nextValue ?? null },
+        });
+      });
+      changed();
+      return getNumbering();
     },
   };
 }

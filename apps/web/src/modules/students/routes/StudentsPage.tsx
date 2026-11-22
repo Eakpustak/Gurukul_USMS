@@ -23,7 +23,7 @@ import { useClassOptions, useStudents } from '../api';
 
 // Module routes are registered at runtime, so they aren't in the router's typed path union.
 const ADMIT: string = '/students/new';
-const IMPORT: string = '/import';
+const IMPORT: string = '/students/import';
 const PROMOTE: string = '/students/promote';
 const SETTINGS: string = '/settings';
 const CLASSES: string = '/classes';

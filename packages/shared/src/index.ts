@@ -12,3 +12,4 @@ export * from './schemas/subjects.js';
 export * from './schemas/students.js';
 export * from './schemas/data-tools.js';
 export * from './schemas/staff.js';
+export * from './schemas/numbering.js';

@@ -22,11 +22,11 @@ Bring a school's existing class lists in from Excel or CSV safely: download a te
 
 ## 4. Screens
 
-| Screen                 | Role(s)     | Notes                                                                                                                                                                               |
-| ---------------------- | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Import (`/import`, ⌘K) | Admin Staff | 1. Template (Excel/CSV, column guide) · 2. Upload + duplicate policy · 3. Summary, filter tabs, row results, error report, confirm. `?job=` survives refresh. Recent imports below. |
+| Screen                                             | Role(s)     | Notes                                                                                                                                                                               |
+| -------------------------------------------------- | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Import (`/students/import`, ⌘K, Students → Import) | Admin Staff | 1. Template (Excel/CSV, column guide) · 2. Upload + duplicate policy · 3. Summary, filter tabs, row results, error report, confirm. `?job=` survives refresh. Recent imports below. |
 
-Also linked from **Students → Import**.
+A sub-page of Students (no sidebar entry).
 
 ## 5. Data
 

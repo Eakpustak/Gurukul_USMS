@@ -84,11 +84,6 @@ export default function AdmitPage() {
   const [admissionNo, setAdmissionNo] = useState('');
   const [admittedOn, setAdmittedOn] = useState(todayIst());
 
-  useEffect(() => {
-    if (nextNo.data && !admissionNo) setAdmissionNo(nextNo.data.admissionNo);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- prefill once
-  }, [nextNo.data]);
-
   const cls = classes.data?.data.find((c) => c.id === classId);
   // One section → pick it for them.
   useEffect(() => {
@@ -277,14 +272,19 @@ export default function AdmitPage() {
               <div className="grid gap-4 sm:grid-cols-2">
                 <Field
                   label="Admission no."
-                  hint="Suggested next number; change it if you use your own format"
+                  hint={
+                    nextNo.data
+                      ? `Leave blank to use the next number, ${nextNo.data.admissionNo}. The format is set in Settings → Numbering.`
+                      : 'Leave blank to use the next number.'
+                  }
                   error={errors.admissionNo}
                 >
                   {(p) => (
                     <Input
                       {...p}
                       value={admissionNo}
-                      className="uppercase"
+                      placeholder={nextNo.data?.admissionNo ?? 'Automatic'}
+                      className="uppercase placeholder:normal-case"
                       onChange={(e) => setAdmissionNo(e.target.value)}
                     />
                   )}

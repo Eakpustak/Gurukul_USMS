@@ -61,3 +61,11 @@ export function useAcademicYears(enabled = true) {
     queryFn: () => unwrap(api.GET('/api/v1/academic-years')),
   });
 }
+
+export function useNumbering(enabled = true) {
+  return useQuery({
+    queryKey: ['settings', 'numbering'],
+    enabled,
+    queryFn: () => unwrap(api.GET('/api/v1/settings/numbering')),
+  });
+}

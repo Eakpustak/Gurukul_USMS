@@ -884,6 +884,109 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/settings/numbering": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Numbering formats (admission no.) and what comes next */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                /** @enum {string} */
+                                key: "admission";
+                                pattern: string;
+                                /** @enum {string} */
+                                reset: "never" | "yearly";
+                                nextValue: number;
+                                preview: string | null;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/settings/numbering/{key}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Change a numbering format, optionally continuing from a given number */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    key: "admission";
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        pattern: string;
+                        /** @enum {string} */
+                        reset: "never" | "yearly";
+                        nextValue?: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                /** @enum {string} */
+                                key: "admission";
+                                pattern: string;
+                                /** @enum {string} */
+                                reset: "never" | "yearly";
+                                nextValue: number;
+                                preview: string | null;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/system/bootstrap": {
         parameters: {
             query?: never;

@@ -150,3 +150,19 @@ describe('students', () => {
     expect(JSON.stringify(full.error?.issues)).toContain('only its last 4 digits');
   });
 });
+
+describe('numbering', () => {
+  it('formats patterns and rejects unsafe ones', async () => {
+    const { formatNumber, patternProblems } = await import('./schemas/numbering.js');
+    const y = { label: '2026-27', startYear: 2026 };
+    expect(formatNumber('{SEQ}', 7, y)).toBe('7');
+    expect(formatNumber('st-{YYYY}-{SEQ:4}', 7, y)).toBe('ST-2026-0007');
+    expect(formatNumber('{AY}/{SEQ:3}', 12, y)).toBe('2026-27/012');
+    expect(formatNumber('ADM{YY}{SEQ:3}', 5, y)).toBe('ADM26005');
+    expect(patternProblems('{SEQ}', 'never')).toEqual([]);
+    expect(patternProblems('ADM-', 'never')[0]).toContain('{SEQ}');
+    expect(patternProblems('{SEQ}', 'yearly')[0]).toContain('need the year');
+    expect(patternProblems('{SEQ} #', 'never')[0]).toContain('Only letters');
+    expect(patternProblems('{DATE}-{SEQ}', 'never')[0]).toContain('Unknown token');
+  });
+});

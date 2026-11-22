@@ -1712,6 +1712,190 @@
         }
       }
     },
+    "/api/v1/settings/numbering": {
+      "get": {
+        "summary": "Numbering formats (admission no.) and what comes next",
+        "tags": [
+          "settings"
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "key": {
+                            "type": "string",
+                            "enum": [
+                              "admission"
+                            ]
+                          },
+                          "pattern": {
+                            "type": "string"
+                          },
+                          "reset": {
+                            "type": "string",
+                            "enum": [
+                              "never",
+                              "yearly"
+                            ]
+                          },
+                          "nextValue": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "preview": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "key",
+                          "pattern",
+                          "reset",
+                          "nextValue",
+                          "preview"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/settings/numbering/{key}": {
+      "put": {
+        "summary": "Change a numbering format, optionally continuing from a given number",
+        "tags": [
+          "settings"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "pattern": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 40
+                  },
+                  "reset": {
+                    "type": "string",
+                    "enum": [
+                      "never",
+                      "yearly"
+                    ]
+                  },
+                  "nextValue": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 99999999
+                  }
+                },
+                "required": [
+                  "pattern",
+                  "reset"
+                ]
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "admission"
+              ]
+            },
+            "in": "path",
+            "name": "key",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "key": {
+                            "type": "string",
+                            "enum": [
+                              "admission"
+                            ]
+                          },
+                          "pattern": {
+                            "type": "string"
+                          },
+                          "reset": {
+                            "type": "string",
+                            "enum": [
+                              "never",
+                              "yearly"
+                            ]
+                          },
+                          "nextValue": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "preview": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "key",
+                          "pattern",
+                          "reset",
+                          "nextValue",
+                          "preview"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/system/bootstrap": {
       "get": {
         "summary": "Everything the shell needs on load: user, modules, flags, permissions",

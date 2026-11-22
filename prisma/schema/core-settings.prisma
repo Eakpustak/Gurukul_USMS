@@ -42,3 +42,26 @@ model AcademicYear {
   @@index([startDate])
   @@map("academic_years")
 }
+
+/// Numbering formats (admission no.; receipt/roll later). Missing row = default "{SEQ}", never resets.
+model NumberSeries {
+  key       String   @id
+  /// e.g. "ST-{YYYY}-{SEQ:4}" — see packages/shared/src/schemas/numbering.ts
+  pattern   String
+  /// never | yearly
+  reset     String   @default("never")
+  updatedBy String?  @map("updated_by") @db.Uuid
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@map("number_series")
+}
+
+/// Last number handed out per series and period ("" = all time, or the academic year label).
+model NumberCounter {
+  seriesKey String @map("series_key")
+  period    String @default("")
+  lastValue Int    @map("last_value")
+
+  @@id([seriesKey, period])
+  @@map("number_counters")
+}

@@ -234,3 +234,60 @@ describe('students — protects the register', () => {
     expect((await api('GET', '/students', teacher)).statusCode).toBe(403);
   });
 });
+
+describe('students — admission numbering', () => {
+  const numbering = (payload: object) =>
+    api('PUT', '/settings/numbering/admission', admin, payload);
+  const admitBlank = async (firstName: string) => {
+    const res = await api('POST', '/students', staff, {
+      student: { firstName, gender: 'female', dob: '2015-01-01' },
+      guardians: [{ name: `Parent ${firstName}`, phone: '9000011111', relation: 'mother' }],
+      enrollment: { sectionId: secA },
+    });
+    expect(res.statusCode, res.body).toBe(201);
+    return res.json().admissionNo as string;
+  };
+
+  it('rejects patterns that would not work', async () => {
+    const res = await numbering({ pattern: 'ADM-', reset: 'never' });
+    expect(res.statusCode).toBe(400);
+    const yearly = await numbering({ pattern: 'A{SEQ}', reset: 'yearly' });
+    expect(yearly.json().errors[0].message).toContain('need the year');
+  });
+
+  it('uses the school’s format, skips numbers typed by hand, and can continue from a number', async () => {
+    const set = await numbering({ pattern: 'st-{YYYY}-{SEQ:3}', reset: 'yearly' });
+    expect(set.statusCode, set.body).toBe(200);
+    expect(set.json().data[0]).toMatchObject({ preview: 'ST-2026-001', nextValue: 1 });
+
+    expect((await api('GET', '/students/next-admission-no', staff)).json().admissionNo).toBe(
+      'ST-2026-001',
+    );
+    expect(await admitBlank('Asha')).toBe('ST-2026-001');
+
+    // Someone types the next number by hand: auto-numbering skips it.
+    const manual = await api('POST', '/students', staff, {
+      admissionNo: 'ST-2026-002',
+      student: { firstName: 'Bela', gender: 'female', dob: '2015-01-01' },
+      guardians: [{ name: 'Parent Bela', phone: '9000011112', relation: 'mother' }],
+      enrollment: { sectionId: secA },
+    });
+    expect(manual.statusCode).toBe(201);
+    expect(await admitBlank('Chandni')).toBe('ST-2026-003');
+
+    await numbering({ pattern: 'ST-{YYYY}-{SEQ:3}', reset: 'yearly', nextValue: 50 });
+    expect(await admitBlank('Damini')).toBe('ST-2026-050');
+
+    const audit = await t.db.auditLog.findFirst({
+      where: { action: 'settings.numbering.update' },
+      orderBy: { at: 'desc' },
+    });
+    expect(audit?.after).toMatchObject({ pattern: 'ST-{YYYY}-{SEQ:3}', nextValue: 50 });
+  });
+
+  it('never hands out the same number twice, even at the same moment', async () => {
+    const got = await Promise.all(['Ela', 'Esha', 'Eva', 'Ekta'].map((n) => admitBlank(n)));
+    expect(new Set(got).size).toBe(4);
+    expect(got.sort()).toEqual(['ST-2026-051', 'ST-2026-052', 'ST-2026-053', 'ST-2026-054']);
+  });
+});

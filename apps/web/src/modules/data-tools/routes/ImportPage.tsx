@@ -1,6 +1,7 @@
 import { Link, useNavigate, useSearch } from '@tanstack/react-router';
 import {
   AlertCircle,
+  ArrowLeft,
   CheckCircle2,
   Download,
   FileSpreadsheet,
@@ -31,7 +32,7 @@ import { useCan } from '../../../lib/bootstrap';
 import { formatIst, timeAgo } from '../../../lib/format';
 import { download, toBase64, useCancel, useCommit, useImport, useImports, useUpload } from '../api';
 
-const IMPORT: string = '/import';
+const IMPORT: string = '/students/import';
 const STUDENTS: string = '/students';
 
 const STATUS_LABEL: Record<ImportJob['status'], string> = {
@@ -63,7 +64,13 @@ export default function ImportPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <header className="flex max-w-2xl flex-col gap-1">
+      <header className="flex max-w-2xl flex-col gap-3">
+        <Link
+          to={STUDENTS}
+          className="flex w-fit items-center gap-1.5 text-sm text-muted hover:text-text"
+        >
+          <ArrowLeft className="size-4" /> Students
+        </Link>
         <h1 className="text-[28px] font-semibold">Import students</h1>
         <p className="text-muted">
           Bring a class list in from Excel. We check every row first and show you exactly what will

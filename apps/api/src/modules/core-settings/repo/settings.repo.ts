@@ -67,4 +67,44 @@ export const settingsRepo = {
     });
     return tx.academicYear.update({ where: { id }, data: { isCurrent: true, updatedBy: actorId } });
   },
+
+  /* ------------------------------------------------------------ numbering */
+
+  findSeries(db: Q, key: string) {
+    return db.numberSeries.findUnique({ where: { key } });
+  },
+  upsertSeries(
+    tx: Tx,
+    key: string,
+    data: { pattern: string; reset: string },
+    actorId: string | null,
+  ) {
+    return tx.numberSeries.upsert({
+      where: { key },
+      create: { key, ...data, updatedBy: actorId },
+      update: { ...data, updatedBy: actorId },
+    });
+  },
+  async lastValue(db: Q, seriesKey: string, period: string) {
+    const r = await db.numberCounter.findUnique({
+      where: { seriesKey_period: { seriesKey, period } },
+    });
+    return r?.lastValue ?? null;
+  },
+  setLastValue(tx: Tx, seriesKey: string, period: string, lastValue: number) {
+    return tx.numberCounter.upsert({
+      where: { seriesKey_period: { seriesKey, period } },
+      create: { seriesKey, period, lastValue },
+      update: { lastValue },
+    });
+  },
+  /** Atomic: concurrent callers always get different numbers. */
+  async increment(tx: Tx, seriesKey: string, period: string, startAfter: number) {
+    const rows = await tx.$queryRaw<Array<{ last_value: number }>>`
+      INSERT INTO number_counters (series_key, period, last_value)
+      VALUES (${seriesKey}, ${period}, ${startAfter + 1})
+      ON CONFLICT (series_key, period) DO UPDATE SET last_value = number_counters.last_value + 1
+      RETURNING last_value`;
+    return Number(rows[0]!.last_value);
+  },
 };

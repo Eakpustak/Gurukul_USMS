@@ -46,6 +46,22 @@ The school's master settings: its profile (name, address, affiliation, UDISE+, c
 
 `GET /system/bootstrap` now returns `settings.school.name` from the profile and `settings.academicYear` (`{id,label}` or `null`).
 
+## 6a. Numbering (0.2.0)
+
+Admission numbers follow a school-defined pattern (receipt and roll numbers will reuse it):
+
+| Token               | Gives                        | Example       |
+| ------------------- | ---------------------------- | ------------- |
+| `{SEQ}` / `{SEQ:4}` | running number / zero-padded | `7` / `0007`  |
+| `{YYYY}` / `{YY}`   | academic year's start year   | `2026` / `26` |
+| `{AY}`              | academic year label          | `2026-27`     |
+
+Literal text: letters, digits, `-`, `/`. Max 30 characters. **Restart:** never, or every academic year (then the pattern must contain a year token). Presets: `1, 2, 3` (default), `ADM-0001`, `2026-1`, `ST-2026-0001`, `2026/001`.
+
+- `GET /api/v1/settings/numbering` (`settings:profile:read`) → pattern, reset, next value, preview.
+- `PUT /api/v1/settings/numbering/admission` (`settings:profile:manage`) `{pattern, reset, nextValue?}` — `nextValue` continues from a number (e.g. after moving from another system). Audited.
+- Tables `number_series` (pattern, reset) and `number_counters` (series, period, last value). Numbers are taken with one atomic `INSERT … ON CONFLICT DO UPDATE … RETURNING`, so simultaneous admissions never share a number; numbers already in use (typed by hand or imported) are skipped. Public API: `peekNumber`, `takeNumber`, `currentYearContext`.
+
 ## 7. Permissions
 
 | Permission                | Super Admin | Principal | Admin Staff |
@@ -86,3 +102,4 @@ Settings appears in ⌘K and the admin nav (`g s`).
 ## 14. Changelog
 
 - 0.1.0 — school profile and academic years.
+- 0.2.0 — admission number formats with auto-increment (numbering).

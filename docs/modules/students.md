@@ -41,16 +41,16 @@ The student register: who is in the school, their parents and guardians, and whi
 
 ## 6. API (prefix `/api/v1/students`)
 
-| Method         | Path                         | Permission                | Notes                                                                                                                                     |
-| -------------- | ---------------------------- | ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| GET            | ``                           | `students:student:read`   | `q, classId, sectionId, status (active/left/graduated/all), page, pageSize` → `{data, total, page, pageSize, year}`.                      |
-| POST           | ``                           | `students:student:manage` | Admission `{admissionNo?, admittedOn?, student, guardians[1–4], enrollment{sectionId, rollNo?}}`. Blank admission no. → next number. 201. |
-| GET            | `/next-admission-no`         | manage                    | Highest all-digit admission no. + 1.                                                                                                      |
-| GET            | `/guardians?phone=`          | manage                    | Guardians with that mobile and their children (sibling linking).                                                                          |
-| GET / PATCH    | `/:id`                       | read / manage             | PATCH edits fields or `status`; leaving sets `left_on` and the enrolment status.                                                          |
-| PUT            | `/:id/enrollment`            | manage                    | Section + roll no. for the current year.                                                                                                  |
-| POST           | `/:id/guardians`             | manage                    | Link existing (`guardianId`) or new guardian. Max 4.                                                                                      |
-| PATCH / DELETE | `/:id/guardians/:guardianId` | manage                    | Edit, `isPrimary: true`, or unlink (409 if it's the last one).                                                                            |
+| Method         | Path                         | Permission                | Notes                                                                                                                                                               |
+| -------------- | ---------------------------- | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| GET            | ``                           | `students:student:read`   | `q, classId, sectionId, status (active/left/graduated/all), page, pageSize` → `{data, total, page, pageSize, year}`.                                                |
+| POST           | ``                           | `students:student:manage` | Admission `{admissionNo?, admittedOn?, student, guardians[1–4], enrollment{sectionId, rollNo?}}`. Blank admission no. → next number from Settings → Numbering. 201. |
+| GET            | `/next-admission-no`         | manage                    | Highest all-digit admission no. + 1.                                                                                                                                |
+| GET            | `/guardians?phone=`          | manage                    | Guardians with that mobile and their children (sibling linking).                                                                                                    |
+| GET / PATCH    | `/:id`                       | read / manage             | PATCH edits fields or `status`; leaving sets `left_on` and the enrolment status.                                                                                    |
+| PUT            | `/:id/enrollment`            | manage                    | Section + roll no. for the current year.                                                                                                                            |
+| POST           | `/:id/guardians`             | manage                    | Link existing (`guardianId`) or new guardian. Max 4.                                                                                                                |
+| PATCH / DELETE | `/:id/guardians/:guardianId` | manage                    | Edit, `isPrimary: true`, or unlink (409 if it's the last one).                                                                                                      |
 
 Errors: 409 for duplicate admission no. / APAAR / PEN, a taken roll no. ("Roll no. 1 in Class 8-A is already Aarav Sharma's."), no current year, section from another year.
 
