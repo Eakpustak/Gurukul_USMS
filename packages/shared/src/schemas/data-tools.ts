@@ -1,0 +1,290 @@
+import { z } from 'zod';
+
+export const DATA_TOOLS_PERMISSIONS = {
+  importCreate: 'data-tools:import:create',
+  importCommit: 'data-tools:import:commit',
+  jobRead: 'data-tools:job:read',
+} as const;
+
+/** Limits for synchronous imports (spec §2.3). Bigger files will move to a background job. */
+export const IMPORT_LIMITS = { maxBytes: 2 * 1024 * 1024, maxRows: 2000 } as const;
+
+/* ------------------------------------------------------- student template */
+
+export const STUDENT_TEMPLATE_VERSION = 'students-v1';
+
+export interface TemplateColumn {
+  key: string;
+  header: string;
+  required: boolean;
+  /** Shown in the template's "Read me" sheet and the import screen. */
+  help: string;
+  /** Other header spellings we recognise (compared after normalising). */
+  aliases?: string[];
+}
+
+export const STUDENT_COLUMNS: readonly TemplateColumn[] = [
+  {
+    key: 'admission_no',
+    header: 'Admission No',
+    required: true,
+    help: 'Unique. Students are matched by this, never by name.',
+    aliases: ['adm no', 'admission number', 'adm number', 'sr no', 'scholar no'],
+  },
+  {
+    key: 'first_name',
+    header: 'First Name',
+    required: true,
+    help: '',
+    aliases: ['name', 'student name'],
+  },
+  { key: 'middle_name', header: 'Middle Name', required: false, help: '' },
+  { key: 'last_name', header: 'Last Name', required: false, help: '', aliases: ['surname'] },
+  {
+    key: 'gender',
+    header: 'Gender',
+    required: true,
+    help: 'Male / Female / Other (M / F also work).',
+    aliases: ['sex'],
+  },
+  {
+    key: 'dob',
+    header: 'Date of Birth',
+    required: true,
+    help: 'DD-MM-YYYY, DD/MM/YYYY or YYYY-MM-DD (always day first).',
+    aliases: ['dob', 'birth date', 'date of birth dd mm yyyy'],
+  },
+  {
+    key: 'class',
+    header: 'Class',
+    required: true,
+    help: 'Exactly as on the Classes page, e.g. 8, Class 8, LKG.',
+    aliases: ['grade', 'std', 'standard'],
+  },
+  {
+    key: 'stream',
+    header: 'Stream',
+    required: false,
+    help: 'Science / Commerce / Arts, only for streamed classes.',
+  },
+  {
+    key: 'section',
+    header: 'Section',
+    required: true,
+    help: 'e.g. A',
+    aliases: ['sec', 'division', 'div'],
+  },
+  {
+    key: 'roll_no',
+    header: 'Roll No',
+    required: false,
+    help: 'Whole number, unique in the section.',
+    aliases: ['roll', 'roll number'],
+  },
+  {
+    key: 'admitted_on',
+    header: 'Admitted On',
+    required: false,
+    help: 'Admission date. Blank = today.',
+    aliases: ['admission date', 'date of admission', 'doa'],
+  },
+  { key: 'blood_group', header: 'Blood Group', required: false, help: 'A+, B-, O+ …' },
+  {
+    key: 'category',
+    header: 'Category',
+    required: false,
+    help: 'General / OBC / SC / ST / EWS',
+    aliases: ['caste category', 'social category'],
+  },
+  {
+    key: 'aadhaar_last4',
+    header: 'Aadhaar Last 4',
+    required: false,
+    help: 'Only the LAST 4 digits. Full Aadhaar numbers are rejected.',
+    aliases: ['aadhaar', 'aadhar', 'aadhar last 4', 'uid'],
+  },
+  { key: 'apaar_id', header: 'APAAR ID', required: false, help: '12 digits.', aliases: ['apaar'] },
+  {
+    key: 'udise_pen',
+    header: 'UDISE PEN',
+    required: false,
+    help: '11 digits.',
+    aliases: ['pen', 'udise pen', 'udise plus pen'],
+  },
+  { key: 'address', header: 'Address', required: false, help: '' },
+  {
+    key: 'previous_school',
+    header: 'Previous School',
+    required: false,
+    help: '',
+    aliases: ['last school'],
+  },
+  {
+    key: 'guardian_name',
+    header: 'Guardian Name',
+    required: true,
+    help: 'Primary contact. Same name + mobile as another row links them as siblings.',
+    aliases: ['father name', 'parent name', 'fathers name', 'guardian 1 name'],
+  },
+  {
+    key: 'guardian_relation',
+    header: 'Guardian Relation',
+    required: true,
+    help: 'Father / Mother / Guardian / Grandparent / Other',
+    aliases: ['relation', 'guardian 1 relation'],
+  },
+  {
+    key: 'guardian_phone',
+    header: 'Guardian Mobile',
+    required: true,
+    help: '10-digit mobile.',
+    aliases: [
+      'mobile',
+      'phone',
+      'contact',
+      'father mobile',
+      'parent mobile',
+      'guardian phone',
+      'mobile no',
+      'contact no',
+    ],
+  },
+  {
+    key: 'guardian_email',
+    header: 'Guardian Email',
+    required: false,
+    help: '',
+    aliases: ['email'],
+  },
+  {
+    key: 'guardian2_name',
+    header: 'Guardian 2 Name',
+    required: false,
+    help: 'Optional second parent.',
+    aliases: ['mother name', 'mothers name'],
+  },
+  {
+    key: 'guardian2_relation',
+    header: 'Guardian 2 Relation',
+    required: false,
+    help: 'Blank = Mother.',
+  },
+  {
+    key: 'guardian2_phone',
+    header: 'Guardian 2 Mobile',
+    required: false,
+    help: '',
+    aliases: ['mother mobile'],
+  },
+  { key: 'guardian2_email', header: 'Guardian 2 Email', required: false, help: '' },
+];
+
+/** "Admission No." → "admissionno": compare headers without case, spaces or punctuation. */
+export const normaliseHeader = (h: string) => h.toLowerCase().replace(/[^a-z0-9]/g, '');
+
+/** Maps file headers to template keys. Unknown headers are reported, not fatal. */
+export function mapHeaders(
+  headers: string[],
+  columns: readonly TemplateColumn[] = STUDENT_COLUMNS,
+) {
+  const lookup = new Map<string, string>();
+  for (const c of columns) {
+    for (const name of [c.key, c.header, ...(c.aliases ?? [])])
+      lookup.set(normaliseHeader(name), c.key);
+  }
+  const mapping: Record<number, string> = {};
+  const used = new Set<string>();
+  const unknown: string[] = [];
+  headers.forEach((h, i) => {
+    const key = lookup.get(normaliseHeader(h));
+    if (key && !used.has(key)) {
+      mapping[i] = key;
+      used.add(key);
+    } else if (h.trim()) unknown.push(h.trim());
+  });
+  const missing = columns.filter((c) => c.required && !used.has(c.key)).map((c) => c.header);
+  return { mapping, unknown, missing };
+}
+
+/* --------------------------------------------------------------- contracts */
+
+export const ON_DUPLICATE = ['skip', 'reject'] as const;
+
+export const ImportCreateSchema = z.object({
+  entity: z.literal('students'),
+  fileName: z.string().trim().min(1).max(200),
+  /** The file, base64-encoded. */
+  file: z
+    .base64()
+    .max(Math.ceil((IMPORT_LIMITS.maxBytes * 4) / 3) + 4, 'The file is larger than 2 MB'),
+  onDuplicate: z.enum(ON_DUPLICATE).default('skip'),
+});
+export type ImportCreate = z.input<typeof ImportCreateSchema>;
+
+export const ImportIssueSchema = z.object({
+  /** Spreadsheet row number (header is row 1). */
+  row: z.number().int(),
+  /** Template column header, or null for whole-row problems. */
+  column: z.string().nullable(),
+  code: z.string(),
+  message: z.string(),
+});
+export type ImportIssue = z.infer<typeof ImportIssueSchema>;
+
+export const ImportRowOutcomeSchema = z.object({
+  row: z.number().int(),
+  status: z.enum(['create', 'skip', 'error']),
+  admissionNo: z.string().nullable(),
+  name: z.string().nullable(),
+  placement: z.string().nullable(),
+  issues: z.array(ImportIssueSchema),
+});
+export type ImportRowOutcome = z.infer<typeof ImportRowOutcomeSchema>;
+
+export const IMPORT_STATUSES = [
+  'validated',
+  'committing',
+  'committed',
+  'cancelled',
+  'expired',
+  'failed',
+] as const;
+
+export const ImportSummarySchema = z.object({
+  total: z.number().int(),
+  create: z.number().int(),
+  skip: z.number().int(),
+  error: z.number().int(),
+});
+
+export const ImportJobSchema = z.object({
+  id: z.uuid(),
+  entity: z.string(),
+  status: z.enum(IMPORT_STATUSES),
+  fileName: z.string(),
+  fileType: z.enum(['csv', 'xlsx']),
+  templateVersion: z.string(),
+  onDuplicate: z.enum(ON_DUPLICATE),
+  summary: ImportSummarySchema,
+  /** Headers we didn't recognise (ignored). */
+  ignoredColumns: z.array(z.string()),
+  requestedBy: z.string().nullable(),
+  createdAt: z.string(),
+  expiresAt: z.string(),
+  committedAt: z.string().nullable(),
+  result: z.object({ created: z.number().int(), skipped: z.number().int() }).nullable(),
+});
+export type ImportJob = z.infer<typeof ImportJobSchema>;
+
+export const ImportJobDetailSchema = ImportJobSchema.extend({
+  /** Per-row outcome; omitted once the job is committed/cancelled (row data is purged). */
+  rows: z.array(ImportRowOutcomeSchema),
+});
+export type ImportJobDetail = z.infer<typeof ImportJobDetailSchema>;
+
+export const ImportJobListSchema = z.object({ data: z.array(ImportJobSchema) });
+
+export const ImportCommitSchema = z.object({
+  /** Client-generated; repeating a commit with the same key returns the first result. */
+  idempotencyKey: z.string().min(8).max(100),
+});

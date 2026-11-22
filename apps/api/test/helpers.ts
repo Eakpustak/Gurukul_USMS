@@ -91,4 +91,5 @@ export async function resetSchoolData(db: Db) {
   await db.schoolClass.deleteMany();
   await db.subject.deleteMany();
   await db.academicYear.deleteMany();
+  await db.dataJob.deleteMany();
 }

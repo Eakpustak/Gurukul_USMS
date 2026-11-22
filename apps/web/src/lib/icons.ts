@@ -10,6 +10,7 @@ import {
   ScrollText,
   Settings,
   ShieldCheck,
+  Upload,
   type LucideIcon,
 } from 'lucide-react';
 
@@ -25,6 +26,7 @@ const ICONS: Record<string, LucideIcon> = {
   'scroll-text': ScrollText,
   settings: Settings,
   'shield-check': ShieldCheck,
+  upload: Upload,
 };
 
 export const iconFor = (name: string | undefined): LucideIcon => (name && ICONS[name]) || Box;

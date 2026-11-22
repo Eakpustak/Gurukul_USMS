@@ -40,10 +40,12 @@ export const RELATION_LABEL: Record<Relation, string> = {
 
 /* ------------------------------------------------------------ primitives */
 
-/** Optional text field: "" (an empty form input) means "not set" → null. */
+/** Optional text field: "" (an empty form input) means "not set" → null. Keeps the field's own messages. */
 const opt = <T extends z.ZodType>(schema: T) =>
   z
-    .union([z.literal('').transform(() => null), schema])
+    .string()
+    .transform((v) => (v.trim() === '' ? null : v))
+    .pipe(schema.nullable() as unknown as z.ZodType<z.output<T> | null, string | null>)
     .nullable()
     .optional();
 
@@ -168,6 +170,8 @@ export const AdmissionSchema = z
     path: ['guardians'],
   });
 export type Admission = z.input<typeof AdmissionSchema>;
+/** Validated, normalised admission (upper-case admission no., 10-digit phones…). */
+export type AdmissionData = z.output<typeof AdmissionSchema>;
 
 export const EnrollmentPutSchema = z.object({
   sectionId: z.uuid(),

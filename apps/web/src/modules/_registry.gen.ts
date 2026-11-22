@@ -3,10 +3,12 @@ import type { ClientModule } from '../app/module-kit';
 import demo from './demo/module.client';
 import academics from './academics/module.client';
 import students from './students/module.client';
+import dataTools from './data-tools/module.client';
 
 export const clientModules: ClientModule[] = [
   demo,
   academics,
   students,
+  dataTools,
   // @gen:module-insert
 ];

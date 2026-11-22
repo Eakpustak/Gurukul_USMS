@@ -252,4 +252,29 @@ export const studentsRepo = {
   setEnrollmentStatus(tx: Tx, studentId: string, academicYearId: string, status: string) {
     return tx.enrollment.updateMany({ where: { studentId, academicYearId }, data: { status } });
   },
+
+  /* -------------------------------------------------------- bulk checks */
+
+  async existingIds(db: Q, v: { admissionNos: string[]; apaarIds: string[]; pens: string[] }) {
+    const [adm, apaar, pen] = await Promise.all([
+      db.student.findMany({
+        where: { admissionNo: { in: v.admissionNos } },
+        select: { admissionNo: true },
+      }),
+      db.student.findMany({ where: { apaarId: { in: v.apaarIds } }, select: { apaarId: true } }),
+      db.student.findMany({ where: { udisePen: { in: v.pens } }, select: { udisePen: true } }),
+    ]);
+    return {
+      admissionNos: new Set(adm.map((r) => r.admissionNo)),
+      apaarIds: new Set(apaar.map((r) => r.apaarId!)),
+      pens: new Set(pen.map((r) => r.udisePen!)),
+    };
+  },
+  async takenRolls(db: Q, sectionIds: string[]) {
+    const rows = await db.enrollment.findMany({
+      where: { sectionId: { in: sectionIds }, rollNo: { not: null } },
+      select: { sectionId: true, rollNo: true },
+    });
+    return new Set(rows.map((r) => `${r.sectionId}:${r.rollNo}`));
+  },
 };

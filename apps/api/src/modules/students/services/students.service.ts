@@ -3,6 +3,9 @@ import {
   fullName,
   todayIst,
   type AdmissionSchema,
+  type AdmissionData,
+  type ImportIssue,
+  type ImportRowOutcome,
   type EnrollmentPutSchema,
   type GuardianLinkSchema,
   type GuardianPatchSchema,
@@ -15,7 +18,8 @@ import {
 import type { z } from 'zod';
 import type { AuditRequestMeta, PlatformContext, Tx } from '../../../platform/context.js';
 import { AppError, errors } from '../../../platform/errors/index.js';
-import { getSectionPlacement } from '../../academics/index.js';
+import { getSectionPlacement, listYearClasses } from '../../academics/index.js';
+import { parseStudentRow, type RawRow } from './import-rows.js';
 import { resolveAcademicYear } from '../../core-settings/index.js';
 import { studentsRepo } from '../repo/students.repo.js';
 
@@ -174,10 +178,161 @@ export function studentsService(ctx: PlatformContext) {
     return guardianId;
   };
 
+  /** Creates student + guardians + this year's enrolment. Callers validate and audit. */
+  const insertAdmission = async (
+    tx: Tx,
+    body: z.output<typeof AdmissionSchema>,
+    yearId: string,
+    sectionId: string,
+    actorId: string | null,
+  ) => {
+    const s = body.student;
+    const primaryIndex = Math.max(
+      0,
+      body.guardians.findIndex((g) => g.isPrimary),
+    );
+    const admissionNo = body.admissionNo ?? (await nextAdmissionNo(tx));
+    const student = await studentsRepo.createStudent(tx, {
+      admissionNo,
+      firstName: s.firstName,
+      middleName: s.middleName ?? null,
+      lastName: s.lastName ?? null,
+      gender: s.gender,
+      dob: toDate(s.dob),
+      bloodGroup: s.bloodGroup ?? null,
+      category: s.category ?? null,
+      aadhaarLast4: s.aadhaarLast4 ?? null,
+      apaarId: s.apaarId ?? null,
+      udisePen: s.udisePen ?? null,
+      address: s.address ?? null,
+      previousSchool: s.previousSchool ?? null,
+      admittedOn: toDate(body.admittedOn ?? todayIst()),
+      createdBy: actorId,
+      updatedBy: actorId,
+    });
+    const linked = new Set<string>();
+    for (const [i, g] of body.guardians.entries()) {
+      const gid = await linkGuardian(tx, student.id, g, i === primaryIndex, actorId).catch(
+        (e: unknown) => {
+          // The same person twice in one form (P2002 on the link's primary key).
+          if (typeof e === 'object' && e && 'code' in e && e.code === 'P2002') {
+            throw errors.conflict('The same guardian is listed twice.');
+          }
+          throw e;
+        },
+      );
+      linked.add(gid);
+    }
+    await studentsRepo.upsertEnrollment(
+      tx,
+      {
+        studentId: student.id,
+        academicYearId: yearId,
+        sectionId,
+        rollNo: body.enrollment.rollNo ?? null,
+      },
+      actorId,
+    );
+    return { student, admissionNo, guardianCount: linked.size };
+  };
+
   const detailOrFail = async (id: string) => {
     const row = await studentsRepo.findDetail(ctx.db, id);
     if (!row) throw errors.notFound('Student');
     return toDetail(row);
+  };
+
+  /**
+   * Dry run for a bulk import: parse, validate and check every row against the register and
+   * against the other rows. Writes nothing.
+   */
+  const planImport = async (
+    rows: Array<{ row: number; raw: RawRow }>,
+    onDuplicate: 'skip' | 'reject',
+  ) => {
+    const year = await currentYear();
+    const classes = await listYearClasses(ctx.db, year.id);
+    const parsed = rows.map((r) => parseStudentRow(r.row, r.raw, classes));
+    const ok = parsed.flatMap((p) => (p.admission ? [p.admission] : []));
+    const existing = await studentsRepo.existingIds(ctx.db, {
+      admissionNos: ok.map((a) => a.admissionNo!),
+      apaarIds: ok.flatMap((a) => (a.student.apaarId ? [a.student.apaarId] : [])),
+      pens: ok.flatMap((a) => (a.student.udisePen ? [a.student.udisePen] : [])),
+    });
+    const taken = await studentsRepo.takenRolls(ctx.db, [
+      ...new Set(ok.map((a) => a.enrollment.sectionId)),
+    ]);
+
+    const seen = {
+      adm: new Map<string, number>(),
+      apaar: new Map<string, number>(),
+      pen: new Map<string, number>(),
+      roll: new Map<string, number>(),
+    };
+    const outcomes: ImportRowOutcome[] = [];
+    const toCreate: Array<{ row: number; admission: AdmissionData }> = [];
+    for (const p of parsed) {
+      const base = { row: p.row, admissionNo: p.admissionNo, name: p.name, placement: p.placement };
+      const a = p.admission;
+      if (!a) {
+        outcomes.push({ ...base, status: 'error', issues: p.issues });
+        continue;
+      }
+      const issues: ImportIssue[] = [];
+      const add = (column: string, code: string, message: string) =>
+        issues.push({ row: p.row, column, code, message });
+      const adm = a.admissionNo!;
+      const dupRow = seen.adm.get(adm);
+      seen.adm.set(adm, dupRow ?? p.row);
+      if (existing.admissionNos.has(adm)) {
+        if (onDuplicate === 'skip') {
+          outcomes.push({
+            ...base,
+            status: 'skip',
+            issues: [
+              {
+                row: p.row,
+                column: 'Admission No',
+                code: 'exists',
+                message: 'Already in the register, skipped',
+              },
+            ],
+          });
+          continue;
+        }
+        add('Admission No', 'exists', 'This admission no. is already in the register');
+      }
+      if (dupRow !== undefined)
+        add('Admission No', 'duplicate_in_file', `Same admission no. as row ${dupRow}`);
+      const once = (
+        map: Map<string, number>,
+        value: string | null | undefined,
+        inDb: Set<string>,
+        column: string,
+      ) => {
+        if (!value) return;
+        if (inDb.has(value)) add(column, 'exists', `Already belongs to another student`);
+        const other = map.get(value);
+        if (other !== undefined) add(column, 'duplicate_in_file', `Same as row ${other}`);
+        else map.set(value, p.row);
+      };
+      once(seen.apaar, a.student.apaarId, existing.apaarIds, 'APAAR ID');
+      once(seen.pen, a.student.udisePen, existing.pens, 'UDISE PEN');
+      if (a.enrollment.rollNo) {
+        const key = `${a.enrollment.sectionId}:${a.enrollment.rollNo}`;
+        if (taken.has(key)) add('Roll No', 'exists', `Roll no. is already taken in ${p.placement}`);
+        const other = seen.roll.get(key);
+        if (other !== undefined)
+          add('Roll No', 'duplicate_in_file', `Same roll no. and section as row ${other}`);
+        else seen.roll.set(key, p.row);
+      }
+      if (issues.length) outcomes.push({ ...base, status: 'error', issues });
+      else {
+        outcomes.push({ ...base, status: 'create', issues: [] });
+        toCreate.push({ row: p.row, admission: a });
+      }
+    }
+    return { year, outcomes, toCreate };
   };
 
   return {
@@ -248,52 +403,12 @@ export function studentsService(ctx: PlatformContext) {
         apaarId: s.apaarId,
         udisePen: s.udisePen,
       });
-      const primaryIndex = Math.max(
-        0,
-        body.guardians.findIndex((g) => g.isPrimary),
-      );
-
       const id = await ctx.db.$transaction(async (tx) => {
-        const admissionNo = body.admissionNo ?? (await nextAdmissionNo(tx));
-        const student = await studentsRepo.createStudent(tx, {
-          admissionNo,
-          firstName: s.firstName,
-          middleName: s.middleName ?? null,
-          lastName: s.lastName ?? null,
-          gender: s.gender,
-          dob: toDate(s.dob),
-          bloodGroup: s.bloodGroup ?? null,
-          category: s.category ?? null,
-          aadhaarLast4: s.aadhaarLast4 ?? null,
-          apaarId: s.apaarId ?? null,
-          udisePen: s.udisePen ?? null,
-          address: s.address ?? null,
-          previousSchool: s.previousSchool ?? null,
-          admittedOn: toDate(body.admittedOn ?? todayIst()),
-          createdBy: meta.actorId,
-          updatedBy: meta.actorId,
-        });
-        const linked = new Set<string>();
-        for (const [i, g] of body.guardians.entries()) {
-          const gid = await linkGuardian(tx, student.id, g, i === primaryIndex, meta.actorId).catch(
-            (e: unknown) => {
-              // The same person twice in one form (P2002 on the link's primary key).
-              if (typeof e === 'object' && e && 'code' in e && e.code === 'P2002') {
-                throw errors.conflict('The same guardian is listed twice.');
-              }
-              throw e;
-            },
-          );
-          linked.add(gid);
-        }
-        await studentsRepo.upsertEnrollment(
+        const { student, admissionNo, guardianCount } = await insertAdmission(
           tx,
-          {
-            studentId: student.id,
-            academicYearId: year.id,
-            sectionId: placement.sectionId,
-            rollNo: body.enrollment.rollNo ?? null,
-          },
+          body,
+          year.id,
+          placement.sectionId,
           meta.actorId,
         );
         await ctx.audit.record(tx, meta, {
@@ -305,7 +420,7 @@ export function studentsService(ctx: PlatformContext) {
             name: fullName(student),
             placement: `${placement.classLabel}-${placement.sectionName}`,
             year: year.label,
-            guardians: linked.size,
+            guardians: guardianCount,
           },
         });
         await ctx.events.publish(tx, 'students.student.admitted', {
@@ -490,6 +605,58 @@ export function studentsService(ctx: PlatformContext) {
       });
       changed();
       return detailOrFail(studentId);
+    },
+
+    /* -------------------------------------------------------------- import */
+
+    planImport,
+
+    /**
+     * Commit: re-validates against the register as it is *now*, then admits every row that is
+     * still valid in one transaction (all or nothing). One audit entry for the whole import.
+     */
+    async commitImport(
+      rows: Array<{ row: number; raw: RawRow }>,
+      onDuplicate: 'skip' | 'reject',
+      meta: AuditRequestMeta,
+      ref: { jobId: string; fileSha256: string; templateVersion: string },
+    ) {
+      const plan = await planImport(rows, onDuplicate);
+      const created = await ctx.db.$transaction(
+        async (tx) => {
+          for (const c of plan.toCreate) {
+            await insertAdmission(
+              tx,
+              c.admission,
+              plan.year.id,
+              c.admission.enrollment.sectionId,
+              meta.actorId,
+            );
+          }
+          const counts = {
+            created: plan.toCreate.length,
+            skipped: plan.outcomes.filter((o) => o.status === 'skip').length,
+            errors: plan.outcomes.filter((o) => o.status === 'error').length,
+          };
+          await ctx.audit.record(tx, meta, {
+            action: 'students.student.import',
+            entity: 'student',
+            after: { ...counts, year: plan.year.label, ...ref },
+          });
+          if (counts.created) {
+            await ctx.events.publish(tx, 'students.student.imported', {
+              count: counts.created,
+              yearId: plan.year.id,
+              jobId: ref.jobId,
+            });
+          }
+          return counts;
+        },
+        // Up to 2,000 admissions in one go.
+        { timeout: 120_000, maxWait: 10_000 },
+      );
+      if (created.created) changed();
+      return { ...created, outcomes: plan.outcomes };
     },
   };
 }

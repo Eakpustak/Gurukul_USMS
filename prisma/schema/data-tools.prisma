@@ -1,0 +1,39 @@
+// data-tools — import (and later export) jobs. Prefix: data_*
+// Parsed rows hold personal data, so they're purged as soon as a job is committed,
+// cancelled or expires; only counts and value-free issues remain.
+
+model DataJob {
+  id              String    @id @default(uuid(7)) @db.Uuid
+  /// import (export later)
+  kind            String    @default("import")
+  /// students (guardians/staff later)
+  entity          String
+  /// validated | committing | committed | cancelled | expired | failed
+  status          String
+  fileName        String    @map("file_name")
+  /// csv | xlsx
+  fileType        String    @map("file_type")
+  fileSha256      String    @map("file_sha256")
+  templateVersion String    @map("template_version")
+  /// skip | reject
+  onDuplicate     String    @map("on_duplicate")
+  /// @pii Parsed rows [{row, raw}] — purged after commit/cancel/expiry.
+  rows            Json?
+  /// @pii Row outcomes for the preview (names, admission nos.) — purged with rows.
+  outcomes        Json?
+  /// [{row, column, code, message}] — never contains cell values; kept for the error report.
+  issues          Json      @default("[]")
+  /// {total, create, skip, error}
+  summary         Json
+  ignoredColumns  Json      @default("[]") @map("ignored_columns")
+  /// {created, skipped}
+  result          Json?
+  idempotencyKey  String?   @unique @map("idempotency_key")
+  requestedBy     String?   @map("requested_by") @db.Uuid
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  expiresAt       DateTime  @map("expires_at") @db.Timestamptz
+  committedAt     DateTime? @map("committed_at") @db.Timestamptz
+
+  @@index([kind, createdAt])
+  @@map("data_jobs")
+}

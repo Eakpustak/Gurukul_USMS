@@ -1,9 +1,11 @@
 import { PrismaPg } from '@prisma/adapter-pg';
-import { PrismaClient } from '../../generated/prisma/client.js';
+import { Prisma as PrismaNs, PrismaClient } from '../../generated/prisma/client.js';
 
 export type { Prisma } from '../../generated/prisma/client.js';
 export { PrismaClient };
 export type Db = PrismaClient;
+/** Writes SQL NULL into a JSON column (as opposed to the JSON value `null`). */
+export const DbNull = PrismaNs.DbNull;
 
 /**
  * Honours Prisma's `?schema=` URL param for both generated and raw queries

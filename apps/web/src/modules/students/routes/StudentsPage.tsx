@@ -1,5 +1,5 @@
 import { Link, useNavigate } from '@tanstack/react-router';
-import { ChevronLeft, ChevronRight, GraduationCap, Plus, Search, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, GraduationCap, Plus, Search, Upload, X } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import {
   STUDENT_STATUS_LABEL,
@@ -14,6 +14,7 @@ import { useClassOptions, useStudents } from '../api';
 
 // Module routes are registered at runtime, so they aren't in the router's typed path union.
 const ADMIT: string = '/students/new';
+const IMPORT: string = '/import';
 const SETTINGS: string = '/settings';
 const CLASSES: string = '/classes';
 const profile = (id: string): string => `/students/${id}`;
@@ -34,6 +35,8 @@ const formatPhone = (p: string) => `${p.slice(0, 5)} ${p.slice(5)}`;
 
 export default function StudentsPage() {
   const canManage = useCan(STUDENTS_PERMISSIONS.studentManage);
+  // Link only; the import lives in the data-tools module (web modules don't import each other).
+  const canImport = useCan('data-tools:import:create');
   const navigate = useNavigate();
   const classes = useClassOptions();
   const [text, setText] = useState('');
@@ -81,11 +84,20 @@ export default function StudentsPage() {
           </p>
         </div>
         {canManage && !noYear && !noClasses ? (
-          <Button asChild variant="primary">
-            <Link to={ADMIT}>
-              <Plus /> Admit student
-            </Link>
-          </Button>
+          <div className="flex gap-2">
+            {canImport ? (
+              <Button asChild variant="outline">
+                <Link to={IMPORT}>
+                  <Upload /> Import
+                </Link>
+              </Button>
+            ) : null}
+            <Button asChild variant="primary">
+              <Link to={ADMIT}>
+                <Plus /> Admit student
+              </Link>
+            </Button>
+          </div>
         ) : null}
       </header>
 
@@ -217,7 +229,7 @@ export default function StudentsPage() {
                   ) : undefined
                 }
               >
-                Admit students one by one here. Bulk import from Excel is coming next.
+                Admit students one by one, or import a whole class list from Excel.
               </EmptyState>
             )
           ) : (

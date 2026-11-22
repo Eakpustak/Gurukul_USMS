@@ -64,6 +64,10 @@ export function describeAudit(
       }
       return "edited a student's details";
     }
+    case 'students.student.import': {
+      const a = e.after as { created?: number; skipped?: number } | null;
+      return `imported ${a?.created ?? 0} students${a?.skipped ? ` (${a.skipped} skipped)` : ''}`;
+    }
     case 'students.enrollment.set': {
       const a = e.after as { placement?: string } | null;
       return `moved a student to ${a?.placement ?? 'a section'}`;

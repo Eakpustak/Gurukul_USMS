@@ -1983,24 +1983,24 @@ export interface paths {
             requestBody: {
                 content: {
                     "application/json": {
-                        admissionNo?: ("" | string) | null;
+                        admissionNo?: string | null;
                         /** Format: date */
                         admittedOn?: string;
                         student: {
                             firstName: string;
-                            middleName?: ("" | string) | null;
-                            lastName?: ("" | string) | null;
+                            middleName?: string | null;
+                            lastName?: string | null;
                             /** @enum {string} */
                             gender: "male" | "female" | "other";
                             /** Format: date */
                             dob: string;
-                            bloodGroup?: ("" | ("A+" | "A-" | "B+" | "B-" | "AB+" | "AB-" | "O+" | "O-")) | null;
-                            category?: ("" | ("general" | "obc" | "sc" | "st" | "ews")) | null;
-                            aadhaarLast4?: ("" | string) | null;
-                            apaarId?: ("" | string) | null;
-                            udisePen?: ("" | string) | null;
-                            address?: ("" | string) | null;
-                            previousSchool?: ("" | string) | null;
+                            bloodGroup?: string | null;
+                            category?: string | null;
+                            aadhaarLast4?: string | null;
+                            apaarId?: string | null;
+                            udisePen?: string | null;
+                            address?: string | null;
+                            previousSchool?: string | null;
                         };
                         guardians: ({
                             /** Format: uuid */
@@ -2012,8 +2012,8 @@ export interface paths {
                         } | {
                             name: string;
                             phone: string;
-                            email?: ("" | string) | null;
-                            occupation?: ("" | string) | null;
+                            email?: string | null;
+                            occupation?: string | null;
                             /** @enum {string} */
                             relation: "father" | "mother" | "guardian" | "grandparent" | "other";
                             /** @default false */
@@ -2293,19 +2293,19 @@ export interface paths {
                 content: {
                     "application/json": {
                         firstName?: string;
-                        middleName?: ("" | string) | null;
-                        lastName?: ("" | string) | null;
+                        middleName?: string | null;
+                        lastName?: string | null;
                         /** @enum {string} */
                         gender?: "male" | "female" | "other";
                         /** Format: date */
                         dob?: string;
-                        bloodGroup?: ("" | ("A+" | "A-" | "B+" | "B-" | "AB+" | "AB-" | "O+" | "O-")) | null;
-                        category?: ("" | ("general" | "obc" | "sc" | "st" | "ews")) | null;
-                        aadhaarLast4?: ("" | string) | null;
-                        apaarId?: ("" | string) | null;
-                        udisePen?: ("" | string) | null;
-                        address?: ("" | string) | null;
-                        previousSchool?: ("" | string) | null;
+                        bloodGroup?: string | null;
+                        category?: string | null;
+                        aadhaarLast4?: string | null;
+                        apaarId?: string | null;
+                        udisePen?: string | null;
+                        address?: string | null;
+                        previousSchool?: string | null;
                         admissionNo?: string;
                         /** Format: date */
                         admittedOn?: string;
@@ -2515,8 +2515,8 @@ export interface paths {
                     } | {
                         name: string;
                         phone: string;
-                        email?: ("" | string) | null;
-                        occupation?: ("" | string) | null;
+                        email?: string | null;
+                        occupation?: string | null;
                         /** @enum {string} */
                         relation: "father" | "mother" | "guardian" | "grandparent" | "other";
                         /** @default false */
@@ -2704,8 +2704,8 @@ export interface paths {
                     "application/json": {
                         name?: string;
                         phone?: string;
-                        email?: ("" | string) | null;
-                        occupation?: ("" | string) | null;
+                        email?: string | null;
+                        occupation?: string | null;
                         /** @enum {string} */
                         relation?: "father" | "mother" | "guardian" | "grandparent" | "other";
                         /** @enum {boolean} */
@@ -2780,6 +2780,462 @@ export interface paths {
                 };
             };
         };
+        trace?: never;
+    };
+    "/api/v1/data/imports/templates/students": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Download the student import template (xlsx lists your classes) */
+        get: {
+            parameters: {
+                query?: {
+                    format?: "xlsx" | "csv";
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/data/imports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Recent imports */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                /** Format: uuid */
+                                id: string;
+                                entity: string;
+                                /** @enum {string} */
+                                status: "validated" | "committing" | "committed" | "cancelled" | "expired" | "failed";
+                                fileName: string;
+                                /** @enum {string} */
+                                fileType: "csv" | "xlsx";
+                                templateVersion: string;
+                                /** @enum {string} */
+                                onDuplicate: "skip" | "reject";
+                                summary: {
+                                    total: number;
+                                    create: number;
+                                    skip: number;
+                                    error: number;
+                                };
+                                ignoredColumns: string[];
+                                requestedBy: string | null;
+                                createdAt: string;
+                                expiresAt: string;
+                                committedAt: string | null;
+                                result: {
+                                    created: number;
+                                    skipped: number;
+                                } | null;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Upload a file and check it (dry run — nothing is saved to the register) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        entity: "students";
+                        fileName: string;
+                        /** Format: byte */
+                        file: string;
+                        /**
+                         * @default skip
+                         * @enum {string}
+                         */
+                        onDuplicate?: "skip" | "reject";
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            entity: string;
+                            /** @enum {string} */
+                            status: "validated" | "committing" | "committed" | "cancelled" | "expired" | "failed";
+                            fileName: string;
+                            /** @enum {string} */
+                            fileType: "csv" | "xlsx";
+                            templateVersion: string;
+                            /** @enum {string} */
+                            onDuplicate: "skip" | "reject";
+                            summary: {
+                                total: number;
+                                create: number;
+                                skip: number;
+                                error: number;
+                            };
+                            ignoredColumns: string[];
+                            requestedBy: string | null;
+                            createdAt: string;
+                            expiresAt: string;
+                            committedAt: string | null;
+                            result: {
+                                created: number;
+                                skipped: number;
+                            } | null;
+                            rows: {
+                                row: number;
+                                /** @enum {string} */
+                                status: "create" | "skip" | "error";
+                                admissionNo: string | null;
+                                name: string | null;
+                                placement: string | null;
+                                issues: {
+                                    row: number;
+                                    column: string | null;
+                                    code: string;
+                                    message: string;
+                                }[];
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/data/imports/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** An import and its row-by-row result */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            entity: string;
+                            /** @enum {string} */
+                            status: "validated" | "committing" | "committed" | "cancelled" | "expired" | "failed";
+                            fileName: string;
+                            /** @enum {string} */
+                            fileType: "csv" | "xlsx";
+                            templateVersion: string;
+                            /** @enum {string} */
+                            onDuplicate: "skip" | "reject";
+                            summary: {
+                                total: number;
+                                create: number;
+                                skip: number;
+                                error: number;
+                            };
+                            ignoredColumns: string[];
+                            requestedBy: string | null;
+                            createdAt: string;
+                            expiresAt: string;
+                            committedAt: string | null;
+                            result: {
+                                created: number;
+                                skipped: number;
+                            } | null;
+                            rows: {
+                                row: number;
+                                /** @enum {string} */
+                                status: "create" | "skip" | "error";
+                                admissionNo: string | null;
+                                name: string | null;
+                                placement: string | null;
+                                issues: {
+                                    row: number;
+                                    column: string | null;
+                                    code: string;
+                                    message: string;
+                                }[];
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/data/imports/{id}/commit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add the valid rows to the register (re-checked first; idempotent) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        idempotencyKey: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            entity: string;
+                            /** @enum {string} */
+                            status: "validated" | "committing" | "committed" | "cancelled" | "expired" | "failed";
+                            fileName: string;
+                            /** @enum {string} */
+                            fileType: "csv" | "xlsx";
+                            templateVersion: string;
+                            /** @enum {string} */
+                            onDuplicate: "skip" | "reject";
+                            summary: {
+                                total: number;
+                                create: number;
+                                skip: number;
+                                error: number;
+                            };
+                            ignoredColumns: string[];
+                            requestedBy: string | null;
+                            createdAt: string;
+                            expiresAt: string;
+                            committedAt: string | null;
+                            result: {
+                                created: number;
+                                skipped: number;
+                            } | null;
+                            rows: {
+                                row: number;
+                                /** @enum {string} */
+                                status: "create" | "skip" | "error";
+                                admissionNo: string | null;
+                                name: string | null;
+                                placement: string | null;
+                                issues: {
+                                    row: number;
+                                    column: string | null;
+                                    code: string;
+                                    message: string;
+                                }[];
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/data/imports/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Discard a checked file */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            entity: string;
+                            /** @enum {string} */
+                            status: "validated" | "committing" | "committed" | "cancelled" | "expired" | "failed";
+                            fileName: string;
+                            /** @enum {string} */
+                            fileType: "csv" | "xlsx";
+                            templateVersion: string;
+                            /** @enum {string} */
+                            onDuplicate: "skip" | "reject";
+                            summary: {
+                                total: number;
+                                create: number;
+                                skip: number;
+                                error: number;
+                            };
+                            ignoredColumns: string[];
+                            requestedBy: string | null;
+                            createdAt: string;
+                            expiresAt: string;
+                            committedAt: string | null;
+                            result: {
+                                created: number;
+                                skipped: number;
+                            } | null;
+                            rows: {
+                                row: number;
+                                /** @enum {string} */
+                                status: "create" | "skip" | "error";
+                                admissionNo: string | null;
+                                name: string | null;
+                                placement: string | null;
+                                issues: {
+                                    row: number;
+                                    column: string | null;
+                                    code: string;
+                                    message: string;
+                                }[];
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/data/imports/{id}/errors.csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Error report: row, column, problem (no cell values) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
 }

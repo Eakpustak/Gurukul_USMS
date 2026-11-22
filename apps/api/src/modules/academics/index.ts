@@ -15,3 +15,15 @@ export async function getSectionPlacement(db: Db, sectionId: string) {
     yearId: s.schoolClass.academicYearId,
   };
 }
+
+/** All classes of a year with their sections — for bulk lookups (imports). */
+export async function listYearClasses(db: Db, academicYearId: string) {
+  const rows = await academicsRepo.listClasses(db, academicYearId);
+  return rows.map((c) => ({
+    id: c.id,
+    name: c.name,
+    stream: c.stream,
+    label: classLabel(c.name, c.stream),
+    sections: c.sections.map((s) => ({ id: s.id, name: s.name })),
+  }));
+}
