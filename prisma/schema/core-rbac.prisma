@@ -1,0 +1,55 @@
+// core.rbac — roles, permissions (synced from manifests), scoped grants.
+
+model Role {
+  id             String   @id @default(uuid(7)) @db.Uuid
+  key            String   @unique
+  name           String
+  description    String   @default("")
+  isSystem       Boolean  @default(false) @map("is_system")
+  /// Super Admin: every permission, including ones added by future modules.
+  allPermissions Boolean  @default(false) @map("all_permissions")
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  permissions RolePermission[]
+  users       UserRole[]
+
+  @@map("roles")
+}
+
+model Permission {
+  key         String   @id
+  moduleKey   String   @map("module_key")
+  description String   @default("")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  roles RolePermission[]
+
+  @@index([moduleKey])
+  @@map("permissions")
+}
+
+model RolePermission {
+  roleId        String @map("role_id") @db.Uuid
+  permissionKey String @map("permission_key")
+  /// all | own-class | own-children | own-record
+  scope         String @default("all")
+
+  role       Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission Permission @relation(fields: [permissionKey], references: [key], onDelete: Cascade)
+
+  @@id([roleId, permissionKey])
+  @@map("role_permissions")
+}
+
+model UserRole {
+  userId String @map("user_id") @db.Uuid
+  roleId String @map("role_id") @db.Uuid
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role Role @relation(fields: [roleId], references: [id], onDelete: Cascade)
+
+  @@id([userId, roleId])
+  @@index([roleId])
+  @@map("user_roles")
+}
