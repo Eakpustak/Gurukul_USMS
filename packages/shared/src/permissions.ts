@@ -43,6 +43,8 @@ export interface SystemRoleSeed {
   grants: ReadonlyArray<{ permission: string; scope: Scope }> | '*';
 }
 
+import { ACADEMICS_PERMISSIONS } from './schemas/academics.js';
+
 const all = (permission: string) => ({ permission, scope: 'all' as const });
 
 /**
@@ -67,6 +69,7 @@ export const SYSTEM_ROLES: readonly SystemRoleSeed[] = [
       all(CORE_PERMISSIONS.auditRead),
       all(CORE_PERMISSIONS.profileRead),
       all(CORE_PERMISSIONS.yearRead),
+      all(ACADEMICS_PERMISSIONS.classRead),
     ],
   },
   {
@@ -77,25 +80,26 @@ export const SYSTEM_ROLES: readonly SystemRoleSeed[] = [
       all(CORE_PERMISSIONS.moduleRead),
       all(CORE_PERMISSIONS.profileRead),
       all(CORE_PERMISSIONS.yearRead),
+      all(ACADEMICS_PERMISSIONS.classRead),
     ],
   },
   {
     key: 'accountant',
     name: 'Accountant',
     description: 'Fees, payments, payroll, expenses, finance reports.',
-    grants: [],
+    grants: [all(ACADEMICS_PERMISSIONS.classRead)],
   },
   {
     key: 'teacher',
     name: 'Teacher',
     description: 'Own classes: attendance, marks, homework, timetable.',
-    grants: [],
+    grants: [all(ACADEMICS_PERMISSIONS.classRead)],
   },
   {
     key: 'class_teacher',
     name: 'Class Teacher',
     description: 'Teacher plus class-wide view and leave approval.',
-    grants: [],
+    grants: [all(ACADEMICS_PERMISSIONS.classRead)],
   },
   {
     key: 'parent',

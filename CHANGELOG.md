@@ -11,6 +11,7 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 - Bootstrap returns the school name from the profile and the current academic year.
 - Web: Settings page (`/settings`, `g s`) with academic years and school profile; dashboard nudge until a year is set; audit text and filters for settings changes.
 - Docs: `docs/modules/core-settings.md`.
+- `academics` module (on by default): classes per academic year with optional Science/Commerce/Arts streams, sections with optional seats, one-click **quick setup** (Nursery, LKG, UKG, Classes 1–12, streams in 11–12). API under `/api/v1/academics`; permissions `academics:class:read|manage`; audited writes; SSE `academics.changed`. Migration `academics_classes_sections` (unique per year with NULLS NOT DISTINCT). Web: Classes page grouped by stage with search. Docs: `docs/modules/academics.md`.
 
 ## [Unreleased] — Phase 0: Foundation
 

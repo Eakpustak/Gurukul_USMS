@@ -43,8 +43,8 @@ erDiagram
 | `academic_years` | ✅ id, label (`2026-27`, unique), start_date, end_date, is_current (≤1 current, end > start) |
 | `terms` | id, academic_year_id, name, start_date, end_date |
 | `holidays` | id, date, title, type |
-| `classes` | id, academic_year_id, name (`8`), stream?, order |
-| `sections` | id, class_id, name (`B`), class_teacher_id?, capacity |
+| `classes` | ✅ id, academic_year_id, name (`8`), stream? (science/commerce/arts), sort_order · unique (year, name, stream) NULLS NOT DISTINCT |
+| `sections` | ✅ id, class_id, name (`B`), capacity · later: class_teacher_id |
 | `subjects` | id, code, name, type (scholastic/co-scholastic), is_optional |
 | `class_subjects` | class_id, subject_id, teacher_id? |
 | `students` | id, admission_no, first/middle/last_name, dob, gender, blood_group, category, photo_file_id, apaar_id?, aadhaar_last4?, udise_pen?, status, admitted_on, previous_school jsonb |

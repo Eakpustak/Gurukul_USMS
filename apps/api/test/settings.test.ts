@@ -9,6 +9,7 @@ let teacher: string;
 beforeAll(async () => {
   t = await createTestApp();
   // Years are global, so this file starts from an empty table (each run has its own schema).
+  await t.db.schoolClass.deleteMany(); // classes reference years (FK restrict)
   await t.db.academicYear.deleteMany();
   admin = (await login(t.app, (await createUser(t.db, 'super_admin')).email)).token;
   principal = (await login(t.app, (await createUser(t.db, 'principal')).email)).token;

@@ -1,0 +1,42 @@
+// academics — classes and sections (shared kernel: plain table names, DATABASE.md §2).
+// Classes belong to an academic year; next year's classes are created at rollover.
+
+model SchoolClass {
+  id             String   @id @default(uuid(7)) @db.Uuid
+  academicYearId String   @map("academic_year_id") @db.Uuid
+  /// Display name: "Nursery", "LKG", "UKG", "1" … "12".
+  name           String
+  /// 11–12 only: science | commerce | arts. Null for unstreamed classes.
+  stream         String?
+  /// Sort key: Nursery 0, LKG 1, UKG 2, Class 1 = 3 … Class 12 = 14.
+  sortOrder      Int      @map("sort_order")
+  createdBy      String?  @map("created_by") @db.Uuid
+  updatedBy      String?  @map("updated_by") @db.Uuid
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  academicYear AcademicYear @relation(fields: [academicYearId], references: [id], onDelete: Restrict)
+  sections     Section[]
+
+  // (academic_year_id, name, stream) is unique with NULLS NOT DISTINCT — see the migration SQL.
+  @@index([academicYearId, sortOrder])
+  @@map("classes")
+}
+
+model Section {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  classId   String   @map("class_id") @db.Uuid
+  /// "A", "B", "Rose" …
+  name      String
+  /// Optional seat limit.
+  capacity  Int?
+  createdBy String?  @map("created_by") @db.Uuid
+  updatedBy String?  @map("updated_by") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  schoolClass SchoolClass @relation(fields: [classId], references: [id], onDelete: Cascade)
+
+  @@unique([classId, name])
+  @@map("sections")
+}

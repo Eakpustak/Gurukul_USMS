@@ -30,7 +30,7 @@ REST + OpenAPI 3.1, generated from Zod schemas. Base: `/api/v1`. Interactive doc
 
 > **Implemented in Phase 0:** `/health`, `/ready`, `POST /auth/login|refresh|logout`, `GET|PATCH /me`, `GET /system/bootstrap`, `GET /system/modules[/:key]`, `PATCH /system/modules/:key`, `PATCH /system/flags/:key`, `GET /stream`, `GET /roles`, `GET /permissions`, `PUT /roles/:id/permissions`, `GET /audit-logs`. Extra error codes in use: `DEPENDENCY_ACTIVE` (with `blockedBy`), `MODULE_LOCKED`. Live spec: `apps/api/openapi.json` (regenerate with `pnpm openapi && pnpm gen:client`). Module details: `docs/modules/core-*.md`.
 >
-> **Phase 1 so far:** `GET|PATCH /settings/school`, `GET|POST /academic-years`, `PATCH /academic-years/:id`, `POST /academic-years/:id/current` (see `docs/modules/core-settings.md`). Bootstrap `settings` now includes `academicYear`.
+> **Phase 1 so far:** `GET|PATCH /settings/school`, `GET|POST /academic-years`, `PATCH /academic-years/:id`, `POST /academic-years/:id/current` (see `docs/modules/core-settings.md`). Bootstrap `settings` now includes `academicYear`. `academics`: `GET|POST /academics/classes`, `POST /academics/classes/quick-setup`, `PATCH|DELETE /academics/classes/:id`, `POST /academics/classes/:id/sections`, `PATCH|DELETE /academics/sections/:id` (see `docs/modules/academics.md`).
 
 | Method | Path | Notes |
 |---|---|---|

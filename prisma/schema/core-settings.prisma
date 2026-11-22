@@ -32,6 +32,8 @@ model AcademicYear {
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
   updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz
 
+  classes SchoolClass[]
+
   @@index([startDate])
   @@map("academic_years")
 }

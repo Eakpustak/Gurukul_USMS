@@ -51,6 +51,13 @@ export async function getBootstrapSettings(db: Db, fallbackName: string) {
   return { school: { name: profile?.name ?? fallbackName }, academicYear: year ?? null };
 }
 
+/** `id` → that year; no id → the current year. Null when it doesn't exist. Public API for modules. */
+export async function resolveAcademicYear(db: Db, id?: string) {
+  if (!id) return settingsRepo.findCurrentYear(db);
+  const y = await settingsRepo.findYear(db, id);
+  return y ? { id: y.id, label: y.label } : null;
+}
+
 /** Years are 1–18 months long and never overlap, so "which year is this date in" has one answer. */
 const MAX_DAYS = 548;
 

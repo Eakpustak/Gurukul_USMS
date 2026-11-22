@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CORE_PERMISSIONS, PERMISSION_KEY_RE, ROLE_KEYS, SYSTEM_ROLES } from './permissions.js';
 import { LoginBodySchema, PasswordSchema } from './schemas/auth.js';
+import { ACADEMICS_PERMISSIONS, classLabel, standardLadder } from './schemas/academics.js';
 import { FlagKeySchema, ModuleKeySchema } from './schemas/modules.js';
 
 describe('permissions', () => {
@@ -9,7 +10,10 @@ describe('permissions', () => {
   });
   it('seed matrix covers every role exactly once and only grants known core permissions', () => {
     expect(SYSTEM_ROLES.map((r) => r.key).sort()).toEqual([...ROLE_KEYS].sort());
-    const known = new Set<string>(Object.values(CORE_PERMISSIONS));
+    const known = new Set<string>([
+      ...Object.values(CORE_PERMISSIONS),
+      ...Object.values(ACADEMICS_PERMISSIONS),
+    ]);
     for (const r of SYSTEM_ROLES) {
       if (r.grants === '*') continue;
       for (const g of r.grants)
@@ -53,5 +57,28 @@ describe('settings', () => {
     });
     expect(defaultAcademicYear(new Date('2027-02-10T00:00:00Z')).label).toBe('2026-27');
     expect(defaultAcademicYear(new Date('2099-04-01T00:00:00Z')).label).toBe('2099-00');
+  });
+});
+
+describe('academics', () => {
+  it('standard ladder is Nursery → 12 with streams in 11–12', () => {
+    const l = standardLadder({});
+    expect(l.slice(0, 4)).toEqual([
+      { name: 'Nursery', stream: null },
+      { name: 'LKG', stream: null },
+      { name: 'UKG', stream: null },
+      { name: '1', stream: null },
+    ]);
+    expect(l.filter((c) => c.name === '11').map((c) => c.stream)).toEqual([
+      'science',
+      'commerce',
+      'arts',
+    ]);
+    expect(l).toHaveLength(3 + 10 + 6);
+  });
+  it('labels read naturally', () => {
+    expect(classLabel('8', null)).toBe('Class 8');
+    expect(classLabel('11', 'science')).toBe('Class 11 Science');
+    expect(classLabel('UKG', null)).toBe('UKG');
   });
 });

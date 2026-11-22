@@ -1,0 +1,749 @@
+import { Link } from '@tanstack/react-router';
+import { CalendarRange, Pencil, Plus, School, Search, Trash2, Wand2 } from 'lucide-react';
+import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
+import {
+  ACADEMICS_PERMISSIONS,
+  PRE_PRIMARY,
+  STREAM_LABEL,
+  STREAMS,
+  classLabel,
+  standardLadder,
+  type SchoolClass,
+  type Section,
+  type Stream,
+} from '@usms/shared';
+import {
+  Badge,
+  Button,
+  Card,
+  cn,
+  Dialog,
+  DialogContent,
+  EmptyState,
+  ErrorState,
+  Field,
+  Input,
+  inputClass,
+  Skeleton,
+  toast,
+} from '@usms/ui';
+import { ApiError } from '../../../lib/api';
+import { useCan } from '../../../lib/bootstrap';
+import {
+  useAddSection,
+  useClasses,
+  useCreateClass,
+  useDeleteClass,
+  useDeleteSection,
+  useQuickSetup,
+  useUpdateClass,
+  useUpdateSection,
+} from '../api';
+
+/** Indian school stages by ladder position (sortOrder: Nursery 0 … Class 12 = 14). */
+const STAGES: Array<{ label: string; test: (o: number) => boolean }> = [
+  { label: 'Pre-primary', test: (o) => o <= 2 },
+  { label: 'Primary · Classes 1–5', test: (o) => o >= 3 && o <= 7 },
+  { label: 'Middle · Classes 6–8', test: (o) => o >= 8 && o <= 10 },
+  { label: 'Secondary · Classes 9–10', test: (o) => o >= 11 && o <= 12 },
+  { label: 'Senior secondary · Classes 11–12', test: (o) => o >= 13 && o <= 14 },
+  { label: 'Other', test: (o) => o > 14 },
+];
+
+const fieldErrors = (err: unknown): Record<string, string> => {
+  if (!(err instanceof ApiError)) return {};
+  const list = (err.problem.errors ?? []) as Array<{ path?: string; message: string }>;
+  return Object.fromEntries(
+    list.map((e) => [
+      String(e.path ?? '')
+        .replace(/^\/?(body\.)?/, '')
+        .split(/[./]/)[0],
+      e.message,
+    ]),
+  );
+};
+
+type Editing =
+  | { kind: 'class'; cls: SchoolClass | null }
+  | { kind: 'section'; cls: SchoolClass; section: Section | null }
+  | { kind: 'delete-class'; cls: SchoolClass }
+  | null;
+
+export default function ClassesPage() {
+  const q = useClasses();
+  const canManage = useCan(ACADEMICS_PERMISSIONS.classManage);
+  const [query, setQuery] = useState('');
+  const [setupOpen, setSetupOpen] = useState(false);
+  const [editing, setEditing] = useState<Editing>(null);
+
+  const classes = useMemo(() => q.data?.data ?? [], [q.data]);
+  const sectionCount = classes.reduce((n, c) => n + c.sections.length, 0);
+  const filtered = useMemo(() => {
+    const t = query.trim().toLowerCase();
+    if (!t) return classes;
+    return classes.filter(
+      (c) =>
+        c.label.toLowerCase().includes(t) ||
+        c.sections.some((s) => `${c.label}-${s.name}`.toLowerCase().includes(t)),
+    );
+  }, [classes, query]);
+  const groups = STAGES.map((s) => ({
+    label: s.label,
+    items: filtered.filter((c) => s.test(c.sortOrder)),
+  })).filter((g) => g.items.length);
+
+  const year = q.data?.year;
+
+  return (
+    <div className="flex flex-col gap-6">
+      <header className="flex flex-wrap items-end justify-between gap-4">
+        <div className="flex max-w-2xl flex-col gap-1">
+          <h1 className="flex items-center gap-3 text-[28px] font-semibold">
+            Classes &amp; sections
+            {year ? <Badge tone="outline">{year.label}</Badge> : null}
+          </h1>
+          <p className="text-muted">
+            {classes.length
+              ? `${classes.length} classes, ${sectionCount} sections this year.`
+              : 'The class ladder for the current academic year.'}
+          </p>
+        </div>
+        {canManage && year && classes.length ? (
+          <div className="flex gap-2">
+            <Button variant="outline" onClick={() => setSetupOpen((v) => !v)}>
+              <Wand2 /> Quick setup
+            </Button>
+            <Button variant="primary" onClick={() => setEditing({ kind: 'class', cls: null })}>
+              <Plus /> Add class
+            </Button>
+          </div>
+        ) : null}
+      </header>
+
+      {q.isLoading ? (
+        <div className="flex flex-col gap-3">
+          {Array.from({ length: 4 }, (_, i) => (
+            <Skeleton key={i} className="h-14 w-full" />
+          ))}
+        </div>
+      ) : q.error ? (
+        <ErrorState
+          detail={q.error.message}
+          requestId={q.error instanceof ApiError ? q.error.requestId : undefined}
+          onRetry={() => void q.refetch()}
+        />
+      ) : !year ? (
+        <Card>
+          <EmptyState
+            icon={<CalendarRange />}
+            title="Set the academic year first"
+            action={
+              <Button asChild variant="primary">
+                <Link to="/settings">Open settings</Link>
+              </Button>
+            }
+          >
+            Classes belong to an academic year. Add the current year in Settings, then come back.
+          </EmptyState>
+        </Card>
+      ) : (
+        <>
+          {canManage && (setupOpen || classes.length === 0) ? (
+            <QuickSetup
+              yearLabel={year.label}
+              existing={classes}
+              onDone={() => setSetupOpen(false)}
+              onCancel={classes.length ? () => setSetupOpen(false) : undefined}
+            />
+          ) : null}
+
+          {classes.length === 0 && !canManage ? (
+            <Card>
+              <EmptyState icon={<School />} title="No classes yet">
+                Your admin hasn't set up classes for {year.label} yet.
+              </EmptyState>
+            </Card>
+          ) : null}
+
+          {classes.length ? (
+            <>
+              <label className="relative max-w-sm">
+                <span className="sr-only">Find a class or section</span>
+                <Search
+                  className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted"
+                  aria-hidden
+                />
+                <input
+                  type="search"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder="Find a class or section, e.g. 8-B"
+                  className={cn(inputClass, 'pl-9')}
+                />
+              </label>
+
+              {groups.length === 0 ? (
+                <p className="py-8 text-center text-sm text-muted">Nothing matches “{query}”.</p>
+              ) : (
+                groups.map((g) => (
+                  <section key={g.label} aria-label={g.label} className="flex flex-col gap-2">
+                    <h2 className="text-sm font-medium text-muted">{g.label}</h2>
+                    <Card className="divide-y divide-border overflow-hidden">
+                      {g.items.map((c) => (
+                        <ClassRow
+                          key={c.id}
+                          cls={c}
+                          canManage={canManage}
+                          onEdit={() => setEditing({ kind: 'class', cls: c })}
+                          onDelete={() => setEditing({ kind: 'delete-class', cls: c })}
+                          onSection={(section) => setEditing({ kind: 'section', cls: c, section })}
+                        />
+                      ))}
+                    </Card>
+                  </section>
+                ))
+              )}
+            </>
+          ) : null}
+        </>
+      )}
+
+      <ClassDialog
+        open={editing?.kind === 'class'}
+        cls={editing?.kind === 'class' ? editing.cls : null}
+        onClose={() => setEditing(null)}
+      />
+      <SectionDialog
+        open={editing?.kind === 'section'}
+        cls={editing?.kind === 'section' ? editing.cls : null}
+        section={editing?.kind === 'section' ? editing.section : null}
+        onClose={() => setEditing(null)}
+      />
+      <DeleteClassDialog
+        cls={editing?.kind === 'delete-class' ? editing.cls : null}
+        onClose={() => setEditing(null)}
+      />
+    </div>
+  );
+}
+
+function ClassRow({
+  cls,
+  canManage,
+  onEdit,
+  onDelete,
+  onSection,
+}: {
+  cls: SchoolClass;
+  canManage: boolean;
+  onEdit: () => void;
+  onDelete: () => void;
+  onSection: (s: Section | null) => void;
+}) {
+  return (
+    <div className="grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-2 px-4 py-3 sm:grid-cols-[11rem_1fr_auto] sm:px-5">
+      <p className="font-medium">{cls.label}</p>
+      <ul
+        className="col-span-2 row-start-2 flex flex-wrap items-center gap-1.5 sm:col-span-1 sm:col-start-2 sm:row-start-1"
+        aria-label={`${cls.label} sections`}
+      >
+        {cls.sections.map((s) => (
+          <li key={s.id}>
+            {canManage ? (
+              <button
+                type="button"
+                onClick={() => onSection(s)}
+                className="inline-flex h-8 min-w-8 items-center justify-center gap-1 rounded-[var(--radius-input)] border border-border bg-surface-2 px-2.5 text-sm transition-colors hover:border-border-strong"
+                aria-label={`Edit section ${cls.label}-${s.name}`}
+              >
+                {s.name}
+                {s.capacity ? (
+                  <span className="text-xs text-muted tabular">· {s.capacity}</span>
+                ) : null}
+              </button>
+            ) : (
+              <span className="inline-flex h-8 min-w-8 items-center justify-center rounded-[var(--radius-input)] border border-border bg-surface-2 px-2.5 text-sm">
+                {s.name}
+              </span>
+            )}
+          </li>
+        ))}
+        {cls.sections.length === 0 ? <li className="text-sm text-muted">No sections</li> : null}
+        {canManage ? (
+          <li>
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() => onSection(null)}
+              aria-label={`Add a section to ${cls.label}`}
+            >
+              <Plus /> Section
+            </Button>
+          </li>
+        ) : null}
+      </ul>
+      {canManage ? (
+        <div className="col-start-2 row-start-1 flex gap-1 sm:col-start-3">
+          <Button size="icon-sm" variant="ghost" onClick={onEdit} aria-label={`Edit ${cls.label}`}>
+            <Pencil />
+          </Button>
+          <Button
+            size="icon-sm"
+            variant="ghost"
+            onClick={onDelete}
+            aria-label={`Delete ${cls.label}`}
+            className="hover:text-danger"
+          >
+            <Trash2 />
+          </Button>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------ quick setup */
+
+function Check({
+  checked,
+  onChange,
+  children,
+}: {
+  checked: boolean;
+  onChange: (v: boolean) => void;
+  children: ReactNode;
+}) {
+  return (
+    <label
+      className={cn(
+        'inline-flex h-9 cursor-pointer items-center gap-2 rounded-[var(--radius-input)] border px-3 text-sm transition-colors',
+        checked ? 'border-border-strong bg-surface-3' : 'border-border hover:bg-surface-2',
+      )}
+    >
+      <input
+        type="checkbox"
+        checked={checked}
+        onChange={(e) => onChange(e.target.checked)}
+        className="size-4 accent-[var(--brand)]"
+      />
+      {children}
+    </label>
+  );
+}
+
+function QuickSetup({
+  yearLabel,
+  existing,
+  onDone,
+  onCancel,
+}: {
+  yearLabel: string;
+  existing: SchoolClass[];
+  onDone: () => void;
+  onCancel?: () => void;
+}) {
+  const [pre, setPre] = useState<string[]>([...PRE_PRIMARY]);
+  const [streams, setStreams] = useState<Stream[]>([...STREAMS]);
+  const [sections, setSections] = useState('A');
+  const setup = useQuickSetup();
+
+  const ladder = standardLadder({ preprimary: pre, streams });
+  const have = new Set(existing.map((c) => `${c.name.toLowerCase()}|${c.stream ?? ''}`));
+  const fresh = ladder.filter((c) => !have.has(`${c.name.toLowerCase()}|${c.stream ?? ''}`));
+  const sectionList = [
+    ...new Set(
+      sections
+        .split(/[,\s]+/)
+        .map((s) => s.trim().toUpperCase())
+        .filter(Boolean),
+    ),
+  ];
+  const toggle = <T,>(list: T[], v: T, on: boolean) =>
+    on ? [...list, v] : list.filter((x) => x !== v);
+
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    setup.mutate(
+      { classes: fresh, sections: sectionList },
+      {
+        onSuccess: (r) => {
+          toast.success(
+            `${r.created} ${r.created === 1 ? 'class' : 'classes'} added to ${yearLabel}`,
+            {
+              description: r.skipped
+                ? `${r.skipped} already existed and were left as they were.`
+                : undefined,
+            },
+          );
+          onDone();
+        },
+        onError: (err) => toast.error("Classes weren't added", { description: err.message }),
+      },
+    );
+  };
+
+  return (
+    <Card>
+      <form onSubmit={submit} className="flex flex-col gap-5 p-5">
+        <div className="flex flex-col gap-1">
+          <h2 className="text-lg font-semibold">Quick setup for {yearLabel}</h2>
+          <p className="text-sm text-muted">
+            Creates the standard ladder in one go. Classes that already exist are skipped, and you
+            can rename or remove anything afterwards.
+          </p>
+        </div>
+
+        <fieldset className="flex flex-col gap-2">
+          <legend className="mb-2 text-[13px] font-medium">Pre-primary</legend>
+          <div className="flex flex-wrap gap-2">
+            {PRE_PRIMARY.map((p) => (
+              <Check key={p} checked={pre.includes(p)} onChange={(v) => setPre(toggle(pre, p, v))}>
+                {p}
+              </Check>
+            ))}
+          </div>
+        </fieldset>
+
+        <p className="text-sm">
+          <span className="font-medium">Classes 1 to 12</span>{' '}
+          <span className="text-muted">are always included.</span>
+        </p>
+
+        <fieldset className="flex flex-col gap-2">
+          <legend className="mb-2 text-[13px] font-medium">Streams in Classes 11 and 12</legend>
+          <div className="flex flex-wrap gap-2">
+            {STREAMS.map((s) => (
+              <Check
+                key={s}
+                checked={streams.includes(s)}
+                onChange={(v) => setStreams(toggle(streams, s, v))}
+              >
+                {STREAM_LABEL[s]}
+              </Check>
+            ))}
+          </div>
+          {streams.length === 0 ? (
+            <p className="text-[13px] text-muted">
+              No streams: 11 and 12 are created as single classes.
+            </p>
+          ) : null}
+        </fieldset>
+
+        <div className="max-w-xs">
+          <Field label="Sections in each class" hint="Separate with commas, e.g. A, B, C">
+            {(p) => <Input {...p} value={sections} onChange={(e) => setSections(e.target.value)} />}
+          </Field>
+        </div>
+
+        <div className="flex flex-col gap-3 border-t border-border pt-4 sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-sm text-muted" aria-live="polite">
+            {fresh.length
+              ? `Adds ${fresh.length} ${fresh.length === 1 ? 'class' : 'classes'}${sectionList.length ? ` with sections ${sectionList.join(', ')}` : ' without sections'}.`
+              : 'Every class here already exists.'}
+          </p>
+          <div className="flex flex-col-reverse gap-2 sm:flex-row">
+            {onCancel ? (
+              <Button type="button" variant="ghost" onClick={onCancel}>
+                Cancel
+              </Button>
+            ) : null}
+            <Button
+              type="submit"
+              variant="primary"
+              loading={setup.isPending}
+              disabled={!fresh.length}
+            >
+              {fresh.length
+                ? `Create ${fresh.length} ${fresh.length === 1 ? 'class' : 'classes'}`
+                : 'Nothing to add'}
+            </Button>
+          </div>
+        </div>
+      </form>
+    </Card>
+  );
+}
+
+/* ---------------------------------------------------------------- dialogs */
+
+function ClassDialog({
+  open,
+  cls,
+  onClose,
+}: {
+  open: boolean;
+  cls: SchoolClass | null;
+  onClose: () => void;
+}) {
+  const [name, setName] = useState('');
+  const [stream, setStream] = useState<Stream | ''>('');
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [formError, setFormError] = useState<string | null>(null);
+  const create = useCreateClass();
+  const update = useUpdateClass();
+
+  useEffect(() => {
+    if (!open) return;
+    setName(cls?.name ?? '');
+    setStream(cls?.stream ?? '');
+    setErrors({});
+    setFormError(null);
+  }, [open, cls]);
+
+  const fail = (err: Error) => {
+    const fe = fieldErrors(err);
+    setErrors(fe);
+    setFormError(Object.keys(fe).length ? null : err.message);
+  };
+
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    const body = { name, stream: stream || null };
+    if (cls) {
+      update.mutate(
+        { id: cls.id, body },
+        {
+          onSuccess: (c) => {
+            toast.success(`${c.label} saved`);
+            onClose();
+          },
+          onError: fail,
+        },
+      );
+    } else {
+      create.mutate(body, {
+        onSuccess: (c) => {
+          toast.success(`${c.label} added`, { description: 'Add its sections next.' });
+          onClose();
+        },
+        onError: fail,
+      });
+    }
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={(o) => (o ? undefined : onClose())}>
+      <DialogContent
+        variant="sheet"
+        title={cls ? `Edit ${cls.label}` : 'Add a class'}
+        description="Use the number for Classes 1–12, or a name like LKG."
+      >
+        <form onSubmit={submit} noValidate className="flex flex-col gap-4">
+          <Field label="Class" error={errors.name}>
+            {(p) => (
+              <Input
+                {...p}
+                autoFocus
+                value={name}
+                placeholder="e.g. 8 or UKG"
+                onChange={(e) => setName(e.target.value)}
+              />
+            )}
+          </Field>
+          <Field label="Stream" hint="Only for classes split by stream, usually 11 and 12">
+            {(p) => (
+              <select
+                {...p}
+                value={stream}
+                onChange={(e) => setStream(e.target.value as Stream | '')}
+                className={inputClass}
+              >
+                <option value="">No stream</option>
+                {STREAMS.map((s) => (
+                  <option key={s} value={s}>
+                    {STREAM_LABEL[s]}
+                  </option>
+                ))}
+              </select>
+            )}
+          </Field>
+          {name.trim() ? (
+            <p className="text-sm text-muted">
+              Shown as{' '}
+              <span className="font-medium text-text">
+                {classLabel(name.trim().replace(/^class\s+/i, ''), stream || null)}
+              </span>
+            </p>
+          ) : null}
+          {formError ? (
+            <p
+              role="alert"
+              className="rounded-[var(--radius-input)] border border-danger/30 bg-danger/10 p-3 text-sm"
+            >
+              {formError}
+            </p>
+          ) : null}
+          <div className="mt-2 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+            <Button type="button" variant="ghost" onClick={onClose}>
+              Cancel
+            </Button>
+            <Button type="submit" variant="primary" loading={create.isPending || update.isPending}>
+              {cls ? 'Save class' : 'Add class'}
+            </Button>
+          </div>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function SectionDialog({
+  open,
+  cls,
+  section,
+  onClose,
+}: {
+  open: boolean;
+  cls: SchoolClass | null;
+  section: Section | null;
+  onClose: () => void;
+}) {
+  const [name, setName] = useState('');
+  const [capacity, setCapacity] = useState('');
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [formError, setFormError] = useState<string | null>(null);
+  const add = useAddSection();
+  const update = useUpdateSection();
+  const remove = useDeleteSection();
+
+  useEffect(() => {
+    if (!open) return;
+    setName(section?.name ?? '');
+    setCapacity(section?.capacity ? String(section.capacity) : '');
+    setErrors({});
+    setFormError(null);
+  }, [open, section]);
+
+  if (!cls) return null;
+  const fail = (err: Error) => {
+    const fe = fieldErrors(err);
+    setErrors(fe);
+    setFormError(Object.keys(fe).length ? null : err.message);
+  };
+
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    const cap = capacity.trim() ? Number(capacity) : null;
+    if (cap !== null && (!Number.isInteger(cap) || cap < 1)) {
+      setErrors({ capacity: 'Enter a whole number of seats, or leave it empty' });
+      return;
+    }
+    const body = { name, capacity: cap };
+    const done = (s: Section) => {
+      toast.success(`${cls.label}-${s.name} saved`);
+      onClose();
+    };
+    if (section) update.mutate({ id: section.id, body }, { onSuccess: done, onError: fail });
+    else add.mutate({ classId: cls.id, body }, { onSuccess: done, onError: fail });
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={(o) => (o ? undefined : onClose())}>
+      <DialogContent
+        variant="sheet"
+        title={section ? `Section ${cls.label}-${section.name}` : `Add a section to ${cls.label}`}
+      >
+        <form onSubmit={submit} noValidate className="flex flex-col gap-4">
+          <div className="grid grid-cols-2 gap-3">
+            <Field label="Section" error={errors.name}>
+              {(p) => (
+                <Input
+                  {...p}
+                  autoFocus
+                  value={name}
+                  placeholder="e.g. B"
+                  onChange={(e) => setName(e.target.value)}
+                />
+              )}
+            </Field>
+            <Field label="Seats" hint="Optional" error={errors.capacity}>
+              {(p) => (
+                <Input
+                  {...p}
+                  inputMode="numeric"
+                  value={capacity}
+                  onChange={(e) => setCapacity(e.target.value)}
+                />
+              )}
+            </Field>
+          </div>
+          {formError ? (
+            <p
+              role="alert"
+              className="rounded-[var(--radius-input)] border border-danger/30 bg-danger/10 p-3 text-sm"
+            >
+              {formError}
+            </p>
+          ) : null}
+          <div className="mt-2 flex flex-col-reverse gap-2 sm:flex-row sm:items-center">
+            {section ? (
+              <Button
+                type="button"
+                variant="ghost"
+                className="text-danger hover:bg-danger/10 hover:text-danger sm:mr-auto"
+                loading={remove.isPending}
+                onClick={() =>
+                  remove.mutate(section.id, {
+                    onSuccess: () => {
+                      toast.success(`Section ${cls.label}-${section.name} deleted`);
+                      onClose();
+                    },
+                    onError: fail,
+                  })
+                }
+              >
+                <Trash2 /> Delete section
+              </Button>
+            ) : null}
+            <Button type="button" variant="ghost" onClick={onClose} className="sm:ml-auto">
+              Cancel
+            </Button>
+            <Button type="submit" variant="primary" loading={add.isPending || update.isPending}>
+              {section ? 'Save section' : 'Add section'}
+            </Button>
+          </div>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function DeleteClassDialog({ cls, onClose }: { cls: SchoolClass | null; onClose: () => void }) {
+  const remove = useDeleteClass();
+  return (
+    <Dialog open={cls !== null} onOpenChange={(o) => (o ? undefined : onClose())}>
+      <DialogContent
+        title={cls ? `Delete ${cls.label}?` : 'Delete class?'}
+        description={
+          cls?.sections.length
+            ? `Its ${cls.sections.length} section${cls.sections.length === 1 ? '' : 's'} (${cls.sections.map((s) => s.name).join(', ')}) will be deleted too. This is recorded in the audit log.`
+            : 'This is recorded in the audit log.'
+        }
+        footer={
+          <>
+            <Button variant="ghost" onClick={onClose}>
+              Cancel
+            </Button>
+            <Button
+              variant="destructive"
+              loading={remove.isPending}
+              onClick={() =>
+                cls &&
+                remove.mutate(cls.id, {
+                  onSuccess: () => {
+                    toast.success(`${cls.label} deleted`);
+                    onClose();
+                  },
+                  onError: (err) =>
+                    toast.error(`${cls.label} wasn't deleted`, { description: err.message }),
+                })
+              }
+            >
+              Delete class
+            </Button>
+          </>
+        }
+      />
+    </Dialog>
+  );
+}

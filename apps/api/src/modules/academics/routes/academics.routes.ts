@@ -1,0 +1,137 @@
+import type { FastifyInstance } from 'fastify';
+import type { ZodTypeProvider } from 'fastify-type-provider-zod';
+import { z } from 'zod';
+import {
+  ACADEMICS_PERMISSIONS as P,
+  ClassCreateSchema,
+  ClassListQuerySchema,
+  ClassListSchema,
+  ClassPatchSchema,
+  QuickSetupResultSchema,
+  QuickSetupSchema,
+  SchoolClassSchema,
+  SectionCreateSchema,
+  SectionPatchSchema,
+  SectionSchema,
+} from '@usms/shared';
+import type { PlatformContext } from '../../../platform/context.js';
+import { auditMeta } from '../../../platform/http/meta.js';
+import { academicsService } from '../services/academics.service.js';
+
+const Id = z.object({ id: z.uuid() });
+
+/** Mounted at /api/v1/academics (module prefix). */
+export async function academicsRoutes(app: FastifyInstance, ctx: PlatformContext) {
+  const r = app.withTypeProvider<ZodTypeProvider>();
+  const svc = academicsService(ctx);
+  const { authenticate, requirePermission } = ctx.guards;
+  const read = { onRequest: [authenticate], preHandler: [requirePermission(P.classRead)] };
+  const manage = { onRequest: [authenticate], preHandler: [requirePermission(P.classManage)] };
+  const tags = ['academics'];
+
+  r.get(
+    '/classes',
+    {
+      ...read,
+      schema: {
+        tags,
+        summary: 'Classes with their sections (current year unless yearId is given)',
+        querystring: ClassListQuerySchema,
+        response: { 200: ClassListSchema },
+      },
+    },
+    (req) => svc.list(req.query.yearId),
+  );
+
+  r.post(
+    '/classes',
+    {
+      ...manage,
+      schema: {
+        tags,
+        summary: 'Add a class',
+        body: ClassCreateSchema,
+        response: { 201: SchoolClassSchema },
+      },
+    },
+    async (req, reply) => reply.code(201).send(await svc.createClass(req.body, auditMeta(req))),
+  );
+
+  r.post(
+    '/classes/quick-setup',
+    {
+      ...manage,
+      schema: {
+        tags,
+        summary: 'Create many classes with sections at once (skips ones that exist)',
+        body: QuickSetupSchema,
+        response: { 200: QuickSetupResultSchema },
+      },
+    },
+    (req) => svc.quickSetup(req.body, auditMeta(req)),
+  );
+
+  r.patch(
+    '/classes/:id',
+    {
+      ...manage,
+      schema: {
+        tags,
+        summary: 'Rename, re-stream or reorder a class',
+        params: Id,
+        body: ClassPatchSchema,
+        response: { 200: SchoolClassSchema },
+      },
+    },
+    (req) => svc.updateClass(req.params.id, req.body, auditMeta(req)),
+  );
+
+  r.delete(
+    '/classes/:id',
+    { ...manage, schema: { tags, summary: 'Delete a class and its sections', params: Id } },
+    async (req, reply) => {
+      await svc.deleteClass(req.params.id, auditMeta(req));
+      return reply.code(204).send();
+    },
+  );
+
+  r.post(
+    '/classes/:id/sections',
+    {
+      ...manage,
+      schema: {
+        tags,
+        summary: 'Add a section to a class',
+        params: Id,
+        body: SectionCreateSchema,
+        response: { 201: SectionSchema },
+      },
+    },
+    async (req, reply) =>
+      reply.code(201).send(await svc.addSection(req.params.id, req.body, auditMeta(req))),
+  );
+
+  r.patch(
+    '/sections/:id',
+    {
+      ...manage,
+      schema: {
+        tags,
+        summary: 'Rename a section or change its capacity',
+        params: Id,
+        body: SectionPatchSchema,
+        response: { 200: SectionSchema },
+      },
+    },
+    (req) => svc.updateSection(req.params.id, req.body, auditMeta(req)),
+  );
+
+  r.delete(
+    '/sections/:id',
+    { ...manage, schema: { tags, summary: 'Delete a section', params: Id } },
+    async (req, reply) => {
+      await svc.deleteSection(req.params.id, auditMeta(req));
+      return reply.code(204).send();
+    },
+  );
+}
