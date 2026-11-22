@@ -123,7 +123,7 @@ export async function dataRoutes(app: FastifyInstance, ctx: PlatformContext) {
         response: { 200: ImportJobDetailSchema },
       },
     },
-    (req) => svc.cancel(req.params.id),
+    (req) => svc.cancel(req.params.id, auditMeta(req)),
   );
 
   r.get(

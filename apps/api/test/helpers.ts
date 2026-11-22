@@ -1,3 +1,4 @@
+import { appendFileSync } from 'node:fs';
 import { config as loadEnv } from 'dotenv';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -36,6 +37,18 @@ export async function createTestApp(manifests?: Manifest[]): Promise<TestApp> {
   const { app, ctx } = await buildApp({ config, db, manifests });
   await ctx.registry.sync();
   await seedSystemRoles(db);
+  if (process.env.AUDIT_COVERAGE) {
+    // Exit check: note every successful write and whether it left an audit entry.
+    app.addHook('onResponse', async (req, reply) => {
+      if (!['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method) || reply.statusCode >= 300)
+        return;
+      const audited = await db.auditLog.count({ where: { requestId: req.id } });
+      appendFileSync(
+        process.env.AUDIT_COVERAGE!,
+        `${audited ? 'yes' : 'NO '} ${req.method} ${req.routeOptions.url ?? req.url}\n`,
+      );
+    });
+  }
   await app.ready();
   return {
     app,

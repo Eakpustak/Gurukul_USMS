@@ -126,6 +126,14 @@ export function describeAudit(
         ? `set a teacher's subjects: ${a.teaches.join(', ')}`
         : "cleared a teacher's subjects";
     }
+    case 'data-tools.import.check': {
+      const a = e.after as { entity?: string; total?: number; error?: number } | null;
+      return `checked a ${a?.entity === 'staff' ? 'staff' : 'student'} import file (${a?.total ?? 0} rows${a?.error ? `, ${a.error} with errors` : ''})`;
+    }
+    case 'data-tools.import.cancel': {
+      const a = e.after as { entity?: string } | null;
+      return `discarded a ${a?.entity === 'staff' ? 'staff' : 'student'} import`;
+    }
     case 'staff.import': {
       const a = e.after as { created?: number; skipped?: number } | null;
       return `imported ${a?.created ?? 0} staff${a?.skipped ? ` (${a.skipped} skipped)` : ''}`;

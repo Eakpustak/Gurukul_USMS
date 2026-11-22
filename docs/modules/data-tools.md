@@ -70,6 +70,7 @@ A sub-page of Students (no sidebar entry).
 - [x] Repeated commit cannot create duplicates (idempotency key + single-commit state change).
 - [x] Error report identifies row/column without cell values.
 - [x] Audit and progress survive refresh (one `students.student.import` audit entry with job id, file hash, template version).
+- [x] Checking a file (`data-tools.import.check`: entity, file hash, row counts — never cell values) and discarding it (`data-tools.import.cancel`) are audited, since uploaded rows hold personal data until commit, cancel or expiry.
 
 ## 14. Changelog
 

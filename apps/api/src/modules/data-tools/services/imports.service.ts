@@ -138,6 +138,13 @@ export function importsService(ctx: PlatformContext) {
         requestedBy: meta.actorId,
         expiresAt: new Date(Date.now() + DRY_RUN_TTL_MS),
       });
+      // The uploaded rows (personal data) now sit in data_jobs until commit/cancel/expiry: record who.
+      await ctx.audit.record(ctx.db, meta, {
+        action: 'data-tools.import.check',
+        entity: 'data_job',
+        entityId: job.id,
+        after: { entity: body.entity, fileSha256: job.fileSha256, ...summarise(plan.outcomes) },
+      });
       return detail(job);
     },
 
@@ -201,7 +208,7 @@ export function importsService(ctx: PlatformContext) {
       }
     },
 
-    async cancel(id: string) {
+    async cancel(id: string, meta: AuditRequestMeta) {
       const job = await jobOrFail(id);
       const ok = await dataRepo.transition(ctx.db, id, 'validated', {
         status: 'cancelled',
@@ -210,6 +217,14 @@ export function importsService(ctx: PlatformContext) {
       });
       if (!ok && job.status !== 'cancelled')
         throw errors.conflict(`This import is already ${job.status}.`);
+      if (ok) {
+        await ctx.audit.record(ctx.db, meta, {
+          action: 'data-tools.import.cancel',
+          entity: 'data_job',
+          entityId: id,
+          after: { entity: job.entity },
+        });
+      }
       return detail(await jobOrFail(id));
     },
 

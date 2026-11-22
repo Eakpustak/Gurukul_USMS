@@ -54,6 +54,8 @@ Read `MODULES.md §5`. In short: public API only · events for side effects · o
 | Visual/a11y                   | Storybook + axe         | New components                                                                         |
 | Bug fix = failing test first. |
 
+**Audit coverage check:** `AUDIT_COVERAGE=/tmp/audit.txt pnpm --filter @usms/api test` writes one line per successful write request (`yes`/`NO` + route) — every `NO` must be a true no-op (nothing changed). Compare the routes against `apps/api/openapi.json` to spot writes no test reaches; `test/audit-trail.test.ts` covers those.
+
 ## 7. Migrations (Prisma)
 
 - `pnpm db:migrate:dev` locally; review the generated SQL.
