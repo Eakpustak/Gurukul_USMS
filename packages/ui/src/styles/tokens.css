@@ -1,0 +1,220 @@
+/* EakPusta design tokens — source of truth is docs/DESIGN.md §2.2. Dark-first. */
+
+:root,
+[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #0a0a12;
+  --surface-1: #11111c;
+  --surface-2: #181826;
+  --surface-3: #222236;
+  --border: #2a2a40;
+  --border-strong: #3a3a56;
+  --text: #f4f4fa;
+  --text-muted: #9a9ab5;
+  --brand: #7c5cff;
+  --brand-hover: #8d71ff;
+  --on-brand: #ffffff;
+  --brand-2: #ff9f1c;
+  --accent-pink: #ff5c93;
+  --accent-mint: #2ee6a6;
+  --accent-sky: #4cc9ff;
+  --warning: #ffc247;
+  --danger: #ff5470;
+  --glass: rgb(17 17 28 / 0.62);
+  --shadow-card: 0 1px 0 0 rgb(255 255 255 / 0.03) inset, 0 12px 32px -16px rgb(0 0 0 / 0.6);
+}
+
+[data-theme='light'] {
+  color-scheme: light;
+  --bg: #fafafc;
+  --surface-1: #ffffff;
+  --surface-2: #f2f2f8;
+  --surface-3: #e8e8f1;
+  --border: #e1e1ec;
+  --border-strong: #cfcfe0;
+  --text: #0e0e18;
+  --text-muted: #5e5e78;
+  --brand: #6a4bff;
+  --brand-hover: #5b3cf0;
+  --brand-2: #f08800;
+  --accent-pink: #f0397a;
+  --accent-mint: #0a9e6f;
+  --accent-sky: #1a8fd0;
+  --warning: #b37e00;
+  --danger: #e5304f;
+  --glass: rgb(255 255 255 / 0.7);
+  --shadow-card: 0 1px 2px rgb(14 14 24 / 0.04), 0 12px 32px -20px rgb(14 14 24 / 0.18);
+}
+
+/* Accent picker (Settings → Appearance): swaps --brand; the diya gradient adapts. */
+[data-accent='saffron'] {
+  --brand: #ff9f1c;
+  --brand-hover: #ffb04a;
+  --on-brand: #1a1206;
+}
+[data-accent='pink'] {
+  --brand: #ff5c93;
+  --brand-hover: #ff77a6;
+  --on-brand: #1a0610;
+}
+[data-accent='mint'] {
+  --brand: #2ee6a6;
+  --brand-hover: #55ecb8;
+  --on-brand: #04140e;
+}
+[data-accent='sky'] {
+  --brand: #4cc9ff;
+  --brand-hover: #70d4ff;
+  --on-brand: #04101a;
+}
+[data-theme='light'][data-accent='saffron'] {
+  --brand: #c46a00;
+  --brand-hover: #a95b00;
+  --on-brand: #fff;
+}
+[data-theme='light'][data-accent='pink'] {
+  --brand: #d42a68;
+  --brand-hover: #b8205a;
+  --on-brand: #fff;
+}
+[data-theme='light'][data-accent='mint'] {
+  --brand: #087f59;
+  --brand-hover: #066a4a;
+  --on-brand: #fff;
+}
+[data-theme='light'][data-accent='sky'] {
+  --brand: #1271a8;
+  --brand-hover: #0e5f8f;
+  --on-brand: #fff;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface-1: var(--surface-1);
+  --color-surface-2: var(--surface-2);
+  --color-surface-3: var(--surface-3);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-text: var(--text);
+  --color-muted: var(--text-muted);
+  --color-brand: var(--brand);
+  --color-brand-hover: var(--brand-hover);
+  --color-on-brand: var(--on-brand);
+  --color-saffron: var(--brand-2);
+  --color-pink: var(--accent-pink);
+  --color-mint: var(--accent-mint);
+  --color-sky: var(--accent-sky);
+  --color-warning: var(--warning);
+  --color-danger: var(--danger);
+  --color-glass: var(--glass);
+
+  --font-display: 'Space Grotesk Variable', 'Space Grotesk', ui-sans-serif, system-ui, sans-serif;
+  --font-sans: 'Inter Variable', 'Inter', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, monospace;
+
+  /* Radii by hierarchy (DESIGN §4): inputs 10, cards 16, dialogs 24, pills 999. */
+  --radius-input: 10px;
+  --radius-card: 16px;
+  --radius-dialog: 24px;
+
+  --shadow-card: var(--shadow-card);
+  --shadow-glow:
+    0 0 0 1px color-mix(in oklab, var(--brand) 35%, transparent),
+    0 8px 40px -8px color-mix(in oklab, var(--brand) 45%, transparent);
+
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --animate-shimmer: shimmer 1.6s linear infinite;
+  --animate-rise: rise 360ms var(--ease-out) both;
+
+  @keyframes shimmer {
+    from {
+      background-position: -200% 0;
+    }
+    to {
+      background-position: 200% 0;
+    }
+  }
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+}
+
+/* The diya gradient — hero moments only (login, primary CTA, switched-on module). */
+@utility bg-diya {
+  background-image: linear-gradient(
+    135deg,
+    var(--brand) 0%,
+    var(--accent-pink) 55%,
+    var(--brand-2) 100%
+  );
+}
+@utility text-diya {
+  background-image: linear-gradient(
+    135deg,
+    var(--brand) 0%,
+    var(--accent-pink) 55%,
+    var(--brand-2) 100%
+  );
+  background-clip: text;
+  color: transparent;
+}
+/* Gradient hairline border without extra DOM. */
+@utility ring-diya {
+  border: 1px solid transparent;
+  background:
+    linear-gradient(var(--surface-1), var(--surface-1)) padding-box,
+    linear-gradient(135deg, var(--brand), var(--accent-pink) 55%, var(--brand-2)) border-box;
+}
+@utility tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+@layer base {
+  html {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 14px;
+    line-height: 1.5;
+    font-feature-settings: 'cv11', 'ss01';
+    -webkit-font-smoothing: antialiased;
+  }
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    letter-spacing: -0.02em;
+    line-height: 1.15;
+    text-wrap: balance;
+  }
+  ::selection {
+    background: color-mix(in oklab, var(--brand) 40%, transparent);
+  }
+  :focus-visible {
+    outline: 2px solid var(--brand);
+    outline-offset: 2px;
+  }
+  button:not(:disabled),
+  [role='button']:not([aria-disabled='true']),
+  summary {
+    cursor: pointer;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

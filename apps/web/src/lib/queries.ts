@@ -1,0 +1,47 @@
+import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
+import { api, unwrap } from './api';
+
+export function useModules() {
+  return useQuery({
+    queryKey: ['modules'],
+    queryFn: () => unwrap(api.GET('/api/v1/system/modules')),
+  });
+}
+
+export function useRoles() {
+  return useQuery({ queryKey: ['roles'], queryFn: () => unwrap(api.GET('/api/v1/roles')) });
+}
+
+export function usePermissions() {
+  return useQuery({
+    queryKey: ['permissions'],
+    queryFn: () => unwrap(api.GET('/api/v1/permissions')),
+  });
+}
+
+export interface AuditFilters {
+  action?: string;
+  entity?: string;
+}
+
+export function useAudit(filters: AuditFilters, limit = 30, enabled = true) {
+  return useInfiniteQuery({
+    queryKey: ['audit', filters, limit],
+    enabled,
+    initialPageParam: undefined as string | undefined,
+    queryFn: ({ pageParam }) =>
+      unwrap(
+        api.GET('/api/v1/audit-logs', {
+          params: {
+            query: {
+              limit,
+              cursor: pageParam,
+              action: filters.action || undefined,
+              entity: filters.entity || undefined,
+            },
+          },
+        }),
+      ),
+    getNextPageParam: (last) => last.page.nextCursor ?? undefined,
+  });
+}
