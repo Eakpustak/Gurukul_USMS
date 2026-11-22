@@ -166,3 +166,39 @@ describe('numbering', () => {
     expect(patternProblems('{DATE}-{SEQ}', 'never')[0]).toContain('Unknown token');
   });
 });
+
+describe('school calendar', async () => {
+  const { isWeeklyOff, closedReason, eachDate, WorkingWeekPutSchema } = await import('./index.js');
+  const week = { weeklyOff: [0], offSaturdays: [2, 4] };
+
+  it('knows Sundays and the 2nd/4th Saturdays', () => {
+    // November 2026: Saturdays are 7, 14, 21, 28.
+    expect(
+      ['2026-11-07', '2026-11-14', '2026-11-21', '2026-11-28'].map((d) => isWeeklyOff(d, week)),
+    ).toEqual([false, true, false, true]);
+    expect(isWeeklyOff('2026-11-22', week)).toBe(true); // Sunday
+    expect(isWeeklyOff('2026-11-23', week)).toBe(false);
+  });
+
+  it('a holiday range wins over the week, and dates are inclusive', () => {
+    const puja = [{ title: 'Puja vacation', startDate: '2026-10-17', endDate: '2026-10-25' }];
+    expect(closedReason('2026-10-25', week, puja)).toEqual({
+      kind: 'holiday',
+      title: 'Puja vacation',
+    });
+    expect(closedReason('2026-10-26', week, puja)).toBeNull();
+    expect(eachDate('2026-12-30', '2027-01-02')).toEqual([
+      '2026-12-30',
+      '2026-12-31',
+      '2027-01-01',
+      '2027-01-02',
+    ]);
+  });
+
+  it('rejects a week with no school days', () => {
+    expect(
+      WorkingWeekPutSchema.safeParse({ weeklyOff: [0, 1, 2, 3, 4, 5, 6], offSaturdays: [] })
+        .success,
+    ).toBe(false);
+  });
+});

@@ -15,6 +15,8 @@ export const CORE_PERMISSIONS = {
   profileManage: 'settings:profile:manage',
   yearRead: 'settings:year:read',
   yearManage: 'settings:year:manage',
+  calendarRead: 'settings:calendar:read',
+  calendarManage: 'settings:calendar:manage',
 } as const;
 export type CorePermission = (typeof CORE_PERMISSIONS)[keyof typeof CORE_PERMISSIONS];
 
@@ -73,6 +75,7 @@ export const SYSTEM_ROLES: readonly SystemRoleSeed[] = [
       all(CORE_PERMISSIONS.auditRead),
       all(CORE_PERMISSIONS.profileRead),
       all(CORE_PERMISSIONS.yearRead),
+      all(CORE_PERMISSIONS.calendarRead),
       all(ACADEMICS_PERMISSIONS.classRead),
       all(STUDENTS_PERMISSIONS.studentRead),
       all(STAFF_PERMISSIONS.staffRead),
@@ -86,6 +89,8 @@ export const SYSTEM_ROLES: readonly SystemRoleSeed[] = [
       all(CORE_PERMISSIONS.moduleRead),
       all(CORE_PERMISSIONS.profileRead),
       all(CORE_PERMISSIONS.yearRead),
+      all(CORE_PERMISSIONS.calendarRead),
+      all(CORE_PERMISSIONS.calendarManage),
       all(ACADEMICS_PERMISSIONS.classRead),
       all(STUDENTS_PERMISSIONS.studentRead),
       all(STUDENTS_PERMISSIONS.studentManage),
@@ -100,19 +105,31 @@ export const SYSTEM_ROLES: readonly SystemRoleSeed[] = [
     key: 'accountant',
     name: 'Accountant',
     description: 'Fees, payments, payroll, expenses, finance reports.',
-    grants: [all(ACADEMICS_PERMISSIONS.classRead), all(STUDENTS_PERMISSIONS.studentRead)],
+    grants: [
+      all(CORE_PERMISSIONS.calendarRead),
+      all(ACADEMICS_PERMISSIONS.classRead),
+      all(STUDENTS_PERMISSIONS.studentRead),
+    ],
   },
   {
     key: 'teacher',
     name: 'Teacher',
     description: 'Own classes: attendance, marks, homework, timetable.',
-    grants: [all(ACADEMICS_PERMISSIONS.classRead), ownClass(STUDENTS_PERMISSIONS.studentRead)],
+    grants: [
+      all(CORE_PERMISSIONS.calendarRead),
+      all(ACADEMICS_PERMISSIONS.classRead),
+      ownClass(STUDENTS_PERMISSIONS.studentRead),
+    ],
   },
   {
     key: 'class_teacher',
     name: 'Class Teacher',
     description: 'Teacher plus class-wide view and leave approval.',
-    grants: [all(ACADEMICS_PERMISSIONS.classRead), ownClass(STUDENTS_PERMISSIONS.studentRead)],
+    grants: [
+      all(CORE_PERMISSIONS.calendarRead),
+      all(ACADEMICS_PERMISSIONS.classRead),
+      ownClass(STUDENTS_PERMISSIONS.studentRead),
+    ],
   },
   {
     key: 'parent',

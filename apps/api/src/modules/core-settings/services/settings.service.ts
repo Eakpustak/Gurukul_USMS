@@ -18,6 +18,7 @@ import type { AuditRequestMeta, PlatformContext, Tx } from '../../../platform/co
 import type { Db } from '../../../platform/db/index.js';
 import { AppError, errors } from '../../../platform/errors/index.js';
 import { settingsRepo } from '../repo/settings.repo.js';
+import { assertCalendarFits } from './calendar.service.js';
 
 type ProfileRow = NonNullable<Awaited<ReturnType<typeof settingsRepo.findProfile>>>;
 type YearRow = NonNullable<Awaited<ReturnType<typeof settingsRepo.findYear>>>;
@@ -277,6 +278,7 @@ export function createSettingsService(ctx: PlatformContext) {
       const end = patch.endDate ? toDate(patch.endDate) : existing.endDate;
       if (end <= start) throw errors.conflict('The year must end after it starts.');
       await checkYear(patch.label, start, end, id);
+      await assertCalendarFits(ctx.db, id, start, end);
       const year = await ctx.db.$transaction(async (tx) => {
         const after = toYear(
           await settingsRepo.updateYear(

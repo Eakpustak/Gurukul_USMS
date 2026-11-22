@@ -12,7 +12,7 @@ async function main() {
 
   // Boot order (ARCHITECTURE §5.3): manifests → graph check (in constructor) → state sync → roles.
   await ctx.registry.sync();
-  await seedSystemRoles(db);
+  await seedSystemRoles(db, ctx.audit);
   await ensureSchoolProfile(db, config.SCHOOL_NAME);
 
   const stopListening = await listenForModuleChanges(

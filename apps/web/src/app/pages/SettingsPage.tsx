@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { CalendarRange, Pencil, Plus } from 'lucide-react';
+import { CalendarDays, CalendarRange, Pencil, Plus } from 'lucide-react';
+import { Link } from '@tanstack/react-router';
 import { useEffect, useState, type FormEvent } from 'react';
 import {
   formatNumber,
@@ -56,6 +57,8 @@ function useInvalidate() {
     void qc.invalidateQueries({ queryKey: ['audit'] });
   };
 }
+
+const CALENDAR: string = '/calendar';
 
 export function SettingsPage() {
   const canProfile = useCan(CORE_PERMISSIONS.profileRead);
@@ -342,6 +345,11 @@ function YearsSection() {
                 <span className="text-sm text-muted tabular">
                   {formatDate(y.startDate)} – {formatDate(y.endDate)}
                 </span>
+                <Button asChild size="sm" variant="ghost">
+                  <Link to={CALENDAR} search={{ year: y.id } as never}>
+                    <CalendarDays /> Calendar
+                  </Link>
+                </Button>
                 {canEdit ? (
                   <div className="flex items-center gap-1">
                     {!y.isCurrent ? (

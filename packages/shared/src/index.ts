@@ -7,6 +7,7 @@ export * from './schemas/rbac.js';
 export * from './schemas/audit.js';
 export * from './schemas/system.js';
 export * from './schemas/settings.js';
+export * from './schemas/calendar.js';
 export * from './schemas/academics.js';
 export * from './schemas/subjects.js';
 export * from './schemas/students.js';

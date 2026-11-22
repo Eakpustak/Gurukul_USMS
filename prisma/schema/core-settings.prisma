@@ -3,7 +3,7 @@
 /// One row per installation (single school, PRD §5). `singleton` keeps it to one row.
 model SchoolProfile {
   id            String   @id @default(uuid(7)) @db.Uuid
-  singleton     Boolean  @default(true) @unique
+  singleton     Boolean  @unique @default(true)
   name          String
   address       String?
   /// Board affiliation number (e.g. CBSE).
@@ -26,18 +26,24 @@ model SchoolProfile {
 
 /// Shared kernel. At most one row has is_current = true (partial unique index in SQL).
 model AcademicYear {
-  id        String   @id @default(uuid(7)) @db.Uuid
-  label     String   @unique
-  startDate DateTime @map("start_date") @db.Date
-  endDate   DateTime @map("end_date") @db.Date
-  isCurrent Boolean  @default(false) @map("is_current")
-  createdBy String?  @map("created_by") @db.Uuid
-  updatedBy String?  @map("updated_by") @db.Uuid
-  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
-  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz
+  id           String   @id @default(uuid(7)) @db.Uuid
+  label        String   @unique
+  startDate    DateTime @map("start_date") @db.Date
+  endDate      DateTime @map("end_date") @db.Date
+  isCurrent    Boolean  @default(false) @map("is_current")
+  /// Weekdays the school is closed every week: 0 = Sunday … 6 = Saturday.
+  weeklyOff    Int[]    @default([0]) @map("weekly_off")
+  /// Saturdays closed by their number in the month (e.g. [2, 4] = 2nd and 4th Saturday).
+  offSaturdays Int[]    @default([]) @map("off_saturdays")
+  createdBy    String?  @map("created_by") @db.Uuid
+  updatedBy    String?  @map("updated_by") @db.Uuid
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz
 
   classes     SchoolClass[]
   enrollments Enrollment[]
+  terms       Term[]
+  holidays    Holiday[]
 
   @@index([startDate])
   @@map("academic_years")
@@ -64,4 +70,38 @@ model NumberCounter {
 
   @@id([seriesKey, period])
   @@map("number_counters")
+}
+
+/// Terms within an academic year (Term 1, Term 2…); inside the year, never overlapping.
+model Term {
+  id             String       @id @default(uuid(7)) @db.Uuid
+  academicYearId String       @map("academic_year_id") @db.Uuid
+  academicYear   AcademicYear @relation(fields: [academicYearId], references: [id], onDelete: Cascade)
+  name           String
+  startDate      DateTime     @map("start_date") @db.Date
+  endDate        DateTime     @map("end_date") @db.Date
+  createdBy      String?      @map("created_by") @db.Uuid
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz
+
+  @@index([academicYearId, startDate])
+  @@map("terms")
+}
+
+/// A day or a run of days the school is closed (festival, vacation, closure).
+model Holiday {
+  id             String       @id @default(uuid(7)) @db.Uuid
+  academicYearId String       @map("academic_year_id") @db.Uuid
+  academicYear   AcademicYear @relation(fields: [academicYearId], references: [id], onDelete: Cascade)
+  title          String
+  startDate      DateTime     @map("start_date") @db.Date
+  endDate        DateTime     @map("end_date") @db.Date
+  /// national | festival | vacation | closure | other
+  type           String
+  createdBy      String?      @map("created_by") @db.Uuid
+  updatedBy      String?      @map("updated_by") @db.Uuid
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt      DateTime     @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@index([academicYearId, startDate])
+  @@map("holidays")
 }

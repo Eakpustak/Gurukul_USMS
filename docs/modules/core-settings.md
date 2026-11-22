@@ -1,7 +1,7 @@
 # Module: `core.settings` — School settings
 
 - **Status:** In progress (slice 1 of Phase 1)
-- **Phase:** 1 · **Version:** 0.1.0
+- **Phase:** 1 · **Version:** 0.3.0
 - **Group:** core (locked, always on)
 - **Depends on:** `core.rbac`, `core.audit` · **Used by:** `core.modules` (bootstrap), and every module that needs the current year
 
@@ -18,20 +18,44 @@ The school's master settings: its profile (name, address, affiliation, UDISE+, c
 ## 3. Scope
 
 **In (0.1.0):** school profile, academic years (create, edit, make current), current year in bootstrap, live refresh over SSE.
-**Next slices:** terms, holidays & working days, numbering formats (admission/receipt/roll no.), logo upload (needs `core.files`).
+**Done since:** numbering formats (0.2.0), school calendar — terms, working week, holidays (0.3.0).
+**Next slices:** receipt/roll numbering, logo upload (needs `core.files`), events calendar (FR-C-03).
 **Out:** multi-campus.
 
 ## 4. Screens
 
-| Screen                        | Role(s)                                        | Notes                                                       |
-| ----------------------------- | ---------------------------------------------- | ----------------------------------------------------------- |
-| Settings (`/settings`, `g s`) | Super Admin edits; Principal, Admin Staff read | Academic years list + add/edit dialog, school profile form. |
-| Dashboard nudge               | Anyone with `settings:year:manage`             | "Set up your academic year" while no year is current.       |
+| Screen                        | Role(s)                                                            | Notes                                                                                                                                                                                                                                                                 |
+| ----------------------------- | ------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Settings (`/settings`, `g s`) | Super Admin edits; Principal, Admin Staff read                     | Academic years list + add/edit dialog, school profile form.                                                                                                                                                                                                           |
+| Calendar (`/calendar`, `g c`) | Admin Staff/Super Admin edit; Principal, Accountant, Teachers read | Summary (school days, holiday days, current term), working week (tap a day; 1st–5th Saturdays), terms, holidays by month with add/edit/remove and "Add national holidays", year-at-a-glance grid. Reached from the sidebar and from each year in Settings (`?year=`). |
+| Dashboard nudge               | Anyone with `settings:year:manage`                                 | "Set up your academic year" while no year is current.                                                                                                                                                                                                                 |
 
 ## 5. Data
 
 - `school_profile` — single row (`singleton` unique). Created from `SCHOOL_NAME` on boot/seed; never overwritten afterwards.
 - `academic_years` — `label` unique, `start_date`/`end_date` (`date`), `is_current`. DB guarantees: at most one current year (partial unique index), `end_date > start_date` (check constraint). Service guarantees: no overlapping years, length ≤ 18 months.
+
+## 5a. School calendar (0.3.0)
+
+- `academic_years.weekly_off int[]` (0 = Sun … 6 = Sat, default `{0}`) and `off_saturdays int[]` (1st–5th Saturday of the month, e.g. `{2,4}`). DB checks keep values in range.
+- `terms` — `academic_year_id` (cascade), `name`, `start_date`, `end_date`. Service: inside the year, no overlaps, unique names, ≤ 6. Saved as a whole list.
+- `holidays` — `academic_year_id` (cascade), `title`, `start_date`, `end_date` (single day = same date), `type` (`national | festival | vacation | closure | other`, DB check). Service: inside the year; same title + start date = duplicate.
+- **Re-dating a year** is refused while terms or holidays would fall outside it.
+- **"Add national holidays"** adds only the fixed gazetted dates (Republic Day 26 Jan, Independence Day 15 Aug, Gandhi Jayanti 2 Oct) that fall inside the year and aren't there yet. Festivals move every year, so the school enters them.
+- Day rules live in `@usms/shared` (`isWeeklyOff`, `closedReason`, `eachDate`) so the page and the API count the same way. A holiday's `schoolDaysOff` doesn't count weekly offs inside it twice.
+- **Public API** (for attendance): `schoolDay(db, date)` → `{open:true}` or `{open:false, reason: weekly | holiday(title) | no-year}`; `schoolDays(db, from, to)` → open dates.
+
+| Method | Path                                           | Permission                 | Notes                                                       |
+| ------ | ---------------------------------------------- | -------------------------- | ----------------------------------------------------------- |
+| GET    | `/api/v1/academic-years/:id/calendar`          | `settings:calendar:read`   | Week, terms, holidays, `summary {schoolDays, holidayDays}`. |
+| PUT    | `/api/v1/academic-years/:id/week`              | `settings:calendar:manage` | `{weeklyOff, offSaturdays}`; at least one open day.         |
+| PUT    | `/api/v1/academic-years/:id/terms`             | `settings:calendar:manage` | `{terms:[{name,startDate,endDate}]}` replaces all.          |
+| POST   | `/api/v1/academic-years/:id/holidays`          | `settings:calendar:manage` | `{title, startDate, endDate?, type}`.                       |
+| POST   | `/api/v1/academic-years/:id/holidays/national` | `settings:calendar:manage` | Idempotent.                                                 |
+| PATCH  | `/api/v1/holidays/:id`                         | `settings:calendar:manage` | Same body as POST.                                          |
+| DELETE | `/api/v1/holidays/:id`                         | `settings:calendar:manage` |                                                             |
+
+All return the whole calendar. Audit: `settings.calendar.week|terms`, `settings.holiday.create|national|update|delete`.
 
 ## 6. API
 
@@ -64,14 +88,16 @@ Literal text: letters, digits, `-`, `/`. Max 30 characters. **Restart:** never, 
 
 ## 7. Permissions
 
-| Permission                | Super Admin | Principal | Admin Staff |
-| ------------------------- | ----------- | --------- | ----------- |
-| `settings:profile:read`   | ✓           | ✓         | ✓           |
-| `settings:profile:manage` | ✓           |           |             |
-| `settings:year:read`      | ✓           | ✓         | ✓           |
-| `settings:year:manage`    | ✓           |           |             |
+| Permission                 | Super Admin                                 | Principal | Admin Staff |
+| -------------------------- | ------------------------------------------- | --------- | ----------- |
+| `settings:profile:read`    | ✓                                           | ✓         | ✓           |
+| `settings:profile:manage`  | ✓                                           |           |             |
+| `settings:year:read`       | ✓                                           | ✓         | ✓           |
+| `settings:year:manage`     | ✓                                           |           |             |
+| `settings:calendar:read`   | ✓ (also Accountant, Teacher, Class Teacher) | ✓         | ✓           |
+| `settings:calendar:manage` | ✓                                           |           | ✓           |
 
-> Seeded role grants only apply to **new** installations: `seedSystemRoles` never overwrites roles that already exist. On an existing server, grant the read permissions to Principal / Admin Staff from **Roles**.
+> Existing installations get the default grants of **new** permissions automatically on the next boot (see RBAC.md §2, "New permissions"). Grants an admin changed for older permissions are left alone.
 
 ## 8. Events
 

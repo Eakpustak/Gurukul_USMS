@@ -20,6 +20,8 @@ export default defineModule<PlatformContext>({
     { key: CORE_PERMISSIONS.profileManage, description: 'Edit the school profile' },
     { key: CORE_PERMISSIONS.yearRead, description: 'View academic years' },
     { key: CORE_PERMISSIONS.yearManage, description: 'Add, edit and switch academic years' },
+    { key: CORE_PERMISSIONS.calendarRead, description: 'See terms, working days and holidays' },
+    { key: CORE_PERMISSIONS.calendarManage, description: 'Set terms, weekly offs and holidays' },
   ],
   events: { publishes: ['settings.profile.updated', 'settings.year.current_changed'] },
   routes: settingsRoutes,

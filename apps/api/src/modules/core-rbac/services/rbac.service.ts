@@ -2,6 +2,7 @@ import type { Role, RoleGrant, Scope } from '@usms/shared';
 import { SCOPES, SYSTEM_ROLES } from '@usms/shared';
 import type {
   AuditRequestMeta,
+  AuditWriter,
   PlatformContext,
   Principal,
   Tx,
@@ -62,16 +63,53 @@ export function permissionList(p: Principal): string[] {
   return [...p.permissions].map(([k, s]) => (s === 'all' ? k : `${k}:${s}`)).sort();
 }
 
-/** Idempotent. Creates missing system roles; never overwrites grants an admin has edited. */
-export async function seedSystemRoles(db: Db) {
+/**
+ * Idempotent. Creates missing system roles, and gives existing ones the default grants of
+ * permissions that are *new since the last boot* (a release added a module or feature).
+ * Grants an admin added or removed for older permissions are never touched.
+ */
+export async function seedSystemRoles(db: Db, audit?: AuditWriter) {
+  const now = new Date();
   for (const seed of SYSTEM_ROLES) {
-    if (await rbacRepo.roleExists(db, seed.key)) continue;
-    await rbacRepo.createSystemRole(db, {
-      key: seed.key,
-      name: seed.name,
-      description: seed.description,
-      allPermissions: seed.grants === '*',
-      grants: seed.grants === '*' ? [] : [...seed.grants],
+    const role = await rbacRepo.findSystemRoleState(db, seed.key);
+    if (!role) {
+      await rbacRepo.createSystemRole(db, {
+        key: seed.key,
+        name: seed.name,
+        description: seed.description,
+        allPermissions: seed.grants === '*',
+        grants: seed.grants === '*' ? [] : [...seed.grants],
+        defaultsAppliedAt: now,
+      });
+      continue;
+    }
+    if (seed.grants === '*') continue; // Super Admin already has everything.
+    const since = role.defaultsAppliedAt;
+    const fresh = since
+      ? await rbacRepo.permissionsCreatedAfter(
+          db,
+          seed.grants.map((g) => g.permission),
+          since,
+        )
+      : new Set<string>();
+    const add = seed.grants.filter(
+      (g) => fresh.has(g.permission) && !role.permissions.has(g.permission),
+    );
+    await db.$transaction(async (tx) => {
+      if (add.length) {
+        await rbacRepo.addGrants(tx, role.id, add);
+        await audit?.record(
+          tx,
+          { actorId: null, actorRole: 'system', ip: null, ua: null, requestId: null },
+          {
+            action: 'rbac.role.defaults',
+            entity: 'role',
+            entityId: role.id,
+            after: { role: seed.key, added: add.map((g) => `${g.permission}:${g.scope}`) },
+          },
+        );
+      }
+      await rbacRepo.markDefaultsApplied(tx, role.id, now);
     });
   }
 }

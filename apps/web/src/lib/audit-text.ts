@@ -148,6 +148,34 @@ export function describeAudit(
       return "switched off a staff member's login";
     case 'auth.password.change':
       return 'changed their password';
+    case 'rbac.role.defaults': {
+      const a = e.after as { role?: string; added?: string[] } | null;
+      return `gave the ${a?.role?.replace(/_/g, ' ') ?? ''} role access to new features (${a?.added?.length ?? 0} permissions)`;
+    }
+    case 'settings.calendar.week': {
+      const a = e.after as { year?: string } | null;
+      return `changed the working week for ${a?.year ?? 'a year'}`;
+    }
+    case 'settings.calendar.terms': {
+      const a = e.after as { year?: string; terms?: string[] } | null;
+      return `set ${a?.terms?.length ?? 0} terms for ${a?.year ?? 'a year'}`;
+    }
+    case 'settings.holiday.create': {
+      const a = e.after as { title?: string } | null;
+      return `added the holiday ${a?.title ?? ''}`.trim();
+    }
+    case 'settings.holiday.national': {
+      const a = e.after as { added?: string[] } | null;
+      return `added ${a?.added?.length ?? 0} national holidays`;
+    }
+    case 'settings.holiday.update': {
+      const a = e.after as { title?: string } | null;
+      return `changed the holiday ${a?.title ?? ''}`.trim();
+    }
+    case 'settings.holiday.delete': {
+      const b = e.before as { title?: string } | null;
+      return `removed the holiday ${b?.title ?? ''}`.trim();
+    }
     case 'settings.numbering.update': {
       const a = e.after as { pattern?: string } | null;
       return `changed the admission number format to ${a?.pattern ?? ''}`;

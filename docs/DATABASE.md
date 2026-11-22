@@ -44,8 +44,8 @@ erDiagram
 | `user_roles`                    | user_id, role_id                                                                                                                                                                  |
 | `school_profile`                | ✅ name, address, affiliation_no, udise_code, phone, email, website (single row) · later: logo_file_id, letterhead                                                                |
 | `academic_years`                | ✅ id, label (`2026-27`, unique), start_date, end_date, is_current (≤1 current, end > start)                                                                                      |
-| `terms`                         | id, academic_year_id, name, start_date, end_date                                                                                                                                  |
-| `holidays`                      | id, date, title, type                                                                                                                                                             |
+| `terms`                         | id, academic_year_id (cascade), name, start_date, end_date (see core-settings §5a)                                                                                                |
+| `holidays`                      | id, academic_year_id (cascade), title, start_date, end_date, type (national/festival/vacation/closure/other); `academic_years.weekly_off`, `off_saturdays`                        |
 | `classes`                       | ✅ id, academic_year_id, name (`8`), stream? (science/commerce/arts), sort_order · unique (year, name, stream) NULLS NOT DISTINCT                                                 |
 | `sections`                      | ✅ id, class_id, name (`B`), capacity · later: class_teacher_id                                                                                                                   |
 | `subjects`                      | ✅ id, code (unique), name (unique, case-insensitive), kind (scholastic/co_scholastic)                                                                                            |

@@ -28,7 +28,7 @@ Legend: ✅ exit criteria · 📦 deliverables
 **Goal:** the school's master data lives here.
 📦
 
-- `core.settings` (school profile, academic year, holidays, numbering) — ✅ profile, academic years, admission/employee numbering done; terms and holidays not yet
+- `core.settings` (school profile, academic year, holidays, numbering) — ✅ profile, academic years, admission/employee numbering, school calendar (terms, working week incl. 2nd/4th Saturdays, holidays) done
 - `academics` (classes, sections, subjects, mappings, year rollover) — ✅ classes, sections, quick setup, subjects + board starters, year rollover done
 - `staff` (profile, user link) — basic — ✅ register, class teachers, subject teachers, app access with first-sign-in password change done
 - `students` (profile, guardians, documents, promotion), sibling link; guardian relationship verification and correction-request foundation — ✅ profile, guardians, sibling link, enrolment, admission, search, promotion, documents done; correction requests not yet
@@ -37,7 +37,7 @@ Legend: ✅ exit criteria · 📦 deliverables
 - Global search + ⌘K v1 — ✅ students + staff in ⌘K, permission- and own-class-aware
   ✅ Exit: import real student list; search/filter/edit a student; promote a class; every change audited.
 
-> **Exit check 2026-11-22 — passed.** Browser run: a 62-row Class 5 list (mixed phone/date formats, 2 bad rows) → 60 added, error report names row + column; ⌘K found and opened a student, edit saved; Class 5 · Section B · "mehta" filter; Class 5-A promoted to 2027-28 (30); audit log showed each step. Audit coverage: all 48 write routes exercised; the only unaudited successes are no-ops (repeat commit, quick-setup with nothing new, token refresh). Gap found and fixed: import check and cancel were not audited. Carried to later: terms & holidays, correction requests, guardian relationship verification.
+> **Exit check 2026-11-22 — passed.** Browser run: a 62-row Class 5 list (mixed phone/date formats, 2 bad rows) → 60 added, error report names row + column; ⌘K found and opened a student, edit saved; Class 5 · Section B · "mehta" filter; Class 5-A promoted to 2027-28 (30); audit log showed each step. Audit coverage: all 48 write routes exercised; the only unaudited successes are no-ops (repeat commit, quick-setup with nothing new, token refresh). Gap found and fixed: import check and cancel were not audited. Carried to later: terms & holidays (✅ done after), correction requests, guardian relationship verification.
 
 ## Phase 2 — Daily operations (week 6–8)
 

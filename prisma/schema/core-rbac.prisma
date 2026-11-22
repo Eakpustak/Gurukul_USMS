@@ -1,15 +1,19 @@
 // core.rbac — roles, permissions (synced from manifests), scoped grants.
 
 model Role {
-  id             String   @id @default(uuid(7)) @db.Uuid
-  key            String   @unique
-  name           String
-  description    String   @default("")
-  isSystem       Boolean  @default(false) @map("is_system")
+  id                String    @id @default(uuid(7)) @db.Uuid
+  key               String    @unique
+  name              String
+  description       String    @default("")
+  isSystem          Boolean   @default(false) @map("is_system")
   /// Super Admin: every permission, including ones added by future modules.
-  allPermissions Boolean  @default(false) @map("all_permissions")
-  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz
-  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz
+  allPermissions    Boolean   @default(false) @map("all_permissions")
+  /// System roles: default grants for permissions created after this were not applied yet.
+  /// Lets a release give existing roles the defaults of *new* permissions, once, without
+  /// undoing grants an admin added or removed.
+  defaultsAppliedAt DateTime? @map("defaults_applied_at") @db.Timestamptz
+  createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt         DateTime  @updatedAt @map("updated_at") @db.Timestamptz
 
   permissions RolePermission[]
   users       UserRole[]

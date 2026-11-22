@@ -9,6 +9,13 @@ export interface NavEntry extends ClientNavItem {
 
 export const CORE_NAV: NavEntry[] = [
   { label: 'Dashboard', icon: 'layout-dashboard', to: '/', shortcut: 'g d' },
+  {
+    label: 'Calendar',
+    icon: 'calendar-days',
+    to: '/calendar',
+    permission: CORE_PERMISSIONS.calendarRead,
+    shortcut: 'g c',
+  },
 ];
 
 export const ADMIN_NAV: NavEntry[] = [
@@ -55,3 +62,4 @@ export function moduleNav(clientModules: ClientModule[], b: Bootstrap | undefine
 }
 
 export const adminNav = (b: Bootstrap | undefined) => ADMIN_NAV.filter(allowed(b));
+export const coreNav = (b: Bootstrap | undefined) => CORE_NAV.filter(allowed(b));

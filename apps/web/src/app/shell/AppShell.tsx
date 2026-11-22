@@ -9,7 +9,7 @@ import { iconFor } from '../../lib/icons';
 import { useLiveUpdates } from '../../lib/stream';
 import { ApiError } from '../../lib/api';
 import { clientModules } from '../../modules/_registry.gen';
-import { adminNav, CORE_NAV, moduleNav, type NavEntry } from './nav';
+import { adminNav, coreNav, moduleNav, type NavEntry } from './nav';
 import { Sidebar } from './Sidebar';
 import { TopBar } from './TopBar';
 import { CommandPalette } from './CommandPalette';
@@ -32,7 +32,8 @@ export function AppShell() {
 
   const mods = useMemo(() => moduleNav(clientModules, boot.data), [boot.data]);
   const admin = useMemo(() => adminNav(boot.data), [boot.data]);
-  const pages = useMemo(() => [...CORE_NAV, ...mods, ...admin], [mods, admin]);
+  const core = useMemo(() => coreNav(boot.data), [boot.data]);
+  const pages = useMemo(() => [...core, ...mods, ...admin], [core, mods, admin]);
   const commands = useMemo(() => {
     const on = new Set(boot.data?.modules.filter((m) => m.enabled).map((m) => m.key));
     return clientModules
@@ -69,7 +70,7 @@ export function AppShell() {
       >
         <Sidebar
           schoolName={schoolName}
-          core={CORE_NAV}
+          core={core}
           modules={mods}
           admin={admin}
           collapsed={collapsed}
@@ -86,7 +87,7 @@ export function AppShell() {
             <RDialog.Description className="sr-only">Main navigation</RDialog.Description>
             <Sidebar
               schoolName={schoolName}
-              core={CORE_NAV}
+              core={core}
               modules={mods}
               admin={admin}
               collapsed={false}

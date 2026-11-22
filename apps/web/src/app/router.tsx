@@ -73,6 +73,11 @@ const auditRoute = createRoute({
   path: '/audit',
   component: lazyRouteComponent(() => import('./pages/AuditPage'), 'AuditPage'),
 });
+const calendarRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/calendar',
+  component: lazyRouteComponent(() => import('./pages/CalendarPage'), 'CalendarPage'),
+});
 const settingsRoute = createRoute({
   getParentRoute: () => appRoute,
   path: '/settings',
@@ -98,6 +103,7 @@ const routeTree = rootRoute.addChildren([
     modulesRoute,
     rolesRoute,
     auditRoute,
+    calendarRoute,
     settingsRoute,
     ...moduleRoutes,
   ]),

@@ -12,24 +12,24 @@ enum ThemePref {
 }
 
 model User {
-  id           String     @id @default(uuid(7)) @db.Uuid
+  id                 String     @id @default(uuid(7)) @db.Uuid
   /// @pii
-  email        String?    @unique
+  email              String?    @unique
   /// @pii
-  phone        String?    @unique
+  phone              String?    @unique
   /// @pii
-  name         String
-  passwordHash String?    @map("password_hash")
+  name               String
+  passwordHash       String?    @map("password_hash")
   /// Set for accounts created with a temporary password; cleared when the user picks their own.
-  mustChangePassword Boolean @default(false) @map("must_change_password")
-  status       UserStatus @default(active)
-  locale       String     @default("en")
-  theme        ThemePref  @default(dark)
-  lastLoginAt  DateTime?  @map("last_login_at") @db.Timestamptz
-  failedLogins Int        @default(0) @map("failed_logins")
-  lockedUntil  DateTime?  @map("locked_until") @db.Timestamptz
-  createdAt    DateTime   @default(now()) @map("created_at") @db.Timestamptz
-  updatedAt    DateTime   @updatedAt @map("updated_at") @db.Timestamptz
+  mustChangePassword Boolean    @default(false) @map("must_change_password")
+  status             UserStatus @default(active)
+  locale             String     @default("en")
+  theme              ThemePref  @default(dark)
+  lastLoginAt        DateTime?  @map("last_login_at") @db.Timestamptz
+  failedLogins       Int        @default(0) @map("failed_logins")
+  lockedUntil        DateTime?  @map("locked_until") @db.Timestamptz
+  createdAt          DateTime   @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt          DateTime   @updatedAt @map("updated_at") @db.Timestamptz
 
   sessions Session[]
   roles    UserRole[]

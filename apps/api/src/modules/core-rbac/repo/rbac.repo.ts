@@ -62,6 +62,40 @@ export const rbacRepo = {
   async roleExists(db: Db, key: string) {
     return (await db.role.count({ where: { key } })) > 0;
   },
+  async findSystemRoleState(db: Db, key: string) {
+    const r = await db.role.findUnique({
+      where: { key },
+      select: {
+        id: true,
+        defaultsAppliedAt: true,
+        permissions: { select: { permissionKey: true } },
+      },
+    });
+    return r
+      ? {
+          id: r.id,
+          defaultsAppliedAt: r.defaultsAppliedAt,
+          permissions: new Set(r.permissions.map((p) => p.permissionKey)),
+        }
+      : null;
+  },
+  /** Of `keys`, those whose permission row was created after `since` (new in a release). */
+  async permissionsCreatedAfter(db: Db, keys: string[], since: Date) {
+    const rows = await db.permission.findMany({
+      where: { key: { in: keys }, createdAt: { gt: since } },
+      select: { key: true },
+    });
+    return new Set(rows.map((r) => r.key));
+  },
+  addGrants(tx: Tx, roleId: string, grants: Array<{ permission: string; scope: string }>) {
+    return tx.rolePermission.createMany({
+      data: grants.map((g) => ({ roleId, permissionKey: g.permission, scope: g.scope })),
+      skipDuplicates: true,
+    });
+  },
+  markDefaultsApplied(tx: Tx, roleId: string, at: Date) {
+    return tx.role.update({ where: { id: roleId }, data: { defaultsAppliedAt: at } });
+  },
   createSystemRole(
     db: Db,
     r: {
@@ -70,6 +104,7 @@ export const rbacRepo = {
       description: string;
       allPermissions: boolean;
       grants: Array<{ permission: string; scope: string }>;
+      defaultsAppliedAt: Date;
     },
   ) {
     return db.role.create({
@@ -79,6 +114,7 @@ export const rbacRepo = {
         description: r.description,
         isSystem: true,
         allPermissions: r.allPermissions,
+        defaultsAppliedAt: r.defaultsAppliedAt,
         permissions: r.grants.length
           ? { create: r.grants.map((g) => ({ permissionKey: g.permission, scope: g.scope })) }
           : undefined,

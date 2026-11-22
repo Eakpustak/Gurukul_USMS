@@ -27,6 +27,8 @@ User ──< UserRole >── Role ──< RolePermission(permission, scope) >�
 | **Parent**                                                          | `own-children`: attendance, fees (pay), notices, results, homework, leave apply |
 | **Student**                                                         | `own-record`: timetable, homework, results, notices, library                    |
 
+**New permissions on existing installations.** System roles carry `defaults_applied_at`. On boot, `seedSystemRoles` gives each system role the default grants (from `SYSTEM_ROLES`) of permissions **created after** that time — i.e. new in this release — then moves the time forward. Older permissions are never re-granted, so an admin's removals stand; a grant removed after it was auto-added also stays removed. Each automatic grant is audited as `rbac.role.defaults` (actor: System). Migration `role_default_grants` set the time to "now" for existing roles.
+
 ## 3. Starter matrix (✓ = yes · own = scoped · — = no) — _seed defaults; editable_
 
 | Capability             | SA  | Principal | Admin | Acct | Teacher | CT  | Parent | Student |
