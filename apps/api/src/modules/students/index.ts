@@ -48,3 +48,14 @@ export async function parentLogins(
     userIds: r.guardians.map((g) => g.guardian.userId!),
   }));
 }
+
+/** Sections the signed-in parent's active children are in now (for parent-addressed content). */
+export function childSections(db: Db, userId: string): Promise<string[]> {
+  return studentsRepo.childSections(db, userId);
+}
+
+/** Parent login ids for children currently in these sections. */
+export function parentsInSections(db: Db, sectionIds: string[]): Promise<string[]> {
+  if (!sectionIds.length) return Promise.resolve([]);
+  return studentsRepo.parentsInSections(db, sectionIds);
+}

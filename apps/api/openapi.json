@@ -20195,7 +20195,9 @@
                     "type": "string",
                     "enum": [
                       "all",
-                      "roles"
+                      "roles",
+                      "parents",
+                      "sections"
                     ]
                   },
                   "audienceRoles": {
@@ -20206,6 +20208,16 @@
                       "type": "string",
                       "minLength": 1,
                       "maxLength": 64
+                    }
+                  },
+                  "audienceSections": {
+                    "default": [],
+                    "maxItems": 200,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                     }
                   },
                   "pinned": {
@@ -20270,13 +20282,23 @@
                       "type": "string",
                       "enum": [
                         "all",
-                        "roles"
+                        "roles",
+                        "parents",
+                        "sections"
                       ]
                     },
                     "audienceRoles": {
                       "type": "array",
                       "items": {
                         "type": "string"
+                      }
+                    },
+                    "audienceSections": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                       }
                     },
                     "pinned": {
@@ -20413,6 +20435,7 @@
                     "status",
                     "audience",
                     "audienceRoles",
+                    "audienceSections",
                     "pinned",
                     "expiresOn",
                     "expired",
@@ -20508,13 +20531,23 @@
                             "type": "string",
                             "enum": [
                               "all",
-                              "roles"
+                              "roles",
+                              "parents",
+                              "sections"
                             ]
                           },
                           "audienceRoles": {
                             "type": "array",
                             "items": {
                               "type": "string"
+                            }
+                          },
+                          "audienceSections": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                             }
                           },
                           "pinned": {
@@ -20575,6 +20608,7 @@
                           "status",
                           "audience",
                           "audienceRoles",
+                          "audienceSections",
                           "pinned",
                           "expiresOn",
                           "publishedAt",
@@ -20654,10 +20688,48 @@
                         ],
                         "additionalProperties": false
                       }
+                    },
+                    "classes": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "classLabel": {
+                            "type": "string"
+                          },
+                          "sections": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                },
+                                "name": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "name"
+                              ],
+                              "additionalProperties": false
+                            }
+                          }
+                        },
+                        "required": [
+                          "classLabel",
+                          "sections"
+                        ],
+                        "additionalProperties": false
+                      }
                     }
                   },
                   "required": [
-                    "roles"
+                    "roles",
+                    "classes"
                   ],
                   "additionalProperties": false
                 }
@@ -20716,13 +20788,23 @@
                       "type": "string",
                       "enum": [
                         "all",
-                        "roles"
+                        "roles",
+                        "parents",
+                        "sections"
                       ]
                     },
                     "audienceRoles": {
                       "type": "array",
                       "items": {
                         "type": "string"
+                      }
+                    },
+                    "audienceSections": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                       }
                     },
                     "pinned": {
@@ -20859,6 +20941,7 @@
                     "status",
                     "audience",
                     "audienceRoles",
+                    "audienceSections",
                     "pinned",
                     "expiresOn",
                     "expired",
@@ -20904,7 +20987,9 @@
                     "type": "string",
                     "enum": [
                       "all",
-                      "roles"
+                      "roles",
+                      "parents",
+                      "sections"
                     ]
                   },
                   "audienceRoles": {
@@ -20914,6 +20999,15 @@
                       "type": "string",
                       "minLength": 1,
                       "maxLength": 64
+                    }
+                  },
+                  "audienceSections": {
+                    "maxItems": 200,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                     }
                   },
                   "pinned": {
@@ -20979,13 +21073,23 @@
                       "type": "string",
                       "enum": [
                         "all",
-                        "roles"
+                        "roles",
+                        "parents",
+                        "sections"
                       ]
                     },
                     "audienceRoles": {
                       "type": "array",
                       "items": {
                         "type": "string"
+                      }
+                    },
+                    "audienceSections": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                       }
                     },
                     "pinned": {
@@ -21122,6 +21226,7 @@
                     "status",
                     "audience",
                     "audienceRoles",
+                    "audienceSections",
                     "pinned",
                     "expiresOn",
                     "expired",
@@ -21233,13 +21338,23 @@
                       "type": "string",
                       "enum": [
                         "all",
-                        "roles"
+                        "roles",
+                        "parents",
+                        "sections"
                       ]
                     },
                     "audienceRoles": {
                       "type": "array",
                       "items": {
                         "type": "string"
+                      }
+                    },
+                    "audienceSections": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                       }
                     },
                     "pinned": {
@@ -21376,6 +21491,7 @@
                     "status",
                     "audience",
                     "audienceRoles",
+                    "audienceSections",
                     "pinned",
                     "expiresOn",
                     "expired",
@@ -21445,13 +21561,23 @@
                       "type": "string",
                       "enum": [
                         "all",
-                        "roles"
+                        "roles",
+                        "parents",
+                        "sections"
                       ]
                     },
                     "audienceRoles": {
                       "type": "array",
                       "items": {
                         "type": "string"
+                      }
+                    },
+                    "audienceSections": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                       }
                     },
                     "pinned": {
@@ -21588,6 +21714,7 @@
                     "status",
                     "audience",
                     "audienceRoles",
+                    "audienceSections",
                     "pinned",
                     "expiresOn",
                     "expired",

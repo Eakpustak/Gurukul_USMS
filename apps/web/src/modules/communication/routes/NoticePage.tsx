@@ -24,6 +24,7 @@ import {
   useNoticeAudiences,
   useUpdateNotice,
 } from '../api';
+import { audienceText } from '../audience';
 import { NoticeDialog } from '../compose';
 
 const LIST: string = '/notices';
@@ -74,8 +75,7 @@ export default function NoticePage() {
 
 function NoticeView({ n }: { n: Notice }) {
   const audiences = useNoticeAudiences(n.canManage);
-  const roleName = (k: string) => audiences.data?.roles.find((r) => r.key === k)?.name ?? k;
-  const audience = n.audience === 'all' ? 'All staff' : n.audienceRoles.map(roleName).join(', ');
+  const audience = audienceText(n, audiences.data);
 
   return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start">

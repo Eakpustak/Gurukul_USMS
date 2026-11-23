@@ -7223,9 +7223,11 @@ export interface paths {
                         title: string;
                         body: string;
                         /** @enum {string} */
-                        audience: "all" | "roles";
+                        audience: "all" | "roles" | "parents" | "sections";
                         /** @default [] */
                         audienceRoles?: string[];
+                        /** @default [] */
+                        audienceSections?: string[];
                         /** @default false */
                         pinned?: boolean;
                         /** @default null */
@@ -7250,8 +7252,9 @@ export interface paths {
                             /** @enum {string} */
                             status: "draft" | "published" | "archived";
                             /** @enum {string} */
-                            audience: "all" | "roles";
+                            audience: "all" | "roles" | "parents" | "sections";
                             audienceRoles: string[];
+                            audienceSections: string[];
                             pinned: boolean;
                             expiresOn: string | null;
                             expired: boolean;
@@ -7323,8 +7326,9 @@ export interface paths {
                                 /** @enum {string} */
                                 status: "draft" | "published" | "archived";
                                 /** @enum {string} */
-                                audience: "all" | "roles";
+                                audience: "all" | "roles" | "parents" | "sections";
                                 audienceRoles: string[];
+                                audienceSections: string[];
                                 pinned: boolean;
                                 expiresOn: string | null;
                                 publishedAt: string | null;
@@ -7379,6 +7383,14 @@ export interface paths {
                                 key: string;
                                 name: string;
                             }[];
+                            classes: {
+                                classLabel: string;
+                                sections: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                }[];
+                            }[];
                         };
                     };
                 };
@@ -7425,8 +7437,9 @@ export interface paths {
                             /** @enum {string} */
                             status: "draft" | "published" | "archived";
                             /** @enum {string} */
-                            audience: "all" | "roles";
+                            audience: "all" | "roles" | "parents" | "sections";
                             audienceRoles: string[];
+                            audienceSections: string[];
                             pinned: boolean;
                             expiresOn: string | null;
                             expired: boolean;
@@ -7503,8 +7516,9 @@ export interface paths {
                         title?: string;
                         body?: string;
                         /** @enum {string} */
-                        audience?: "all" | "roles";
+                        audience?: "all" | "roles" | "parents" | "sections";
                         audienceRoles?: string[];
+                        audienceSections?: string[];
                         pinned?: boolean;
                         expiresOn?: string | null;
                     };
@@ -7525,8 +7539,9 @@ export interface paths {
                             /** @enum {string} */
                             status: "draft" | "published" | "archived";
                             /** @enum {string} */
-                            audience: "all" | "roles";
+                            audience: "all" | "roles" | "parents" | "sections";
                             audienceRoles: string[];
+                            audienceSections: string[];
                             pinned: boolean;
                             expiresOn: string | null;
                             expired: boolean;
@@ -7594,8 +7609,9 @@ export interface paths {
                             /** @enum {string} */
                             status: "draft" | "published" | "archived";
                             /** @enum {string} */
-                            audience: "all" | "roles";
+                            audience: "all" | "roles" | "parents" | "sections";
                             audienceRoles: string[];
+                            audienceSections: string[];
                             pinned: boolean;
                             expiresOn: string | null;
                             expired: boolean;
@@ -7667,8 +7683,9 @@ export interface paths {
                             /** @enum {string} */
                             status: "draft" | "published" | "archived";
                             /** @enum {string} */
-                            audience: "all" | "roles";
+                            audience: "all" | "roles" | "parents" | "sections";
                             audienceRoles: string[];
+                            audienceSections: string[];
                             pinned: boolean;
                             expiresOn: string | null;
                             expired: boolean;

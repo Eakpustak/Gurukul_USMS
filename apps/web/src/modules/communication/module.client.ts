@@ -29,6 +29,13 @@ export default defineClientModule({
     },
   ],
   widgets: {},
+  childCards: {
+    'communication.notices': {
+      order: 20,
+      permission: P.noticeRead,
+      component: () => import('./ChildNoticesCard'),
+    },
+  },
   commands: [
     { id: 'communication.notices', label: 'Notices', to: '/notices', permission: P.noticeRead },
     {

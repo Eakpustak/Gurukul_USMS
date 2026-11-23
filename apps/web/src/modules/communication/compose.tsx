@@ -1,5 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import {
+  NOTICE_AUDIENCES,
+  NOTICE_AUDIENCE_LABEL,
   NOTICE_BODY_MAX,
   NOTICE_TITLE_MAX,
   todayIst,
@@ -10,7 +12,9 @@ import { Button, Dialog, DialogContent, Field, Input, Switch, inputClass, toast 
 import { api, ApiError, unwrap } from '../../lib/api';
 import { useCreateNotice, useNoticeAudiences, useUpdateNotice } from './api';
 
-type Errors = Partial<Record<'title' | 'body' | 'audienceRoles' | 'expiresOn', string>>;
+type Errors = Partial<
+  Record<'title' | 'body' | 'audienceRoles' | 'audienceSections' | 'expiresOn', string>
+>;
 
 /** Server field errors (`{ errors: [{ path, message }] }`) → per-field messages. */
 function fieldErrors(err: unknown): Errors {
@@ -46,6 +50,7 @@ export function NoticeDialog({
   const [body, setBody] = useState(notice?.body ?? '');
   const [audience, setAudience] = useState<NoticeAudience>(notice?.audience ?? 'all');
   const [roles, setRoles] = useState<string[]>(notice?.audienceRoles ?? []);
+  const [sections, setSections] = useState<string[]>(notice?.audienceSections ?? []);
   const [pinned, setPinned] = useState(notice?.pinned ?? false);
   const [expiresOn, setExpiresOn] = useState(notice?.expiresOn ?? '');
   const [errors, setErrors] = useState<Errors>({});
@@ -60,6 +65,10 @@ export function NoticeDialog({
 
   const toggleRole = (key: string) =>
     setRoles((r) => (r.includes(key) ? r.filter((k) => k !== key) : [...r, key]));
+  const toggleSections = (ids: string[], on: boolean) =>
+    setSections((cur) =>
+      on ? [...new Set([...cur, ...ids])] : cur.filter((x) => !ids.includes(x)),
+    );
 
   const submit = (publish: boolean) => (e?: FormEvent) => {
     e?.preventDefault();
@@ -67,6 +76,8 @@ export function NoticeDialog({
     if (!title.trim()) local.title = 'Give the notice a title';
     if (!body.trim()) local.body = 'Write the notice';
     if (audience === 'roles' && !roles.length) local.audienceRoles = 'Choose at least one role';
+    if (audience === 'sections' && !sections.length)
+      local.audienceSections = 'Choose at least one class or section';
     if (publish && expiresOn && expiresOn < todayIst())
       local.expiresOn = "The last day can't be in the past.";
     setErrors(local);
@@ -78,6 +89,7 @@ export function NoticeDialog({
       body,
       audience,
       audienceRoles: audience === 'roles' ? roles : [],
+      audienceSections: audience === 'sections' ? sections : [],
       pinned,
       expiresOn: expiresOn || null,
     };
@@ -155,12 +167,7 @@ export function NoticeDialog({
           <fieldset className="flex flex-col gap-2">
             <legend className="mb-1 text-[13px] font-medium">Who is it for?</legend>
             <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Audience">
-              {(
-                [
-                  ['all', 'All staff'],
-                  ['roles', 'Chosen roles'],
-                ] as const
-              ).map(([key, label]) => (
+              {NOTICE_AUDIENCES.map((key) => (
                 <button
                   key={key}
                   type="button"
@@ -173,7 +180,7 @@ export function NoticeDialog({
                       : 'border-border text-muted hover:text-text'
                   }`}
                 >
-                  {label}
+                  {NOTICE_AUDIENCE_LABEL[key]}
                 </button>
               ))}
             </div>
@@ -201,9 +208,66 @@ export function NoticeDialog({
                   </p>
                 ) : null}
               </div>
+            ) : audience === 'sections' ? (
+              <div className="flex flex-col gap-2">
+                {audiences.data ? (
+                  audiences.data.classes.length ? (
+                    audiences.data.classes.map((c) => {
+                      const ids = c.sections.map((x) => x.id);
+                      const all = ids.every((id) => sections.includes(id));
+                      return (
+                        <div key={c.classLabel} className="flex flex-wrap items-center gap-2">
+                          <label className="flex min-h-10 min-w-28 cursor-pointer items-center gap-2 rounded-[var(--radius-input)] border border-border px-3 text-sm font-medium has-[:checked]:border-brand has-[:focus-visible]:shadow-focus">
+                            <input
+                              type="checkbox"
+                              checked={all}
+                              onChange={() => toggleSections(ids, !all)}
+                              className="size-4 accent-[var(--color-brand)]"
+                            />
+                            {c.classLabel}
+                          </label>
+                          {c.sections.length > 1
+                            ? c.sections.map((x) => (
+                                <label
+                                  key={x.id}
+                                  className="flex min-h-10 cursor-pointer items-center gap-2 rounded-[var(--radius-input)] border border-border px-3 text-sm has-[:checked]:border-brand has-[:focus-visible]:shadow-focus"
+                                >
+                                  <input
+                                    type="checkbox"
+                                    checked={sections.includes(x.id)}
+                                    onChange={(e) => toggleSections([x.id], e.target.checked)}
+                                    className="size-4 accent-[var(--color-brand)]"
+                                    aria-label={`${c.classLabel} section ${x.name}`}
+                                  />
+                                  {x.name}
+                                </label>
+                              ))
+                            : null}
+                        </div>
+                      );
+                    })
+                  ) : (
+                    <span className="text-sm text-muted">
+                      No classes in the current academic year yet.
+                    </span>
+                  )
+                ) : (
+                  <span className="text-sm text-muted">Loading classes…</span>
+                )}
+                <p className="text-[13px] text-muted">
+                  Parents with the parent app whose child is in these sections now.
+                </p>
+                {errors.audienceSections ? (
+                  <p className="text-[13px] text-danger" role="alert">
+                    {errors.audienceSections}
+                  </p>
+                ) : null}
+              </div>
             ) : (
               <p className="text-[13px] text-muted">
-                Everyone with a login who can read notices. Parents come with the parent app.
+                {audience === 'parents'
+                  ? 'Every parent with the parent app.'
+                  : 'Every staff member with a login who can read notices (not parents).'}
               </p>
             )}
           </fieldset>

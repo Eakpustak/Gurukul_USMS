@@ -8,6 +8,14 @@ type Q = Db | Tx;
 export const toDbDate = (d: string) => new Date(`${d}T00:00:00.000Z`);
 export const fromDbDate = (d: Date | null) => (d ? d.toISOString().slice(0, 10) : null);
 
+/** Who the caller is, for matching notices. */
+export interface InboxAudience {
+  staff: boolean;
+  roleKeys: string[];
+  parent: boolean;
+  sectionIds: string[];
+}
+
 export type NoticeRow = NonNullable<Awaited<ReturnType<typeof communicationRepo.find>>>;
 
 export const communicationRepo = {
@@ -28,15 +36,24 @@ export const communicationRepo = {
   },
 
   /**
-   * Published notices shown in "For you" on `today`: not expired, for everyone or one of
-   * `roleKeys`. Pinned first, then newest. With the caller's own receipt.
+   * Published notices shown in "For you" on `today`: not expired and addressed to the caller
+   * (all staff if they're staff, their roles, all parents / their children's sections if they're
+   * a parent). Pinned first, then newest. With the caller's own receipt.
    */
-  inbox(db: Q, userId: string, roleKeys: string[], today: string, limit: number) {
+  inbox(db: Q, userId: string, to: InboxAudience, today: string, limit: number) {
+    const addressed: Prisma.NoticeWhereInput[] = [];
+    if (to.staff) addressed.push({ audience: 'all' });
+    if (to.roleKeys.length)
+      addressed.push({ audience: 'roles', audienceRoles: { hasSome: to.roleKeys } });
+    if (to.parent) addressed.push({ audience: 'parents' });
+    if (to.sectionIds.length)
+      addressed.push({ audience: 'sections', audienceSections: { hasSome: to.sectionIds } });
+    if (!addressed.length) return Promise.resolve([]);
     return db.notice.findMany({
       where: {
         status: 'published',
         OR: [{ expiresOn: null }, { expiresOn: { gte: toDbDate(today) } }],
-        AND: [{ OR: [{ audience: 'all' }, { audienceRoles: { hasSome: roleKeys } }] }],
+        AND: [{ OR: addressed }],
       },
       orderBy: [{ pinned: 'desc' }, { publishedAt: 'desc' }, { id: 'desc' }],
       take: limit,

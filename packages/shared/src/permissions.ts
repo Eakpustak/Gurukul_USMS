@@ -22,6 +22,10 @@ export const CORE_PERMISSIONS = {
 } as const;
 export type CorePermission = (typeof CORE_PERMISSIONS)[keyof typeof CORE_PERMISSIONS];
 
+/** Roles of the parent and student portals; every other role is staff. */
+export const PORTAL_ROLES = ['parent', 'student'] as const;
+export const isStaffRole = (key: string) => !(PORTAL_ROLES as readonly string[]).includes(key);
+
 export const SCOPES = ['all', 'own-class', 'own-children', 'own-record'] as const;
 export type Scope = (typeof SCOPES)[number];
 
@@ -164,6 +168,7 @@ export const SYSTEM_ROLES: readonly SystemRoleSeed[] = [
     grants: [
       { permission: STUDENTS_PERMISSIONS.childRead, scope: 'own-children' },
       { permission: ATTENDANCE_PERMISSIONS.childRead, scope: 'own-children' },
+      { permission: COMMUNICATION_PERMISSIONS.noticeRead, scope: 'own-children' },
     ],
   },
   {

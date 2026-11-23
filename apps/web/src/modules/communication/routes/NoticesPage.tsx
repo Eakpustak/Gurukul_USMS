@@ -5,6 +5,7 @@ import { Badge, Button, Card, EmptyState, ErrorState, Skeleton } from '@usms/ui'
 import { useCan } from '../../../lib/bootstrap';
 import { formatDate, timeAgo } from '../../../lib/format';
 import { useNoticeInbox, useNoticeManage } from '../api';
+import { audienceText } from '../audience';
 import { NoticeDialog } from '../compose';
 
 const PAGE: string = '/notices';
@@ -210,9 +211,7 @@ function ManageList({
                     {n.pinned ? <Pin className="size-3.5 text-brand" aria-label="Pinned" /> : null}
                   </span>
                   <span className="text-xs text-muted">
-                    {n.audience === 'all'
-                      ? 'All staff'
-                      : `${n.audienceRoles.length} role${n.audienceRoles.length === 1 ? '' : 's'}`}
+                    {audienceText(n, undefined, true)}
                     {' · '}
                     {n.publishedAt ? timeAgo(n.publishedAt) : `edited ${timeAgo(n.updatedAt)}`}
                   </span>

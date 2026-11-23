@@ -1,9 +1,13 @@
 // communication — notices (docs/modules/communication.md). Prefix: comm_*
 // FKs only to shared-kernel tables (MODULES.md §5). Every table is per school (ADR-020).
 
+/// all = all staff · roles = chosen staff roles · parents = every parent · sections = parents of
+/// children in chosen sections.
 enum NoticeAudience {
   all
   roles
+  parents
+  sections
 }
 
 enum NoticeStatus {
@@ -12,7 +16,7 @@ enum NoticeStatus {
   archived
 }
 
-/// A notice to staff. Title and body are locked once published (receipts refer to what was read).
+/// A notice to staff or parents. Title and body are locked once published (receipts refer to what was read).
 model Notice {
   id            String         @id @default(uuid(7)) @db.Uuid
   /// Owning school (ADR-020). Filled from the tenant context; RLS enforces it.
@@ -24,6 +28,8 @@ model Notice {
   audience      NoticeAudience
   /// Role keys when audience = roles. Text, no FK: a deleted role matches nobody.
   audienceRoles String[]       @default([]) @map("audience_roles")
+  /// Section ids when audience = sections. No FK (array): a removed section matches nobody.
+  audienceSections String[]    @default([]) @map("audience_sections") @db.Uuid
   status        NoticeStatus   @default(draft)
   pinned        Boolean        @default(false)
   /// Last day it shows in "For you" (school date).

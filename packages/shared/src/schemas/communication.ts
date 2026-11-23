@@ -9,8 +9,16 @@ export const COMMUNICATION_PERMISSIONS = {
   noticeManage: 'communication:notice:manage',
 } as const;
 
-export const NOTICE_AUDIENCES = ['all', 'roles'] as const;
+/** all/roles reach staff only; parents/sections reach parents with the parent app. */
+export const NOTICE_AUDIENCES = ['all', 'roles', 'parents', 'sections'] as const;
 export type NoticeAudience = (typeof NOTICE_AUDIENCES)[number];
+export const PARENT_AUDIENCES: readonly NoticeAudience[] = ['parents', 'sections'];
+export const NOTICE_AUDIENCE_LABEL: Record<NoticeAudience, string> = {
+  all: 'All staff',
+  roles: 'Chosen roles',
+  parents: 'All parents',
+  sections: 'Parents of chosen classes',
+};
 export const NOTICE_STATUSES = ['draft', 'published', 'archived'] as const;
 export type NoticeStatus = (typeof NOTICE_STATUSES)[number];
 
@@ -36,11 +44,18 @@ const body = z
 const roleKey = z.string().trim().min(1).max(64);
 
 const audienceRule = (
-  v: { audience?: NoticeAudience; audienceRoles?: string[] },
+  v: { audience?: NoticeAudience; audienceRoles?: string[]; audienceSections?: string[] },
   ctx: z.RefinementCtx,
 ) => {
   if (v.audience === 'roles' && !v.audienceRoles?.length) {
     ctx.addIssue({ code: 'custom', path: ['audienceRoles'], message: 'Choose at least one role' });
+  }
+  if (v.audience === 'sections' && !v.audienceSections?.length) {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['audienceSections'],
+      message: 'Choose at least one class or section',
+    });
   }
 };
 
@@ -50,6 +65,7 @@ export const NoticeCreateSchema = z
     body,
     audience: z.enum(NOTICE_AUDIENCES),
     audienceRoles: z.array(roleKey).max(30).default([]),
+    audienceSections: z.array(z.uuid()).max(200).default([]),
     pinned: z.boolean().default(false),
     expiresOn: IsoDateSchema.nullable().default(null),
     /** true = publish straight away; otherwise saved as a draft. */
@@ -65,12 +81,14 @@ export const NoticeUpdateSchema = z
     body: body.optional(),
     audience: z.enum(NOTICE_AUDIENCES).optional(),
     audienceRoles: z.array(roleKey).max(30).optional(),
+    audienceSections: z.array(z.uuid()).max(200).optional(),
     pinned: z.boolean().optional(),
     expiresOn: IsoDateSchema.nullable().optional(),
   })
-  // Roles may be left out (the draft keeps its own); an explicit empty list is refused.
+  // Lists may be left out (the draft keeps its own); an explicit empty list is refused.
   .superRefine((v, ctx) => {
     if (v.audience === 'roles' && v.audienceRoles !== undefined) audienceRule(v, ctx);
+    if (v.audience === 'sections' && v.audienceSections !== undefined) audienceRule(v, ctx);
   });
 export type NoticeUpdate = z.input<typeof NoticeUpdateSchema>;
 
@@ -110,6 +128,7 @@ export const NoticeManageItemSchema = z.object({
   status: z.enum(NOTICE_STATUSES),
   audience: z.enum(NOTICE_AUDIENCES),
   audienceRoles: z.array(z.string()),
+  audienceSections: z.array(z.uuid()),
   pinned: z.boolean(),
   expiresOn: IsoDateSchema.nullable(),
   publishedAt: z.string().nullable(),
@@ -130,6 +149,7 @@ export const NoticeSchema = z.object({
   status: z.enum(NOTICE_STATUSES),
   audience: z.enum(NOTICE_AUDIENCES),
   audienceRoles: z.array(z.string()),
+  audienceSections: z.array(z.uuid()),
   pinned: z.boolean(),
   expiresOn: IsoDateSchema.nullable(),
   expired: z.boolean(),
@@ -154,5 +174,13 @@ export const NoticeSchema = z.object({
 export type Notice = z.infer<typeof NoticeSchema>;
 
 export const NoticeAudienceRoleSchema = z.object({ key: z.string(), name: z.string() });
-export const NoticeAudiencesSchema = z.object({ roles: z.array(NoticeAudienceRoleSchema) });
+/** Sections of the current year, grouped by class for the picker. */
+export const NoticeAudienceClassSchema = z.object({
+  classLabel: z.string(),
+  sections: z.array(z.object({ id: z.uuid(), name: z.string() })),
+});
+export const NoticeAudiencesSchema = z.object({
+  roles: z.array(NoticeAudienceRoleSchema),
+  classes: z.array(NoticeAudienceClassSchema),
+});
 export type NoticeAudiences = z.infer<typeof NoticeAudiencesSchema>;

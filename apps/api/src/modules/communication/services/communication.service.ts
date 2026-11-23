@@ -1,5 +1,6 @@
 import {
   COMMUNICATION_PERMISSIONS,
+  isStaffRole,
   noticeExpired,
   todayIst,
   type Notice,
@@ -21,10 +22,14 @@ import type {
 import { scopeFor } from '../../../platform/auth/scopes.js';
 import { AppError, errors } from '../../../platform/errors/index.js';
 import { markReadByKey, notify } from '../../core-notifications/index.js';
+import { listYearClasses } from '../../academics/index.js';
+import { academicYearOn } from '../../core-settings/index.js';
 import { staffRoles, usersHolding } from '../../core-rbac/index.js';
+import { childSections, parentsInSections } from '../../students/index.js';
 import {
   communicationRepo,
   fromDbDate,
+  type InboxAudience,
   toDbDate,
   type NoticeRow,
 } from '../repo/communication.repo.js';
@@ -47,16 +52,85 @@ const excerpt = (body: string) => {
 
 const isManager = (who: Principal) => scopeFor(who, P.noticeManage) !== null;
 
-/** Is this published notice addressed to the caller (by role)? */
-const addressedTo = (n: Pick<NoticeRow, 'audience' | 'audienceRoles'>, who: Principal) =>
-  n.audience === 'all' || n.audienceRoles.some((r) => who.roles.includes(r));
+type Audience = Pick<NoticeRow, 'audience' | 'audienceRoles' | 'audienceSections'>;
+
+/** Is this published notice addressed to the caller? */
+const addressedTo = (n: Audience, to: InboxAudience) => {
+  switch (n.audience) {
+    case 'all':
+      return to.staff;
+    case 'roles':
+      return n.audienceRoles.some((r) => to.roleKeys.includes(r));
+    case 'parents':
+      return to.parent;
+    case 'sections':
+      return n.audienceSections.some((id) => to.sectionIds.includes(id));
+  }
+};
 
 export function communicationService(ctx: PlatformContext) {
   const changed = (id: string) => ctx.sse.broadcast('communication.changed', { id });
 
-  /** Today's audience of a notice: active users who may read notices and match its roles. */
-  const recipients = (n: { audience: NoticeAudience; audienceRoles: string[] }) =>
-    usersHolding(ctx.db, P.noticeRead, n.audience === 'roles' ? n.audienceRoles : undefined);
+  /** Who the caller is for matching notices: staff roles, and (parents) their children's sections. */
+  async function audienceOfCaller(who: Principal): Promise<InboxAudience> {
+    const parent = who.roles.includes('parent');
+    return {
+      staff: who.roles.some(isStaffRole),
+      roleKeys: who.roles.filter(isStaffRole),
+      parent,
+      sectionIds: parent ? await childSections(ctx.db, who.userId) : [],
+    };
+  }
+
+  /**
+   * Today's audience of a notice: active users who may read notices and match it. Staff
+   * audiences never include parent-only logins, and parent audiences only parents.
+   */
+  async function recipients(n: {
+    audience: NoticeAudience;
+    audienceRoles: string[];
+    audienceSections: string[];
+  }) {
+    switch (n.audience) {
+      case 'all':
+        return usersHolding(
+          ctx.db,
+          P.noticeRead,
+          (await staffRoles(ctx.db)).map((r) => r.key),
+        );
+      case 'roles':
+        return usersHolding(ctx.db, P.noticeRead, n.audienceRoles);
+      case 'parents':
+        return usersHolding(ctx.db, P.noticeRead, ['parent']);
+      case 'sections': {
+        const ids = new Set(await parentsInSections(ctx.db, n.audienceSections));
+        const parents = await usersHolding(ctx.db, P.noticeRead, ['parent']);
+        return parents.filter((p) => ids.has(p.id));
+      }
+    }
+  }
+
+  /** Sections of the current year, by class (for the picker and for checking a choice). */
+  async function currentClasses() {
+    const year = await academicYearOn(ctx.db, todayIst());
+    if (!year) return [];
+    return (await listYearClasses(ctx.db, year.id))
+      .filter((c) => c.sections.length)
+      .map((c) => ({
+        classLabel: c.label,
+        sections: c.sections.map((x) => ({ id: x.id, name: x.name })),
+      }));
+  }
+
+  /** Sections of the current year, de-duplicated; refuses anything else. */
+  async function checkSections(ids: string[]): Promise<string[]> {
+    const unique = [...new Set(ids)];
+    const known = new Set((await currentClasses()).flatMap((c) => c.sections.map((x) => x.id)));
+    if (unique.some((id) => !known.has(id))) {
+      throw invalid('audienceSections', 'Choose sections of the current academic year.');
+    }
+    return unique;
+  }
 
   /** Known, non-portal role keys, de-duplicated; refuses anything else. */
   async function checkRoles(keys: string[]): Promise<string[]> {
@@ -66,7 +140,7 @@ export function communicationService(ctx: PlatformContext) {
     if (bad.length) {
       throw invalid(
         'audienceRoles',
-        `Notices can go to staff roles only (not: ${bad.join(', ')}). Parents and students come with the portals.`,
+        `Choose staff roles only (not: ${bad.join(', ')}). For parents, pick "All parents" or classes.`,
       );
     }
     return unique;
@@ -87,6 +161,7 @@ export function communicationService(ctx: PlatformContext) {
     status: n.status,
     audience: n.audience,
     audienceRoles: n.audienceRoles,
+    audienceSections: n.audienceSections,
     pinned: n.pinned,
     expiresOn: fromDbDate(n.expiresOn),
   });
@@ -106,13 +181,14 @@ export function communicationService(ctx: PlatformContext) {
       noticeId: n.id,
       audience: n.audience,
       audienceRoles: n.audienceRoles,
+      audienceSections: n.audienceSections,
     });
   }
 
   async function detail(who: Principal, id: string): Promise<Notice> {
     const n = await load(id);
     const manager = isManager(who);
-    const visible = n.status === 'published' && addressedTo(n, who);
+    const visible = n.status === 'published' && addressedTo(n, await audienceOfCaller(who));
     // Not addressed to you looks the same as not existing (no leaking what others were told).
     if (!manager && !visible) throw errors.notFound('Notice');
 
@@ -130,6 +206,7 @@ export function communicationService(ctx: PlatformContext) {
       status: n.status,
       audience: n.audience,
       audienceRoles: n.audienceRoles,
+      audienceSections: n.audienceSections,
       pinned: n.pinned,
       expiresOn,
       expired: noticeExpired(expiresOn),
@@ -161,7 +238,7 @@ export function communicationService(ctx: PlatformContext) {
       const rows = await communicationRepo.inbox(
         ctx.db,
         who.userId,
-        who.roles,
+        await audienceOfCaller(who),
         todayIst(),
         INBOX_LIMIT,
       );
@@ -198,7 +275,8 @@ export function communicationService(ctx: PlatformContext) {
       // Notices often share an audience; look each one up once.
       const audiences = new Map<string, Promise<Set<string>>>();
       const audienceOf = (n: NoticeRow) => {
-        const key = n.audience === 'all' ? 'all' : [...n.audienceRoles].sort().join(',');
+        const list = n.audience === 'roles' ? n.audienceRoles : n.audienceSections;
+        const key = `${n.audience}:${[...list].sort().join(',')}`;
         if (!audiences.has(key)) {
           audiences.set(
             key,
@@ -222,6 +300,7 @@ export function communicationService(ctx: PlatformContext) {
             status: n.status,
             audience: n.audience,
             audienceRoles: n.audienceRoles,
+            audienceSections: n.audienceSections,
             pinned: n.pinned,
             expiresOn: fromDbDate(n.expiresOn),
             publishedAt: n.publishedAt?.toISOString() ?? null,
@@ -234,13 +313,16 @@ export function communicationService(ctx: PlatformContext) {
     },
 
     async audiences(): Promise<NoticeAudiences> {
-      return { roles: await staffRoles(ctx.db) };
+      const [roles, classes] = await Promise.all([staffRoles(ctx.db), currentClasses()]);
+      return { roles, classes };
     },
 
     detail,
 
     async create(who: Principal, body: NoticeCreateInput, meta: AuditRequestMeta): Promise<Notice> {
       const audienceRoles = body.audience === 'roles' ? await checkRoles(body.audienceRoles) : [];
+      const audienceSections =
+        body.audience === 'sections' ? await checkSections(body.audienceSections) : [];
       if (body.publish) checkLastDay(body.expiresOn);
       const now = new Date();
       const n = await ctx.db.$transaction(async (tx) => {
@@ -249,6 +331,7 @@ export function communicationService(ctx: PlatformContext) {
           body: body.body,
           audience: body.audience,
           audienceRoles,
+          audienceSections,
           pinned: body.pinned,
           expiresOn: body.expiresOn ? toDbDate(body.expiresOn) : null,
           status: body.publish ? 'published' : 'draft',
@@ -279,9 +362,9 @@ export function communicationService(ctx: PlatformContext) {
     ): Promise<Notice> {
       const n = await load(id);
       if (n.status === 'archived') throw errors.conflict("Archived notices can't be changed.");
-      const content = (['title', 'body', 'audience', 'audienceRoles'] as const).filter(
-        (k) => body[k] !== undefined,
-      );
+      const content = (
+        ['title', 'body', 'audience', 'audienceRoles', 'audienceSections'] as const
+      ).filter((k) => body[k] !== undefined);
       if (n.status === 'published' && content.length) {
         throw errors.conflict(
           "A published notice's text and audience can't change, so read receipts stay true. Archive it and publish a new one.",
@@ -297,17 +380,30 @@ export function communicationService(ctx: PlatformContext) {
         data.body = body.body;
         fields.push('body');
       }
-      if (body.audience !== undefined || body.audienceRoles !== undefined) {
+      if (
+        body.audience !== undefined ||
+        body.audienceRoles !== undefined ||
+        body.audienceSections !== undefined
+      ) {
         const audience = body.audience ?? n.audience;
         const roles =
           audience === 'roles' ? await checkRoles(body.audienceRoles ?? n.audienceRoles) : [];
         if (audience === 'roles' && !roles.length) {
           throw invalid('audienceRoles', 'Choose at least one role');
         }
+        const sections =
+          audience === 'sections'
+            ? await checkSections(body.audienceSections ?? n.audienceSections)
+            : [];
+        if (audience === 'sections' && !sections.length) {
+          throw invalid('audienceSections', 'Choose at least one class or section');
+        }
         if (audience !== n.audience) fields.push('audience');
         if (roles.join() !== n.audienceRoles.join()) fields.push('audienceRoles');
+        if (sections.join() !== n.audienceSections.join()) fields.push('audienceSections');
         data.audience = audience;
         data.audienceRoles = roles;
+        data.audienceSections = sections;
       }
       if (body.pinned !== undefined && body.pinned !== n.pinned) {
         data.pinned = body.pinned;
@@ -339,6 +435,8 @@ export function communicationService(ctx: PlatformContext) {
       if (n.status !== 'draft') throw errors.conflict('Only drafts can be published.');
       checkLastDay(fromDbDate(n.expiresOn));
       if (n.audience === 'roles') await checkRoles(n.audienceRoles);
+      // A draft from last year may point at old sections: publishing needs this year's.
+      if (n.audience === 'sections') await checkSections(n.audienceSections);
       await ctx.db.$transaction(async (tx) => {
         const after = await communicationRepo.update(tx, id, {
           status: 'published',
@@ -405,7 +503,7 @@ export function communicationService(ctx: PlatformContext) {
      */
     async markRead(who: Principal, id: string) {
       const n = await load(id);
-      const visible = n.status === 'published' && addressedTo(n, who);
+      const visible = n.status === 'published' && addressedTo(n, await audienceOfCaller(who));
       if (!visible) {
         if (!isManager(who)) throw errors.notFound('Notice');
         return { readAt: null };

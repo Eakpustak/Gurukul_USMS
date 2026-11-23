@@ -6,13 +6,14 @@ import { communicationRoutes } from './routes/communication.routes.js';
 export default defineModule<PlatformContext>({
   key: 'communication',
   name: 'Communication',
-  description: 'Notices to everyone or chosen roles, with read receipts and bell alerts.',
-  version: '0.1.0',
+  description:
+    'Notices to staff (all or by role) and parents (all or by class), with read receipts and bell alerts.',
+  version: '0.2.0',
   group: 'comms',
   icon: 'megaphone',
   defaultEnabled: false,
   prefix: '/api/v1/notices',
-  dependsOn: ['students', 'core.notifications', 'core.rbac'],
+  dependsOn: ['academics', 'students', 'core.settings', 'core.notifications', 'core.rbac'],
   pages: 1,
   permissions: [
     { key: COMMUNICATION_PERMISSIONS.noticeRead, description: 'See notices addressed to you' },
