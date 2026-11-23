@@ -164,7 +164,19 @@ export default function ${Pascal}Page() {
 // ---------- Prisma + docs ----------
 write(
   join(root, 'prisma/schema', `${k}.prisma`),
-  `// ${k} — tables owned by this module. Prefix: ${k.slice(0, 3)}_*\n// FKs only to shared-kernel tables (MODULES.md §5). Run \`pnpm db:migrate:dev\` after adding models.\n`,
+  `// ${k} — tables owned by this module. Prefix: ${k.slice(0, 3)}_*
+// FKs only to shared-kernel tables (MODULES.md §5). Run \`pnpm db:migrate:dev\` after adding models.
+//
+// Every table belongs to a school (ADR-020). Add to each model:
+//   schoolId String @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+//   school   School @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+// (+ the back-relation on School), make unique keys per school (@@unique([schoolId, …])), and
+// append to the migration:
+//   ALTER TABLE "<t>" ENABLE ROW LEVEL SECURITY;
+//   CREATE POLICY "school_isolation" ON "<t>" USING ("school_id" = app_school_id())
+//     WITH CHECK ("school_id" = app_school_id());
+// test/tenancy.test.ts fails for any table without them.
+`,
 );
 const tpl = readFileSync(join(root, 'docs/modules/_TEMPLATE.md'), 'utf8')
   .replace('`<key>` — <Name>', `\`${k}\` — ${name}`)

@@ -104,7 +104,7 @@ export async function modulesRoutes(app: FastifyInstance, ctx: PlatformContext) 
         'X-Accel-Buffering': 'no',
       });
       res.write('retry: 3000\n\n');
-      const remove = ctx.sse.add(req.principal!.userId, res);
+      const remove = ctx.sse.add(req.principal!.userId, req.principal!.schoolId, res);
       req.raw.on('close', remove);
     },
   );

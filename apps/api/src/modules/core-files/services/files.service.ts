@@ -5,6 +5,7 @@ import { filesRepo } from '../repo/files.repo.js';
 import { createSigner } from './signing.js';
 import { KINDS, sniff, type FileKind } from './sniff.js';
 import { LocalStorage, type StorageDriver } from './storage.js';
+import { tenant } from '../../../platform/tenant.js';
 
 const LIMITS: Record<FileKind, number> = { image: 2 * 1024 * 1024, document: 5 * 1024 * 1024 };
 
@@ -77,12 +78,13 @@ export function createFiles(ctx: PlatformContext, driver?: StorageDriver, scan: 
 
     /** A short-lived link the browser can use directly. */
     link(id: string, download = false) {
-      return signer.url(id, { download });
+      return signer.url(tenant.requireSchoolId(), id, { download });
     },
 
-    async open(id: string, exp: number, sig: string, dl: boolean) {
-      if (!signer.verify(id, exp, sig, dl)) throw errors.notFound('File');
-      const row = await filesRepo.find(ctx.db, id);
+    /** Called without a session: the verified signature names the school to read from. */
+    async open(school: string, id: string, exp: number, sig: string, dl: boolean) {
+      if (!signer.verify(school, id, exp, sig, dl)) throw errors.notFound('File');
+      const row = await tenant.run(school, () => filesRepo.find(ctx.db, id));
       if (!row) throw errors.notFound('File');
       return { row, data: await storage.get(row.key) };
     },

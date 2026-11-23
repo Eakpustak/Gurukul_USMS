@@ -30,6 +30,8 @@ import { SseHub } from './platform/sse/hub.js';
 import { manifests as defaultManifests } from './modules/_registry.gen.js';
 import { createAuditWriter } from './modules/core-audit/index.js';
 import { createPrincipalLoader } from './modules/core-rbac/index.js';
+import { schoolHint, Schools } from './platform/schools.js';
+import { tenant } from './platform/tenant.js';
 
 export interface BuildOptions {
   config: Config;
@@ -66,6 +68,21 @@ export async function buildApp({
     reply.header('x-request-id', req.id);
   });
 
+  // Tenant scope (ADR-020): every request runs in a school context that starts empty (sees no
+  // school rows). An unauthenticated request takes its school from the hint (header, subdomain,
+  // DEFAULT_SCHOOL); `authenticate` then replaces it with the token's school.
+  const schools = new Schools(db);
+  app.addHook('onRequest', (_req, _reply, done) => {
+    tenant.enterRequest({ schoolId: null }, done);
+  });
+  app.addHook('onRequest', async (req) => {
+    const hint = schoolHint(req, config);
+    req.schoolHint = hint;
+    if (!hint.slug) return;
+    const school = await schools.bySlug(hint.slug);
+    if (school?.status === 'active') tenant.store()!.schoolId = school.id;
+  });
+
   await app.register(swagger, {
     openapi: {
       openapi: '3.1.0',
@@ -86,6 +103,7 @@ export async function buildApp({
   const guards = createGuards({
     jwt,
     registry,
+    schools,
     loadPrincipal: createPrincipalLoader(db, registry),
   });
   const ctx: PlatformContext = {
@@ -101,6 +119,7 @@ export async function buildApp({
     files: undefined as unknown as Files,
     search: new Search(registry),
     imports: new Imports(),
+    schools,
   };
   ctx.files = createFiles(ctx);
 

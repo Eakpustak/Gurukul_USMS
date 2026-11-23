@@ -13,10 +13,13 @@ enum ThemePref {
 
 model User {
   id                 String     @id @default(uuid(7)) @db.Uuid
+  /// Owning school (ADR-020). Filled from the tenant context; RLS enforces it.
+  schoolId           String     @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school             School     @relation(fields: [schoolId], references: [id], onDelete: Restrict)
   /// @pii
-  email              String?    @unique
+  email              String?
   /// @pii
-  phone              String?    @unique
+  phone              String?
   /// @pii
   name               String
   passwordHash       String?    @map("password_hash")
@@ -35,12 +38,18 @@ model User {
   roles    UserRole[]
   staff    Staff?
 
+  /// Accounts belong to one school; the same email can sign in at another school separately.
+  @@unique([schoolId, email])
+  @@unique([schoolId, phone])
   @@map("users")
 }
 
 /// Rotating refresh tokens. `familyId` groups a login's rotations for reuse detection.
 model Session {
   id          String    @id @default(uuid(7)) @db.Uuid
+  /// Owning school (ADR-020). Filled from the tenant context; RLS enforces it.
+  schoolId    String    @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school      School    @relation(fields: [schoolId], references: [id], onDelete: Restrict)
   userId      String    @map("user_id") @db.Uuid
   familyId    String    @map("family_id") @db.Uuid
   refreshHash String    @unique @map("refresh_hash")

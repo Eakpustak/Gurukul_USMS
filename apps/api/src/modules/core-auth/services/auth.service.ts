@@ -4,6 +4,7 @@ import { AppError, errors } from '../../../platform/errors/index.js';
 import type { AuditRequestMeta, PlatformContext } from '../../../platform/context.js';
 import type { Jwt } from '../../../platform/auth/jwt.js';
 import { authRepo } from '../repo/auth.repo.js';
+import { tenant } from '../../../platform/tenant.js';
 import { burnVerify, hashPassword, verifyPassword } from './password.js';
 import { hashRefreshToken, newRefreshToken } from './tokens.js';
 
@@ -55,7 +56,7 @@ export function createAuthService(ctx: PlatformContext, jwt: Jwt) {
       userAgent: meta.ua ?? undefined,
       expiresAt,
     });
-    const accessToken = await jwt.sign({ sub: user.id, sid: session.id });
+    const accessToken = await jwt.sign({ sub: user.id, sid: session.id, sch: user.schoolId });
     return {
       accessToken,
       refreshToken: token,
@@ -66,7 +67,8 @@ export function createAuthService(ctx: PlatformContext, jwt: Jwt) {
 
   return {
     async login(email: string, password: string, meta: AuditRequestMeta): Promise<Issued> {
-      const user = await authRepo.findUserByEmail(ctx.db, email);
+      // Unknown school → same answer as a wrong password (no school enumeration).
+      const user = tenant.schoolId() ? await authRepo.findUserByEmail(ctx.db, email) : null;
       if (!user || !user.passwordHash) {
         await burnVerify(password);
         throw errors.unauthenticated(BAD_CREDENTIALS);

@@ -303,7 +303,7 @@ describe('imports — staff', () => {
       idempotencyKey: 'staff-key-1',
     });
     expect(done.json().result).toEqual({ created: 2, skipped: 0 });
-    const anita = await t.db.staff.findUniqueOrThrow({ where: { employeeCode: 'EMP-001' } });
+    const anita = await t.db.staff.findFirstOrThrow({ where: { employeeCode: 'EMP-001' } });
     expect(anita).toMatchObject({
       phone: '9811000001',
       email: 'anita@school.test',

@@ -131,7 +131,7 @@ module_event_outbox (id, module_key, type, payload jsonb, created_at, processed_
 3. **Cross-module reads** go through the other module's exported service functions, never its tables.
 4. **Cross-module writes/side-effects** go through **events** (`events.publish('student.admitted', …)`).
 5. **DB**: each module owns its tables (prefixed: `fees_*`, `lib_*`). Foreign keys allowed only to the **shared kernel** tables: `students`, `guardians`, `staff`, `classes`, `sections`, `academic_years`, `users`. Everything else references by ID without FK.
-6. **Prisma**: one schema file per module under `prisma/schema/<module>.prisma`.
+6. **Prisma**: one schema file per module under `prisma/schema/<module>.prisma`. Every table carries `school_id` with row-level security (ADR-020, `DATABASE.md §1`); module/flag state is per school.
 7. **Frontend**: a module's pages/components/hooks stay in its folder; shared UI lives in `packages/ui`.
 8. **No module reads another's feature flags directly** — use `ctx.modules.isEnabled('x')`.
 9. **Platform-mediated plug-ins** — when a generic feature needs every module's data, modules _provide_ into the platform instead of the feature importing them: `ctx.search.provide(key, fn)` (⌘K), `ctx.imports.provide(handler)` (bulk import), `ctx.scopes` (own-class). The platform skips providers whose module is switched off; each provider applies the caller's permissions and scopes itself.

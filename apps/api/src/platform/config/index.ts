@@ -24,7 +24,18 @@ const EnvSchema = z.object({
   COOKIE_SECURE: bool.default(false),
   AUTH_RATE_LIMIT_PER_MIN: z.coerce.number().int().min(1).default(10),
   ENABLE_API_DOCS: bool.optional(),
+  /** Name given to the DEFAULT_SCHOOL when it is first created. */
   SCHOOL_NAME: z.string().default('EakPustak Gurukul'),
+  /**
+   * School (slug) for requests that don't name one (ADR-020): single-school installs and dev.
+   * Set it empty on a multi-school deployment so every school is reached by subdomain/header.
+   */
+  DEFAULT_SCHOOL: z
+    .string()
+    .regex(/^$|^[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])?$/, 'lower-case letters, digits, hyphens')
+    .default('default'),
+  /** Schools are reached at `<slug>.<BASE_DOMAIN>`, e.g. BASE_DOMAIN=gurukul.app. Optional. */
+  BASE_DOMAIN: z.string().optional(),
   /** Where uploaded files live (local driver). A Docker volume in production. */
   FILES_DIR: z.string().default('./data/files'),
 });

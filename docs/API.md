@@ -4,25 +4,26 @@ REST + OpenAPI 3.1, generated from Zod schemas. Base: `/api/v1`. Interactive doc
 
 ## 1. Conventions
 
-| Topic       | Rule                                                                                                                           |
-| ----------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| Versioning  | URL major (`/v1`); additive changes only inside a version                                                                      |
-| Format      | JSON, `camelCase`, ISO-8601 dates (`2026-11-19`, `2026-11-19T09:30:00Z`)                                                       |
-| IDs         | UUIDv7 strings                                                                                                                 |
-| Money       | integer **paise** (`amountPaise`)                                                                                              |
-| Auth        | `Authorization: Bearer <access>`; refresh via httpOnly cookie `usms_rt`                                                        |
-| Pagination  | Cursor: `?limit=50&cursor=…` → `{ data, page: { nextCursor, hasMore } }` (offset allowed for admin tables: `?page=&pageSize=`) |
-| Filtering   | `?filter[classId]=…&filter[status]=active` · search `?q=` · sort `?sort=-createdAt`                                            |
-| Sparse      | `?fields=id,name` (where supported)                                                                                            |
-| Idempotency | `Idempotency-Key` header **required** on payment/collection POSTs                                                              |
-| Concurrency | `ETag`/`If-Match` on editable resources (409 on conflict)                                                                      |
-| Errors      | `application/problem+json` with stable `code`                                                                                  |
-| Rate limits | per-IP + per-user; `429` + `Retry-After`                                                                                       |
-| Request ID  | `X-Request-Id` in/out; logged & shown in error UI                                                                              |
-| Module off  | `403 { code: "MODULE_DISABLED", module: "library" }`                                                                           |
-| Permission  | `403 { code: "FORBIDDEN", required: "fees:receipt:cancel" }`                                                                   |
-| Bulk        | `POST …/bulk` with `{ items: [] }` → per-item result array (207-style body, 200 status)                                        |
-| Files       | Upload → `POST /files` (multipart) → returns `fileId`; downloads via short-lived signed URL                                    |
+| Topic       | Rule                                                                                                                                                                                             |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Versioning  | URL major (`/v1`); additive changes only inside a version                                                                                                                                        |
+| Format      | JSON, `camelCase`, ISO-8601 dates (`2026-11-19`, `2026-11-19T09:30:00Z`)                                                                                                                         |
+| IDs         | UUIDv7 strings                                                                                                                                                                                   |
+| Money       | integer **paise** (`amountPaise`)                                                                                                                                                                |
+| Auth        | `Authorization: Bearer <access>`; refresh via httpOnly cookie `usms_rt`                                                                                                                          |
+| Pagination  | Cursor: `?limit=50&cursor=…` → `{ data, page: { nextCursor, hasMore } }` (offset allowed for admin tables: `?page=&pageSize=`)                                                                   |
+| Filtering   | `?filter[classId]=…&filter[status]=active` · search `?q=` · sort `?sort=-createdAt`                                                                                                              |
+| Sparse      | `?fields=id,name` (where supported)                                                                                                                                                              |
+| Idempotency | `Idempotency-Key` header **required** on payment/collection POSTs                                                                                                                                |
+| Concurrency | `ETag`/`If-Match` on editable resources (409 on conflict)                                                                                                                                        |
+| Errors      | `application/problem+json` with stable `code`                                                                                                                                                    |
+| Rate limits | per-IP + per-user; `429` + `Retry-After`                                                                                                                                                         |
+| School      | Signed-in: the token's school (`sch` claim). Sign-in/refresh: `X-School: <slug>` header, else subdomain `<slug>.BASE_DOMAIN`, else `DEFAULT_SCHOOL`. A token at another school → `401` (ADR-020) |
+| Request ID  | `X-Request-Id` in/out; logged & shown in error UI                                                                                                                                                |
+| Module off  | `403 { code: "MODULE_DISABLED", module: "library" }`                                                                                                                                             |
+| Permission  | `403 { code: "FORBIDDEN", required: "fees:receipt:cancel" }`                                                                                                                                     |
+| Bulk        | `POST …/bulk` with `{ items: [] }` → per-item result array (207-style body, 200 status)                                                                                                          |
+| Files       | Upload → `POST /files` (multipart) → returns `fileId`; downloads via short-lived signed URL                                                                                                      |
 
 **Standard error codes:** `DEPENDENCY_ACTIVE` · `DEPENDENCY_MISSING` · `MODULE_LOCKED` · `VALIDATION_ERROR` · `UNAUTHENTICATED` · `FORBIDDEN` · `NOT_FOUND` · `CONFLICT` · `MODULE_DISABLED` · `FLAG_DISABLED` · `RATE_LIMITED` · `PAYMENT_FAILED` · `IDEMPOTENCY_REPLAY` · `INTERNAL`.
 

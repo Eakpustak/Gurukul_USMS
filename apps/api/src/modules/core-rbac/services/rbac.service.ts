@@ -46,6 +46,7 @@ export function createPrincipalLoader(db: Db, registry: ModuleRegistry) {
     }
     return {
       userId: row.user.id,
+      schoolId: row.user.schoolId,
       sessionId,
       name: row.user.name,
       email: row.user.email,

@@ -9,7 +9,7 @@ import { buildApp } from '../src/app.js';
 import { loadConfig } from '../src/platform/config/index.js';
 import { createPrisma, type Db } from '../src/platform/db/index.js';
 import type { Manifest, PlatformContext } from '../src/platform/context.js';
-import { seedSystemRoles } from '../src/modules/core-rbac/index.js';
+import { provisionSchools } from '../src/provision.js';
 import { hashPassword } from '../src/modules/core-auth/index.js';
 
 loadEnv({ path: fileURLToPath(new URL('../../../.env', import.meta.url)), quiet: true });
@@ -17,10 +17,16 @@ loadEnv({ path: fileURLToPath(new URL('../../../.env', import.meta.url)), quiet:
 export const ORIGIN = 'http://localhost:5173';
 export const PASSWORD = 'correct-horse-battery';
 
+/** Slug of the school every test runs in unless it creates its own. */
+export const TEST_SCHOOL = 'default';
+
 export interface TestApp {
   app: FastifyInstance;
   ctx: PlatformContext;
+  /** Platform client: sees every school (no tenant context). Pass `schoolId` on creates. */
   db: Db;
+  /** The default test school's id. */
+  schoolId: string;
   close: () => Promise<void>;
 }
 
@@ -36,8 +42,11 @@ export async function createTestApp(manifests?: Manifest[]): Promise<TestApp> {
   });
   const db = createPrisma(config.DATABASE_URL);
   const { app, ctx } = await buildApp({ config, db, manifests });
-  await ctx.registry.sync();
-  await seedSystemRoles(db);
+  await provisionSchools(db, ctx.registry, {
+    defaultSchool: TEST_SCHOOL,
+    schoolName: 'Test School',
+  });
+  const schoolId = (await db.school.findUniqueOrThrow({ where: { slug: TEST_SCHOOL } })).id;
   await resetSystemRoleGrants(db);
   if (process.env.AUDIT_COVERAGE) {
     // Exit check: note every successful write and whether it left an audit entry.
@@ -56,6 +65,7 @@ export async function createTestApp(manifests?: Manifest[]): Promise<TestApp> {
     app,
     ctx,
     db,
+    schoolId,
     close: async () => {
       await app.close();
       await db.$disconnect();
@@ -64,26 +74,39 @@ export async function createTestApp(manifests?: Manifest[]): Promise<TestApp> {
 }
 
 let n = 0;
-/** Creates a user with the given system role. Unique email per call so test files don't collide. */
-export async function createUser(db: Db, roleKey: string) {
+/**
+ * Creates a user with the given system role, in the default test school unless `schoolId` is
+ * given. Unique email per call so test files don't collide.
+ */
+export async function createUser(db: Db, roleKey: string, schoolId?: string) {
   const email = `${roleKey}.${Date.now()}.${++n}@test.local`;
-  const role = await db.role.findUniqueOrThrow({ where: { key: roleKey } });
+  const school =
+    schoolId ?? (await db.school.findUniqueOrThrow({ where: { slug: TEST_SCHOOL } })).id;
+  const role = await db.role.findFirstOrThrow({ where: { key: roleKey, schoolId: school } });
   const user = await db.user.create({
     data: {
+      schoolId: school,
       email,
       name: `Test ${roleKey}`,
       passwordHash: await hashPassword(PASSWORD),
-      roles: { create: { roleId: role.id } },
+      roles: { create: { roleId: role.id, schoolId: school } },
     },
   });
   return { ...user, email };
 }
 
-export async function login(app: FastifyInstance, email: string, password = PASSWORD) {
+/** Signs in; `school` (slug) is sent as `X-School`, otherwise DEFAULT_SCHOOL applies. */
+export async function login(
+  app: FastifyInstance,
+  email: string,
+  password = PASSWORD,
+  school?: string,
+) {
   const res = await app.inject({
     method: 'POST',
     url: '/api/v1/auth/login',
     payload: { email, password },
+    headers: school ? { 'x-school': school } : {},
   });
   if (res.statusCode !== 200) throw new Error(`login failed ${res.statusCode}: ${res.body}`);
   const cookie = res.cookies.find((c) => c.name === 'usms_rt');
@@ -95,7 +118,10 @@ export async function login(app: FastifyInstance, email: string, password = PASS
 }
 
 export async function setModule(t: TestApp, key: string, enabled: boolean) {
-  await t.db.moduleState.update({ where: { key }, data: { enabled } });
+  await t.db.moduleState.update({
+    where: { schoolId_key: { schoolId: t.schoolId, key } },
+    data: { enabled },
+  });
   await t.ctx.registry.reload();
 }
 
@@ -127,15 +153,20 @@ export async function resetSystemRoleGrants(db: Db) {
   );
   for (const seed of SYSTEM_ROLES) {
     if (seed.grants === '*') continue;
-    const role = await db.role.findUnique({ where: { key: seed.key } });
-    if (!role) continue;
-    await db.$transaction([
-      db.rolePermission.deleteMany({ where: { roleId: role.id } }),
-      db.rolePermission.createMany({
-        data: seed.grants
-          .filter((g) => known.has(g.permission))
-          .map((g) => ({ roleId: role.id, permissionKey: g.permission, scope: g.scope })),
-      }),
-    ]);
+    for (const role of await db.role.findMany({ where: { key: seed.key } })) {
+      await db.$transaction([
+        db.rolePermission.deleteMany({ where: { roleId: role.id } }),
+        db.rolePermission.createMany({
+          data: seed.grants
+            .filter((g) => known.has(g.permission))
+            .map((g) => ({
+              schoolId: role.schoolId,
+              roleId: role.id,
+              permissionKey: g.permission,
+              scope: g.scope,
+            })),
+        }),
+      ]);
+    }
   }
 }

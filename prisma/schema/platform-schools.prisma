@@ -1,0 +1,48 @@
+// platform.schools — one row per school on this deployment (ADR-020). Not school-scoped itself.
+
+enum SchoolStatus {
+  active
+  suspended
+}
+
+model School {
+  id        String       @id @default(uuid(7)) @db.Uuid
+  /// URL-safe handle: subdomain `<slug>.<BASE_DOMAIN>` and the `X-School` header.
+  slug      String       @unique
+  name      String
+  status    SchoolStatus @default(active)
+  createdAt DateTime     @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt DateTime     @updatedAt @map("updated_at") @db.Timestamptz
+
+  schoolClassRows       SchoolClass[]
+  sectionRows           Section[]
+  subjectRows           Subject[]
+  classSubjectRows      ClassSubject[]
+  auditLogRows          AuditLog[]
+  userRows              User[]
+  sessionRows           Session[]
+  storedFileRows        StoredFile[]
+  moduleStateRows       ModuleState[]
+  featureFlagRows       FeatureFlag[]
+  eventOutboxRows       EventOutbox[]
+  roleRows              Role[]
+  rolePermissionRows    RolePermission[]
+  userRoleRows          UserRole[]
+  schoolProfileRows     SchoolProfile[]
+  academicYearRows      AcademicYear[]
+  numberSeriesRows      NumberSeries[]
+  numberCounterRows     NumberCounter[]
+  termRows              Term[]
+  holidayRows           Holiday[]
+  dataJobRows           DataJob[]
+  staffRows             Staff[]
+  staffAssignmentRows   StaffAssignment[]
+  studentRows           Student[]
+  guardianRows          Guardian[]
+  studentGuardianRows   StudentGuardian[]
+  enrollmentRows        Enrollment[]
+  studentDocumentRows   StudentDocument[]
+  studentCorrectionRows StudentCorrection[]
+
+  @@map("schools")
+}

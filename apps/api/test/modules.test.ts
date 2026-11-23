@@ -3,6 +3,7 @@ import { defineModule } from '@usms/module-kit';
 import { manifests } from '../src/modules/_registry.gen.js';
 import type { Manifest } from '../src/platform/context.js';
 import { bearer, createTestApp, createUser, login, setModule, type TestApp } from './helpers.js';
+import { tenant } from '../src/platform/tenant.js';
 
 const probe =
   (key: string): Manifest['routes'] =>
@@ -99,7 +100,8 @@ describe('core.modules', () => {
     const res = await toggle('test-b', true);
     expect(res.statusCode).toBe(200);
     expect(res.json().enabledDependencies).toEqual(['test-a']);
-    expect(t.ctx.registry.isEnabled('test-a')).toBe(true);
+    // Module state is per school: read it as the test school (ADR-020).
+    expect(await tenant.run(t.schoolId, () => t.ctx.registry.isEnabled('test-a'))).toBe(true);
   });
 
   it('refuses to disable a module others depend on (409 DEPENDENCY_ACTIVE)', async () => {

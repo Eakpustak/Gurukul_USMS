@@ -74,13 +74,16 @@ describe('core.files basics', () => {
 
   it('signed links expire and cannot be altered', () => {
     const s = createSigner('x'.repeat(40));
-    const url = new URL(s.url('id-1', { now: 1_000_000_000_000 }), 'http://x');
+    const url = new URL(s.url('school-a', 'id-1', { now: 1_000_000_000_000 }), 'http://x');
     const exp = Number(url.searchParams.get('exp'));
     const sig = url.searchParams.get('sig')!;
-    expect(s.verify('id-1', exp, sig, false, 1_000_000_000_000)).toBe(true);
-    expect(s.verify('id-2', exp, sig, false, 1_000_000_000_000)).toBe(false);
-    expect(s.verify('id-1', exp, sig, true, 1_000_000_000_000)).toBe(false);
-    expect(s.verify('id-1', exp, sig, false, 1_000_000_000_000 + 301_000)).toBe(false);
+    expect(url.searchParams.get('s')).toBe('school-a');
+    expect(s.verify('school-a', 'id-1', exp, sig, false, 1_000_000_000_000)).toBe(true);
+    expect(s.verify('school-a', 'id-2', exp, sig, false, 1_000_000_000_000)).toBe(false);
+    // The same link can't be replayed against another school.
+    expect(s.verify('school-b', 'id-1', exp, sig, false, 1_000_000_000_000)).toBe(false);
+    expect(s.verify('school-a', 'id-1', exp, sig, true, 1_000_000_000_000)).toBe(false);
+    expect(s.verify('school-a', 'id-1', exp, sig, false, 1_000_000_000_000 + 301_000)).toBe(false);
   });
 });
 
@@ -107,7 +110,7 @@ describe('student photo', () => {
     });
     expect(res.statusCode, res.body).toBe(200);
     firstUrl = res.json().photoUrl;
-    expect(firstUrl).toMatch(/^\/api\/v1\/files\/[0-9a-f-]+\?exp=\d+&sig=/);
+    expect(firstUrl).toMatch(/^\/api\/v1\/files\/[0-9a-f-]+\?s=[0-9a-f-]+&exp=\d+&sig=/);
     const img = await fetchLink(firstUrl);
     expect(img.statusCode).toBe(200);
     expect(img.headers['content-type']).toBe('image/png');

@@ -6,6 +6,8 @@ const AUDIENCE = 'usms-web';
 export interface AccessClaims {
   sub: string;
   sid: string;
+  /** School the session belongs to (ADR-020). */
+  sch: string;
 }
 
 export function createJwt(secret: string, ttlSec: number) {
@@ -13,7 +15,7 @@ export function createJwt(secret: string, ttlSec: number) {
   return {
     ttlSec,
     async sign(claims: AccessClaims): Promise<string> {
-      return new SignJWT({ sid: claims.sid })
+      return new SignJWT({ sid: claims.sid, sch: claims.sch })
         .setProtectedHeader({ alg: 'HS256', typ: 'JWT' })
         .setSubject(claims.sub)
         .setIssuer(ISSUER)
@@ -29,8 +31,13 @@ export function createJwt(secret: string, ttlSec: number) {
           audience: AUDIENCE,
           algorithms: ['HS256'],
         });
-        if (typeof payload.sub !== 'string' || typeof payload.sid !== 'string') return null;
-        return { sub: payload.sub, sid: payload.sid };
+        if (
+          typeof payload.sub !== 'string' ||
+          typeof payload.sid !== 'string' ||
+          typeof payload.sch !== 'string'
+        )
+          return null;
+        return { sub: payload.sub, sid: payload.sid, sch: payload.sch };
       } catch {
         return null;
       }

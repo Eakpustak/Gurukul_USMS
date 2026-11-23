@@ -10,12 +10,15 @@ import type { Scopes } from './auth/scopes.js';
 import type { Search } from './search.js';
 import type { Imports } from './imports.js';
 import type { Files } from '../modules/core-files/index.js';
+import type { SchoolHint, Schools } from './schools.js';
 
 export type Tx = Prisma.TransactionClient;
 
 /** Who is making the request. Permissions are loaded per request (RBAC.md §6). */
 export interface Principal {
   userId: string;
+  /** The school this session belongs to; also the request's tenant (ADR-020). */
+  schoolId: string;
   sessionId: string;
   name: string;
   email: string | null;
@@ -66,6 +69,8 @@ export interface PlatformContext {
   search: Search;
   /** Bulk-import handlers (students, staff…) used by data-tools. */
   imports: Imports;
+  /** School directory (slug/id → school), platform table. */
+  schools: Schools;
 }
 
 export type Manifest = ModuleManifest<PlatformContext>;
@@ -73,5 +78,7 @@ export type Manifest = ModuleManifest<PlatformContext>;
 declare module 'fastify' {
   interface FastifyRequest {
     principal?: Principal;
+    /** Set by the tenant hook in app.ts. */
+    schoolHint?: SchoolHint;
   }
 }

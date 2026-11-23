@@ -1,7 +1,8 @@
 import { blockingDependents, validateGraph } from '@usms/module-kit';
 import type { ModuleSummary } from '@usms/shared';
-import type { Db } from '../db/index.js';
+import type { Db, Prisma } from '../db/index.js';
 import type { Manifest } from '../context.js';
+import { tenant } from '../tenant.js';
 
 interface State {
   enabled: boolean;
@@ -10,14 +11,18 @@ interface State {
 }
 
 /**
- * In-memory read model of module_state / feature_flag (MODULES.md §3).
- * Boot: `sync()` upserts manifests, flags and permissions, then `reload()`.
+ * In-memory read model of module_state / feature_flag (MODULES.md §3), per school (ADR-020).
+ * Reads use the school of the current tenant context; outside a school only locked modules
+ * count as enabled.
+ * Boot: `sync()` upserts manifests, flags and permissions for every school, then `reload()`.
  * Writes (toggles) live in core.modules, which calls `reload()` afterwards.
  */
 export class ModuleRegistry {
   private readonly byKey: Map<string, Manifest>;
-  private state = new Map<string, State>();
-  private flagState = new Map<string, boolean>();
+  /** schoolId → module key → state */
+  private states = new Map<string, Map<string, State>>();
+  /** schoolId → flag key → enabled */
+  private flagStates = new Map<string, Map<string, boolean>>();
   readonly order: string[];
 
   constructor(
@@ -30,6 +35,16 @@ export class ModuleRegistry {
 
   get(key: string): Manifest | undefined {
     return this.byKey.get(key);
+  }
+
+  private get state(): Map<string, State> {
+    const id = tenant.schoolId();
+    return (id && this.states.get(id)) || new Map();
+  }
+
+  private get flagState(): Map<string, boolean> {
+    const id = tenant.schoolId();
+    return (id && this.flagStates.get(id)) || new Map();
   }
 
   isEnabled(key: string): boolean {
@@ -102,15 +117,41 @@ export class ModuleRegistry {
     return this.order.map((k) => this.summary(k));
   }
 
-  /** Idempotent boot sync. Never flips an existing module's enabled state. */
-  async sync(): Promise<void> {
+  /**
+   * Idempotent boot sync: the permission catalogue, plus module/flag rows for every school
+   * (or only `schoolId`, when provisioning one). Never flips an existing module's state.
+   * Platform work: runs outside any school.
+   */
+  async sync(schoolId?: string): Promise<void> {
+    await tenant.platform(() => this.syncAll(schoolId));
+    await this.reload();
+  }
+
+  private async syncAll(only?: string): Promise<void> {
+    const schools = only ? [{ id: only }] : await this.db.school.findMany({ select: { id: true } });
     await this.db.$transaction(async (tx) => {
+      for (const key of this.order) {
+        for (const p of this.byKey.get(key)!.permissions ?? []) {
+          await tx.permission.upsert({
+            where: { key: p.key },
+            create: { key: p.key, moduleKey: key, description: p.description },
+            update: { moduleKey: key, description: p.description },
+          });
+        }
+      }
+      for (const { id: schoolId } of schools) await this.syncSchool(tx, schoolId);
+    });
+  }
+
+  private async syncSchool(tx: Prisma.TransactionClient, schoolId: string): Promise<void> {
+    {
       for (const key of this.order) {
         const m = this.byKey.get(key)!;
         const initial = Boolean(m.locked || m.defaultEnabled);
         await tx.moduleState.upsert({
-          where: { key },
+          where: { schoolId_key: { schoolId, key } },
           create: {
+            schoolId,
             key,
             enabled: initial,
             version: m.version,
@@ -120,34 +161,35 @@ export class ModuleRegistry {
         });
         for (const f of m.flags ?? []) {
           await tx.featureFlag.upsert({
-            where: { key: f.key },
-            create: { key: f.key, moduleKey: key, enabled: f.default },
+            where: { schoolId_key: { schoolId, key: f.key } },
+            create: { schoolId, key: f.key, moduleKey: key, enabled: f.default },
             update: {},
           });
         }
-        for (const p of m.permissions ?? []) {
-          await tx.permission.upsert({
-            where: { key: p.key },
-            create: { key: p.key, moduleKey: key, description: p.description },
-            update: { moduleKey: key, description: p.description },
-          });
-        }
       }
-    });
-    await this.reload();
+    }
   }
 
+  /** Reloads every school's state (platform read). */
   async reload(): Promise<void> {
-    const [states, flags] = await Promise.all([
-      this.db.moduleState.findMany(),
-      this.db.featureFlag.findMany(),
-    ]);
-    this.state = new Map(
-      states.map((s) => [
-        s.key,
-        { enabled: s.enabled, enabledAt: s.enabledAt, updatedAt: s.updatedAt },
-      ]),
+    const [states, flags] = await tenant.platform(() =>
+      Promise.all([this.db.moduleState.findMany(), this.db.featureFlag.findMany()]),
     );
-    this.flagState = new Map(flags.map((f) => [f.key, f.enabled]));
+    const nextStates = new Map<string, Map<string, State>>();
+    for (const s of states) {
+      if (!nextStates.has(s.schoolId)) nextStates.set(s.schoolId, new Map());
+      nextStates.get(s.schoolId)!.set(s.key, {
+        enabled: s.enabled,
+        enabledAt: s.enabledAt,
+        updatedAt: s.updatedAt,
+      });
+    }
+    const nextFlags = new Map<string, Map<string, boolean>>();
+    for (const f of flags) {
+      if (!nextFlags.has(f.schoolId)) nextFlags.set(f.schoolId, new Map());
+      nextFlags.get(f.schoolId)!.set(f.key, f.enabled);
+    }
+    this.states = nextStates;
+    this.flagStates = nextFlags;
   }
 }

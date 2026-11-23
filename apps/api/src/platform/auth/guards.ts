@@ -3,6 +3,8 @@ import { AppError, errors } from '../errors/index.js';
 import type { Principal } from '../context.js';
 import type { ModuleRegistry } from '../registry/registry.js';
 import type { Jwt } from './jwt.js';
+import type { Schools } from '../schools.js';
+import { tenant } from '../tenant.js';
 
 export type PrincipalLoader = (userId: string, sessionId: string) => Promise<Principal | null>;
 type Hook = (req: FastifyRequest, reply: FastifyReply) => Promise<void>;
@@ -26,6 +28,7 @@ const ALLOWED_BEFORE_PASSWORD = new Set([
 export function createGuards(deps: {
   jwt: Jwt;
   registry: ModuleRegistry;
+  schools: Schools;
   loadPrincipal: PrincipalLoader;
 }): Guards {
   return {
@@ -35,6 +38,18 @@ export function createGuards(deps: {
       if (!token) throw errors.unauthenticated();
       const claims = await deps.jwt.verify(token);
       if (!claims) throw errors.unauthenticated('Your session has expired. Sign in again.');
+      // The token's school is the request's school. A request that names another school
+      // (header/subdomain) is refused rather than silently served from the token's one.
+      const store = tenant.store();
+      if (!store) throw new Error('tenant scope missing');
+      if (req.schoolHint?.explicit && store.schoolId !== claims.sch) {
+        throw errors.unauthenticated('Sign in to this school.');
+      }
+      const school = await deps.schools.byId(claims.sch);
+      if (!school || school.status !== 'active') {
+        throw errors.unauthenticated("Your school's access is paused. Contact support.");
+      }
+      store.schoolId = claims.sch;
       const principal = await deps.loadPrincipal(claims.sub, claims.sid);
       if (!principal) throw errors.unauthenticated('Your session has ended. Sign in again.');
       req.principal = principal;

@@ -3,7 +3,7 @@ import type { Tx } from '../../../platform/context.js';
 
 export const authRepo = {
   findUserByEmail(db: Db, email: string) {
-    return db.user.findUnique({
+    return db.user.findFirst({
       where: { email },
       include: { roles: { include: { role: true } } },
     });
@@ -58,7 +58,7 @@ export const authRepo = {
   /* ----------------------------------------------- accounts (other modules) */
 
   async emailTaken(db: Db | Tx, email: string) {
-    return Boolean(await db.user.findUnique({ where: { email }, select: { id: true } }));
+    return Boolean(await db.user.findFirst({ where: { email }, select: { id: true } }));
   },
   createUser(
     tx: Tx,

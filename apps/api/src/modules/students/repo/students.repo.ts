@@ -150,13 +150,13 @@ export const studentsRepo = {
     return rows[0]?.max ?? null;
   },
   findByAdmissionNo(db: Q, admissionNo: string) {
-    return db.student.findUnique({ where: { admissionNo }, select: { id: true } });
+    return db.student.findFirst({ where: { admissionNo }, select: { id: true } });
   },
   findByApaar(db: Q, apaarId: string) {
-    return db.student.findUnique({ where: { apaarId }, select: { id: true } });
+    return db.student.findFirst({ where: { apaarId }, select: { id: true } });
   },
   findByPen(db: Q, udisePen: string) {
-    return db.student.findUnique({ where: { udisePen }, select: { id: true } });
+    return db.student.findFirst({ where: { udisePen }, select: { id: true } });
   },
   createStudent(tx: Tx, data: Prisma.StudentUncheckedCreateInput) {
     return tx.student.create({ data });

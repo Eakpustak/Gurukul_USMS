@@ -1,21 +1,25 @@
 import type { Db } from '../../../platform/db/index.js';
 import type { Tx } from '../../../platform/context.js';
+import { tenant } from '../../../platform/tenant.js';
 
 type Q = Db | Tx;
 
 export const settingsRepo = {
   findProfile(db: Q) {
-    return db.schoolProfile.findUnique({ where: { singleton: true } });
+    return db.schoolProfile.findFirst();
   },
   createProfile(db: Q, name: string) {
     return db.schoolProfile.upsert({
-      where: { singleton: true },
+      where: { schoolId: tenant.requireSchoolId() },
       create: { name },
       update: {},
     });
   },
   updateProfile(tx: Tx, data: Record<string, string | null>, updatedBy: string | null) {
-    return tx.schoolProfile.update({ where: { singleton: true }, data: { ...data, updatedBy } });
+    return tx.schoolProfile.update({
+      where: { schoolId: tenant.requireSchoolId() },
+      data: { ...data, updatedBy },
+    });
   },
 
   listYears(db: Q) {
@@ -31,7 +35,7 @@ export const settingsRepo = {
     });
   },
   findYearByLabel(db: Q, label: string) {
-    return db.academicYear.findUnique({ where: { label } });
+    return db.academicYear.findFirst({ where: { label } });
   },
   /** Another year whose dates touch [start, end]. */
   findOverlap(db: Q, start: Date, end: Date, exceptId?: string) {
@@ -71,7 +75,7 @@ export const settingsRepo = {
   /* ------------------------------------------------------------ numbering */
 
   findSeries(db: Q, key: string) {
-    return db.numberSeries.findUnique({ where: { key } });
+    return db.numberSeries.findFirst({ where: { key } });
   },
   upsertSeries(
     tx: Tx,
@@ -80,20 +84,20 @@ export const settingsRepo = {
     actorId: string | null,
   ) {
     return tx.numberSeries.upsert({
-      where: { key },
+      where: { schoolId_key: { schoolId: tenant.requireSchoolId(), key } },
       create: { key, ...data, updatedBy: actorId },
       update: { ...data, updatedBy: actorId },
     });
   },
   async lastValue(db: Q, seriesKey: string, period: string) {
-    const r = await db.numberCounter.findUnique({
-      where: { seriesKey_period: { seriesKey, period } },
-    });
+    const r = await db.numberCounter.findFirst({ where: { seriesKey, period } });
     return r?.lastValue ?? null;
   },
   setLastValue(tx: Tx, seriesKey: string, period: string, lastValue: number) {
     return tx.numberCounter.upsert({
-      where: { seriesKey_period: { seriesKey, period } },
+      where: {
+        schoolId_seriesKey_period: { schoolId: tenant.requireSchoolId(), seriesKey, period },
+      },
       create: { seriesKey, period, lastValue },
       update: { lastValue },
     });
@@ -103,7 +107,7 @@ export const settingsRepo = {
     const rows = await tx.$queryRaw<Array<{ last_value: number }>>`
       INSERT INTO number_counters (series_key, period, last_value)
       VALUES (${seriesKey}, ${period}, ${startAfter + 1})
-      ON CONFLICT (series_key, period) DO UPDATE SET last_value = number_counters.last_value + 1
+      ON CONFLICT (school_id, series_key, period) DO UPDATE SET last_value = number_counters.last_value + 1
       RETURNING last_value`;
     return Number(rows[0]!.last_value);
   },

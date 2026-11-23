@@ -11,7 +11,8 @@ beforeAll(async () => {
 });
 afterAll(() => t.close());
 
-const roleId = async (key: string) => (await t.db.role.findUniqueOrThrow({ where: { key } })).id;
+const roleId = async (key: string) =>
+  (await t.db.role.findFirstOrThrow({ where: { key, schoolId: t.schoolId } })).id;
 
 describe('core.rbac', () => {
   it('lists the seeded system roles', async () => {

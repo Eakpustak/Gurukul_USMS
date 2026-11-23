@@ -3,6 +3,9 @@
 
 model SchoolClass {
   id             String   @id @default(uuid(7)) @db.Uuid
+  /// Owning school (ADR-020). Filled from the tenant context; RLS enforces it.
+  schoolId       String   @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school         School   @relation(fields: [schoolId], references: [id], onDelete: Restrict)
   academicYearId String   @map("academic_year_id") @db.Uuid
   /// Display name: "Nursery", "LKG", "UKG", "1" … "12".
   name           String
@@ -26,6 +29,9 @@ model SchoolClass {
 
 model Section {
   id        String   @id @default(uuid(7)) @db.Uuid
+  /// Owning school (ADR-020). Filled from the tenant context; RLS enforces it.
+  schoolId  String   @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school    School   @relation(fields: [schoolId], references: [id], onDelete: Restrict)
   classId   String   @map("class_id") @db.Uuid
   /// "A", "B", "Rose" …
   name      String
@@ -47,8 +53,11 @@ model Section {
 /// School-wide subject catalog (not per year). Classes pick from it via class_subjects.
 model Subject {
   id        String   @id @default(uuid(7)) @db.Uuid
-  /// Short code shown on timetables and mark sheets, e.g. "MATH". Unique, upper-case.
-  code      String   @unique
+  /// Owning school (ADR-020). Filled from the tenant context; RLS enforces it.
+  schoolId  String   @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school    School   @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  /// Short code shown on timetables and mark sheets, e.g. "MATH". Unique per school, upper-case.
+  code      String
   name      String
   /// scholastic | co_scholastic
   kind      String   @default("scholastic")
@@ -60,11 +69,16 @@ model Subject {
   classes  ClassSubject[]
   teachers StaffAssignment[]
 
+  // Lower-case name is unique per school too — see the migration SQL.
+  @@unique([schoolId, code])
   @@map("subjects")
 }
 
 model ClassSubject {
   id         String   @id @default(uuid(7)) @db.Uuid
+  /// Owning school (ADR-020). Filled from the tenant context; RLS enforces it.
+  schoolId   String   @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school     School   @relation(fields: [schoolId], references: [id], onDelete: Restrict)
   classId    String   @map("class_id") @db.Uuid
   subjectId  String   @map("subject_id") @db.Uuid
   /// Elective for this class (students choose it).

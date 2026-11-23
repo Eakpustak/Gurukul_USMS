@@ -19,6 +19,7 @@ export async function filesRoutes(app: FastifyInstance, ctx: PlatformContext) {
         summary: 'Download a file through a signed, short-lived link',
         params: z.object({ id: z.uuid() }),
         querystring: z.object({
+          s: z.uuid(),
           exp: z.coerce.number().int(),
           sig: z.string().min(10).max(100),
           dl: z.literal('1').optional(),
@@ -27,6 +28,7 @@ export async function filesRoutes(app: FastifyInstance, ctx: PlatformContext) {
     },
     async (req, reply) => {
       const { row, data } = await ctx.files.open(
+        req.query.s,
         req.params.id,
         req.query.exp,
         req.query.sig,

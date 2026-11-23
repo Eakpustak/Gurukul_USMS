@@ -1,9 +1,11 @@
 // core.settings — school profile and academic years (DATABASE.md §2, docs/modules/core-settings.md).
 
-/// One row per installation (single school, PRD §5). `singleton` keeps it to one row.
+/// One row per school (ADR-020).
 model SchoolProfile {
   id            String   @id @default(uuid(7)) @db.Uuid
-  singleton     Boolean  @unique @default(true)
+  /// Owning school (ADR-020). Filled from the tenant context; RLS enforces it.
+  schoolId      String   @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school        School   @relation(fields: [schoolId], references: [id], onDelete: Restrict)
   name          String
   address       String?
   /// Board affiliation number (e.g. CBSE).
@@ -21,13 +23,17 @@ model SchoolProfile {
   createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz
   updatedAt     DateTime @updatedAt @map("updated_at") @db.Timestamptz
 
+  @@unique([schoolId])
   @@map("school_profile")
 }
 
-/// Shared kernel. At most one row has is_current = true (partial unique index in SQL).
+/// Shared kernel. At most one row per school has is_current = true (partial unique index in SQL).
 model AcademicYear {
   id           String   @id @default(uuid(7)) @db.Uuid
-  label        String   @unique
+  /// Owning school (ADR-020). Filled from the tenant context; RLS enforces it.
+  schoolId     String   @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school       School   @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  label        String
   startDate    DateTime @map("start_date") @db.Date
   endDate      DateTime @map("end_date") @db.Date
   isCurrent    Boolean  @default(false) @map("is_current")
@@ -45,13 +51,17 @@ model AcademicYear {
   terms       Term[]
   holidays    Holiday[]
 
-  @@index([startDate])
+  @@unique([schoolId, label])
+  @@index([schoolId, startDate])
   @@map("academic_years")
 }
 
 /// Numbering formats (admission no.; receipt/roll later). Missing row = default "{SEQ}", never resets.
 model NumberSeries {
-  key       String   @id
+  key       String
+  /// Owning school (ADR-020). Filled from the tenant context; RLS enforces it.
+  schoolId  String   @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school    School   @relation(fields: [schoolId], references: [id], onDelete: Restrict)
   /// e.g. "ST-{YYYY}-{SEQ:4}" — see packages/shared/src/schemas/numbering.ts
   pattern   String
   /// never | yearly
@@ -59,22 +69,29 @@ model NumberSeries {
   updatedBy String?  @map("updated_by") @db.Uuid
   updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz
 
+  @@id([schoolId, key])
   @@map("number_series")
 }
 
 /// Last number handed out per series and period ("" = all time, or the academic year label).
 model NumberCounter {
   seriesKey String @map("series_key")
+  /// Owning school (ADR-020). Filled from the tenant context; RLS enforces it.
+  schoolId  String @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school    School @relation(fields: [schoolId], references: [id], onDelete: Restrict)
   period    String @default("")
   lastValue Int    @map("last_value")
 
-  @@id([seriesKey, period])
+  @@id([schoolId, seriesKey, period])
   @@map("number_counters")
 }
 
 /// Terms within an academic year (Term 1, Term 2…); inside the year, never overlapping.
 model Term {
   id             String       @id @default(uuid(7)) @db.Uuid
+  /// Owning school (ADR-020). Filled from the tenant context; RLS enforces it.
+  schoolId       String       @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school         School       @relation(fields: [schoolId], references: [id], onDelete: Restrict)
   academicYearId String       @map("academic_year_id") @db.Uuid
   academicYear   AcademicYear @relation(fields: [academicYearId], references: [id], onDelete: Cascade)
   name           String
@@ -90,6 +107,9 @@ model Term {
 /// A day or a run of days the school is closed (festival, vacation, closure).
 model Holiday {
   id             String       @id @default(uuid(7)) @db.Uuid
+  /// Owning school (ADR-020). Filled from the tenant context; RLS enforces it.
+  schoolId       String       @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school         School       @relation(fields: [schoolId], references: [id], onDelete: Restrict)
   academicYearId String       @map("academic_year_id") @db.Uuid
   academicYear   AcademicYear @relation(fields: [academicYearId], references: [id], onDelete: Cascade)
   title          String

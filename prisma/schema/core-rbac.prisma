@@ -2,7 +2,10 @@
 
 model Role {
   id                String    @id @default(uuid(7)) @db.Uuid
-  key               String    @unique
+  /// Owning school (ADR-020). Filled from the tenant context; RLS enforces it.
+  schoolId          String    @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school            School    @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  key               String
   name              String
   description       String    @default("")
   isSystem          Boolean   @default(false) @map("is_system")
@@ -18,6 +21,7 @@ model Role {
   permissions RolePermission[]
   users       UserRole[]
 
+  @@unique([schoolId, key])
   @@map("roles")
 }
 
@@ -35,6 +39,9 @@ model Permission {
 
 model RolePermission {
   roleId        String @map("role_id") @db.Uuid
+  /// Owning school (ADR-020). Filled from the tenant context; RLS enforces it.
+  schoolId      String @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school        School @relation(fields: [schoolId], references: [id], onDelete: Restrict)
   permissionKey String @map("permission_key")
   /// all | own-class | own-children | own-record
   scope         String @default("all")
@@ -47,8 +54,11 @@ model RolePermission {
 }
 
 model UserRole {
-  userId String @map("user_id") @db.Uuid
-  roleId String @map("role_id") @db.Uuid
+  userId   String @map("user_id") @db.Uuid
+  /// Owning school (ADR-020). Filled from the tenant context; RLS enforces it.
+  schoolId String @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school   School @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  roleId   String @map("role_id") @db.Uuid
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
   role Role @relation(fields: [roleId], references: [id], onDelete: Cascade)

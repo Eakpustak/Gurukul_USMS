@@ -1,6 +1,7 @@
 import type { FastifyBaseLogger } from 'fastify';
 import type { Db, Prisma } from '../db/index.js';
 import type { ModuleRegistry } from '../registry/registry.js';
+import { tenant } from '../tenant.js';
 
 type Handler = (payload: unknown) => Promise<void>;
 type Tx = Prisma.TransactionClient;
@@ -9,6 +10,8 @@ type Tx = Prisma.TransactionClient;
  * Transactional outbox (ADR-011). `publish` writes inside the caller's transaction;
  * the dispatcher delivers at-least-once to subscribers of *enabled* modules.
  * Events for disabled subscribers stay processed for others — subscribers must be idempotent.
+ * Each row carries its school; handlers run inside that school (ADR-020), and "enabled" means
+ * enabled for that school.
  */
 export class EventBus {
   private readonly subs = new Map<string, Array<{ moduleKey: string; handler: Handler }>>();
@@ -31,18 +34,26 @@ export class EventBus {
 
   /** Processes one batch. Exposed for tests. */
   async dispatchOnce(log?: FastifyBaseLogger, batch = 50): Promise<number> {
+    return tenant.platform(() => this.dispatch(log, batch));
+  }
+
+  private dispatch(log: FastifyBaseLogger | undefined, batch: number): Promise<number> {
     return this.db.$transaction(async (tx) => {
-      const rows = await tx.$queryRaw<Array<{ id: string; type: string; payload: unknown }>>`
-        SELECT id, type, payload FROM event_outbox
+      const rows = await tx.$queryRaw<
+        Array<{ id: string; school_id: string; type: string; payload: unknown }>
+      >`
+        SELECT id, school_id, type, payload FROM event_outbox
         WHERE processed_at IS NULL AND attempts < 10
         ORDER BY created_at
         LIMIT ${batch}
         FOR UPDATE SKIP LOCKED`;
       for (const row of rows) {
         try {
-          for (const s of this.subs.get(row.type) ?? []) {
-            if (this.registry.isEnabled(s.moduleKey)) await s.handler(row.payload);
-          }
+          await tenant.run(row.school_id, async () => {
+            for (const s of this.subs.get(row.type) ?? []) {
+              if (this.registry.isEnabled(s.moduleKey)) await s.handler(row.payload);
+            }
+          });
           await tx.eventOutbox.update({ where: { id: row.id }, data: { processedAt: new Date() } });
         } catch (err) {
           log?.error({ err, eventId: row.id, type: row.type }, 'event handler failed');

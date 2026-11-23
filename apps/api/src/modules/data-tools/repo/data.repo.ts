@@ -8,7 +8,7 @@ export const dataRepo = {
     return db.dataJob.findUnique({ where: { id } });
   },
   findByIdempotencyKey(db: Db, key: string) {
-    return db.dataJob.findUnique({ where: { idempotencyKey: key } });
+    return db.dataJob.findFirst({ where: { idempotencyKey: key } });
   },
   list(db: Db, kind: string, take = 30) {
     return db.dataJob.findMany({

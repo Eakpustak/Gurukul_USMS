@@ -2,6 +2,9 @@
 
 model AuditLog {
   id        String   @id @default(uuid(7)) @db.Uuid
+  /// Owning school (ADR-020). Filled from the tenant context; RLS enforces it.
+  schoolId  String   @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school    School   @relation(fields: [schoolId], references: [id], onDelete: Restrict)
   at        DateTime @default(now()) @db.Timestamptz
   actorId   String?  @map("actor_id") @db.Uuid
   actorRole String?  @map("actor_role")
@@ -14,7 +17,7 @@ model AuditLog {
   ua        String?
   requestId String?  @map("request_id")
 
-  @@index([at(sort: Desc)])
+  @@index([schoolId, at(sort: Desc)])
   @@index([entity, entityId])
   @@index([actorId])
   @@map("audit_log")

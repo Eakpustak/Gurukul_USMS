@@ -7,6 +7,8 @@ import { describe, expect, it } from 'vitest';
  * hand-written SQL. `prisma migrate dev` then sees them as drift and generates `DROP INDEX` for
  * them in the NEXT migration. This guard fails CI if any migration drops an index that an
  * earlier migration created by hand. Fix: delete the DROP lines from the generated SQL.
+ * A migration that drops an index and re-creates it under the same name (a deliberate
+ * redefinition, e.g. making it per school) is allowed.
  */
 const dir = fileURLToPath(new URL('../../../prisma/migrations', import.meta.url));
 const migrations = readdirSync(dir, { withFileTypes: true })
@@ -23,7 +25,8 @@ describe('migrations', () => {
     const problems: string[] = [];
     for (const m of migrations) {
       for (const [name, at] of created) {
-        if (m.sql.includes(`DROP INDEX "${name}"`)) {
+        const recreated = new RegExp(`CREATE UNIQUE INDEX "${name}"`).test(m.sql);
+        if (m.sql.includes(`DROP INDEX "${name}"`) && !recreated) {
           problems.push(`${m.name} drops "${name}" (created by hand in ${at})`);
         }
       }

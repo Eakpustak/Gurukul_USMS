@@ -1,7 +1,10 @@
 // core.modules — runtime module toggles, sub-feature flags, event outbox (MODULES.md §4, ADR-011).
 
 model ModuleState {
-  key       String    @id
+  key       String
+  /// Owning school (ADR-020). Filled from the tenant context; RLS enforces it.
+  schoolId  String    @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school    School    @relation(fields: [schoolId], references: [id], onDelete: Restrict)
   enabled   Boolean   @default(false)
   version   String
   config    Json      @default("{}")
@@ -11,11 +14,15 @@ model ModuleState {
 
   flags FeatureFlag[]
 
+  @@id([schoolId, key])
   @@map("module_state")
 }
 
 model FeatureFlag {
-  key       String   @id
+  key       String
+  /// Owning school (ADR-020). Filled from the tenant context; RLS enforces it.
+  schoolId  String   @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school    School   @relation(fields: [schoolId], references: [id], onDelete: Restrict)
   moduleKey String   @map("module_key")
   enabled   Boolean  @default(false)
   /// {roles: string[], percent: number}
@@ -25,14 +32,18 @@ model FeatureFlag {
   updatedBy String?  @map("updated_by") @db.Uuid
   updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz
 
-  module ModuleState @relation(fields: [moduleKey], references: [key], onDelete: Cascade)
+  module ModuleState @relation(fields: [schoolId, moduleKey], references: [schoolId, key], onDelete: Cascade)
 
-  @@index([moduleKey])
+  @@id([schoolId, key])
+  @@index([schoolId, moduleKey])
   @@map("feature_flag")
 }
 
 model EventOutbox {
   id          String    @id @default(uuid(7)) @db.Uuid
+  /// Owning school (ADR-020). Filled from the tenant context; RLS enforces it.
+  schoolId    String    @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school      School    @relation(fields: [schoolId], references: [id], onDelete: Restrict)
   type        String
   payload     Json
   createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz
@@ -41,5 +52,6 @@ model EventOutbox {
   error       String?
 
   @@index([processedAt, createdAt])
+  @@index([schoolId])
   @@map("event_outbox")
 }

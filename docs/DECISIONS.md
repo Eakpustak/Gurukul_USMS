@@ -32,11 +32,12 @@ Format: **Status** (Accepted/Proposed/Superseded) · **Context** · **Decision**
 **Decision:** Postgres-backed queue; SSE for push; in-memory cache.
 **Consequences:** Fewer moving parts. Revisit Redis for multi-instance cache/rate-limit or websockets.
 
-### ADR-006 — Single-tenant per deployment (Accepted)
+### ADR-006 — Single-tenant per deployment (Superseded by ADR-020)
 
 **Decision:** One school/trust per deployment; optional `campus` later. No `tenant_id` everywhere now.
 **Consequences:** Simpler queries/security. If SaaS later: add tenant column via migration or deploy-per-school.
 **Update 2026-11-22:** the product is a SaaS for many schools (any board). The owner chose to defer the multi-school approach (shared DB with `school_id` + RLS vs. deployment per school); this ADR stands until then. Meanwhile everything school-specific stays configurable (class ladder, streams, sections per class, board, subjects).
+**Update 2026-11-23:** the owner confirmed all schools share one deployment. Superseded by ADR-020.
 
 ### ADR-007 — Money as integer paise; append-only fee ledger (Accepted)
 
@@ -95,6 +96,31 @@ Format: **Status** (Accepted/Proposed/Superseded) · **Context** · **Decision**
 **Context:** The first design (violet→pink→saffron "diya" gradient, aurora login, glow, Space Grotesk + Inter) read as decorative. The owner asked for a restrained SaaS look (Vercel/shadcn/21st.dev patterns) and confirmed the company name **EakPustak** (PRD §12 Q9).
 **Decision:** Neutral black/white surfaces with hairline borders, one blue accent for primary actions/focus, status colours only for meaning; Geist + Geist Mono self-hosted via Fontsource; no gradients, blobs or glows (the login hairline grid is the one decoration). The accent picker is removed. Components stay in-repo on Radix (shadcn-style ownership) — no shadcn CLI or extra UI library. Token _names_ are unchanged except `brand-2`/accent colours → `success`/`info`, so module code keeps working. Internal identifiers (DB names) are not renamed.
 **Consequences:** DESIGN.md §1–5 rewritten. Brand mark is now `Logo` (open book, `currentColor`). Visual regressions are checked with Playwright screenshots in both themes.
+
+### ADR-020 — Many schools, one deployment: shared tables with `school_id` + Postgres RLS (Accepted)
+
+**Context:** The owner confirmed (2026-11-23) that every school runs on the same deployment and database (supersedes ADR-006). About 30 tables existed without a school column. A leak of one school's student data to another is the worst failure this product can have (DPDP), so isolation can't depend only on every query remembering a `where`.
+
+**Decision:**
+
+1. **Shared schema.** A platform table `schools` (`id`, `slug`, `name`, `status` active|suspended). Every school-owned table gets `school_id uuid NOT NULL REFERENCES schools`. Only `schools` and the manifest-synced `permissions` catalogue are global. `school_profile` becomes one row per school.
+2. **The database enforces it.** Row-level security on every school table: `USING / WITH CHECK (school_id = app.school_id)`. Request code runs as the NOLOGIN role `usms_app`, which owns nothing, so RLS always applies to it. The `app.school_id` setting is unset or empty when no school is known, so no rows match: it fails closed. `school_id` defaults to the setting, so services don't pass it on inserts.
+3. **How the setting is applied.** `AsyncLocalStorage` holds the current school (`platform/tenant.ts`). `createPrisma()` returns a client that, inside a school, runs every top-level operation as a two-statement transaction: `set_config('role','usms_app',true), set_config('app.school_id',…,true)`, then the query. That is Prisma's documented RLS pattern. Interactive `$transaction(fn)` gets the same statement first, and operations already inside a transaction pass through. The settings are transaction-local, so a pooled connection never carries a school onward. The school is read when the operation starts and sent as SQL, because Prisma 7's executor loses async context before the driver (a per-connection hook was tried and failed the isolation test). Prisma promises are lazy, so `tenant.run()` awaits inside its scope. Code outside a tenant context (boot sync, outbox dispatcher, seed, school creation, test setup) runs as the connection's own role and sees every school. Such code must enter a school with `tenant.run(schoolId, …)` before touching school data. Every request is always in a tenant scope.
+4. **Prisma batching.** Prisma merges `findUnique` calls made in the same tick, across requests, into one query. Because every top-level operation runs in its own transaction, batches never span two requests. A concurrency test proves that two schools in the same tick stay apart.
+5. **Which school a request belongs to.** Signed-in requests use the access token's `sch` claim. Unauthenticated requests (login, refresh, logout) use, in order: the `X-School` header (slug), the subdomain `<slug>.<BASE_DOMAIN>`, then `DEFAULT_SCHOOL` (single-school installs and dev). If an explicit hint names a different school from the token, the request gets 401. Suspended schools can't sign in.
+6. **Users belong to one school.** Email and phone are unique per school. Someone working at two schools has two accounts. Platform operators (support or onboarding console) are a later slice.
+7. **Uniqueness is per school:** admission no., APAAR, PEN, employee code, subject code and name, year label, the one current year, role key, import idempotency key, number series and counters.
+8. **Module toggles and flags are per school** (`module_state` / `feature_flag` keyed `(school_id, key)`). The registry's in-memory state is keyed by school and read through the tenant context. Roles are per school; system roles are seeded for each school.
+9. **Background work** stays per school. Outbox rows carry `school_id`, and the dispatcher runs each handler inside that event's school. Signed file links carry the school id, covered by the HMAC. SSE events go only to that school's clients.
+10. `usms_app` gets only `SELECT, INSERT` on `audit_log`. This makes the append-only rule (SECURITY.md §6) a database guarantee for request code.
+
+**Consequences:**
+
+- Each top-level query inside a school costs a transaction (BEGIN, set, query, COMMIT). Hot paths can group reads in one `$transaction`. If this shows up in profiling, revisit with a driver-level hook once Prisma keeps async context.
+- Foreign-key checks bypass RLS. A service must therefore load a referenced row through the tenant client before linking to it, which it already does to return 404s. Composite `(school_id, id)` FKs can be added for hot paths if needed.
+- The production DB user must be a member of `usms_app` (needed for `set_config('role', …)`). The migration grants this to the migrating user, so the app and migrations should use the same DB user.
+- New tables must add `school_id`, the policy and grants in their migration (the module generator and `pnpm check` should verify this; follow-up).
+- Per-school export and backup, platform operator accounts and school onboarding UI are follow-ups.
 
 ---
 

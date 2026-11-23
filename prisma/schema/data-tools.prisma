@@ -4,6 +4,9 @@
 
 model DataJob {
   id              String    @id @default(uuid(7)) @db.Uuid
+  /// Owning school (ADR-020). Filled from the tenant context; RLS enforces it.
+  schoolId        String    @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school          School    @relation(fields: [schoolId], references: [id], onDelete: Restrict)
   /// import (export later)
   kind            String    @default("import")
   /// students (guardians/staff later)
@@ -28,12 +31,13 @@ model DataJob {
   ignoredColumns  Json      @default("[]") @map("ignored_columns")
   /// {created, skipped}
   result          Json?
-  idempotencyKey  String?   @unique @map("idempotency_key")
+  idempotencyKey  String?   @map("idempotency_key")
   requestedBy     String?   @map("requested_by") @db.Uuid
   createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz
   expiresAt       DateTime  @map("expires_at") @db.Timestamptz
   committedAt     DateTime? @map("committed_at") @db.Timestamptz
 
+  @@unique([schoolId, idempotencyKey])
   @@index([kind, createdAt])
   @@map("data_jobs")
 }

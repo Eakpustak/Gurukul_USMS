@@ -10,6 +10,7 @@ export const rbacRepo = {
         user: {
           select: {
             id: true,
+            schoolId: true,
             name: true,
             email: true,
             status: true,
@@ -63,7 +64,7 @@ export const rbacRepo = {
     return (await db.role.count({ where: { key } })) > 0;
   },
   async findSystemRoleState(db: Db, key: string) {
-    const r = await db.role.findUnique({
+    const r = await db.role.findFirst({
       where: { key },
       select: {
         id: true,

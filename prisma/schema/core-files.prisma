@@ -3,6 +3,9 @@
 
 model StoredFile {
   id           String    @id @default(uuid(7)) @db.Uuid
+  /// Owning school (ADR-020). Filled from the tenant context; RLS enforces it.
+  schoolId     String    @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school       School    @relation(fields: [schoolId], references: [id], onDelete: Restrict)
   /// Random storage key (never derived from the file name).
   key          String    @unique
   /// @pii Original name, for downloads.

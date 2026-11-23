@@ -29,11 +29,11 @@ One calm, fast, good-looking place where a school runs itself — admissions to 
 2. Admin can enable/disable any module — and sub-features — from the Admin Panel without a deploy.
 3. Ship small, safe updates every day (feature flags, expand/contract migrations, CI).
 4. Original, Gen-Z-flavoured visual language (see `DESIGN.md`).
-5. India-first: academic year Apr–Mar, UDISE+/APAAR IDs, RTE, UPI, WhatsApp/SMS, Hindi/Odia/English.
+5. Multi-school SaaS: every school runs on one shared deployment, with data isolated per school (ADR-020).
+6. India-first: academic year Apr–Mar, UDISE+/APAAR IDs, RTE, UPI, WhatsApp/SMS, Hindi/Odia/English.
 
 **Non-goals (for now)**
 
-- Multi-tenant SaaS (one deployment = one school/trust; revisit later — see ADR-006).
 - Full LMS / video classes (we do homework + study material only).
 - Native iOS/Android apps (we ship an installable **PWA** first).
 - Cloning another product's UI. We take _patterns_ (21st.dev-style components), not pixels.

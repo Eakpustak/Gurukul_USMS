@@ -34,6 +34,8 @@ services:
       COOKIE_SECURE: 'true'
       LOG_LEVEL: ${LOG_LEVEL:-info}
       SCHOOL_NAME: ${SCHOOL_NAME:-EakPustak Gurukul}
+      DEFAULT_SCHOOL: ${DEFAULT_SCHOOL-default}
+      BASE_DOMAIN: ${BASE_DOMAIN:-}
       SEED_ADMIN_EMAIL: ${SEED_ADMIN_EMAIL:-}
       SEED_ADMIN_PASSWORD: ${SEED_ADMIN_PASSWORD:-}
       FILES_DIR: /data/files

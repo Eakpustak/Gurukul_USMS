@@ -88,7 +88,7 @@ export const staffRepo = {
     return db.staff.findUnique({ where: { id } });
   },
   findByCode(db: Q, employeeCode: string) {
-    return db.staff.findUnique({ where: { employeeCode }, select: { id: true } });
+    return db.staff.findFirst({ where: { employeeCode }, select: { id: true } });
   },
   latestCode(db: Q) {
     return db.staff.findFirst({ orderBy: { createdAt: 'desc' }, select: { employeeCode: true } });

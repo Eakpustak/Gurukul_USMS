@@ -2,18 +2,20 @@ import { buildApp } from './app.js';
 import { loadConfig } from './platform/config/index.js';
 import { createPrisma } from './platform/db/index.js';
 import { listenForModuleChanges } from './platform/registry/notify.js';
-import { seedSystemRoles } from './modules/core-rbac/index.js';
-import { ensureSchoolProfile } from './modules/core-settings/index.js';
+import { provisionSchools } from './provision.js';
 
 async function main() {
   const config = loadConfig();
   const db = createPrisma(config.DATABASE_URL);
   const { app, ctx } = await buildApp({ config, db });
 
-  // Boot order (ARCHITECTURE §5.3): manifests → graph check (in constructor) → state sync → roles.
-  await ctx.registry.sync();
-  await seedSystemRoles(db, ctx.audit);
-  await ensureSchoolProfile(db, config.SCHOOL_NAME);
+  // Boot order (ARCHITECTURE §5.3): manifests → graph check (in constructor) → state sync → roles,
+  // for every school (ADR-020).
+  await provisionSchools(db, ctx.registry, {
+    defaultSchool: config.DEFAULT_SCHOOL,
+    schoolName: config.SCHOOL_NAME,
+    audit: ctx.audit,
+  });
 
   const stopListening = await listenForModuleChanges(
     config.DATABASE_URL,

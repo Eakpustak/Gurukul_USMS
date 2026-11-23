@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createTestApp, type TestApp } from './helpers.js';
 import { seedSystemRoles } from '../src/modules/core-rbac/index.js';
+import { tenant } from '../src/platform/tenant.js';
 
 /**
  * A release adds a permission (here: the calendar) → existing system roles get its default
@@ -16,7 +17,10 @@ beforeAll(async () => {
 afterAll(() => t.close());
 
 const teacher = () =>
-  t.db.role.findUniqueOrThrow({ where: { key: 'teacher' }, include: { permissions: true } });
+  t.db.role.findFirstOrThrow({
+    where: { key: 'teacher', schoolId: t.schoolId },
+    include: { permissions: true },
+  });
 const has = async (perm: string) =>
   (await teacher()).permissions.some((p) => p.permissionKey === perm);
 
@@ -38,7 +42,7 @@ describe('system role defaults for new permissions', () => {
       data: { createdAt: new Date(created.getTime() - 120_000) },
     });
 
-    await seedSystemRoles(t.db, t.ctx.audit);
+    await tenant.run(t.schoolId, () => seedSystemRoles(t.db, t.ctx.audit));
 
     expect(await has(NEW)).toBe(true);
     expect(await has(OLD)).toBe(false); // the admin's removal stands
@@ -55,13 +59,13 @@ describe('system role defaults for new permissions', () => {
   it('only once: removing it afterwards sticks across restarts', async () => {
     const role = await teacher();
     await t.db.rolePermission.deleteMany({ where: { roleId: role.id, permissionKey: NEW } });
-    await seedSystemRoles(t.db, t.ctx.audit);
+    await tenant.run(t.schoolId, () => seedSystemRoles(t.db, t.ctx.audit));
     expect(await has(NEW)).toBe(false);
     // Put things back for other suites.
     await t.db.rolePermission.createMany({
       data: [
-        { roleId: role.id, permissionKey: NEW, scope: 'all' },
-        { roleId: role.id, permissionKey: OLD, scope: 'all' },
+        { schoolId: t.schoolId, roleId: role.id, permissionKey: NEW, scope: 'all' },
+        { schoolId: t.schoolId, roleId: role.id, permissionKey: OLD, scope: 'all' },
       ],
     });
   });
