@@ -4,6 +4,19 @@ import type { Db } from '../../../platform/db/index.js';
 import { errors } from '../../../platform/errors/index.js';
 import { authRepo } from '../repo/auth.repo.js';
 import { hashPassword } from './password.js';
+import { PARENT_LOGIN_METHODS, type ParentLoginMethod } from '@usms/shared';
+
+/** A parent's phone and email must not belong to any other login in the school. */
+async function assertFree(tx: Tx, phone: string, email: string | null, exceptUserId?: string) {
+  if (await authRepo.phoneTaken(tx, phone, exceptUserId)) {
+    throw errors.conflict(
+      'That mobile number already has a login (another parent or staff member). Each login needs its own number.',
+    );
+  }
+  if (email && (await authRepo.emailTakenBy(tx, email, exceptUserId))) {
+    throw errors.conflict('That email already has a login. Each login needs its own email.');
+  }
+}
 
 /** No 0/O, 1/l/I: easy to read out over the phone. 14 chars ≈ 60 bits. */
 const ALPHABET = 'abcdefghjkmnpqrstuvwxyz23456789';
@@ -50,28 +63,57 @@ export const accounts = {
     await authRepo.setName(tx, userId, name);
   },
 
-  /**
-   * A parent login: phone only, no password (they sign in with a code sent to the phone).
-   * Callers give it the parent role and audit.
-   */
-  async createPhoneLogin(tx: Tx, input: { name: string; phone: string }) {
-    if (await authRepo.phoneTaken(tx, input.phone)) {
-      throw errors.conflict(
-        'That mobile number already has a login (another parent or staff member). Each login needs its own number.',
-      );
-    }
-    const user = await authRepo.createPhoneUser(tx, input);
-    return { userId: user.id };
+  /** How parents may sign in at this school (defaults when never set). */
+  async parentLoginMethods(db: Db | Tx): Promise<ParentLoginMethod[]> {
+    const saved = ((await authRepo.getSettings(db))?.parentMethods ?? [
+      'phone_otp',
+    ]) as ParentLoginMethod[];
+    return PARENT_LOGIN_METHODS.filter((m) => saved.includes(m));
   },
 
-  /** Switches a login back on with this phone and name (sessions start fresh). */
-  async enablePhoneLogin(tx: Tx, userId: string, input: { name: string; phone: string }) {
-    if (await authRepo.phoneTaken(tx, input.phone, userId)) {
-      throw errors.conflict('That mobile number already has another login.');
-    }
+  /**
+   * A parent login with their mobile and/or email. `withPassword` adds a one-time temporary
+   * password (must be changed at first sign-in) for schools that allow email + password.
+   * Callers give it the parent role and audit.
+   */
+  async createParentLogin(
+    tx: Tx,
+    input: { name: string; phone: string; email: string | null; withPassword: boolean },
+  ) {
+    await assertFree(tx, input.phone, input.email);
+    const password = input.withPassword ? temporaryPassword() : null;
+    const user = await authRepo.createPortalUser(tx, {
+      name: input.name,
+      phone: input.phone,
+      email: input.email,
+      passwordHash: password ? await hashPassword(password) : null,
+      mustChangePassword: Boolean(password),
+    });
+    return { userId: user.id, temporaryPassword: password };
+  },
+
+  /** Switches a parent login back on with the record's details (sessions start fresh). */
+  async enableParentLogin(
+    tx: Tx,
+    userId: string,
+    input: { name: string; phone: string; email: string | null; withPassword: boolean },
+  ) {
+    await assertFree(tx, input.phone, input.email, userId);
     await authRepo.setPhone(tx, userId, input.phone);
+    await authRepo.setEmail(tx, userId, input.email);
     await authRepo.setName(tx, userId, input.name);
     await authRepo.setStatus(tx, userId, 'active');
+    await authRepo.revokeUserSessions(tx, userId);
+    if (!input.withPassword) return { temporaryPassword: null };
+    return accounts.resetLogin(tx, userId);
+  },
+
+  /** The sign-in email changed (or was removed): old sessions end. */
+  async changeLoginEmail(tx: Tx, userId: string, email: string | null) {
+    if (email && (await authRepo.emailTakenBy(tx, email, userId))) {
+      throw errors.conflict('That email already has another login.');
+    }
+    await authRepo.setEmail(tx, userId, email);
     await authRepo.revokeUserSessions(tx, userId);
   },
 

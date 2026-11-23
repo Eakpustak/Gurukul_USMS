@@ -79,6 +79,8 @@ model OtpChallenge {
   schoolId   String    @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
   school     School    @relation(fields: [schoolId], references: [id], onDelete: Restrict)
   userId     String    @map("user_id") @db.Uuid
+  /// sms | email — a code is only valid on the channel it was sent to.
+  channel    String    @default("sms")
   codeHash   String    @map("code_hash")
   attempts   Int       @default(0)
   expiresAt  DateTime  @map("expires_at") @db.Timestamptz
@@ -90,4 +92,19 @@ model OtpChallenge {
 
   @@index([userId, createdAt(sort: Desc)])
   @@map("otp_challenges")
+}
+
+/// Per-school sign-in choices. One row per school; missing row = defaults.
+model AuthSettings {
+  id            String   @id @default(uuid(7)) @db.Uuid
+  /// Owning school (ADR-020). Filled from the tenant context; RLS enforces it.
+  schoolId      String   @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school        School   @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  /// phone_otp | email_otp | email_password (at least one).
+  parentMethods String[] @default(["phone_otp"]) @map("parent_methods")
+  updatedBy     String?  @map("updated_by") @db.Uuid
+  updatedAt     DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@unique([schoolId])
+  @@map("auth_settings")
 }

@@ -471,6 +471,10 @@ export type IdCards = z.infer<typeof IdCardsSchema>;
 export const GuardianAccessSchema = z.object({
   guardianId: z.uuid(),
   appAccess: z.enum(['none', 'on', 'off']),
+  /** Shown once, only when the school allows email + password for parents. */
+  temporaryPassword: z.string().nullable(),
+  /** Sign-in id for email methods (the guardian's email), else null. */
+  email: z.string().nullable(),
 });
 export type GuardianAccess = z.infer<typeof GuardianAccessSchema>;
 

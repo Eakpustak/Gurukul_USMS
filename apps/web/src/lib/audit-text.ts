@@ -17,9 +17,18 @@ export function describeAudit(
       return `${on ? 'turned on' : 'turned off'} the ${id} flag`;
     }
     case 'auth.login':
-      return (e.after as { method?: string } | null)?.method === 'otp'
-        ? 'signed in with a phone code'
-        : 'signed in';
+      switch ((e.after as { method?: string } | null)?.method) {
+        case 'phone_otp':
+          return 'signed in with a mobile code';
+        case 'email_otp':
+          return 'signed in with an email code';
+        default:
+          return 'signed in';
+      }
+    case 'auth.sign-in.update':
+      return 'changed how parents sign in';
+    case 'students.guardian.access.password':
+      return 'gave a parent a new one-time password';
     case 'students.guardian.access.grant':
       return 'turned on the parent app for a guardian';
     case 'students.guardian.access.revoke':

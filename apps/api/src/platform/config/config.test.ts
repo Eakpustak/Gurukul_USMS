@@ -22,5 +22,7 @@ describe('loadConfig', () => {
     const prod = { ...base, NODE_ENV: 'production', JWT_SECRET: 'p'.repeat(40) };
     expect(loadConfig(prod).smsDriver).toBe('none');
     expect(() => loadConfig({ ...prod, SMS_DRIVER: 'console' })).toThrow(/SMS_DRIVER/);
+    expect(loadConfig(prod).emailDriver).toBe('none');
+    expect(() => loadConfig({ ...prod, EMAIL_DRIVER: 'memory' })).toThrow(/EMAIL_DRIVER/);
   });
 });

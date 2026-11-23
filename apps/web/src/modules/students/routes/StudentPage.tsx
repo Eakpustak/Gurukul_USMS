@@ -28,6 +28,7 @@ import {
   DOCUMENT_TYPE_LABEL,
   DOCUMENT_TYPES,
   type DocumentType,
+  PARENT_LOGIN_METHOD_LABEL,
   RELATIONS,
   STUDENT_STATUS_LABEL,
   STUDENTS_PERMISSIONS,
@@ -59,6 +60,7 @@ import {
   useAddDocument,
   useAddGuardian,
   useGuardianAccess,
+  useParentSignInMethods,
   useRemoveDocument,
   useRemovePhoto,
   useSetPhoto,
@@ -308,28 +310,42 @@ function Item({ label, children, wide }: { label: string; children: ReactNode; w
   );
 }
 
-/** Parent app on/off for one guardian (office only). Sign-in is by a code sent to the phone. */
+/**
+ * Parent app on/off for one guardian (office only). They sign in the ways the school allows
+ * (Settings → Parent sign-in); with email + password the office hands over a one-time password.
+ */
 function ParentAppAccess({ g }: { g: Guardian }) {
   const can = useCan(STUDENTS_PERMISSIONS.guardianAccess);
   const access = useGuardianAccess();
+  const methods = useParentSignInMethods().data?.parent ?? [];
   const [confirm, setConfirm] = useState(false);
+  const [issued, setIssued] = useState<{ email: string; password: string } | null>(null);
   if (!can) return null;
   const on = g.appAccess === 'on';
-  const run = (next: boolean) =>
+  const usesPassword = methods.includes('email_password');
+  const how = methods.map((m) => PARENT_LOGIN_METHOD_LABEL[m].toLowerCase()).join(', ');
+
+  const run = (action: 'on' | 'off' | 'password') =>
     access.mutate(
-      { guardianId: g.id, on: next },
+      { guardianId: g.id, action },
       {
-        onSuccess: () => {
+        onSuccess: (res) => {
           setConfirm(false);
-          toast.success(next ? 'Parent app turned on' : 'Parent app turned off', {
-            description: next
-              ? `${g.name} can sign in with a code sent to ${formatPhone(g.phone)}.`
-              : `${g.name} has been signed out everywhere.`,
-          });
+          if (res.temporaryPassword && res.email) {
+            setIssued({ email: res.email, password: res.temporaryPassword });
+          } else {
+            toast.success(action === 'off' ? 'Parent app turned off' : 'Parent app turned on', {
+              description:
+                action === 'off'
+                  ? `${g.name} has been signed out everywhere.`
+                  : `${g.name} can sign in with ${how}.`,
+            });
+          }
         },
         onError: (err) => toast.error("That didn't save", { description: err.message }),
       },
     );
+
   return (
     <div className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-input)] border border-border px-3 py-2">
       <span className="flex items-center gap-2 text-sm">
@@ -337,15 +353,28 @@ function ParentAppAccess({ g }: { g: Guardian }) {
         Parent app
         <Badge tone={on ? 'success' : 'neutral'}>{on ? 'On' : 'Off'}</Badge>
       </span>
-      {on ? (
-        <Button size="sm" variant="ghost" onClick={() => setConfirm(true)}>
-          Turn off
-        </Button>
-      ) : (
-        <Button size="sm" variant="outline" onClick={() => setConfirm(true)}>
-          Turn on
-        </Button>
-      )}
+      <span className="flex gap-1">
+        {on && usesPassword && g.email ? (
+          <Button
+            size="sm"
+            variant="ghost"
+            loading={access.isPending}
+            onClick={() => run('password')}
+          >
+            New password
+          </Button>
+        ) : null}
+        {on ? (
+          <Button size="sm" variant="ghost" onClick={() => setConfirm(true)}>
+            Turn off
+          </Button>
+        ) : (
+          <Button size="sm" variant="outline" onClick={() => setConfirm(true)}>
+            Turn on
+          </Button>
+        )}
+      </span>
+
       <Dialog open={confirm} onOpenChange={setConfirm}>
         <DialogContent
           title={
@@ -353,8 +382,8 @@ function ParentAppAccess({ g }: { g: Guardian }) {
           }
           description={
             on
-              ? 'They are signed out on every phone and can’t sign in until you turn it back on.'
-              : `Check that ${formatPhone(g.phone)} really is their number. They sign in with a code sent to it and see every child linked to them${g.siblings.length ? ` (${g.siblings.length + 1} children)` : ''}.`
+              ? 'They are signed out everywhere and can’t sign in until you turn it back on.'
+              : `Check their details are really theirs: ${formatPhone(g.phone)}${g.email ? ` and ${g.email}` : ''}. They sign in with ${how || 'the school’s sign-in methods'} and see every child linked to them${g.siblings.length ? ` (${g.siblings.length + 1} children)` : ''}.`
           }
           footer={
             <>
@@ -364,13 +393,47 @@ function ParentAppAccess({ g }: { g: Guardian }) {
               <Button
                 variant={on ? 'destructive' : 'primary'}
                 loading={access.isPending}
-                onClick={() => run(!on)}
+                onClick={() => run(on ? 'off' : 'on')}
               >
                 {on ? 'Turn off' : 'Turn on'}
               </Button>
             </>
           }
         />
+      </Dialog>
+
+      <Dialog open={issued !== null} onOpenChange={(o) => !o && setIssued(null)}>
+        <DialogContent
+          title="Give this to the parent"
+          description="Shown once. They choose their own password at first sign-in."
+          footer={
+            <Button variant="primary" onClick={() => setIssued(null)}>
+              Done
+            </Button>
+          }
+        >
+          {issued ? (
+            <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 rounded-[var(--radius-input)] border border-border p-4 text-sm">
+              <dt className="text-muted">Email</dt>
+              <dd className="break-all">{issued.email}</dd>
+              <dt className="text-muted">One-time password</dt>
+              <dd className="flex items-center gap-2">
+                <code className="tabular text-base font-semibold">{issued.password}</code>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={() =>
+                    void navigator.clipboard
+                      ?.writeText(issued.password)
+                      .then(() => toast.success('Copied'))
+                  }
+                >
+                  Copy
+                </Button>
+              </dd>
+            </dl>
+          ) : null}
+        </DialogContent>
       </Dialog>
     </div>
   );

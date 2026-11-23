@@ -9,6 +9,9 @@ import {
   OtpRequestResponseSchema,
   OtpRequestSchema,
   OtpVerifySchema,
+  CORE_PERMISSIONS,
+  SignInMethodsSchema,
+  SignInSettingsSchema,
   TokenResponseSchema,
 } from '@usms/shared';
 import type { PlatformContext } from '../../../platform/context.js';
@@ -16,14 +19,17 @@ import { createJwt } from '../../../platform/auth/jwt.js';
 import { AppError } from '../../../platform/errors/index.js';
 import { auditMeta } from '../../../platform/http/meta.js';
 import { createAuthService, REFRESH_COOKIE, type Issued } from '../services/auth.service.js';
-import { createSmsSender } from '../services/sms.js';
+import { createSender } from '../services/sms.js';
 
 const COOKIE_PATH = '/api/v1/auth';
 
 export async function authRoutes(app: FastifyInstance, ctx: PlatformContext) {
   const r = app.withTypeProvider<ZodTypeProvider>();
   const jwt = createJwt(ctx.config.JWT_SECRET, ctx.config.ACCESS_TOKEN_TTL_SEC);
-  const auth = createAuthService(ctx, jwt, createSmsSender(ctx.config.smsDriver, app.log));
+  const auth = createAuthService(ctx, jwt, {
+    sms: createSender('sms', ctx.config.smsDriver, app.log),
+    email: createSender('email', ctx.config.emailDriver, app.log),
+  });
   const rateLimit = { max: ctx.config.AUTH_RATE_LIMIT_PER_MIN, timeWindow: '1 minute' };
 
   /** Cookie-authenticated endpoints must come from an allowed origin (CSRF, SECURITY.md §5). */
@@ -75,12 +81,12 @@ export async function authRoutes(app: FastifyInstance, ctx: PlatformContext) {
       config: { rateLimit },
       schema: {
         tags: ['auth'],
-        summary: 'Parents: text me a sign-in code (same answer for any number)',
+        summary: 'Parents: send me a sign-in code by text or email (same answer for anyone)',
         body: OtpRequestSchema,
         response: { 200: OtpRequestResponseSchema },
       },
     },
-    (req) => auth.requestOtp(req.body.phone, auditMeta(req)),
+    (req) => auth.requestOtp(req.body, auditMeta(req)),
   );
 
   r.post(
@@ -95,10 +101,57 @@ export async function authRoutes(app: FastifyInstance, ctx: PlatformContext) {
       },
     },
     async (req, reply) => {
-      const issued = await auth.verifyOtp(req.body.phone, req.body.code, auditMeta(req));
+      const { code, ...target } = req.body;
+      const issued = await auth.verifyOtp(target, code, auditMeta(req));
       setCookie(reply, issued);
       return body(issued);
     },
+  );
+
+  r.get(
+    '/auth/methods',
+    {
+      schema: {
+        tags: ['auth'],
+        summary: 'Public: how people can sign in at this school',
+        response: { 200: SignInMethodsSchema },
+      },
+    },
+    async () => ({ parent: await auth.parentMethods() }),
+  );
+
+  const signIn = {
+    onRequest: [ctx.guards.authenticate],
+    preValidation: [ctx.guards.requirePermission(CORE_PERMISSIONS.signInManage)],
+  };
+  const SignInSettingsOut = z.object({ parentMethods: SignInMethodsSchema.shape.parent });
+
+  r.get(
+    '/settings/sign-in',
+    {
+      ...signIn,
+      schema: {
+        tags: ['auth'],
+        summary: 'How parents may sign in (Super Admin)',
+        response: { 200: SignInSettingsOut },
+      },
+    },
+    async () => ({ parentMethods: await auth.parentMethods() }),
+  );
+
+  r.put(
+    '/settings/sign-in',
+    {
+      ...signIn,
+      schema: {
+        tags: ['auth'],
+        summary:
+          'Choose how parents may sign in: any mix of mobile + code, email + code, email + password',
+        body: SignInSettingsSchema,
+        response: { 200: SignInSettingsOut },
+      },
+    },
+    (req) => auth.setParentMethods(req.body.parentMethods, auditMeta(req)),
   );
 
   r.post(

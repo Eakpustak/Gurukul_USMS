@@ -8,6 +8,7 @@ import {
   resetSchoolData,
   setModule,
   type TestApp,
+  allowParentPasswords,
 } from './helpers.js';
 
 let t: TestApp;
@@ -23,6 +24,7 @@ beforeAll(async () => {
   await resetSchoolData(t.db);
   admin = (await login(t.app, (await createUser(t.db, 'super_admin')).email)).token;
   teacher = (await login(t.app, (await createUser(t.db, 'teacher')).email)).token;
+  await allowParentPasswords(t);
   parent = (await login(t.app, (await createUser(t.db, 'parent')).email)).token;
 });
 afterAll(() => t.close());

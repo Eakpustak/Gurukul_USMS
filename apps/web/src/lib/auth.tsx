@@ -18,7 +18,7 @@ export interface AuthState {
   user: AuthUser | null;
   signIn: (email: string, password: string) => Promise<AuthUser>;
   /** Parents: sign in with the code texted to their phone. */
-  signInWithCode: (phone: string, code: string) => Promise<AuthUser>;
+  signInWithCode: (target: { phone?: string; email?: string }, code: string) => Promise<AuthUser>;
   signOut: () => Promise<void>;
   /** Replace the signed-in user (e.g. after changing password). */
   updateUser: (u: AuthUser) => void;
@@ -87,8 +87,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   const signInWithCode = useCallback(
-    async (phone: string, code: string) => {
-      const res = await unwrap(api.POST('/api/v1/auth/otp/verify', { body: { phone, code } }));
+    async (target: { phone?: string; email?: string }, code: string) => {
+      const res = await unwrap(api.POST('/api/v1/auth/otp/verify', { body: { ...target, code } }));
       setAccessToken(res.accessToken);
       shareToken(res.accessToken);
       apply('signed-in', res.user);

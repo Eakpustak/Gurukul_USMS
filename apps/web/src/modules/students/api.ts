@@ -213,19 +213,25 @@ export const useWithdrawCorrection = () =>
 /* ------------------------------------------------------------ parent app */
 
 export const useGuardianAccess = () =>
-  useWrite(({ guardianId, on }: { guardianId: string; on: boolean }) =>
-    on
-      ? unwrap(
-          api.POST('/api/v1/students/guardians/{guardianId}/access', {
-            params: { path: { guardianId } },
-          }),
-        )
-      : unwrap(
-          api.POST('/api/v1/students/guardians/{guardianId}/access/revoke', {
-            params: { path: { guardianId } },
-          }),
-        ),
-  );
+  useWrite(({ guardianId, action }: { guardianId: string; action: 'on' | 'off' | 'password' }) => {
+    const params = { path: { guardianId } };
+    if (action === 'on')
+      return unwrap(api.POST('/api/v1/students/guardians/{guardianId}/access', { params }));
+    if (action === 'password')
+      return unwrap(
+        api.POST('/api/v1/students/guardians/{guardianId}/access/password', { params }),
+      );
+    return unwrap(api.POST('/api/v1/students/guardians/{guardianId}/access/revoke', { params }));
+  });
+
+/** How parents sign in at this school (public; same list the sign-in page shows). */
+export function useParentSignInMethods() {
+  return useQuery({
+    queryKey: ['auth', 'methods'],
+    queryFn: () => unwrap(api.GET('/api/v1/auth/methods')),
+    staleTime: 60_000,
+  });
+}
 
 /** The signed-in parent's own children. */
 export function useMyChildren() {

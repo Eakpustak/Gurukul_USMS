@@ -41,6 +41,7 @@ export async function createTestApp(manifests?: Manifest[]): Promise<TestApp> {
     FILES_DIR: join(tmpdir(), `usms-test-files-${process.pid}`),
     // Sign-in codes are kept in memory for tests to read (smsOutbox).
     SMS_DRIVER: 'memory',
+    EMAIL_DRIVER: 'memory',
   });
   const db = createPrisma(config.DATABASE_URL);
   const { app, ctx } = await buildApp({ config, db, manifests });
@@ -128,6 +129,15 @@ export async function setModule(t: TestApp, key: string, enabled: boolean) {
 }
 
 export const bearer = (token: string) => ({ authorization: `Bearer ${token}` });
+
+/** Lets parents in the default test school sign in with a password (off unless a school allows it). */
+export async function allowParentPasswords(t: TestApp) {
+  await t.db.authSettings.upsert({
+    where: { schoolId: t.schoolId },
+    create: { schoolId: t.schoolId, parentMethods: ['phone_otp', 'email_password'] },
+    update: { parentMethods: ['phone_otp', 'email_password'] },
+  });
+}
 
 /** Clears school data in FK-safe order (attendance → students → classes → years). Per-run schema only. */
 export async function resetSchoolData(db: Db) {

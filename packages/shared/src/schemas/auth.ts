@@ -49,20 +49,62 @@ export const OTP_LENGTH = 6;
 /** Minutes a sign-in code stays valid (SECURITY.md §2). */
 export const OTP_TTL_MIN = 5;
 
-export const OtpRequestSchema = z.object({ phone: IndianMobileSchema });
+/** Ways a parent can sign in. Each school picks any mix (Settings → Parent sign-in). */
+export const PARENT_LOGIN_METHODS = ['phone_otp', 'email_otp', 'email_password'] as const;
+export type ParentLoginMethod = (typeof PARENT_LOGIN_METHODS)[number];
+export const PARENT_LOGIN_METHOD_LABEL: Record<ParentLoginMethod, string> = {
+  phone_otp: 'Mobile number + code',
+  email_otp: 'Email + code',
+  email_password: 'Email + password',
+};
+
+/** Public: what the sign-in page offers in this school (no secrets). */
+export const SignInMethodsSchema = z.object({
+  parent: z.array(z.enum(PARENT_LOGIN_METHODS)),
+});
+export type SignInMethods = z.infer<typeof SignInMethodsSchema>;
+
+export const SignInSettingsSchema = z.object({
+  parentMethods: z
+    .array(z.enum(PARENT_LOGIN_METHODS))
+    .min(1, 'Keep at least one way for parents to sign in')
+    .transform((v) => PARENT_LOGIN_METHODS.filter((m) => v.includes(m))),
+});
+export type SignInSettings = z.input<typeof SignInSettingsSchema>;
+
+const otpEmail = z
+  .email('Enter a valid email')
+  .max(254)
+  .transform((v) => v.toLowerCase());
+
+/** A code to a mobile number, or to an email address: exactly one of them. */
+const otpTarget = z
+  .object({ phone: IndianMobileSchema.optional(), email: otpEmail.optional() })
+  .refine((v) => Boolean(v.phone) !== Boolean(v.email), {
+    message: 'Give a mobile number or an email',
+    path: ['phone'],
+  });
+
+export const OtpRequestSchema = otpTarget;
 export type OtpRequest = z.input<typeof OtpRequestSchema>;
 
-/** Always the same answer, registered number or not (no enumeration). */
+/** Always the same answer, registered or not (no enumeration). */
 export const OtpRequestResponseSchema = z.object({
   ok: z.literal(true),
   expiresIn: z.number().int(),
 });
 
-export const OtpVerifySchema = z.object({
-  phone: IndianMobileSchema,
-  code: z
-    .string()
-    .trim()
-    .regex(/^\d{6}$/, 'Enter the 6-digit code'),
-});
+export const OtpVerifySchema = z
+  .object({
+    phone: IndianMobileSchema.optional(),
+    email: otpEmail.optional(),
+    code: z
+      .string()
+      .trim()
+      .regex(/^\d{6}$/, 'Enter the 6-digit code'),
+  })
+  .refine((v) => Boolean(v.phone) !== Boolean(v.email), {
+    message: 'Give a mobile number or an email',
+    path: ['phone'],
+  });
 export type OtpVerify = z.input<typeof OtpVerifySchema>;

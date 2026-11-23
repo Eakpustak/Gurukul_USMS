@@ -275,7 +275,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Parents: text me a sign-in code (same answer for any number) */
+        /** Parents: send me a sign-in code by text or email (same answer for anyone) */
         post: {
             parameters: {
                 query?: never;
@@ -286,7 +286,9 @@ export interface paths {
             requestBody: {
                 content: {
                     "application/json": {
-                        phone: string;
+                        phone?: string;
+                        /** Format: email */
+                        email?: string;
                     };
                 };
             };
@@ -332,7 +334,9 @@ export interface paths {
             requestBody: {
                 content: {
                     "application/json": {
-                        phone: string;
+                        phone?: string;
+                        /** Format: email */
+                        email?: string;
                         code: string;
                     };
                 };
@@ -363,6 +367,110 @@ export interface paths {
                 };
             };
         };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/methods": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Public: how people can sign in at this school */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            parent: ("phone_otp" | "email_otp" | "email_password")[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/settings/sign-in": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** How parents may sign in (Super Admin) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            parentMethods: ("phone_otp" | "email_otp" | "email_password")[];
+                        };
+                    };
+                };
+            };
+        };
+        /** Choose how parents may sign in: any mix of mobile + code, email + code, email + password */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        parentMethods: ("phone_otp" | "email_otp" | "email_password")[];
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            parentMethods: ("phone_otp" | "email_otp" | "email_password")[];
+                        };
+                    };
+                };
+            };
+        };
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -4168,6 +4276,8 @@ export interface paths {
                             guardianId: string;
                             /** @enum {string} */
                             appAccess: "none" | "on" | "off";
+                            temporaryPassword: string | null;
+                            email: string | null;
                         };
                     };
                 };
@@ -4211,6 +4321,53 @@ export interface paths {
                             guardianId: string;
                             /** @enum {string} */
                             appAccess: "none" | "on" | "off";
+                            temporaryPassword: string | null;
+                            email: string | null;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/students/guardians/{guardianId}/access/password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** New one-time password for a parent (email + password schools) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    guardianId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            guardianId: string;
+                            /** @enum {string} */
+                            appAccess: "none" | "on" | "off";
+                            temporaryPassword: string | null;
+                            email: string | null;
                         };
                     };
                 };

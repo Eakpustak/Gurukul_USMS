@@ -1,6 +1,12 @@
 import { createHmac, randomInt, timingSafeEqual } from 'node:crypto';
 import { v7 as uuidv7 } from 'uuid';
-import { OTP_LENGTH, OTP_TTL_MIN, type AuthUser } from '@usms/shared';
+import {
+  OTP_LENGTH,
+  OTP_TTL_MIN,
+  PARENT_LOGIN_METHODS,
+  type AuthUser,
+  type ParentLoginMethod,
+} from '@usms/shared';
 import { AppError, errors } from '../../../platform/errors/index.js';
 import type { AuditRequestMeta, PlatformContext } from '../../../platform/context.js';
 import type { Jwt } from '../../../platform/auth/jwt.js';
@@ -8,7 +14,7 @@ import { authRepo } from '../repo/auth.repo.js';
 import { tenant } from '../../../platform/tenant.js';
 import { burnVerify, hashPassword, verifyPassword } from './password.js';
 import { hashRefreshToken, newRefreshToken } from './tokens.js';
-import type { SmsSender } from './sms.js';
+import type { Channel, Sender } from './sms.js';
 
 export const REFRESH_COOKIE = 'usms_rt';
 const MAX_FAILED = 5;
@@ -23,8 +29,15 @@ const OTP_TRIES = 3;
 const OTP_PER_WINDOW = 3;
 const OTP_WINDOW_MS = 15 * 60_000;
 const BAD_CODE = 'That code is wrong or has expired. Ask for a new one.';
-/** Phone sign-in is for portal roles; staff sign in with email + password. */
-const PHONE_ROLES = new Set(['parent']);
+/** Code sign-in is for portal roles; staff sign in with email + password. */
+const CODE_ROLES = new Set(['parent']);
+const PORTAL_ROLES = new Set(['parent', 'student']);
+const DEFAULT_PARENT_METHODS: ParentLoginMethod[] = ['phone_otp'];
+
+/** Where a code goes: a mobile number or an email address. */
+export type OtpTarget = { phone?: string; email?: string };
+const channelOf = (t: OtpTarget): Channel => (t.phone ? 'sms' : 'email');
+const methodOf = (c: Channel): ParentLoginMethod => (c === 'sms' ? 'phone_otp' : 'email_otp');
 
 type UserWithRoles = NonNullable<Awaited<ReturnType<typeof authRepo.findUserById>>>;
 
@@ -47,18 +60,54 @@ export interface Issued {
   user: AuthUser;
 }
 
-export function createAuthService(ctx: PlatformContext, jwt: Jwt, sms: SmsSender) {
+export function createAuthService(
+  ctx: PlatformContext,
+  jwt: Jwt,
+  senders: Record<Channel, Sender>,
+) {
   const refreshTtlMs = ctx.config.REFRESH_TOKEN_TTL_DAYS * 86_400_000;
   /** Keyed by the challenge id, so equal codes never share a hash. */
   const codeHash = (challengeId: string, code: string) =>
     createHmac('sha256', ctx.config.JWT_SECRET).update(`${challengeId}:${code}`).digest('hex');
 
-  /** The active parent login with this phone in the request's school, or null. */
-  async function phoneUser(phone: string) {
+  /** How parents may sign in at the request's school (defaults when never set). */
+  async function parentMethods(): Promise<ParentLoginMethod[]> {
+    if (!tenant.schoolId()) return [];
+    const row = await authRepo.getSettings(ctx.db);
+    const saved = (row?.parentMethods ?? DEFAULT_PARENT_METHODS) as ParentLoginMethod[];
+    return PARENT_LOGIN_METHODS.filter((m) => saved.includes(m));
+  }
+
+  /** The active parent login with this phone / email in the request's school, or null. */
+  async function codeUser(t: OtpTarget) {
     if (!tenant.schoolId()) return null;
-    const user = await authRepo.findUserByPhone(ctx.db, phone);
+    const user = t.phone
+      ? await authRepo.findUserByPhone(ctx.db, t.phone)
+      : await authRepo.findUserByEmail(ctx.db, t.email!);
     if (!user || user.status !== 'active') return null;
-    return user.roles.some((r) => PHONE_ROLES.has(r.role.key)) ? user : null;
+    return user.roles.some((r) => CODE_ROLES.has(r.role.key)) ? user : null;
+  }
+
+  /** Refuses a channel the school switched off or the deployment can't deliver. */
+  async function assertChannel(c: Channel) {
+    if (!(await parentMethods()).includes(methodOf(c))) {
+      throw new AppError(
+        'SERVICE_UNAVAILABLE',
+        503,
+        c === 'sms'
+          ? 'Sign-in with a mobile number is off for this school.'
+          : 'Sign-in with an email code is off for this school.',
+      );
+    }
+    if (!senders[c].enabled) {
+      throw new AppError(
+        'SERVICE_UNAVAILABLE',
+        503,
+        c === 'sms'
+          ? "Text messages aren't set up yet. Ask the school office."
+          : "Email isn't set up yet. Ask the school office.",
+      );
+    }
   }
 
   async function issue(
@@ -94,6 +143,13 @@ export function createAuthService(ctx: PlatformContext, jwt: Jwt, sms: SmsSender
         await burnVerify(password);
         throw errors.unauthenticated(BAD_CREDENTIALS);
       }
+      // Parents may use a password only where the school allows it (else: same answer).
+      const portalOnly =
+        user.roles.length > 0 && user.roles.every((r) => PORTAL_ROLES.has(r.role.key));
+      if (portalOnly && !(await parentMethods()).includes('email_password')) {
+        await burnVerify(password);
+        throw errors.unauthenticated(BAD_CREDENTIALS);
+      }
       if (user.lockedUntil && user.lockedUntil > new Date()) {
         await burnVerify(password);
         // Same message as bad credentials: no account-state enumeration.
@@ -119,19 +175,16 @@ export function createAuthService(ctx: PlatformContext, jwt: Jwt, sms: SmsSender
       });
     },
 
+    parentMethods,
+
     /**
-     * Sends a sign-in code if the number belongs to a parent login. The answer is the same
+     * Sends a sign-in code if the phone / email belongs to a parent login. The answer is the same
      * either way (no enumeration); extra requests in the window are dropped silently.
      */
-    async requestOtp(phone: string, meta: AuditRequestMeta) {
-      if (!sms.enabled) {
-        throw new AppError(
-          'SERVICE_UNAVAILABLE',
-          503,
-          "Phone sign-in isn't set up yet. Ask the school office.",
-        );
-      }
-      const user = await phoneUser(phone);
+    async requestOtp(target: OtpTarget, meta: AuditRequestMeta) {
+      const channel = channelOf(target);
+      await assertChannel(channel);
+      const user = await codeUser(target);
       if (user) {
         const recent = await authRepo.countChallengesSince(
           ctx.db,
@@ -145,13 +198,14 @@ export function createAuthService(ctx: PlatformContext, jwt: Jwt, sms: SmsSender
             authRepo.openChallenge(tx, {
               id,
               userId: user.id,
+              channel,
               codeHash: codeHash(id, code),
               expiresAt: new Date(Date.now() + OTP_TTL_MIN * 60_000),
               ip: meta.ip,
             }),
           );
-          await sms.send(
-            phone,
+          await senders[channel].send(
+            (target.phone ?? target.email)!,
             `${code} is your EakPustak Gurukul sign-in code. It expires in ${OTP_TTL_MIN} minutes. Never share it.`,
           );
         }
@@ -159,9 +213,11 @@ export function createAuthService(ctx: PlatformContext, jwt: Jwt, sms: SmsSender
       return { ok: true as const, expiresIn: OTP_TTL_MIN * 60 };
     },
 
-    async verifyOtp(phone: string, code: string, meta: AuditRequestMeta): Promise<Issued> {
-      const user = await phoneUser(phone);
-      const challenge = user ? await authRepo.liveChallenge(ctx.db, user.id) : null;
+    async verifyOtp(target: OtpTarget, code: string, meta: AuditRequestMeta): Promise<Issued> {
+      const channel = channelOf(target);
+      await assertChannel(channel);
+      const user = await codeUser(target);
+      const challenge = user ? await authRepo.liveChallenge(ctx.db, user.id, channel) : null;
       if (!user || !challenge) throw errors.unauthenticated(BAD_CODE);
       const expected = Buffer.from(challenge.codeHash, 'hex');
       const given = Buffer.from(codeHash(challenge.id, code), 'hex');
@@ -179,10 +235,31 @@ export function createAuthService(ctx: PlatformContext, jwt: Jwt, sms: SmsSender
         await ctx.audit.record(
           tx,
           { ...meta, actorId: user.id, actorRole: issued.user.roles[0] ?? null },
-          { action: 'auth.login', entity: 'session', entityId: familyId, after: { method: 'otp' } },
+          {
+            action: 'auth.login',
+            entity: 'session',
+            entityId: familyId,
+            after: { method: methodOf(channel) },
+          },
         );
         return issued;
       });
+    },
+
+    /** Super Admin: which sign-in methods parents may use in this school. */
+    async setParentMethods(methods: ParentLoginMethod[], meta: AuditRequestMeta) {
+      const before = await parentMethods();
+      await ctx.db.$transaction(async (tx) => {
+        await authRepo.saveSettings(tx, methods, meta.actorId);
+        await ctx.audit.record(tx, meta, {
+          action: 'auth.sign-in.update',
+          entity: 'auth_settings',
+          entityId: null,
+          before: { parentMethods: before },
+          after: { parentMethods: methods },
+        });
+      });
+      return { parentMethods: methods };
     },
 
     async refresh(token: string | undefined, meta: AuditRequestMeta): Promise<Issued> {

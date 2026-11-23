@@ -1,6 +1,8 @@
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import { Blocks, Eye, EyeOff, History, ShieldCheck } from 'lucide-react';
+import { useQuery } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
+import { PARENT_LOGIN_METHOD_LABEL, type ParentLoginMethod } from '@usms/shared';
 import { Button, Field, Input, Logo, RequestIdChip, ThemeSwitch } from '@usms/ui';
 import { api, ApiError, unwrap } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
@@ -223,21 +225,167 @@ export function LoginPage() {
   );
 }
 
-/** Phone + 6-digit code. The school turns the parent app on for a guardian's number first. */
+type Method = ParentLoginMethod;
+
+/**
+ * Parent sign-in with whatever the school allows (Settings → Parent sign-in): mobile + code,
+ * email + code, email + password. The office turns the parent app on for a guardian first.
+ */
 function ParentSignIn({ onDone }: { onDone: () => void }) {
+  const methods = useQuery({
+    queryKey: ['auth', 'methods'],
+    queryFn: () => unwrap(api.GET('/api/v1/auth/methods')),
+    staleTime: 60_000,
+  });
+  const offered = methods.data?.parent ?? [];
+  const [chosen, setChosen] = useState<Method | null>(null);
+  const method = chosen && offered.includes(chosen) ? chosen : offered[0];
+
+  if (methods.isError) {
+    return <p className="text-sm text-danger">Can’t load the sign-in options. Try again.</p>;
+  }
+  if (!methods.data) return <div className="h-64" aria-busy />;
+  if (!method) {
+    return (
+      <p className="text-sm text-muted">
+        Parent sign-in isn’t available at this school yet. Ask the school office.
+      </p>
+    );
+  }
+  return (
+    <div className="flex flex-col gap-5">
+      {offered.length > 1 ? (
+        <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Sign in with">
+          {offered.map((m) => (
+            <button
+              key={m}
+              type="button"
+              role="radio"
+              aria-checked={m === method}
+              onClick={() => setChosen(m)}
+              className={`min-h-9 rounded-full border px-3 text-[13px] transition-colors focus-visible:outline-none focus-visible:shadow-focus ${
+                m === method
+                  ? 'border-brand bg-brand/10 font-medium text-text'
+                  : 'border-border text-muted hover:text-text'
+              }`}
+            >
+              {PARENT_LOGIN_METHOD_LABEL[m]}
+            </button>
+          ))}
+        </div>
+      ) : null}
+      {method === 'email_password' ? (
+        <ParentPassword key={method} onDone={onDone} />
+      ) : (
+        <CodeSignIn
+          key={method}
+          channel={method === 'phone_otp' ? 'phone' : 'email'}
+          onDone={onDone}
+        />
+      )}
+    </div>
+  );
+}
+
+function ErrorBox({ error }: { error: Failure | null }) {
+  return error ? (
+    <div
+      role="alert"
+      className="flex flex-col gap-2 rounded-[var(--radius-input)] border border-danger/30 bg-danger/10 p-3 text-sm"
+    >
+      <p>{error.message}</p>
+      {error.requestId ? <RequestIdChip id={error.requestId} /> : null}
+    </div>
+  ) : null;
+}
+
+function ParentPassword({ onDone }: { onDone: () => void }) {
+  const { signIn } = useAuth();
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<Failure | null>(null);
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    setBusy(true);
+    setError(null);
+    try {
+      await signIn(email, password);
+      onDone();
+    } catch (err) {
+      setError(failure(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <form onSubmit={submit} noValidate className="flex flex-col gap-6">
+      <div className="flex flex-col gap-1.5">
+        <h2 className="text-2xl font-semibold tracking-[-0.03em]">Parent sign-in</h2>
+        <p className="text-sm text-muted">
+          Use the email you gave the school and the password from the school office.
+        </p>
+      </div>
+      <Field label="Email">
+        {(p) => (
+          <Input
+            {...p}
+            type="email"
+            inputMode="email"
+            autoComplete="username"
+            autoFocus
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            className="h-12"
+          />
+        )}
+      </Field>
+      <Field label="Password">
+        {(p) => (
+          <Input
+            {...p}
+            type="password"
+            autoComplete="current-password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            className="h-12"
+          />
+        )}
+      </Field>
+      <ErrorBox error={error} />
+      <Button
+        type="submit"
+        variant="primary"
+        size="lg"
+        loading={busy}
+        disabled={!email || !password}
+      >
+        Sign in
+      </Button>
+      <p className="text-[13px] text-muted">
+        First time? You’ll choose your own password after signing in. Forgot it? The school office
+        can give you a new one.
+      </p>
+    </form>
+  );
+}
+
+/** Mobile or email, then the 6-digit code sent to it. */
+function CodeSignIn({ channel, onDone }: { channel: 'phone' | 'email'; onDone: () => void }) {
   const { signInWithCode } = useAuth();
-  const [phone, setPhone] = useState('');
+  const [to, setTo] = useState('');
   const [code, setCode] = useState('');
   const [sent, setSent] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<Failure | null>(null);
+  const target = channel === 'phone' ? { phone: to } : { email: to };
 
   const send = async (e?: FormEvent) => {
     e?.preventDefault();
     setBusy(true);
     setError(null);
     try {
-      await unwrap(api.POST('/api/v1/auth/otp/request', { body: { phone } }));
+      await unwrap(api.POST('/api/v1/auth/otp/request', { body: target }));
       setSent(true);
       setCode('');
     } catch (err) {
@@ -252,7 +400,7 @@ function ParentSignIn({ onDone }: { onDone: () => void }) {
     setBusy(true);
     setError(null);
     try {
-      await signInWithCode(phone, code);
+      await signInWithCode(target, code);
       onDone();
     } catch (err) {
       setError(failure(err));
@@ -260,6 +408,8 @@ function ParentSignIn({ onDone }: { onDone: () => void }) {
       setBusy(false);
     }
   };
+
+  const ready = channel === 'phone' ? to.replace(/\D/g, '').length >= 10 : /.+@.+\..+/.test(to);
 
   return (
     <form onSubmit={sent ? verify : send} noValidate className="flex flex-col gap-6">
@@ -269,8 +419,10 @@ function ParentSignIn({ onDone }: { onDone: () => void }) {
         </h2>
         <p className="text-sm text-muted">
           {sent
-            ? `If ${phone} is registered with the school, a 6-digit code is on its way. It works for 5 minutes.`
-            : 'Use the mobile number you gave the school. We’ll text you a code.'}
+            ? `If ${to} is registered with the school, a 6-digit code is on its way. It works for 5 minutes.`
+            : channel === 'phone'
+              ? 'Use the mobile number you gave the school. We’ll text you a code.'
+              : 'Use the email you gave the school. We’ll email you a code.'}
         </p>
       </div>
 
@@ -291,39 +443,31 @@ function ParentSignIn({ onDone }: { onDone: () => void }) {
           )}
         </Field>
       ) : (
-        <Field label="Mobile number">
+        <Field label={channel === 'phone' ? 'Mobile number' : 'Email'}>
           {(p) => (
             <Input
               {...p}
-              type="tel"
-              inputMode="tel"
-              autoComplete="tel-national"
+              type={channel === 'phone' ? 'tel' : 'email'}
+              inputMode={channel === 'phone' ? 'tel' : 'email'}
+              autoComplete={channel === 'phone' ? 'tel-national' : 'email'}
               autoFocus
-              value={phone}
-              onChange={(e) => setPhone(e.target.value)}
-              placeholder="98765 43210"
+              value={to}
+              onChange={(e) => setTo(e.target.value)}
+              placeholder={channel === 'phone' ? '98765 43210' : 'name@example.com'}
               className="h-12"
             />
           )}
         </Field>
       )}
 
-      {error ? (
-        <div
-          role="alert"
-          className="flex flex-col gap-2 rounded-[var(--radius-input)] border border-danger/30 bg-danger/10 p-3 text-sm"
-        >
-          <p>{error.message}</p>
-          {error.requestId ? <RequestIdChip id={error.requestId} /> : null}
-        </div>
-      ) : null}
+      <ErrorBox error={error} />
 
       <Button
         type="submit"
         variant="primary"
         size="lg"
         loading={busy}
-        disabled={sent ? code.length !== 6 : phone.replace(/\D/g, '').length < 10}
+        disabled={sent ? code.length !== 6 : !ready}
       >
         {sent ? 'Sign in' : 'Send code'}
       </Button>
@@ -338,7 +482,7 @@ function ParentSignIn({ onDone }: { onDone: () => void }) {
               setError(null);
             }}
           >
-            Change number
+            {channel === 'phone' ? 'Change number' : 'Change email'}
           </button>
           <button
             type="button"
@@ -351,7 +495,7 @@ function ParentSignIn({ onDone }: { onDone: () => void }) {
         </div>
       ) : (
         <p className="text-[13px] text-muted">
-          No code? The school office turns the parent app on for your number.
+          No code? The school office turns the parent app on for you.
         </p>
       )}
     </form>

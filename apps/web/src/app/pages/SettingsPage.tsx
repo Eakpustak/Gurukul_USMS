@@ -1,4 +1,4 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { CalendarDays, CalendarRange, Pencil, Plus } from 'lucide-react';
 import { Link } from '@tanstack/react-router';
 import { useEffect, useState, type FormEvent } from 'react';
@@ -10,6 +10,9 @@ import {
   BOARD_LABEL,
   BOARDS,
   CORE_PERMISSIONS,
+  PARENT_LOGIN_METHOD_LABEL,
+  PARENT_LOGIN_METHODS,
+  type ParentLoginMethod,
   defaultAcademicYear,
   type AcademicYear,
   type SchoolProfile,
@@ -63,6 +66,7 @@ const CALENDAR: string = '/calendar';
 export function SettingsPage() {
   const canProfile = useCan(CORE_PERMISSIONS.profileRead);
   const canYears = useCan(CORE_PERMISSIONS.yearRead);
+  const canSignIn = useCan(CORE_PERMISSIONS.signInManage);
   return (
     <div className="flex flex-col gap-8">
       <header className="flex max-w-2xl flex-col gap-1">
@@ -74,7 +78,105 @@ export function SettingsPage() {
       {canYears ? <YearsSection /> : null}
       {canProfile ? <NumberingSection /> : null}
       {canProfile ? <ProfileSection /> : null}
+      {canSignIn ? <SignInSection /> : null}
     </div>
+  );
+}
+
+/* --------------------------------------------------------- parent sign-in */
+
+const METHOD_HINT: Record<ParentLoginMethod, string> = {
+  phone_otp: 'A 6-digit code by text message to the number on the guardian’s record.',
+  email_otp: 'A 6-digit code by email to the guardian’s email. Guardians need an email.',
+  email_password:
+    'The office hands over a one-time password; parents choose their own at first sign-in.',
+};
+
+/** Which ways parents may sign in at this school (Super Admin). Any mix, at least one. */
+function SignInSection() {
+  const qc = useQueryClient();
+  const q = useQuery({
+    queryKey: ['settings', 'sign-in'],
+    queryFn: () => unwrap(api.GET('/api/v1/settings/sign-in')),
+  });
+  const [picked, setPicked] = useState<ParentLoginMethod[] | null>(null);
+  const current = picked ?? q.data?.parentMethods ?? [];
+  const dirty = picked !== null && picked.join() !== q.data?.parentMethods.join();
+  const save = useMutation({
+    mutationFn: () =>
+      unwrap(api.PUT('/api/v1/settings/sign-in', { body: { parentMethods: current } })),
+    onSuccess: () => {
+      setPicked(null);
+      toast.success('Parent sign-in saved');
+      void qc.invalidateQueries({ queryKey: ['settings', 'sign-in'] });
+      void qc.invalidateQueries({ queryKey: ['auth', 'methods'] });
+      void qc.invalidateQueries({ queryKey: ['audit'] });
+    },
+    onError: (err) => toast.error("That didn't save", { description: err.message }),
+  });
+  const toggle = (m: ParentLoginMethod) =>
+    setPicked(current.includes(m) ? current.filter((x) => x !== m) : [...current, m]);
+
+  return (
+    <section aria-labelledby="signin-h" className="flex flex-col gap-3">
+      <div className="flex flex-col gap-0.5">
+        <h2 id="signin-h" className="text-lg font-semibold">
+          Parent sign-in
+        </h2>
+        <p className="text-sm text-muted">
+          Choose how parents sign in to the parent app. Staff always use email and password.
+        </p>
+      </div>
+      <Card>
+        {q.isError ? (
+          <ErrorState detail={q.error.message} onRetry={() => void q.refetch()} />
+        ) : !q.data ? (
+          <Skeleton className="m-5 h-24" />
+        ) : (
+          <div className="flex flex-col gap-4 p-5">
+            <div className="flex flex-col gap-2">
+              {PARENT_LOGIN_METHODS.map((m) => (
+                <label
+                  key={m}
+                  className="flex cursor-pointer items-start gap-3 rounded-[var(--radius-input)] border border-border p-3 has-[:checked]:border-brand has-[:focus-visible]:shadow-focus"
+                >
+                  <input
+                    type="checkbox"
+                    checked={current.includes(m)}
+                    onChange={() => toggle(m)}
+                    className="mt-0.5 size-4 accent-[var(--color-brand)]"
+                  />
+                  <span className="flex flex-col">
+                    <span className="text-sm font-medium">{PARENT_LOGIN_METHOD_LABEL[m]}</span>
+                    <span className="text-[13px] text-muted">{METHOD_HINT[m]}</span>
+                  </span>
+                </label>
+              ))}
+            </div>
+            {!current.length ? (
+              <p className="text-[13px] text-danger" role="alert">
+                Keep at least one way for parents to sign in.
+              </p>
+            ) : null}
+            <div className="flex justify-end gap-2">
+              {dirty ? (
+                <Button variant="ghost" onClick={() => setPicked(null)}>
+                  Undo
+                </Button>
+              ) : null}
+              <Button
+                variant="primary"
+                disabled={!dirty || !current.length}
+                loading={save.isPending}
+                onClick={() => save.mutate()}
+              >
+                Save
+              </Button>
+            </div>
+          </div>
+        )}
+      </Card>
+    </section>
   );
 }
 

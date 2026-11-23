@@ -44,13 +44,17 @@ const EnvSchema = z.object({
    * added it must stay `none`. Default: `console` outside production, `none` in production.
    */
   SMS_DRIVER: z.enum(['console', 'memory', 'none']).optional(),
+  /** Same choices for parent sign-in codes by email (an SMTP/API driver comes with a provider). */
+  EMAIL_DRIVER: z.enum(['console', 'memory', 'none']).optional(),
 });
 
 export type SmsDriver = 'console' | 'memory' | 'none';
+export type EmailDriver = SmsDriver;
 export type Config = z.infer<typeof EnvSchema> & {
   isProd: boolean;
   apiDocs: boolean;
   smsDriver: SmsDriver;
+  emailDriver: EmailDriver;
 };
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
@@ -67,10 +71,16 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     );
   }
   const smsDriver: SmsDriver = c.SMS_DRIVER ?? (isProd ? 'none' : 'console');
-  if (isProd && smsDriver !== 'none') {
-    throw new Error(
-      `Invalid configuration:\n  - SMS_DRIVER: "${smsDriver}" would expose sign-in codes; use "none" until an SMS provider is set up`,
-    );
+  const emailDriver: EmailDriver = c.EMAIL_DRIVER ?? (isProd ? 'none' : 'console');
+  for (const [name, driver] of [
+    ['SMS_DRIVER', smsDriver],
+    ['EMAIL_DRIVER', emailDriver],
+  ] as const) {
+    if (isProd && driver !== 'none') {
+      throw new Error(
+        `Invalid configuration:\n  - ${name}: "${driver}" would expose sign-in codes; use "none" until a provider is set up`,
+      );
+    }
   }
-  return { ...c, isProd, apiDocs: c.ENABLE_API_DOCS ?? !isProd, smsDriver };
+  return { ...c, isProd, apiDocs: c.ENABLE_API_DOCS ?? !isProd, smsDriver, emailDriver };
 }

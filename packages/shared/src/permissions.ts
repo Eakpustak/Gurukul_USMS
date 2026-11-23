@@ -17,6 +17,8 @@ export const CORE_PERMISSIONS = {
   yearManage: 'settings:year:manage',
   calendarRead: 'settings:calendar:read',
   calendarManage: 'settings:calendar:manage',
+  /** How parents may sign in (security setting; Super Admin by default). */
+  signInManage: 'auth:sign-in:manage',
 } as const;
 export type CorePermission = (typeof CORE_PERMISSIONS)[keyof typeof CORE_PERMISSIONS];
 

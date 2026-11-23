@@ -98,12 +98,13 @@ People who can't edit a record ask for a change; a reviewer approves or rejects 
 
 ## 8d. Parent app access (0.5.0, Phase 2 parent portal slice 1)
 
-- **Turn on** (`POST /students/guardians/:guardianId/access`, `students:guardian:access`, office): creates a phone login for the guardian (name + mobile from the record, **no password**) with the `parent` role and links it (`guardians.user_id`). The office doing this is how the school vouches for the guardian; signing in proves the phone (a texted code, `core.auth`). A number that already belongs to another login is refused (409). Turning it on again re-enables the same login.
+- **Turn on** (`POST /students/guardians/:guardianId/access`, `students:guardian:access`, office): creates a login for the guardian with the `parent` role (name, mobile and email from the record) and links it (`guardians.user_id`). How they sign in follows the school's choice (Settings → Parent sign-in, `core.auth`): codes need nothing more; with **email + password** the response carries a one-time `temporaryPassword` (shown once, changed at first sign-in). Email-only schools need a guardian email first (409). The office doing this is how the school vouches for the guardian; signing in proves the phone/email. A mobile or email that belongs to another login is refused (409). Turning it on again re-enables the same login.
+- **New password** (`POST …/access/password`): a fresh one-time password (email + password schools only).
 - **Turn off** (`POST …/access/revoke`): the login is disabled and every session ends; the link is kept.
-- **Phone or name edits** on the guardian (directly or via an approved correction) move the login too; a new number ends the old sessions.
+- **Mobile, email or name edits** on the guardian (directly or via an approved correction) move the login too; a new number or email ends the old sessions.
 - **Profile:** each guardian has `appAccess: none | on | off`; office staff see **Parent app** on/off with a confirmation that names the number and how many children they'll see.
 - **Parents** (`students:child:read`, granted to the Parent role with scope own-children): `GET /students/my-children` → `{ guardianName, data: [{ id, name, firstName, admissionNo, relation, classLabel, sectionName, sectionId, rollNo, photoUrl }] }`, only current (active) students linked to **their own guardian record**. Parents get no other student routes (403). Web: `/family` (child switcher + child card, 360 px first); the dashboard sends portal-only users there.
-- **Audit:** `students.guardian.access.grant|revoke` with ids only (no phone).
+- **Audit:** `students.guardian.access.grant|revoke|password` with ids, methods and a password-issued flag only (no phone, email or password).
 
 ## 9. Privacy
 

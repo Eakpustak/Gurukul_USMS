@@ -2,7 +2,7 @@ import type { Db } from '../../../platform/db/index.js';
 import type { Tx } from '../../../platform/context.js';
 
 export const authRepo = {
-  findUserByEmail(db: Db, email: string) {
+  findUserByEmail(db: Db | Tx, email: string) {
     return db.user.findFirst({
       where: { email },
       include: { roles: { include: { role: true } } },
@@ -69,7 +69,14 @@ export const authRepo = {
   /** A new code replaces any earlier one still open. */
   async openChallenge(
     tx: Tx,
-    data: { id: string; userId: string; codeHash: string; expiresAt: Date; ip: string | null },
+    data: {
+      id: string;
+      userId: string;
+      channel: string;
+      codeHash: string;
+      expiresAt: Date;
+      ip: string | null;
+    },
   ) {
     await tx.otpChallenge.updateMany({
       where: { userId: data.userId, consumedAt: null },
@@ -77,9 +84,9 @@ export const authRepo = {
     });
     return tx.otpChallenge.create({ data });
   },
-  liveChallenge(db: Db | Tx, userId: string) {
+  liveChallenge(db: Db | Tx, userId: string, channel: string) {
     return db.otpChallenge.findFirst({
-      where: { userId, consumedAt: null, expiresAt: { gt: new Date() } },
+      where: { userId, channel, consumedAt: null, expiresAt: { gt: new Date() } },
       orderBy: { createdAt: 'desc' },
     });
   },
@@ -98,6 +105,16 @@ export const authRepo = {
     });
   },
 
+  getSettings(db: Db | Tx) {
+    return db.authSettings.findFirst();
+  },
+  async saveSettings(tx: Tx, parentMethods: string[], updatedBy: string | null) {
+    const row = await tx.authSettings.findFirst({ select: { id: true } });
+    return row
+      ? tx.authSettings.update({ where: { id: row.id }, data: { parentMethods, updatedBy } })
+      : tx.authSettings.create({ data: { parentMethods, updatedBy } });
+  },
+
   /* ----------------------------------------------- accounts (other modules) */
 
   async phoneTaken(db: Db | Tx, phone: string, exceptUserId?: string) {
@@ -108,8 +125,28 @@ export const authRepo = {
       }),
     );
   },
-  createPhoneUser(tx: Tx, data: { name: string; phone: string }) {
-    return tx.user.create({ data: { ...data, passwordHash: null }, select: { id: true } });
+  async emailTakenBy(db: Db | Tx, email: string, exceptUserId?: string) {
+    return Boolean(
+      await db.user.findFirst({
+        where: { email, ...(exceptUserId ? { id: { not: exceptUserId } } : {}) },
+        select: { id: true },
+      }),
+    );
+  },
+  createPortalUser(
+    tx: Tx,
+    data: {
+      name: string;
+      phone: string | null;
+      email: string | null;
+      passwordHash: string | null;
+      mustChangePassword: boolean;
+    },
+  ) {
+    return tx.user.create({ data, select: { id: true } });
+  },
+  setEmail(tx: Tx, id: string, email: string | null) {
+    return tx.user.update({ where: { id }, data: { email } });
   },
   setPhone(tx: Tx, id: string, phone: string) {
     return tx.user.update({ where: { id }, data: { phone } });

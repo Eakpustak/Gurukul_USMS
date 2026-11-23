@@ -328,6 +328,20 @@ export async function studentsRoutes(app: FastifyInstance, ctx: PlatformContext)
     (req) => svc.revokeGuardianAccess(req.params.guardianId, auditMeta(req)),
   );
 
+  r.post(
+    '/guardians/:guardianId/access/password',
+    {
+      ...access,
+      schema: {
+        tags,
+        summary: 'New one-time password for a parent (email + password schools)',
+        params: GuardianId,
+        response: { 200: GuardianAccessSchema },
+      },
+    },
+    (req) => svc.resetGuardianPassword(req.params.guardianId, auditMeta(req)),
+  );
+
   r.get(
     '/my-children',
     {

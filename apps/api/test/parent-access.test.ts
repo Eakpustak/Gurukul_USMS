@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { smsOutbox } from '../src/modules/core-auth/index.js';
+import { emailOutbox, smsOutbox } from '../src/modules/core-auth/index.js';
 import { provisionSchool } from '../src/provision.js';
 import {
   bearer,
@@ -22,12 +22,13 @@ let teacher: string;
 let asha: { id: string; guardianId: string };
 let bilal: string;
 let other: { id: string; guardianId: string };
+let admin: string;
 
 const PARENT_PHONE = '9876500011';
 const OTHER_PHONE = '9876500022';
 
 const api = (
-  method: 'GET' | 'POST' | 'PATCH',
+  method: 'GET' | 'POST' | 'PATCH' | 'PUT',
   url: string,
   token?: string,
   payload?: object,
@@ -59,8 +60,10 @@ async function signInByPhone(phone: string) {
 beforeAll(async () => {
   t = await createTestApp();
   for (const m of ['academics', 'students']) await setModule(t, m, true);
+  // Start from the default sign-in methods whatever ran before (shared test database).
+  await t.db.authSettings.deleteMany();
   await resetSchoolData(t.db);
-  const admin = (await login(t.app, (await createUser(t.db, 'super_admin')).email)).token;
+  admin = (await login(t.app, (await createUser(t.db, 'super_admin')).email)).token;
   office = (await login(t.app, (await createUser(t.db, 'admin_staff')).email)).token;
   teacher = (await login(t.app, (await createUser(t.db, 'teacher')).email)).token;
 
@@ -96,6 +99,7 @@ beforeAll(async () => {
 afterAll(() => t.close());
 beforeEach(async () => {
   smsOutbox.length = 0;
+  emailOutbox.length = 0;
   // Each test starts outside the "3 codes per 15 minutes" window.
   await t.db.otpChallenge.deleteMany();
 });
@@ -109,7 +113,13 @@ describe('parent app access', () => {
     );
     const on = await api('POST', url, office);
     expect(on.statusCode, on.body).toBe(200);
-    expect(on.json()).toEqual({ guardianId: asha.guardianId, appAccess: 'on' });
+    // Phone-only school: no password, no email sign-in id.
+    expect(on.json()).toEqual({
+      guardianId: asha.guardianId,
+      appAccess: 'on',
+      temporaryPassword: null,
+      email: null,
+    });
     expect((await api('GET', `/students/${asha.id}`, office)).json().guardians[0].appAccess).toBe(
       'on',
     );
@@ -175,7 +185,7 @@ describe('parent app access', () => {
     const audit = await t.db.auditLog.findFirstOrThrow({
       where: { action: 'auth.login', actorId: res.json().user.id },
     });
-    expect(audit.after).toEqual({ method: 'otp' });
+    expect(audit.after).toEqual({ method: 'phone_otp' });
   });
 
   it('three wrong codes close the challenge, even for the right code after', async () => {
@@ -285,5 +295,126 @@ describe('parent app access', () => {
       },
     );
     expect(codesTo(PARENT_PHONE)).toHaveLength(0);
+  });
+});
+
+describe('parent sign-in methods (per school)', () => {
+  const EMAIL = 'meena.rao@example.in';
+  const setMethods = (parentMethods: string[]) =>
+    api('PUT', '/settings/sign-in', admin, { parentMethods });
+  const emailCode = () => emailOutbox.at(-1)?.text.match(/^(\d{6}) /)?.[1];
+
+  it('defaults to mobile + code; only Super Admin changes it; the sign-in page can read it', async () => {
+    expect((await api('GET', '/auth/methods')).json()).toEqual({ parent: ['phone_otp'] });
+    expect(
+      (await api('PUT', '/settings/sign-in', office, { parentMethods: ['email_otp'] })).statusCode,
+    ).toBe(403);
+    expect((await setMethods([])).statusCode).toBe(400);
+    expect((await setMethods(['nope'])).statusCode).toBe(400);
+    const res = await setMethods(['email_password', 'phone_otp', 'email_otp']);
+    expect(res.statusCode, res.body).toBe(200);
+    expect(res.json().parentMethods).toEqual(['phone_otp', 'email_otp', 'email_password']);
+    expect((await api('GET', '/auth/methods')).json().parent).toHaveLength(3);
+    const audit = await t.db.auditLog.findFirstOrThrow({
+      where: { action: 'auth.sign-in.update' },
+    });
+    expect(audit.after).toEqual({ parentMethods: ['phone_otp', 'email_otp', 'email_password'] });
+  });
+
+  it('email + password: turning the app on gives a one-time password for the guardian email', async () => {
+    await api('PATCH', `/students/${other.id}/guardians/${other.guardianId}`, office, {
+      email: EMAIL,
+    });
+    const on = await api('POST', `/students/guardians/${other.guardianId}/access`, office);
+    expect(on.statusCode, on.body).toBe(200);
+    expect(on.json()).toMatchObject({ appAccess: 'on', email: EMAIL });
+    const temp = on.json().temporaryPassword as string;
+    expect(temp).toMatch(/^[a-z2-9]{4}-[a-z2-9]{4}-[a-z2-9]{4}$/);
+
+    const signIn = await login(t.app, EMAIL, temp);
+    expect(signIn.body.user).toMatchObject({ roles: ['parent'], mustChangePassword: true });
+    const audit = await t.db.auditLog.findFirstOrThrow({
+      where: { action: 'students.guardian.access.grant', entityId: other.guardianId },
+    });
+    expect(JSON.stringify(audit)).not.toContain(temp);
+
+    // A fresh one-time password on request; the old one stops working.
+    const reset = await api(
+      'POST',
+      `/students/guardians/${other.guardianId}/access/password`,
+      office,
+    );
+    expect(reset.statusCode, reset.body).toBe(200);
+    const bad = await api('POST', '/auth/login', undefined, { email: EMAIL, password: temp });
+    expect(bad.statusCode).toBe(401);
+    await login(t.app, EMAIL, reset.json().temporaryPassword);
+  });
+
+  it('email + code works for parents, never for staff', async () => {
+    const req = await api('POST', '/auth/otp/request', undefined, { email: EMAIL.toUpperCase() });
+    expect(req.json()).toEqual({ ok: true, expiresIn: 300 });
+    expect(emailOutbox.filter((m) => m.to === EMAIL)).toHaveLength(1);
+    expect(smsOutbox).toHaveLength(0);
+    // A code sent by email isn't valid for the mobile channel.
+    const wrongChannel = await api('POST', '/auth/otp/verify', undefined, {
+      phone: OTHER_PHONE,
+      code: emailCode(),
+    });
+    expect(wrongChannel.statusCode).toBe(401);
+    const ok = await api('POST', '/auth/otp/verify', undefined, {
+      email: EMAIL,
+      code: emailCode(),
+    });
+    expect(ok.statusCode, ok.body).toBe(200);
+    expect(ok.json().user.roles).toEqual(['parent']);
+    const audit = await t.db.auditLog.findFirstOrThrow({
+      where: { action: 'auth.login', actorId: ok.json().user.id },
+      orderBy: { at: 'desc' },
+    });
+    expect(audit.after).toEqual({ method: 'email_otp' });
+
+    const staff = await createUser(t.db, 'teacher');
+    await api('POST', '/auth/otp/request', undefined, { email: staff.email });
+    expect(emailOutbox.filter((m) => m.to === staff.email)).toHaveLength(0);
+    expect((await api('POST', '/auth/otp/request', undefined, {})).statusCode).toBe(400);
+  });
+
+  it('a method the school switched off is refused, and parents lose password sign-in', async () => {
+    await setMethods(['phone_otp']);
+    const email = await api('POST', '/auth/otp/request', undefined, { email: EMAIL });
+    expect(email.statusCode).toBe(503);
+    expect(email.json().code).toBe('SERVICE_UNAVAILABLE');
+    const reset = await api(
+      'POST',
+      `/students/guardians/${other.guardianId}/access/password`,
+      office,
+    );
+    expect(reset.statusCode).toBe(409);
+
+    await setMethods(['email_otp']);
+    expect(
+      (await api('POST', '/auth/otp/request', undefined, { phone: OTHER_PHONE })).statusCode,
+    ).toBe(503);
+    // Password sign-in is off for parents — same answer as a wrong password.
+    const pw = await t.db.user.findFirstOrThrow({ where: { email: EMAIL } });
+    expect(pw.passwordHash).not.toBeNull();
+    expect(
+      (await api('POST', '/auth/login', undefined, { email: EMAIL, password: 'whatever-it-was' }))
+        .statusCode,
+    ).toBe(401);
+    // Staff passwords are unaffected.
+    const staff = await createUser(t.db, 'teacher');
+    await login(t.app, staff.email);
+  });
+
+  it('email-only schools need a guardian email before the app can be turned on', async () => {
+    await setMethods(['email_otp']);
+    const res = await api('POST', `/students/guardians/${asha.guardianId}/access/revoke`, office);
+    expect(res.statusCode, res.body).toBe(200);
+    const g = await t.db.guardian.findUniqueOrThrow({ where: { id: asha.guardianId } });
+    expect(g.email).toBeNull();
+    const on = await api('POST', `/students/guardians/${asha.guardianId}/access`, office);
+    expect(on.statusCode).toBe(409);
+    await setMethods(['phone_otp']);
   });
 });
