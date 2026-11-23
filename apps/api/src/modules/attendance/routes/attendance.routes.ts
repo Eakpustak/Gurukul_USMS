@@ -7,9 +7,13 @@ import {
   AttendanceSaveSchema,
   AttendanceSheetParamsSchema,
   AttendanceSheetSchema,
+  ChildAttendanceParamsSchema,
+  ChildAttendanceQuerySchema,
+  ChildAttendanceSchema,
 } from '@usms/shared';
 import type { PlatformContext } from '../../../platform/context.js';
 import { auditMeta } from '../../../platform/http/meta.js';
+import { absenceAlerts } from '../services/absence-alerts.js';
 import { attendanceService } from '../services/attendance.service.js';
 
 const P = ATTENDANCE_PERMISSIONS;
@@ -17,6 +21,24 @@ const P = ATTENDANCE_PERMISSIONS;
 export async function attendanceRoutes(app: FastifyInstance, ctx: PlatformContext) {
   const r = app.withTypeProvider<ZodTypeProvider>();
   const svc = attendanceService(ctx);
+  // Registered once at boot with the routes; the bus only delivers while the module is on.
+  ctx.events.subscribe('attendance', 'attendance.marked', absenceAlerts(ctx));
+
+  r.get(
+    '/children/:studentId',
+    {
+      onRequest: [ctx.guards.authenticate],
+      preValidation: [ctx.guards.requirePermission(P.childRead)],
+      schema: {
+        tags: ['attendance'],
+        summary: "A parent's view of their child's attendance for a month",
+        params: ChildAttendanceParamsSchema,
+        querystring: ChildAttendanceQuerySchema,
+        response: { 200: ChildAttendanceSchema },
+      },
+    },
+    (req) => svc.child(req.principal!, req.params.studentId, req.query.month),
+  );
 
   r.get(
     '/day',

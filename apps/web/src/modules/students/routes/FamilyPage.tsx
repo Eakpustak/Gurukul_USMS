@@ -2,12 +2,13 @@ import { GraduationCap } from 'lucide-react';
 import { useState } from 'react';
 import { RELATION_LABEL } from '@usms/shared';
 import { Avatar, Card, EmptyState, ErrorState, Skeleton } from '@usms/ui';
+import { ChildCards } from '../../../app/ChildCards';
 import { formatToday, greeting } from '../../../lib/format';
 import { useMyChildren } from '../api';
 
 /**
  * Parent home (DESIGN §8 "Parent home"): child switcher, then the chosen child's card.
- * Designed at 360 px first; today's attendance, notices and fees join it in later slices.
+ * Designed at 360 px first; modules add cards below it (attendance now; notices, fees later).
  */
 export default function FamilyPage() {
   const q = useMyChildren();
@@ -87,9 +88,7 @@ export default function FamilyPage() {
             </div>
           </Card>
 
-          <p className="text-center text-[13px] text-muted">
-            Attendance, notices and fees will show here as your school turns them on.
-          </p>
+          <ChildCards key={child!.id} studentId={child!.id} firstName={child!.firstName} />
         </>
       )}
     </div>

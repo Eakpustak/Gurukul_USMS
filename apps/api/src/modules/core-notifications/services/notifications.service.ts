@@ -72,6 +72,10 @@ export async function notify(db: Db | Tx, input: NotifyInput): Promise<number> {
 export const markReadByKey = (db: Db | Tx, userId: string, dedupeKey: string) =>
   notificationsRepo.markReadByKey(db, userId, dedupeKey);
 
+/** Public API: who already received the notification with this dedupe key (e.g. to follow it up). */
+export const recipientsOf = (db: Db | Tx, dedupeKey: string) =>
+  notificationsRepo.recipientsOf(db, dedupeKey);
+
 /** The signed-in user's own inbox. */
 export function inbox(db: Db) {
   return {

@@ -6852,6 +6852,82 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/attendance/children/{studentId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A parent's view of their child's attendance for a month */
+        get: {
+            parameters: {
+                query?: {
+                    month?: string;
+                };
+                header?: never;
+                path: {
+                    studentId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            studentId: string;
+                            month: string;
+                            /** Format: date */
+                            today: string;
+                            todayStatus: {
+                                open: boolean;
+                                closed: ({
+                                    /** @enum {string} */
+                                    kind: "weekly";
+                                } | {
+                                    /** @enum {string} */
+                                    kind: "holiday";
+                                    title: string;
+                                } | {
+                                    /** @enum {string} */
+                                    kind: "no-year";
+                                } | {
+                                    /** @enum {string} */
+                                    kind: "future";
+                                }) | null;
+                                status: ("present" | "absent" | "late" | "half_day" | "leave") | null;
+                            };
+                            days: {
+                                /** Format: date */
+                                date: string;
+                                status: ("present" | "absent" | "late" | "half_day" | "leave") | null;
+                            }[];
+                            counts: {
+                                present: number;
+                                absent: number;
+                                late: number;
+                                half_day: number;
+                                leave: number;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/attendance/day": {
         parameters: {
             query?: never;

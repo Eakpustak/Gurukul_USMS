@@ -7,6 +7,13 @@ export const ATTENDANCE_PERMISSIONS = {
   mark: 'attendance:session:mark',
   /** Change a past day — reason required, audited. */
   amend: 'attendance:session:amend',
+  /** A parent's view of their own children's attendance (scope own-children). */
+  childRead: 'attendance:child:read',
+} as const;
+
+export const ATTENDANCE_FLAGS = {
+  /** In-app alert to a child's parents when the child is marked absent today. */
+  absenceAlerts: 'attendance.absence-alerts',
 } as const;
 
 export const ATTENDANCE_STATUSES = ['present', 'absent', 'late', 'half_day', 'leave'] as const;
@@ -128,3 +135,39 @@ export const AttendanceSaveSchema = z.object({
   reason: z.string().trim().min(3, 'Say why this day is being changed').max(300).optional(),
 });
 export type AttendanceSave = z.input<typeof AttendanceSaveSchema>;
+
+/* ---------------------------------------------------------- parent view */
+
+export const MonthSchema = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, 'Use YYYY-MM');
+
+export const ChildAttendanceParamsSchema = z.object({ studentId: z.uuid() });
+export const ChildAttendanceQuerySchema = z.object({ month: MonthSchema.optional() });
+
+export const ChildAttendanceSchema = z.object({
+  studentId: z.uuid(),
+  month: MonthSchema,
+  /** The school's today (IST). */
+  today: IsoDateSchema,
+  /** Today: open or closed, and the child's mark once the class is marked. */
+  todayStatus: z.object({
+    open: z.boolean(),
+    closed: ClosedDaySchema.nullable(),
+    status: AttendanceStatusSchema.nullable(),
+  }),
+  /** School days of the month up to today, with the mark (null = not marked). Closed days left out. */
+  days: z.array(z.object({ date: IsoDateSchema, status: AttendanceStatusSchema.nullable() })),
+  /** Marks this month. */
+  counts: AttendanceCountsSchema,
+});
+export type ChildAttendance = z.infer<typeof ChildAttendanceSchema>;
+
+/** Payload of `attendance.marked` (outbox). */
+export interface AttendanceMarkedEvent {
+  sessionId: string;
+  sectionId: string;
+  date: string;
+  absentStudentIds: string[];
+  /** Students who were absent before this save and no longer are. */
+  clearedStudents?: Array<{ studentId: string; status: AttendanceStatus }>;
+  amended: boolean;
+}

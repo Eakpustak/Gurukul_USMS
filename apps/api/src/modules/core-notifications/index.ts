@@ -3,6 +3,7 @@ export {
   listenForNotifications,
   markReadByKey,
   notify,
+  recipientsOf,
   NOTIFICATIONS_CHANNEL,
   type NotifyInput,
 } from './services/notifications.service.js';

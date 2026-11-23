@@ -53,6 +53,11 @@ export const notificationsRepo = {
     return r.count;
   },
 
+  async recipientsOf(db: Q, dedupeKey: string) {
+    const rows = await db.notification.findMany({ where: { dedupeKey }, select: { userId: true } });
+    return rows.map((r) => r.userId);
+  },
+
   notify(db: Q, channel: string, payload: string) {
     return db.$executeRaw`SELECT pg_notify(${channel}, ${payload})`;
   },

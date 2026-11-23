@@ -161,7 +161,10 @@ export const SYSTEM_ROLES: readonly SystemRoleSeed[] = [
     key: 'parent',
     name: 'Parent',
     description: "Own children's attendance, fees, notices, results.",
-    grants: [{ permission: STUDENTS_PERMISSIONS.childRead, scope: 'own-children' }],
+    grants: [
+      { permission: STUDENTS_PERMISSIONS.childRead, scope: 'own-children' },
+      { permission: ATTENDANCE_PERMISSIONS.childRead, scope: 'own-children' },
+    ],
   },
   {
     key: 'student',

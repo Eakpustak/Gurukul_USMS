@@ -41,3 +41,16 @@ export function useSaveAttendance(sectionId: string, date: string) {
     },
   });
 }
+
+/** Parent view of one child (month = YYYY-MM, default this month). */
+export function useChildAttendance(studentId: string, month: string | undefined) {
+  return useQuery({
+    queryKey: [...attendanceKey, 'child', studentId, month ?? 'now'],
+    queryFn: () =>
+      unwrap(
+        api.GET('/api/v1/attendance/children/{studentId}', {
+          params: { path: { studentId }, query: month ? { month } : {} },
+        }),
+      ),
+  });
+}

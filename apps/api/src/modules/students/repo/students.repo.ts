@@ -205,6 +205,29 @@ export const studentsRepo = {
     return tx.guardian.create({ data: { ...data, createdBy: actorId, updatedBy: actorId } });
   },
   /** A parent's own guardian record and the current students linked to it. */
+  /** Is this login a guardian of this active student? */
+  async isGuardianOf(db: Q, userId: string, studentId: string) {
+    const n = await db.studentGuardian.count({
+      where: { studentId, guardian: { userId }, student: { status: 'active' } },
+    });
+    return n > 0;
+  },
+
+  /** Active students' first names and their guardians' login ids (guardians with a login). */
+  parentLogins(db: Q, studentIds: string[]) {
+    return db.student.findMany({
+      where: { id: { in: studentIds }, status: 'active' },
+      select: {
+        id: true,
+        firstName: true,
+        guardians: {
+          where: { guardian: { userId: { not: null } } },
+          select: { guardian: { select: { userId: true } } },
+        },
+      },
+    });
+  },
+
   myChildren(db: Q, userId: string) {
     return db.guardian.findUnique({
       where: { userId },

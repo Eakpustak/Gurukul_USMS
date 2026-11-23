@@ -1,9 +1,9 @@
 # Module: `attendance` — Attendance
 
 - **Status:** In progress
-- **Phase:** 2 · **Owner:** EakPustak · **Version:** 0.1.0
+- **Phase:** 2 · **Owner:** EakPustak · **Version:** 0.2.0
 - **Group:** academics
-- **Depends on:** `academics`, `students`, `core.settings` · **Optional with:** `staff` (own-class scoping), `core.notifications` (parent alerts, later)
+- **Depends on:** `academics`, `students`, `core.settings`, `core.notifications` (absence alerts) · **Optional with:** `staff` (own-class scoping)
 
 ## 1. Purpose
 
@@ -14,7 +14,8 @@ Daily, class-wise attendance a teacher can take on a phone in under 30 seconds (
 - As a **teacher**, I open today's attendance, tap my section, press **All present**, mark the two absentees and save, in under 30 seconds.
 - As a **class teacher / office staff**, I see which sections are still unmarked today.
 - As **office staff / principal**, I correct a past day's attendance with a reason, and the change is in the audit log.
-- As a **parent** (later, `core.notifications`), I'm told the same day if my child is absent.
+- As a **parent**, I see on my phone whether my child is present today and how the month went.
+- As a **parent**, I'm told in the app the same day if my child is marked absent, and told again if that turns out to be a mistake.
 
 ## 3. Scope
 
@@ -26,14 +27,20 @@ Daily, class-wise attendance a teacher can take on a phone in under 30 seconds (
 - Same-day editing by whoever may mark; past-day amendments by `attendance:session:amend` with a reason.
 - Event `attendance.marked` for notifications.
 
+**In (slice 2, parents):**
+
+- Parent home card per child: today's mark (or "not taken yet" / why the school is closed) and a month calendar of school days with counts. Teacher notes stay internal.
+- Absence alerts (flag `attendance.absence-alerts`, default off): in-app notification to the child's parents with an app login when the child is marked **absent** today; a follow-up to the same parents if a later save that day clears it. Past-day amendments never alert. SMS/WhatsApp wait on a provider and consent (PRD §12 Q6).
+
 **Out (for now):** period-wise attendance, parent leave requests and approval, reports, percentages and streaks, correction requests from teachers, device/QR (`attendance.devices`), offline write queue.
 
 ## 4. Screens
 
-| Screen                           | Role(s)                                   | Notes                                                                                                                                                     |
-| -------------------------------- | ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Attendance · day (`/attendance`) | teacher (own sections), office, principal | Date picker (defaults to today); each section with marked/unmarked and counts; sections without students say so and don't count; closed days explain why. |
-| Attendance · section sheet       | same                                      | Roster by roll no.; tap = present ↔ absent, menu for late / half-day / leave; **All present**; sticky Save with counts.                                   |
+| Screen                                    | Role(s)                                   | Notes                                                                                                                                                             |
+| ----------------------------------------- | ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Attendance · day (`/attendance`)          | teacher (own sections), office, principal | Date picker (defaults to today); each section with marked/unmarked and counts; sections without students say so and don't count; closed days explain why.         |
+| Attendance · section sheet                | same                                      | Roster by roll no.; tap = present ↔ absent, menu for late / half-day / leave; **All present**; sticky Save with counts.                                           |
+| Parent home · Attendance card (`/family`) | parent                                    | Today's mark, month calendar (Mon-first; status letter + label, not colour alone), previous/next month, counts. Contributed through the client `childCards` slot. |
 
 Mobile-first: one column, 44 px+ tap targets, sticky footer. Empty, loading and error states. Honours reduced motion.
 
@@ -47,18 +54,19 @@ Mobile-first: one column, 44 px+ tap targets, sticky footer. Empty, loading and 
 
 All routes need sign-in; module off → `403 MODULE_DISABLED`.
 
-| Method & path                                      | Permission                                                      | Notes                                                                                                                                  |
-| -------------------------------------------------- | --------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET /api/v1/attendance/day?date=YYYY-MM-DD`       | `attendance:session:read` (own-class → own sections)            | `{ date, open, closedReason?, sections: [{ sectionId, classLabel, sectionName, students, marked: null \| { submittedAt, counts } }] }` |
-| `GET /api/v1/attendance/sections/:sectionId/:date` | `attendance:session:read`                                       | Roster (active enrolments, by roll no.) with each student's status (null if not yet marked) and `canEdit` / `needsReason`.             |
-| `PUT /api/v1/attendance/sections/:sectionId/:date` | `attendance:session:mark`; past days `attendance:session:amend` | Body `{ records: [{ studentId, status, note? }], reason? }`. Every rostered student exactly once. Audited.                             |
+| Method & path                                              | Permission                                                      | Notes                                                                                                                                                                                                    |
+| ---------------------------------------------------------- | --------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /api/v1/attendance/day?date=YYYY-MM-DD`               | `attendance:session:read` (own-class → own sections)            | `{ date, open, closedReason?, sections: [{ sectionId, classLabel, sectionName, students, marked: null \| { submittedAt, counts } }] }`                                                                   |
+| `GET /api/v1/attendance/sections/:sectionId/:date`         | `attendance:session:read`                                       | Roster (active enrolments, by roll no.) with each student's status (null if not yet marked) and `canEdit` / `needsReason`.                                                                               |
+| `PUT /api/v1/attendance/sections/:sectionId/:date`         | `attendance:session:mark`; past days `attendance:session:amend` | Body `{ records: [{ studentId, status, note? }], reason? }`. Every rostered student exactly once. Audited.                                                                                               |
+| `GET /api/v1/attendance/children/:studentId?month=YYYY-MM` | `attendance:child:read` (own-children)                          | `{ studentId, month, today, todayStatus: { open, closed, status }, days: [{ date, status }], counts }`. Days = school days of the month up to today (plus any marked day). Not the caller's child → 404. |
 
 Errors:
 
 - `409 CONFLICT`: the date isn't a school day, is in the future, or is outside the section's year.
 - `400 VALIDATION_ERROR`: a student is missing, not in the section, or listed twice.
 - `403 FORBIDDEN`: section outside own-class, or a past day without amend.
-- `404 NOT_FOUND`: unknown section.
+- `404 NOT_FOUND`: unknown section, or (parent view) a student who isn't the caller's child.
 
 "Today" is the school's local date (IST until schools get a time zone).
 
@@ -69,18 +77,19 @@ Errors:
 | `attendance:session:read`  | View attendance                              | principal, admin_staff: all · teacher, class_teacher: own-class |
 | `attendance:session:mark`  | Take or change today's attendance            | admin_staff: all · teacher, class_teacher: own-class            |
 | `attendance:session:amend` | Change a past day (reason required, audited) | admin_staff, principal: all                                     |
+| `attendance:child:read`    | See your own children's attendance           | parent: own-children                                            |
 
 Super Admin has everything. Defaults match RBAC.md §3; existing roles receive them once at boot.
 
 ## 8. Events
 
-**Publishes:** `attendance.marked` `{ sessionId, sectionId, date, absentStudentIds, amended }` after each save, for parent alerts (`core.notifications`, later). **Subscribes:** none.
+**Publishes:** `attendance.marked` `{ sessionId, sectionId, date, absentStudentIds, clearedStudents: [{ studentId, status }], amended }` after each save (`clearedStudents` = absent before this save, not now). **Subscribes:** `attendance.marked` (its own) → absence alerts via `core.notifications.notify`, de-duplicated per child per day (`attendance.absent:<studentId>:<date>`), so outbox redelivery and re-saves don't repeat them. Uses `students.parentLogins` / `isGuardianOf` and `core.notifications.recipientsOf`.
 
 ## 9. Flags & settings
 
-| Flag/Setting | Default | Meaning |
-| ------------ | ------- | ------- |
-| (none yet)   |         |         |
+| Flag/Setting                | Default | Meaning                                                                                         |
+| --------------------------- | ------- | ----------------------------------------------------------------------------------------------- |
+| `attendance.absence-alerts` | off     | In-app alert to parents when their child is marked absent today (and a follow-up if corrected). |
 
 ## 10. Jobs / integrations
 
@@ -99,6 +108,8 @@ Sidebar entry + `g t` (`g a` is the audit log); ⌘K "Take today's attendance". 
 - [ ] Students who left aren't on the roster; the PUT must match the roster exactly.
 - [ ] Toggle contract: module off hides routes and the sidebar entry.
 - [ ] Two schools never see each other's attendance (ADR-020).
+- [ ] A parent sees only their own children's attendance; staff can't use the parent route.
+- [ ] With the flag on, a parent is told once per day of an absence; a correction is sent only to parents who were told; past-day amendments send nothing.
 
 ## 13. Risks / open questions
 

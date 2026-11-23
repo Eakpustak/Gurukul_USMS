@@ -37,6 +37,15 @@ export const attendanceRepo = {
     }));
   },
 
+  /** One student's marks between two dates (inclusive), oldest first. */
+  studentRecords(db: Q, studentId: string, from: string, to: string) {
+    return db.attendanceRecord.findMany({
+      where: { studentId, date: { gte: toDbDate(from), lte: toDbDate(to) } },
+      orderBy: { date: 'asc' },
+      select: { date: true, status: true },
+    });
+  },
+
   /** Creates the day's session or touches it; returns its id. */
   async upsertSession(
     tx: Tx,

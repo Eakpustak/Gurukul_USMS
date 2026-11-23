@@ -25,6 +25,18 @@ export interface ClientWidget {
   component: () => Promise<{ default: ComponentType }>;
 }
 
+/** A card on the parent home for the chosen child (DESIGN §8 "Parent home"). */
+export interface ClientChildCard {
+  /** Lower first. */
+  order: number;
+  permission?: string;
+  component: () => Promise<{ default: ComponentType<ChildCardProps> }>;
+}
+export interface ChildCardProps {
+  studentId: string;
+  firstName: string;
+}
+
 export interface ClientCommand {
   id: string;
   label: string;
@@ -38,6 +50,7 @@ export interface ClientModule {
   nav?: ClientNavItem[];
   routes?: ClientRoute[];
   widgets?: Record<string, ClientWidget>;
+  childCards?: Record<string, ClientChildCard>;
   commands?: ClientCommand[];
 }
 

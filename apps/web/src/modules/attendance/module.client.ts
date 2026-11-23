@@ -21,6 +21,13 @@ export default defineClientModule({
     },
   ],
   widgets: {},
+  childCards: {
+    'attendance.child': {
+      order: 10,
+      permission: ATTENDANCE_PERMISSIONS.childRead,
+      component: () => import('./ChildAttendanceCard'),
+    },
+  },
   commands: [
     {
       id: 'attendance.today',

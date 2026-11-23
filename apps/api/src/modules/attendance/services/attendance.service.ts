@@ -4,6 +4,8 @@ import {
   todayIst,
   type AttendanceCounts,
   type AttendanceDay,
+  type AttendanceMarkedEvent,
+  type ChildAttendance,
   type AttendanceSave,
   type AttendanceSheet,
   type AttendanceStatus,
@@ -14,9 +16,9 @@ import type { AuditRequestMeta, PlatformContext, Principal } from '../../../plat
 import { scopeFor } from '../../../platform/auth/scopes.js';
 import { AppError, errors } from '../../../platform/errors/index.js';
 import { getSectionPlacement, listYearClasses } from '../../academics/index.js';
-import { academicYearOn, schoolDay } from '../../core-settings/index.js';
-import { rosterCounts, sectionRoster } from '../../students/index.js';
-import { attendanceRepo } from '../repo/attendance.repo.js';
+import { academicYearOn, schoolDay, schoolDays } from '../../core-settings/index.js';
+import { isGuardianOf, rosterCounts, sectionRoster } from '../../students/index.js';
+import { attendanceRepo, fromDbDate } from '../repo/attendance.repo.js';
 
 const P = ATTENDANCE_PERMISSIONS;
 
@@ -169,6 +171,44 @@ export function attendanceService(ctx: PlatformContext) {
     sheet,
 
     /**
+     * A parent's view of one child for a month (default: this month): today's mark and each
+     * school day so far. Not their child → 404 (never reveal who else is enrolled). Teacher
+     * notes are internal and left out.
+     */
+    async child(who: Principal, studentId: string, month?: string): Promise<ChildAttendance> {
+      if (!(await isGuardianOf(ctx.db, who.userId, studentId))) throw errors.notFound('Student');
+      const now = today();
+      const m = month ?? now.slice(0, 7);
+      const from = `${m}-01`;
+      const last = new Date(Date.UTC(Number(m.slice(0, 4)), Number(m.slice(5, 7)), 0));
+      const end = last.toISOString().slice(0, 10);
+      const to = end < now ? end : now;
+      const [open, marks, closedToday] = await Promise.all([
+        from <= to ? schoolDays(ctx.db, from, to) : Promise.resolve([]),
+        from <= to ? attendanceRepo.studentRecords(ctx.db, studentId, from, to) : [],
+        dayState(now),
+      ]);
+      const byDate = new Map(marks.map((r) => [fromDbDate(r.date), r.status]));
+      const counts = countsOf(marks.map((r) => ({ status: r.status, n: 1 })));
+      // This month's marks already include today; another month needs one more lookup.
+      const todayMark =
+        m === now.slice(0, 7)
+          ? (byDate.get(now) ?? null)
+          : ((await attendanceRepo.studentRecords(ctx.db, studentId, now, now))[0]?.status ?? null);
+      return {
+        studentId,
+        month: m,
+        today: now,
+        todayStatus: { open: !closedToday, closed: closedToday, status: todayMark },
+        // A day the school marked is shown even if the calendar later closed it.
+        days: [...new Set([...open, ...byDate.keys()])]
+          .sort()
+          .map((date) => ({ date, status: byDate.get(date) ?? null })),
+        counts,
+      };
+    },
+
+    /**
      * Saves a whole section's day. Today: `mark`. A past day: `amend` + reason, audited as an
      * amendment (no silent edits to history). Every rostered student exactly once.
      */
@@ -266,8 +306,11 @@ export function attendanceService(ctx: PlatformContext) {
           sectionId,
           date,
           absentStudentIds: records.filter((r) => r.status === 'absent').map((r) => r.studentId),
+          clearedStudents: records
+            .filter((r) => prev.get(r.studentId)?.status === 'absent' && r.status !== 'absent')
+            .map((r) => ({ studentId: r.studentId, status: r.status })),
           amended: isPast,
-        });
+        } satisfies AttendanceMarkedEvent);
       });
       changed({ date, sectionId });
       return sheet(who, sectionId, date);

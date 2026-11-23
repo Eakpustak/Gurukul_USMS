@@ -29,3 +29,22 @@ export async function sectionRoster(db: Db, sectionId: string): Promise<RosterSt
 export function rosterCounts(db: Db, sectionIds: string[]): Promise<Map<string, number>> {
   return studentsRepo.rosterCounts(db, sectionIds);
 }
+
+/** Is the signed-in user a guardian of this (active) student? For parent-facing reads. */
+export function isGuardianOf(db: Db, userId: string, studentId: string): Promise<boolean> {
+  return studentsRepo.isGuardianOf(db, userId, studentId);
+}
+
+/** For parent alerts: each active student's first name and their guardians' login ids. */
+export async function parentLogins(
+  db: Db,
+  studentIds: string[],
+): Promise<Array<{ studentId: string; firstName: string; userIds: string[] }>> {
+  if (!studentIds.length) return [];
+  const rows = await studentsRepo.parentLogins(db, studentIds);
+  return rows.map((r) => ({
+    studentId: r.id,
+    firstName: r.firstName,
+    userIds: r.guardians.map((g) => g.guardian.userId!),
+  }));
+}

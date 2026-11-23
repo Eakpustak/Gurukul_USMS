@@ -23,6 +23,7 @@ One inbox per person for things that need their attention ("a correction request
 - `notifications` table with RLS and a per-user inbox API: list, unread count, mark read, mark all read.
 - Live push over SSE after commit (Postgres `NOTIFY`, so it works with several API instances).
 - `notify()` public API with de-duplication.
+- `recipientsOf(db, dedupeKey)`: who already got a notification (e.g. send a follow-up only to them).
 - Bell UI: "For you" for everyone, plus "Activity" (audit feed) for people with `audit:log:read`.
 - First producer: correction requests.
 

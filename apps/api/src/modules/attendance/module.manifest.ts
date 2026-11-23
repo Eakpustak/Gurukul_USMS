@@ -1,5 +1,5 @@
 import { defineModule } from '@usms/module-kit';
-import { ATTENDANCE_PERMISSIONS } from '@usms/shared';
+import { ATTENDANCE_FLAGS, ATTENDANCE_PERMISSIONS } from '@usms/shared';
 import type { PlatformContext } from '../../platform/context.js';
 import { attendanceRoutes } from './routes/attendance.routes.js';
 
@@ -7,11 +7,11 @@ export default defineModule<PlatformContext>({
   key: 'attendance',
   name: 'Attendance',
   description: 'Daily class-wise attendance on a phone, with audited changes to past days.',
-  version: '0.1.0',
+  version: '0.2.0',
   group: 'academics',
   icon: 'calendar-check',
   defaultEnabled: false,
-  dependsOn: ['academics', 'students', 'core.settings'],
+  dependsOn: ['academics', 'students', 'core.settings', 'core.notifications'],
   pages: 1,
   permissions: [
     { key: ATTENDANCE_PERMISSIONS.read, description: 'View attendance' },
@@ -20,10 +20,17 @@ export default defineModule<PlatformContext>({
       key: ATTENDANCE_PERMISSIONS.amend,
       description: 'Change attendance of a past day (reason required)',
     },
+    { key: ATTENDANCE_PERMISSIONS.childRead, description: "See your own children's attendance" },
   ],
-  flags: [],
+  flags: [
+    {
+      key: ATTENDANCE_FLAGS.absenceAlerts,
+      default: false,
+      description: 'Tell parents in the app when their child is marked absent today',
+    },
+  ],
   widgets: [],
-  events: { publishes: ['attendance.marked'], subscribes: [] },
+  events: { publishes: ['attendance.marked'], subscribes: ['attendance.marked'] },
   contract: { probe: { method: 'GET', url: '/api/v1/attendance/day' } },
   routes: attendanceRoutes,
 });
