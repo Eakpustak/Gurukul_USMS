@@ -64,7 +64,7 @@ REST + OpenAPI 3.1, generated from Zod schemas. Base: `/api/v1`. Interactive doc
 
 **staff** — `/staff` (+`/bulk-import`) · `/staff/:id/documents`
 
-**attendance** — `GET /attendance/sessions?date&sectionId` · `PUT /attendance/sessions/:id/records` · `POST /attendance/sessions/:id/submit` · `/attendance/leave-requests` · `GET /attendance/reports/{daily,monthly,student,low}`
+**attendance** — ✅ `GET /attendance/day?date` · `GET|PUT /attendance/sections/:sectionId/:date` (past days: amend + reason) · later: `/attendance/leave-requests` · `GET /attendance/reports/{daily,monthly,student,low}`
 
 **timetable** — `/timetable/periods` `/timetable/slots` `/timetable/substitutions` · `GET /timetable/sections/:id` · `GET /timetable/teachers/:id`
 
@@ -96,7 +96,7 @@ REST + OpenAPI 3.1, generated from Zod schemas. Base: `/api/v1`. Interactive doc
     { "key": "fees", "enabled": false }
   ],
   "flags": { "attendance.devices": false, "fees.online_payments": false },
-  "permissions": ["students:profile:read:own-class", "attendance:session:write:own-class"],
+  "permissions": ["students:profile:read:own-class", "attendance:session:mark:own-class"],
   "settings": {
     "school": { "name": "EakPustak Gurukul" },
     "academicYear": { "id": "…", "label": "2026-27" }

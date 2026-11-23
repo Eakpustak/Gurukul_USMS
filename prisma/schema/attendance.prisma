@@ -1,0 +1,53 @@
+// attendance — daily class-wise attendance (docs/modules/attendance.md). Prefix: att_*
+// FKs only to shared-kernel tables (MODULES.md §5). Every table is per school (ADR-020).
+
+enum AttendanceStatus {
+  present
+  absent
+  late
+  half_day
+  leave
+}
+
+/// One section's attendance for one school day. Periods come later as an additive column.
+model AttendanceSession {
+  id             String   @id @default(uuid(7)) @db.Uuid
+  /// Owning school (ADR-020). Filled from the tenant context; RLS enforces it.
+  schoolId       String   @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school         School   @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  sectionId      String   @map("section_id") @db.Uuid
+  academicYearId String   @map("academic_year_id") @db.Uuid
+  date           DateTime @db.Date
+  markedBy       String?  @map("marked_by") @db.Uuid
+  submittedAt    DateTime @default(now()) @map("submitted_at") @db.Timestamptz
+  updatedBy      String?  @map("updated_by") @db.Uuid
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  section      Section            @relation(fields: [sectionId], references: [id], onDelete: Restrict)
+  academicYear AcademicYear       @relation(fields: [academicYearId], references: [id], onDelete: Restrict)
+  records      AttendanceRecord[]
+
+  @@unique([sectionId, date])
+  @@index([schoolId, date])
+  @@map("att_sessions")
+}
+
+model AttendanceRecord {
+  /// Owning school (ADR-020). Filled from the tenant context; RLS enforces it.
+  schoolId  String           @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school    School           @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  sessionId String           @map("session_id") @db.Uuid
+  studentId String           @map("student_id") @db.Uuid
+  /// Copied from the session, for a student's timeline.
+  date      DateTime         @db.Date
+  status    AttendanceStatus
+  note      String?
+
+  session AttendanceSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  student Student           @relation(fields: [studentId], references: [id], onDelete: Restrict)
+
+  @@id([sessionId, studentId])
+  @@index([studentId, date])
+  @@map("att_records")
+}

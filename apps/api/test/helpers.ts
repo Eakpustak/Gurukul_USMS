@@ -127,8 +127,10 @@ export async function setModule(t: TestApp, key: string, enabled: boolean) {
 
 export const bearer = (token: string) => ({ authorization: `Bearer ${token}` });
 
-/** Clears school data in FK-safe order (students → classes → years). Per-run schema only. */
+/** Clears school data in FK-safe order (attendance → students → classes → years). Per-run schema only. */
 export async function resetSchoolData(db: Db) {
+  await db.attendanceRecord.deleteMany();
+  await db.attendanceSession.deleteMany();
   await db.staffAssignment.deleteMany();
   await db.enrollment.deleteMany();
   await db.studentGuardian.deleteMany();

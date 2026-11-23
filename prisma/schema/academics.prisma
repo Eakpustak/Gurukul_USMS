@@ -46,6 +46,8 @@ model Section {
   enrollments Enrollment[]
   staff       StaffAssignment[]
 
+  attendanceSessions AttendanceSession[]
+
   @@unique([classId, name])
   @@map("sections")
 }

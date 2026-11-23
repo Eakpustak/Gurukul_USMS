@@ -1,5 +1,6 @@
 import {
   Blocks,
+  CalendarCheck,
   CalendarDays,
   BookOpen,
   GraduationCap,
@@ -19,6 +20,7 @@ import {
 /** Explicit map keeps the bundle small (no importing every lucide icon by name). */
 const ICONS: Record<string, LucideIcon> = {
   blocks: Blocks,
+  'calendar-check': CalendarCheck,
   'calendar-days': CalendarDays,
   'book-open': BookOpen,
   'graduation-cap': GraduationCap,

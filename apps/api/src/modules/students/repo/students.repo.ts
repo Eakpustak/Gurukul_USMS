@@ -325,6 +325,19 @@ export const studentsRepo = {
       },
     });
   },
+  /** Roster sizes per section (same rule as sectionRoster). */
+  async rosterCounts(db: Q, sectionIds: string[]) {
+    const rows = await db.enrollment.groupBy({
+      by: ['sectionId'],
+      where: {
+        sectionId: { in: sectionIds },
+        status: { in: ['active', 'promoted', 'detained'] },
+        student: { status: 'active' },
+      },
+      _count: { _all: true },
+    });
+    return new Map(rows.map((r) => [r.sectionId, r._count._all]));
+  },
   enrollmentsIn(db: Q, studentIds: string[], academicYearId: string) {
     return db.enrollment.findMany({
       where: { studentId: { in: studentIds }, academicYearId },

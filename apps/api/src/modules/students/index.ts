@@ -1,3 +1,31 @@
 // Public API of students — the ONLY file other modules may import (MODULES.md §5).
 // Search and bulk import are offered through ctx.search / ctx.imports (see routes).
-export {};
+import { fullName } from '@usms/shared';
+import type { Db } from '../../platform/db/index.js';
+import { studentsRepo } from './repo/students.repo.js';
+
+export interface RosterStudent {
+  studentId: string;
+  name: string;
+  admissionNo: string;
+  rollNo: number | null;
+}
+
+/**
+ * Students of a section who are still in school, by roll no. (no roll last). Includes those
+ * already promoted/detained at year end, so a past day of that year can still be marked.
+ */
+export async function sectionRoster(db: Db, sectionId: string): Promise<RosterStudent[]> {
+  const rows = await studentsRepo.sectionRoster(db, sectionId);
+  return rows.map((r) => ({
+    studentId: r.student.id,
+    name: fullName(r.student),
+    admissionNo: r.student.admissionNo,
+    rollNo: r.rollNo,
+  }));
+}
+
+/** Roster size per section (same rule as `sectionRoster`). */
+export function rosterCounts(db: Db, sectionIds: string[]): Promise<Map<string, number>> {
+  return studentsRepo.rosterCounts(db, sectionIds);
+}

@@ -5,6 +5,7 @@ import academics from './academics/module.client';
 import students from './students/module.client';
 import dataTools from './data-tools/module.client';
 import staff from './staff/module.client';
+import attendance from './attendance/module.client';
 
 export const clientModules: ClientModule[] = [
   demo,
@@ -12,5 +13,6 @@ export const clientModules: ClientModule[] = [
   students,
   dataTools,
   staff,
+  attendance,
   // @gen:module-insert
 ];

@@ -97,6 +97,17 @@ export async function schoolDay(
   return why ? { open: false, reason: why } : { open: true };
 }
 
+/** The academic year that contains `date`, or null. */
+export async function academicYearOn(
+  db: Db,
+  date: string,
+): Promise<{ id: string; label: string; startDate: string; endDate: string } | null> {
+  const y = await calendarRepo.yearOn(db, toDate(date));
+  return y
+    ? { id: y.id, label: y.label, startDate: iso(y.startDate), endDate: iso(y.endDate) }
+    : null;
+}
+
 /** School days from `from` to `to` (inclusive), skipping weekly offs, holidays and days outside a year. */
 export async function schoolDays(db: Db, from: string, to: string): Promise<string[]> {
   const holidays = (await calendarRepo.holidaysBetween(db, toDate(from), toDate(to))).map(plain);

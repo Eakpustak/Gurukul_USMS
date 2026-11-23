@@ -75,8 +75,8 @@ erDiagram
 
 ### attendance (`att_*`)
 
-`att_sessions(id, date, section_id, period_id?, marked_by, submitted_at)` · `att_records(session_id, student_id, status, note)` · `att_leave_requests(id, student_id, from, to, reason, status, decided_by)`
-Unique `(date, section_id, period_id)`; index `(student_id, date)`.
+**Implemented (slice 1, migration `attendance`):** `att_sessions(id, school_id, section_id, academic_year_id, date, marked_by, submitted_at, updated_by, …)` unique `(section_id, date)` · `att_records(school_id, session_id, student_id, date, status AttendanceStatus, note ≤200)` PK `(session_id, student_id)`, index `(student_id, date)`. Both with RLS (ADR-020). See `docs/modules/attendance.md`.
+**Later:** `period_id` on sessions (period-wise, additive) · `att_leave_requests(id, student_id, from, to, reason, status, decided_by)`.
 
 ### timetable (`tt_*`)
 

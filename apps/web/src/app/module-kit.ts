@@ -6,6 +6,8 @@ export interface ClientNavItem {
   icon: string;
   to: string;
   permission?: string;
+  /** Two-key jump, e.g. `g t`. Must not clash with core shortcuts (app/shell/nav.ts). */
+  shortcut?: string;
 }
 
 export interface ClientRoute {

@@ -44,5 +44,8 @@ model School {
   studentDocumentRows   StudentDocument[]
   studentCorrectionRows StudentCorrection[]
 
+  attendanceSessionRows AttendanceSession[]
+  attendanceRecordRows  AttendanceRecord[]
+
   @@map("schools")
 }

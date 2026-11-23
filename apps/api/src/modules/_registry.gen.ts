@@ -11,6 +11,7 @@ import academics from './academics/module.manifest.js';
 import students from './students/module.manifest.js';
 import dataTools from './data-tools/module.manifest.js';
 import staff from './staff/module.manifest.js';
+import attendance from './attendance/module.manifest.js';
 
 export const manifests: Manifest[] = [
   coreAudit,
@@ -24,5 +25,6 @@ export const manifests: Manifest[] = [
   students,
   dataTools,
   staff,
+  attendance,
   // @gen:module-insert
 ];

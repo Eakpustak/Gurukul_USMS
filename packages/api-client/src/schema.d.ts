@@ -6298,6 +6298,245 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/attendance/day": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A day's sections and whether each is marked */
+        get: {
+            parameters: {
+                query?: {
+                    date?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: date */
+                            date: string;
+                            /** Format: date */
+                            today: string;
+                            open: boolean;
+                            closed: ({
+                                /** @enum {string} */
+                                kind: "weekly";
+                            } | {
+                                /** @enum {string} */
+                                kind: "holiday";
+                                title: string;
+                            } | {
+                                /** @enum {string} */
+                                kind: "no-year";
+                            } | {
+                                /** @enum {string} */
+                                kind: "future";
+                            }) | null;
+                            sections: {
+                                /** Format: uuid */
+                                sectionId: string;
+                                classLabel: string;
+                                sectionName: string;
+                                sortOrder: number;
+                                students: number;
+                                marked: {
+                                    submittedAt: string;
+                                    counts: {
+                                        present: number;
+                                        absent: number;
+                                        late: number;
+                                        half_day: number;
+                                        leave: number;
+                                    };
+                                } | null;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/attendance/sections/{sectionId}/{date}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One section's roster and marks for a day */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    sectionId: string;
+                    date: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            sectionId: string;
+                            classLabel: string;
+                            sectionName: string;
+                            /** Format: date */
+                            date: string;
+                            open: boolean;
+                            closed: ({
+                                /** @enum {string} */
+                                kind: "weekly";
+                            } | {
+                                /** @enum {string} */
+                                kind: "holiday";
+                                title: string;
+                            } | {
+                                /** @enum {string} */
+                                kind: "no-year";
+                            } | {
+                                /** @enum {string} */
+                                kind: "future";
+                            }) | null;
+                            canEdit: boolean;
+                            needsReason: boolean;
+                            marked: {
+                                submittedAt: string;
+                                updatedAt: string;
+                                counts: {
+                                    present: number;
+                                    absent: number;
+                                    late: number;
+                                    half_day: number;
+                                    leave: number;
+                                };
+                            } | null;
+                            rows: {
+                                /** Format: uuid */
+                                studentId: string;
+                                name: string;
+                                admissionNo: string;
+                                rollNo: number | null;
+                                status: ("present" | "absent" | "late" | "half_day" | "leave") | null;
+                                note: string | null;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        /** Save a section's attendance for a day (past days need amend + reason) */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    sectionId: string;
+                    date: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        records: {
+                            /** Format: uuid */
+                            studentId: string;
+                            /** @enum {string} */
+                            status: "present" | "absent" | "late" | "half_day" | "leave";
+                            note?: string | null;
+                        }[];
+                        reason?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            sectionId: string;
+                            classLabel: string;
+                            sectionName: string;
+                            /** Format: date */
+                            date: string;
+                            open: boolean;
+                            closed: ({
+                                /** @enum {string} */
+                                kind: "weekly";
+                            } | {
+                                /** @enum {string} */
+                                kind: "holiday";
+                                title: string;
+                            } | {
+                                /** @enum {string} */
+                                kind: "no-year";
+                            } | {
+                                /** @enum {string} */
+                                kind: "future";
+                            }) | null;
+                            canEdit: boolean;
+                            needsReason: boolean;
+                            marked: {
+                                submittedAt: string;
+                                updatedAt: string;
+                                counts: {
+                                    present: number;
+                                    absent: number;
+                                    late: number;
+                                    half_day: number;
+                                    leave: number;
+                                };
+                            } | null;
+                            rows: {
+                                /** Format: uuid */
+                                studentId: string;
+                                name: string;
+                                admissionNo: string;
+                                rollNo: number | null;
+                                status: ("present" | "absent" | "late" | "half_day" | "leave") | null;
+                                note: string | null;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {

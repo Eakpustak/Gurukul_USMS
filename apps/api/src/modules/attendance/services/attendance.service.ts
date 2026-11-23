@@ -1,0 +1,276 @@
+import {
+  ATTENDANCE_PERMISSIONS,
+  emptyCounts,
+  todayIst,
+  type AttendanceCounts,
+  type AttendanceDay,
+  type AttendanceSave,
+  type AttendanceSheet,
+  type AttendanceStatus,
+  type ClosedDay,
+  type Scope,
+} from '@usms/shared';
+import type { AuditRequestMeta, PlatformContext, Principal } from '../../../platform/context.js';
+import { scopeFor } from '../../../platform/auth/scopes.js';
+import { AppError, errors } from '../../../platform/errors/index.js';
+import { getSectionPlacement, listYearClasses } from '../../academics/index.js';
+import { academicYearOn, schoolDay } from '../../core-settings/index.js';
+import { rosterCounts, sectionRoster } from '../../students/index.js';
+import { attendanceRepo } from '../repo/attendance.repo.js';
+
+const P = ATTENDANCE_PERMISSIONS;
+
+/** "Today" is the school's local date (IST until schools get a time zone setting). */
+const today = () => todayIst();
+
+const countsOf = (list: Array<{ status: AttendanceStatus; n: number }>): AttendanceCounts => {
+  const c = emptyCounts();
+  for (const x of list) c[x.status] += x.n;
+  return c;
+};
+
+const closedMessage = (c: ClosedDay) =>
+  c.kind === 'future'
+    ? "Attendance can't be taken for a future date."
+    : c.kind === 'weekly'
+      ? 'The school is closed that day (weekly off).'
+      : c.kind === 'holiday'
+        ? `The school is closed that day (${c.title}).`
+        : 'That date is outside the academic year.';
+
+export function attendanceService(ctx: PlatformContext) {
+  const changed = (data: { date: string; sectionId: string }) =>
+    ctx.sse.broadcast('attendance.changed', data);
+
+  /** Is the school open on `date`, and the reason if not. Future dates are closed. */
+  async function dayState(date: string): Promise<ClosedDay | null> {
+    if (date > today()) return { kind: 'future' };
+    const d = await schoolDay(ctx.db, date);
+    return d.open ? null : d.reason;
+  }
+
+  /** Sections of `yearId` the caller may use with `permission`: all, a list, or none. */
+  async function allowedSections(
+    who: Principal,
+    permission: string,
+    yearId: string,
+  ): Promise<'all' | Set<string>> {
+    const scope: Scope | null = scopeFor(who, permission);
+    if (scope === 'all') return 'all';
+    if (scope === 'own-class') return new Set(await ctx.scopes.ownSections(who.userId, yearId));
+    return new Set();
+  }
+  const allows = (a: 'all' | Set<string>, sectionId: string) => a === 'all' || a.has(sectionId);
+
+  /** Section + checks shared by the sheet and save: exists, readable, date within its year. */
+  async function load(who: Principal, sectionId: string, date: string) {
+    const placement = await getSectionPlacement(ctx.db, sectionId);
+    if (!placement) throw errors.notFound('Section');
+    if (!allows(await allowedSections(who, P.read, placement.yearId), sectionId)) {
+      throw errors.forbidden(P.read);
+    }
+    const year = await academicYearOn(ctx.db, date);
+    let closed = await dayState(date);
+    // The date must fall in the year the section belongs to (sections are per year).
+    if (!closed && year?.id !== placement.yearId) closed = { kind: 'no-year' };
+    const isPast = date < today();
+    const edit = await allowedSections(who, isPast ? P.amend : P.mark, placement.yearId);
+    return {
+      placement,
+      closed,
+      isPast,
+      canEdit: !closed && allows(edit, sectionId),
+      editPermission: isPast ? P.amend : P.mark,
+    };
+  }
+
+  async function sheet(who: Principal, sectionId: string, date: string): Promise<AttendanceSheet> {
+    const { placement, closed, isPast, canEdit } = await load(who, sectionId, date);
+    const [roster, session] = await Promise.all([
+      sectionRoster(ctx.db, sectionId),
+      attendanceRepo.findSession(ctx.db, sectionId, date),
+    ]);
+    const byStudent = new Map(session?.records.map((r) => [r.studentId, r]) ?? []);
+    const rows = roster.map((s) => {
+      const r = byStudent.get(s.studentId);
+      return { ...s, status: r?.status ?? null, note: r?.note ?? null };
+    });
+    return {
+      sectionId,
+      classLabel: placement.classLabel,
+      sectionName: placement.sectionName,
+      date,
+      open: !closed,
+      closed,
+      canEdit,
+      needsReason: canEdit && isPast,
+      marked: session
+        ? {
+            submittedAt: session.submittedAt.toISOString(),
+            updatedAt: session.updatedAt.toISOString(),
+            counts: countsOf(
+              rows.filter((r) => r.status).map((r) => ({ status: r.status!, n: 1 })),
+            ),
+          }
+        : null,
+      rows,
+    };
+  }
+
+  return {
+    /** Sections visible to the caller on one date, marked or not. */
+    async day(who: Principal, date = today()): Promise<AttendanceDay> {
+      const closed = await dayState(date);
+      const year = await academicYearOn(ctx.db, date);
+      if (!year) {
+        return {
+          date,
+          today: today(),
+          open: false,
+          closed: closed ?? { kind: 'no-year' },
+          sections: [],
+        };
+      }
+      const allowed = await allowedSections(who, P.read, year.id);
+      const sections = (await listYearClasses(ctx.db, year.id)).flatMap((c) =>
+        c.sections
+          .filter((s) => allows(allowed, s.id))
+          .map((s) => ({
+            sectionId: s.id,
+            classLabel: c.label,
+            sectionName: s.name,
+            sortOrder: c.sortOrder,
+          })),
+      );
+      const ids = sections.map((s) => s.sectionId);
+      const [counts, sessions] = await Promise.all([
+        rosterCounts(ctx.db, ids),
+        attendanceRepo.daySessions(ctx.db, ids, date),
+      ]);
+      const bySection = new Map(sessions.map((s) => [s.sectionId, s]));
+      return {
+        date,
+        today: today(),
+        open: !closed,
+        closed,
+        sections: sections.map((s) => {
+          const session = bySection.get(s.sectionId);
+          return {
+            ...s,
+            students: counts.get(s.sectionId) ?? 0,
+            marked: session
+              ? { submittedAt: session.submittedAt.toISOString(), counts: countsOf(session.counts) }
+              : null,
+          };
+        }),
+      };
+    },
+
+    sheet,
+
+    /**
+     * Saves a whole section's day. Today: `mark`. A past day: `amend` + reason, audited as an
+     * amendment (no silent edits to history). Every rostered student exactly once.
+     */
+    async save(
+      who: Principal,
+      sectionId: string,
+      date: string,
+      body: AttendanceSave,
+      meta: AuditRequestMeta,
+    ): Promise<AttendanceSheet> {
+      const { placement, closed, isPast, canEdit, editPermission } = await load(
+        who,
+        sectionId,
+        date,
+      );
+      if (closed) throw errors.conflict(closedMessage(closed));
+      if (!canEdit) throw errors.forbidden(editPermission);
+      const reason = body.reason?.trim();
+      if (isPast && !reason) {
+        throw new AppError('VALIDATION_ERROR', 400, 'Say why this past day is being changed.', {
+          errors: [{ path: 'reason', message: 'Say why this past day is being changed.' }],
+        });
+      }
+
+      const roster = await sectionRoster(ctx.db, sectionId);
+      const onRoster = new Set(roster.map((s) => s.studentId));
+      const seen = new Set<string>();
+      const problems: Array<{ path: string; message: string }> = [];
+      body.records.forEach((r, i) => {
+        if (!onRoster.has(r.studentId))
+          problems.push({ path: `records.${i}.studentId`, message: 'Not in this section.' });
+        else if (seen.has(r.studentId))
+          problems.push({ path: `records.${i}.studentId`, message: 'Listed twice.' });
+        seen.add(r.studentId);
+      });
+      const missing = roster.filter((s) => !seen.has(s.studentId));
+      if (missing.length) {
+        problems.push({
+          path: 'records',
+          message: `${missing.length} student${missing.length === 1 ? ' is' : 's are'} not marked.`,
+        });
+      }
+      if (problems.length) {
+        throw new AppError('VALIDATION_ERROR', 400, 'Every student needs exactly one mark.', {
+          errors: problems,
+        });
+      }
+
+      const records = body.records.map((r) => ({
+        studentId: r.studentId,
+        status: r.status,
+        note: r.note?.trim() || null,
+      }));
+
+      await ctx.db.$transaction(async (tx) => {
+        const before = await attendanceRepo.findSession(tx, sectionId, date);
+        const prev = new Map(before?.records.map((r) => [r.studentId, r]) ?? []);
+        const session = await attendanceRepo.upsertSession(tx, {
+          sectionId,
+          academicYearId: placement.yearId,
+          date,
+          actorId: meta.actorId,
+        });
+        await attendanceRepo.replaceRecords(tx, session.id, date, records);
+
+        // Audit: statuses by student id only — never names or note text (no PII in audit).
+        const changes = records
+          .filter((r) => prev.get(r.studentId)?.status !== r.status)
+          .map((r) => ({
+            studentId: r.studentId,
+            from: prev.get(r.studentId)?.status ?? null,
+            to: r.status,
+          }));
+        const notesChanged = records.filter(
+          (r) => (prev.get(r.studentId)?.note ?? null) !== r.note,
+        ).length;
+        await ctx.audit.record(tx, meta, {
+          action: !before ? 'attendance.mark' : isPast ? 'attendance.amend' : 'attendance.update',
+          entity: 'attendance_session',
+          entityId: session.id,
+          before: before
+            ? { counts: countsOf(before.records.map((r) => ({ status: r.status, n: 1 }))) }
+            : null,
+          after: {
+            sectionId,
+            date,
+            counts: countsOf(records.map((r) => ({ status: r.status, n: 1 }))),
+            changes,
+            notesChanged,
+            ...(isPast ? { reason } : {}),
+          },
+        });
+        await ctx.events.publish(tx, 'attendance.marked', {
+          sessionId: session.id,
+          sectionId,
+          date,
+          absentStudentIds: records.filter((r) => r.status === 'absent').map((r) => r.studentId),
+          amended: isPast,
+        });
+      });
+      changed({ date, sectionId });
+      return sheet(who, sectionId, date);
+    },
+  };
+}

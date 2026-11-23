@@ -51,6 +51,8 @@ model AcademicYear {
   terms       Term[]
   holidays    Holiday[]
 
+  attendanceSessions AttendanceSession[]
+
   @@unique([schoolId, label])
   @@index([schoolId, startDate])
   @@map("academic_years")

@@ -5,6 +5,7 @@ import { ACADEMICS_PERMISSIONS, classLabel, standardLadder } from './schemas/aca
 import { STUDENTS_PERMISSIONS } from './schemas/students.js';
 import { DATA_TOOLS_PERMISSIONS } from './schemas/data-tools.js';
 import { STAFF_PERMISSIONS } from './schemas/staff.js';
+import { ATTENDANCE_PERMISSIONS } from './schemas/attendance.js';
 import { FlagKeySchema, ModuleKeySchema } from './schemas/modules.js';
 
 describe('permissions', () => {
@@ -19,6 +20,7 @@ describe('permissions', () => {
       ...Object.values(STUDENTS_PERMISSIONS),
       ...Object.values(DATA_TOOLS_PERMISSIONS),
       ...Object.values(STAFF_PERMISSIONS),
+      ...Object.values(ATTENDANCE_PERMISSIONS),
     ]);
     for (const r of SYSTEM_ROLES) {
       if (r.grants === '*') continue;
