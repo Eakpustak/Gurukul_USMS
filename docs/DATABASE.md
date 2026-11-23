@@ -58,7 +58,7 @@ erDiagram
 | `enrollments`                   | ✅ id, student_id, academic_year_id, section_id, roll_no, status (active/promoted/detained/left)                                                                                      |
 | `staff`                         | ✅ id, user_id?, employee_code, name, designation, department, joined_on, phone, status                                                                                               |
 | `files`                         | ✅ id, key, original_name, mime (sniffed), size, sha256, owner_type, owner_id, created_by, deleted_at                                                                                 |
-| `notifications`                 | id, user_id, type, title, body, data jsonb, read_at                                                                                                                                   |
+| `notifications`                 | ✅ id, school_id, user_id, type, title, body, link (in-app path), data jsonb (ids only), dedupe_key (unique per user), read_at, created_at — `modules/core-notifications.md`          |
 | `audit_log`                     | id, at, actor_id, actor_role, action, entity, entity_id, before jsonb, after jsonb, ip, ua, request_id                                                                                |
 | `event_outbox`                  | id, type, payload jsonb, created_at, processed_at, attempts, error                                                                                                                    |
 | `module_state` / `feature_flag` | see `MODULES.md §4`                                                                                                                                                                   |

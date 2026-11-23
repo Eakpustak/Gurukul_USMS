@@ -5,4 +5,5 @@ export {
   permissionList,
   seedSystemRoles,
   setUserRoles,
+  usersWithPermission,
 } from './services/rbac.service.js';

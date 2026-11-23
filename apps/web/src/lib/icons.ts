@@ -1,4 +1,5 @@
 import {
+  Bell,
   Blocks,
   CalendarCheck,
   CalendarDays,
@@ -19,6 +20,7 @@ import {
 
 /** Explicit map keeps the bundle small (no importing every lucide icon by name). */
 const ICONS: Record<string, LucideIcon> = {
+  bell: Bell,
   blocks: Blocks,
   'calendar-check': CalendarCheck,
   'calendar-days': CalendarDays,

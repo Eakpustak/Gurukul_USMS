@@ -39,6 +39,8 @@ model User {
   staff    Staff?
 
   /// Accounts belong to one school; the same email can sign in at another school separately.
+  notifications Notification[]
+
   @@unique([schoolId, email])
   @@unique([schoolId, phone])
   @@map("users")

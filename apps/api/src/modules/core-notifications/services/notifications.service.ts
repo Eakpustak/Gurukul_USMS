@@ -1,0 +1,127 @@
+import pg from 'pg';
+import type { FastifyBaseLogger } from 'fastify';
+import { NotificationLinkSchema, type NotificationList } from '@usms/shared';
+import type { Db } from '../../../platform/db/index.js';
+import type { Tx } from '../../../platform/context.js';
+import { errors } from '../../../platform/errors/index.js';
+import { tenant } from '../../../platform/tenant.js';
+import { notificationsRepo } from '../repo/notifications.repo.js';
+
+/** Postgres channel; NOTIFY is delivered only when the sending transaction commits. */
+export const NOTIFICATIONS_CHANNEL = 'usms_notifications';
+/** NOTIFY payloads must stay under 8000 bytes: ~37 bytes per user id. */
+const IDS_PER_NOTIFY = 150;
+
+export interface NotifyInput {
+  /** Recipients. Duplicates are ignored; an empty list is a no-op. */
+  userIds: readonly string[];
+  /** Stable machine key, e.g. "students.correction.requested". */
+  type: string;
+  /** Short line shown in the inbox (≤ 120 chars, trimmed). */
+  title: string;
+  body?: string | null;
+  /** In-app path to open, e.g. "/students/corrections". */
+  link?: string | null;
+  /** Ids only — never personal values. */
+  data?: Record<string, string | number | boolean | null>;
+  /** Same key for the same user is stored once (retries, double clicks). */
+  dedupeKey?: string;
+}
+
+const clip = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
+
+/**
+ * Public API: store notifications in the caller's transaction (pass `tx`), so they exist only
+ * if the change commits. Recipients' open tabs are told after commit via Postgres NOTIFY.
+ * Must run inside a school (request or `tenant.run`).
+ */
+export async function notify(db: Db | Tx, input: NotifyInput): Promise<number> {
+  const userIds = [...new Set(input.userIds)];
+  if (!userIds.length) return 0;
+  const schoolId = tenant.requireSchoolId();
+  const link = input.link ? NotificationLinkSchema.parse(input.link) : null;
+  const title = clip(input.title.trim(), 120);
+  if (!title) throw new Error('notify: title is required');
+  const stored = await notificationsRepo.insertMany(
+    db,
+    userIds.map((userId) => ({
+      userId,
+      type: input.type,
+      title,
+      body: input.body ? clip(input.body.trim(), 500) : null,
+      link,
+      data: input.data ?? {},
+      dedupeKey: input.dedupeKey ?? null,
+    })),
+  );
+  for (let i = 0; i < userIds.length; i += IDS_PER_NOTIFY) {
+    const chunk = userIds.slice(i, i + IDS_PER_NOTIFY);
+    await notificationsRepo.notify(
+      db,
+      NOTIFICATIONS_CHANNEL,
+      JSON.stringify({ schoolId, userIds: chunk }),
+    );
+  }
+  return stored;
+}
+
+/** The signed-in user's own inbox. */
+export function inbox(db: Db) {
+  return {
+    async list(userId: string, limit: number, cursor?: string): Promise<NotificationList> {
+      const [rows, unread] = await Promise.all([
+        notificationsRepo.list(db, userId, limit, cursor),
+        notificationsRepo.unread(db, userId),
+      ]);
+      const hasMore = rows.length > limit;
+      const page = rows.slice(0, limit);
+      return {
+        data: page.map((n) => ({
+          ...n,
+          readAt: n.readAt?.toISOString() ?? null,
+          createdAt: n.createdAt.toISOString(),
+        })),
+        page: { nextCursor: hasMore ? page[page.length - 1]!.id : null, hasMore },
+        unread,
+      };
+    },
+    async markRead(userId: string, id: string) {
+      if (!(await notificationsRepo.exists(db, userId, id))) throw errors.notFound('Notification');
+      await notificationsRepo.markRead(db, userId, [id]);
+      return { ok: true as const };
+    },
+    async markAllRead(userId: string) {
+      return { updated: await notificationsRepo.markRead(db, userId, 'all') };
+    },
+  };
+}
+
+/**
+ * Listens for committed notifications (every instance) and hands the recipients to `onPush`,
+ * which tells their SSE connections. Platform code: runs outside any school.
+ */
+export async function listenForNotifications(
+  databaseUrl: string,
+  onPush: (userIds: string[]) => void,
+  log: FastifyBaseLogger,
+): Promise<() => Promise<void>> {
+  const url = new URL(databaseUrl);
+  const schema = url.searchParams.get('schema');
+  url.searchParams.delete('schema');
+  if (schema) url.searchParams.set('options', `-c search_path=${schema}`);
+  const client = new pg.Client({ connectionString: url.toString() });
+  await client.connect();
+  await client.query(`LISTEN ${NOTIFICATIONS_CHANNEL}`);
+  client.on('notification', (msg) => {
+    try {
+      const { userIds } = JSON.parse(msg.payload ?? '{}') as { userIds?: unknown };
+      if (Array.isArray(userIds)) onPush(userIds.filter((x): x is string => typeof x === 'string'));
+    } catch (err) {
+      log.error({ err }, 'bad notification NOTIFY payload');
+    }
+  });
+  client.on('error', (err) => log.error({ err }, 'notification listener error'));
+  return async () => {
+    await client.end().catch(() => undefined);
+  };
+}

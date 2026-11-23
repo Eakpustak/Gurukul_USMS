@@ -200,3 +200,7 @@ export async function setUserRoles(tx: Tx, userId: string, roleKeys: string[]) {
 }
 
 export const assignableRoles = (db: Db) => rbacRepo.assignableRoles(db);
+
+/** Ids of active users who hold `permission` (any scope). For choosing notification recipients. */
+export const usersWithPermission = (db: Db | Tx, permission: string) =>
+  rbacRepo.usersWithPermission(db, permission);

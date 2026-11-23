@@ -3,6 +3,7 @@ import type { Manifest } from '../platform/context.js';
 import coreAudit from './core-audit/module.manifest.js';
 import coreAuth from './core-auth/module.manifest.js';
 import coreFiles from './core-files/module.manifest.js';
+import coreNotifications from './core-notifications/module.manifest.js';
 import coreModules from './core-modules/module.manifest.js';
 import coreRbac from './core-rbac/module.manifest.js';
 import coreSettings from './core-settings/module.manifest.js';
@@ -17,6 +18,7 @@ export const manifests: Manifest[] = [
   coreAudit,
   coreAuth,
   coreFiles,
+  coreNotifications,
   coreRbac,
   coreModules,
   coreSettings,

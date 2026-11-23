@@ -33,6 +33,26 @@ export const rbacRepo = {
       },
     });
   },
+  /** Active users holding `permission` through any role (any scope), or an all-permissions role. */
+  async usersWithPermission(db: Db | Tx, permission: string) {
+    const rows = await db.user.findMany({
+      where: {
+        status: 'active',
+        roles: {
+          some: {
+            role: {
+              OR: [
+                { allPermissions: true },
+                { permissions: { some: { permissionKey: permission } } },
+              ],
+            },
+          },
+        },
+      },
+      select: { id: true },
+    });
+    return rows.map((r) => r.id);
+  },
   listRoles(db: Db) {
     return db.role.findMany({
       orderBy: [{ isSystem: 'desc' }, { createdAt: 'asc' }],

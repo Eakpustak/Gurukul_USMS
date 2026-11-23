@@ -3,6 +3,7 @@ import { loadConfig } from './platform/config/index.js';
 import { createPrisma } from './platform/db/index.js';
 import { listenForModuleChanges } from './platform/registry/notify.js';
 import { provisionSchools } from './provision.js';
+import { listenForNotifications } from './modules/core-notifications/index.js';
 
 async function main() {
   const config = loadConfig();
@@ -26,11 +27,21 @@ async function main() {
     },
     app.log,
   );
+  // After-commit pushes: tell recipients' open tabs to refresh their inbox (any instance).
+  const stopNotifications = await listenForNotifications(
+    config.DATABASE_URL,
+    (userIds) => {
+      const to = new Set(userIds);
+      ctx.sse.broadcast('notification', {}, (userId) => to.has(userId));
+    },
+    app.log,
+  );
   ctx.events.start(app.log);
 
   const shutdown = async (signal: string) => {
     app.log.info({ signal }, 'shutting down');
     await stopListening();
+    await stopNotifications();
     await app.close();
     await db.$disconnect();
     process.exit(0);

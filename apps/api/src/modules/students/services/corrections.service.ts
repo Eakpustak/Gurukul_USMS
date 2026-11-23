@@ -19,6 +19,8 @@ import { AppError, errors } from '../../../platform/errors/index.js';
 import type { Prisma } from '../../../platform/db/index.js';
 import { correctionsRepo, type CorrectionRow } from '../repo/corrections.repo.js';
 import type { studentsService } from './students.service.js';
+import { notify } from '../../core-notifications/index.js';
+import { usersWithPermission } from '../../core-rbac/index.js';
 
 type Subject = NonNullable<Awaited<ReturnType<typeof correctionsRepo.subject>>>;
 type StoredChange = {
@@ -51,6 +53,30 @@ export function correctionsService(
 ) {
   const changed = () => ctx.sse.broadcast('students.changed', {});
   const canReview = (who: Principal) => who.permissions.has(P.correctionReview);
+
+  const studentName = async (studentId: string) => {
+    const s = await correctionsRepo.subject(ctx.db, studentId);
+    return s ? fullName(s) : 'a student';
+  };
+
+  /** Tell the requester what happened to their request (not when they did it themselves). */
+  const tellRequester = async (
+    r: { id: string; studentId: string; requestedBy: string | null },
+    outcome: 'approved' | 'rejected' | 'withdrawn',
+    actorId: string | null,
+    note?: string | null,
+  ) => {
+    if (!r.requestedBy || r.requestedBy === actorId) return;
+    await notify(ctx.db, {
+      userIds: [r.requestedBy],
+      type: `students.correction.${outcome}`,
+      title: `Correction ${outcome}: ${await studentName(r.studentId)}`,
+      body: note || null,
+      link: `/students/${r.studentId}`,
+      data: { correctionId: r.id, studentId: r.studentId },
+      dedupeKey: `correction:${r.id}:decided`,
+    });
+  };
 
   const subjectOrFail = async (studentId: string) => {
     const s = await correctionsRepo.subject(ctx.db, studentId);
@@ -216,6 +242,19 @@ export function correctionsService(
             evidence: Boolean(body.evidenceDocumentId),
           },
         });
+        // Everyone who can review corrections, except the person asking. Field names only.
+        const reviewers = (await usersWithPermission(tx, P.correctionReview)).filter(
+          (id) => id !== meta.actorId,
+        );
+        await notify(tx, {
+          userIds: reviewers,
+          type: 'students.correction.requested',
+          title: `Correction requested: ${fullName(s)}`,
+          body: `${who.name} asked to change ${stored.map((c) => label(c.field).toLowerCase()).join(', ')}.`,
+          link: '/students/corrections',
+          data: { correctionId: r.id, studentId },
+          dedupeKey: `correction:${r.id}:requested`,
+        });
         return r;
       });
       changed();
@@ -272,6 +311,7 @@ export function correctionsService(
           entityId: id,
           after: { studentId: r.studentId, fields: changes.map((c) => c.field) },
         });
+        await tellRequester(r, 'rejected', meta.actorId, body.note);
         changed();
         return one(id, who);
       }
@@ -325,6 +365,7 @@ export function correctionsService(
         entityId: id,
         after: { studentId: r.studentId, fields: changes.map((c) => c.field) },
       });
+      await tellRequester(r, 'approved', meta.actorId, body.note);
       changed();
       return one(id, who);
     },
@@ -347,6 +388,7 @@ export function correctionsService(
         entityId: id,
         after: { studentId: r.studentId },
       });
+      await tellRequester(r, 'withdrawn', meta.actorId);
       changed();
       return one(id, who);
     },

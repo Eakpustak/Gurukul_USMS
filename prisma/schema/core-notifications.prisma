@@ -1,0 +1,29 @@
+// core.notifications — per-user in-app inbox (docs/modules/core-notifications.md). Per school (ADR-020).
+
+model Notification {
+  id        String    @id @default(uuid(7)) @db.Uuid
+  /// Owning school (ADR-020). Filled from the tenant context; RLS enforces it.
+  schoolId  String    @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school    School    @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  userId    String    @map("user_id") @db.Uuid
+  /// e.g. "students.correction.requested"
+  type      String
+  /// @pii may name a student; only sent to people who can already see them.
+  title     String
+  /// @pii
+  body      String?
+  /// In-app path, e.g. "/students/corrections".
+  link      String?
+  /// Ids only — never personal values.
+  data      Json      @default("{}")
+  /// Same key for the same user → stored once.
+  dedupeKey String?   @map("dedupe_key")
+  readAt    DateTime? @map("read_at") @db.Timestamptz
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, dedupeKey])
+  @@index([userId, createdAt(sort: Desc)])
+  @@map("notifications")
+}

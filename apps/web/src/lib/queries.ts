@@ -1,4 +1,4 @@
-import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, unwrap } from './api';
 
 export function useModules() {
@@ -67,5 +67,32 @@ export function useNumbering(enabled = true) {
     queryKey: ['settings', 'numbering'],
     enabled,
     queryFn: () => unwrap(api.GET('/api/v1/settings/numbering')),
+  });
+}
+
+export const notificationsKey = ['notifications'] as const;
+
+/** My inbox (first page) + unread count. Kept live by the `notification` SSE event. */
+export function useNotifications(limit = 20) {
+  return useQuery({
+    queryKey: [...notificationsKey, limit],
+    queryFn: () => unwrap(api.GET('/api/v1/notifications', { params: { query: { limit } } })),
+  });
+}
+
+export function useMarkNotificationRead() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) =>
+      unwrap(api.POST('/api/v1/notifications/{id}/read', { params: { path: { id } } })),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: notificationsKey }),
+  });
+}
+
+export function useMarkAllNotificationsRead() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () => unwrap(api.POST('/api/v1/notifications/read-all')),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: notificationsKey }),
   });
 }
