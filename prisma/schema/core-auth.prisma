@@ -41,6 +41,7 @@ model User {
   /// Accounts belong to one school; the same email can sign in at another school separately.
   notifications Notification[]
   noticeReads   NoticeRead[]
+  otpChallenges OtpChallenge[]
 
   @@unique([schoolId, email])
   @@unique([schoolId, phone])
@@ -68,4 +69,25 @@ model Session {
   @@index([userId])
   @@index([familyId])
   @@map("sessions")
+}
+
+/// Parent phone sign-in code (SECURITY.md §2): 6 digits, 5-minute TTL, 3 tries. Only the
+/// HMAC of the code is stored; the phone itself lives on the user.
+model OtpChallenge {
+  id         String    @id @default(uuid(7)) @db.Uuid
+  /// Owning school (ADR-020). Filled from the tenant context; RLS enforces it.
+  schoolId   String    @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school     School    @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  userId     String    @map("user_id") @db.Uuid
+  codeHash   String    @map("code_hash")
+  attempts   Int       @default(0)
+  expiresAt  DateTime  @map("expires_at") @db.Timestamptz
+  consumedAt DateTime? @map("consumed_at") @db.Timestamptz
+  ip         String?
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt(sort: Desc)])
+  @@map("otp_challenges")
 }

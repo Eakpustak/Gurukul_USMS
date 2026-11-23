@@ -13,6 +13,12 @@ export default defineClientModule({
   ],
   routes: [
     {
+      path: '/family',
+      title: 'My children',
+      permission: STUDENTS_PERMISSIONS.childRead,
+      component: () => import('./routes/FamilyPage'),
+    },
+    {
       path: '/students',
       title: 'Students',
       permission: STUDENTS_PERMISSIONS.studentRead,

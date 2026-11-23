@@ -180,6 +180,9 @@ export const rbacRepo = {
       select: { key: true, name: true, description: true },
     });
   },
+  addUserRole(tx: Tx, userId: string, roleId: string) {
+    return tx.userRole.createMany({ data: [{ userId, roleId }], skipDuplicates: true });
+  },
   async replaceUserRoles(tx: Tx, userId: string, roleIds: string[]) {
     await tx.userRole.deleteMany({ where: { userId } });
     if (roleIds.length) {

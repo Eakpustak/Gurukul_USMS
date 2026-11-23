@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { Link } from '@tanstack/react-router';
+import { Link, Navigate } from '@tanstack/react-router';
 import { Activity, ArrowUpRight, Blocks, CalendarRange, ShieldCheck, Zap } from 'lucide-react';
 import { lazy, Suspense, useMemo, type ReactNode } from 'react';
 import { CORE_PERMISSIONS } from '@usms/shared';
@@ -166,7 +166,17 @@ function QuickActions({ perms }: { perms: readonly string[] | undefined }) {
   );
 }
 
+/** Parents (portal roles only) land on their family home instead of the staff dashboard. */
 export function DashboardPage() {
+  const { user } = useAuth();
+  const portalOnly = Boolean(
+    user?.roles.length && user.roles.every((r) => r === 'parent' || r === 'student'),
+  );
+  if (portalOnly) return <Navigate to={'/family' as string} replace />;
+  return <StaffDashboard />;
+}
+
+function StaffDashboard() {
   const { user } = useAuth();
   const { data: boot } = useBootstrap();
   const perms = boot?.permissions;

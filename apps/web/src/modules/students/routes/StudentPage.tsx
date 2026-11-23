@@ -11,6 +11,7 @@ import {
   Pencil,
   Phone,
   Plus,
+  Smartphone,
   Star,
   Trash2,
   UserMinus,
@@ -57,6 +58,7 @@ import { CorrectionItem, RequestCorrectionDialog } from '../corrections';
 import {
   useAddDocument,
   useAddGuardian,
+  useGuardianAccess,
   useRemoveDocument,
   useRemovePhoto,
   useSetPhoto,
@@ -306,6 +308,74 @@ function Item({ label, children, wide }: { label: string; children: ReactNode; w
   );
 }
 
+/** Parent app on/off for one guardian (office only). Sign-in is by a code sent to the phone. */
+function ParentAppAccess({ g }: { g: Guardian }) {
+  const can = useCan(STUDENTS_PERMISSIONS.guardianAccess);
+  const access = useGuardianAccess();
+  const [confirm, setConfirm] = useState(false);
+  if (!can) return null;
+  const on = g.appAccess === 'on';
+  const run = (next: boolean) =>
+    access.mutate(
+      { guardianId: g.id, on: next },
+      {
+        onSuccess: () => {
+          setConfirm(false);
+          toast.success(next ? 'Parent app turned on' : 'Parent app turned off', {
+            description: next
+              ? `${g.name} can sign in with a code sent to ${formatPhone(g.phone)}.`
+              : `${g.name} has been signed out everywhere.`,
+          });
+        },
+        onError: (err) => toast.error("That didn't save", { description: err.message }),
+      },
+    );
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-input)] border border-border px-3 py-2">
+      <span className="flex items-center gap-2 text-sm">
+        <Smartphone className="size-4 text-muted" aria-hidden />
+        Parent app
+        <Badge tone={on ? 'success' : 'neutral'}>{on ? 'On' : 'Off'}</Badge>
+      </span>
+      {on ? (
+        <Button size="sm" variant="ghost" onClick={() => setConfirm(true)}>
+          Turn off
+        </Button>
+      ) : (
+        <Button size="sm" variant="outline" onClick={() => setConfirm(true)}>
+          Turn on
+        </Button>
+      )}
+      <Dialog open={confirm} onOpenChange={setConfirm}>
+        <DialogContent
+          title={
+            on ? `Turn off the parent app for ${g.name}?` : `Turn on the parent app for ${g.name}?`
+          }
+          description={
+            on
+              ? 'They are signed out on every phone and can’t sign in until you turn it back on.'
+              : `Check that ${formatPhone(g.phone)} really is their number. They sign in with a code sent to it and see every child linked to them${g.siblings.length ? ` (${g.siblings.length + 1} children)` : ''}.`
+          }
+          footer={
+            <>
+              <Button variant="ghost" onClick={() => setConfirm(false)}>
+                Cancel
+              </Button>
+              <Button
+                variant={on ? 'destructive' : 'primary'}
+                loading={access.isPending}
+                onClick={() => run(!on)}
+              >
+                {on ? 'Turn off' : 'Turn on'}
+              </Button>
+            </>
+          }
+        />
+      </Dialog>
+    </div>
+  );
+}
+
 function GuardianItem({
   s,
   g,
@@ -406,6 +476,7 @@ function GuardianItem({
           ))}
         </p>
       ) : null}
+      <ParentAppAccess g={g} />
     </li>
   );
 }

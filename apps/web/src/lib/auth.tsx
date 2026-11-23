@@ -17,6 +17,8 @@ export interface AuthState {
   status: Status;
   user: AuthUser | null;
   signIn: (email: string, password: string) => Promise<AuthUser>;
+  /** Parents: sign in with the code texted to their phone. */
+  signInWithCode: (phone: string, code: string) => Promise<AuthUser>;
   signOut: () => Promise<void>;
   /** Replace the signed-in user (e.g. after changing password). */
   updateUser: (u: AuthUser) => void;
@@ -84,6 +86,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [apply],
   );
 
+  const signInWithCode = useCallback(
+    async (phone: string, code: string) => {
+      const res = await unwrap(api.POST('/api/v1/auth/otp/verify', { body: { phone, code } }));
+      setAccessToken(res.accessToken);
+      shareToken(res.accessToken);
+      apply('signed-in', res.user);
+      return res.user;
+    },
+    [apply],
+  );
+
   const signOut = useCallback(async () => {
     await api.POST('/api/v1/auth/logout').catch(() => undefined);
     setAccessToken(null);
@@ -95,8 +108,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const updateUser = useCallback((u: AuthUser) => setUser(u), []);
 
   const value = useMemo(
-    () => ({ status, user, signIn, signOut, updateUser, ready }),
-    [status, user, signIn, signOut, updateUser],
+    () => ({ status, user, signIn, signInWithCode, signOut, updateUser, ready }),
+    [status, user, signIn, signInWithCode, signOut, updateUser],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

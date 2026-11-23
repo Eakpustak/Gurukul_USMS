@@ -515,6 +515,170 @@
         }
       }
     },
+    "/api/v1/auth/otp/request": {
+      "post": {
+        "summary": "Parents: text me a sign-in code (same answer for any number)",
+        "tags": [
+          "auth"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "phone": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "phone"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "expiresIn": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": [
+                    "ok",
+                    "expiresIn"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/otp/verify": {
+      "post": {
+        "summary": "Parents: sign in with the code",
+        "tags": [
+          "auth"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "phone": {
+                    "type": "string"
+                  },
+                  "code": {
+                    "type": "string",
+                    "pattern": "^\\d{6}$"
+                  }
+                },
+                "required": [
+                  "phone",
+                  "code"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "accessToken": {
+                      "type": "string"
+                    },
+                    "expiresIn": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "user": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "email": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "roles": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "theme": {
+                          "type": "string",
+                          "enum": [
+                            "dark",
+                            "light",
+                            "system"
+                          ]
+                        },
+                        "locale": {
+                          "type": "string"
+                        },
+                        "mustChangePassword": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "name",
+                        "email",
+                        "roles",
+                        "theme",
+                        "locale",
+                        "mustChangePassword"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "accessToken",
+                    "expiresIn",
+                    "user"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/auth/refresh": {
       "post": {
         "summary": "Rotate the refresh cookie and get a new access token",
@@ -8667,6 +8831,14 @@
                           "isPrimary": {
                             "type": "boolean"
                           },
+                          "appAccess": {
+                            "type": "string",
+                            "enum": [
+                              "none",
+                              "on",
+                              "off"
+                            ]
+                          },
                           "siblings": {
                             "type": "array",
                             "items": {
@@ -8701,6 +8873,7 @@
                           "occupation",
                           "relation",
                           "isPrimary",
+                          "appAccess",
                           "siblings"
                         ],
                         "additionalProperties": false
@@ -9181,6 +9354,14 @@
                           "isPrimary": {
                             "type": "boolean"
                           },
+                          "appAccess": {
+                            "type": "string",
+                            "enum": [
+                              "none",
+                              "on",
+                              "off"
+                            ]
+                          },
                           "siblings": {
                             "type": "array",
                             "items": {
@@ -9215,6 +9396,7 @@
                           "occupation",
                           "relation",
                           "isPrimary",
+                          "appAccess",
                           "siblings"
                         ],
                         "additionalProperties": false
@@ -9681,6 +9863,14 @@
                           "isPrimary": {
                             "type": "boolean"
                           },
+                          "appAccess": {
+                            "type": "string",
+                            "enum": [
+                              "none",
+                              "on",
+                              "off"
+                            ]
+                          },
                           "siblings": {
                             "type": "array",
                             "items": {
@@ -9715,6 +9905,7 @@
                           "occupation",
                           "relation",
                           "isPrimary",
+                          "appAccess",
                           "siblings"
                         ],
                         "additionalProperties": false
@@ -10111,6 +10302,14 @@
                           "isPrimary": {
                             "type": "boolean"
                           },
+                          "appAccess": {
+                            "type": "string",
+                            "enum": [
+                              "none",
+                              "on",
+                              "off"
+                            ]
+                          },
                           "siblings": {
                             "type": "array",
                             "items": {
@@ -10145,6 +10344,7 @@
                           "occupation",
                           "relation",
                           "isPrimary",
+                          "appAccess",
                           "siblings"
                         ],
                         "additionalProperties": false
@@ -10314,6 +10514,230 @@
                     "placements",
                     "photoUrl",
                     "documents"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/students/guardians/{guardianId}/access": {
+      "post": {
+        "summary": "Turn the parent app on for a guardian (phone sign-in with a code)",
+        "tags": [
+          "students"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "guardianId",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "guardianId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "appAccess": {
+                      "type": "string",
+                      "enum": [
+                        "none",
+                        "on",
+                        "off"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "guardianId",
+                    "appAccess"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/students/guardians/{guardianId}/access/revoke": {
+      "post": {
+        "summary": "Turn the parent app off for a guardian (signs them out everywhere)",
+        "tags": [
+          "students"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "guardianId",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "guardianId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "appAccess": {
+                      "type": "string",
+                      "enum": [
+                        "none",
+                        "on",
+                        "off"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "guardianId",
+                    "appAccess"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/students/my-children": {
+      "get": {
+        "summary": "Parents: my children (linked to my guardian record)",
+        "tags": [
+          "students"
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "guardianName": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "firstName": {
+                            "type": "string"
+                          },
+                          "admissionNo": {
+                            "type": "string"
+                          },
+                          "relation": {
+                            "type": "string",
+                            "enum": [
+                              "father",
+                              "mother",
+                              "guardian",
+                              "grandparent",
+                              "other"
+                            ]
+                          },
+                          "classLabel": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "sectionName": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "sectionId": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "rollNo": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "photoUrl": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "name",
+                          "firstName",
+                          "admissionNo",
+                          "relation",
+                          "classLabel",
+                          "sectionName",
+                          "sectionId",
+                          "rollNo",
+                          "photoUrl"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "guardianName",
+                    "data"
                   ],
                   "additionalProperties": false
                 }
@@ -10593,6 +11017,14 @@
                           "isPrimary": {
                             "type": "boolean"
                           },
+                          "appAccess": {
+                            "type": "string",
+                            "enum": [
+                              "none",
+                              "on",
+                              "off"
+                            ]
+                          },
                           "siblings": {
                             "type": "array",
                             "items": {
@@ -10627,6 +11059,7 @@
                           "occupation",
                           "relation",
                           "isPrimary",
+                          "appAccess",
                           "siblings"
                         ],
                         "additionalProperties": false
@@ -11050,6 +11483,14 @@
                           "isPrimary": {
                             "type": "boolean"
                           },
+                          "appAccess": {
+                            "type": "string",
+                            "enum": [
+                              "none",
+                              "on",
+                              "off"
+                            ]
+                          },
                           "siblings": {
                             "type": "array",
                             "items": {
@@ -11084,6 +11525,7 @@
                           "occupation",
                           "relation",
                           "isPrimary",
+                          "appAccess",
                           "siblings"
                         ],
                         "additionalProperties": false
@@ -11456,6 +11898,14 @@
                           "isPrimary": {
                             "type": "boolean"
                           },
+                          "appAccess": {
+                            "type": "string",
+                            "enum": [
+                              "none",
+                              "on",
+                              "off"
+                            ]
+                          },
                           "siblings": {
                             "type": "array",
                             "items": {
@@ -11490,6 +11940,7 @@
                           "occupation",
                           "relation",
                           "isPrimary",
+                          "appAccess",
                           "siblings"
                         ],
                         "additionalProperties": false
@@ -12254,6 +12705,14 @@
                           "isPrimary": {
                             "type": "boolean"
                           },
+                          "appAccess": {
+                            "type": "string",
+                            "enum": [
+                              "none",
+                              "on",
+                              "off"
+                            ]
+                          },
                           "siblings": {
                             "type": "array",
                             "items": {
@@ -12288,6 +12747,7 @@
                           "occupation",
                           "relation",
                           "isPrimary",
+                          "appAccess",
                           "siblings"
                         ],
                         "additionalProperties": false
@@ -12650,6 +13110,14 @@
                           "isPrimary": {
                             "type": "boolean"
                           },
+                          "appAccess": {
+                            "type": "string",
+                            "enum": [
+                              "none",
+                              "on",
+                              "off"
+                            ]
+                          },
                           "siblings": {
                             "type": "array",
                             "items": {
@@ -12684,6 +13152,7 @@
                           "occupation",
                           "relation",
                           "isPrimary",
+                          "appAccess",
                           "siblings"
                         ],
                         "additionalProperties": false
@@ -13095,6 +13564,14 @@
                           "isPrimary": {
                             "type": "boolean"
                           },
+                          "appAccess": {
+                            "type": "string",
+                            "enum": [
+                              "none",
+                              "on",
+                              "off"
+                            ]
+                          },
                           "siblings": {
                             "type": "array",
                             "items": {
@@ -13129,6 +13606,7 @@
                           "occupation",
                           "relation",
                           "isPrimary",
+                          "appAccess",
                           "siblings"
                         ],
                         "additionalProperties": false
@@ -13503,6 +13981,14 @@
                           "isPrimary": {
                             "type": "boolean"
                           },
+                          "appAccess": {
+                            "type": "string",
+                            "enum": [
+                              "none",
+                              "on",
+                              "off"
+                            ]
+                          },
                           "siblings": {
                             "type": "array",
                             "items": {
@@ -13537,6 +14023,7 @@
                           "occupation",
                           "relation",
                           "isPrimary",
+                          "appAccess",
                           "siblings"
                         ],
                         "additionalProperties": false

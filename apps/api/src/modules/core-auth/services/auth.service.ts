@@ -1,5 +1,6 @@
+import { createHmac, randomInt, timingSafeEqual } from 'node:crypto';
 import { v7 as uuidv7 } from 'uuid';
-import type { AuthUser } from '@usms/shared';
+import { OTP_LENGTH, OTP_TTL_MIN, type AuthUser } from '@usms/shared';
 import { AppError, errors } from '../../../platform/errors/index.js';
 import type { AuditRequestMeta, PlatformContext } from '../../../platform/context.js';
 import type { Jwt } from '../../../platform/auth/jwt.js';
@@ -7,6 +8,7 @@ import { authRepo } from '../repo/auth.repo.js';
 import { tenant } from '../../../platform/tenant.js';
 import { burnVerify, hashPassword, verifyPassword } from './password.js';
 import { hashRefreshToken, newRefreshToken } from './tokens.js';
+import type { SmsSender } from './sms.js';
 
 export const REFRESH_COOKIE = 'usms_rt';
 const MAX_FAILED = 5;
@@ -15,6 +17,14 @@ const LOCK_MINUTES = 15;
 const ROTATION_GRACE_MS = 10_000;
 
 const BAD_CREDENTIALS = 'Email or password is incorrect.';
+
+/* Parent phone sign-in (SECURITY.md §2): 6 digits, 5 min, 3 tries; 3 codes per 15 min. */
+const OTP_TRIES = 3;
+const OTP_PER_WINDOW = 3;
+const OTP_WINDOW_MS = 15 * 60_000;
+const BAD_CODE = 'That code is wrong or has expired. Ask for a new one.';
+/** Phone sign-in is for portal roles; staff sign in with email + password. */
+const PHONE_ROLES = new Set(['parent']);
 
 type UserWithRoles = NonNullable<Awaited<ReturnType<typeof authRepo.findUserById>>>;
 
@@ -37,8 +47,19 @@ export interface Issued {
   user: AuthUser;
 }
 
-export function createAuthService(ctx: PlatformContext, jwt: Jwt) {
+export function createAuthService(ctx: PlatformContext, jwt: Jwt, sms: SmsSender) {
   const refreshTtlMs = ctx.config.REFRESH_TOKEN_TTL_DAYS * 86_400_000;
+  /** Keyed by the challenge id, so equal codes never share a hash. */
+  const codeHash = (challengeId: string, code: string) =>
+    createHmac('sha256', ctx.config.JWT_SECRET).update(`${challengeId}:${code}`).digest('hex');
+
+  /** The active parent login with this phone in the request's school, or null. */
+  async function phoneUser(phone: string) {
+    if (!tenant.schoolId()) return null;
+    const user = await authRepo.findUserByPhone(ctx.db, phone);
+    if (!user || user.status !== 'active') return null;
+    return user.roles.some((r) => PHONE_ROLES.has(r.role.key)) ? user : null;
+  }
 
   async function issue(
     tx: Parameters<Parameters<typeof ctx.db.$transaction>[0]>[0],
@@ -93,6 +114,72 @@ export function createAuthService(ctx: PlatformContext, jwt: Jwt) {
           tx,
           { ...meta, actorId: user.id, actorRole: issued.user.roles[0] ?? null },
           { action: 'auth.login', entity: 'session', entityId: familyId },
+        );
+        return issued;
+      });
+    },
+
+    /**
+     * Sends a sign-in code if the number belongs to a parent login. The answer is the same
+     * either way (no enumeration); extra requests in the window are dropped silently.
+     */
+    async requestOtp(phone: string, meta: AuditRequestMeta) {
+      if (!sms.enabled) {
+        throw new AppError(
+          'SERVICE_UNAVAILABLE',
+          503,
+          "Phone sign-in isn't set up yet. Ask the school office.",
+        );
+      }
+      const user = await phoneUser(phone);
+      if (user) {
+        const recent = await authRepo.countChallengesSince(
+          ctx.db,
+          user.id,
+          new Date(Date.now() - OTP_WINDOW_MS),
+        );
+        if (recent < OTP_PER_WINDOW) {
+          const code = String(randomInt(0, 10 ** OTP_LENGTH)).padStart(OTP_LENGTH, '0');
+          const id = uuidv7();
+          await ctx.db.$transaction((tx) =>
+            authRepo.openChallenge(tx, {
+              id,
+              userId: user.id,
+              codeHash: codeHash(id, code),
+              expiresAt: new Date(Date.now() + OTP_TTL_MIN * 60_000),
+              ip: meta.ip,
+            }),
+          );
+          await sms.send(
+            phone,
+            `${code} is your EakPustak Gurukul sign-in code. It expires in ${OTP_TTL_MIN} minutes. Never share it.`,
+          );
+        }
+      }
+      return { ok: true as const, expiresIn: OTP_TTL_MIN * 60 };
+    },
+
+    async verifyOtp(phone: string, code: string, meta: AuditRequestMeta): Promise<Issued> {
+      const user = await phoneUser(phone);
+      const challenge = user ? await authRepo.liveChallenge(ctx.db, user.id) : null;
+      if (!user || !challenge) throw errors.unauthenticated(BAD_CODE);
+      const expected = Buffer.from(challenge.codeHash, 'hex');
+      const given = Buffer.from(codeHash(challenge.id, code), 'hex');
+      if (expected.length !== given.length || !timingSafeEqual(expected, given)) {
+        const attempts = challenge.attempts + 1;
+        await authRepo.failChallenge(ctx.db, challenge.id, attempts, attempts >= OTP_TRIES);
+        throw errors.unauthenticated(BAD_CODE);
+      }
+      return ctx.db.$transaction(async (tx) => {
+        const used = await authRepo.consumeChallenge(tx, challenge.id);
+        if (used.count !== 1) throw errors.unauthenticated(BAD_CODE);
+        await authRepo.recordSuccess(tx, user.id);
+        const familyId = uuidv7();
+        const issued = await issue(tx, user, familyId, meta);
+        await ctx.audit.record(
+          tx,
+          { ...meta, actorId: user.id, actorRole: issued.user.roles[0] ?? null },
+          { action: 'auth.login', entity: 'session', entityId: familyId, after: { method: 'otp' } },
         );
         return issued;
       });

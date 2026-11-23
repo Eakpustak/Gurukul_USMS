@@ -4,7 +4,9 @@ import { z } from 'zod';
 import {
   AdmissionSchema,
   EnrollmentPutSchema,
+  GuardianAccessSchema,
   GuardianLinkSchema,
+  MyChildrenSchema,
   GuardianLookupSchema,
   GuardianPatchSchema,
   IndianMobileSchema,
@@ -290,6 +292,54 @@ export async function studentsRoutes(app: FastifyInstance, ctx: PlatformContext)
       },
     },
     (req) => svc.setEnrollment(req.params.id, req.body, auditMeta(req)),
+  );
+
+  const access = {
+    onRequest: [authenticate],
+    preValidation: [requirePermission(P.guardianAccess)],
+  };
+  const GuardianId = z.object({ guardianId: z.uuid() });
+
+  r.post(
+    '/guardians/:guardianId/access',
+    {
+      ...access,
+      schema: {
+        tags,
+        summary: 'Turn the parent app on for a guardian (phone sign-in with a code)',
+        params: GuardianId,
+        response: { 200: GuardianAccessSchema },
+      },
+    },
+    (req) => svc.grantGuardianAccess(req.params.guardianId, auditMeta(req)),
+  );
+
+  r.post(
+    '/guardians/:guardianId/access/revoke',
+    {
+      ...access,
+      schema: {
+        tags,
+        summary: 'Turn the parent app off for a guardian (signs them out everywhere)',
+        params: GuardianId,
+        response: { 200: GuardianAccessSchema },
+      },
+    },
+    (req) => svc.revokeGuardianAccess(req.params.guardianId, auditMeta(req)),
+  );
+
+  r.get(
+    '/my-children',
+    {
+      onRequest: [authenticate],
+      preValidation: [requirePermission(P.childRead)],
+      schema: {
+        tags,
+        summary: 'Parents: my children (linked to my guardian record)',
+        response: { 200: MyChildrenSchema },
+      },
+    },
+    (req) => svc.myChildren(req.principal!),
   );
 
   r.post(

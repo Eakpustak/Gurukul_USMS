@@ -266,6 +266,109 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/auth/otp/request": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Parents: text me a sign-in code (same answer for any number) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        phone: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            ok: true;
+                            expiresIn: number;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/otp/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Parents: sign in with the code */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        phone: string;
+                        code: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            accessToken: string;
+                            expiresIn: number;
+                            user: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                email: string | null;
+                                roles: string[];
+                                /** @enum {string} */
+                                theme: "dark" | "light" | "system";
+                                locale: string;
+                                mustChangePassword: boolean;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/refresh": {
         parameters: {
             query?: never;
@@ -3552,6 +3655,8 @@ export interface paths {
                                 /** @enum {string} */
                                 relation: "father" | "mother" | "guardian" | "grandparent" | "other";
                                 isPrimary: boolean;
+                                /** @enum {string} */
+                                appAccess: "none" | "on" | "off";
                                 siblings: {
                                     /** Format: uuid */
                                     id: string;
@@ -3746,6 +3851,8 @@ export interface paths {
                                 /** @enum {string} */
                                 relation: "father" | "mother" | "guardian" | "grandparent" | "other";
                                 isPrimary: boolean;
+                                /** @enum {string} */
+                                appAccess: "none" | "on" | "off";
                                 siblings: {
                                     /** Format: uuid */
                                     id: string;
@@ -3867,6 +3974,8 @@ export interface paths {
                                 /** @enum {string} */
                                 relation: "father" | "mother" | "guardian" | "grandparent" | "other";
                                 isPrimary: boolean;
+                                /** @enum {string} */
+                                appAccess: "none" | "on" | "off";
                                 siblings: {
                                     /** Format: uuid */
                                     id: string;
@@ -3977,6 +4086,8 @@ export interface paths {
                                 /** @enum {string} */
                                 relation: "father" | "mother" | "guardian" | "grandparent" | "other";
                                 isPrimary: boolean;
+                                /** @enum {string} */
+                                appAccess: "none" | "on" | "off";
                                 siblings: {
                                     /** Format: uuid */
                                     id: string;
@@ -4018,6 +4129,144 @@ export interface paths {
                 };
             };
         };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/students/guardians/{guardianId}/access": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Turn the parent app on for a guardian (phone sign-in with a code) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    guardianId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            guardianId: string;
+                            /** @enum {string} */
+                            appAccess: "none" | "on" | "off";
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/students/guardians/{guardianId}/access/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Turn the parent app off for a guardian (signs them out everywhere) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    guardianId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            guardianId: string;
+                            /** @enum {string} */
+                            appAccess: "none" | "on" | "off";
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/students/my-children": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Parents: my children (linked to my guardian record) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            guardianName: string | null;
+                            data: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                firstName: string;
+                                admissionNo: string;
+                                /** @enum {string} */
+                                relation: "father" | "mother" | "guardian" | "grandparent" | "other";
+                                classLabel: string | null;
+                                sectionName: string | null;
+                                sectionId: string | null;
+                                rollNo: number | null;
+                                photoUrl: string | null;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -4105,6 +4354,8 @@ export interface paths {
                                 /** @enum {string} */
                                 relation: "father" | "mother" | "guardian" | "grandparent" | "other";
                                 isPrimary: boolean;
+                                /** @enum {string} */
+                                appAccess: "none" | "on" | "off";
                                 siblings: {
                                     /** Format: uuid */
                                     id: string;
@@ -4214,6 +4465,8 @@ export interface paths {
                                 /** @enum {string} */
                                 relation: "father" | "mother" | "guardian" | "grandparent" | "other";
                                 isPrimary: boolean;
+                                /** @enum {string} */
+                                appAccess: "none" | "on" | "off";
                                 siblings: {
                                     /** Format: uuid */
                                     id: string;
@@ -4322,6 +4575,8 @@ export interface paths {
                                 /** @enum {string} */
                                 relation: "father" | "mother" | "guardian" | "grandparent" | "other";
                                 isPrimary: boolean;
+                                /** @enum {string} */
+                                appAccess: "none" | "on" | "off";
                                 siblings: {
                                     /** Format: uuid */
                                     id: string;
@@ -4571,6 +4826,8 @@ export interface paths {
                                 /** @enum {string} */
                                 relation: "father" | "mother" | "guardian" | "grandparent" | "other";
                                 isPrimary: boolean;
+                                /** @enum {string} */
+                                appAccess: "none" | "on" | "off";
                                 siblings: {
                                     /** Format: uuid */
                                     id: string;
@@ -4664,6 +4921,8 @@ export interface paths {
                                 /** @enum {string} */
                                 relation: "father" | "mother" | "guardian" | "grandparent" | "other";
                                 isPrimary: boolean;
+                                /** @enum {string} */
+                                appAccess: "none" | "on" | "off";
                                 siblings: {
                                     /** Format: uuid */
                                     id: string;
@@ -4781,6 +5040,8 @@ export interface paths {
                                 /** @enum {string} */
                                 relation: "father" | "mother" | "guardian" | "grandparent" | "other";
                                 isPrimary: boolean;
+                                /** @enum {string} */
+                                appAccess: "none" | "on" | "off";
                                 siblings: {
                                     /** Format: uuid */
                                     id: string;
@@ -4890,6 +5151,8 @@ export interface paths {
                                 /** @enum {string} */
                                 relation: "father" | "mother" | "guardian" | "grandparent" | "other";
                                 isPrimary: boolean;
+                                /** @enum {string} */
+                                appAccess: "none" | "on" | "off";
                                 siblings: {
                                     /** Format: uuid */
                                     id: string;

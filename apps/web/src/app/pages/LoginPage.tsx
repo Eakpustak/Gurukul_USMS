@@ -2,7 +2,7 @@ import { useNavigate, useSearch } from '@tanstack/react-router';
 import { Blocks, Eye, EyeOff, History, ShieldCheck } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { Button, Field, Input, Logo, RequestIdChip, ThemeSwitch } from '@usms/ui';
-import { ApiError } from '../../lib/api';
+import { api, ApiError, unwrap } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
 
 const POINTS = [
@@ -23,10 +23,22 @@ const POINTS = [
   },
 ];
 
+type Failure = { message: string; requestId?: string };
+
+const failure = (err: unknown): Failure =>
+  err instanceof ApiError
+    ? {
+        message:
+          err.status === 429 ? 'Too many attempts. Wait a minute, then try again.' : err.message,
+        requestId: err.requestId,
+      }
+    : { message: "Can't reach the server. Check your connection and try again." };
+
 export function LoginPage() {
   const { signIn } = useAuth();
   const navigate = useNavigate();
   const search = useSearch({ from: '/login' });
+  const [mode, setMode] = useState<'staff' | 'parent'>('staff');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [show, setShow] = useState(false);
@@ -46,17 +58,7 @@ export function LoginPage() {
           : '/';
       await navigate({ to });
     } catch (err) {
-      setError(
-        err instanceof ApiError
-          ? {
-              message:
-                err.status === 429
-                  ? 'Too many attempts. Wait a minute, then try again.'
-                  : err.message,
-              requestId: err.requestId,
-            }
-          : { message: "Can't reach the server. Check your connection and try again." },
-      );
+      setError(failure(err));
     } finally {
       setBusy(false);
     }
@@ -103,85 +105,256 @@ export function LoginPage() {
         </div>
 
         <div className="flex flex-1 items-center justify-center py-12">
-          <form onSubmit={submit} noValidate className="flex w-full max-w-[360px] flex-col gap-6">
-            <div className="flex flex-col gap-1.5">
-              <h2 className="text-2xl font-semibold tracking-[-0.03em]">Sign in to Gurukul</h2>
-              <p className="text-sm text-muted">Use the email your school gave you.</p>
-            </div>
-
-            <div className="flex flex-col gap-4">
-              <Field label="Email">
-                {(p) => (
-                  <Input
-                    {...p}
-                    type="email"
-                    inputMode="email"
-                    autoComplete="username"
-                    autoFocus
-                    required
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder="name@school.in"
-                    className="h-11"
-                  />
-                )}
-              </Field>
-
-              <Field label="Password">
-                {(p) => (
-                  <div className="relative">
-                    <Input
-                      {...p}
-                      type={show ? 'text' : 'password'}
-                      autoComplete="current-password"
-                      required
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                      className="h-11 pr-11"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setShow((v) => !v)}
-                      className="absolute right-0.5 top-0.5 grid size-10 place-items-center rounded-md text-muted hover:text-text"
-                      aria-label={show ? 'Hide password' : 'Show password'}
-                      aria-pressed={show}
-                    >
-                      {show ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
-                    </button>
-                  </div>
-                )}
-              </Field>
-            </div>
-
-            {error ? (
-              <div
-                role="alert"
-                className="flex flex-col gap-2 rounded-[var(--radius-input)] border border-danger/30 bg-danger/10 p-3 text-sm"
-              >
-                <p>{error.message}</p>
-                {error.requestId ? <RequestIdChip id={error.requestId} /> : null}
-              </div>
-            ) : null}
-
-            <Button
-              type="submit"
-              variant="primary"
-              size="lg"
-              loading={busy}
-              disabled={!email || !password}
+          <div className="flex w-full max-w-[360px] flex-col gap-6">
+            <div
+              role="tablist"
+              aria-label="Who is signing in"
+              className="grid grid-cols-2 gap-1 rounded-[var(--radius-input)] border border-border bg-surface-1 p-1"
             >
-              Sign in
-            </Button>
+              {(
+                [
+                  ['staff', 'School staff'],
+                  ['parent', 'Parent'],
+                ] as const
+              ).map(([key, label]) => (
+                <button
+                  key={key}
+                  role="tab"
+                  type="button"
+                  aria-selected={mode === key}
+                  onClick={() => {
+                    setMode(key);
+                    setError(null);
+                  }}
+                  className={`min-h-10 rounded-[calc(var(--radius-input)-2px)] text-sm transition-colors focus-visible:outline-none focus-visible:shadow-focus ${
+                    mode === key
+                      ? 'bg-surface-3 font-medium text-text'
+                      : 'text-muted hover:text-text'
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            {mode === 'parent' ? (
+              <ParentSignIn onDone={() => void navigate({ to: '/' })} />
+            ) : (
+              <form onSubmit={submit} noValidate className="flex flex-col gap-6">
+                <div className="flex flex-col gap-1.5">
+                  <h2 className="text-2xl font-semibold tracking-[-0.03em]">Sign in to Gurukul</h2>
+                  <p className="text-sm text-muted">Use the email your school gave you.</p>
+                </div>
 
-            <p className="text-[13px] text-muted">
-              Forgot your password? Ask your school admin to reset it.
-            </p>
-          </form>
+                <div className="flex flex-col gap-4">
+                  <Field label="Email">
+                    {(p) => (
+                      <Input
+                        {...p}
+                        type="email"
+                        inputMode="email"
+                        autoComplete="username"
+                        autoFocus
+                        required
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                        placeholder="name@school.in"
+                        className="h-11"
+                      />
+                    )}
+                  </Field>
+
+                  <Field label="Password">
+                    {(p) => (
+                      <div className="relative">
+                        <Input
+                          {...p}
+                          type={show ? 'text' : 'password'}
+                          autoComplete="current-password"
+                          required
+                          value={password}
+                          onChange={(e) => setPassword(e.target.value)}
+                          className="h-11 pr-11"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setShow((v) => !v)}
+                          className="absolute right-0.5 top-0.5 grid size-10 place-items-center rounded-md text-muted hover:text-text"
+                          aria-label={show ? 'Hide password' : 'Show password'}
+                          aria-pressed={show}
+                        >
+                          {show ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+                        </button>
+                      </div>
+                    )}
+                  </Field>
+                </div>
+
+                {error ? (
+                  <div
+                    role="alert"
+                    className="flex flex-col gap-2 rounded-[var(--radius-input)] border border-danger/30 bg-danger/10 p-3 text-sm"
+                  >
+                    <p>{error.message}</p>
+                    {error.requestId ? <RequestIdChip id={error.requestId} /> : null}
+                  </div>
+                ) : null}
+
+                <Button
+                  type="submit"
+                  variant="primary"
+                  size="lg"
+                  loading={busy}
+                  disabled={!email || !password}
+                >
+                  Sign in
+                </Button>
+
+                <p className="text-[13px] text-muted">
+                  Forgot your password? Ask your school admin to reset it.
+                </p>
+              </form>
+            )}
+          </div>
         </div>
 
         <p className="text-center text-xs text-muted">© EakPustak</p>
       </section>
     </div>
+  );
+}
+
+/** Phone + 6-digit code. The school turns the parent app on for a guardian's number first. */
+function ParentSignIn({ onDone }: { onDone: () => void }) {
+  const { signInWithCode } = useAuth();
+  const [phone, setPhone] = useState('');
+  const [code, setCode] = useState('');
+  const [sent, setSent] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<Failure | null>(null);
+
+  const send = async (e?: FormEvent) => {
+    e?.preventDefault();
+    setBusy(true);
+    setError(null);
+    try {
+      await unwrap(api.POST('/api/v1/auth/otp/request', { body: { phone } }));
+      setSent(true);
+      setCode('');
+    } catch (err) {
+      setError(failure(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const verify = async (e: FormEvent) => {
+    e.preventDefault();
+    setBusy(true);
+    setError(null);
+    try {
+      await signInWithCode(phone, code);
+      onDone();
+    } catch (err) {
+      setError(failure(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <form onSubmit={sent ? verify : send} noValidate className="flex flex-col gap-6">
+      <div className="flex flex-col gap-1.5">
+        <h2 className="text-2xl font-semibold tracking-[-0.03em]">
+          {sent ? 'Enter your code' : 'Parent sign-in'}
+        </h2>
+        <p className="text-sm text-muted">
+          {sent
+            ? `If ${phone} is registered with the school, a 6-digit code is on its way. It works for 5 minutes.`
+            : 'Use the mobile number you gave the school. We’ll text you a code.'}
+        </p>
+      </div>
+
+      {sent ? (
+        <Field label="6-digit code">
+          {(p) => (
+            <Input
+              {...p}
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              pattern="[0-9]*"
+              maxLength={6}
+              autoFocus
+              value={code}
+              onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+              className="h-12 text-center text-xl tracking-[0.5em] tabular"
+            />
+          )}
+        </Field>
+      ) : (
+        <Field label="Mobile number">
+          {(p) => (
+            <Input
+              {...p}
+              type="tel"
+              inputMode="tel"
+              autoComplete="tel-national"
+              autoFocus
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
+              placeholder="98765 43210"
+              className="h-12"
+            />
+          )}
+        </Field>
+      )}
+
+      {error ? (
+        <div
+          role="alert"
+          className="flex flex-col gap-2 rounded-[var(--radius-input)] border border-danger/30 bg-danger/10 p-3 text-sm"
+        >
+          <p>{error.message}</p>
+          {error.requestId ? <RequestIdChip id={error.requestId} /> : null}
+        </div>
+      ) : null}
+
+      <Button
+        type="submit"
+        variant="primary"
+        size="lg"
+        loading={busy}
+        disabled={sent ? code.length !== 6 : phone.replace(/\D/g, '').length < 10}
+      >
+        {sent ? 'Sign in' : 'Send code'}
+      </Button>
+
+      {sent ? (
+        <div className="flex justify-between text-[13px]">
+          <button
+            type="button"
+            className="text-muted hover:text-text"
+            onClick={() => {
+              setSent(false);
+              setError(null);
+            }}
+          >
+            Change number
+          </button>
+          <button
+            type="button"
+            className="text-brand-text hover:underline disabled:opacity-50"
+            disabled={busy}
+            onClick={() => void send()}
+          >
+            Send a new code
+          </button>
+        </div>
+      ) : (
+        <p className="text-[13px] text-muted">
+          No code? The school office turns the parent app on for your number.
+        </p>
+      )}
+    </form>
   );
 }
 

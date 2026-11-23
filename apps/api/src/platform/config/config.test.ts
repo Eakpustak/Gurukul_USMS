@@ -17,4 +17,10 @@ describe('loadConfig', () => {
       loadConfig({ ...base, NODE_ENV: 'production', JWT_SECRET: 'change-me'.repeat(5) }),
     ).toThrow(/production/);
   });
+  it('sends sign-in codes to the console in dev, nowhere in production', () => {
+    expect(loadConfig(base).smsDriver).toBe('console');
+    const prod = { ...base, NODE_ENV: 'production', JWT_SECRET: 'p'.repeat(40) };
+    expect(loadConfig(prod).smsDriver).toBe('none');
+    expect(() => loadConfig({ ...prod, SMS_DRIVER: 'console' })).toThrow(/SMS_DRIVER/);
+  });
 });

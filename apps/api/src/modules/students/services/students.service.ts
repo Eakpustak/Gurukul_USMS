@@ -17,6 +17,8 @@ import {
   type GuardianPatchSchema,
   type Placement,
   type StudentDetail,
+  type GuardianAccess,
+  type MyChildren,
   type StudentList,
   type StudentListQuerySchema,
   type StudentPatchSchema,
@@ -42,6 +44,8 @@ import {
 import { parseStudentRow, type RawRow } from './import-rows.js';
 import { resolveAcademicYear } from '../../core-settings/index.js';
 import { studentsRepo } from '../repo/students.repo.js';
+import { accounts } from '../../core-auth/index.js';
+import { grantPortalRole } from '../../core-rbac/index.js';
 
 type DetailRow = NonNullable<Awaited<ReturnType<typeof studentsRepo.findDetail>>>;
 type EnrollmentRow = DetailRow['enrollments'][number];
@@ -89,6 +93,7 @@ const toDetail = (r: DetailRow): StudentDetail => ({
     occupation: g.guardian.occupation,
     relation: g.relation as StudentDetail['guardians'][number]['relation'],
     isPrimary: g.isPrimary,
+    appAccess: 'none' as const,
     siblings: g.guardian.students.map((s) => ({
       id: s.student.id,
       name: fullName(s.student),
@@ -288,8 +293,21 @@ export function studentsService(ctx: PlatformContext) {
   const detailOrFail = async (id: string, withDocuments = true) => {
     const row = await studentsRepo.findDetail(ctx.db, id);
     if (!row) throw errors.notFound('Student');
+    const base = toDetail(row);
+    const logins = await accounts.statuses(
+      ctx.db,
+      row.guardians.flatMap((g) => (g.guardian.userId ? [g.guardian.userId] : [])),
+    );
+    const access = (userId: string | null) => {
+      const s = userId ? logins.get(userId) : undefined;
+      return s === 'active' ? ('on' as const) : s ? ('off' as const) : ('none' as const);
+    };
     return {
-      ...toDetail(row),
+      ...base,
+      guardians: base.guardians.map((g, i) => ({
+        ...g,
+        appAccess: access(row.guardians[i]!.guardian.userId),
+      })),
       photoUrl: row.photoFileId ? ctx.files.link(row.photoFileId) : null,
       documents: withDocuments
         ? row.documents
@@ -656,9 +674,19 @@ export function studentsService(ctx: PlatformContext) {
       const link = links.find((l) => l.guardianId === guardianId);
       if (!link) throw errors.notFound('Guardian');
       const { relation, isPrimary, ...fields } = body;
+      const current = await studentsRepo.findGuardian(ctx.db, guardianId);
       await ctx.db.$transaction(async (tx) => {
         if (Object.values(fields).some((v) => v !== undefined)) {
           await studentsRepo.updateGuardian(tx, guardianId, { ...fields, updatedBy: meta.actorId });
+        }
+        // Their parent-app login follows the record: new number → old sessions end.
+        if (current?.userId) {
+          if (fields.phone && fields.phone !== current.phone) {
+            await accounts.changeLoginPhone(tx, current.userId, fields.phone);
+          }
+          if (fields.name && fields.name !== current.name) {
+            await accounts.renameLogin(tx, current.userId, fields.name);
+          }
         }
         if (relation) {
           await studentsRepo.setRelation(tx, studentId, guardianId, relation);
@@ -676,6 +704,81 @@ export function studentsService(ctx: PlatformContext) {
       });
       changed();
       return detailOrFail(studentId);
+    },
+
+    /**
+     * Parent app on: a phone login (no password) with the parent role, linked to this guardian.
+     * The office vouches for the guardian by doing this; sign-in proves the phone (code).
+     */
+    async grantGuardianAccess(guardianId: string, meta: AuditRequestMeta): Promise<GuardianAccess> {
+      const g = await studentsRepo.findGuardian(ctx.db, guardianId);
+      if (!g) throw errors.notFound('Guardian');
+      const status = g.userId ? (await accounts.statuses(ctx.db, [g.userId])).get(g.userId) : null;
+      if (status === 'active') throw errors.conflict('The parent app is already on for them.');
+      await ctx.db.$transaction(async (tx) => {
+        let userId = g.userId;
+        if (userId && status) {
+          await accounts.enablePhoneLogin(tx, userId, { name: g.name, phone: g.phone });
+        } else {
+          userId = (await accounts.createPhoneLogin(tx, { name: g.name, phone: g.phone })).userId;
+          await studentsRepo.updateGuardian(tx, guardianId, { userId, updatedBy: meta.actorId });
+        }
+        await grantPortalRole(tx, userId, 'parent');
+        await ctx.audit.record(tx, meta, {
+          action: 'students.guardian.access.grant',
+          entity: 'guardian',
+          entityId: guardianId,
+          after: { userId, reenabled: Boolean(status) },
+        });
+      });
+      changed();
+      return { guardianId, appAccess: 'on' };
+    },
+
+    /** Parent app off: sign-in blocked and every session ended. The link is kept for later. */
+    async revokeGuardianAccess(
+      guardianId: string,
+      meta: AuditRequestMeta,
+    ): Promise<GuardianAccess> {
+      const g = await studentsRepo.findGuardian(ctx.db, guardianId);
+      if (!g) throw errors.notFound('Guardian');
+      const status = g.userId ? (await accounts.statuses(ctx.db, [g.userId])).get(g.userId) : null;
+      if (status !== 'active') throw errors.conflict('The parent app is not on for them.');
+      await ctx.db.$transaction(async (tx) => {
+        await accounts.disableLogin(tx, g.userId!);
+        await ctx.audit.record(tx, meta, {
+          action: 'students.guardian.access.revoke',
+          entity: 'guardian',
+          entityId: guardianId,
+          after: { userId: g.userId },
+        });
+      });
+      changed();
+      return { guardianId, appAccess: 'off' };
+    },
+
+    /** The signed-in parent's children: only students linked to their own guardian record. */
+    async myChildren(who: Principal): Promise<MyChildren> {
+      const g = await studentsRepo.myChildren(ctx.db, who.userId);
+      return {
+        guardianName: g?.name ?? null,
+        data: (g?.students ?? []).map(({ relation, student: s }) => {
+          const e = s.enrollments[0];
+          const p = e ? toPlacement(e) : null;
+          return {
+            id: s.id,
+            name: fullName(s),
+            firstName: s.firstName,
+            admissionNo: s.admissionNo,
+            relation: relation as MyChildren['data'][number]['relation'],
+            classLabel: p?.classLabel ?? null,
+            sectionName: p?.sectionName ?? null,
+            sectionId: p?.sectionId ?? null,
+            rollNo: p?.rollNo ?? null,
+            photoUrl: s.photoFileId ? ctx.files.link(s.photoFileId) : null,
+          };
+        }),
+      };
     },
 
     async removeGuardian(studentId: string, guardianId: string, meta: AuditRequestMeta) {

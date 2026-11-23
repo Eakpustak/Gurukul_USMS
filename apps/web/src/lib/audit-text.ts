@@ -17,7 +17,13 @@ export function describeAudit(
       return `${on ? 'turned on' : 'turned off'} the ${id} flag`;
     }
     case 'auth.login':
-      return 'signed in';
+      return (e.after as { method?: string } | null)?.method === 'otp'
+        ? 'signed in with a phone code'
+        : 'signed in';
+    case 'students.guardian.access.grant':
+      return 'turned on the parent app for a guardian';
+    case 'students.guardian.access.revoke':
+      return 'turned off the parent app for a guardian';
     case 'auth.logout':
       return 'signed out';
     case 'rbac.role.permissions.update':

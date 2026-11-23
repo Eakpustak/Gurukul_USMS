@@ -209,3 +209,28 @@ export const useWithdrawCorrection = () =>
   useWrite((id: string) =>
     unwrap(api.POST('/api/v1/students/corrections/{id}/withdraw', { params: { path: { id } } })),
   );
+
+/* ------------------------------------------------------------ parent app */
+
+export const useGuardianAccess = () =>
+  useWrite(({ guardianId, on }: { guardianId: string; on: boolean }) =>
+    on
+      ? unwrap(
+          api.POST('/api/v1/students/guardians/{guardianId}/access', {
+            params: { path: { guardianId } },
+          }),
+        )
+      : unwrap(
+          api.POST('/api/v1/students/guardians/{guardianId}/access/revoke', {
+            params: { path: { guardianId } },
+          }),
+        ),
+  );
+
+/** The signed-in parent's own children. */
+export function useMyChildren() {
+  return useQuery({
+    queryKey: [...studentsKey, 'mine'],
+    queryFn: () => unwrap(api.GET('/api/v1/students/my-children')),
+  });
+}

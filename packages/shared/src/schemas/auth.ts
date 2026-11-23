@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { IndianMobileSchema } from './students.js';
 
 export const LoginBodySchema = z.object({
   email: z
@@ -41,3 +42,27 @@ export const ChangePasswordSchema = z
     path: ['newPassword'],
   });
 export type ChangePassword = z.input<typeof ChangePasswordSchema>;
+
+/* ------------------------------------------------------- parent phone OTP */
+
+export const OTP_LENGTH = 6;
+/** Minutes a sign-in code stays valid (SECURITY.md §2). */
+export const OTP_TTL_MIN = 5;
+
+export const OtpRequestSchema = z.object({ phone: IndianMobileSchema });
+export type OtpRequest = z.input<typeof OtpRequestSchema>;
+
+/** Always the same answer, registered number or not (no enumeration). */
+export const OtpRequestResponseSchema = z.object({
+  ok: z.literal(true),
+  expiresIn: z.number().int(),
+});
+
+export const OtpVerifySchema = z.object({
+  phone: IndianMobileSchema,
+  code: z
+    .string()
+    .trim()
+    .regex(/^\d{6}$/, 'Enter the 6-digit code'),
+});
+export type OtpVerify = z.input<typeof OtpVerifySchema>;

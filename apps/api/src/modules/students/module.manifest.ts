@@ -12,7 +12,14 @@ export default defineModule<PlatformContext>({
   icon: 'graduation-cap',
   // The register is the heart of the school; on by default like academics.
   defaultEnabled: true,
-  dependsOn: ['academics', 'core.settings', 'core.files', 'core.notifications', 'core.rbac'],
+  dependsOn: [
+    'academics',
+    'core.settings',
+    'core.files',
+    'core.notifications',
+    'core.rbac',
+    'core.auth',
+  ],
   pages: 3,
   permissions: [
     { key: STUDENTS_PERMISSIONS.studentRead, description: 'View students and their guardians' },
@@ -27,6 +34,14 @@ export default defineModule<PlatformContext>({
     {
       key: STUDENTS_PERMISSIONS.correctionReview,
       description: 'Approve or reject correction requests (approval applies the change)',
+    },
+    {
+      key: STUDENTS_PERMISSIONS.guardianAccess,
+      description: 'Turn the parent app on or off for a guardian',
+    },
+    {
+      key: STUDENTS_PERMISSIONS.childRead,
+      description: 'Parents: see the children linked to them',
     },
   ],
   flags: [],

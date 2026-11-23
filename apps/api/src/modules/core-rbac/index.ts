@@ -2,6 +2,7 @@
 export {
   assignableRoles,
   createPrincipalLoader,
+  grantPortalRole,
   permissionList,
   seedSystemRoles,
   setUserRoles,

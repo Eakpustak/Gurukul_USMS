@@ -204,6 +204,38 @@ export const studentsRepo = {
   ) {
     return tx.guardian.create({ data: { ...data, createdBy: actorId, updatedBy: actorId } });
   },
+  /** A parent's own guardian record and the current students linked to it. */
+  myChildren(db: Q, userId: string) {
+    return db.guardian.findUnique({
+      where: { userId },
+      select: {
+        name: true,
+        students: {
+          where: { student: { status: 'active' } },
+          orderBy: { student: { firstName: 'asc' } },
+          select: {
+            relation: true,
+            student: {
+              select: {
+                id: true,
+                firstName: true,
+                middleName: true,
+                lastName: true,
+                admissionNo: true,
+                photoFileId: true,
+                enrollments: {
+                  where: { status: { in: ['active', 'promoted', 'detained'] } },
+                  orderBy: { createdAt: 'desc' },
+                  take: 1,
+                  include: placementInclude,
+                },
+              },
+            },
+          },
+        },
+      },
+    });
+  },
   updateGuardian(tx: Tx, id: string, data: Prisma.GuardianUncheckedUpdateInput) {
     return tx.guardian.update({ where: { id }, data });
   },

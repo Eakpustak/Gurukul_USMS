@@ -16,6 +16,7 @@ export const ERROR_CODES = [
   'PAYMENT_FAILED',
   'IDEMPOTENCY_REPLAY',
   'PASSWORD_CHANGE_REQUIRED',
+  'SERVICE_UNAVAILABLE',
   'INTERNAL',
 ] as const;
 export type ErrorCode = (typeof ERROR_CODES)[number];

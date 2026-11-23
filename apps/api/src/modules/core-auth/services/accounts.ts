@@ -1,5 +1,6 @@
 import { randomInt } from 'node:crypto';
 import type { Tx } from '../../../platform/context.js';
+import type { Db } from '../../../platform/db/index.js';
 import { errors } from '../../../platform/errors/index.js';
 import { authRepo } from '../repo/auth.repo.js';
 import { hashPassword } from './password.js';
@@ -47,6 +48,45 @@ export const accounts = {
 
   async renameLogin(tx: Tx, userId: string, name: string) {
     await authRepo.setName(tx, userId, name);
+  },
+
+  /**
+   * A parent login: phone only, no password (they sign in with a code sent to the phone).
+   * Callers give it the parent role and audit.
+   */
+  async createPhoneLogin(tx: Tx, input: { name: string; phone: string }) {
+    if (await authRepo.phoneTaken(tx, input.phone)) {
+      throw errors.conflict(
+        'That mobile number already has a login (another parent or staff member). Each login needs its own number.',
+      );
+    }
+    const user = await authRepo.createPhoneUser(tx, input);
+    return { userId: user.id };
+  },
+
+  /** Switches a login back on with this phone and name (sessions start fresh). */
+  async enablePhoneLogin(tx: Tx, userId: string, input: { name: string; phone: string }) {
+    if (await authRepo.phoneTaken(tx, input.phone, userId)) {
+      throw errors.conflict('That mobile number already has another login.');
+    }
+    await authRepo.setPhone(tx, userId, input.phone);
+    await authRepo.setName(tx, userId, input.name);
+    await authRepo.setStatus(tx, userId, 'active');
+    await authRepo.revokeUserSessions(tx, userId);
+  },
+
+  /** The sign-in phone changed: old sessions end so the old number can't stay signed in. */
+  async changeLoginPhone(tx: Tx, userId: string, phone: string) {
+    if (await authRepo.phoneTaken(tx, phone, userId)) {
+      throw errors.conflict('That mobile number already has another login.');
+    }
+    await authRepo.setPhone(tx, userId, phone);
+    await authRepo.revokeUserSessions(tx, userId);
+  },
+
+  /** Login status per user id (missing ids are left out). */
+  statuses(db: Db | Tx, userIds: string[]) {
+    return authRepo.statuses(db, userIds);
   },
 
   loginInfo(tx: Tx, userId: string) {

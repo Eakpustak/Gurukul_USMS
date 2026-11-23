@@ -39,6 +39,8 @@ export async function createTestApp(manifests?: Manifest[]): Promise<TestApp> {
     AUTH_RATE_LIMIT_PER_MIN: '10000',
     // Uploads go to a throwaway folder per test run.
     FILES_DIR: join(tmpdir(), `usms-test-files-${process.pid}`),
+    // Sign-in codes are kept in memory for tests to read (smsOutbox).
+    SMS_DRIVER: 'memory',
   });
   const db = createPrisma(config.DATABASE_URL);
   const { app, ctx } = await buildApp({ config, db, manifests });

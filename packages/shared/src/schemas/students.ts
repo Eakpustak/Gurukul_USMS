@@ -6,6 +6,10 @@ export const STUDENTS_PERMISSIONS = {
   studentManage: 'students:student:manage',
   correctionCreate: 'students:correction:create',
   correctionReview: 'students:correction:review',
+  /** Turn the parent app on or off for a guardian (office). */
+  guardianAccess: 'students:guardian:access',
+  /** Parents: see the children linked to them. */
+  childRead: 'students:child:read',
 } as const;
 
 export const GENDERS = ['male', 'female', 'other'] as const;
@@ -243,6 +247,8 @@ export const GuardianSchema = z.object({
   occupation: z.string().nullable(),
   relation: z.enum(RELATIONS),
   isPrimary: z.boolean(),
+  /** Parent app login: none yet, on, or switched off. */
+  appAccess: z.enum(['none', 'on', 'off']),
   /** Other students this guardian is linked to (siblings). */
   siblings: z.array(z.object({ id: z.uuid(), name: z.string(), admissionNo: z.string() })),
 });
@@ -459,3 +465,31 @@ export const IdCardsSchema = z.object({
   ),
 });
 export type IdCards = z.infer<typeof IdCardsSchema>;
+
+/* ------------------------------------------------------------ parent app */
+
+export const GuardianAccessSchema = z.object({
+  guardianId: z.uuid(),
+  appAccess: z.enum(['none', 'on', 'off']),
+});
+export type GuardianAccess = z.infer<typeof GuardianAccessSchema>;
+
+/** A parent's own children (linked through their guardian record). */
+export const MyChildrenSchema = z.object({
+  guardianName: z.string().nullable(),
+  data: z.array(
+    z.object({
+      id: z.uuid(),
+      name: z.string(),
+      firstName: z.string(),
+      admissionNo: z.string(),
+      relation: z.enum(RELATIONS),
+      classLabel: z.string().nullable(),
+      sectionName: z.string().nullable(),
+      sectionId: z.uuid().nullable(),
+      rollNo: z.number().int().nullable(),
+      photoUrl: z.string().nullable(),
+    }),
+  ),
+});
+export type MyChildren = z.infer<typeof MyChildrenSchema>;

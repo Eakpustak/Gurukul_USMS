@@ -39,6 +39,7 @@ erDiagram
 | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `users`                         | id, email, phone, password_hash, status, last_login_at, totp_secret?, locale, theme                                                                                                   |
 | `sessions`                      | id, user_id, refresh_hash, ip, user_agent, expires_at, revoked_at                                                                                                                     |
+| `otp_challenges`                | ✅ id, school_id, user_id, code_hash (HMAC of challenge id + code), attempts ≤ 3, expires_at, consumed_at, ip, created_at — parent phone sign-in (`modules/core-auth.md`)             |
 | `roles`                         | id, key, name, is_system, description                                                                                                                                                 |
 | `permissions`                   | key (`fees:receipt:cancel`), module_key, description                                                                                                                                  |
 | `role_permissions`              | role_id, permission_key, scope (`all/own-class/own-children/own-record`)                                                                                                              |

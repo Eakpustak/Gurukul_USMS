@@ -52,5 +52,7 @@ model School {
   noticeRows     Notice[]
   noticeReadRows NoticeRead[]
 
+  otpChallengeRows OtpChallenge[]
+
   @@map("schools")
 }

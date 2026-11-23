@@ -199,6 +199,14 @@ export async function setUserRoles(tx: Tx, userId: string, roleKeys: string[]) {
   return roles.map((r) => r.key);
 }
 
+/** Adds a portal role (parent/student) to a user, keeping any others. Used by parent app access. */
+export async function grantPortalRole(tx: Tx, userId: string, roleKey: 'parent' | 'student') {
+  const [role] = await rbacRepo.rolesByKeys(tx, [roleKey]);
+  if (!role)
+    throw errors.conflict(`The ${roleKey} role is missing. Restart the API to restore it.`);
+  await rbacRepo.addUserRole(tx, userId, role.id);
+}
+
 export const assignableRoles = (db: Db) => rbacRepo.assignableRoles(db);
 
 /** Ids of active users who hold `permission` (any scope). For choosing notification recipients. */

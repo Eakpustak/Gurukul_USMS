@@ -55,7 +55,65 @@ export const authRepo = {
     return tx.user.update({ where: { id }, data });
   },
 
+  /* ------------------------------------------------------- parent phone OTP */
+
+  findUserByPhone(db: Db | Tx, phone: string) {
+    return db.user.findFirst({
+      where: { phone },
+      include: { roles: { include: { role: true } } },
+    });
+  },
+  countChallengesSince(db: Db | Tx, userId: string, since: Date) {
+    return db.otpChallenge.count({ where: { userId, createdAt: { gte: since } } });
+  },
+  /** A new code replaces any earlier one still open. */
+  async openChallenge(
+    tx: Tx,
+    data: { id: string; userId: string; codeHash: string; expiresAt: Date; ip: string | null },
+  ) {
+    await tx.otpChallenge.updateMany({
+      where: { userId: data.userId, consumedAt: null },
+      data: { consumedAt: new Date() },
+    });
+    return tx.otpChallenge.create({ data });
+  },
+  liveChallenge(db: Db | Tx, userId: string) {
+    return db.otpChallenge.findFirst({
+      where: { userId, consumedAt: null, expiresAt: { gt: new Date() } },
+      orderBy: { createdAt: 'desc' },
+    });
+  },
+  /** A wrong code: one try used; the last try closes the challenge. */
+  failChallenge(db: Db | Tx, id: string, attempts: number, close: boolean) {
+    return db.otpChallenge.update({
+      where: { id },
+      data: { attempts, ...(close ? { consumedAt: new Date() } : {}) },
+    });
+  },
+  /** Single use: only one caller can close it. */
+  consumeChallenge(tx: Tx, id: string) {
+    return tx.otpChallenge.updateMany({
+      where: { id, consumedAt: null },
+      data: { consumedAt: new Date() },
+    });
+  },
+
   /* ----------------------------------------------- accounts (other modules) */
+
+  async phoneTaken(db: Db | Tx, phone: string, exceptUserId?: string) {
+    return Boolean(
+      await db.user.findFirst({
+        where: { phone, ...(exceptUserId ? { id: { not: exceptUserId } } : {}) },
+        select: { id: true },
+      }),
+    );
+  },
+  createPhoneUser(tx: Tx, data: { name: string; phone: string }) {
+    return tx.user.create({ data: { ...data, passwordHash: null }, select: { id: true } });
+  },
+  setPhone(tx: Tx, id: string, phone: string) {
+    return tx.user.update({ where: { id }, data: { phone } });
+  },
 
   async emailTaken(db: Db | Tx, email: string) {
     return Boolean(await db.user.findFirst({ where: { email }, select: { id: true } }));
@@ -100,6 +158,14 @@ export const authRepo = {
   },
   findSessionFamily(db: Db | Tx, sessionId: string) {
     return db.session.findUnique({ where: { id: sessionId }, select: { familyId: true } });
+  },
+  async statuses(db: Db | Tx, ids: string[]) {
+    if (!ids.length) return new Map<string, 'active' | 'disabled'>();
+    const rows = await db.user.findMany({
+      where: { id: { in: ids } },
+      select: { id: true, status: true },
+    });
+    return new Map(rows.map((r) => [r.id, r.status as 'active' | 'disabled']));
   },
   loginInfo(db: Db | Tx, id: string) {
     return db.user.findUnique({

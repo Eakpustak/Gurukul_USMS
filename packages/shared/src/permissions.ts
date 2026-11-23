@@ -103,6 +103,7 @@ export const SYSTEM_ROLES: readonly SystemRoleSeed[] = [
       all(STUDENTS_PERMISSIONS.studentManage),
       all(STUDENTS_PERMISSIONS.correctionCreate),
       all(STUDENTS_PERMISSIONS.correctionReview),
+      all(STUDENTS_PERMISSIONS.guardianAccess),
       all(DATA_TOOLS_PERMISSIONS.importCreate),
       all(DATA_TOOLS_PERMISSIONS.importCommit),
       all(DATA_TOOLS_PERMISSIONS.jobRead),
@@ -158,7 +159,7 @@ export const SYSTEM_ROLES: readonly SystemRoleSeed[] = [
     key: 'parent',
     name: 'Parent',
     description: "Own children's attendance, fees, notices, results.",
-    grants: [],
+    grants: [{ permission: STUDENTS_PERMISSIONS.childRead, scope: 'own-children' }],
   },
   {
     key: 'student',

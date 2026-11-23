@@ -38,9 +38,20 @@ const EnvSchema = z.object({
   BASE_DOMAIN: z.string().optional(),
   /** Where uploaded files live (local driver). A Docker volume in production. */
   FILES_DIR: z.string().default('./data/files'),
+  /**
+   * How parent sign-in codes are sent. `console` (dev: logged, masked phone) · `memory` (tests)
+   * · `none` (phone sign-in off). Production needs a real provider (PRD §12 Q6); until one is
+   * added it must stay `none`. Default: `console` outside production, `none` in production.
+   */
+  SMS_DRIVER: z.enum(['console', 'memory', 'none']).optional(),
 });
 
-export type Config = z.infer<typeof EnvSchema> & { isProd: boolean; apiDocs: boolean };
+export type SmsDriver = 'console' | 'memory' | 'none';
+export type Config = z.infer<typeof EnvSchema> & {
+  isProd: boolean;
+  apiDocs: boolean;
+  smsDriver: SmsDriver;
+};
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   const parsed = EnvSchema.safeParse(env);
@@ -55,5 +66,11 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
       'Invalid configuration:\n  - JWT_SECRET: replace the example secret in production',
     );
   }
-  return { ...c, isProd, apiDocs: c.ENABLE_API_DOCS ?? !isProd };
+  const smsDriver: SmsDriver = c.SMS_DRIVER ?? (isProd ? 'none' : 'console');
+  if (isProd && smsDriver !== 'none') {
+    throw new Error(
+      `Invalid configuration:\n  - SMS_DRIVER: "${smsDriver}" would expose sign-in codes; use "none" until an SMS provider is set up`,
+    );
+  }
+  return { ...c, isProd, apiDocs: c.ENABLE_API_DOCS ?? !isProd, smsDriver };
 }

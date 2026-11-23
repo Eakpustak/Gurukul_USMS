@@ -36,7 +36,7 @@ The student register: who is in the school, their parents and guardians, and whi
 ## 5. Data (shared kernel)
 
 - `students` — `admission_no` (unique), names, `gender`, `dob`, `blood_group`, `category`, `aadhaar_last4` (**last 4 digits only**, DB check), `apaar_id` (unique), `udise_pen` (unique), `address`, `previous_school`, `status` (`active`/`left`/`graduated`), `admitted_on`, `left_on`. PII columns tagged `/// @pii`.
-- `guardians` — `name`, `phone` (10-digit Indian mobile), `email`, `occupation`, `user_id` (future parent login). Shared between siblings.
+- `guardians` — `name`, `phone` (10-digit Indian mobile), `email`, `occupation`, `user_id` (their parent-app login, see §8d). Shared between siblings.
 - `student_guardians` — `(student_id, guardian_id)` PK, `relation`, `is_primary` (one primary per student: partial unique index).
 - `enrollments` — one per student per year: `section_id` (FK **restrict**: sections/classes with students can't be deleted), `roll_no` (unique per section), `status`.
 
@@ -96,6 +96,15 @@ People who can't edit a record ask for a change; a reviewer approves or rejects 
 - **Audit:** `students.correction.create|approve|reject|withdraw` with field names, guardian-asked and proof flags — never the values. Proof links are shown to reviewers and office staff only.
 - **Web:** "Request a correction" on the student page (teachers) / "Log a parent's request" (office); request history card on the profile; `/students/corrections` queue with Waiting/Approved/Rejected/Withdrawn/All tabs, Was → Should be table, warning when the record changed since; "Corrections" link with the waiting count on the Students page; ⌘K "Review correction requests".
 
+## 8d. Parent app access (0.5.0, Phase 2 parent portal slice 1)
+
+- **Turn on** (`POST /students/guardians/:guardianId/access`, `students:guardian:access`, office): creates a phone login for the guardian (name + mobile from the record, **no password**) with the `parent` role and links it (`guardians.user_id`). The office doing this is how the school vouches for the guardian; signing in proves the phone (a texted code, `core.auth`). A number that already belongs to another login is refused (409). Turning it on again re-enables the same login.
+- **Turn off** (`POST …/access/revoke`): the login is disabled and every session ends; the link is kept.
+- **Phone or name edits** on the guardian (directly or via an approved correction) move the login too; a new number ends the old sessions.
+- **Profile:** each guardian has `appAccess: none | on | off`; office staff see **Parent app** on/off with a confirmation that names the number and how many children they'll see.
+- **Parents** (`students:child:read`, granted to the Parent role with scope own-children): `GET /students/my-children` → `{ guardianName, data: [{ id, name, firstName, admissionNo, relation, classLabel, sectionName, sectionId, rollNo, photoUrl }] }`, only current (active) students linked to **their own guardian record**. Parents get no other student routes (403). Web: `/family` (child switcher + child card, 360 px first); the dashboard sends portal-only users there.
+- **Audit:** `students.guardian.access.grant|revoke` with ids only (no phone).
+
 ## 9. Privacy
 
 - Full Aadhaar is rejected by validation ("only its last 4 digits") and blocked by a DB check.
@@ -118,4 +127,5 @@ People who can't edit a record ask for a change; a reviewer approves or rejects 
 - 0.1.0 — register, guardians, enrolment, admission wizard, profile.
 - 0.3.0 — photos, documents, ID cards.
 - 0.4.0 — correction requests (raise, review queue, approve applies via the normal edit path).
+- 0.5.0 — parent app access (turn on/off per guardian, login follows phone edits) and `GET /my-children`.
 - 0.2.0 — promotion to the next year (preview with suggestions, promote / repeat / left / graduated, renumbering).

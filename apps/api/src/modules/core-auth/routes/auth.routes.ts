@@ -6,6 +6,9 @@ import {
   ChangePasswordSchema,
   LoginBodySchema,
   OkSchema,
+  OtpRequestResponseSchema,
+  OtpRequestSchema,
+  OtpVerifySchema,
   TokenResponseSchema,
 } from '@usms/shared';
 import type { PlatformContext } from '../../../platform/context.js';
@@ -13,13 +16,14 @@ import { createJwt } from '../../../platform/auth/jwt.js';
 import { AppError } from '../../../platform/errors/index.js';
 import { auditMeta } from '../../../platform/http/meta.js';
 import { createAuthService, REFRESH_COOKIE, type Issued } from '../services/auth.service.js';
+import { createSmsSender } from '../services/sms.js';
 
 const COOKIE_PATH = '/api/v1/auth';
 
 export async function authRoutes(app: FastifyInstance, ctx: PlatformContext) {
   const r = app.withTypeProvider<ZodTypeProvider>();
   const jwt = createJwt(ctx.config.JWT_SECRET, ctx.config.ACCESS_TOKEN_TTL_SEC);
-  const auth = createAuthService(ctx, jwt);
+  const auth = createAuthService(ctx, jwt, createSmsSender(ctx.config.smsDriver, app.log));
   const rateLimit = { max: ctx.config.AUTH_RATE_LIMIT_PER_MIN, timeWindow: '1 minute' };
 
   /** Cookie-authenticated endpoints must come from an allowed origin (CSRF, SECURITY.md §5). */
@@ -60,6 +64,38 @@ export async function authRoutes(app: FastifyInstance, ctx: PlatformContext) {
     },
     async (req, reply) => {
       const issued = await auth.login(req.body.email, req.body.password, auditMeta(req));
+      setCookie(reply, issued);
+      return body(issued);
+    },
+  );
+
+  r.post(
+    '/auth/otp/request',
+    {
+      config: { rateLimit },
+      schema: {
+        tags: ['auth'],
+        summary: 'Parents: text me a sign-in code (same answer for any number)',
+        body: OtpRequestSchema,
+        response: { 200: OtpRequestResponseSchema },
+      },
+    },
+    (req) => auth.requestOtp(req.body.phone, auditMeta(req)),
+  );
+
+  r.post(
+    '/auth/otp/verify',
+    {
+      config: { rateLimit },
+      schema: {
+        tags: ['auth'],
+        summary: 'Parents: sign in with the code',
+        body: OtpVerifySchema,
+        response: { 200: TokenResponseSchema },
+      },
+    },
+    async (req, reply) => {
+      const issued = await auth.verifyOtp(req.body.phone, req.body.code, auditMeta(req));
       setCookie(reply, issued);
       return body(issued);
     },
