@@ -6671,6 +6671,584 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/notices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Notices for me: published, not expired, pinned first */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                /** Format: uuid */
+                                id: string;
+                                title: string;
+                                excerpt: string;
+                                pinned: boolean;
+                                expiresOn: string | null;
+                                publishedAt: string;
+                                publishedBy: string | null;
+                                readAt: string | null;
+                            }[];
+                            unread: number;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Write a notice (draft, or publish now) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        title: string;
+                        body: string;
+                        /** @enum {string} */
+                        audience: "all" | "roles";
+                        /** @default [] */
+                        audienceRoles?: string[];
+                        /** @default false */
+                        pinned?: boolean;
+                        /** @default null */
+                        expiresOn?: string | null;
+                        /** @default false */
+                        publish?: boolean;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            title: string;
+                            body: string;
+                            /** @enum {string} */
+                            status: "draft" | "published" | "archived";
+                            /** @enum {string} */
+                            audience: "all" | "roles";
+                            audienceRoles: string[];
+                            pinned: boolean;
+                            expiresOn: string | null;
+                            expired: boolean;
+                            publishedAt: string | null;
+                            publishedBy: string | null;
+                            archivedAt: string | null;
+                            createdAt: string;
+                            updatedAt: string;
+                            readAt: string | null;
+                            canManage: boolean;
+                            receipts: {
+                                total: number;
+                                read: number;
+                                readers: {
+                                    /** Format: uuid */
+                                    userId: string;
+                                    name: string;
+                                    readAt: string;
+                                }[];
+                                unread: {
+                                    /** Format: uuid */
+                                    userId: string;
+                                    name: string;
+                                }[];
+                            } | null;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/notices/manage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** All notices with read counts (newest first, cursor paging) */
+        get: {
+            parameters: {
+                query?: {
+                    status?: "draft" | "published" | "archived";
+                    cursor?: string;
+                    limit?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                /** Format: uuid */
+                                id: string;
+                                title: string;
+                                /** @enum {string} */
+                                status: "draft" | "published" | "archived";
+                                /** @enum {string} */
+                                audience: "all" | "roles";
+                                audienceRoles: string[];
+                                pinned: boolean;
+                                expiresOn: string | null;
+                                publishedAt: string | null;
+                                updatedAt: string;
+                                reads: {
+                                    read: number;
+                                    total: number;
+                                } | null;
+                            }[];
+                            page: {
+                                nextCursor: string | null;
+                                hasMore: boolean;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/notices/audiences": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Roles a notice can be addressed to */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            roles: {
+                                key: string;
+                                name: string;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/notices/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One notice; managers also get read receipts */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            title: string;
+                            body: string;
+                            /** @enum {string} */
+                            status: "draft" | "published" | "archived";
+                            /** @enum {string} */
+                            audience: "all" | "roles";
+                            audienceRoles: string[];
+                            pinned: boolean;
+                            expiresOn: string | null;
+                            expired: boolean;
+                            publishedAt: string | null;
+                            publishedBy: string | null;
+                            archivedAt: string | null;
+                            createdAt: string;
+                            updatedAt: string;
+                            readAt: string | null;
+                            canManage: boolean;
+                            receipts: {
+                                total: number;
+                                read: number;
+                                readers: {
+                                    /** Format: uuid */
+                                    userId: string;
+                                    name: string;
+                                    readAt: string;
+                                }[];
+                                unread: {
+                                    /** Format: uuid */
+                                    userId: string;
+                                    name: string;
+                                }[];
+                            } | null;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        /** Delete a draft */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            ok: true;
+                        };
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        /** Edit a draft, or pin / last day of a published notice */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        title?: string;
+                        body?: string;
+                        /** @enum {string} */
+                        audience?: "all" | "roles";
+                        audienceRoles?: string[];
+                        pinned?: boolean;
+                        expiresOn?: string | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            title: string;
+                            body: string;
+                            /** @enum {string} */
+                            status: "draft" | "published" | "archived";
+                            /** @enum {string} */
+                            audience: "all" | "roles";
+                            audienceRoles: string[];
+                            pinned: boolean;
+                            expiresOn: string | null;
+                            expired: boolean;
+                            publishedAt: string | null;
+                            publishedBy: string | null;
+                            archivedAt: string | null;
+                            createdAt: string;
+                            updatedAt: string;
+                            readAt: string | null;
+                            canManage: boolean;
+                            receipts: {
+                                total: number;
+                                read: number;
+                                readers: {
+                                    /** Format: uuid */
+                                    userId: string;
+                                    name: string;
+                                    readAt: string;
+                                }[];
+                                unread: {
+                                    /** Format: uuid */
+                                    userId: string;
+                                    name: string;
+                                }[];
+                            } | null;
+                        };
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/api/v1/notices/{id}/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Publish a draft and notify its audience */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            title: string;
+                            body: string;
+                            /** @enum {string} */
+                            status: "draft" | "published" | "archived";
+                            /** @enum {string} */
+                            audience: "all" | "roles";
+                            audienceRoles: string[];
+                            pinned: boolean;
+                            expiresOn: string | null;
+                            expired: boolean;
+                            publishedAt: string | null;
+                            publishedBy: string | null;
+                            archivedAt: string | null;
+                            createdAt: string;
+                            updatedAt: string;
+                            readAt: string | null;
+                            canManage: boolean;
+                            receipts: {
+                                total: number;
+                                read: number;
+                                readers: {
+                                    /** Format: uuid */
+                                    userId: string;
+                                    name: string;
+                                    readAt: string;
+                                }[];
+                                unread: {
+                                    /** Format: uuid */
+                                    userId: string;
+                                    name: string;
+                                }[];
+                            } | null;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/notices/{id}/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Archive a published notice (receipts kept) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            title: string;
+                            body: string;
+                            /** @enum {string} */
+                            status: "draft" | "published" | "archived";
+                            /** @enum {string} */
+                            audience: "all" | "roles";
+                            audienceRoles: string[];
+                            pinned: boolean;
+                            expiresOn: string | null;
+                            expired: boolean;
+                            publishedAt: string | null;
+                            publishedBy: string | null;
+                            archivedAt: string | null;
+                            createdAt: string;
+                            updatedAt: string;
+                            readAt: string | null;
+                            canManage: boolean;
+                            receipts: {
+                                total: number;
+                                read: number;
+                                readers: {
+                                    /** Format: uuid */
+                                    userId: string;
+                                    name: string;
+                                    readAt: string;
+                                }[];
+                                unread: {
+                                    /** Format: uuid */
+                                    userId: string;
+                                    name: string;
+                                }[];
+                            } | null;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/notices/{id}/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Record my read receipt (idempotent) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            readAt: string | null;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {

@@ -49,5 +49,8 @@ model School {
 
   notificationRows Notification[]
 
+  noticeRows     Notice[]
+  noticeReadRows NoticeRead[]
+
   @@map("schools")
 }

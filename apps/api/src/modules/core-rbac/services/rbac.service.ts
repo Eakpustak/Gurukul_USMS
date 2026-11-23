@@ -204,3 +204,10 @@ export const assignableRoles = (db: Db) => rbacRepo.assignableRoles(db);
 /** Ids of active users who hold `permission` (any scope). For choosing notification recipients. */
 export const usersWithPermission = (db: Db | Tx, permission: string) =>
   rbacRepo.usersWithPermission(db, permission);
+
+/** Active users holding `permission`, optionally limited to those with one of `roleKeys`. */
+export const usersHolding = (db: Db | Tx, permission: string, roleKeys?: readonly string[]) =>
+  rbacRepo.usersHolding(db, permission, roleKeys);
+
+/** Roles staff can hold (everything but parent/student): `{ key, name }`. */
+export const staffRoles = (db: Db | Tx) => rbacRepo.staffRoles(db);

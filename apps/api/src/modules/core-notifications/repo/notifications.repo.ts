@@ -45,6 +45,14 @@ export const notificationsRepo = {
     return r.count;
   },
 
+  async markReadByKey(db: Q, userId: string, dedupeKey: string) {
+    const r = await db.notification.updateMany({
+      where: { userId, dedupeKey, readAt: null },
+      data: { readAt: new Date() },
+    });
+    return r.count;
+  },
+
   notify(db: Q, channel: string, payload: string) {
     return db.$executeRaw`SELECT pg_notify(${channel}, ${payload})`;
   },

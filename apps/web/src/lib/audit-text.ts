@@ -75,6 +75,26 @@ export function describeAudit(
       return 'rejected a correction request';
     case 'students.correction.withdraw':
       return 'withdrew a correction request';
+    case 'communication.notice.create':
+      return 'saved a notice draft';
+    case 'communication.notice.update': {
+      const f = (e.after as { fields?: string[] } | null)?.fields ?? [];
+      if (f.length === 1 && f[0] === 'pinned') {
+        return (e.after as { pinned?: boolean }).pinned ? 'pinned a notice' : 'unpinned a notice';
+      }
+      if (f.length === 1 && f[0] === 'expiresOn') return "changed a notice's last day";
+      return 'edited a notice';
+    }
+    case 'communication.notice.publish': {
+      const a = e.after as { audience?: string; audienceRoles?: string[] } | null;
+      return a?.audience === 'roles'
+        ? `published a notice to ${a.audienceRoles?.length ?? 0} ${a.audienceRoles?.length === 1 ? 'role' : 'roles'}`
+        : 'published a notice to all staff';
+    }
+    case 'communication.notice.archive':
+      return 'archived a notice';
+    case 'communication.notice.delete':
+      return 'deleted a notice draft';
     case 'students.student.import': {
       const a = e.after as { created?: number; skipped?: number } | null;
       return `imported ${a?.created ?? 0} students${a?.skipped ? ` (${a.skipped} skipped)` : ''}`;

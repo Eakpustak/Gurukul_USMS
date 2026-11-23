@@ -97,7 +97,7 @@ Constraints: `fees_payments.idempotency_key` unique; **receipts never hard-delet
 
 ### communication (`comm_*`)
 
-`comm_notices(id, title, body, audience jsonb, pinned, publish_at, expire_at, attachments)` · `comm_notice_reads(notice_id, user_id, read_at)` · `comm_messages` · `comm_templates` · `comm_broadcasts(id, channel, template_id, audience, status, scheduled_at)` · `comm_deliveries(id, broadcast_id, to, status, provider_ref, cost_paise, error)` · `comm_ptm_slots/bookings`
+**Implemented (slice 1, migration `communication_notices`):** `comm_notices(id, school_id, title 1–150, body 1–5000, audience NoticeAudience all|roles, audience_roles text[] (role keys), status NoticeStatus draft|published|archived, pinned, expires_on date, published_at, published_by, archived_at, created_by, updated_by, …)` index `(school_id, status, published_at DESC)` · `comm_notice_reads(school_id, notice_id, user_id, read_at)` PK `(notice_id, user_id)`. Both with RLS (ADR-020). See `docs/modules/communication.md`. Planned: attachments, scheduled publish, class/section audiences, `comm_messages` · `comm_templates` · `comm_broadcasts(id, channel, template_id, audience, status, scheduled_at)` · `comm_deliveries(id, broadcast_id, to, status, provider_ref, cost_paise, error)` · `comm_ptm_slots/bookings`
 
 ### admissions (`adm_*`)
 

@@ -50,6 +50,7 @@ import { STUDENTS_PERMISSIONS } from './schemas/students.js';
 import { DATA_TOOLS_PERMISSIONS } from './schemas/data-tools.js';
 import { STAFF_PERMISSIONS } from './schemas/staff.js';
 import { ATTENDANCE_PERMISSIONS } from './schemas/attendance.js';
+import { COMMUNICATION_PERMISSIONS } from './schemas/communication.js';
 
 const all = (permission: string) => ({ permission, scope: 'all' as const });
 const ownClass = (permission: string) => ({ permission, scope: 'own-class' as const });
@@ -83,6 +84,8 @@ export const SYSTEM_ROLES: readonly SystemRoleSeed[] = [
       all(STAFF_PERMISSIONS.staffRead),
       all(ATTENDANCE_PERMISSIONS.read),
       all(ATTENDANCE_PERMISSIONS.amend),
+      all(COMMUNICATION_PERMISSIONS.noticeRead),
+      all(COMMUNICATION_PERMISSIONS.noticeManage),
     ],
   },
   {
@@ -108,6 +111,8 @@ export const SYSTEM_ROLES: readonly SystemRoleSeed[] = [
       all(ATTENDANCE_PERMISSIONS.read),
       all(ATTENDANCE_PERMISSIONS.mark),
       all(ATTENDANCE_PERMISSIONS.amend),
+      all(COMMUNICATION_PERMISSIONS.noticeRead),
+      all(COMMUNICATION_PERMISSIONS.noticeManage),
     ],
   },
   {
@@ -118,6 +123,7 @@ export const SYSTEM_ROLES: readonly SystemRoleSeed[] = [
       all(CORE_PERMISSIONS.calendarRead),
       all(ACADEMICS_PERMISSIONS.classRead),
       all(STUDENTS_PERMISSIONS.studentRead),
+      all(COMMUNICATION_PERMISSIONS.noticeRead),
     ],
   },
   {
@@ -131,6 +137,7 @@ export const SYSTEM_ROLES: readonly SystemRoleSeed[] = [
       ownClass(STUDENTS_PERMISSIONS.correctionCreate),
       ownClass(ATTENDANCE_PERMISSIONS.read),
       ownClass(ATTENDANCE_PERMISSIONS.mark),
+      all(COMMUNICATION_PERMISSIONS.noticeRead),
     ],
   },
   {
@@ -144,6 +151,7 @@ export const SYSTEM_ROLES: readonly SystemRoleSeed[] = [
       ownClass(STUDENTS_PERMISSIONS.correctionCreate),
       ownClass(ATTENDANCE_PERMISSIONS.read),
       ownClass(ATTENDANCE_PERMISSIONS.mark),
+      all(COMMUNICATION_PERMISSIONS.noticeRead),
     ],
   },
   {

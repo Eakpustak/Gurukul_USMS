@@ -65,6 +65,13 @@ export async function notify(db: Db | Tx, input: NotifyInput): Promise<number> {
   return stored;
 }
 
+/**
+ * Public API: marks the user's notification with this dedupe key read (e.g. they opened the
+ * thing it pointed to). Returns how many changed; the bell refreshes on its next fetch.
+ */
+export const markReadByKey = (db: Db | Tx, userId: string, dedupeKey: string) =>
+  notificationsRepo.markReadByKey(db, userId, dedupeKey);
+
 /** The signed-in user's own inbox. */
 export function inbox(db: Db) {
   return {

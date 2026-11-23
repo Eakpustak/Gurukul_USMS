@@ -35,23 +35,43 @@ export const rbacRepo = {
   },
   /** Active users holding `permission` through any role (any scope), or an all-permissions role. */
   async usersWithPermission(db: Db | Tx, permission: string) {
-    const rows = await db.user.findMany({
+    return (await rbacRepo.usersHolding(db, permission)).map((r) => r.id);
+  },
+  /**
+   * Active users holding `permission`, optionally only those who also have one of `roleKeys`
+   * (the role giving the permission and the audience role may differ). Sorted by name.
+   */
+  usersHolding(db: Db | Tx, permission: string, roleKeys?: readonly string[]) {
+    return db.user.findMany({
       where: {
         status: 'active',
-        roles: {
-          some: {
-            role: {
-              OR: [
-                { allPermissions: true },
-                { permissions: { some: { permissionKey: permission } } },
-              ],
+        AND: [
+          {
+            roles: {
+              some: {
+                role: {
+                  OR: [
+                    { allPermissions: true },
+                    { permissions: { some: { permissionKey: permission } } },
+                  ],
+                },
+              },
             },
           },
-        },
+          ...(roleKeys ? [{ roles: { some: { role: { key: { in: [...roleKeys] } } } } }] : []),
+        ],
       },
-      select: { id: true },
+      orderBy: [{ name: 'asc' }, { id: 'asc' }],
+      select: { id: true, name: true },
     });
-    return rows.map((r) => r.id);
+  },
+  /** Every role except the portal ones (parent/student), for choosing an audience. */
+  staffRoles(db: Db | Tx) {
+    return db.role.findMany({
+      where: { key: { notIn: ['parent', 'student'] } },
+      orderBy: [{ isSystem: 'desc' }, { name: 'asc' }],
+      select: { key: true, name: true },
+    });
   },
   listRoles(db: Db) {
     return db.role.findMany({

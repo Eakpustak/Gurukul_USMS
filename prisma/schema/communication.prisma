@@ -1,0 +1,60 @@
+// communication — notices (docs/modules/communication.md). Prefix: comm_*
+// FKs only to shared-kernel tables (MODULES.md §5). Every table is per school (ADR-020).
+
+enum NoticeAudience {
+  all
+  roles
+}
+
+enum NoticeStatus {
+  draft
+  published
+  archived
+}
+
+/// A notice to staff. Title and body are locked once published (receipts refer to what was read).
+model Notice {
+  id            String         @id @default(uuid(7)) @db.Uuid
+  /// Owning school (ADR-020). Filled from the tenant context; RLS enforces it.
+  schoolId      String         @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school        School         @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  title         String
+  /// @pii free text; may mention people. Never copied into audit or logs.
+  body          String
+  audience      NoticeAudience
+  /// Role keys when audience = roles. Text, no FK: a deleted role matches nobody.
+  audienceRoles String[]       @default([]) @map("audience_roles")
+  status        NoticeStatus   @default(draft)
+  pinned        Boolean        @default(false)
+  /// Last day it shows in "For you" (school date).
+  expiresOn     DateTime?      @map("expires_on") @db.Date
+  publishedAt   DateTime?      @map("published_at") @db.Timestamptz
+  publishedBy   String?        @map("published_by") @db.Uuid
+  archivedAt    DateTime?      @map("archived_at") @db.Timestamptz
+  createdBy     String?        @map("created_by") @db.Uuid
+  updatedBy     String?        @map("updated_by") @db.Uuid
+  createdAt     DateTime       @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt     DateTime       @updatedAt @map("updated_at") @db.Timestamptz
+
+  reads NoticeRead[]
+
+  @@index([schoolId, status, publishedAt(sort: Desc)])
+  @@map("comm_notices")
+}
+
+/// Read receipt: the first time a user opened a notice.
+model NoticeRead {
+  /// Owning school (ADR-020). Filled from the tenant context; RLS enforces it.
+  schoolId String   @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school   School   @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  noticeId String   @map("notice_id") @db.Uuid
+  userId   String   @map("user_id") @db.Uuid
+  readAt   DateTime @default(now()) @map("read_at") @db.Timestamptz
+
+  notice Notice @relation(fields: [noticeId], references: [id], onDelete: Cascade)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([noticeId, userId])
+  @@index([userId])
+  @@map("comm_notice_reads")
+}
