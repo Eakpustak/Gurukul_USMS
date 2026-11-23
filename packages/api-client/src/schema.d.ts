@@ -502,6 +502,7 @@ export interface paths {
         get: {
             parameters: {
                 query: {
+                    s: string;
                     exp: number;
                     sig: string;
                     dl?: "1";
