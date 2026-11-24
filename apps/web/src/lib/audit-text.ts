@@ -101,11 +101,28 @@ export function describeAudit(
       return 'edited a notice';
     }
     case 'communication.notice.publish': {
-      const a = e.after as { audience?: string; audienceRoles?: string[] } | null;
+      const a = e.after as {
+        audience?: string;
+        audienceRoles?: string[];
+        audienceSections?: string[];
+      } | null;
+      const n = (k: number | undefined, one: string) => `${k ?? 0} ${one}${k === 1 ? '' : 's'}`;
       return a?.audience === 'roles'
-        ? `published a notice to ${a.audienceRoles?.length ?? 0} ${a.audienceRoles?.length === 1 ? 'role' : 'roles'}`
-        : 'published a notice to all staff';
+        ? `published a notice to ${n(a.audienceRoles?.length, 'role')}`
+        : a?.audience === 'parents'
+          ? 'published a notice to all parents'
+          : a?.audience === 'sections'
+            ? `published a notice to parents of ${n(a.audienceSections?.length, 'section')}`
+            : 'published a notice to all staff';
     }
+    case 'attendance.leave.request':
+      return 'asked for leave for a child';
+    case 'attendance.leave.approve':
+      return 'approved a leave request';
+    case 'attendance.leave.reject':
+      return "didn't approve a leave request";
+    case 'attendance.leave.withdraw':
+      return 'withdrew a leave request';
     case 'communication.notice.archive':
       return 'archived a notice';
     case 'communication.notice.delete':

@@ -1,7 +1,8 @@
 import { Link, useNavigate, useSearch } from '@tanstack/react-router';
 import { ArrowLeft, CalendarCheck, CheckCheck, ChevronLeft, ChevronRight } from 'lucide-react';
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useState, type ReactNode } from 'react';
 import {
+  ATTENDANCE_PERMISSIONS,
   ATTENDANCE_STATUSES,
   ATTENDANCE_STATUS_LABEL,
   ATTENDANCE_STATUS_SHORT,
@@ -13,8 +14,9 @@ import {
 } from '@usms/shared';
 import { Badge, Button, Card, EmptyState, ErrorState, Input, Skeleton, cn, toast } from '@usms/ui';
 import { ApiError } from '../../../lib/api';
+import { useCan } from '../../../lib/bootstrap';
 import { formatDate, formatIst } from '../../../lib/format';
-import { useAttendanceDay, useAttendanceSheet, useSaveAttendance } from '../api';
+import { useAttendanceDay, useAttendanceSheet, useLeaveReview, useSaveAttendance } from '../api';
 
 const PAGE: string = '/attendance';
 const timeIst = new Intl.DateTimeFormat('en-IN', { timeZone: 'Asia/Kolkata', timeStyle: 'short' });
@@ -48,8 +50,17 @@ const countsLine = (c: AttendanceCounts) =>
     .map((s) => `${c[s]} ${ATTENDANCE_STATUS_LABEL[s].toLowerCase()}`)
     .join(' · ');
 
+const LeaveReview = lazy(() => import('../LeaveReview'));
+
 export default function AttendancePage() {
-  const search = useSearch({ strict: false }) as { date?: string; section?: string };
+  const search = useSearch({ strict: false }) as { date?: string; section?: string; tab?: string };
+  if (search.tab === 'leave') {
+    return (
+      <Suspense fallback={<Skeleton className="h-40" />}>
+        <LeaveReview />
+      </Suspense>
+    );
+  }
   return search.section && search.date ? (
     <SectionSheet sectionId={search.section} date={search.date} />
   ) : (
@@ -62,16 +73,30 @@ export default function AttendancePage() {
 function DayView({ date }: { date?: string }) {
   const navigate = useNavigate();
   const day = useAttendanceDay(date);
+  const canReview = useCan(ATTENDANCE_PERMISSIONS.leaveReview);
+  const waiting = useLeaveReview('pending', canReview);
   const go = (d: string) =>
     void navigate({ to: PAGE, search: { date: d } as never, replace: true });
 
   return (
     <div className="flex flex-col gap-5">
-      <header className="flex flex-col gap-1">
-        <h1 className="text-[28px] font-semibold">Attendance</h1>
-        <p className="text-sm text-muted">
-          {day.data ? summary(day.data) : 'Pick a section to take attendance.'}
-        </p>
+      <header className="flex flex-wrap items-end justify-between gap-3">
+        <div className="flex flex-col gap-1">
+          <h1 className="text-[28px] font-semibold">Attendance</h1>
+          <p className="text-sm text-muted">
+            {day.data ? summary(day.data) : 'Pick a section to take attendance.'}
+          </p>
+        </div>
+        {canReview ? (
+          <Button asChild variant="outline" size="sm">
+            <Link to={PAGE} search={{ tab: 'leave' } as never}>
+              Leave requests
+              {waiting.data?.data.length ? (
+                <Badge tone="warning">{waiting.data.data.length}</Badge>
+              ) : null}
+            </Link>
+          </Button>
+        ) : null}
       </header>
 
       {day.data ? <DatePicker day={day.data} onChange={go} /> : null}
@@ -253,6 +278,10 @@ function SheetEditor({ sheet, back }: { sheet: AttendanceSheet; back: ReactNode 
     return c;
   }, [marks]);
   const unmarked = sheet.rows.filter((r) => !marks[r.studentId]?.status).length;
+  const leaveIds = useMemo(
+    () => new Set(sheet.rows.filter((r) => r.onLeave).map((r) => r.studentId)),
+    [sheet.rows],
+  );
   const readOnly = !sheet.canEdit;
 
   const set = (id: string, patch: Partial<Marks[string]>) => {
@@ -263,7 +292,11 @@ function SheetEditor({ sheet, back }: { sheet: AttendanceSheet; back: ReactNode 
     setDirty(true);
     setMarks((m) =>
       Object.fromEntries(
-        Object.entries(m).map(([id, v]) => [id, v.status ? v : { ...v, status: 'present' }]),
+        // Unmarked students on approved leave get Leave; everyone else Present.
+        Object.entries(m).map(([id, v]) => [
+          id,
+          v.status ? v : { ...v, status: leaveIds.has(id) ? 'leave' : 'present' },
+        ]),
       ),
     );
   };
@@ -361,7 +394,10 @@ function SheetEditor({ sheet, back }: { sheet: AttendanceSheet; back: ReactNode 
                           {r.rollNo ?? '—'}
                         </span>
                         <span className="flex min-w-0 flex-col">
-                          <span className="truncate font-medium">{r.name}</span>
+                          <span className="flex items-center gap-2">
+                            <span className="truncate font-medium">{r.name}</span>
+                            {r.onLeave ? <Badge tone="neutral">On leave</Badge> : null}
+                          </span>
                           <span className="font-mono text-[12px] text-muted">{r.admissionNo}</span>
                         </span>
                       </button>

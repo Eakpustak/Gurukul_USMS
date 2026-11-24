@@ -152,6 +152,19 @@ export const staffRepo = {
     return [...new Set(rows.map((r) => r.sectionId))];
   },
 
+  /** Login ids of the active class teachers of a section. */
+  async classTeacherLogins(db: Q, sectionId: string) {
+    const rows = await db.staffAssignment.findMany({
+      where: {
+        sectionId,
+        role: 'class_teacher',
+        staff: { status: 'active', userId: { not: null } },
+      },
+      select: { staff: { select: { userId: true } } },
+    });
+    return [...new Set(rows.map((r) => r.staff.userId!))];
+  },
+
   /** Who already teaches these section + subject pairs (other than `exceptStaffId`). */
   subjectTeachersOf(
     db: Q,

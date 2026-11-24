@@ -205,6 +205,25 @@ export const studentsRepo = {
     return tx.guardian.create({ data: { ...data, createdBy: actorId, updatedBy: actorId } });
   },
   /** A parent's own guardian record and the current students linked to it. */
+  /** Students with their latest live enrolment (active/promoted/detained), for display. */
+  placements(db: Q, studentIds: string[]) {
+    return db.student.findMany({
+      where: { id: { in: studentIds } },
+      select: {
+        id: true,
+        firstName: true,
+        middleName: true,
+        lastName: true,
+        enrollments: {
+          where: { status: { in: ['active', 'promoted', 'detained'] } },
+          orderBy: { createdAt: 'desc' },
+          take: 1,
+          include: placementInclude,
+        },
+      },
+    });
+  },
+
   /** Sections the login's active children are currently enrolled in. */
   async childSections(db: Q, userId: string) {
     const rows = await db.enrollment.findMany({

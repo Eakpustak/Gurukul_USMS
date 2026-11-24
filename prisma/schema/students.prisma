@@ -48,6 +48,7 @@ model Student {
   photo       StoredFile?         @relation("StudentPhoto", fields: [photoFileId], references: [id], onDelete: SetNull)
 
   attendance AttendanceRecord[]
+  leaveRequests LeaveRequest[]
 
   @@unique([schoolId, admissionNo])
   @@unique([schoolId, apaarId])

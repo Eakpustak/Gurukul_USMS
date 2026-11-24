@@ -1,6 +1,6 @@
 // Public API of students — the ONLY file other modules may import (MODULES.md §5).
 // Search and bulk import are offered through ctx.search / ctx.imports (see routes).
-import { fullName } from '@usms/shared';
+import { classLabel, fullName } from '@usms/shared';
 import type { Db } from '../../platform/db/index.js';
 import { studentsRepo } from './repo/students.repo.js';
 
@@ -58,4 +58,42 @@ export function childSections(db: Db, userId: string): Promise<string[]> {
 export function parentsInSections(db: Db, sectionIds: string[]): Promise<string[]> {
   if (!sectionIds.length) return Promise.resolve([]);
   return studentsRepo.parentsInSections(db, sectionIds);
+}
+
+export interface StudentPlacement {
+  studentId: string;
+  name: string;
+  firstName: string;
+  sectionId: string | null;
+  yearId: string | null;
+  classLabel: string | null;
+  sectionName: string | null;
+}
+
+/** Name and current class/section of each student (missing ids are left out). */
+export async function placements(
+  db: Db,
+  studentIds: string[],
+): Promise<Map<string, StudentPlacement>> {
+  if (!studentIds.length) return new Map();
+  const rows = await studentsRepo.placements(db, [...new Set(studentIds)]);
+  return new Map(
+    rows.map((r) => {
+      const e = r.enrollments[0];
+      return [
+        r.id,
+        {
+          studentId: r.id,
+          name: fullName(r),
+          firstName: r.firstName,
+          sectionId: e?.section.id ?? null,
+          yearId: e?.academicYear.id ?? null,
+          classLabel: e
+            ? classLabel(e.section.schoolClass.name, e.section.schoolClass.stream)
+            : null,
+          sectionName: e?.section.name ?? null,
+        },
+      ];
+    }),
+  );
 }

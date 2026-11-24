@@ -1,5 +1,5 @@
-import type { AttendanceStatus } from '@usms/shared';
-import type { Db } from '../../../platform/db/index.js';
+import type { AttendanceStatus, LeaveStatus } from '@usms/shared';
+import type { Db, Prisma } from '../../../platform/db/index.js';
 import type { Tx } from '../../../platform/context.js';
 
 type Q = Db | Tx;
@@ -78,5 +78,85 @@ export const attendanceRepo = {
     await tx.attendanceRecord.createMany({
       data: records.map((r) => ({ sessionId, date: toDbDate(date), ...r })),
     });
+  },
+};
+
+export type LeaveRow = NonNullable<Awaited<ReturnType<typeof leaveRepo.find>>>;
+
+/** Leave requests (`att_leave_requests`). */
+export const leaveRepo = {
+  find(db: Q, id: string) {
+    return db.leaveRequest.findUnique({ where: { id } });
+  },
+
+  create(tx: Tx, data: Prisma.LeaveRequestUncheckedCreateInput) {
+    return tx.leaveRequest.create({ data });
+  },
+
+  /** Moves a request on only if it is still `from` (two reviewers at once: one wins). */
+  async transition(
+    tx: Tx,
+    id: string,
+    from: LeaveStatus,
+    data: Prisma.LeaveRequestUncheckedUpdateManyInput,
+  ) {
+    const r = await tx.leaveRequest.updateMany({ where: { id, status: from }, data });
+    return r.count === 1;
+  },
+
+  /** Waiting or approved requests of this student touching these dates. */
+  overlapping(db: Q, studentId: string, from: string, to: string) {
+    return db.leaveRequest.count({
+      where: {
+        studentId,
+        status: { in: ['pending', 'approved'] },
+        fromDate: { lte: toDbDate(to) },
+        toDate: { gte: toDbDate(from) },
+      },
+    });
+  },
+
+  ofStudent(db: Q, studentId: string, limit: number) {
+    return db.leaveRequest.findMany({
+      where: { studentId },
+      orderBy: [{ fromDate: 'desc' }, { id: 'desc' }],
+      take: limit,
+    });
+  },
+
+  /** Waiting requests oldest first (first come, first decided); others newest first. */
+  byStatus(db: Q, status: LeaveStatus, limit: number) {
+    return db.leaveRequest.findMany({
+      where: { status },
+      orderBy: status === 'pending' ? { createdAt: 'asc' } : { updatedAt: 'desc' },
+      take: limit,
+    });
+  },
+
+  /** Which of these students have approved leave covering `date`. */
+  async approvedOn(db: Q, studentIds: string[], date: string) {
+    if (!studentIds.length) return new Set<string>();
+    const d = toDbDate(date);
+    const rows = await db.leaveRequest.findMany({
+      where: {
+        studentId: { in: studentIds },
+        status: 'approved',
+        fromDate: { lte: d },
+        toDate: { gte: d },
+      },
+      select: { studentId: true },
+    });
+    return new Set(rows.map((r) => r.studentId));
+  },
+
+  /** Display names of requesters / reviewers. */
+  async names(db: Q, userIds: Array<string | null>) {
+    const ids = [...new Set(userIds.filter((x): x is string => Boolean(x)))];
+    if (!ids.length) return new Map<string, string>();
+    const rows = await db.user.findMany({
+      where: { id: { in: ids } },
+      select: { id: true, name: true },
+    });
+    return new Map(rows.map((r) => [r.id, r.name]));
   },
 };

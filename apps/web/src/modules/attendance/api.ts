@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { AttendanceSave } from '@usms/shared';
+import type { AttendanceSave, LeaveRequestCreate, LeaveStatus } from '@usms/shared';
 import { api, unwrap } from '../../lib/api';
 
 export const attendanceKey = ['attendance'] as const;
@@ -52,5 +52,77 @@ export function useChildAttendance(studentId: string, month: string | undefined)
           params: { path: { studentId }, query: month ? { month } : {} },
         }),
       ),
+  });
+}
+
+/* --------------------------------------------------------- leave requests */
+
+const leaveKey = [...attendanceKey, 'leave'] as const;
+
+/** Reviewer queue (own sections; all for the office). */
+export function useLeaveReview(status: LeaveStatus, enabled = true) {
+  return useQuery({
+    queryKey: [...leaveKey, 'review', status],
+    enabled,
+    queryFn: () =>
+      unwrap(api.GET('/api/v1/attendance/leave-requests', { params: { query: { status } } })),
+  });
+}
+
+export function useDecideLeave() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      id,
+      action,
+      note,
+    }: {
+      id: string;
+      action: 'approve' | 'reject';
+      note?: string;
+    }) =>
+      unwrap(
+        action === 'approve'
+          ? api.POST('/api/v1/attendance/leave-requests/{id}/approve', {
+              params: { path: { id } },
+              body: note ? { note } : {},
+            })
+          : api.POST('/api/v1/attendance/leave-requests/{id}/reject', {
+              params: { path: { id } },
+              body: note ? { note } : {},
+            }),
+      ),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: attendanceKey }),
+  });
+}
+
+/** A parent's requests for one child. */
+export function useMyLeave(studentId: string) {
+  return useQuery({
+    queryKey: [...leaveKey, 'mine', studentId],
+    queryFn: () =>
+      unwrap(
+        api.GET('/api/v1/attendance/leave-requests/mine', { params: { query: { studentId } } }),
+      ),
+  });
+}
+
+export function useAskLeave() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: LeaveRequestCreate) =>
+      unwrap(api.POST('/api/v1/attendance/leave-requests', { body })),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: leaveKey }),
+  });
+}
+
+export function useWithdrawLeave() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) =>
+      unwrap(
+        api.POST('/api/v1/attendance/leave-requests/{id}/withdraw', { params: { path: { id } } }),
+      ),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: leaveKey }),
   });
 }

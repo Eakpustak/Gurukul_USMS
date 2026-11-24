@@ -51,3 +51,37 @@ model AttendanceRecord {
   @@index([studentId, date])
   @@map("att_records")
 }
+
+enum LeaveStatus {
+  pending
+  approved
+  rejected
+  withdrawn
+}
+
+/// A parent's request for a child's leave. Approved days pre-fill "Leave" on the register.
+model LeaveRequest {
+  id           String      @id @default(uuid(7)) @db.Uuid
+  /// Owning school (ADR-020). Filled from the tenant context; RLS enforces it.
+  schoolId     String      @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school       School      @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  studentId    String      @map("student_id") @db.Uuid
+  fromDate     DateTime    @map("from_date") @db.Date
+  toDate       DateTime    @map("to_date") @db.Date
+  /// @pii free text (may mention health). Never copied into audit, logs or notifications.
+  reason       String
+  status       LeaveStatus @default(pending)
+  requestedBy  String?     @map("requested_by") @db.Uuid
+  decidedBy    String?     @map("decided_by") @db.Uuid
+  decidedAt    DateTime?   @map("decided_at") @db.Timestamptz
+  /// @pii free text from the reviewer, shown to the parent.
+  decisionNote String?     @map("decision_note")
+  createdAt    DateTime    @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt    DateTime    @updatedAt @map("updated_at") @db.Timestamptz
+
+  student Student @relation(fields: [studentId], references: [id], onDelete: Restrict)
+
+  @@index([studentId, fromDate])
+  @@index([schoolId, status, createdAt])
+  @@map("att_leave_requests")
+}

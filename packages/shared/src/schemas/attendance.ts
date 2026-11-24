@@ -9,6 +9,10 @@ export const ATTENDANCE_PERMISSIONS = {
   amend: 'attendance:session:amend',
   /** A parent's view of their own children's attendance (scope own-children). */
   childRead: 'attendance:child:read',
+  /** A parent asks for leave for their own child. */
+  leaveRequest: 'attendance:leave:request',
+  /** Approve or reject leave requests (own-class: own sections). */
+  leaveReview: 'attendance:leave:review',
 } as const;
 
 export const ATTENDANCE_FLAGS = {
@@ -99,6 +103,8 @@ export const AttendanceSheetRowSchema = z.object({
   rollNo: z.number().int().nullable(),
   status: AttendanceStatusSchema.nullable(),
   note: z.string().nullable(),
+  /** Approved leave covers this day. */
+  onLeave: z.boolean(),
 });
 export type AttendanceSheetRow = z.infer<typeof AttendanceSheetRowSchema>;
 
@@ -171,3 +177,75 @@ export interface AttendanceMarkedEvent {
   clearedStudents?: Array<{ studentId: string; status: AttendanceStatus }>;
   amended: boolean;
 }
+
+/* -------------------------------------------------------- leave requests */
+
+export const LEAVE_STATUSES = ['pending', 'approved', 'rejected', 'withdrawn'] as const;
+export type LeaveStatus = (typeof LEAVE_STATUSES)[number];
+export const LEAVE_STATUS_LABEL: Record<LeaveStatus, string> = {
+  pending: 'Waiting',
+  approved: 'Approved',
+  rejected: 'Not approved',
+  withdrawn: 'Withdrawn',
+};
+/** Longest leave one request may cover (calendar days, inclusive). */
+export const LEAVE_MAX_DAYS = 30;
+/** How far back a request may start (e.g. after a sick day). */
+export const LEAVE_BACKDATE_DAYS = 7;
+/** How far ahead a request may end. */
+export const LEAVE_AHEAD_DAYS = 90;
+export const LEAVE_REASON_MAX = 500;
+
+export const LeaveRequestCreateSchema = z
+  .object({
+    studentId: z.uuid(),
+    fromDate: IsoDateSchema,
+    toDate: IsoDateSchema,
+    reason: z
+      .string()
+      .trim()
+      .min(3, 'Say why the leave is needed')
+      .max(LEAVE_REASON_MAX, `Keep it under ${LEAVE_REASON_MAX} characters`),
+  })
+  .refine((v) => v.toDate >= v.fromDate, {
+    path: ['toDate'],
+    message: 'The last day must be on or after the first day',
+  });
+export type LeaveRequestCreate = z.input<typeof LeaveRequestCreateSchema>;
+
+export const LeaveDecisionSchema = z.object({
+  note: z.string().trim().max(300, 'Keep the note under 300 characters').optional(),
+});
+export type LeaveDecision = z.input<typeof LeaveDecisionSchema>;
+
+export const LeaveIdParamsSchema = z.object({ id: z.uuid() });
+export const LeaveMineQuerySchema = z.object({ studentId: z.uuid().optional() });
+export const LeaveReviewQuerySchema = z.object({
+  status: z.enum(LEAVE_STATUSES).default('pending'),
+});
+
+export const LeaveRequestSchema = z.object({
+  id: z.uuid(),
+  studentId: z.uuid(),
+  studentName: z.string(),
+  classLabel: z.string().nullable(),
+  sectionName: z.string().nullable(),
+  fromDate: IsoDateSchema,
+  toDate: IsoDateSchema,
+  /** School days the request covers (weekly offs and holidays don't count). */
+  schoolDays: z.number().int(),
+  reason: z.string(),
+  status: z.enum(LEAVE_STATUSES),
+  requestedBy: z.string().nullable(),
+  requestedAt: z.string(),
+  decidedBy: z.string().nullable(),
+  decidedAt: z.string().nullable(),
+  decisionNote: z.string().nullable(),
+  /** The caller may approve / reject it now. */
+  canDecide: z.boolean(),
+  /** The caller may withdraw it now. */
+  canWithdraw: z.boolean(),
+});
+export type LeaveRequest = z.infer<typeof LeaveRequestSchema>;
+export const LeaveListSchema = z.object({ data: z.array(LeaveRequestSchema) });
+export type LeaveList = z.infer<typeof LeaveListSchema>;

@@ -27,8 +27,19 @@ export default defineClientModule({
       permission: ATTENDANCE_PERMISSIONS.childRead,
       component: () => import('./ChildAttendanceCard'),
     },
+    'attendance.leave': {
+      order: 15,
+      permission: ATTENDANCE_PERMISSIONS.leaveRequest,
+      component: () => import('./ChildLeaveCard'),
+    },
   },
   commands: [
+    {
+      id: 'attendance.leave',
+      label: 'Leave requests',
+      to: '/attendance?tab=leave',
+      permission: ATTENDANCE_PERMISSIONS.leaveReview,
+    },
     {
       id: 'attendance.today',
       label: "Take today's attendance",

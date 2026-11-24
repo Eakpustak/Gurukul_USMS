@@ -7,7 +7,7 @@ export default defineModule<PlatformContext>({
   key: 'attendance',
   name: 'Attendance',
   description: 'Daily class-wise attendance on a phone, with audited changes to past days.',
-  version: '0.2.0',
+  version: '0.3.0',
   group: 'academics',
   icon: 'calendar-check',
   defaultEnabled: false,
@@ -21,6 +21,11 @@ export default defineModule<PlatformContext>({
       description: 'Change attendance of a past day (reason required)',
     },
     { key: ATTENDANCE_PERMISSIONS.childRead, description: "See your own children's attendance" },
+    { key: ATTENDANCE_PERMISSIONS.leaveRequest, description: 'Ask for leave for your own child' },
+    {
+      key: ATTENDANCE_PERMISSIONS.leaveReview,
+      description: 'Approve or reject leave requests',
+    },
   ],
   flags: [
     {

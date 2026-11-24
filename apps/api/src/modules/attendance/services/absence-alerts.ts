@@ -7,6 +7,7 @@ import {
 import type { PlatformContext } from '../../../platform/context.js';
 import { notify, recipientsOf } from '../../core-notifications/index.js';
 import { parentLogins } from '../../students/index.js';
+import { leaveRepo } from '../repo/attendance.repo.js';
 
 /**
  * `attendance.marked` → in-app alert to the parents of each child marked absent today, and a
@@ -24,10 +25,12 @@ export function absenceAlerts(ctx: PlatformContext) {
     const ids = [...e.absentStudentIds, ...cleared.map((c) => c.studentId)];
     if (!ids.length) return;
     const kids = new Map((await parentLogins(ctx.db, ids)).map((k) => [k.studentId, k]));
+    // The parents asked for this leave: no need to tell them their child is away.
+    const onLeave = await leaveRepo.approvedOn(ctx.db, e.absentStudentIds, e.date);
 
     for (const studentId of e.absentStudentIds) {
       const k = kids.get(studentId);
-      if (!k?.userIds.length) continue;
+      if (!k?.userIds.length || onLeave.has(studentId)) continue;
       await notify(ctx.db, {
         userIds: k.userIds,
         type: 'attendance.absent',

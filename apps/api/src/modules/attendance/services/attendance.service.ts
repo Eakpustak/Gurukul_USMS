@@ -18,7 +18,7 @@ import { AppError, errors } from '../../../platform/errors/index.js';
 import { getSectionPlacement, listYearClasses } from '../../academics/index.js';
 import { academicYearOn, schoolDay, schoolDays } from '../../core-settings/index.js';
 import { isGuardianOf, rosterCounts, sectionRoster } from '../../students/index.js';
-import { attendanceRepo, fromDbDate } from '../repo/attendance.repo.js';
+import { attendanceRepo, fromDbDate, leaveRepo } from '../repo/attendance.repo.js';
 
 const P = ATTENDANCE_PERMISSIONS;
 
@@ -92,10 +92,20 @@ export function attendanceService(ctx: PlatformContext) {
       sectionRoster(ctx.db, sectionId),
       attendanceRepo.findSession(ctx.db, sectionId, date),
     ]);
+    const onLeave = await leaveRepo.approvedOn(
+      ctx.db,
+      roster.map((s) => s.studentId),
+      date,
+    );
     const byStudent = new Map(session?.records.map((r) => [r.studentId, r]) ?? []);
     const rows = roster.map((s) => {
       const r = byStudent.get(s.studentId);
-      return { ...s, status: r?.status ?? null, note: r?.note ?? null };
+      return {
+        ...s,
+        status: r?.status ?? null,
+        note: r?.note ?? null,
+        onLeave: onLeave.has(s.studentId),
+      };
     });
     return {
       sectionId,
