@@ -10,15 +10,14 @@ import {
   type AttendanceSheet,
   type AttendanceStatus,
   type ClosedDay,
-  type Scope,
 } from '@usms/shared';
 import type { AuditRequestMeta, PlatformContext, Principal } from '../../../platform/context.js';
-import { scopeFor } from '../../../platform/auth/scopes.js';
 import { AppError, errors } from '../../../platform/errors/index.js';
 import { getSectionPlacement, listYearClasses } from '../../academics/index.js';
 import { academicYearOn, schoolDay, schoolDays } from '../../core-settings/index.js';
 import { isGuardianOf, rosterCounts, sectionRoster } from '../../students/index.js';
 import { attendanceRepo, fromDbDate, leaveRepo } from '../repo/attendance.repo.js';
+import { allowedSections as allowedSectionsOf, allows } from './scope.js';
 
 const P = ATTENDANCE_PERMISSIONS;
 
@@ -51,18 +50,8 @@ export function attendanceService(ctx: PlatformContext) {
     return d.open ? null : d.reason;
   }
 
-  /** Sections of `yearId` the caller may use with `permission`: all, a list, or none. */
-  async function allowedSections(
-    who: Principal,
-    permission: string,
-    yearId: string,
-  ): Promise<'all' | Set<string>> {
-    const scope: Scope | null = scopeFor(who, permission);
-    if (scope === 'all') return 'all';
-    if (scope === 'own-class') return new Set(await ctx.scopes.ownSections(who.userId, yearId));
-    return new Set();
-  }
-  const allows = (a: 'all' | Set<string>, sectionId: string) => a === 'all' || a.has(sectionId);
+  const allowedSections = (who: Principal, permission: string, yearId: string) =>
+    allowedSectionsOf(ctx, who, permission, yearId);
 
   /** Section + checks shared by the sheet and save: exists, readable, date within its year. */
   async function load(who: Principal, sectionId: string, date: string) {

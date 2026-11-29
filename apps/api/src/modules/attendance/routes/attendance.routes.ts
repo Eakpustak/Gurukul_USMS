@@ -4,6 +4,9 @@ import {
   ATTENDANCE_PERMISSIONS,
   AttendanceDayQuerySchema,
   AttendanceDaySchema,
+  AttendanceRegisterParamsSchema,
+  AttendanceRegisterQuerySchema,
+  AttendanceRegisterSchema,
   AttendanceSaveSchema,
   AttendanceSheetParamsSchema,
   AttendanceSheetSchema,
@@ -23,6 +26,7 @@ import { auditMeta } from '../../../platform/http/meta.js';
 import { absenceAlerts } from '../services/absence-alerts.js';
 import { attendanceService } from '../services/attendance.service.js';
 import { leaveService } from '../services/leave.service.js';
+import { reportService } from '../services/report.service.js';
 
 const P = ATTENDANCE_PERMISSIONS;
 
@@ -30,6 +34,7 @@ export async function attendanceRoutes(app: FastifyInstance, ctx: PlatformContex
   const r = app.withTypeProvider<ZodTypeProvider>();
   const svc = attendanceService(ctx);
   const leave = leaveService(ctx);
+  const report = reportService(ctx);
   // Registered once at boot with the routes; the bus only delivers while the module is on.
   ctx.events.subscribe('attendance', 'attendance.marked', absenceAlerts(ctx));
 
@@ -95,6 +100,22 @@ export async function attendanceRoutes(app: FastifyInstance, ctx: PlatformContex
     },
     (req) =>
       svc.save(req.principal!, req.params.sectionId, req.params.date, req.body, auditMeta(req)),
+  );
+
+  r.get(
+    '/register/:sectionId',
+    {
+      onRequest: [ctx.guards.authenticate],
+      preValidation: [ctx.guards.requirePermission(P.read)],
+      schema: {
+        tags: ['attendance'],
+        summary: "A section's monthly register: each student's marks, counts and %",
+        params: AttendanceRegisterParamsSchema,
+        querystring: AttendanceRegisterQuerySchema,
+        response: { 200: AttendanceRegisterSchema },
+      },
+    },
+    (req) => report.register(req.principal!, req.params.sectionId, req.query.month),
   );
 
   /* --------------------------------------------------------- leave requests */

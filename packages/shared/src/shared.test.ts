@@ -5,7 +5,7 @@ import { ACADEMICS_PERMISSIONS, classLabel, standardLadder } from './schemas/aca
 import { STUDENTS_PERMISSIONS } from './schemas/students.js';
 import { DATA_TOOLS_PERMISSIONS } from './schemas/data-tools.js';
 import { STAFF_PERMISSIONS } from './schemas/staff.js';
-import { ATTENDANCE_PERMISSIONS } from './schemas/attendance.js';
+import { ATTENDANCE_PERMISSIONS, attendancePercent, emptyCounts } from './schemas/attendance.js';
 import { COMMUNICATION_PERMISSIONS } from './schemas/communication.js';
 import { FlagKeySchema, ModuleKeySchema } from './schemas/modules.js';
 
@@ -204,5 +204,19 @@ describe('school calendar', async () => {
       WorkingWeekPutSchema.safeParse({ weeklyOff: [0, 1, 2, 3, 4, 5, 6], offSaturdays: [] })
         .success,
     ).toBe(false);
+  });
+});
+
+describe('attendancePercent', () => {
+  const c = (o: Partial<ReturnType<typeof emptyCounts>>) => ({ ...emptyCounts(), ...o });
+  it('counts late as present, half-day as half, and leaves leave out', () => {
+    expect(attendancePercent(c({ present: 2, late: 1, absent: 1 }))).toBe(75);
+    expect(attendancePercent(c({ present: 1, half_day: 1 }))).toBe(75);
+    expect(attendancePercent(c({ present: 3, leave: 5 }))).toBe(100);
+  });
+  it('is null when nothing counts yet, and rounds to one decimal', () => {
+    expect(attendancePercent(emptyCounts())).toBeNull();
+    expect(attendancePercent(c({ leave: 2 }))).toBeNull();
+    expect(attendancePercent(c({ present: 2, absent: 1 }))).toBe(66.7);
   });
 });

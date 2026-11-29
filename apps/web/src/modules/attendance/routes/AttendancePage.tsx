@@ -1,5 +1,12 @@
 import { Link, useNavigate, useSearch } from '@tanstack/react-router';
-import { ArrowLeft, CalendarCheck, CheckCheck, ChevronLeft, ChevronRight } from 'lucide-react';
+import {
+  ArrowLeft,
+  CalendarCheck,
+  CheckCheck,
+  ChevronLeft,
+  ChevronRight,
+  TableProperties,
+} from 'lucide-react';
 import { lazy, Suspense, useEffect, useMemo, useState, type ReactNode } from 'react';
 import {
   ATTENDANCE_PERMISSIONS,
@@ -17,18 +24,10 @@ import { ApiError } from '../../../lib/api';
 import { useCan } from '../../../lib/bootstrap';
 import { formatDate, formatIst } from '../../../lib/format';
 import { useAttendanceDay, useAttendanceSheet, useLeaveReview, useSaveAttendance } from '../api';
+import { STATUS_TONE } from '../tone';
 
 const PAGE: string = '/attendance';
 const timeIst = new Intl.DateTimeFormat('en-IN', { timeZone: 'Asia/Kolkata', timeStyle: 'short' });
-
-/** Chip colours. The letter and the accessible label carry the meaning, never colour alone. */
-const TONE: Record<AttendanceStatus, string> = {
-  present: 'border-success/40 bg-success/15 text-success',
-  absent: 'border-danger/40 bg-danger/15 text-danger',
-  late: 'border-warning/40 bg-warning/15 text-warning',
-  half_day: 'border-info/40 bg-info/15 text-info',
-  leave: 'border-border-strong bg-surface-3 text-text',
-};
 
 const addDays = (iso: string, n: number) => {
   const d = new Date(`${iso}T00:00:00Z`);
@@ -51,9 +50,22 @@ const countsLine = (c: AttendanceCounts) =>
     .join(' · ');
 
 const LeaveReview = lazy(() => import('../LeaveReview'));
+const Register = lazy(() => import('../Register'));
 
 export default function AttendancePage() {
-  const search = useSearch({ strict: false }) as { date?: string; section?: string; tab?: string };
+  const search = useSearch({ strict: false }) as {
+    date?: string;
+    section?: string;
+    tab?: string;
+    month?: string;
+  };
+  if (search.tab === 'register') {
+    return (
+      <Suspense fallback={<Skeleton className="h-40" />}>
+        <Register sectionId={search.section} month={search.month} />
+      </Suspense>
+    );
+  }
   if (search.tab === 'leave') {
     return (
       <Suspense fallback={<Skeleton className="h-40" />}>
@@ -87,16 +99,23 @@ function DayView({ date }: { date?: string }) {
             {day.data ? summary(day.data) : 'Pick a section to take attendance.'}
           </p>
         </div>
-        {canReview ? (
+        <div className="flex flex-wrap gap-2">
           <Button asChild variant="outline" size="sm">
-            <Link to={PAGE} search={{ tab: 'leave' } as never}>
-              Leave requests
-              {waiting.data?.data.length ? (
-                <Badge tone="warning">{waiting.data.data.length}</Badge>
-              ) : null}
+            <Link to={PAGE} search={{ tab: 'register' } as never}>
+              <TableProperties /> Monthly register
             </Link>
           </Button>
-        ) : null}
+          {canReview ? (
+            <Button asChild variant="outline" size="sm">
+              <Link to={PAGE} search={{ tab: 'leave' } as never}>
+                Leave requests
+                {waiting.data?.data.length ? (
+                  <Badge tone="warning">{waiting.data.data.length}</Badge>
+                ) : null}
+              </Link>
+            </Button>
+          ) : null}
+        </div>
       </header>
 
       {day.data ? <DatePicker day={day.data} onChange={go} /> : null}
@@ -420,7 +439,7 @@ function SheetEditor({ sheet, back }: { sheet: AttendanceSheet; back: ReactNode 
                           className={cn(
                             'h-11 min-w-11 flex-1 rounded-[6px] border text-[13px] font-semibold transition-colors duration-[120ms] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand disabled:cursor-default motion-reduce:transition-none sm:flex-none sm:px-3',
                             m.status === s
-                              ? TONE[s]
+                              ? STATUS_TONE[s]
                               : 'border-border bg-surface-1 text-muted hover:bg-surface-2',
                           )}
                         >

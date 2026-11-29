@@ -126,3 +126,17 @@ export function useWithdrawLeave() {
     onSuccess: () => void qc.invalidateQueries({ queryKey: leaveKey }),
   });
 }
+
+/** Monthly register of a section (month = YYYY-MM, default this month). */
+export function useAttendanceRegister(sectionId: string | undefined, month: string | undefined) {
+  return useQuery({
+    queryKey: [...attendanceKey, 'register', sectionId, month ?? 'now'],
+    enabled: Boolean(sectionId),
+    queryFn: () =>
+      unwrap(
+        api.GET('/api/v1/attendance/register/{sectionId}', {
+          params: { path: { sectionId: sectionId! }, query: month ? { month } : {} },
+        }),
+      ),
+  });
+}

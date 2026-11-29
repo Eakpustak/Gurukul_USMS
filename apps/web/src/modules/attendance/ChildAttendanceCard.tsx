@@ -4,21 +4,12 @@ import {
   ATTENDANCE_STATUSES,
   ATTENDANCE_STATUS_LABEL,
   ATTENDANCE_STATUS_SHORT,
-  type AttendanceStatus,
   type ClosedDay,
 } from '@usms/shared';
 import { Button, Card, cn, ErrorState, Skeleton } from '@usms/ui';
 import type { ChildCardProps } from '../../app/module-kit';
 import { useChildAttendance } from './api';
-
-/** Same tones as the register. Letter + label carry the meaning, never colour alone. */
-const TONE: Record<AttendanceStatus, string> = {
-  present: 'border-success/40 bg-success/15 text-success',
-  absent: 'border-danger/40 bg-danger/15 text-danger',
-  late: 'border-warning/40 bg-warning/15 text-warning',
-  half_day: 'border-info/40 bg-info/15 text-info',
-  leave: 'border-border-strong bg-surface-3 text-text',
-};
+import { STATUS_TONE } from './tone';
 
 const WEEKDAYS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 const monthName = new Intl.DateTimeFormat('en-IN', {
@@ -87,7 +78,7 @@ export default function ChildAttendanceCard({ studentId, firstName }: ChildCardP
             <span
               className={cn(
                 'inline-flex min-w-9 justify-center rounded-md border px-2 py-0.5 text-sm font-semibold',
-                TONE[t.status],
+                STATUS_TONE[t.status],
               )}
               aria-hidden
             >
@@ -155,7 +146,7 @@ export default function ChildAttendanceCard({ studentId, firstName }: ChildCardP
               className={cn(
                 'flex aspect-square flex-col items-center justify-center rounded-md border text-xs tabular',
                 status
-                  ? TONE[status]
+                  ? STATUS_TONE[status]
                   : school
                     ? 'border-border text-text'
                     : 'border-transparent text-muted/60',

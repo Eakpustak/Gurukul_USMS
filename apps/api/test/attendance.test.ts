@@ -276,8 +276,10 @@ describe('attendance — past days', () => {
       reason: 'Register was filled on paper',
     });
     expect(res.statusCode, res.body).toBe(200);
+    // Newest first: audit rows outlive resets, and other suites mark yesterday too.
     const audit = await t.db.auditLog.findFirstOrThrow({
       where: { action: 'attendance.mark', after: { path: ['date'], equals: YESTERDAY } },
+      orderBy: { at: 'desc' },
     });
     expect(audit.after).toMatchObject({ reason: 'Register was filled on paper' });
     const again = await api('PUT', sheetUrl(secA, YESTERDAY), office, {

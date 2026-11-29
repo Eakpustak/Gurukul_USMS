@@ -1,7 +1,7 @@
 # Module: `attendance` — Attendance
 
 - **Status:** In progress
-- **Phase:** 2 · **Owner:** EakPustak · **Version:** 0.3.0
+- **Phase:** 2 · **Owner:** EakPustak · **Version:** 0.4.0
 - **Group:** academics
 - **Depends on:** `academics`, `students`, `core.settings`, `core.notifications` (absence alerts) · **Optional with:** `staff` (own-class scoping)
 
@@ -16,6 +16,7 @@ Daily, class-wise attendance a teacher can take on a phone in under 30 seconds (
 - As **office staff / principal**, I correct a past day's attendance with a reason, and the change is in the audit log.
 - As a **parent**, I see on my phone whether my child is present today and how the month went.
 - As a **parent**, I'm told in the app the same day if my child is marked absent, and told again if that turns out to be a mistake.
+- As a **class teacher / office staff**, I open a section's month, see each student's % with low attendance flagged, and download it as CSV.
 
 ## 3. Scope
 
@@ -40,17 +41,26 @@ Daily, class-wise attendance a teacher can take on a phone in under 30 seconds (
 - Approved days: the register shows **On leave** and **All present** marks those students Leave (a teacher can still change it); already saved marks are never overwritten. No absence alert is sent for a child on approved leave.
 - Reason and note are personal (may mention health): never in audit, logs or notifications.
 
-**Out (for now):** period-wise attendance, reports, percentages and streaks, correction requests from teachers, device/QR (`attendance.devices`), offline write queue.
+**In (P1 slice 2, monthly register):**
+
+- One section, one month (default this month; months of the section's year up to today): every school day as a column (plus any day that was marked and later closed), each student's mark, counts and %.
+- **Attendance %** = (present + late + ½ × half-day) ÷ (present + absent + late + half-day). Leave is excused (not counted either way); unmarked days don't count. One decimal; none until something counts. Confirmed 2026-11-29.
+- Students below **75 %** are flagged **Low** (constant `ATTENDANCE_LOW_PERCENT`; a per-school setting can come later).
+- Students who left the section keep their marks for that month, listed after the roster as **Left**.
+- CSV download built in the browser from the same data (no extra endpoint; cells guarded against spreadsheet formulas, UTF-8 BOM). Read-only, so not audited.
+
+**Out (for now):** period-wise attendance, school-wide/daily/student reports, low-attendance alerts and streaks, correction requests from teachers, device/QR (`attendance.devices`), offline write queue.
 
 ## 4. Screens
 
-| Screen                                    | Role(s)                                         | Notes                                                                                                                                                                |
-| ----------------------------------------- | ----------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Attendance · day (`/attendance`)          | teacher (own sections), office, principal       | Date picker (defaults to today); each section with marked/unmarked and counts; sections without students say so and don't count; closed days explain why.            |
-| Attendance · section sheet                | same                                            | Roster by roll no.; tap = present ↔ absent, menu for late / half-day / leave; **All present**; sticky Save with counts.                                              |
-| Parent home · Attendance card (`/family`) | parent                                          | Today's mark, month calendar (Mon-first; status letter + label, not colour alone), previous/next month, counts. Contributed through the client `childCards` slot.    |
-| Parent home · Leave card (`/family`)      | parent                                          | **Ask for leave** (dates + reason, bottom sheet), latest three requests with status and the teacher's note, **Withdraw** while waiting.                              |
-| Leave requests (`/attendance?tab=leave`)  | class teacher (own sections), office, principal | Waiting (oldest first) / Approved / Not approved; reason, dates, school days; note + **Approve** / **Don't approve**. Button with the waiting count on the day view. |
+| Screen                                                        | Role(s)                                         | Notes                                                                                                                                                                                                                                                   |
+| ------------------------------------------------------------- | ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Attendance · day (`/attendance`)                              | teacher (own sections), office, principal       | Date picker (defaults to today); each section with marked/unmarked and counts; sections without students say so and don't count; closed days explain why.                                                                                               |
+| Attendance · section sheet                                    | same                                            | Roster by roll no.; tap = present ↔ absent, menu for late / half-day / leave; **All present**; sticky Save with counts.                                                                                                                                 |
+| Parent home · Attendance card (`/family`)                     | parent                                          | Today's mark, month calendar (Mon-first; status letter + label, not colour alone), previous/next month, counts. Contributed through the client `childCards` slot.                                                                                       |
+| Parent home · Leave card (`/family`)                          | parent                                          | **Ask for leave** (dates + reason, bottom sheet), latest three requests with status and the teacher's note, **Withdraw** while waiting.                                                                                                                 |
+| Monthly register (`/attendance?tab=register&section=&month=`) | teacher (own sections), office, principal       | Section picker, previous/next month, summary (attended %, days marked of school days, number below 75 %). Phones: one row per student (roll, name, counts, %, **Low**). Tablet+: day grid with the name column fixed while scrolling. **CSV** download. |
+| Leave requests (`/attendance?tab=leave`)                      | class teacher (own sections), office, principal | Waiting (oldest first) / Approved / Not approved; reason, dates, school days; note + **Approve** / **Don't approve**. Button with the waiting count on the day view.                                                                                    |
 
 Mobile-first: one column, 44 px+ tap targets, sticky footer. Empty, loading and error states. Honours reduced motion.
 
@@ -65,17 +75,18 @@ Mobile-first: one column, 44 px+ tap targets, sticky footer. Empty, loading and 
 
 All routes need sign-in; module off → `403 MODULE_DISABLED`.
 
-| Method & path                                                | Permission                                                      | Notes                                                                                                                                                                                                      |
-| ------------------------------------------------------------ | --------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET /api/v1/attendance/day?date=YYYY-MM-DD`                 | `attendance:session:read` (own-class → own sections)            | `{ date, open, closedReason?, sections: [{ sectionId, classLabel, sectionName, students, marked: null \| { submittedAt, counts } }] }`                                                                     |
-| `GET /api/v1/attendance/sections/:sectionId/:date`           | `attendance:session:read`                                       | Roster (active enrolments, by roll no.) with each student's status (null if not yet marked) and `canEdit` / `needsReason`.                                                                                 |
-| `PUT /api/v1/attendance/sections/:sectionId/:date`           | `attendance:session:mark`; past days `attendance:session:amend` | Body `{ records: [{ studentId, status, note? }], reason? }`. Every rostered student exactly once. Audited.                                                                                                 |
-| `GET /api/v1/attendance/leave-requests/mine?studentId=`      | `attendance:leave:request` (own-children)                       | The parent's requests for that child, newest first. Not their child → 404.                                                                                                                                 |
-| `POST /api/v1/attendance/leave-requests`                     | `attendance:leave:request`                                      | `{ studentId, fromDate, toDate, reason }` → 201. 400 outside the date limits; 409 no school days or overlap. Audited (dates only).                                                                         |
-| `POST /api/v1/attendance/leave-requests/:id/withdraw`        | `attendance:leave:request`                                      | Waiting only (else 409).                                                                                                                                                                                   |
-| `GET /api/v1/attendance/leave-requests?status=pending`       | `attendance:leave:review` (own-class → own sections)            | `{ data: [{ id, studentId, studentName, classLabel, sectionName, fromDate, toDate, schoolDays, reason, status, requestedBy, requestedAt, decidedBy, decidedAt, decisionNote, canDecide, canWithdraw }] }`. |
-| `POST /api/v1/attendance/leave-requests/:id/approve\|reject` | `attendance:leave:review`                                       | Body `{ note? }` (optional). Waiting only (else 409); outside own sections → 404. Audited without note text.                                                                                               |
-| `GET /api/v1/attendance/children/:studentId?month=YYYY-MM`   | `attendance:child:read` (own-children)                          | `{ studentId, month, today, todayStatus: { open, closed, status }, days: [{ date, status }], counts }`. Days = school days of the month up to today (plus any marked day). Not the caller's child → 404.   |
+| Method & path                                                | Permission                                                      | Notes                                                                                                                                                                                                                                                                                                                                                       |
+| ------------------------------------------------------------ | --------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /api/v1/attendance/day?date=YYYY-MM-DD`                 | `attendance:session:read` (own-class → own sections)            | `{ date, open, closedReason?, sections: [{ sectionId, classLabel, sectionName, students, marked: null \| { submittedAt, counts } }] }`                                                                                                                                                                                                                      |
+| `GET /api/v1/attendance/sections/:sectionId/:date`           | `attendance:session:read`                                       | Roster (active enrolments, by roll no.) with each student's status (null if not yet marked) and `canEdit` / `needsReason`.                                                                                                                                                                                                                                  |
+| `PUT /api/v1/attendance/sections/:sectionId/:date`           | `attendance:session:mark`; past days `attendance:session:amend` | Body `{ records: [{ studentId, status, note? }], reason? }`. Every rostered student exactly once. Audited.                                                                                                                                                                                                                                                  |
+| `GET /api/v1/attendance/register/:sectionId?month=YYYY-MM`   | `attendance:session:read` (own-class → own sections)            | `{ sectionId, classLabel, sectionName, month, today, firstMonth, lastMonth, days: [{ date, marked }], students: [{ studentId, name, admissionNo, rollNo, onRoll, marks[], counts, percent }], totals: { schoolDays, markedDays, counts, percent }, lowPercent }`. `marks` line up with `days`. Month outside the section's year → 409; other section → 403. |
+| `GET /api/v1/attendance/leave-requests/mine?studentId=`      | `attendance:leave:request` (own-children)                       | The parent's requests for that child, newest first. Not their child → 404.                                                                                                                                                                                                                                                                                  |
+| `POST /api/v1/attendance/leave-requests`                     | `attendance:leave:request`                                      | `{ studentId, fromDate, toDate, reason }` → 201. 400 outside the date limits; 409 no school days or overlap. Audited (dates only).                                                                                                                                                                                                                          |
+| `POST /api/v1/attendance/leave-requests/:id/withdraw`        | `attendance:leave:request`                                      | Waiting only (else 409).                                                                                                                                                                                                                                                                                                                                    |
+| `GET /api/v1/attendance/leave-requests?status=pending`       | `attendance:leave:review` (own-class → own sections)            | `{ data: [{ id, studentId, studentName, classLabel, sectionName, fromDate, toDate, schoolDays, reason, status, requestedBy, requestedAt, decidedBy, decidedAt, decisionNote, canDecide, canWithdraw }] }`.                                                                                                                                                  |
+| `POST /api/v1/attendance/leave-requests/:id/approve\|reject` | `attendance:leave:review`                                       | Body `{ note? }` (optional). Waiting only (else 409); outside own sections → 404. Audited without note text.                                                                                                                                                                                                                                                |
+| `GET /api/v1/attendance/children/:studentId?month=YYYY-MM`   | `attendance:child:read` (own-children)                          | `{ studentId, month, today, todayStatus: { open, closed, status }, days: [{ date, status }], counts }`. Days = school days of the month up to today (plus any marked day). Not the caller's child → 404.                                                                                                                                                    |
 
 Errors:
 
@@ -115,7 +126,7 @@ None in slice 1.
 
 ## 11. Dashboard widgets & ⌘K commands
 
-Sidebar entry + `g t` (`g a` is the audit log); ⌘K "Take today's attendance", "Leave requests". Widgets come with the teacher dashboard.
+Sidebar entry + `g t` (`g a` is the audit log); ⌘K "Take today's attendance", "Leave requests", "Attendance register (monthly)". Widgets come with the teacher dashboard.
 
 ## 12. Acceptance criteria
 
@@ -128,10 +139,12 @@ Sidebar entry + `g t` (`g a` is the audit log); ⌘K "Take today's attendance", 
 - [ ] Two schools never see each other's attendance (ADR-020).
 - [ ] A parent sees only their own children's attendance; staff can't use the parent route.
 - [ ] A parent asks for leave for their own child only; the class teacher is told; reviewers see and decide only their own sections; the parent is told the decision; approved days show On leave and All present marks Leave; reason/note never in audit or notifications.
+- [ ] The monthly register shows every school day, each student's % by the rule in §3, flags below 75 %, keeps students who left, and teachers only open their own sections.
 - [ ] With the flag on, a parent is told once per day of an absence; a correction is sent only to parents who were told; past-day amendments send nothing.
 
 ## 13. Risks / open questions
 
-- Late counts as present, Half-day as ½ and Leave as excused for percentages. To be confirmed when reports arrive.
+- ~~Late counts as present, Half-day as ½ and Leave as excused for percentages.~~ Confirmed 2026-11-29 (§3, monthly register).
+- The 75 % low mark is fixed for now; boards and schools differ, so it may become a setting.
 - School time zone: assumed IST; add a per-school setting before onboarding schools outside India.
 - Students admitted mid-year appear from their enrolment on; past sessions don't list them until amended.

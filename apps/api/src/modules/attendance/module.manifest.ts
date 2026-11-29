@@ -7,7 +7,7 @@ export default defineModule<PlatformContext>({
   key: 'attendance',
   name: 'Attendance',
   description: 'Daily class-wise attendance on a phone, with audited changes to past days.',
-  version: '0.3.0',
+  version: '0.4.0',
   group: 'academics',
   icon: 'calendar-check',
   defaultEnabled: false,

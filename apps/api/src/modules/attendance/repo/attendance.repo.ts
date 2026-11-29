@@ -46,6 +46,15 @@ export const attendanceRepo = {
     });
   },
 
+  /** A section's sessions between two dates (inclusive) with every mark, oldest first. */
+  sectionRecords(db: Q, sectionId: string, from: string, to: string) {
+    return db.attendanceSession.findMany({
+      where: { sectionId, date: { gte: toDbDate(from), lte: toDbDate(to) } },
+      orderBy: { date: 'asc' },
+      select: { date: true, records: { select: { studentId: true, status: true } } },
+    });
+  },
+
   /** Creates the day's session or touches it; returns its id. */
   async upsertSession(
     tx: Tx,

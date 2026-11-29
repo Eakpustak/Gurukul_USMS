@@ -249,3 +249,59 @@ export const LeaveRequestSchema = z.object({
 export type LeaveRequest = z.infer<typeof LeaveRequestSchema>;
 export const LeaveListSchema = z.object({ data: z.array(LeaveRequestSchema) });
 export type LeaveList = z.infer<typeof LeaveListSchema>;
+
+/* ------------------------------------------------------- monthly register */
+
+/** Below this a student is flagged as low attendance (board eligibility is usually 75 %). */
+export const ATTENDANCE_LOW_PERCENT = 75;
+
+/**
+ * Attendance % (docs/modules/attendance.md §13): Late counts as present, Half-day as ½, Leave
+ * is excused (left out of the days that count). Unmarked days don't count. Null when nothing
+ * counts yet. One decimal.
+ */
+export function attendancePercent(c: AttendanceCounts): number | null {
+  const counted = c.present + c.absent + c.late + c.half_day;
+  if (!counted) return null;
+  const attended = c.present + c.late + c.half_day / 2;
+  return Math.round((attended / counted) * 1000) / 10;
+}
+
+export const AttendanceRegisterParamsSchema = z.object({ sectionId: z.uuid() });
+export const AttendanceRegisterQuerySchema = z.object({ month: MonthSchema.optional() });
+
+export const AttendanceRegisterSchema = z.object({
+  sectionId: z.uuid(),
+  classLabel: z.string(),
+  sectionName: z.string(),
+  month: MonthSchema,
+  today: IsoDateSchema,
+  /** Months of the section's year the register can show (year start … min(year end, today)). */
+  firstMonth: MonthSchema,
+  lastMonth: MonthSchema,
+  /** School days of the month up to today, plus any marked day. `marked`: the section was marked. */
+  days: z.array(z.object({ date: IsoDateSchema, marked: z.boolean() })),
+  students: z.array(
+    z.object({
+      studentId: z.uuid(),
+      name: z.string(),
+      admissionNo: z.string().nullable(),
+      rollNo: z.number().int().nullable(),
+      /** False for a student who has marks here this month but has since left the section. */
+      onRoll: z.boolean(),
+      /** One entry per `days` item (null = not marked). */
+      marks: z.array(AttendanceStatusSchema.nullable()),
+      counts: AttendanceCountsSchema,
+      percent: z.number().nullable(),
+    }),
+  ),
+  /** Whole section for the month (same % rule). */
+  totals: z.object({
+    schoolDays: z.number().int(),
+    markedDays: z.number().int(),
+    counts: AttendanceCountsSchema,
+    percent: z.number().nullable(),
+  }),
+  lowPercent: z.number(),
+});
+export type AttendanceRegister = z.infer<typeof AttendanceRegisterSchema>;
