@@ -41,6 +41,12 @@ export default defineClientModule({
       permission: ATTENDANCE_PERMISSIONS.leaveReview,
     },
     {
+      id: 'attendance.corrections',
+      label: 'Attendance corrections',
+      to: '/attendance?tab=corrections',
+      permission: ATTENDANCE_PERMISSIONS.read,
+    },
+    {
       id: 'attendance.register',
       label: 'Attendance register (monthly)',
       to: '/attendance?tab=register',

@@ -18,29 +18,29 @@ enum NoticeStatus {
 
 /// A notice to staff or parents. Title and body are locked once published (receipts refer to what was read).
 model Notice {
-  id            String         @id @default(uuid(7)) @db.Uuid
+  id               String         @id @default(uuid(7)) @db.Uuid
   /// Owning school (ADR-020). Filled from the tenant context; RLS enforces it.
-  schoolId      String         @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
-  school        School         @relation(fields: [schoolId], references: [id], onDelete: Restrict)
-  title         String
+  schoolId         String         @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school           School         @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  title            String
   /// @pii free text; may mention people. Never copied into audit or logs.
-  body          String
-  audience      NoticeAudience
+  body             String
+  audience         NoticeAudience
   /// Role keys when audience = roles. Text, no FK: a deleted role matches nobody.
-  audienceRoles String[]       @default([]) @map("audience_roles")
+  audienceRoles    String[]       @default([]) @map("audience_roles")
   /// Section ids when audience = sections. No FK (array): a removed section matches nobody.
-  audienceSections String[]    @default([]) @map("audience_sections") @db.Uuid
-  status        NoticeStatus   @default(draft)
-  pinned        Boolean        @default(false)
+  audienceSections String[]       @default([]) @map("audience_sections") @db.Uuid
+  status           NoticeStatus   @default(draft)
+  pinned           Boolean        @default(false)
   /// Last day it shows in "For you" (school date).
-  expiresOn     DateTime?      @map("expires_on") @db.Date
-  publishedAt   DateTime?      @map("published_at") @db.Timestamptz
-  publishedBy   String?        @map("published_by") @db.Uuid
-  archivedAt    DateTime?      @map("archived_at") @db.Timestamptz
-  createdBy     String?        @map("created_by") @db.Uuid
-  updatedBy     String?        @map("updated_by") @db.Uuid
-  createdAt     DateTime       @default(now()) @map("created_at") @db.Timestamptz
-  updatedAt     DateTime       @updatedAt @map("updated_at") @db.Timestamptz
+  expiresOn        DateTime?      @map("expires_on") @db.Date
+  publishedAt      DateTime?      @map("published_at") @db.Timestamptz
+  publishedBy      String?        @map("published_by") @db.Uuid
+  archivedAt       DateTime?      @map("archived_at") @db.Timestamptz
+  createdBy        String?        @map("created_by") @db.Uuid
+  updatedBy        String?        @map("updated_by") @db.Uuid
+  createdAt        DateTime       @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt        DateTime       @updatedAt @map("updated_at") @db.Timestamptz
 
   reads NoticeRead[]
 

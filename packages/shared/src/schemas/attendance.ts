@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { CORRECTION_STATUSES } from './corrections.js';
 import { IsoDateSchema } from './settings.js';
 
 export const ATTENDANCE_PERMISSIONS = {
@@ -13,6 +14,8 @@ export const ATTENDANCE_PERMISSIONS = {
   leaveRequest: 'attendance:leave:request',
   /** Approve or reject leave requests (own-class: own sections). */
   leaveReview: 'attendance:leave:review',
+  /** Ask the office to change a past, already marked day (own-class: own sections). */
+  correctionRequest: 'attendance:correction:request',
 } as const;
 
 export const ATTENDANCE_FLAGS = {
@@ -119,6 +122,10 @@ export const AttendanceSheetSchema = z.object({
   canEdit: z.boolean(),
   /** Saving changes a past day: a reason is required. */
   needsReason: z.boolean(),
+  /** The caller can't change this past day but may ask for a correction. */
+  canRequestCorrection: z.boolean(),
+  /** Correction requests for this day still waiting for a decision. */
+  pendingCorrections: z.number().int(),
   marked: z
     .object({ submittedAt: z.string(), updatedAt: z.string(), counts: AttendanceCountsSchema })
     .nullable(),
@@ -305,3 +312,69 @@ export const AttendanceRegisterSchema = z.object({
   lowPercent: z.number(),
 });
 export type AttendanceRegister = z.infer<typeof AttendanceRegisterSchema>;
+
+/* ---------------------------------------------------- correction requests */
+
+// Same statuses as student correction requests.
+export const AttendanceCorrectionCreateSchema = z.object({
+  sectionId: z.uuid(),
+  date: IsoDateSchema,
+  changes: z
+    .array(z.object({ studentId: z.uuid(), to: AttendanceStatusSchema }))
+    .min(1, 'Change at least one mark')
+    .max(500),
+  reason: z
+    .string()
+    .trim()
+    .min(3, 'Say why the marks are wrong')
+    .max(300, 'Keep it under 300 characters'),
+});
+export type AttendanceCorrectionCreate = z.input<typeof AttendanceCorrectionCreateSchema>;
+
+export const AttendanceCorrectionDecisionSchema = z.object({
+  note: z.string().trim().max(300, 'Keep the note under 300 characters').optional(),
+});
+export type AttendanceCorrectionDecision = z.input<typeof AttendanceCorrectionDecisionSchema>;
+
+export const AttendanceCorrectionIdParamsSchema = z.object({ id: z.uuid() });
+export const AttendanceCorrectionListQuerySchema = z.object({
+  status: z.enum(CORRECTION_STATUSES).default('pending'),
+});
+
+export const AttendanceCorrectionSchema = z.object({
+  id: z.uuid(),
+  sectionId: z.uuid(),
+  classLabel: z.string(),
+  sectionName: z.string(),
+  date: IsoDateSchema,
+  changes: z.array(
+    z.object({
+      studentId: z.uuid(),
+      name: z.string(),
+      rollNo: z.number().int().nullable(),
+      /** The mark when the request was made. */
+      from: AttendanceStatusSchema,
+      to: AttendanceStatusSchema,
+      /** The mark now (differs from `from` if the day was changed since). */
+      now: AttendanceStatusSchema.nullable(),
+    }),
+  ),
+  reason: z.string(),
+  status: z.enum(CORRECTION_STATUSES),
+  requestedBy: z.string().nullable(),
+  requestedAt: z.string(),
+  decidedBy: z.string().nullable(),
+  decidedAt: z.string().nullable(),
+  decisionNote: z.string().nullable(),
+  /** Waiting, but the day's marks changed since it was asked: approving is refused. */
+  stale: z.boolean(),
+  canDecide: z.boolean(),
+  canWithdraw: z.boolean(),
+});
+export type AttendanceCorrection = z.infer<typeof AttendanceCorrectionSchema>;
+export const AttendanceCorrectionListSchema = z.object({
+  data: z.array(AttendanceCorrectionSchema),
+  /** Waiting requests the caller may decide. */
+  pendingCount: z.number().int(),
+});
+export type AttendanceCorrectionList = z.infer<typeof AttendanceCorrectionListSchema>;

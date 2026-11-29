@@ -7,11 +7,11 @@ export default defineModule<PlatformContext>({
   key: 'attendance',
   name: 'Attendance',
   description: 'Daily class-wise attendance on a phone, with audited changes to past days.',
-  version: '0.4.0',
+  version: '0.5.0',
   group: 'academics',
   icon: 'calendar-check',
   defaultEnabled: false,
-  dependsOn: ['academics', 'students', 'core.settings', 'core.notifications'],
+  dependsOn: ['academics', 'students', 'core.settings', 'core.notifications', 'core.rbac'],
   pages: 1,
   permissions: [
     { key: ATTENDANCE_PERMISSIONS.read, description: 'View attendance' },
@@ -25,6 +25,10 @@ export default defineModule<PlatformContext>({
     {
       key: ATTENDANCE_PERMISSIONS.leaveReview,
       description: 'Approve or reject leave requests',
+    },
+    {
+      key: ATTENDANCE_PERMISSIONS.correctionRequest,
+      description: 'Ask the office to correct a past day',
     },
   ],
   flags: [

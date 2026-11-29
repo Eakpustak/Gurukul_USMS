@@ -2,6 +2,12 @@ import type { FastifyInstance } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import {
   ATTENDANCE_PERMISSIONS,
+  AttendanceCorrectionCreateSchema,
+  AttendanceCorrectionDecisionSchema,
+  AttendanceCorrectionIdParamsSchema,
+  AttendanceCorrectionListQuerySchema,
+  AttendanceCorrectionListSchema,
+  AttendanceCorrectionSchema,
   AttendanceDayQuerySchema,
   AttendanceDaySchema,
   AttendanceRegisterParamsSchema,
@@ -25,6 +31,7 @@ import type { PlatformContext } from '../../../platform/context.js';
 import { auditMeta } from '../../../platform/http/meta.js';
 import { absenceAlerts } from '../services/absence-alerts.js';
 import { attendanceService } from '../services/attendance.service.js';
+import { correctionService } from '../services/correction.service.js';
 import { leaveService } from '../services/leave.service.js';
 import { reportService } from '../services/report.service.js';
 
@@ -35,6 +42,7 @@ export async function attendanceRoutes(app: FastifyInstance, ctx: PlatformContex
   const svc = attendanceService(ctx);
   const leave = leaveService(ctx);
   const report = reportService(ctx);
+  const corrections = correctionService(ctx);
   // Registered once at boot with the routes; the bus only delivers while the module is on.
   ctx.events.subscribe('attendance', 'attendance.marked', absenceAlerts(ctx));
 
@@ -199,4 +207,75 @@ export async function attendanceRoutes(app: FastifyInstance, ctx: PlatformContex
       (req) => leave[action](req.principal!, req.params.id, req.body?.note, auditMeta(req)),
     );
   }
+
+  /* ---------------------------------------------------- correction requests */
+
+  const signedIn = {
+    onRequest: [ctx.guards.authenticate],
+    preValidation: [ctx.guards.requirePermission(P.read)],
+  };
+
+  r.get(
+    '/corrections',
+    {
+      // Reviewers see their sections; requesters their own. Reading attendance is the floor.
+      ...signedIn,
+      schema: {
+        tags,
+        summary: 'Attendance correction requests, by status (default waiting)',
+        querystring: AttendanceCorrectionListQuerySchema,
+        response: { 200: AttendanceCorrectionListSchema },
+      },
+    },
+    (req) => corrections.list(req.principal!, req.query.status),
+  );
+
+  r.post(
+    '/corrections',
+    {
+      ...can(P.correctionRequest),
+      schema: {
+        tags,
+        summary: 'Ask the office to change marks of a past day',
+        body: AttendanceCorrectionCreateSchema,
+        response: { 201: AttendanceCorrectionSchema },
+      },
+    },
+    async (req, reply) =>
+      reply.code(201).send(await corrections.create(req.principal!, req.body, auditMeta(req))),
+  );
+
+  for (const action of ['approve', 'reject'] as const) {
+    r.post(
+      `/corrections/:id/${action}`,
+      {
+        ...can(P.amend),
+        schema: {
+          tags,
+          summary:
+            action === 'approve'
+              ? 'Approve a correction (applies it as an amendment)'
+              : 'Decline a correction (note required)',
+          params: AttendanceCorrectionIdParamsSchema,
+          body: AttendanceCorrectionDecisionSchema.nullish(),
+          response: { 200: AttendanceCorrectionSchema },
+        },
+      },
+      (req) => corrections[action](req.principal!, req.params.id, req.body?.note, auditMeta(req)),
+    );
+  }
+
+  r.post(
+    '/corrections/:id/withdraw',
+    {
+      ...can(P.correctionRequest),
+      schema: {
+        tags,
+        summary: 'Withdraw your correction request while it is waiting',
+        params: AttendanceCorrectionIdParamsSchema,
+        response: { 200: AttendanceCorrectionSchema },
+      },
+    },
+    (req) => corrections.withdraw(req.principal!, req.params.id, auditMeta(req)),
+  );
 }

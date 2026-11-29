@@ -1,5 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { AttendanceSave, LeaveRequestCreate, LeaveStatus } from '@usms/shared';
+import type {
+  AttendanceCorrectionCreate,
+  AttendanceSave,
+  CorrectionStatus,
+  LeaveRequestCreate,
+  LeaveStatus,
+} from '@usms/shared';
 import { api, unwrap } from '../../lib/api';
 
 export const attendanceKey = ['attendance'] as const;
@@ -138,5 +144,54 @@ export function useAttendanceRegister(sectionId: string | undefined, month: stri
           params: { path: { sectionId: sectionId! }, query: month ? { month } : {} },
         }),
       ),
+  });
+}
+
+/* ---------------------------------------------------- correction requests */
+
+const correctionKey = [...attendanceKey, 'corrections'] as const;
+
+/** Reviewers: their sections; teachers: their own requests. */
+export function useCorrections(status: CorrectionStatus, enabled = true) {
+  return useQuery({
+    queryKey: [...correctionKey, status],
+    enabled,
+    queryFn: () =>
+      unwrap(api.GET('/api/v1/attendance/corrections', { params: { query: { status } } })),
+  });
+}
+
+export function useAskCorrection() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: AttendanceCorrectionCreate) =>
+      unwrap(api.POST('/api/v1/attendance/corrections', { body })),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: attendanceKey }),
+  });
+}
+
+export function useSettleCorrection() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      id,
+      action,
+      note,
+    }: {
+      id: string;
+      action: 'approve' | 'reject' | 'withdraw';
+      note?: string;
+    }) => {
+      const params = { path: { id } };
+      const body = note ? { note } : {};
+      return unwrap(
+        action === 'approve'
+          ? api.POST('/api/v1/attendance/corrections/{id}/approve', { params, body })
+          : action === 'reject'
+            ? api.POST('/api/v1/attendance/corrections/{id}/reject', { params, body })
+            : api.POST('/api/v1/attendance/corrections/{id}/withdraw', { params }),
+      );
+    },
+    onSuccess: () => void qc.invalidateQueries({ queryKey: attendanceKey }),
   });
 }

@@ -7054,6 +7054,8 @@ export interface paths {
                             }) | null;
                             canEdit: boolean;
                             needsReason: boolean;
+                            canRequestCorrection: boolean;
+                            pendingCorrections: number;
                             marked: {
                                 submittedAt: string;
                                 updatedAt: string;
@@ -7136,6 +7138,8 @@ export interface paths {
                             }) | null;
                             canEdit: boolean;
                             needsReason: boolean;
+                            canRequestCorrection: boolean;
+                            pendingCorrections: number;
                             marked: {
                                 submittedAt: string;
                                 updatedAt: string;
@@ -7617,6 +7621,364 @@ export interface paths {
                             decidedBy: string | null;
                             decidedAt: string | null;
                             decisionNote: string | null;
+                            canDecide: boolean;
+                            canWithdraw: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/attendance/corrections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Attendance correction requests, by status (default waiting) */
+        get: {
+            parameters: {
+                query?: {
+                    status?: "pending" | "approved" | "rejected" | "withdrawn";
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                sectionId: string;
+                                classLabel: string;
+                                sectionName: string;
+                                /** Format: date */
+                                date: string;
+                                changes: {
+                                    /** Format: uuid */
+                                    studentId: string;
+                                    name: string;
+                                    rollNo: number | null;
+                                    /** @enum {string} */
+                                    from: "present" | "absent" | "late" | "half_day" | "leave";
+                                    /** @enum {string} */
+                                    to: "present" | "absent" | "late" | "half_day" | "leave";
+                                    now: ("present" | "absent" | "late" | "half_day" | "leave") | null;
+                                }[];
+                                reason: string;
+                                /** @enum {string} */
+                                status: "pending" | "approved" | "rejected" | "withdrawn";
+                                requestedBy: string | null;
+                                requestedAt: string;
+                                decidedBy: string | null;
+                                decidedAt: string | null;
+                                decisionNote: string | null;
+                                stale: boolean;
+                                canDecide: boolean;
+                                canWithdraw: boolean;
+                            }[];
+                            pendingCount: number;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Ask the office to change marks of a past day */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        sectionId: string;
+                        /** Format: date */
+                        date: string;
+                        changes: {
+                            /** Format: uuid */
+                            studentId: string;
+                            /** @enum {string} */
+                            to: "present" | "absent" | "late" | "half_day" | "leave";
+                        }[];
+                        reason: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            /** Format: uuid */
+                            sectionId: string;
+                            classLabel: string;
+                            sectionName: string;
+                            /** Format: date */
+                            date: string;
+                            changes: {
+                                /** Format: uuid */
+                                studentId: string;
+                                name: string;
+                                rollNo: number | null;
+                                /** @enum {string} */
+                                from: "present" | "absent" | "late" | "half_day" | "leave";
+                                /** @enum {string} */
+                                to: "present" | "absent" | "late" | "half_day" | "leave";
+                                now: ("present" | "absent" | "late" | "half_day" | "leave") | null;
+                            }[];
+                            reason: string;
+                            /** @enum {string} */
+                            status: "pending" | "approved" | "rejected" | "withdrawn";
+                            requestedBy: string | null;
+                            requestedAt: string;
+                            decidedBy: string | null;
+                            decidedAt: string | null;
+                            decisionNote: string | null;
+                            stale: boolean;
+                            canDecide: boolean;
+                            canWithdraw: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/attendance/corrections/{id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Approve a correction (applies it as an amendment) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        note?: string;
+                    } | null;
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            /** Format: uuid */
+                            sectionId: string;
+                            classLabel: string;
+                            sectionName: string;
+                            /** Format: date */
+                            date: string;
+                            changes: {
+                                /** Format: uuid */
+                                studentId: string;
+                                name: string;
+                                rollNo: number | null;
+                                /** @enum {string} */
+                                from: "present" | "absent" | "late" | "half_day" | "leave";
+                                /** @enum {string} */
+                                to: "present" | "absent" | "late" | "half_day" | "leave";
+                                now: ("present" | "absent" | "late" | "half_day" | "leave") | null;
+                            }[];
+                            reason: string;
+                            /** @enum {string} */
+                            status: "pending" | "approved" | "rejected" | "withdrawn";
+                            requestedBy: string | null;
+                            requestedAt: string;
+                            decidedBy: string | null;
+                            decidedAt: string | null;
+                            decisionNote: string | null;
+                            stale: boolean;
+                            canDecide: boolean;
+                            canWithdraw: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/attendance/corrections/{id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Decline a correction (note required) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        note?: string;
+                    } | null;
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            /** Format: uuid */
+                            sectionId: string;
+                            classLabel: string;
+                            sectionName: string;
+                            /** Format: date */
+                            date: string;
+                            changes: {
+                                /** Format: uuid */
+                                studentId: string;
+                                name: string;
+                                rollNo: number | null;
+                                /** @enum {string} */
+                                from: "present" | "absent" | "late" | "half_day" | "leave";
+                                /** @enum {string} */
+                                to: "present" | "absent" | "late" | "half_day" | "leave";
+                                now: ("present" | "absent" | "late" | "half_day" | "leave") | null;
+                            }[];
+                            reason: string;
+                            /** @enum {string} */
+                            status: "pending" | "approved" | "rejected" | "withdrawn";
+                            requestedBy: string | null;
+                            requestedAt: string;
+                            decidedBy: string | null;
+                            decidedAt: string | null;
+                            decisionNote: string | null;
+                            stale: boolean;
+                            canDecide: boolean;
+                            canWithdraw: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/attendance/corrections/{id}/withdraw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Withdraw your correction request while it is waiting */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            /** Format: uuid */
+                            sectionId: string;
+                            classLabel: string;
+                            sectionName: string;
+                            /** Format: date */
+                            date: string;
+                            changes: {
+                                /** Format: uuid */
+                                studentId: string;
+                                name: string;
+                                rollNo: number | null;
+                                /** @enum {string} */
+                                from: "present" | "absent" | "late" | "half_day" | "leave";
+                                /** @enum {string} */
+                                to: "present" | "absent" | "late" | "half_day" | "leave";
+                                now: ("present" | "absent" | "late" | "half_day" | "leave") | null;
+                            }[];
+                            reason: string;
+                            /** @enum {string} */
+                            status: "pending" | "approved" | "rejected" | "withdrawn";
+                            requestedBy: string | null;
+                            requestedAt: string;
+                            decidedBy: string | null;
+                            decidedAt: string | null;
+                            decisionNote: string | null;
+                            stale: boolean;
                             canDecide: boolean;
                             canWithdraw: boolean;
                         };

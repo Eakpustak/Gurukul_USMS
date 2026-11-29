@@ -5,6 +5,7 @@ import {
   CheckCheck,
   ChevronLeft,
   ChevronRight,
+  FilePenLine,
   TableProperties,
 } from 'lucide-react';
 import { lazy, Suspense, useEffect, useMemo, useState, type ReactNode } from 'react';
@@ -23,7 +24,14 @@ import { Badge, Button, Card, EmptyState, ErrorState, Input, Skeleton, cn, toast
 import { ApiError } from '../../../lib/api';
 import { useCan } from '../../../lib/bootstrap';
 import { formatDate, formatIst } from '../../../lib/format';
-import { useAttendanceDay, useAttendanceSheet, useLeaveReview, useSaveAttendance } from '../api';
+import {
+  useAskCorrection,
+  useAttendanceDay,
+  useAttendanceSheet,
+  useCorrections,
+  useLeaveReview,
+  useSaveAttendance,
+} from '../api';
 import { STATUS_TONE } from '../tone';
 
 const PAGE: string = '/attendance';
@@ -51,6 +59,7 @@ const countsLine = (c: AttendanceCounts) =>
 
 const LeaveReview = lazy(() => import('../LeaveReview'));
 const Register = lazy(() => import('../Register'));
+const CorrectionReview = lazy(() => import('../CorrectionReview'));
 
 export default function AttendancePage() {
   const search = useSearch({ strict: false }) as {
@@ -59,6 +68,13 @@ export default function AttendancePage() {
     tab?: string;
     month?: string;
   };
+  if (search.tab === 'corrections') {
+    return (
+      <Suspense fallback={<Skeleton className="h-40" />}>
+        <CorrectionReview />
+      </Suspense>
+    );
+  }
   if (search.tab === 'register') {
     return (
       <Suspense fallback={<Skeleton className="h-40" />}>
@@ -87,6 +103,10 @@ function DayView({ date }: { date?: string }) {
   const day = useAttendanceDay(date);
   const canReview = useCan(ATTENDANCE_PERMISSIONS.leaveReview);
   const waiting = useLeaveReview('pending', canReview);
+  const canAmend = useCan(ATTENDANCE_PERMISSIONS.amend);
+  const canAsk = useCan(ATTENDANCE_PERMISSIONS.correctionRequest);
+  const canCorrect = canAmend || canAsk;
+  const corrections = useCorrections('pending', canCorrect);
   const go = (d: string) =>
     void navigate({ to: PAGE, search: { date: d } as never, replace: true });
 
@@ -105,6 +125,16 @@ function DayView({ date }: { date?: string }) {
               <TableProperties /> Monthly register
             </Link>
           </Button>
+          {canCorrect ? (
+            <Button asChild variant="outline" size="sm">
+              <Link to={PAGE} search={{ tab: 'corrections' } as never}>
+                Corrections
+                {corrections.data?.pendingCount ? (
+                  <Badge tone="warning">{corrections.data.pendingCount}</Badge>
+                ) : null}
+              </Link>
+            </Button>
+          ) : null}
           {canReview ? (
             <Button asChild variant="outline" size="sm">
               <Link to={PAGE} search={{ tab: 'leave' } as never}>
@@ -282,6 +312,9 @@ function SectionSheet({ sectionId, date }: { sectionId: string; date: string }) 
 
 function SheetEditor({ sheet, back }: { sheet: AttendanceSheet; back: ReactNode }) {
   const save = useSaveAttendance(sheet.sectionId, sheet.date);
+  const askCorrection = useAskCorrection();
+  // A teacher who can't change this past day asks the office instead (correction request).
+  const [correcting, setCorrecting] = useState(false);
   const [marks, setMarks] = useState<Marks>(() => marksOf(sheet));
   const [reason, setReason] = useState('');
   const [dirty, setDirty] = useState(false);
@@ -301,7 +334,17 @@ function SheetEditor({ sheet, back }: { sheet: AttendanceSheet; back: ReactNode 
     () => new Set(sheet.rows.filter((r) => r.onLeave).map((r) => r.studentId)),
     [sheet.rows],
   );
-  const readOnly = !sheet.canEdit;
+  const readOnly = !sheet.canEdit && !correcting;
+  const original = useMemo(() => marksOf(sheet), [sheet]);
+  const corrections = sheet.rows
+    .filter((r) => marks[r.studentId]?.status !== original[r.studentId]?.status)
+    .map((r) => ({ studentId: r.studentId, to: marks[r.studentId]!.status! }));
+  const stopCorrecting = () => {
+    setCorrecting(false);
+    setDirty(false);
+    setReason('');
+    setMarks(marksOf(sheet));
+  };
 
   const set = (id: string, patch: Partial<Marks[string]>) => {
     setDirty(true);
@@ -319,6 +362,24 @@ function SheetEditor({ sheet, back }: { sheet: AttendanceSheet; back: ReactNode 
       ),
     );
   };
+  const sendCorrection = () =>
+    askCorrection.mutate(
+      {
+        sectionId: sheet.sectionId,
+        date: sheet.date,
+        changes: corrections,
+        reason: reason.trim(),
+      },
+      {
+        onSuccess: () => {
+          stopCorrecting();
+          toast.success('Correction sent to the office', {
+            description: 'You’ll be told when it’s decided.',
+          });
+        },
+        onError: (e) => toast.error(e.message),
+      },
+    );
   const submit = () =>
     save.mutate(
       {
@@ -339,8 +400,10 @@ function SheetEditor({ sheet, back }: { sheet: AttendanceSheet; back: ReactNode 
       },
     );
 
-  const canSave =
-    !readOnly && unmarked === 0 && dirty && (!sheet.needsReason || reason.trim().length >= 3);
+  const canSave = correcting
+    ? corrections.length > 0 && reason.trim().length >= 3
+    : !readOnly && unmarked === 0 && dirty && (!sheet.needsReason || reason.trim().length >= 3);
+  const needsReason = sheet.needsReason || correcting;
 
   return (
     <div className="flex flex-col gap-4">
@@ -357,16 +420,48 @@ function SheetEditor({ sheet, back }: { sheet: AttendanceSheet; back: ReactNode 
 
       {sheet.closed ? (
         <Notice>{closedText(sheet.closed)} Attendance can't be taken.</Notice>
+      ) : correcting ? (
+        <Notice>
+          Change the marks that are wrong, say why, and send. The office decides; nothing changes
+          until then.{' '}
+          <button type="button" className="underline" onClick={stopCorrecting}>
+            Cancel
+          </button>
+        </Notice>
       ) : readOnly ? (
         <Notice>
           {sheet.marked
             ? 'You can view this day but not change it.'
             : 'You can’t take attendance for this day.'}{' '}
           Past days are changed by the office, with a reason.
+          {sheet.canRequestCorrection ? (
+            <>
+              {' '}
+              <Button
+                variant="outline"
+                size="sm"
+                className="mt-2 flex"
+                onClick={() => setCorrecting(true)}
+              >
+                <FilePenLine /> Request a correction
+              </Button>
+            </>
+          ) : null}
         </Notice>
       ) : sheet.needsReason ? (
         <Notice>
           This is a past day. Changes need a reason and are recorded in the audit log.
+        </Notice>
+      ) : null}
+
+      {sheet.pendingCorrections ? (
+        <Notice>
+          {sheet.pendingCorrections === 1
+            ? 'A correction request for this day is waiting.'
+            : `${sheet.pendingCorrections} correction requests for this day are waiting.`}{' '}
+          <Link to={PAGE} search={{ tab: 'corrections' } as never} className="underline">
+            See requests
+          </Link>
         </Notice>
       ) : null}
 
@@ -376,7 +471,7 @@ function SheetEditor({ sheet, back }: { sheet: AttendanceSheet; back: ReactNode 
         </EmptyState>
       ) : (
         <>
-          {!readOnly ? (
+          {!readOnly && !correcting ? (
             <Button
               variant="outline"
               size="lg"
@@ -447,7 +542,7 @@ function SheetEditor({ sheet, back }: { sheet: AttendanceSheet; back: ReactNode 
                         </button>
                       ))}
                     </div>
-                    {m.status && m.status !== 'present' && !readOnly ? (
+                    {m.status && m.status !== 'present' && !readOnly && !correcting ? (
                       <Input
                         aria-label={`Note for ${r.name}`}
                         placeholder="Note (optional)"
@@ -471,10 +566,14 @@ function SheetEditor({ sheet, back }: { sheet: AttendanceSheet; back: ReactNode 
         // Sticky action bar: above the mobile tab bar (56 px + safe area), flush at lg.
         <div className="sticky bottom-[calc(3.5rem+env(safe-area-inset-bottom)+0.5rem)] z-20 rounded-[12px] border border-border bg-glass p-3 shadow-card backdrop-blur-md lg:bottom-4">
           <div className="flex flex-col gap-2">
-            {sheet.needsReason ? (
+            {needsReason ? (
               <Input
                 aria-label="Reason for changing a past day"
-                placeholder="Reason for the change (required)"
+                placeholder={
+                  correcting
+                    ? 'Why are these marks wrong? (required)'
+                    : 'Reason for the change (required)'
+                }
                 maxLength={300}
                 value={reason}
                 onChange={(e) => {
@@ -485,16 +584,20 @@ function SheetEditor({ sheet, back }: { sheet: AttendanceSheet; back: ReactNode 
             ) : null}
             <div className="flex items-center gap-3">
               <p className="min-w-0 flex-1 text-[13px] text-muted" aria-live="polite">
-                {unmarked ? `${unmarked} not marked` : countsLine(counts) || 'Everyone marked'}
+                {correcting
+                  ? `${corrections.length} change${corrections.length === 1 ? '' : 's'}`
+                  : unmarked
+                    ? `${unmarked} not marked`
+                    : countsLine(counts) || 'Everyone marked'}
               </p>
               <Button
                 variant="primary"
                 size="lg"
-                loading={save.isPending}
+                loading={correcting ? askCorrection.isPending : save.isPending}
                 disabled={!canSave}
-                onClick={submit}
+                onClick={correcting ? sendCorrection : submit}
               >
-                Save
+                {correcting ? 'Send request' : 'Save'}
               </Button>
             </div>
           </div>

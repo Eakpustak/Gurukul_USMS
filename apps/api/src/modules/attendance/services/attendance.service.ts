@@ -16,7 +16,7 @@ import { AppError, errors } from '../../../platform/errors/index.js';
 import { getSectionPlacement, listYearClasses } from '../../academics/index.js';
 import { academicYearOn, schoolDay, schoolDays } from '../../core-settings/index.js';
 import { isGuardianOf, rosterCounts, sectionRoster } from '../../students/index.js';
-import { attendanceRepo, fromDbDate, leaveRepo } from '../repo/attendance.repo.js';
+import { attendanceRepo, correctionRepo, fromDbDate, leaveRepo } from '../repo/attendance.repo.js';
 import { allowedSections as allowedSectionsOf, allows } from './scope.js';
 
 const P = ATTENDANCE_PERMISSIONS;
@@ -66,21 +66,32 @@ export function attendanceService(ctx: PlatformContext) {
     if (!closed && year?.id !== placement.yearId) closed = { kind: 'no-year' };
     const isPast = date < today();
     const edit = await allowedSections(who, isPast ? P.amend : P.mark, placement.yearId);
+    const canEdit = !closed && allows(edit, sectionId);
+    const ask =
+      isPast && !closed && !canEdit
+        ? await allowedSections(who, P.correctionRequest, placement.yearId)
+        : new Set<string>();
     return {
       placement,
       closed,
       isPast,
-      canEdit: !closed && allows(edit, sectionId),
+      canEdit,
+      mayAskCorrection: allows(ask, sectionId),
       editPermission: isPast ? P.amend : P.mark,
     };
   }
 
   async function sheet(who: Principal, sectionId: string, date: string): Promise<AttendanceSheet> {
-    const { placement, closed, isPast, canEdit } = await load(who, sectionId, date);
+    const { placement, closed, isPast, canEdit, mayAskCorrection } = await load(
+      who,
+      sectionId,
+      date,
+    );
     const [roster, session] = await Promise.all([
       sectionRoster(ctx.db, sectionId),
       attendanceRepo.findSession(ctx.db, sectionId, date),
     ]);
+    const pending = session ? (await correctionRepo.pendingOf(ctx.db, session.id)).length : 0;
     const onLeave = await leaveRepo.approvedOn(
       ctx.db,
       roster.map((s) => s.studentId),
@@ -105,6 +116,9 @@ export function attendanceService(ctx: PlatformContext) {
       closed,
       canEdit,
       needsReason: canEdit && isPast,
+      // Only a marked day can be corrected (an unmarked one is taken by the office).
+      canRequestCorrection: mayAskCorrection && Boolean(session),
+      pendingCorrections: pending,
       marked: session
         ? {
             submittedAt: session.submittedAt.toISOString(),

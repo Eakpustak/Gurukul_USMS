@@ -47,6 +47,7 @@ model School {
   attendanceSessionRows AttendanceSession[]
   attendanceRecordRows  AttendanceRecord[]
   leaveRequestRows      LeaveRequest[]
+  attCorrectionRows     AttendanceCorrection[]
 
   notificationRows Notification[]
 

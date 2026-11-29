@@ -123,6 +123,16 @@ export function describeAudit(
       return "didn't approve a leave request";
     case 'attendance.leave.withdraw':
       return 'withdrew a leave request';
+    case 'attendance.correction.request': {
+      const n = (e.after as { changes?: unknown[] } | null)?.changes?.length ?? 0;
+      return `asked to correct ${n} attendance mark${n === 1 ? '' : 's'}`;
+    }
+    case 'attendance.correction.approve':
+      return 'approved an attendance correction';
+    case 'attendance.correction.reject':
+      return "didn't approve an attendance correction";
+    case 'attendance.correction.withdraw':
+      return 'withdrew an attendance correction';
     case 'communication.notice.archive':
       return 'archived a notice';
     case 'communication.notice.delete':

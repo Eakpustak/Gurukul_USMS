@@ -1,4 +1,4 @@
-import type { AttendanceStatus, LeaveStatus } from '@usms/shared';
+import type { AttendanceStatus, CorrectionStatus, LeaveStatus } from '@usms/shared';
 import type { Db, Prisma } from '../../../platform/db/index.js';
 import type { Tx } from '../../../platform/context.js';
 
@@ -87,6 +87,69 @@ export const attendanceRepo = {
     await tx.attendanceRecord.createMany({
       data: records.map((r) => ({ sessionId, date: toDbDate(date), ...r })),
     });
+  },
+  /** Sets these students' statuses in a session (notes kept) and touches the session. */
+  async setStatuses(
+    tx: Tx,
+    sessionId: string,
+    changes: Array<{ studentId: string; to: AttendanceStatus }>,
+    actorId: string | null,
+  ) {
+    for (const c of changes) {
+      await tx.attendanceRecord.update({
+        where: { sessionId_studentId: { sessionId, studentId: c.studentId } },
+        data: { status: c.to },
+      });
+    }
+    await tx.attendanceSession.update({ where: { id: sessionId }, data: { updatedBy: actorId } });
+  },
+};
+
+export type CorrectionChange = { studentId: string; from: AttendanceStatus; to: AttendanceStatus };
+export type CorrectionRow = NonNullable<Awaited<ReturnType<typeof correctionRepo.find>>>;
+
+/** Teachers' correction requests (`att_corrections`). */
+export const correctionRepo = {
+  find(db: Q, id: string) {
+    return db.attendanceCorrection.findUnique({ where: { id } });
+  },
+
+  create(tx: Tx, data: Prisma.AttendanceCorrectionUncheckedCreateInput) {
+    return tx.attendanceCorrection.create({ data });
+  },
+
+  /** Moves a request on only if it is still `from` (two reviewers at once: one wins). */
+  async transition(
+    tx: Tx,
+    id: string,
+    from: CorrectionStatus,
+    data: Prisma.AttendanceCorrectionUncheckedUpdateManyInput,
+  ) {
+    const r = await tx.attendanceCorrection.updateMany({ where: { id, status: from }, data });
+    return r.count === 1;
+  },
+
+  /** Waiting requests oldest first (first come, first decided); others newest first. */
+  byStatus(db: Q, status: CorrectionStatus, limit: number) {
+    return db.attendanceCorrection.findMany({
+      where: { status },
+      orderBy: status === 'pending' ? { createdAt: 'asc' } : { updatedAt: 'desc' },
+      take: limit,
+    });
+  },
+
+  pendingOf(db: Q, sessionId: string) {
+    return db.attendanceCorrection.findMany({ where: { sessionId, status: 'pending' } });
+  },
+
+  /** Current marks of these sessions, keyed `sessionId:studentId`. */
+  async marks(db: Q, sessionIds: string[]) {
+    if (!sessionIds.length) return new Map<string, AttendanceStatus>();
+    const rows = await db.attendanceRecord.findMany({
+      where: { sessionId: { in: [...new Set(sessionIds)] } },
+      select: { sessionId: true, studentId: true, status: true },
+    });
+    return new Map(rows.map((r) => [`${r.sessionId}:${r.studentId}`, r.status]));
   },
 };
 

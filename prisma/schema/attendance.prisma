@@ -24,9 +24,10 @@ model AttendanceSession {
   createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz
   updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz
 
-  section      Section            @relation(fields: [sectionId], references: [id], onDelete: Restrict)
-  academicYear AcademicYear       @relation(fields: [academicYearId], references: [id], onDelete: Restrict)
+  section      Section                @relation(fields: [sectionId], references: [id], onDelete: Restrict)
+  academicYear AcademicYear           @relation(fields: [academicYearId], references: [id], onDelete: Restrict)
   records      AttendanceRecord[]
+  corrections  AttendanceCorrection[]
 
   @@unique([sectionId, date])
   @@index([schoolId, date])
@@ -84,4 +85,38 @@ model LeaveRequest {
   @@index([studentId, fromDate])
   @@index([schoolId, status, createdAt])
   @@map("att_leave_requests")
+}
+
+enum AttendanceCorrectionStatus {
+  pending
+  approved
+  rejected
+  withdrawn
+}
+
+/// A teacher's request to change a past, already marked day. Approval applies it as an amendment.
+model AttendanceCorrection {
+  id           String                     @id @default(uuid(7)) @db.Uuid
+  /// Owning school (ADR-020). Filled from the tenant context; RLS enforces it.
+  schoolId     String                     @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school       School                     @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  sessionId    String                     @map("session_id") @db.Uuid
+  sectionId    String                     @map("section_id") @db.Uuid
+  date         DateTime                   @db.Date
+  /// [{studentId, from, to}] — statuses only; `from` is the mark when asked.
+  changes      Json
+  reason       String
+  status       AttendanceCorrectionStatus @default(pending)
+  requestedBy  String?                    @map("requested_by") @db.Uuid
+  decidedBy    String?                    @map("decided_by") @db.Uuid
+  decidedAt    DateTime?                  @map("decided_at") @db.Timestamptz
+  decisionNote String?                    @map("decision_note")
+  createdAt    DateTime                   @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt    DateTime                   @updatedAt @map("updated_at") @db.Timestamptz
+
+  session AttendanceSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@index([schoolId, status, createdAt])
+  @@index([sessionId])
+  @@map("att_corrections")
 }
