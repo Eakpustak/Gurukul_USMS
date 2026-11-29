@@ -4,6 +4,10 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 
 ## [Unreleased] — Phase 1: School setup & Students
 
+### Fixed
+
+- **Deploy no longer stops half-way when the new api is unhealthy.** `docker compose up` fails when web's dependency on a healthy api isn't met, and under `set -e` `deploy.sh` exited right there: it printed no api logs, didn't roll back, and left web stopped (site down). It now carries on to the health check, prints container state and the last 200 api log lines, and rolls back to the previous release as documented. The api image's health check start period goes from 20 s to 120 s, because startup (migrations, then provisioning every school) takes ~20 s even on a fast machine. A good release is still marked healthy on its first successful probe.
+
 ### Added
 
 - **Attendance month summary** (attendance 0.6.0, P1 slice 4): **Attendance → Month summary** shows a month of the academic year for every section the caller can read (principal and office: all; teachers: their own): students on the roll, days marked of school days so far, %, and how many are below 75 %, with school totals; then the students below 75 % lowest first (up to 100), each linking to the section register. API `GET /attendance/summary?month`. No migration.

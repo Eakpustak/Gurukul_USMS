@@ -47,7 +47,11 @@ if [ -n "$(compose "$TAG" ps --status running -q db 2>/dev/null)" ]; then
 fi
 
 # The api container runs `prisma migrate deploy` before it starts listening.
-compose "$TAG" up -d --remove-orphans
+# `up` itself fails when api turns unhealthy (web waits for it). Under `set -e` that used to end the script right
+# here: no api logs, no rollback, web left stopped. Carry on instead; wait_healthy below decides and rolls back.
+if ! compose "$TAG" up -d --remove-orphans; then
+  log "compose up reported a failure — checking api health before deciding"
+fi
 
 wait_healthy() {
   local id status
@@ -62,11 +66,12 @@ wait_healthy() {
 }
 
 if ! wait_healthy "$TAG"; then
-  log "api did not become healthy — last logs:"
-  compose "$TAG" logs --tail 80 api || true
+  log "api did not become healthy — container state and last logs:"
+  compose "$TAG" ps -a api web || true
+  compose "$TAG" logs --no-color --tail 200 api || true
   if [ -n "$PREVIOUS" ] && [ "$PREVIOUS" != "$TAG" ]; then
     log "rolling back to $PREVIOUS"
-    compose "$PREVIOUS" up -d --remove-orphans
+    compose "$PREVIOUS" up -d --remove-orphans || log "compose up for $PREVIOUS reported a failure — checking health"
     wait_healthy "$PREVIOUS" && log "rolled back to $PREVIOUS" || log "ROLLBACK ALSO UNHEALTHY — manual action needed"
   fi
   exit 1

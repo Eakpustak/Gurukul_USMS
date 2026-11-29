@@ -21,7 +21,10 @@ RUN mkdir -p /data/files && chown node:node /data/files
 ENV FILES_DIR=/data/files
 USER node
 EXPOSE 4000
-HEALTHCHECK --interval=15s --timeout=3s --start-period=20s --retries=5 \
+# Boot = `prisma migrate deploy` + provisioning every school + listeners: ~20 s on a fast laptop, more on a small
+# server. Failed probes inside the start period don't count, and the first success marks it healthy straight away,
+# so a generous start period only delays the verdict for a broken release, never a good one.
+HEALTHCHECK --interval=15s --timeout=3s --start-period=120s --retries=5 \
   CMD wget -qO- http://127.0.0.1:4000/ready || exit 1
 # Call binaries directly: pnpm (Corepack) is not provisioned for the runtime user.
 CMD ["sh", "-c", "./node_modules/.bin/prisma migrate deploy && exec node apps/api/dist/main.js"]
