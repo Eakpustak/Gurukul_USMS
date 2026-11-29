@@ -27,6 +27,13 @@ export default defineClientModule({
       permission: ATTENDANCE_PERMISSIONS.read,
       component: () => import('./TodayWidget'),
     },
+    // Teachers only (own-class scope); the office's `all` scope doesn't match.
+    'attendance.my-class': {
+      title: 'My class',
+      size: '2x2',
+      permission: `${ATTENDANCE_PERMISSIONS.read}:own-class`,
+      component: () => import('./MyClassWidget'),
+    },
   },
   childCards: {
     'attendance.child': {

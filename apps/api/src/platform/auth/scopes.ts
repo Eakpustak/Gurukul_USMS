@@ -15,6 +15,7 @@ export type ClassTeachersProvider = (sectionId: string) => Promise<string[]>;
 export class Scopes {
   private ownSectionsProvider: OwnSectionsProvider | null = null;
   private classTeachersProvider: ClassTeachersProvider | null = null;
+  private classSectionsProvider: OwnSectionsProvider | null = null;
 
   provideOwnSections(fn: OwnSectionsProvider) {
     this.ownSectionsProvider = fn;
@@ -22,6 +23,15 @@ export class Scopes {
 
   provideClassTeachers(fn: ClassTeachersProvider) {
     this.classTeachersProvider = fn;
+  }
+
+  provideClassSections(fn: OwnSectionsProvider) {
+    this.classSectionsProvider = fn;
+  }
+
+  /** Sections a user is *class teacher* of in a year (not subject-teacher sections). */
+  async classSections(userId: string, academicYearId: string): Promise<string[]> {
+    return this.classSectionsProvider ? this.classSectionsProvider(userId, academicYearId) : [];
   }
 
   /** Who to tell about something in a section (e.g. a leave request). */

@@ -204,3 +204,11 @@ export function useAttendanceSummary(month: string | undefined) {
       unwrap(api.GET('/api/v1/attendance/summary', { params: { query: month ? { month } : {} } })),
   });
 }
+
+/** Class-teacher view: sections the caller is class teacher of (today, leave, year so far). */
+export function useMyClass() {
+  return useQuery({
+    queryKey: [...attendanceKey, 'my-class'],
+    queryFn: () => unwrap(api.GET('/api/v1/attendance/my-class')),
+  });
+}

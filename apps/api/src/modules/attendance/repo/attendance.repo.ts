@@ -252,6 +252,32 @@ export const leaveRepo = {
     return new Set(rows.map((r) => r.studentId));
   },
 
+  /** Approved leave of these students overlapping `from`..`to` (inclusive), soonest first. */
+  async approvedBetween(db: Q, studentIds: string[], from: string, to: string) {
+    if (!studentIds.length) return [];
+    const rows = await db.leaveRequest.findMany({
+      where: {
+        studentId: { in: studentIds },
+        status: 'approved',
+        fromDate: { lte: toDbDate(to) },
+        toDate: { gte: toDbDate(from) },
+      },
+      orderBy: [{ fromDate: 'asc' }, { createdAt: 'asc' }],
+      select: { studentId: true, fromDate: true, toDate: true },
+    });
+    return rows.map((r) => ({
+      studentId: r.studentId,
+      fromDate: fromDbDate(r.fromDate),
+      toDate: fromDbDate(r.toDate),
+    }));
+  },
+
+  /** Waiting requests of these students. */
+  pendingCount(db: Q, studentIds: string[]) {
+    if (!studentIds.length) return Promise.resolve(0);
+    return db.leaveRequest.count({ where: { studentId: { in: studentIds }, status: 'pending' } });
+  },
+
   /** Display names of requesters / reviewers. */
   async names(db: Q, userIds: Array<string | null>) {
     const ids = [...new Set(userIds.filter((x): x is string => Boolean(x)))];

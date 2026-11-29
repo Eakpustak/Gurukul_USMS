@@ -140,10 +140,16 @@ export const staffRepo = {
     }
   },
 
-  /** Sections a *signed-in user* is class teacher of in a year (only while they're current staff). */
-  async sectionsTaughtBy(db: Q, userId: string, academicYearId: string) {
+  /** Sections a *signed-in user* teaches in a year (any role, or just `role`), while current staff. */
+  async sectionsTaughtBy(
+    db: Q,
+    userId: string,
+    academicYearId: string,
+    role?: 'class_teacher' | 'subject_teacher',
+  ) {
     const rows = await db.staffAssignment.findMany({
       where: {
+        ...(role ? { role } : {}),
         staff: { userId, status: 'active' },
         section: { schoolClass: { academicYearId } },
       },

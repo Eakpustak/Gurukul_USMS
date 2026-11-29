@@ -427,3 +427,49 @@ export const AttendanceSummarySchema = z.object({
   lowPercent: z.number(),
 });
 export type AttendanceSummary = z.infer<typeof AttendanceSummarySchema>;
+
+/* ------------------------------------------------------------- my class */
+
+const MyClassStudentSchema = z.object({
+  studentId: z.uuid(),
+  name: z.string(),
+  rollNo: z.number().int().nullable(),
+});
+
+/** One section the caller is class teacher of: today, leave, and the year so far. */
+export const MyClassSectionSchema = z.object({
+  sectionId: z.uuid(),
+  classLabel: z.string(),
+  sectionName: z.string(),
+  students: z.number().int(),
+  /** Today's mark, null while not taken (or on a closed day). */
+  marked: z.object({ submittedAt: z.string(), counts: AttendanceCountsSchema }).nullable(),
+  /** Marked today as absent, late or half-day, by roll no. */
+  away: z.array(MyClassStudentSchema.extend({ status: AttendanceStatusSchema })),
+  /** Approved leave covering today. */
+  onLeave: z.array(MyClassStudentSchema.extend({ toDate: IsoDateSchema })),
+  /** Approved leave starting in the next 7 days, soonest first. */
+  upcomingLeave: z.array(
+    MyClassStudentSchema.extend({ fromDate: IsoDateSchema, toDate: IsoDateSchema }),
+  ),
+  /** Leave requests waiting for a decision. */
+  pendingLeave: z.number().int(),
+  /** Academic year so far (same % rule as the register). */
+  year: z.object({
+    markedDays: z.number().int(),
+    percent: z.number().nullable(),
+    /** Students on the roll below the low mark, lowest first. */
+    low: z.array(MyClassStudentSchema.extend({ percent: z.number() })),
+  }),
+});
+export type MyClassSection = z.infer<typeof MyClassSectionSchema>;
+
+export const MyClassSchema = z.object({
+  today: IsoDateSchema,
+  open: z.boolean(),
+  closed: ClosedDaySchema.nullable(),
+  yearLabel: z.string().nullable(),
+  sections: z.array(MyClassSectionSchema),
+  lowPercent: z.number(),
+});
+export type MyClass = z.infer<typeof MyClassSchema>;

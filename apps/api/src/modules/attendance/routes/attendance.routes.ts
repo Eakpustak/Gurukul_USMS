@@ -28,6 +28,7 @@ import {
   LeaveRequestCreateSchema,
   LeaveRequestSchema,
   LeaveReviewQuerySchema,
+  MyClassSchema,
 } from '@usms/shared';
 import type { PlatformContext } from '../../../platform/context.js';
 import { auditMeta } from '../../../platform/http/meta.js';
@@ -35,6 +36,7 @@ import { absenceAlerts } from '../services/absence-alerts.js';
 import { attendanceService } from '../services/attendance.service.js';
 import { correctionService } from '../services/correction.service.js';
 import { leaveService } from '../services/leave.service.js';
+import { myClassService } from '../services/my-class.service.js';
 import { reportService } from '../services/report.service.js';
 
 const P = ATTENDANCE_PERMISSIONS;
@@ -45,6 +47,7 @@ export async function attendanceRoutes(app: FastifyInstance, ctx: PlatformContex
   const leave = leaveService(ctx);
   const report = reportService(ctx);
   const corrections = correctionService(ctx);
+  const myClass = myClassService(ctx);
   // Registered once at boot with the routes; the bus only delivers while the module is on.
   ctx.events.subscribe('attendance', 'attendance.marked', absenceAlerts(ctx));
 
@@ -110,6 +113,20 @@ export async function attendanceRoutes(app: FastifyInstance, ctx: PlatformContex
     },
     (req) =>
       svc.save(req.principal!, req.params.sectionId, req.params.date, req.body, auditMeta(req)),
+  );
+
+  r.get(
+    '/my-class',
+    {
+      onRequest: [ctx.guards.authenticate],
+      preValidation: [ctx.guards.requirePermission(P.read)],
+      schema: {
+        tags: ['attendance'],
+        summary: 'Class-teacher view: today, leave and the year so far for my sections',
+        response: { 200: MyClassSchema },
+      },
+    },
+    (req) => myClass.myClass(req.principal!),
   );
 
   r.get(

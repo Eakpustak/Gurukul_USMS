@@ -7173,6 +7173,117 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/attendance/my-class": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Class-teacher view: today, leave and the year so far for my sections */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: date */
+                            today: string;
+                            open: boolean;
+                            closed: ({
+                                /** @enum {string} */
+                                kind: "weekly";
+                            } | {
+                                /** @enum {string} */
+                                kind: "holiday";
+                                title: string;
+                            } | {
+                                /** @enum {string} */
+                                kind: "no-year";
+                            } | {
+                                /** @enum {string} */
+                                kind: "future";
+                            }) | null;
+                            yearLabel: string | null;
+                            sections: {
+                                /** Format: uuid */
+                                sectionId: string;
+                                classLabel: string;
+                                sectionName: string;
+                                students: number;
+                                marked: {
+                                    submittedAt: string;
+                                    counts: {
+                                        present: number;
+                                        absent: number;
+                                        late: number;
+                                        half_day: number;
+                                        leave: number;
+                                    };
+                                } | null;
+                                away: {
+                                    /** Format: uuid */
+                                    studentId: string;
+                                    name: string;
+                                    rollNo: number | null;
+                                    /** @enum {string} */
+                                    status: "present" | "absent" | "late" | "half_day" | "leave";
+                                }[];
+                                onLeave: {
+                                    /** Format: uuid */
+                                    studentId: string;
+                                    name: string;
+                                    rollNo: number | null;
+                                    /** Format: date */
+                                    toDate: string;
+                                }[];
+                                upcomingLeave: {
+                                    /** Format: uuid */
+                                    studentId: string;
+                                    name: string;
+                                    rollNo: number | null;
+                                    /** Format: date */
+                                    fromDate: string;
+                                    /** Format: date */
+                                    toDate: string;
+                                }[];
+                                pendingLeave: number;
+                                year: {
+                                    markedDays: number;
+                                    percent: number | null;
+                                    low: {
+                                        /** Format: uuid */
+                                        studentId: string;
+                                        name: string;
+                                        rollNo: number | null;
+                                        percent: number;
+                                    }[];
+                                };
+                            }[];
+                            lowPercent: number;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/attendance/summary": {
         parameters: {
             query?: never;

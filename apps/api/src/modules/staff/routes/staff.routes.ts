@@ -59,6 +59,11 @@ export async function staffRoutes(app: FastifyInstance, ctx: PlatformContext) {
   ctx.scopes.provideOwnSections(async (userId, yearId) =>
     ctx.registry.isEnabled('staff') ? staffRepo.sectionsTaughtBy(ctx.db, userId, yearId) : [],
   );
+  ctx.scopes.provideClassSections(async (userId, yearId) =>
+    ctx.registry.isEnabled('staff')
+      ? staffRepo.sectionsTaughtBy(ctx.db, userId, yearId, 'class_teacher')
+      : [],
+  );
   ctx.scopes.provideClassTeachers(async (sectionId) =>
     ctx.registry.isEnabled('staff') ? staffRepo.classTeacherLogins(ctx.db, sectionId) : [],
   );
