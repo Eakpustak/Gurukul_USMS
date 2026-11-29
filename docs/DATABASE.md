@@ -101,6 +101,10 @@ Constraints: `fees_payments.idempotency_key` unique; **receipts never hard-delet
 
 **Implemented (slice 1, migration `communication_notices`):** `comm_notices(id, school_id, title 1–150, body 1–5000, audience NoticeAudience all|roles|parents|sections, audience_roles text[] (role keys), audience_sections uuid[] (section ids; migration `notices_to_parents`), status NoticeStatus draft|published|archived, pinned, expires_on date, published_at, published_by, archived_at, created_by, updated_by, …)` index `(school_id, status, published_at DESC)` · `comm_notice_reads(school_id, notice_id, user_id, read_at)` PK `(notice_id, user_id)`. Both with RLS (ADR-020). See `docs/modules/communication.md`. Planned: attachments, scheduled publish, `comm_messages` · `comm_templates` · `comm_broadcasts(id, channel, template_id, audience, status, scheduled_at)` · `comm_deliveries(id, broadcast_id, to, status, provider_ref, cost_paise, error)` · `comm_ptm_slots/bookings`
 
+### events (`evt_*`)
+
+**Implemented (slice 1, migration `school_events`):** `evt_events(id, school_id, title 3–120, description ≤1000, location ≤120, category text check ptm|exam|sports|cultural|trip|meeting|celebration|other, audience text check everyone|staff, start_date, end_date (≥ start, ≤ 31 days), start_time, end_time (HH:MM; end needs start), created_by, updated_by, …)` index `(school_id, start_date)`; RLS. See `docs/modules/events.md`.
+
 ### admissions (`adm_*`)
 
 `adm_enquiries` · `adm_applications(id, class_id, stage, data jsonb, score, decision)` · `adm_tests` · `adm_seat_matrix` · `adm_documents`
@@ -109,7 +113,7 @@ Constraints: `fees_payments.idempotency_key` unique; **receipts never hard-delet
 
 `cert_templates(id, type, body, fields)` · `cert_issued(id, serial_no, student_id, type, data, issued_by, qr_token, status)`
 
-### library (`lib_*`) · transport (`trn_*`) · hostel (`hst_*`) · inventory (`inv_*`) · health (`hlt_*`) · visitors (`vis_*`) · payroll (`pay_*`) · expenses (`exp_*`) · events (`evt_*`) · helpdesk (`hd_*`) · alumni (`alm_*`)
+### library (`lib_*`) · transport (`trn_*`) · hostel (`hst_*`) · inventory (`inv_*`) · health (`hlt_*`) · visitors (`vis_*`) · payroll (`pay_*`) · expenses (`exp_*`) · helpdesk (`hd_*`) · alumni (`alm_*`)
 
 Defined in each `docs/modules/<key>.md` when the module starts (Phase 7+). Same conventions apply.
 

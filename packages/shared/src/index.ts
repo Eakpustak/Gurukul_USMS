@@ -16,5 +16,6 @@ export * from './schemas/data-tools.js';
 export * from './schemas/staff.js';
 export * from './schemas/attendance.js';
 export * from './schemas/communication.js';
+export * from './schemas/events.js';
 export * from './schemas/notifications.js';
 export * from './schemas/numbering.js';

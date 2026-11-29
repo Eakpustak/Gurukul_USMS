@@ -1,0 +1,40 @@
+// events — tables owned by this module. Prefix: evt_*
+// FKs only to shared-kernel tables (MODULES.md §5). Run `pnpm db:migrate:dev` after adding models.
+//
+// Every table belongs to a school (ADR-020). Add to each model:
+//   schoolId String @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+//   school   School @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+// (+ the back-relation on School), make unique keys per school (@@unique([schoolId, …])), and
+// append to the migration:
+//   ALTER TABLE "<t>" ENABLE ROW LEVEL SECURITY;
+//   CREATE POLICY "school_isolation" ON "<t>" USING ("school_id" = app_school_id())
+//     WITH CHECK ("school_id" = app_school_id());
+// test/tenancy.test.ts fails for any table without them.
+
+/// A school event (PTM, sports day, exam week…). Holidays stay in core.settings.
+model SchoolEvent {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  /// Owning school (ADR-020). Filled from the tenant context; RLS enforces it.
+  schoolId    String   @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school      School   @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  title       String
+  /// Free text; may mention people. Never copied into audit or logs.
+  description String?
+  location    String?
+  /// ptm | exam | sports | cultural | trip | meeting | celebration | other (DB check)
+  category    String   @default("other")
+  /// everyone | staff (DB check)
+  audience    String   @default("everyone")
+  startDate   DateTime @map("start_date") @db.Date
+  endDate     DateTime @map("end_date") @db.Date
+  /// HH:MM, school local time; null = all day.
+  startTime   String?  @map("start_time")
+  endTime     String?  @map("end_time")
+  createdBy   String?  @map("created_by") @db.Uuid
+  updatedBy   String?  @map("updated_by") @db.Uuid
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@index([schoolId, startDate])
+  @@map("evt_events")
+}

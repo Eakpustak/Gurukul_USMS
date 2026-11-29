@@ -8790,6 +8790,284 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Events and holidays in a date range (default: the next 30 days) */
+        get: {
+            parameters: {
+                query?: {
+                    from?: string;
+                    to?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: date */
+                            from: string;
+                            /** Format: date */
+                            to: string;
+                            /** Format: date */
+                            today: string;
+                            events: {
+                                /** Format: uuid */
+                                id: string;
+                                title: string;
+                                description: string | null;
+                                location: string | null;
+                                /** @enum {string} */
+                                category: "ptm" | "exam" | "sports" | "cultural" | "trip" | "meeting" | "celebration" | "other";
+                                /** @enum {string} */
+                                audience: "everyone" | "staff";
+                                /** Format: date */
+                                startDate: string;
+                                /** Format: date */
+                                endDate: string;
+                                startTime: string | null;
+                                endTime: string | null;
+                                updatedAt: string;
+                            }[];
+                            holidays: {
+                                /** Format: uuid */
+                                id: string;
+                                title: string;
+                                /** Format: date */
+                                startDate: string;
+                                /** Format: date */
+                                endDate: string;
+                                /** @enum {string} */
+                                type: "national" | "festival" | "vacation" | "closure" | "other";
+                            }[];
+                            canManage: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Add an event */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        title: string;
+                        description?: string | null;
+                        location?: string | null;
+                        /**
+                         * @default other
+                         * @enum {string}
+                         */
+                        category?: "ptm" | "exam" | "sports" | "cultural" | "trip" | "meeting" | "celebration" | "other";
+                        /**
+                         * @default everyone
+                         * @enum {string}
+                         */
+                        audience?: "everyone" | "staff";
+                        /** Format: date */
+                        startDate: string;
+                        endDate?: string | null;
+                        startTime?: string | null;
+                        endTime?: string | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            title: string;
+                            description: string | null;
+                            location: string | null;
+                            /** @enum {string} */
+                            category: "ptm" | "exam" | "sports" | "cultural" | "trip" | "meeting" | "celebration" | "other";
+                            /** @enum {string} */
+                            audience: "everyone" | "staff";
+                            /** Format: date */
+                            startDate: string;
+                            /** Format: date */
+                            endDate: string;
+                            startTime: string | null;
+                            endTime: string | null;
+                            updatedAt: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/events/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One event */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            title: string;
+                            description: string | null;
+                            location: string | null;
+                            /** @enum {string} */
+                            category: "ptm" | "exam" | "sports" | "cultural" | "trip" | "meeting" | "celebration" | "other";
+                            /** @enum {string} */
+                            audience: "everyone" | "staff";
+                            /** Format: date */
+                            startDate: string;
+                            /** Format: date */
+                            endDate: string;
+                            startTime: string | null;
+                            endTime: string | null;
+                            updatedAt: string;
+                        };
+                    };
+                };
+            };
+        };
+        /** Change an event (whole event) */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        title: string;
+                        description?: string | null;
+                        location?: string | null;
+                        /**
+                         * @default other
+                         * @enum {string}
+                         */
+                        category?: "ptm" | "exam" | "sports" | "cultural" | "trip" | "meeting" | "celebration" | "other";
+                        /**
+                         * @default everyone
+                         * @enum {string}
+                         */
+                        audience?: "everyone" | "staff";
+                        /** Format: date */
+                        startDate: string;
+                        endDate?: string | null;
+                        startTime?: string | null;
+                        endTime?: string | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            title: string;
+                            description: string | null;
+                            location: string | null;
+                            /** @enum {string} */
+                            category: "ptm" | "exam" | "sports" | "cultural" | "trip" | "meeting" | "celebration" | "other";
+                            /** @enum {string} */
+                            audience: "everyone" | "staff";
+                            /** Format: date */
+                            startDate: string;
+                            /** Format: date */
+                            endDate: string;
+                            startTime: string | null;
+                            endTime: string | null;
+                            updatedAt: string;
+                        };
+                    };
+                };
+            };
+        };
+        post?: never;
+        /** Remove an event */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            ok: true;
+                        };
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {

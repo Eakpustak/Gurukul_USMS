@@ -7,6 +7,7 @@ import { DATA_TOOLS_PERMISSIONS } from './schemas/data-tools.js';
 import { STAFF_PERMISSIONS } from './schemas/staff.js';
 import { ATTENDANCE_PERMISSIONS, attendancePercent, emptyCounts } from './schemas/attendance.js';
 import { COMMUNICATION_PERMISSIONS } from './schemas/communication.js';
+import { EVENTS_PERMISSIONS } from './schemas/events.js';
 import { FlagKeySchema, ModuleKeySchema } from './schemas/modules.js';
 
 describe('permissions', () => {
@@ -23,6 +24,7 @@ describe('permissions', () => {
       ...Object.values(STAFF_PERMISSIONS),
       ...Object.values(ATTENDANCE_PERMISSIONS),
       ...Object.values(COMMUNICATION_PERMISSIONS),
+      ...Object.values(EVENTS_PERMISSIONS),
     ]);
     for (const r of SYSTEM_ROLES) {
       if (r.grants === '*') continue;

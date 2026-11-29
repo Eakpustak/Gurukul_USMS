@@ -14,6 +14,7 @@ import dataTools from './data-tools/module.manifest.js';
 import staff from './staff/module.manifest.js';
 import attendance from './attendance/module.manifest.js';
 import communication from './communication/module.manifest.js';
+import events from './events/module.manifest.js';
 
 export const manifests: Manifest[] = [
   coreAudit,
@@ -30,5 +31,6 @@ export const manifests: Manifest[] = [
   staff,
   attendance,
   communication,
+  events,
   // @gen:module-insert
 ];

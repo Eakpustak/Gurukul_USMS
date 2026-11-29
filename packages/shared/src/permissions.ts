@@ -57,6 +57,7 @@ import { DATA_TOOLS_PERMISSIONS } from './schemas/data-tools.js';
 import { STAFF_PERMISSIONS } from './schemas/staff.js';
 import { ATTENDANCE_PERMISSIONS } from './schemas/attendance.js';
 import { COMMUNICATION_PERMISSIONS } from './schemas/communication.js';
+import { EVENTS_PERMISSIONS } from './schemas/events.js';
 
 const all = (permission: string) => ({ permission, scope: 'all' as const });
 const ownClass = (permission: string) => ({ permission, scope: 'own-class' as const });
@@ -93,6 +94,8 @@ export const SYSTEM_ROLES: readonly SystemRoleSeed[] = [
       all(ATTENDANCE_PERMISSIONS.leaveReview),
       all(COMMUNICATION_PERMISSIONS.noticeRead),
       all(COMMUNICATION_PERMISSIONS.noticeManage),
+      all(EVENTS_PERMISSIONS.read),
+      all(EVENTS_PERMISSIONS.manage),
     ],
   },
   {
@@ -122,6 +125,8 @@ export const SYSTEM_ROLES: readonly SystemRoleSeed[] = [
       all(ATTENDANCE_PERMISSIONS.leaveReview),
       all(COMMUNICATION_PERMISSIONS.noticeRead),
       all(COMMUNICATION_PERMISSIONS.noticeManage),
+      all(EVENTS_PERMISSIONS.read),
+      all(EVENTS_PERMISSIONS.manage),
     ],
   },
   {
@@ -133,6 +138,7 @@ export const SYSTEM_ROLES: readonly SystemRoleSeed[] = [
       all(ACADEMICS_PERMISSIONS.classRead),
       all(STUDENTS_PERMISSIONS.studentRead),
       all(COMMUNICATION_PERMISSIONS.noticeRead),
+      all(EVENTS_PERMISSIONS.read),
     ],
   },
   {
@@ -148,6 +154,7 @@ export const SYSTEM_ROLES: readonly SystemRoleSeed[] = [
       ownClass(ATTENDANCE_PERMISSIONS.mark),
       ownClass(ATTENDANCE_PERMISSIONS.correctionRequest),
       all(COMMUNICATION_PERMISSIONS.noticeRead),
+      all(EVENTS_PERMISSIONS.read),
     ],
   },
   {
@@ -164,6 +171,7 @@ export const SYSTEM_ROLES: readonly SystemRoleSeed[] = [
       ownClass(ATTENDANCE_PERMISSIONS.correctionRequest),
       ownClass(ATTENDANCE_PERMISSIONS.leaveReview),
       all(COMMUNICATION_PERMISSIONS.noticeRead),
+      all(EVENTS_PERMISSIONS.read),
     ],
   },
   {
@@ -175,6 +183,7 @@ export const SYSTEM_ROLES: readonly SystemRoleSeed[] = [
       { permission: ATTENDANCE_PERMISSIONS.childRead, scope: 'own-children' },
       { permission: ATTENDANCE_PERMISSIONS.leaveRequest, scope: 'own-children' },
       { permission: COMMUNICATION_PERMISSIONS.noticeRead, scope: 'own-children' },
+      { permission: EVENTS_PERMISSIONS.read, scope: 'own-children' },
     ],
   },
   {

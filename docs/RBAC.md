@@ -50,11 +50,13 @@ User ──< UserRole >── Role ──< RolePermission(permission, scope) >�
 | Fees: view dues        | ✓   | ✓         | ✓     | ✓    | —       | own | own    | —       |
 | Notices: publish       | ✓   | ✓         | ✓     | —    | own     | own | —      | —       |
 | Notices: read          | ✓   | ✓         | ✓     | ✓    | ✓       | ✓   | ✓      | ✓       |
+| Events: add/change     | ✓   | ✓         | ✓     | —    | —       | —   | —      | —       |
+| Events: view           | ✓   | ✓         | ✓     | ✓    | ✓       | ✓   | own¹   | —       |
 | Certificates: issue    | ✓   | approve   | ✓     | —    | —       | —   | —      | —       |
 | Reports: finance       | ✓   | ✓         | —     | ✓    | —       | —   | —      | —       |
 | Data import/export     | ✓   | —         | ✓     | —    | —       | —   | —      | —       |
 
-\* needs reason + second-person approval above a threshold (configurable).
+\* needs reason + second-person approval above a threshold (configurable). ¹ events for everyone only (not staff-only ones).
 
 ## 4. Enforcement
 

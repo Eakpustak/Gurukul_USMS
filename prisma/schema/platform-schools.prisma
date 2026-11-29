@@ -54,6 +54,8 @@ model School {
   noticeRows     Notice[]
   noticeReadRows NoticeRead[]
 
+  schoolEventRows SchoolEvent[]
+
   otpChallengeRows OtpChallenge[]
   authSettingsRows AuthSettings[]
 

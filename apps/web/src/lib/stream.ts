@@ -39,6 +39,10 @@ export function useLiveUpdates(): LiveStatus {
         void qc.invalidateQueries({ queryKey: ['notices'] });
         void qc.invalidateQueries({ queryKey: ['audit'] });
       }
+      if (event === 'events.changed') {
+        void qc.invalidateQueries({ queryKey: ['events'] });
+        void qc.invalidateQueries({ queryKey: ['audit'] });
+      }
       if (event === 'attendance.changed') {
         void qc.invalidateQueries({ queryKey: ['attendance'] });
       }

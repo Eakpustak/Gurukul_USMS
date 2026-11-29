@@ -19,7 +19,7 @@ The school's master settings: its profile (name, address, affiliation, UDISE+, c
 
 **In (0.1.0):** school profile, academic years (create, edit, make current), current year in bootstrap, live refresh over SSE.
 **Done since:** numbering formats (0.2.0), school calendar — terms, working week, holidays (0.3.0).
-**Next slices:** receipt/roll numbering, logo upload (needs `core.files`), events calendar (FR-C-03).
+**Next slices:** receipt/roll numbering, logo upload (needs `core.files`), events calendar (FR-C-03) — now its own module `events` (`docs/modules/events.md`).
 **Out:** multi-campus.
 
 ## 4. Screens
@@ -43,7 +43,7 @@ The school's master settings: its profile (name, address, affiliation, UDISE+, c
 - **Re-dating a year** is refused while terms or holidays would fall outside it.
 - **"Add national holidays"** adds only the fixed gazetted dates (Republic Day 26 Jan, Independence Day 15 Aug, Gandhi Jayanti 2 Oct) that fall inside the year and aren't there yet. Festivals move every year, so the school enters them.
 - Day rules live in `@usms/shared` (`isWeeklyOff`, `closedReason`, `eachDate`) so the page and the API count the same way. A holiday's `schoolDaysOff` doesn't count weekly offs inside it twice.
-- **Public API** (for attendance): `schoolDay(db, date)` → `{open:true}` or `{open:false, reason: weekly | holiday(title) | no-year}`; `schoolDays(db, from, to)` → open dates.
+- **Public API** (for attendance, events): `holidaysBetween(db, from, to)` → holidays overlapping the range; `schoolDay(db, date)` → `{open:true}` or `{open:false, reason: weekly | holiday(title) | no-year}`; `schoolDays(db, from, to)` → open dates.
 
 | Method | Path                                           | Permission                 | Notes                                                       |
 | ------ | ---------------------------------------------- | -------------------------- | ----------------------------------------------------------- |

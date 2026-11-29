@@ -121,6 +121,20 @@ export async function schoolDays(db: Db, from: string, to: string): Promise<stri
   return out;
 }
 
+/** Holidays overlapping `from`..`to` (inclusive), by start date. For calendars elsewhere (events). */
+export async function holidaysBetween(
+  db: Db,
+  from: string,
+  to: string,
+): Promise<
+  Array<{ id: string; title: string; startDate: string; endDate: string; type: HolidayType }>
+> {
+  const rows = await calendarRepo.holidaysBetween(db, toDate(from), toDate(to));
+  return rows
+    .map((h) => ({ id: h.id, ...plain(h), type: h.type as HolidayType }))
+    .sort((a, b) => a.startDate.localeCompare(b.startDate) || a.title.localeCompare(b.title));
+}
+
 /* --------------------------------------------------------------- service */
 
 export function calendarService(ctx: PlatformContext) {
