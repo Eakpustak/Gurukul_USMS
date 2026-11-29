@@ -15,13 +15,23 @@ export const eventsRepo = {
     return db.schoolEvent.findUnique({ where: { id } });
   },
 
-  /** Events overlapping `from`..`to`, optionally only these audiences. Start date, then time. */
-  between(db: Q, from: string, to: string, audiences?: string[]) {
+  /**
+   * Events overlapping `from`..`to`. `parentOf` limits to what a parent may see: events for
+   * everyone, and section events for these sections. Start date, then time.
+   */
+  between(db: Q, from: string, to: string, parentOf?: string[]) {
     return db.schoolEvent.findMany({
       where: {
         startDate: { lte: toDbDate(to) },
         endDate: { gte: toDbDate(from) },
-        ...(audiences ? { audience: { in: audiences } } : {}),
+        ...(parentOf
+          ? {
+              OR: [
+                { audience: 'everyone' },
+                { audience: 'sections', audienceSections: { hasSome: parentOf } },
+              ],
+            }
+          : {}),
       },
       orderBy: [
         { startDate: 'asc' },

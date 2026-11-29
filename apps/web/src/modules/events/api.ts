@@ -36,3 +36,12 @@ export function useDeleteEvent() {
     onSuccess: () => void qc.invalidateQueries({ queryKey: eventsKey }),
   });
 }
+
+/** Current-year sections for the "Chosen classes" picker (managers). */
+export function useEventAudiences(enabled: boolean) {
+  return useQuery({
+    queryKey: [...eventsKey, 'audiences'],
+    enabled,
+    queryFn: () => unwrap(api.GET('/api/v1/events/audiences')),
+  });
+}

@@ -9,12 +9,15 @@ import {
 } from '@usms/shared';
 import { Button, Dialog, DialogContent, Field, Input, inputClass, toast } from '@usms/ui';
 import { ApiError } from '../../lib/api';
-import { useDeleteEvent, useSaveEvent } from './api';
+import { useDeleteEvent, useEventAudiences, useSaveEvent } from './api';
+import { SectionPicker } from './SectionPicker';
 
 interface Form {
   title: string;
   category: EventCategory;
   audience: EventAudience;
+  audienceSections: string[];
+  notify: boolean;
   startDate: string;
   endDate: string;
   startTime: string;
@@ -27,6 +30,8 @@ const fromEvent = (e: SchoolEvent | null, date: string): Form => ({
   title: e?.title ?? '',
   category: e?.category ?? 'other',
   audience: e?.audience ?? 'everyone',
+  audienceSections: e?.audienceSections.map((s) => s.sectionId) ?? [],
+  notify: false,
   startDate: e?.startDate ?? date,
   endDate: e && e.endDate !== e.startDate ? e.endDate : '',
   startTime: e?.startTime ?? '',
@@ -39,6 +44,8 @@ const body = (f: Form) => ({
   title: f.title,
   category: f.category,
   audience: f.audience,
+  audienceSections: f.audience === 'sections' ? f.audienceSections : [],
+  notify: f.notify,
   startDate: f.startDate,
   endDate: f.endDate || null,
   startTime: f.startTime || null,
@@ -60,6 +67,7 @@ export function EventEditor({
   onClose: () => void;
 }) {
   const save = useSaveEvent();
+  const audiences = useEventAudiences(open);
   const del = useDeleteEvent();
   const [f, setF] = useState<Form>(() => fromEvent(event, date));
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -91,7 +99,9 @@ export function EventEditor({
       { id: event?.id, body: body(f) },
       {
         onSuccess: (saved) => {
-          toast.success(event ? 'Event updated' : 'Event added', { description: saved.title });
+          toast.success(event ? 'Event updated' : 'Event added', {
+            description: f.notify ? `${saved.title} · people told in the app` : saved.title,
+          });
           onClose();
         },
         onError: (err) => {
@@ -167,6 +177,7 @@ export function EventEditor({
                 >
                   <option value="everyone">Staff and parents</option>
                   <option value="staff">Staff only</option>
+                  <option value="sections">Chosen classes</option>
                 </select>
               )}
             </Field>
@@ -212,6 +223,14 @@ export function EventEditor({
               )}
             </Field>
           </div>
+          {f.audience === 'sections' ? (
+            <SectionPicker
+              audiences={audiences.data}
+              value={f.audienceSections}
+              onChange={set('audienceSections')}
+              error={errors.audienceSections}
+            />
+          ) : null}
           <Field label="Where" hint="Optional" error={errors.location}>
             {(p) => (
               <Input
@@ -234,6 +253,24 @@ export function EventEditor({
               />
             )}
           </Field>
+          <label className="flex min-h-10 cursor-pointer items-start gap-3 text-sm">
+            <input
+              type="checkbox"
+              checked={f.notify}
+              onChange={(e) => set('notify')(e.target.checked)}
+              className="mt-0.5 size-4 accent-[var(--color-brand)]"
+            />
+            <span>
+              {event ? 'Tell them about the change' : 'Tell them now'}
+              <span className="block text-[13px] text-muted">
+                {f.audience === 'staff'
+                  ? 'A bell notification to staff.'
+                  : f.audience === 'sections'
+                    ? "A bell notification to these sections' parents (with the parent app) and class teachers."
+                    : 'A bell notification to staff and parents with the parent app.'}
+              </span>
+            </span>
+          </label>
           {formError ? (
             <p role="alert" className="text-sm text-danger">
               {formError}

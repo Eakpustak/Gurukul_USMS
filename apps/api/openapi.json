@@ -24951,8 +24951,30 @@
                             "type": "string",
                             "enum": [
                               "everyone",
-                              "staff"
+                              "staff",
+                              "sections"
                             ]
+                          },
+                          "audienceSections": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "sectionId": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                },
+                                "label": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "sectionId",
+                                "label"
+                              ],
+                              "additionalProperties": false
+                            }
                           },
                           "startDate": {
                             "type": "string",
@@ -24987,6 +25009,7 @@
                           "location",
                           "category",
                           "audience",
+                          "audienceSections",
                           "startDate",
                           "endDate",
                           "startTime",
@@ -25117,8 +25140,23 @@
                     "type": "string",
                     "enum": [
                       "everyone",
-                      "staff"
+                      "staff",
+                      "sections"
                     ]
+                  },
+                  "audienceSections": {
+                    "default": [],
+                    "maxItems": 100,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    }
+                  },
+                  "notify": {
+                    "default": false,
+                    "type": "boolean"
                   },
                   "startDate": {
                     "type": "string",
@@ -25213,8 +25251,30 @@
                       "type": "string",
                       "enum": [
                         "everyone",
-                        "staff"
+                        "staff",
+                        "sections"
                       ]
+                    },
+                    "audienceSections": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "sectionId": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "label": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "sectionId",
+                          "label"
+                        ],
+                        "additionalProperties": false
+                      }
                     },
                     "startDate": {
                       "type": "string",
@@ -25249,11 +25309,82 @@
                     "location",
                     "category",
                     "audience",
+                    "audienceSections",
                     "startDate",
                     "endDate",
                     "startTime",
                     "endTime",
                     "updatedAt"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/events/audiences": {
+      "get": {
+        "summary": "Sections of the current year, for choosing who an event is for",
+        "tags": [
+          "events"
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "yearLabel": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "classes": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "classLabel": {
+                            "type": "string"
+                          },
+                          "sections": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                },
+                                "name": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "name"
+                              ],
+                              "additionalProperties": false
+                            }
+                          }
+                        },
+                        "required": [
+                          "classLabel",
+                          "sections"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "yearLabel",
+                    "classes"
                   ],
                   "additionalProperties": false
                 }
@@ -25326,8 +25457,30 @@
                       "type": "string",
                       "enum": [
                         "everyone",
-                        "staff"
+                        "staff",
+                        "sections"
                       ]
+                    },
+                    "audienceSections": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "sectionId": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "label": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "sectionId",
+                          "label"
+                        ],
+                        "additionalProperties": false
+                      }
                     },
                     "startDate": {
                       "type": "string",
@@ -25362,6 +25515,7 @@
                     "location",
                     "category",
                     "audience",
+                    "audienceSections",
                     "startDate",
                     "endDate",
                     "startTime",
@@ -25433,8 +25587,23 @@
                     "type": "string",
                     "enum": [
                       "everyone",
-                      "staff"
+                      "staff",
+                      "sections"
                     ]
+                  },
+                  "audienceSections": {
+                    "default": [],
+                    "maxItems": 100,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    }
+                  },
+                  "notify": {
+                    "default": false,
+                    "type": "boolean"
                   },
                   "startDate": {
                     "type": "string",
@@ -25541,8 +25710,30 @@
                       "type": "string",
                       "enum": [
                         "everyone",
-                        "staff"
+                        "staff",
+                        "sections"
                       ]
+                    },
+                    "audienceSections": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "sectionId": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "label": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "sectionId",
+                          "label"
+                        ],
+                        "additionalProperties": false
+                      }
                     },
                     "startDate": {
                       "type": "string",
@@ -25577,6 +25768,7 @@
                     "location",
                     "category",
                     "audience",
+                    "audienceSections",
                     "startDate",
                     "endDate",
                     "startTime",

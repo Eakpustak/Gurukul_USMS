@@ -103,7 +103,7 @@ Constraints: `fees_payments.idempotency_key` unique; **receipts never hard-delet
 
 ### events (`evt_*`)
 
-**Implemented (slice 1, migration `school_events`):** `evt_events(id, school_id, title 3–120, description ≤1000, location ≤120, category text check ptm|exam|sports|cultural|trip|meeting|celebration|other, audience text check everyone|staff, start_date, end_date (≥ start, ≤ 31 days), start_time, end_time (HH:MM; end needs start), created_by, updated_by, …)` index `(school_id, start_date)`; RLS. See `docs/modules/events.md`.
+**Implemented (slice 1, migration `school_events`; slice 2 `event_audiences`):** `evt_events(id, school_id, title 3–120, description ≤1000, location ≤120, category text check ptm|exam|sports|cultural|trip|meeting|celebration|other, audience text check everyone|staff|sections, audience_sections uuid[] (1–100 iff sections), start_date, end_date (≥ start, ≤ 31 days), start_time, end_time (HH:MM; end needs start), created_by, updated_by, …)` index `(school_id, start_date)`; RLS. See `docs/modules/events.md`.
 
 ### admissions (`adm_*`)
 

@@ -31,12 +31,17 @@ export const EVENT_CATEGORY_LABEL: Record<EventCategory, string> = {
   other: 'Other',
 };
 
-/** `everyone` = staff and parents; `staff` = staff only (never shown to parent logins). */
-export const EVENT_AUDIENCES = ['everyone', 'staff'] as const;
+/**
+ * `everyone` = staff and parents; `staff` = staff only (never shown to parent logins);
+ * `sections` = staff and the parents of children in chosen sections (current year).
+ */
+export const EVENT_AUDIENCES = ['everyone', 'staff', 'sections'] as const;
 export type EventAudience = (typeof EVENT_AUDIENCES)[number];
 
 /** Longest event, in days (inclusive). A longer closure is a holiday, not an event. */
 export const EVENT_MAX_DAYS = 31;
+/** Most sections one event may be for. */
+export const EVENT_MAX_SECTIONS = 100;
 /** Widest range one GET may ask for, in days. */
 export const EVENT_RANGE_MAX_DAYS = 93;
 
@@ -60,6 +65,10 @@ export const EventInputSchema = z
     location: optText(120),
     category: z.enum(EVENT_CATEGORIES).default('other'),
     audience: z.enum(EVENT_AUDIENCES).default('everyone'),
+    /** For `sections` only (ignored otherwise). */
+    audienceSections: z.array(z.uuid()).max(EVENT_MAX_SECTIONS).default([]),
+    /** Tell the audience in the app now (bell notification). */
+    notify: z.boolean().default(false),
     startDate: IsoDateSchema,
     /** Defaults to the start date (a one-day event). */
     endDate: IsoDateSchema.nullish(),
@@ -69,6 +78,7 @@ export const EventInputSchema = z
   .transform((e) => ({
     ...e,
     endDate: e.endDate ?? e.startDate,
+    audienceSections: e.audience === 'sections' ? [...new Set(e.audienceSections)] : [],
     startTime: e.startTime ?? null,
     endTime: e.endTime ?? null,
   }))
@@ -80,6 +90,12 @@ export const EventInputSchema = z
         code: 'custom',
         path: ['endDate'],
         message: `Up to ${EVENT_MAX_DAYS} days; add a longer break as a holiday`,
+      });
+    if (e.audience === 'sections' && !e.audienceSections.length)
+      c.addIssue({
+        code: 'custom',
+        path: ['audienceSections'],
+        message: 'Choose at least one section',
       });
     if (e.endTime && !e.startTime)
       c.addIssue({ code: 'custom', path: ['startTime'], message: 'Add a start time first' });
@@ -97,6 +113,8 @@ export const EventSchema = z.object({
   location: z.string().nullable(),
   category: z.enum(EVENT_CATEGORIES),
   audience: z.enum(EVENT_AUDIENCES),
+  /** For `sections`: which ones, with labels ("Class 8 · A"); empty otherwise. */
+  audienceSections: z.array(z.object({ sectionId: z.uuid(), label: z.string() })),
   startDate: IsoDateSchema,
   endDate: IsoDateSchema,
   startTime: z.string().nullable(),
@@ -137,3 +155,15 @@ export const EventListSchema = z.object({
   canManage: z.boolean(),
 });
 export type EventList = z.infer<typeof EventListSchema>;
+
+/** Sections of the current year by class, for the audience picker (managers). */
+export const EventAudiencesSchema = z.object({
+  yearLabel: z.string().nullable(),
+  classes: z.array(
+    z.object({
+      classLabel: z.string(),
+      sections: z.array(z.object({ id: z.uuid(), name: z.string() })),
+    }),
+  ),
+});
+export type EventAudiences = z.infer<typeof EventAudiencesSchema>;

@@ -151,6 +151,13 @@ export default function EventsPage() {
   );
 }
 
+/** "Class 8 · A", "Class 8 · A, Class 8 · B", "Class 8 · A +3". */
+function sectionsText(list: { label: string }[]) {
+  if (!list.length) return 'Chosen classes';
+  if (list.length <= 2) return list.map((x) => x.label).join(', ');
+  return `${list[0]!.label} +${list.length - 1}`;
+}
+
 function Item({ item, onEdit }: { item: AgendaItem; onEdit?: () => void }) {
   const multi = item.endDate !== item.startDate ? `till ${formatDate(item.endDate)}` : null;
   if (item.kind === 'holiday') {
@@ -168,6 +175,11 @@ function Item({ item, onEdit }: { item: AgendaItem; onEdit?: () => void }) {
       <div className="flex flex-wrap items-center gap-2">
         <span className="min-w-0 flex-1 font-medium">{item.title}</span>
         {item.audience === 'staff' ? <Badge tone="info">Staff only</Badge> : null}
+        {item.audience === 'sections' ? (
+          <Badge tone="info" title={item.audienceSections.map((x) => x.label).join(', ')}>
+            {sectionsText(item.audienceSections)}
+          </Badge>
+        ) : null}
         <Badge tone="brand">{EVENT_CATEGORY_LABEL[item.category]}</Badge>
       </div>
       <div className="flex flex-wrap gap-x-3 gap-y-0.5 text-[13px] text-muted">

@@ -23,8 +23,10 @@ model SchoolEvent {
   location    String?
   /// ptm | exam | sports | cultural | trip | meeting | celebration | other (DB check)
   category    String   @default("other")
-  /// everyone | staff (DB check)
-  audience    String   @default("everyone")
+  /// everyone | staff | sections (DB check)
+  audience         String   @default("everyone")
+  /// Section ids when audience = sections (current year at the time of saving).
+  audienceSections String[] @default([]) @map("audience_sections") @db.Uuid
   startDate   DateTime @map("start_date") @db.Date
   endDate     DateTime @map("end_date") @db.Date
   /// HH:MM, school local time; null = all day.

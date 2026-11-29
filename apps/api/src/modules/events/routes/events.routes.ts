@@ -3,6 +3,7 @@ import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import {
   EVENTS_PERMISSIONS,
+  EventAudiencesSchema,
   EventIdParamsSchema,
   EventInputSchema,
   EventListQuerySchema,
@@ -40,6 +41,19 @@ export async function eventsRoutes(app: FastifyInstance, ctx: PlatformContext) {
       },
     },
     (req) => svc.list(req.principal!, req.query),
+  );
+
+  r.get(
+    '/audiences',
+    {
+      ...manage,
+      schema: {
+        tags,
+        summary: 'Sections of the current year, for choosing who an event is for',
+        response: { 200: EventAudiencesSchema },
+      },
+    },
+    () => svc.audiences(),
   );
 
   r.get(

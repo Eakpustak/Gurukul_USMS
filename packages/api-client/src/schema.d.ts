@@ -8832,7 +8832,12 @@ export interface paths {
                                 /** @enum {string} */
                                 category: "ptm" | "exam" | "sports" | "cultural" | "trip" | "meeting" | "celebration" | "other";
                                 /** @enum {string} */
-                                audience: "everyone" | "staff";
+                                audience: "everyone" | "staff" | "sections";
+                                audienceSections: {
+                                    /** Format: uuid */
+                                    sectionId: string;
+                                    label: string;
+                                }[];
                                 /** Format: date */
                                 startDate: string;
                                 /** Format: date */
@@ -8882,7 +8887,11 @@ export interface paths {
                          * @default everyone
                          * @enum {string}
                          */
-                        audience?: "everyone" | "staff";
+                        audience?: "everyone" | "staff" | "sections";
+                        /** @default [] */
+                        audienceSections?: string[];
+                        /** @default false */
+                        notify?: boolean;
                         /** Format: date */
                         startDate: string;
                         endDate?: string | null;
@@ -8907,7 +8916,12 @@ export interface paths {
                             /** @enum {string} */
                             category: "ptm" | "exam" | "sports" | "cultural" | "trip" | "meeting" | "celebration" | "other";
                             /** @enum {string} */
-                            audience: "everyone" | "staff";
+                            audience: "everyone" | "staff" | "sections";
+                            audienceSections: {
+                                /** Format: uuid */
+                                sectionId: string;
+                                label: string;
+                            }[];
                             /** Format: date */
                             startDate: string;
                             /** Format: date */
@@ -8920,6 +8934,52 @@ export interface paths {
                 };
             };
         };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/events/audiences": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Sections of the current year, for choosing who an event is for */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            yearLabel: string | null;
+                            classes: {
+                                classLabel: string;
+                                sections: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                }[];
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -8960,7 +9020,12 @@ export interface paths {
                             /** @enum {string} */
                             category: "ptm" | "exam" | "sports" | "cultural" | "trip" | "meeting" | "celebration" | "other";
                             /** @enum {string} */
-                            audience: "everyone" | "staff";
+                            audience: "everyone" | "staff" | "sections";
+                            audienceSections: {
+                                /** Format: uuid */
+                                sectionId: string;
+                                label: string;
+                            }[];
                             /** Format: date */
                             startDate: string;
                             /** Format: date */
@@ -8998,7 +9063,11 @@ export interface paths {
                          * @default everyone
                          * @enum {string}
                          */
-                        audience?: "everyone" | "staff";
+                        audience?: "everyone" | "staff" | "sections";
+                        /** @default [] */
+                        audienceSections?: string[];
+                        /** @default false */
+                        notify?: boolean;
                         /** Format: date */
                         startDate: string;
                         endDate?: string | null;
@@ -9023,7 +9092,12 @@ export interface paths {
                             /** @enum {string} */
                             category: "ptm" | "exam" | "sports" | "cultural" | "trip" | "meeting" | "celebration" | "other";
                             /** @enum {string} */
-                            audience: "everyone" | "staff";
+                            audience: "everyone" | "staff" | "sections";
+                            audienceSections: {
+                                /** Format: uuid */
+                                sectionId: string;
+                                label: string;
+                            }[];
                             /** Format: date */
                             startDate: string;
                             /** Format: date */

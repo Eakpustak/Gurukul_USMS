@@ -9,6 +9,7 @@ const ev = (id: string, startDate: string, over: Partial<SchoolEvent> = {}): Sch
   location: null,
   category: 'other',
   audience: 'everyone',
+  audienceSections: [],
   startDate,
   endDate: startDate,
   startTime: null,
