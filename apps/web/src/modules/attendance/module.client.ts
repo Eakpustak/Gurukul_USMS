@@ -20,7 +20,14 @@ export default defineClientModule({
       component: () => import('./routes/AttendancePage'),
     },
   ],
-  widgets: {},
+  widgets: {
+    'attendance.today': {
+      title: 'Attendance today',
+      size: '2x1',
+      permission: ATTENDANCE_PERMISSIONS.read,
+      component: () => import('./TodayWidget'),
+    },
+  },
   childCards: {
     'attendance.child': {
       order: 10,

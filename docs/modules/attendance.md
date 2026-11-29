@@ -1,7 +1,7 @@
 # Module: `attendance` — Attendance
 
 - **Status:** In progress
-- **Phase:** 2 · **Owner:** EakPustak · **Version:** 0.6.0
+- **Phase:** 2 · **Owner:** EakPustak · **Version:** 0.6.1
 - **Group:** academics
 - **Depends on:** `academics`, `students`, `core.settings`, `core.notifications` (absence alerts), `core.rbac` (correction reviewers) · **Optional with:** `staff` (own-class scoping)
 
@@ -149,7 +149,7 @@ None in slice 1.
 
 ## 11. Dashboard widgets & ⌘K commands
 
-Sidebar entry + `g t` (`g a` is the audit log); ⌘K "Take today's attendance", "Leave requests", "Attendance register (monthly)", "Attendance summary (month, all sections)", "Attendance corrections". Widgets come with the teacher dashboard.
+Sidebar entry + `g t` (`g a` is the audit log); ⌘K "Take today's attendance", "Leave requests", "Attendance register (monthly)", "Attendance summary (month, all sections)", "Attendance corrections". Dashboard tile **Attendance today** (`attendance.today`, 2×1, `attendance:session:read`): sections marked of those with students (own sections for teachers, all for the office), in / absent / on leave over the marked sections, up to four unmarked sections linking straight to their sheet ("Take now" when the caller can mark), and links to waiting leave requests (reviewers) and corrections (amend). Closed days say why. Built on `GET /attendance/day`; no new endpoint.
 
 ## 12. Acceptance criteria
 
