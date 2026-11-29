@@ -55,6 +55,37 @@ export const attendanceRepo = {
     });
   },
 
+  /** Sessions of these sections in a date range, with per-status counts (section totals). */
+  async rangeSessionCounts(db: Q, sectionIds: string[], from: string, to: string) {
+    if (!sectionIds.length) return { sessions: [], counts: [] };
+    const sessions = await db.attendanceSession.findMany({
+      where: { sectionId: { in: sectionIds }, date: { gte: toDbDate(from), lte: toDbDate(to) } },
+      select: { id: true, sectionId: true },
+    });
+    const counts = sessions.length
+      ? await db.attendanceRecord.groupBy({
+          by: ['sessionId', 'status'],
+          where: { sessionId: { in: sessions.map((s) => s.id) } },
+          _count: { _all: true },
+        })
+      : [];
+    return {
+      sessions,
+      counts: counts.map((c) => ({ sessionId: c.sessionId, status: c.status, n: c._count._all })),
+    };
+  },
+
+  /** Per-student status counts over these sessions. */
+  async studentCounts(db: Q, sessionIds: string[]) {
+    if (!sessionIds.length) return [];
+    const rows = await db.attendanceRecord.groupBy({
+      by: ['studentId', 'status'],
+      where: { sessionId: { in: sessionIds } },
+      _count: { _all: true },
+    });
+    return rows.map((r) => ({ studentId: r.studentId, status: r.status, n: r._count._all }));
+  },
+
   /** Creates the day's session or touches it; returns its id. */
   async upsertSession(
     tx: Tx,

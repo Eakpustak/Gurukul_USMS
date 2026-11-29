@@ -7173,6 +7173,98 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/attendance/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The school's month: % per section and students below the low mark */
+        get: {
+            parameters: {
+                query?: {
+                    month?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            month: string;
+                            /** Format: date */
+                            today: string;
+                            yearLabel: string;
+                            firstMonth: string;
+                            lastMonth: string;
+                            schoolDays: number;
+                            sections: {
+                                /** Format: uuid */
+                                sectionId: string;
+                                classLabel: string;
+                                sectionName: string;
+                                sortOrder: number;
+                                students: number;
+                                markedDays: number;
+                                counts: {
+                                    present: number;
+                                    absent: number;
+                                    late: number;
+                                    half_day: number;
+                                    leave: number;
+                                };
+                                percent: number | null;
+                                low: number;
+                            }[];
+                            totals: {
+                                counts: {
+                                    present: number;
+                                    absent: number;
+                                    late: number;
+                                    half_day: number;
+                                    leave: number;
+                                };
+                                percent: number | null;
+                                low: number;
+                            };
+                            low: {
+                                /** Format: uuid */
+                                studentId: string;
+                                name: string;
+                                sectionId: string | null;
+                                classLabel: string | null;
+                                sectionName: string | null;
+                                counts: {
+                                    present: number;
+                                    absent: number;
+                                    late: number;
+                                    half_day: number;
+                                    leave: number;
+                                };
+                                percent: number;
+                            }[];
+                            lowPercent: number;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/attendance/register/{sectionId}": {
         parameters: {
             query?: never;

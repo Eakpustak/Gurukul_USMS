@@ -2,6 +2,7 @@ import { Link, useNavigate, useSearch } from '@tanstack/react-router';
 import {
   ArrowLeft,
   CalendarCheck,
+  ChartColumn,
   CheckCheck,
   ChevronLeft,
   ChevronRight,
@@ -60,6 +61,7 @@ const countsLine = (c: AttendanceCounts) =>
 const LeaveReview = lazy(() => import('../LeaveReview'));
 const Register = lazy(() => import('../Register'));
 const CorrectionReview = lazy(() => import('../CorrectionReview'));
+const Summary = lazy(() => import('../Summary'));
 
 export default function AttendancePage() {
   const search = useSearch({ strict: false }) as {
@@ -68,6 +70,13 @@ export default function AttendancePage() {
     tab?: string;
     month?: string;
   };
+  if (search.tab === 'summary') {
+    return (
+      <Suspense fallback={<Skeleton className="h-40" />}>
+        <Summary month={search.month} />
+      </Suspense>
+    );
+  }
   if (search.tab === 'corrections') {
     return (
       <Suspense fallback={<Skeleton className="h-40" />}>
@@ -120,6 +129,11 @@ function DayView({ date }: { date?: string }) {
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
+          <Button asChild variant="outline" size="sm">
+            <Link to={PAGE} search={{ tab: 'summary' } as never}>
+              <ChartColumn /> Month summary
+            </Link>
+          </Button>
           <Button asChild variant="outline" size="sm">
             <Link to={PAGE} search={{ tab: 'register' } as never}>
               <TableProperties /> Monthly register

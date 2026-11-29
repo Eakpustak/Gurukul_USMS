@@ -16,6 +16,8 @@ import {
   AttendanceSaveSchema,
   AttendanceSheetParamsSchema,
   AttendanceSheetSchema,
+  AttendanceSummaryQuerySchema,
+  AttendanceSummarySchema,
   ChildAttendanceParamsSchema,
   ChildAttendanceQuerySchema,
   ChildAttendanceSchema,
@@ -108,6 +110,21 @@ export async function attendanceRoutes(app: FastifyInstance, ctx: PlatformContex
     },
     (req) =>
       svc.save(req.principal!, req.params.sectionId, req.params.date, req.body, auditMeta(req)),
+  );
+
+  r.get(
+    '/summary',
+    {
+      onRequest: [ctx.guards.authenticate],
+      preValidation: [ctx.guards.requirePermission(P.read)],
+      schema: {
+        tags: ['attendance'],
+        summary: "The school's month: % per section and students below the low mark",
+        querystring: AttendanceSummaryQuerySchema,
+        response: { 200: AttendanceSummarySchema },
+      },
+    },
+    (req) => report.summary(req.principal!, req.query.month),
   );
 
   r.get(

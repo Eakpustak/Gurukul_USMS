@@ -171,3 +171,39 @@ describe('attendance — monthly register', () => {
     expect((await api('GET', `/attendance/register/${unknown}`, office)).statusCode).toBe(404);
   });
 });
+
+describe('attendance — school month summary', () => {
+  it('gives each section its %, days marked and students below 75 %, lowest first', async () => {
+    const res = await api('GET', `/attendance/summary?month=${PREV}`, office);
+    expect(res.statusCode, res.body).toBe(200);
+    const s = res.json();
+    expect(s).toMatchObject({ month: PREV, schoolDays: DAYS_IN_PREV, lowPercent: 75 });
+    expect(s.sections).toEqual([
+      expect.objectContaining({
+        sectionId: secA,
+        sectionName: 'A',
+        students: 3, // Esha has left
+        markedDays: 3,
+        percent: 65,
+        low: 2,
+      }),
+    ]);
+    expect(s.totals).toMatchObject({ percent: 65, low: 2 });
+    expect(
+      s.low.map((l: { studentId: string; percent: number }) => [l.studentId, l.percent]),
+    ).toEqual([
+      [kids.Bilal, 33.3],
+      [kids.Esha, 50],
+    ]);
+  });
+
+  it('a teacher sees only their sections; months outside the year are refused', async () => {
+    expect(
+      (await api('GET', `/attendance/summary?month=${PREV}`, teacher)).json().sections,
+    ).toHaveLength(1);
+    const other = (await api('GET', `/attendance/summary?month=${PREV}`, otherTeacher)).json();
+    expect(other).toMatchObject({ sections: [], low: [], totals: { percent: null, low: 0 } });
+    expect((await api('GET', '/attendance/summary?month=1999-06', office)).statusCode).toBe(409);
+    expect((await api('GET', '/attendance/summary', office)).json().month).toBe(TODAY.slice(0, 7));
+  });
+});

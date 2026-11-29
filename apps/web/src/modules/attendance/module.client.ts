@@ -47,6 +47,12 @@ export default defineClientModule({
       permission: ATTENDANCE_PERMISSIONS.read,
     },
     {
+      id: 'attendance.summary',
+      label: 'Attendance summary (month, all sections)',
+      to: '/attendance?tab=summary',
+      permission: ATTENDANCE_PERMISSIONS.read,
+    },
+    {
       id: 'attendance.register',
       label: 'Attendance register (monthly)',
       to: '/attendance?tab=register',

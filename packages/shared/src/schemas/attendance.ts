@@ -378,3 +378,52 @@ export const AttendanceCorrectionListSchema = z.object({
   pendingCount: z.number().int(),
 });
 export type AttendanceCorrectionList = z.infer<typeof AttendanceCorrectionListSchema>;
+
+/* ------------------------------------------------------ school summary */
+
+export const AttendanceSummaryQuerySchema = z.object({ month: MonthSchema.optional() });
+
+export const AttendanceSummarySchema = z.object({
+  month: MonthSchema,
+  today: IsoDateSchema,
+  yearLabel: z.string(),
+  /** Months of this academic year the summary can show (start … min(end, today)). */
+  firstMonth: MonthSchema,
+  lastMonth: MonthSchema,
+  /** School days of the month up to today. */
+  schoolDays: z.number().int(),
+  sections: z.array(
+    z.object({
+      sectionId: z.uuid(),
+      classLabel: z.string(),
+      sectionName: z.string(),
+      sortOrder: z.number().int(),
+      /** On the roll now. */
+      students: z.number().int(),
+      markedDays: z.number().int(),
+      counts: AttendanceCountsSchema,
+      percent: z.number().nullable(),
+      /** Students of this section (now) below the low mark this month. */
+      low: z.number().int(),
+    }),
+  ),
+  totals: z.object({
+    counts: AttendanceCountsSchema,
+    percent: z.number().nullable(),
+    low: z.number().int(),
+  }),
+  /** Students below the low mark this month, lowest first (at most 100). */
+  low: z.array(
+    z.object({
+      studentId: z.uuid(),
+      name: z.string(),
+      sectionId: z.uuid().nullable(),
+      classLabel: z.string().nullable(),
+      sectionName: z.string().nullable(),
+      counts: AttendanceCountsSchema,
+      percent: z.number(),
+    }),
+  ),
+  lowPercent: z.number(),
+});
+export type AttendanceSummary = z.infer<typeof AttendanceSummarySchema>;

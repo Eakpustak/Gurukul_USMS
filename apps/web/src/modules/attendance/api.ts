@@ -195,3 +195,12 @@ export function useSettleCorrection() {
     onSuccess: () => void qc.invalidateQueries({ queryKey: attendanceKey }),
   });
 }
+
+/** The school's month (teachers: their sections). */
+export function useAttendanceSummary(month: string | undefined) {
+  return useQuery({
+    queryKey: [...attendanceKey, 'summary', month ?? 'now'],
+    queryFn: () =>
+      unwrap(api.GET('/api/v1/attendance/summary', { params: { query: month ? { month } : {} } })),
+  });
+}
