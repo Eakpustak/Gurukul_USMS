@@ -7,6 +7,11 @@ import type {
   FeeInstallmentInput,
   FeeInstallmentPatch,
   FeeInstallmentQuick,
+  FeeConcessionCancel,
+  FeeConcessionDecision,
+  FeeConcessionInput,
+  FeeConcessionQuery,
+  FeeSettings,
 } from '@usms/shared';
 import { api, unwrap } from '../../lib/api';
 
@@ -96,3 +101,63 @@ export const useSaveHeadPlan = () =>
   useWrite(({ headId, body }: { headId: string; body: FeeHeadPlanPut }) =>
     unwrap(api.PUT('/api/v1/fees/plan/{headId}', { params: { path: { headId } }, body })),
   );
+
+/* ------------------------------------------------------------ concessions */
+
+export function useConcessions(query: FeeConcessionQuery) {
+  return useQuery({
+    queryKey: [...feesKey, 'concessions', query],
+    queryFn: () => unwrap(api.GET('/api/v1/fees/concessions', { params: { query } })),
+  });
+}
+
+/** A student's fees after concessions for a year (default: current). */
+export function useStudentFees(studentId: string | undefined, yearId?: string) {
+  return useQuery({
+    queryKey: [...feesKey, 'student', studentId, yearId ?? 'current'],
+    enabled: Boolean(studentId),
+    queryFn: () =>
+      unwrap(
+        api.GET('/api/v1/fees/students/{studentId}', {
+          params: { path: { studentId: studentId! }, query: yearId ? { yearId } : {} },
+        }),
+      ),
+  });
+}
+
+/** Students to pick from (students HTTP API; web modules don't import each other). */
+export function useStudentSearch(q: string) {
+  return useQuery({
+    queryKey: ['students', 'list', { q, pageSize: 8 }],
+    enabled: q.length >= 2,
+    queryFn: () => unwrap(api.GET('/api/v1/students', { params: { query: { q, pageSize: 8 } } })),
+  });
+}
+
+export const useAddConcession = () =>
+  useWrite((body: FeeConcessionInput) =>
+    unwrap(api.POST('/api/v1/fees/concessions', { body: body as never })),
+  );
+
+export const useDecideConcession = () =>
+  useWrite(({ id, body }: { id: string; body: FeeConcessionDecision }) =>
+    unwrap(
+      api.POST('/api/v1/fees/concessions/{id}/decide', {
+        params: { path: { id } },
+        body: body as never,
+      }),
+    ),
+  );
+
+export const useCancelConcession = () =>
+  useWrite(({ id, body }: { id: string; body: FeeConcessionCancel }) =>
+    unwrap(
+      api.POST('/api/v1/fees/concessions/{id}/cancel', {
+        params: { path: { id } },
+        body: body as never,
+      }),
+    ),
+  );
+
+export const useSaveFeeSettings = () =>
+  useWrite((body: FeeSettings) => unwrap(api.PUT('/api/v1/fees/settings', { body })));

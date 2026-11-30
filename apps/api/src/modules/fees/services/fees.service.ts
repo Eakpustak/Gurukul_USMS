@@ -16,6 +16,7 @@ import { scopeFor } from '../../../platform/auth/scopes.js';
 import { AppError, errors } from '../../../platform/errors/index.js';
 import { getClass, listYearClasses } from '../../academics/index.js';
 import { listAcademicYears } from '../../core-settings/index.js';
+import { concessionRepo } from '../repo/concession.repo.js';
 import { feesRepo, type HeadRow } from '../repo/fees.repo.js';
 
 type HeadBody = z.output<typeof FeeHeadInputSchema>;
@@ -130,6 +131,11 @@ export function feesService(ctx: PlatformContext) {
     async removeHead(id: string, meta: AuditRequestMeta) {
       const before = await headOrFail(id);
       const inUse = (await heads()).find((x) => x.id === id)?.classCount ?? 0;
+      const withConcessions = await concessionRepo.countForHead(ctx.db, id);
+      if (withConcessions)
+        throw errors.conflict(
+          `${before.name} is named in ${withConcessions} concession${withConcessions === 1 ? '' : 's'}. Archive it instead.`,
+        );
       if (inUse)
         throw errors.conflict(
           `${before.name} is charged by ${inUse} class${inUse === 1 ? '' : 'es'}. Archive it instead, or take it off those classes first.`,

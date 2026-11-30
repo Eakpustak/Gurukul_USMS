@@ -45,6 +45,7 @@ import {
 const CLASSES_PAGE: string = '/classes';
 const YEARS_PAGE: string = '/settings';
 const INSTALLMENTS_PAGE: string = '/fees/installments';
+const CONCESSIONS_PAGE: string = '/fees/concessions';
 
 /** Short "per …" for amounts in the grid and editor. */
 const PER: Record<FeeFrequency, string> = {
@@ -68,6 +69,7 @@ export default function FeeStructurePage() {
   const heads = useFeeHeads();
   const q = useFeeStructure(yearId);
   const canWrite = useCan(FEES_PERMISSIONS.structureWrite);
+  const canConcessions = useCan(FEES_PERMISSIONS.concessionRead);
   const [editingHead, setEditingHead] = useState<FeeHead | 'new' | null>(null);
   const [deleting, setDeleting] = useState<FeeHead | null>(null);
   const [editingClass, setEditingClass] = useState<FeeClass | null>(null);
@@ -120,6 +122,11 @@ export default function FeeStructurePage() {
               <CalendarClock /> Installments
             </Link>
           </Button>
+          {canConcessions ? (
+            <Button asChild variant="outline" size="sm">
+              <Link to={CONCESSIONS_PAGE}>Concessions</Link>
+            </Button>
+          ) : null}
         </div>
       </header>
 

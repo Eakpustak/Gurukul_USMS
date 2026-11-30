@@ -1,6 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { formatPaise, paiseToInput, parseRupees } from './schemas/money.js';
-import { FeeClassPutSchema, installmentDues, spreadPeriods, yearlyPaise } from './schemas/fees.js';
+import {
+  concessionOffPaise,
+  FeeClassPutSchema,
+  FeeConcessionInputSchema,
+  formatPercentBp,
+  installmentDues,
+  parsePercent,
+  spreadPeriods,
+  studentHeadsAfterConcessions,
+  yearlyPaise,
+} from './schemas/fees.js';
 
 describe('money (integer paise, ADR-007)', () => {
   it('formats with Indian grouping and drops .00', () => {
@@ -117,5 +127,85 @@ describe('installment dues (fees slice 2)', () => {
     expect(spreadPeriods(12, 5)).toEqual([3, 3, 2, 2, 2]);
     expect(spreadPeriods(1, 3)).toEqual([1, 0, 0]);
     expect(spreadPeriods(4, 0)).toEqual([]);
+  });
+});
+
+describe('concessions (fees slice 3, rules in fees.md §13)', () => {
+  it('parses percent to basis points: up to 2 decimals, more than 0, at most 100', () => {
+    expect(parsePercent('15')).toBe(1500);
+    expect(parsePercent('12.5')).toBe(1250);
+    expect(parsePercent(' 0.25 %')).toBe(25);
+    expect(parsePercent('100')).toBe(10_000);
+    for (const bad of ['0', '100.01', '12.345', '-5', 'ten', '', '1e2'])
+      expect(parsePercent(bad), bad).toBeNull();
+    expect(formatPercentBp(1250)).toBe('12.5%');
+    expect(formatPercentBp(1500)).toBe('15%');
+    expect(formatPercentBp(25)).toBe('0.25%');
+  });
+
+  it('a % is rounded down to the paisa; a flat amount comes off each charge', () => {
+    // 12.5 % of ₹1,500.50 = ₹187.5625 → ₹187.56
+    expect(concessionOffPaise(150_050, [{ mode: 'percent', value: 1250 }], 'stack')).toBe(18_756);
+    // 33.33 % of ₹1 = 33.33 paise → 33 paise
+    expect(concessionOffPaise(100, [{ mode: 'percent', value: 3333 }], 'stack')).toBe(33);
+    expect(concessionOffPaise(150_000, [{ mode: 'flat', value: 50_000 }], 'stack')).toBe(50_000);
+  });
+
+  it('stack: every % on the full amount, then flats, never below ₹0', () => {
+    const c = [
+      { mode: 'percent' as const, value: 1000 },
+      { mode: 'flat' as const, value: 20_000 },
+      { mode: 'percent' as const, value: 500 },
+    ];
+    // 10 % + 5 % of ₹2,000 = ₹300, + ₹200 = ₹500
+    expect(concessionOffPaise(200_000, c, 'stack')).toBe(50_000);
+    expect(concessionOffPaise(20_000, c, 'stack')).toBe(20_000); // ₹30 + ₹200 > ₹200: capped
+  });
+
+  it('biggest: only the largest single concession applies', () => {
+    const c = [
+      { mode: 'percent' as const, value: 1000 },
+      { mode: 'flat' as const, value: 15_000 },
+    ];
+    expect(concessionOffPaise(200_000, c, 'biggest')).toBe(20_000); // 10 % = ₹200 > ₹150
+    expect(concessionOffPaise(100_000, c, 'biggest')).toBe(15_000); // ₹150 > 10 % = ₹100
+    expect(concessionOffPaise(10_000, c, 'biggest')).toBe(10_000); // flat capped at the charge
+    expect(concessionOffPaise(10_000, [], 'biggest')).toBe(0);
+  });
+
+  it('applies concessions only to the heads they name', () => {
+    const rows = studentHeadsAfterConcessions(
+      [
+        { headId: 'tuition', amountPaise: 200_000 },
+        { headId: 'bus', amountPaise: 80_000 },
+      ],
+      [{ mode: 'percent', value: 5000, headIds: ['tuition'] }],
+      'stack',
+    );
+    expect(rows).toEqual([
+      { headId: 'tuition', amountPaise: 200_000, offPaise: 100_000, netPaise: 100_000 },
+      { headId: 'bus', amountPaise: 80_000, offPaise: 0, netPaise: 80_000 },
+    ]);
+  });
+
+  it('checks the input: % up to 100, ₹ up to ₹10,00,000, heads once', () => {
+    const base = {
+      studentId: '0190a4a0-0000-7000-8000-000000000001',
+      yearId: '0190a4a0-0000-7000-8000-000000000002',
+      kind: 'sibling',
+      headIds: ['0190a4a0-0000-7000-8000-000000000003'],
+      reason: 'Elder brother in Class 8',
+    };
+    const ok = (x: object) => FeeConcessionInputSchema.safeParse({ ...base, ...x }).success;
+    expect(ok({ mode: 'percent', value: 10_000 })).toBe(true);
+    expect(ok({ mode: 'percent', value: 10_001 })).toBe(false);
+    expect(ok({ mode: 'flat', value: 100_000_000 })).toBe(true);
+    expect(ok({ mode: 'flat', value: 100_000_001 })).toBe(false);
+    expect(ok({ mode: 'flat', value: 10.5 })).toBe(false);
+    expect(ok({ mode: 'flat', value: 100, headIds: [] })).toBe(false);
+    expect(ok({ mode: 'flat', value: 100, headIds: [base.headIds[0], base.headIds[0]] })).toBe(
+      false,
+    );
+    expect(ok({ mode: 'flat', value: 100, reason: 'no' })).toBe(false);
   });
 });

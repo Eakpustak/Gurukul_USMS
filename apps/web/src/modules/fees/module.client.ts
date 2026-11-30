@@ -25,6 +25,12 @@ export default defineClientModule({
       permission: FEES_PERMISSIONS.structureRead,
       component: () => import('./routes/InstallmentsPage'),
     },
+    {
+      path: '/fees/concessions',
+      title: 'Concessions',
+      permission: FEES_PERMISSIONS.concessionRead,
+      component: () => import('./routes/ConcessionsPage'),
+    },
   ],
   widgets: {},
   commands: [
@@ -39,6 +45,12 @@ export default defineClientModule({
       label: 'Fee installments and due dates',
       to: '/fees/installments',
       permission: FEES_PERMISSIONS.structureRead,
+    },
+    {
+      id: 'fees.concessions',
+      label: 'Fee concessions',
+      to: '/fees/concessions',
+      permission: FEES_PERMISSIONS.concessionRead,
     },
   ],
 });

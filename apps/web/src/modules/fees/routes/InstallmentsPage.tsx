@@ -5,6 +5,7 @@ import {
   FEE_DUE_EARLY_DAYS,
   FEE_FREQUENCY_LABEL,
   FEE_PLAN_EVERY,
+  FEES_PERMISSIONS,
   formatPaise,
   spreadPeriods,
   type FeeInstallment,
@@ -28,6 +29,7 @@ import {
   toast,
 } from '@usms/ui';
 import { ApiError } from '../../../lib/api';
+import { useCan } from '../../../lib/bootstrap';
 import { formatDate } from '../../../lib/format';
 import {
   useCreateInstallment,
@@ -40,6 +42,7 @@ import {
 
 // Module routes are registered at runtime, so they aren't in the router's typed path union.
 const STRUCTURE_PAGE: string = '/fees/structure';
+const CONCESSIONS_PAGE: string = '/fees/concessions';
 const CLASSES_PAGE: string = '/classes';
 const YEARS_PAGE: string = '/settings';
 
@@ -79,6 +82,7 @@ function PlanStatus({ head }: { head: FeePlanHead }) {
 export default function InstallmentsPage() {
   const [yearId, setYearId] = useState<string | undefined>();
   const q = useFeePlan(yearId);
+  const canConcessions = useCan(FEES_PERMISSIONS.concessionRead);
   const [editing, setEditing] = useState<FeeInstallment | 'new' | null>(null);
   const [deleting, setDeleting] = useState<FeeInstallment | null>(null);
   const [planning, setPlanning] = useState<FeePlanHead | null>(null);
@@ -114,6 +118,11 @@ export default function InstallmentsPage() {
           <Button asChild variant="outline" size="sm">
             <Link to={STRUCTURE_PAGE}>Fee structure</Link>
           </Button>
+          {canConcessions ? (
+            <Button asChild variant="outline" size="sm">
+              <Link to={CONCESSIONS_PAGE}>Concessions</Link>
+            </Button>
+          ) : null}
         </div>
       </header>
 

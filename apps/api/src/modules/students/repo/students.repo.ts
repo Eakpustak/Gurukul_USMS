@@ -222,6 +222,22 @@ export const studentsRepo = {
     });
   },
 
+  /** Students with their enrolment (if any) in one academic year. */
+  inYear(db: Q, studentIds: string[], yearId: string) {
+    return db.student.findMany({
+      where: { id: { in: studentIds } },
+      select: {
+        id: true,
+        firstName: true,
+        middleName: true,
+        lastName: true,
+        admissionNo: true,
+        status: true,
+        enrollments: { where: { academicYearId: yearId }, include: placementInclude },
+      },
+    });
+  },
+
   /** Students with their latest live enrolment (active/promoted/detained), for display. */
   placements(db: Q, studentIds: string[]) {
     return db.student.findMany({

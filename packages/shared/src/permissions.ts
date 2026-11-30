@@ -98,6 +98,8 @@ export const SYSTEM_ROLES: readonly SystemRoleSeed[] = [
       all(EVENTS_PERMISSIONS.read),
       all(EVENTS_PERMISSIONS.manage),
       all(FEES_PERMISSIONS.structureRead),
+      all(FEES_PERMISSIONS.concessionRead),
+      all(FEES_PERMISSIONS.concessionApprove),
     ],
   },
   {
@@ -130,6 +132,7 @@ export const SYSTEM_ROLES: readonly SystemRoleSeed[] = [
       all(EVENTS_PERMISSIONS.read),
       all(EVENTS_PERMISSIONS.manage),
       all(FEES_PERMISSIONS.structureRead),
+      all(FEES_PERMISSIONS.concessionRead),
     ],
   },
   {
@@ -144,6 +147,8 @@ export const SYSTEM_ROLES: readonly SystemRoleSeed[] = [
       all(EVENTS_PERMISSIONS.read),
       all(FEES_PERMISSIONS.structureRead),
       all(FEES_PERMISSIONS.structureWrite),
+      all(FEES_PERMISSIONS.concessionRead),
+      all(FEES_PERMISSIONS.concessionWrite),
     ],
   },
   {

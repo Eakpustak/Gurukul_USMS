@@ -31,31 +31,34 @@ User ──< UserRole >── Role ──< RolePermission(permission, scope) >�
 
 ## 3. Starter matrix (✓ = yes · own = scoped · — = no) — _seed defaults; editable_
 
-| Capability             | SA  | Principal | Admin | Acct | Teacher | CT  | Parent | Student |
-| ---------------------- | --- | --------- | ----- | ---- | ------- | --- | ------ | ------- |
-| Manage modules/flags   | ✓   | —         | —     | —    | —       | —   | —      | —       |
-| Manage roles/users     | ✓   | —         | —     | —    | —       | —   | —      | —       |
-| View audit log         | ✓   | ✓         | —     | —    | —       | —   | —      | —       |
-| Students: read         | ✓   | ✓         | ✓     | ✓    | own     | own | own    | own     |
-| Students: create/edit  | ✓   | —         | ✓     | —    | —       | —   | —      | —       |
-| Students: promote      | ✓   | ✓         | ✓     | —    | —       | —   | —      | —       |
-| Attendance: mark       | ✓   | —         | ✓     | —    | own     | own | —      | —       |
-| Attendance: view       | ✓   | ✓         | ✓     | —    | own     | own | own    | own     |
-| Exams: enter marks     | ✓   | —         | —     | —    | own     | own | —      | —       |
-| Exams: approve/publish | ✓   | ✓         | ✓     | —    | —       | —   | —      | —       |
-| Results: view          | ✓   | ✓         | ✓     | —    | own     | own | own    | own     |
-| Fees: structure view   | ✓   | ✓         | ✓     | ✓    | —       | —   | —      | —       |
-| Fees: structure edit   | ✓   | —         | —     | ✓    | —       | —   | —      | —       |
-| Fees: collect          | ✓   | —         | ✓     | ✓    | —       | —   | pay    | —       |
-| Fees: cancel receipt   | ✓   | ✓         | —     | ✓*   | —       | —   | —      | —       |
-| Fees: view dues        | ✓   | ✓         | ✓     | ✓    | —       | own | own    | —       |
-| Notices: publish       | ✓   | ✓         | ✓     | —    | own     | own | —      | —       |
-| Notices: read          | ✓   | ✓         | ✓     | ✓    | ✓       | ✓   | ✓      | ✓       |
-| Events: add/change     | ✓   | ✓         | ✓     | —    | —       | —   | —      | —       |
-| Events: view           | ✓   | ✓         | ✓     | ✓    | ✓       | ✓   | own¹   | —       |
-| Certificates: issue    | ✓   | approve   | ✓     | —    | —       | —   | —      | —       |
-| Reports: finance       | ✓   | ✓         | —     | ✓    | —       | —   | —      | —       |
-| Data import/export     | ✓   | —         | ✓     | —    | —       | —   | —      | —       |
+| Capability                      | SA  | Principal | Admin | Acct | Teacher | CT  | Parent | Student |
+| ------------------------------- | --- | --------- | ----- | ---- | ------- | --- | ------ | ------- |
+| Manage modules/flags            | ✓   | —         | —     | —    | —       | —   | —      | —       |
+| Manage roles/users              | ✓   | —         | —     | —    | —       | —   | —      | —       |
+| View audit log                  | ✓   | ✓         | —     | —    | —       | —   | —      | —       |
+| Students: read                  | ✓   | ✓         | ✓     | ✓    | own     | own | own    | own     |
+| Students: create/edit           | ✓   | —         | ✓     | —    | —       | —   | —      | —       |
+| Students: promote               | ✓   | ✓         | ✓     | —    | —       | —   | —      | —       |
+| Attendance: mark                | ✓   | —         | ✓     | —    | own     | own | —      | —       |
+| Attendance: view                | ✓   | ✓         | ✓     | —    | own     | own | own    | own     |
+| Exams: enter marks              | ✓   | —         | —     | —    | own     | own | —      | —       |
+| Exams: approve/publish          | ✓   | ✓         | ✓     | —    | —       | —   | —      | —       |
+| Results: view                   | ✓   | ✓         | ✓     | —    | own     | own | own    | own     |
+| Fees: structure view            | ✓   | ✓         | ✓     | ✓    | —       | —   | —      | —       |
+| Fees: structure edit            | ✓   | —         | —     | ✓    | —       | —   | —      | —       |
+| Fees: concessions view          | ✓   | ✓         | ✓     | ✓    | —       | —   | —      | —       |
+| Fees: concession add            | ✓   | —         | —     | ✓    | —       | —   | —      | —       |
+| Fees: concession approve, rules | ✓   | ✓         | —     | —    | —       | —   | —      | —       |
+| Fees: collect                   | ✓   | —         | ✓     | ✓    | —       | —   | pay    | —       |
+| Fees: cancel receipt            | ✓   | ✓         | —     | ✓*   | —       | —   | —      | —       |
+| Fees: view dues                 | ✓   | ✓         | ✓     | ✓    | —       | own | own    | —       |
+| Notices: publish                | ✓   | ✓         | ✓     | —    | own     | own | —      | —       |
+| Notices: read                   | ✓   | ✓         | ✓     | ✓    | ✓       | ✓   | ✓      | ✓       |
+| Events: add/change              | ✓   | ✓         | ✓     | —    | —       | —   | —      | —       |
+| Events: view                    | ✓   | ✓         | ✓     | ✓    | ✓       | ✓   | own¹   | —       |
+| Certificates: issue             | ✓   | approve   | ✓     | —    | —       | —   | —      | —       |
+| Reports: finance                | ✓   | ✓         | —     | ✓    | —       | —   | —      | —       |
+| Data import/export              | ✓   | —         | ✓     | —    | —       | —   | —      | —       |
 
 \* needs reason + second-person approval above a threshold (configurable). ¹ events for everyone only (not staff-only ones).
 

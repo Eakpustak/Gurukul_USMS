@@ -7,18 +7,24 @@ export default defineModule<PlatformContext>({
   key: 'fees',
   name: 'Fees & Payments',
   description:
-    'Fee heads, class fee structures and installment plans; collection, receipts and dues follow.',
-  version: '0.2.0',
+    'Fee heads, class fee structures, installment plans and concessions; collection and receipts follow.',
+  version: '0.3.0',
   group: 'money',
   icon: 'wallet',
   defaultEnabled: false,
-  dependsOn: ['academics', 'students', 'core.settings', 'core.rbac'],
-  pages: 1,
+  dependsOn: ['academics', 'students', 'core.settings', 'core.rbac', 'core.notifications'],
+  pages: 3,
   permissions: [
     { key: FEES_PERMISSIONS.structureRead, description: 'See fee heads and class fee structures' },
     {
       key: FEES_PERMISSIONS.structureWrite,
       description: 'Add and change fee heads and class fee structures',
+    },
+    { key: FEES_PERMISSIONS.concessionRead, description: "See concessions and a student's fees" },
+    { key: FEES_PERMISSIONS.concessionWrite, description: 'Add and cancel concessions' },
+    {
+      key: FEES_PERMISSIONS.concessionApprove,
+      description: "Approve or decline concessions; set the school's concession rules",
     },
   ],
   flags: [],

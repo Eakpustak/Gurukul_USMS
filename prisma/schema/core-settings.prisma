@@ -53,6 +53,7 @@ model AcademicYear {
 
   attendanceSessions AttendanceSession[]
   feeInstallments    FeeInstallment[]
+  feeConcessions     FeeConcession[]
 
   @@unique([schoolId, label])
   @@index([schoolId, startDate])

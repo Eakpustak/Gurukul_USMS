@@ -129,3 +129,52 @@ export async function studentYears(
     })),
   };
 }
+
+export interface StudentInYear {
+  studentId: string;
+  name: string;
+  admissionNo: string;
+  /** Student status now (active, left, …). */
+  status: string;
+  /** Class and section in that year; null when not enrolled that year. */
+  placement: {
+    sectionId: string;
+    sectionName: string;
+    classId: string;
+    classLabel: string;
+    enrollmentStatus: string;
+  } | null;
+}
+
+/** Name, admission no. and class in one academic year for each student (missing ids left out). */
+export async function studentsInYear(
+  db: Db,
+  studentIds: string[],
+  yearId: string,
+): Promise<Map<string, StudentInYear>> {
+  if (!studentIds.length) return new Map();
+  const rows = await studentsRepo.inYear(db, [...new Set(studentIds)], yearId);
+  return new Map(
+    rows.map((r) => {
+      const e = r.enrollments[0];
+      return [
+        r.id,
+        {
+          studentId: r.id,
+          name: fullName(r),
+          admissionNo: r.admissionNo,
+          status: r.status,
+          placement: e
+            ? {
+                sectionId: e.section.id,
+                sectionName: e.section.name,
+                classId: e.section.schoolClass.id,
+                classLabel: classLabel(e.section.schoolClass.name, e.section.schoolClass.stream),
+                enrollmentStatus: e.status,
+              }
+            : null,
+        },
+      ];
+    }),
+  );
+}

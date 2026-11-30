@@ -1,0 +1,125 @@
+import type { Db } from '../../../platform/db/index.js';
+import type { Tx } from '../../../platform/context.js';
+
+type Q = Db | Tx;
+
+const withHeads = {
+  heads: { select: { headId: true, head: { select: { name: true } } } },
+} as const;
+
+export type ConcessionRow = NonNullable<Awaited<ReturnType<typeof concessionRepo.find>>>;
+
+/** Concessions (`fees_concessions` + `_heads`) and the school's fee rules (`fees_settings`). */
+export const concessionRepo = {
+  find(db: Q, id: string) {
+    return db.feeConcession.findUnique({ where: { id }, include: withHeads });
+  },
+
+  /** Newest first. */
+  list(db: Q, where: { yearId: string; status?: string; studentId?: string }, take: number) {
+    return db.feeConcession.findMany({
+      where: {
+        academicYearId: where.yearId,
+        ...(where.status ? { status: where.status } : {}),
+        ...(where.studentId ? { studentId: where.studentId } : {}),
+      },
+      orderBy: { createdAt: 'desc' },
+      take,
+      include: withHeads,
+    });
+  },
+
+  async counts(db: Q, yearId: string, studentId?: string) {
+    const rows = await db.feeConcession.groupBy({
+      by: ['status'],
+      where: { academicYearId: yearId, ...(studentId ? { studentId } : {}) },
+      _count: { _all: true },
+    });
+    return new Map(rows.map((r) => [r.status, r._count._all]));
+  },
+
+  create(
+    tx: Tx,
+    data: {
+      studentId: string;
+      yearId: string;
+      kind: string;
+      mode: string;
+      value: number;
+      reason: string;
+      status: string;
+      headIds: string[];
+      requestedBy: string | null;
+      decidedBy: string | null;
+      decidedAt: Date | null;
+    },
+  ) {
+    return tx.feeConcession.create({
+      data: {
+        studentId: data.studentId,
+        academicYearId: data.yearId,
+        kind: data.kind,
+        mode: data.mode,
+        value: data.value,
+        reason: data.reason,
+        status: data.status,
+        requestedBy: data.requestedBy,
+        decidedBy: data.decidedBy,
+        decidedAt: data.decidedAt,
+        heads: { create: data.headIds.map((headId) => ({ headId })) },
+      },
+      include: withHeads,
+    });
+  },
+
+  /** Moves a concession on only if it is still in `from` (guards against a double decision). */
+  async transition(
+    tx: Tx,
+    id: string,
+    from: string[],
+    data: {
+      status: string;
+      decidedBy?: string | null;
+      decidedAt?: Date;
+      decisionNote?: string | null;
+      cancelledBy?: string | null;
+      cancelledAt?: Date;
+      cancelNote?: string | null;
+    },
+  ) {
+    const r = await tx.feeConcession.updateMany({ where: { id, status: { in: from } }, data });
+    return r.count === 1;
+  },
+
+  /** Is a head named by any concession (any status)? Then it can't be deleted. */
+  countForHead(db: Q, headId: string) {
+    return db.feeConcessionHead.count({ where: { headId } });
+  },
+
+  settings(db: Q) {
+    return db.feeSettings.findFirst();
+  },
+
+  putSettings(
+    tx: Tx,
+    schoolId: string,
+    data: { concessionApproval: boolean; concessionStacking: string; updatedBy: string | null },
+  ) {
+    return tx.feeSettings.upsert({
+      where: { schoolId },
+      create: { ...data },
+      update: data,
+    });
+  },
+
+  /** Display names of requesters / deciders. */
+  async names(db: Q, userIds: Array<string | null>) {
+    const ids = [...new Set(userIds.filter((x): x is string => Boolean(x)))];
+    if (!ids.length) return new Map<string, string>();
+    const rows = await db.user.findMany({
+      where: { id: { in: ids } },
+      select: { id: true, name: true },
+    });
+    return new Map(rows.map((r) => [r.id, r.name]));
+  },
+};

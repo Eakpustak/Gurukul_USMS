@@ -22,8 +22,9 @@ model FeeHead {
   createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz
   updatedAt  DateTime @updatedAt @map("updated_at") @db.Timestamptz
 
-  items FeeStructureItem[]
-  plan  FeeHeadInstallment[]
+  items       FeeStructureItem[]
+  plan        FeeHeadInstallment[]
+  concessions FeeConcessionHead[]
 
   @@map("fees_heads")
 }
@@ -97,4 +98,69 @@ model FeeHeadInstallment {
   @@unique([installmentId, headId])
   @@index([headId])
   @@map("fees_head_installments")
+}
+
+/// A concession for one student in one academic year (slice 3): % (basis points) or ₹ off each
+/// charge of the heads it names. Never deleted: cancelled or declined ones stay for the record.
+model FeeConcession {
+  id             String       @id @default(uuid(7)) @db.Uuid
+  schoolId       String       @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school         School       @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  studentId      String       @map("student_id") @db.Uuid
+  student        Student      @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  academicYearId String       @map("academic_year_id") @db.Uuid
+  academicYear   AcademicYear @relation(fields: [academicYearId], references: [id], onDelete: Restrict)
+  /// sibling | staff_ward | rte | merit | other (DB check)
+  kind           String
+  /// percent (value = basis points 1–10000) | flat (value = paise off each charge) (DB check)
+  mode           String
+  value          Int
+  reason         String
+  /// pending | approved | rejected | cancelled (DB check)
+  status         String
+  requestedBy    String?      @map("requested_by") @db.Uuid
+  decidedBy      String?      @map("decided_by") @db.Uuid
+  decidedAt      DateTime?    @map("decided_at") @db.Timestamptz
+  decisionNote   String?      @map("decision_note")
+  cancelledBy    String?      @map("cancelled_by") @db.Uuid
+  cancelledAt    DateTime?    @map("cancelled_at") @db.Timestamptz
+  cancelNote     String?      @map("cancel_note")
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt      DateTime     @updatedAt @map("updated_at") @db.Timestamptz
+
+  heads FeeConcessionHead[]
+
+  @@index([academicYearId, status])
+  @@index([studentId, academicYearId])
+  @@map("fees_concessions")
+}
+
+/// The heads a concession applies to. A head with concessions can't be deleted.
+model FeeConcessionHead {
+  id           String        @id @default(uuid(7)) @db.Uuid
+  schoolId     String        @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school       School        @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  concessionId String        @map("concession_id") @db.Uuid
+  concession   FeeConcession @relation(fields: [concessionId], references: [id], onDelete: Cascade)
+  headId       String        @map("head_id") @db.Uuid
+  head         FeeHead       @relation(fields: [headId], references: [id], onDelete: Restrict)
+
+  @@unique([concessionId, headId])
+  @@index([headId])
+  @@map("fees_concession_heads")
+}
+
+/// The school's fee rules (one row per school; missing = defaults: approval needed, stack).
+model FeeSettings {
+  id                 String   @id @default(uuid(7)) @db.Uuid
+  schoolId           String   @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school             School   @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  concessionApproval Boolean  @default(true) @map("concession_approval")
+  /// stack | biggest (DB check)
+  concessionStacking String   @default("stack") @map("concession_stacking")
+  updatedBy          String?  @map("updated_by") @db.Uuid
+  updatedAt          DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@unique([schoolId])
+  @@map("fees_settings")
 }

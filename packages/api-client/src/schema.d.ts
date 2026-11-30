@@ -10041,6 +10041,520 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/fees/concessions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A year's concessions by status (default: current year, pending), with the school's rules */
+        get: {
+            parameters: {
+                query?: {
+                    yearId?: string;
+                    status?: "pending" | "approved" | "rejected" | "cancelled";
+                    studentId?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            year: {
+                                /** Format: uuid */
+                                id: string;
+                                label: string;
+                            } | null;
+                            years: {
+                                /** Format: uuid */
+                                id: string;
+                                label: string;
+                                isCurrent: boolean;
+                            }[];
+                            settings: {
+                                concessionApproval: boolean;
+                                /** @enum {string} */
+                                concessionStacking: "stack" | "biggest";
+                            };
+                            data: {
+                                /** Format: uuid */
+                                id: string;
+                                student: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                    admissionNo: string;
+                                    classLabel: string | null;
+                                };
+                                /** Format: uuid */
+                                yearId: string;
+                                /** @enum {string} */
+                                kind: "sibling" | "staff_ward" | "rte" | "merit" | "other";
+                                /** @enum {string} */
+                                mode: "percent" | "flat";
+                                value: number;
+                                heads: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                }[];
+                                reason: string;
+                                /** @enum {string} */
+                                status: "pending" | "approved" | "rejected" | "cancelled";
+                                yearlyOffPaise: number;
+                                requestedBy: string | null;
+                                requestedById: string | null;
+                                requestedAt: string;
+                                decidedBy: string | null;
+                                decidedAt: string | null;
+                                decisionNote: string | null;
+                                cancelledBy: string | null;
+                                cancelledAt: string | null;
+                                cancelNote: string | null;
+                            }[];
+                            counts: {
+                                pending: number;
+                                approved: number;
+                                rejected: number;
+                                cancelled: number;
+                            };
+                            canWrite: boolean;
+                            canApprove: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Add a concession for a student and year (waits for approval when the school requires it) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        studentId: string;
+                        /** Format: uuid */
+                        yearId: string;
+                        /** @enum {string} */
+                        kind: "sibling" | "staff_ward" | "rte" | "merit" | "other";
+                        /** @enum {string} */
+                        mode: "percent" | "flat";
+                        value: number;
+                        headIds: string[];
+                        reason: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            student: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                admissionNo: string;
+                                classLabel: string | null;
+                            };
+                            /** Format: uuid */
+                            yearId: string;
+                            /** @enum {string} */
+                            kind: "sibling" | "staff_ward" | "rte" | "merit" | "other";
+                            /** @enum {string} */
+                            mode: "percent" | "flat";
+                            value: number;
+                            heads: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                            }[];
+                            reason: string;
+                            /** @enum {string} */
+                            status: "pending" | "approved" | "rejected" | "cancelled";
+                            yearlyOffPaise: number;
+                            requestedBy: string | null;
+                            requestedById: string | null;
+                            requestedAt: string;
+                            decidedBy: string | null;
+                            decidedAt: string | null;
+                            decisionNote: string | null;
+                            cancelledBy: string | null;
+                            cancelledAt: string | null;
+                            cancelNote: string | null;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fees/concessions/{id}/decide": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Approve or decline a pending concession (not your own) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        decision: "approve" | "reject";
+                        note?: string | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            student: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                admissionNo: string;
+                                classLabel: string | null;
+                            };
+                            /** Format: uuid */
+                            yearId: string;
+                            /** @enum {string} */
+                            kind: "sibling" | "staff_ward" | "rte" | "merit" | "other";
+                            /** @enum {string} */
+                            mode: "percent" | "flat";
+                            value: number;
+                            heads: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                            }[];
+                            reason: string;
+                            /** @enum {string} */
+                            status: "pending" | "approved" | "rejected" | "cancelled";
+                            yearlyOffPaise: number;
+                            requestedBy: string | null;
+                            requestedById: string | null;
+                            requestedAt: string;
+                            decidedBy: string | null;
+                            decidedAt: string | null;
+                            decisionNote: string | null;
+                            cancelledBy: string | null;
+                            cancelledAt: string | null;
+                            cancelNote: string | null;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fees/concessions/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel a pending or approved concession (kept on record) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        note?: string | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            student: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                admissionNo: string;
+                                classLabel: string | null;
+                            };
+                            /** Format: uuid */
+                            yearId: string;
+                            /** @enum {string} */
+                            kind: "sibling" | "staff_ward" | "rte" | "merit" | "other";
+                            /** @enum {string} */
+                            mode: "percent" | "flat";
+                            value: number;
+                            heads: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                            }[];
+                            reason: string;
+                            /** @enum {string} */
+                            status: "pending" | "approved" | "rejected" | "cancelled";
+                            yearlyOffPaise: number;
+                            requestedBy: string | null;
+                            requestedById: string | null;
+                            requestedAt: string;
+                            decidedBy: string | null;
+                            decidedAt: string | null;
+                            decisionNote: string | null;
+                            cancelledBy: string | null;
+                            cancelledAt: string | null;
+                            cancelNote: string | null;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fees/students/{studentId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A student's fees for a year after approved concessions (default: current year) */
+        get: {
+            parameters: {
+                query?: {
+                    yearId?: string;
+                };
+                header?: never;
+                path: {
+                    studentId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            student: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                admissionNo: string;
+                            };
+                            year: {
+                                /** Format: uuid */
+                                id: string;
+                                label: string;
+                            };
+                            class: {
+                                /** Format: uuid */
+                                id: string;
+                                label: string;
+                                sectionName: string;
+                            } | null;
+                            /** @enum {string} */
+                            stacking: "stack" | "biggest";
+                            heads: {
+                                /** Format: uuid */
+                                headId: string;
+                                name: string;
+                                /** @enum {string} */
+                                frequency: "once" | "annual" | "half_yearly" | "quarterly" | "monthly";
+                                periodsPerYear: number;
+                                amountPaise: number;
+                                offPaise: number;
+                                netPaise: number;
+                            }[];
+                            grossYearlyPaise: number;
+                            offYearlyPaise: number;
+                            netYearlyPaise: number;
+                            concessions: {
+                                /** Format: uuid */
+                                id: string;
+                                student: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                    admissionNo: string;
+                                    classLabel: string | null;
+                                };
+                                /** Format: uuid */
+                                yearId: string;
+                                /** @enum {string} */
+                                kind: "sibling" | "staff_ward" | "rte" | "merit" | "other";
+                                /** @enum {string} */
+                                mode: "percent" | "flat";
+                                value: number;
+                                heads: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                }[];
+                                reason: string;
+                                /** @enum {string} */
+                                status: "pending" | "approved" | "rejected" | "cancelled";
+                                yearlyOffPaise: number;
+                                requestedBy: string | null;
+                                requestedById: string | null;
+                                requestedAt: string;
+                                decidedBy: string | null;
+                                decidedAt: string | null;
+                                decisionNote: string | null;
+                                cancelledBy: string | null;
+                                cancelledAt: string | null;
+                                cancelNote: string | null;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fees/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The school's fee rules */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            concessionApproval: boolean;
+                            /** @enum {string} */
+                            concessionStacking: "stack" | "biggest";
+                        };
+                    };
+                };
+            };
+        };
+        /** Set the school's concession rules (approval needed; stack or biggest only) */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        concessionApproval: boolean;
+                        /** @enum {string} */
+                        concessionStacking: "stack" | "biggest";
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            concessionApproval: boolean;
+                            /** @enum {string} */
+                            concessionStacking: "stack" | "biggest";
+                        };
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {

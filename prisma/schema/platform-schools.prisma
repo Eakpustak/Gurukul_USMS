@@ -61,6 +61,9 @@ model School {
   feeStructureItemRows   FeeStructureItem[]
   feeInstallmentRows     FeeInstallment[]
   feeHeadInstallmentRows FeeHeadInstallment[]
+  feeConcessionRows      FeeConcession[]
+  feeConcessionHeadRows  FeeConcessionHead[]
+  feeSettingsRows        FeeSettings[]
 
   otpChallengeRows OtpChallenge[]
   authSettingsRows AuthSettings[]

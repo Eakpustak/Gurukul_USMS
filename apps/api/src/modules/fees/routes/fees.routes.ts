@@ -20,11 +20,21 @@ import {
   FeeInstallmentQuickSchema,
   FeeInstallmentSchema,
   FeePlanSchema,
+  FeeConcessionCancelSchema,
+  FeeConcessionDecisionSchema,
+  FeeConcessionInputSchema,
+  FeeConcessionListSchema,
+  FeeConcessionQuerySchema,
+  FeeConcessionSchema,
+  FeeSettingsSchema,
+  FeeStudentParamsSchema,
+  FeeStudentSchema,
 } from '@usms/shared';
 import type { PlatformContext } from '../../../platform/context.js';
 import { auditMeta } from '../../../platform/http/meta.js';
 import { feesService } from '../services/fees.service.js';
 import { planService } from '../services/plan.service.js';
+import { concessionService } from '../services/concession.service.js';
 
 const P = FEES_PERMISSIONS;
 const tags = ['fees'];
@@ -33,6 +43,11 @@ export async function feesRoutes(app: FastifyInstance, ctx: PlatformContext) {
   const r = app.withTypeProvider<ZodTypeProvider>();
   const svc = feesService(ctx);
   const plan = planService(ctx);
+  const conc = concessionService(ctx);
+  const guard = (permission: string) => ({
+    onRequest: [ctx.guards.authenticate],
+    preValidation: [ctx.guards.requirePermission(permission)],
+  });
   const read = {
     onRequest: [ctx.guards.authenticate],
     preValidation: [ctx.guards.requirePermission(P.structureRead)],
@@ -226,5 +241,108 @@ export async function feesRoutes(app: FastifyInstance, ctx: PlatformContext) {
       },
     },
     (req) => plan.putHeadPlan(req.principal!, req.params.headId, req.body, auditMeta(req)),
+  );
+
+  /* ------------------------------------------------------------ concessions */
+
+  r.get(
+    '/concessions',
+    {
+      ...guard(P.concessionRead),
+      schema: {
+        tags,
+        summary:
+          "A year's concessions by status (default: current year, pending), with the school's rules",
+        querystring: FeeConcessionQuerySchema,
+        response: { 200: FeeConcessionListSchema },
+      },
+    },
+    (req) => conc.list(req.principal!, req.query),
+  );
+
+  r.post(
+    '/concessions',
+    {
+      ...guard(P.concessionWrite),
+      schema: {
+        tags,
+        summary:
+          'Add a concession for a student and year (waits for approval when the school requires it)',
+        body: FeeConcessionInputSchema,
+        response: { 201: FeeConcessionSchema },
+      },
+    },
+    async (req, reply) => {
+      reply.code(201);
+      return conc.create(req.body, auditMeta(req));
+    },
+  );
+
+  r.post(
+    '/concessions/:id/decide',
+    {
+      ...guard(P.concessionApprove),
+      schema: {
+        tags,
+        summary: 'Approve or decline a pending concession (not your own)',
+        params: FeeIdParamsSchema,
+        body: FeeConcessionDecisionSchema,
+        response: { 200: FeeConcessionSchema },
+      },
+    },
+    (req) => conc.decide(req.principal!, req.params.id, req.body, auditMeta(req)),
+  );
+
+  r.post(
+    '/concessions/:id/cancel',
+    {
+      ...guard(P.concessionWrite),
+      schema: {
+        tags,
+        summary: 'Cancel a pending or approved concession (kept on record)',
+        params: FeeIdParamsSchema,
+        body: FeeConcessionCancelSchema,
+        response: { 200: FeeConcessionSchema },
+      },
+    },
+    (req) => conc.cancel(req.params.id, req.body, auditMeta(req)),
+  );
+
+  r.get(
+    '/students/:studentId',
+    {
+      ...guard(P.concessionRead),
+      schema: {
+        tags,
+        summary: "A student's fees for a year after approved concessions (default: current year)",
+        params: FeeStudentParamsSchema,
+        querystring: FeeStructureQuerySchema,
+        response: { 200: FeeStudentSchema },
+      },
+    },
+    (req) => conc.studentFees(req.params.studentId, req.query.yearId),
+  );
+
+  r.get(
+    '/settings',
+    {
+      ...guard(P.concessionRead),
+      schema: { tags, summary: "The school's fee rules", response: { 200: FeeSettingsSchema } },
+    },
+    () => conc.settings(),
+  );
+
+  r.put(
+    '/settings',
+    {
+      ...guard(P.concessionApprove),
+      schema: {
+        tags,
+        summary: "Set the school's concession rules (approval needed; stack or biggest only)",
+        body: FeeSettingsSchema,
+        response: { 200: FeeSettingsSchema },
+      },
+    },
+    (req) => conc.putSettings(req.body, auditMeta(req)),
   );
 }
