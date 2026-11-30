@@ -1,5 +1,7 @@
 import {
   formatNumber,
+  NUMBER_SERIES,
+  NUMBER_SERIES_DEFAULT,
   periodOf,
   type NumberSeriesKey,
   type NumberSeriesPutSchema,
@@ -92,11 +94,9 @@ export async function getAcademicYear(db: Db, id: string) {
 
 /* ------------------------------------------------------------- numbering */
 
-const DEFAULT_SERIES = { pattern: '{SEQ}', reset: 'never' as Reset };
-
 async function seriesOf(db: Db | Tx, key: NumberSeriesKey) {
   const row = await settingsRepo.findSeries(db, key);
-  return row ? { pattern: row.pattern, reset: row.reset as Reset } : DEFAULT_SERIES;
+  return row ? { pattern: row.pattern, reset: row.reset as Reset } : NUMBER_SERIES_DEFAULT[key];
 }
 
 const yearContext = (y: { label: string; startDate: string }): YearContext => ({
@@ -190,20 +190,19 @@ export function createSettingsService(ctx: PlatformContext) {
 
   const getNumbering = async () => {
     const year = await currentYearContext(ctx.db);
-    const key: NumberSeriesKey = 'admission';
-    const s = await seriesOf(ctx.db, key);
-    const last = year ? await settingsRepo.lastValue(ctx.db, key, periodOf(s.reset, year)) : null;
-    const nextValue = (last ?? 0) + 1;
-    return {
-      data: [
-        {
-          key,
-          ...s,
-          nextValue,
-          preview: year ? formatNumber(s.pattern, nextValue, year) : null,
-        },
-      ],
-    };
+    const data = [];
+    for (const key of NUMBER_SERIES) {
+      const s = await seriesOf(ctx.db, key);
+      const last = year ? await settingsRepo.lastValue(ctx.db, key, periodOf(s.reset, year)) : null;
+      const nextValue = (last ?? 0) + 1;
+      data.push({
+        key,
+        ...s,
+        nextValue,
+        preview: year ? formatNumber(s.pattern, nextValue, year) : null,
+      });
+    }
+    return { data };
   };
 
   return {

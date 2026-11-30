@@ -1,0 +1,146 @@
+import { Link, useParams } from '@tanstack/react-router';
+import { ArrowLeft, Printer } from 'lucide-react';
+import { PAYMENT_MODE_LABEL, formatPaise } from '@usms/shared';
+import { Button, ErrorState, Skeleton } from '@usms/ui';
+import { ApiError } from '../../../lib/api';
+import { formatDate, formatIst } from '../../../lib/format';
+import { useReceipt } from '../api';
+
+// Module routes are registered at runtime, so they aren't in the router's typed path union.
+const COUNTER: string = '/fees/collect';
+
+/** A printable fee receipt (A4, half page). Cancelled receipts print with a CANCELLED mark. */
+export default function ReceiptPage() {
+  const { id } = useParams({ strict: false }) as { id?: string };
+  const q = useReceipt(id);
+
+  if (q.isLoading) return <Skeleton className="mx-auto h-96 w-full max-w-2xl" />;
+  if (q.error)
+    return (
+      <ErrorState
+        detail={q.error.message}
+        requestId={q.error instanceof ApiError ? q.error.requestId : undefined}
+        onRetry={() => void q.refetch()}
+      />
+    );
+  const r = q.data;
+  if (!r) return null;
+  const cancelled = r.status === 'cancelled';
+
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
+        <Link
+          to={COUNTER}
+          className="flex w-fit items-center gap-1.5 text-sm text-muted hover:text-text"
+        >
+          <ArrowLeft className="size-4" /> Fee counter
+        </Link>
+        <Button variant="primary" onClick={() => window.print()}>
+          <Printer /> Print
+        </Button>
+      </div>
+
+      <article
+        aria-label={`Fee receipt ${r.receiptNo}`}
+        className="relative mx-auto w-full max-w-2xl rounded-[var(--radius-card)] border border-border bg-surface-1 p-6 print:max-w-none print:rounded-none print:border-0 print:p-0"
+      >
+        {cancelled ? (
+          <span
+            aria-hidden
+            className="pointer-events-none absolute inset-0 flex items-center justify-center text-6xl font-bold tracking-widest text-danger/25 [transform:rotate(-18deg)]"
+          >
+            CANCELLED
+          </span>
+        ) : null}
+
+        <header className="flex flex-col items-center gap-0.5 border-b border-border pb-4 text-center">
+          <h1 className="text-xl font-semibold">{r.school.name}</h1>
+          {r.school.address ? <p className="text-sm text-muted">{r.school.address}</p> : null}
+          {r.school.phone ? <p className="text-sm text-muted">Phone {r.school.phone}</p> : null}
+          <p className="mt-2 text-sm font-medium uppercase tracking-wider">Fee receipt</p>
+        </header>
+
+        <dl className="grid grid-cols-2 gap-x-6 gap-y-2 py-4 text-sm sm:grid-cols-[auto_1fr_auto_1fr]">
+          <dt className="text-muted">Receipt no.</dt>
+          <dd className="font-mono font-medium">{r.receiptNo}</dd>
+          <dt className="text-muted">Date</dt>
+          <dd>{r.paidAt ? formatIst(r.paidAt) : formatDate(r.receivedOn)}</dd>
+          <dt className="text-muted">Student</dt>
+          <dd className="font-medium">{r.student.name}</dd>
+          <dt className="text-muted">Admission no.</dt>
+          <dd>{r.student.admissionNo}</dd>
+          <dt className="text-muted">Class</dt>
+          <dd>{r.student.classLabel ?? '—'}</dd>
+          <dt className="text-muted">Academic year</dt>
+          <dd>{r.yearLabel}</dd>
+          <dt className="text-muted">Paid by</dt>
+          <dd>
+            {PAYMENT_MODE_LABEL[r.mode]}
+            {r.bankName ? `, ${r.bankName}` : ''}
+            {r.reference ? ` (${r.reference})` : ''}
+          </dd>
+          {r.instrumentDate ? (
+            <>
+              <dt className="text-muted">Cheque date</dt>
+              <dd>{formatDate(r.instrumentDate)}</dd>
+            </>
+          ) : null}
+        </dl>
+
+        <table className="w-full border-y border-border text-left text-sm">
+          <caption className="sr-only">What this receipt paid</caption>
+          <thead>
+            <tr className="border-b border-border text-xs text-muted">
+              <th className="h-9 font-medium">Towards</th>
+              <th className="h-9 text-right font-medium">Amount</th>
+            </tr>
+          </thead>
+          <tbody>
+            {r.allocations.map((a) => (
+              <tr key={a.dueId} className="border-b border-border/60 last:border-0">
+                <td className="h-9">{a.installment} dues</td>
+                <td className="text-right tabular">{formatPaise(a.amountPaise)}</td>
+              </tr>
+            ))}
+            {r.creditPaise ? (
+              <tr>
+                <td className="h-9">Advance (credit for later dues)</td>
+                <td className="text-right tabular">{formatPaise(r.creditPaise)}</td>
+              </tr>
+            ) : null}
+            {cancelled && !r.allocations.length ? (
+              <tr>
+                <td className="h-9 text-muted" colSpan={2}>
+                  Cancelled: “{r.cancelReason}”
+                </td>
+              </tr>
+            ) : null}
+          </tbody>
+          <tfoot>
+            <tr className="border-t border-border">
+              <th className="h-10 text-left">Total received</th>
+              <td className="text-right text-lg font-semibold tabular">
+                {formatPaise(r.amountPaise)}
+              </td>
+            </tr>
+          </tfoot>
+        </table>
+
+        <p className="pt-3 text-sm">{r.amountInWords}</p>
+        <div className="flex flex-wrap items-end justify-between gap-4 pt-6 text-sm">
+          <p className="text-muted">
+            Balance for {r.yearLabel} now:{' '}
+            <span className="font-medium text-text tabular">
+              {r.balancePaise >= 0
+                ? formatPaise(r.balancePaise)
+                : `${formatPaise(-r.balancePaise)} credit`}
+            </span>
+            {r.collectedBy ? <span className="block">Received by {r.collectedBy}</span> : null}
+          </p>
+          <p className="border-t border-border pt-1 text-center text-muted">Signature</p>
+        </div>
+      </article>
+    </div>
+  );
+}

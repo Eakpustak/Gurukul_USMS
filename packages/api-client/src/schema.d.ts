@@ -1408,7 +1408,7 @@ export interface paths {
                         "application/json": {
                             data: {
                                 /** @enum {string} */
-                                key: "admission";
+                                key: "admission" | "receipt";
                                 pattern: string;
                                 /** @enum {string} */
                                 reset: "never" | "yearly";
@@ -1442,7 +1442,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
-                    key: "admission";
+                    key: "admission" | "receipt";
                 };
                 cookie?: never;
             };
@@ -1466,7 +1466,7 @@ export interface paths {
                         "application/json": {
                             data: {
                                 /** @enum {string} */
-                                key: "admission";
+                                key: "admission" | "receipt";
                                 pattern: string;
                                 /** @enum {string} */
                                 reset: "never" | "yearly";
@@ -10739,15 +10739,19 @@ export interface paths {
                                     totalPaise: number;
                                 }[];
                                 totalPaise: number;
+                                paidPaise: number;
+                                outstandingPaise: number;
                                 raisedAt: string;
                                 raisedBy: string | null;
                             }[];
+                            creditPaise: number;
+                            pendingPaise: number;
                             ledger: {
                                 /** Format: uuid */
                                 id: string;
                                 at: string;
                                 /** @enum {string} */
-                                kind: "due";
+                                kind: "due" | "payment" | "reversal";
                                 description: string;
                                 amountPaise: number;
                                 balancePaise: number;
@@ -10760,6 +10764,580 @@ export interface paths {
         };
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fees/payments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Payments, newest first: by status, day received and/or student */
+        get: {
+            parameters: {
+                query?: {
+                    status?: "pending" | "paid" | "bounced" | "cancelled";
+                    on?: string;
+                    studentId?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                /** Format: uuid */
+                                id: string;
+                                receiptNo: string | null;
+                                student: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                    admissionNo: string;
+                                    classLabel: string | null;
+                                };
+                                /** Format: uuid */
+                                yearId: string;
+                                /** @enum {string} */
+                                mode: "cash" | "upi" | "card" | "cheque" | "bank_transfer";
+                                amountPaise: number;
+                                reference: string | null;
+                                bankName: string | null;
+                                instrumentDate: string | null;
+                                note: string | null;
+                                /** @enum {string} */
+                                status: "pending" | "paid" | "bounced" | "cancelled";
+                                /** Format: date */
+                                receivedOn: string;
+                                collectedBy: string | null;
+                                paidAt: string | null;
+                                clearedBy: string | null;
+                                bouncedAt: string | null;
+                                bounceNote: string | null;
+                                cancelledAt: string | null;
+                                cancelledBy: string | null;
+                                cancelReason: string | null;
+                                allocations: {
+                                    /** Format: uuid */
+                                    dueId: string;
+                                    installment: string;
+                                    amountPaise: number;
+                                }[];
+                                creditPaise: number;
+                                createdAt: string;
+                            }[];
+                            paidPaise: number;
+                            pendingCount: number;
+                            canCollect: boolean;
+                            canCancel: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Take a payment at the counter (idempotent on idempotencyKey). Cash/UPI/card get a receipt at once; cheque/transfer wait to clear */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        studentId: string;
+                        /** Format: uuid */
+                        yearId: string;
+                        amountPaise: number;
+                        /** @enum {string} */
+                        mode: "cash" | "upi" | "card" | "cheque" | "bank_transfer";
+                        reference?: string | null;
+                        bankName?: string | null;
+                        instrumentDate?: string | null;
+                        note?: string | null;
+                        /** Format: uuid */
+                        idempotencyKey: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            receiptNo: string | null;
+                            student: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                admissionNo: string;
+                                classLabel: string | null;
+                            };
+                            /** Format: uuid */
+                            yearId: string;
+                            /** @enum {string} */
+                            mode: "cash" | "upi" | "card" | "cheque" | "bank_transfer";
+                            amountPaise: number;
+                            reference: string | null;
+                            bankName: string | null;
+                            instrumentDate: string | null;
+                            note: string | null;
+                            /** @enum {string} */
+                            status: "pending" | "paid" | "bounced" | "cancelled";
+                            /** Format: date */
+                            receivedOn: string;
+                            collectedBy: string | null;
+                            paidAt: string | null;
+                            clearedBy: string | null;
+                            bouncedAt: string | null;
+                            bounceNote: string | null;
+                            cancelledAt: string | null;
+                            cancelledBy: string | null;
+                            cancelReason: string | null;
+                            allocations: {
+                                /** Format: uuid */
+                                dueId: string;
+                                installment: string;
+                                amountPaise: number;
+                            }[];
+                            creditPaise: number;
+                            createdAt: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fees/payments/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One payment */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            receiptNo: string | null;
+                            student: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                admissionNo: string;
+                                classLabel: string | null;
+                            };
+                            /** Format: uuid */
+                            yearId: string;
+                            /** @enum {string} */
+                            mode: "cash" | "upi" | "card" | "cheque" | "bank_transfer";
+                            amountPaise: number;
+                            reference: string | null;
+                            bankName: string | null;
+                            instrumentDate: string | null;
+                            note: string | null;
+                            /** @enum {string} */
+                            status: "pending" | "paid" | "bounced" | "cancelled";
+                            /** Format: date */
+                            receivedOn: string;
+                            collectedBy: string | null;
+                            paidAt: string | null;
+                            clearedBy: string | null;
+                            bouncedAt: string | null;
+                            bounceNote: string | null;
+                            cancelledAt: string | null;
+                            cancelledBy: string | null;
+                            cancelReason: string | null;
+                            allocations: {
+                                /** Format: uuid */
+                                dueId: string;
+                                installment: string;
+                                amountPaise: number;
+                            }[];
+                            creditPaise: number;
+                            createdAt: string;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fees/payments/{id}/receipt": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What a printed receipt shows (404 until the payment has a receipt number) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            receiptNo: string | null;
+                            student: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                admissionNo: string;
+                                classLabel: string | null;
+                            };
+                            /** Format: uuid */
+                            yearId: string;
+                            /** @enum {string} */
+                            mode: "cash" | "upi" | "card" | "cheque" | "bank_transfer";
+                            amountPaise: number;
+                            reference: string | null;
+                            bankName: string | null;
+                            instrumentDate: string | null;
+                            note: string | null;
+                            /** @enum {string} */
+                            status: "pending" | "paid" | "bounced" | "cancelled";
+                            /** Format: date */
+                            receivedOn: string;
+                            collectedBy: string | null;
+                            paidAt: string | null;
+                            clearedBy: string | null;
+                            bouncedAt: string | null;
+                            bounceNote: string | null;
+                            cancelledAt: string | null;
+                            cancelledBy: string | null;
+                            cancelReason: string | null;
+                            allocations: {
+                                /** Format: uuid */
+                                dueId: string;
+                                installment: string;
+                                amountPaise: number;
+                            }[];
+                            creditPaise: number;
+                            createdAt: string;
+                            school: {
+                                name: string;
+                                address: string | null;
+                                phone: string | null;
+                            };
+                            yearLabel: string;
+                            balancePaise: number;
+                            amountInWords: string;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fees/payments/{id}/clear": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** A cheque or transfer has cleared: issue its receipt and apply it */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            receiptNo: string | null;
+                            student: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                admissionNo: string;
+                                classLabel: string | null;
+                            };
+                            /** Format: uuid */
+                            yearId: string;
+                            /** @enum {string} */
+                            mode: "cash" | "upi" | "card" | "cheque" | "bank_transfer";
+                            amountPaise: number;
+                            reference: string | null;
+                            bankName: string | null;
+                            instrumentDate: string | null;
+                            note: string | null;
+                            /** @enum {string} */
+                            status: "pending" | "paid" | "bounced" | "cancelled";
+                            /** Format: date */
+                            receivedOn: string;
+                            collectedBy: string | null;
+                            paidAt: string | null;
+                            clearedBy: string | null;
+                            bouncedAt: string | null;
+                            bounceNote: string | null;
+                            cancelledAt: string | null;
+                            cancelledBy: string | null;
+                            cancelReason: string | null;
+                            allocations: {
+                                /** Format: uuid */
+                                dueId: string;
+                                installment: string;
+                                amountPaise: number;
+                            }[];
+                            creditPaise: number;
+                            createdAt: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fees/payments/{id}/bounce": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** A cheque or transfer didn't clear (it never counted) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        note?: string | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            receiptNo: string | null;
+                            student: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                admissionNo: string;
+                                classLabel: string | null;
+                            };
+                            /** Format: uuid */
+                            yearId: string;
+                            /** @enum {string} */
+                            mode: "cash" | "upi" | "card" | "cheque" | "bank_transfer";
+                            amountPaise: number;
+                            reference: string | null;
+                            bankName: string | null;
+                            instrumentDate: string | null;
+                            note: string | null;
+                            /** @enum {string} */
+                            status: "pending" | "paid" | "bounced" | "cancelled";
+                            /** Format: date */
+                            receivedOn: string;
+                            collectedBy: string | null;
+                            paidAt: string | null;
+                            clearedBy: string | null;
+                            bouncedAt: string | null;
+                            bounceNote: string | null;
+                            cancelledAt: string | null;
+                            cancelledBy: string | null;
+                            cancelReason: string | null;
+                            allocations: {
+                                /** Format: uuid */
+                                dueId: string;
+                                installment: string;
+                                amountPaise: number;
+                            }[];
+                            creditPaise: number;
+                            createdAt: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fees/payments/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel an issued receipt with a reason (number kept; dues owed again) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        reason: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            receiptNo: string | null;
+                            student: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                admissionNo: string;
+                                classLabel: string | null;
+                            };
+                            /** Format: uuid */
+                            yearId: string;
+                            /** @enum {string} */
+                            mode: "cash" | "upi" | "card" | "cheque" | "bank_transfer";
+                            amountPaise: number;
+                            reference: string | null;
+                            bankName: string | null;
+                            instrumentDate: string | null;
+                            note: string | null;
+                            /** @enum {string} */
+                            status: "pending" | "paid" | "bounced" | "cancelled";
+                            /** Format: date */
+                            receivedOn: string;
+                            collectedBy: string | null;
+                            paidAt: string | null;
+                            clearedBy: string | null;
+                            bouncedAt: string | null;
+                            bounceNote: string | null;
+                            cancelledAt: string | null;
+                            cancelledBy: string | null;
+                            cancelReason: string | null;
+                            allocations: {
+                                /** Format: uuid */
+                                dueId: string;
+                                installment: string;
+                                amountPaise: number;
+                            }[];
+                            creditPaise: number;
+                            createdAt: string;
+                        };
+                    };
+                };
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;

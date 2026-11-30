@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { formatPaise, paiseToInput, parseRupees } from './schemas/money.js';
 import {
+  allocateOldestFirst,
   concessionOffPaise,
+  FeePaymentInputSchema,
+  paiseInWords,
   dueLinesFor,
   type DueStudentFacts,
   FeeClassPutSchema,
@@ -315,5 +318,50 @@ describe('dues lines (fees slice 4, rules in fees.md §13)', () => {
       items: [{ headId: 'annual', amountPaise: 300_000 }],
     });
     expect(r).toEqual({ skip: 'nothing_due' });
+  });
+});
+
+describe('collection helpers (fees slice 5)', () => {
+  it('writes amounts in Indian words for receipts', () => {
+    expect(paiseInWords(150_050)).toBe('Rupees One Thousand Five Hundred and Fifty Paise Only');
+    expect(paiseInWords(12_505_000)).toBe('Rupees One Lakh Twenty Five Thousand Fifty Only');
+    expect(paiseInWords(1_234_567_800)).toBe(
+      'Rupees One Crore Twenty Three Lakh Forty Five Thousand Six Hundred Seventy Eight Only',
+    );
+    expect(paiseInWords(5)).toBe('Rupees Zero and Five Paise Only');
+    expect(paiseInWords(100_000_000)).toBe('Rupees Ten Lakh Only');
+  });
+
+  it('allocates oldest dues first; what is left is advance credit', () => {
+    const due = [
+      { dueId: 'apr', outstandingPaise: 500_000 },
+      { dueId: 'jul', outstandingPaise: 0 },
+      { dueId: 'oct', outstandingPaise: 300_000 },
+    ];
+    expect(allocateOldestFirst(600_000, due)).toEqual({
+      allocations: [
+        { dueId: 'apr', amountPaise: 500_000 },
+        { dueId: 'oct', amountPaise: 100_000 },
+      ],
+      leftPaise: 0,
+    });
+    expect(allocateOldestFirst(1_000_000, due).leftPaise).toBe(200_000);
+    expect(allocateOldestFirst(100, []).leftPaise).toBe(100);
+  });
+
+  it('cheques need the number and bank; transfers need a reference', () => {
+    const base = {
+      studentId: '0190a4a0-0000-7000-8000-000000000001',
+      yearId: '0190a4a0-0000-7000-8000-000000000002',
+      amountPaise: 100_000,
+      idempotencyKey: '0190a4a0-0000-7000-8000-000000000003',
+    };
+    const ok = (x: object) => FeePaymentInputSchema.safeParse({ ...base, ...x }).success;
+    expect(ok({ mode: 'cash' })).toBe(true);
+    expect(ok({ mode: 'cheque', reference: '123456' })).toBe(false);
+    expect(ok({ mode: 'cheque', reference: '123456', bankName: 'SBI' })).toBe(true);
+    expect(ok({ mode: 'bank_transfer' })).toBe(false);
+    expect(ok({ mode: 'cash', amountPaise: 0 })).toBe(false);
+    expect(ok({ mode: 'cash', amountPaise: 10.5 })).toBe(false);
   });
 });

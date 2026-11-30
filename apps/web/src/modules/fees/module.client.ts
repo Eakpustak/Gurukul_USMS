@@ -11,6 +11,13 @@ export default defineClientModule({
       permission: FEES_PERMISSIONS.structureRead,
       shortcut: 'g f',
     },
+    {
+      label: 'Fee counter',
+      icon: 'receipt',
+      to: '/fees/collect',
+      permission: FEES_PERMISSIONS.paymentCollect,
+      shortcut: 'g p',
+    },
   ],
   routes: [
     {
@@ -30,6 +37,18 @@ export default defineClientModule({
       title: 'Concessions',
       permission: FEES_PERMISSIONS.concessionRead,
       component: () => import('./routes/ConcessionsPage'),
+    },
+    {
+      path: '/fees/collect',
+      title: 'Fee counter',
+      permission: FEES_PERMISSIONS.duesRead,
+      component: () => import('./routes/CollectPage'),
+    },
+    {
+      path: '/fees/receipts/$id',
+      title: 'Fee receipt',
+      permission: FEES_PERMISSIONS.duesRead,
+      component: () => import('./routes/ReceiptPage'),
     },
   ],
   widgets: {},
@@ -58,6 +77,18 @@ export default defineClientModule({
       label: 'Fee concessions',
       to: '/fees/concessions',
       permission: FEES_PERMISSIONS.concessionRead,
+    },
+    {
+      id: 'fees.collect',
+      label: 'Fee counter: take a payment',
+      to: '/fees/collect',
+      permission: FEES_PERMISSIONS.paymentCollect,
+    },
+    {
+      id: 'fees.pending',
+      label: 'Cheques waiting to clear',
+      to: '/fees/collect?tab=pending',
+      permission: FEES_PERMISSIONS.paymentCollect,
     },
   ],
 });

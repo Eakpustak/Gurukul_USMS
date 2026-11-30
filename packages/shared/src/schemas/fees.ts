@@ -16,6 +16,10 @@ export const FEES_PERMISSIONS = {
   duesRead: 'fees:dues:read',
   /** Raise an installment's dues for students. */
   duesRaise: 'fees:dues:raise',
+  /** Take payments at the counter; clear or mark cheques bounced. */
+  paymentCollect: 'fees:payment:collect',
+  /** Cancel an issued receipt (with a reason). */
+  receiptCancel: 'fees:receipt:cancel',
 } as const;
 
 /**
@@ -602,7 +606,7 @@ export const FeeRaiseResultSchema = z.object({
 });
 export type FeeRaiseResult = z.infer<typeof FeeRaiseResultSchema>;
 
-export const FEE_LEDGER_KINDS = ['due'] as const;
+export const FEE_LEDGER_KINDS = ['due', 'payment', 'reversal'] as const;
 export type FeeLedgerKind = (typeof FEE_LEDGER_KINDS)[number];
 
 export const FeeStudentDuesSchema = z.object({
@@ -617,10 +621,17 @@ export const FeeStudentDuesSchema = z.object({
       classLabel: z.string(),
       lines: z.array(FeeDueLineSchema),
       totalPaise: z.number().int(),
+      /** Covered by paid receipts. */
+      paidPaise: z.number().int(),
+      outstandingPaise: z.number().int(),
       raisedAt: z.string(),
       raisedBy: z.string().nullable(),
     }),
   ),
+  /** Paid but not used against dues yet (advance credit). */
+  creditPaise: z.number().int(),
+  /** Cheques / transfers waiting to clear (not counted yet). */
+  pendingPaise: z.number().int(),
   /** The year's ledger, oldest first, with the running balance (+ = owed by the student). */
   ledger: z.array(
     z.object({
@@ -729,4 +740,227 @@ export function dueLinesFor(input: {
   if (!lines.length) return { skip: 'nothing_due' };
   lines.sort((a, b) => a.name.localeCompare(b.name));
   return { lines, totalPaise: lines.reduce((t, l) => t + l.totalPaise, 0) };
+}
+
+/* ------------------------------------------------------------ collection (slice 5) */
+
+export const PAYMENT_MODES = ['cash', 'upi', 'card', 'cheque', 'bank_transfer'] as const;
+export type PaymentMode = (typeof PAYMENT_MODES)[number];
+export const PAYMENT_MODE_LABEL: Record<PaymentMode, string> = {
+  cash: 'Cash',
+  upi: 'UPI',
+  card: 'Card',
+  cheque: 'Cheque',
+  bank_transfer: 'Bank transfer',
+};
+/** Modes that count only once the accountant marks them cleared (fees.md §13). */
+export const CLEARANCE_MODES: readonly PaymentMode[] = ['cheque', 'bank_transfer'];
+
+/** pending = waiting for clearance (no receipt yet); paid = receipt issued. */
+export const PAYMENT_STATUSES = ['pending', 'paid', 'bounced', 'cancelled'] as const;
+export type PaymentStatus = (typeof PAYMENT_STATUSES)[number];
+export const PAYMENT_STATUS_LABEL: Record<PaymentStatus, string> = {
+  pending: 'Waiting to clear',
+  paid: 'Paid',
+  bounced: 'Bounced',
+  cancelled: 'Cancelled',
+};
+
+/** Largest single payment: ₹1,00,00,000. */
+export const PAYMENT_MAX_PAISE = 1_000_000_000;
+
+const Short = (max: number) =>
+  z
+    .string()
+    .trim()
+    .max(max, `Up to ${max} characters`)
+    .transform((x) => (x ? x.replace(/\s+/g, ' ') : null))
+    .nullable()
+    .optional();
+
+export const FeePaymentInputSchema = z
+  .object({
+    studentId: z.uuid(),
+    yearId: z.uuid(),
+    amountPaise: z
+      .number()
+      .int('Whole paise only')
+      .min(1, 'More than ₹0')
+      .max(PAYMENT_MAX_PAISE, 'Up to ₹1,00,00,000'),
+    mode: z.enum(PAYMENT_MODES),
+    /** UPI / card transaction id, cheque number or bank reference (UTR). */
+    reference: Short(60),
+    /** Cheque: the bank it is drawn on. */
+    bankName: Short(60),
+    /** Cheque date. */
+    instrumentDate: IsoDateSchema.nullable().optional(),
+    note: Short(200),
+    /** Sent by the client per attempt: a retry with the same key returns the first payment. */
+    idempotencyKey: z.uuid(),
+  })
+  .superRefine((b, c) => {
+    if (b.mode === 'cheque' && !b.reference)
+      c.addIssue({ code: 'custom', path: ['reference'], message: 'Enter the cheque number' });
+    if (b.mode === 'cheque' && !b.bankName)
+      c.addIssue({ code: 'custom', path: ['bankName'], message: 'Enter the bank' });
+    if (b.mode === 'bank_transfer' && !b.reference)
+      c.addIssue({ code: 'custom', path: ['reference'], message: 'Enter the UTR / reference' });
+  });
+export type FeePaymentInput = z.input<typeof FeePaymentInputSchema>;
+
+export const FeePaymentCancelSchema = z.object({
+  reason: z
+    .string()
+    .trim()
+    .min(3, 'Say why, in a few words')
+    .max(200, 'Up to 200 characters')
+    .transform((x) => x.replace(/\s+/g, ' ')),
+});
+export type FeePaymentCancel = z.input<typeof FeePaymentCancelSchema>;
+
+export const FeePaymentBounceSchema = z.object({ note: Short(200) });
+export type FeePaymentBounce = z.input<typeof FeePaymentBounceSchema>;
+
+export const FeePaymentSchema = z.object({
+  id: z.uuid(),
+  /** Set when the payment counts (cash/UPI/card at once; cheque/transfer when cleared). */
+  receiptNo: z.string().nullable(),
+  student: z.object({
+    id: z.uuid(),
+    name: z.string(),
+    admissionNo: z.string(),
+    classLabel: z.string().nullable(),
+  }),
+  yearId: z.uuid(),
+  mode: z.enum(PAYMENT_MODES),
+  amountPaise: z.number().int(),
+  reference: z.string().nullable(),
+  bankName: z.string().nullable(),
+  instrumentDate: IsoDateSchema.nullable(),
+  note: z.string().nullable(),
+  status: z.enum(PAYMENT_STATUSES),
+  receivedOn: IsoDateSchema,
+  collectedBy: z.string().nullable(),
+  /** When it started to count (receipt issued). */
+  paidAt: z.string().nullable(),
+  clearedBy: z.string().nullable(),
+  bouncedAt: z.string().nullable(),
+  bounceNote: z.string().nullable(),
+  cancelledAt: z.string().nullable(),
+  cancelledBy: z.string().nullable(),
+  cancelReason: z.string().nullable(),
+  /** What it paid, by installment (paid receipts only). */
+  allocations: z.array(
+    z.object({ dueId: z.uuid(), installment: z.string(), amountPaise: z.number().int() }),
+  ),
+  /** The part not used against dues yet (advance credit). */
+  creditPaise: z.number().int(),
+  createdAt: z.string(),
+});
+export type FeePayment = z.infer<typeof FeePaymentSchema>;
+
+export const FeePaymentQuerySchema = z.object({
+  status: z.enum(PAYMENT_STATUSES).optional(),
+  /** Received on this day. */
+  on: IsoDateSchema.optional(),
+  studentId: z.uuid().optional(),
+});
+export type FeePaymentQuery = z.input<typeof FeePaymentQuerySchema>;
+
+export const FeePaymentListSchema = z.object({
+  /** Newest first, up to 500. */
+  data: z.array(FeePaymentSchema),
+  /** Of the receipts in `data` that are paid. */
+  paidPaise: z.number().int(),
+  pendingCount: z.number().int(),
+  canCollect: z.boolean(),
+  canCancel: z.boolean(),
+});
+export type FeePaymentList = z.infer<typeof FeePaymentListSchema>;
+
+export const FeeReceiptSchema = FeePaymentSchema.extend({
+  school: z.object({
+    name: z.string(),
+    address: z.string().nullable(),
+    phone: z.string().nullable(),
+  }),
+  yearLabel: z.string(),
+  /** Student's balance for the year now (+ owed, − credit). */
+  balancePaise: z.number().int(),
+  amountInWords: z.string(),
+});
+export type FeeReceipt = z.infer<typeof FeeReceiptSchema>;
+
+const ONES = [
+  '',
+  'One',
+  'Two',
+  'Three',
+  'Four',
+  'Five',
+  'Six',
+  'Seven',
+  'Eight',
+  'Nine',
+  'Ten',
+  'Eleven',
+  'Twelve',
+  'Thirteen',
+  'Fourteen',
+  'Fifteen',
+  'Sixteen',
+  'Seventeen',
+  'Eighteen',
+  'Nineteen',
+];
+const TENS = ['', '', 'Twenty', 'Thirty', 'Forty', 'Fifty', 'Sixty', 'Seventy', 'Eighty', 'Ninety'];
+const under100 = (n: number) =>
+  n < 20 ? ONES[n]! : `${TENS[Math.floor(n / 10)]}${n % 10 ? ` ${ONES[n % 10]}` : ''}`;
+const under1000 = (n: number) =>
+  n >= 100
+    ? `${ONES[Math.floor(n / 100)]} Hundred${n % 100 ? ` ${under100(n % 100)}` : ''}`
+    : under100(n);
+
+/** Whole number in Indian words: 1,25,050 → "One Lakh Twenty Five Thousand Fifty". */
+function indianWords(n: number): string {
+  if (n === 0) return 'Zero';
+  const parts: string[] = [];
+  const crore = Math.floor(n / 10_000_000);
+  const lakh = Math.floor((n % 10_000_000) / 100_000);
+  const thousand = Math.floor((n % 100_000) / 1000);
+  const rest = n % 1000;
+  if (crore) parts.push(`${indianWords(crore)} Crore`);
+  if (lakh) parts.push(`${under100(lakh)} Lakh`);
+  if (thousand) parts.push(`${under100(thousand)} Thousand`);
+  if (rest) parts.push(under1000(rest));
+  return parts.join(' ');
+}
+
+/** For receipts: 150050 → "Rupees One Thousand Five Hundred and Fifty Paise Only". */
+export function paiseInWords(paise: number): string {
+  if (!Number.isSafeInteger(paise) || paise < 0) throw new RangeError('Paise must be ≥ 0');
+  const rupees = Math.floor(paise / 100);
+  const p = paise % 100;
+  return `Rupees ${indianWords(rupees)}${p ? ` and ${under100(p)} Paise` : ''} Only`;
+}
+
+/**
+ * Oldest dues first (fees.md §13): spread `amount` over outstanding dues in order; returns what
+ * goes to each and what is left over (advance credit).
+ */
+export function allocateOldestFirst(
+  amountPaise: number,
+  outstanding: ReadonlyArray<{ dueId: string; outstandingPaise: number }>,
+): { allocations: Array<{ dueId: string; amountPaise: number }>; leftPaise: number } {
+  let left = amountPaise;
+  const allocations: Array<{ dueId: string; amountPaise: number }> = [];
+  for (const d of outstanding) {
+    if (left <= 0) break;
+    const take = Math.min(left, d.outstandingPaise);
+    if (take > 0) {
+      allocations.push({ dueId: d.dueId, amountPaise: take });
+      left -= take;
+    }
+  }
+  return { allocations, leftPaise: left };
 }

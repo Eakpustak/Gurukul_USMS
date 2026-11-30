@@ -7,13 +7,13 @@ export default defineModule<PlatformContext>({
   key: 'fees',
   name: 'Fees & Payments',
   description:
-    'Fee heads, class structures, installment plans, concessions, raised dues and the student ledger; collection and receipts follow.',
-  version: '0.4.0',
+    'Fee heads, structures, installments, concessions, dues, counter collection with receipts and the student ledger.',
+  version: '0.5.0',
   group: 'money',
   icon: 'wallet',
   defaultEnabled: false,
   dependsOn: ['academics', 'students', 'core.settings', 'core.rbac', 'core.notifications'],
-  pages: 3,
+  pages: 5,
   permissions: [
     { key: FEES_PERMISSIONS.structureRead, description: 'See fee heads and class fee structures' },
     {
@@ -28,6 +28,14 @@ export default defineModule<PlatformContext>({
     },
     { key: FEES_PERMISSIONS.duesRead, description: "See raised dues and a student's fee ledger" },
     { key: FEES_PERMISSIONS.duesRaise, description: "Raise an installment's dues for students" },
+    {
+      key: FEES_PERMISSIONS.paymentCollect,
+      description: 'Take payments at the counter; clear or bounce cheques and transfers',
+    },
+    {
+      key: FEES_PERMISSIONS.receiptCancel,
+      description: 'Cancel an issued receipt (with a reason)',
+    },
   ],
   flags: [],
   widgets: [],

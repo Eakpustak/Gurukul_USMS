@@ -28,7 +28,11 @@ export default function StudentFeesPanel({ studentId }: StudentPanelProps) {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className="text-lg font-semibold">Fees · {d.year.label}</h2>
-          <p className="text-sm text-muted">Dues raised so far. Payments come next.</p>
+          <p className="text-sm text-muted">
+            Dues raised so far and what is still owed.
+            {d.creditPaise ? ` Credit: ${formatPaise(d.creditPaise)}.` : ''}
+            {d.pendingPaise ? ` Waiting to clear: ${formatPaise(d.pendingPaise)}.` : ''}
+          </p>
         </div>
         <div className="flex items-end gap-3">
           {d.years.length > 1 ? (
@@ -62,7 +66,8 @@ export default function StudentFeesPanel({ studentId }: StudentPanelProps) {
               <tr className="border-b border-border text-xs text-muted">
                 <th className="h-9 pr-4 font-medium">Installment</th>
                 <th className="h-9 pr-4 font-medium">Charges</th>
-                <th className="h-9 text-right font-medium">Due</th>
+                <th className="h-9 pr-4 text-right font-medium">Due</th>
+                <th className="h-9 text-right font-medium">Owed</th>
               </tr>
             </thead>
             <tbody>
@@ -83,8 +88,15 @@ export default function StudentFeesPanel({ studentId }: StudentPanelProps) {
                       </span>
                     ))}
                   </td>
-                  <td className="whitespace-nowrap py-2 text-right font-medium tabular">
+                  <td className="whitespace-nowrap py-2 pr-4 text-right tabular">
                     {formatPaise(x.totalPaise)}
+                  </td>
+                  <td className="whitespace-nowrap py-2 text-right font-medium tabular">
+                    {x.outstandingPaise ? (
+                      formatPaise(x.outstandingPaise)
+                    ) : (
+                      <span className="font-normal text-success">Paid</span>
+                    )}
                   </td>
                 </tr>
               ))}

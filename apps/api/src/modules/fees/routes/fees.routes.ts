@@ -32,6 +32,13 @@ import {
   FeeRaisePreviewSchema,
   FeeRaiseResultSchema,
   FeeStudentDuesSchema,
+  FeePaymentBounceSchema,
+  FeePaymentCancelSchema,
+  FeePaymentInputSchema,
+  FeePaymentListSchema,
+  FeePaymentQuerySchema,
+  FeePaymentSchema,
+  FeeReceiptSchema,
 } from '@usms/shared';
 import type { PlatformContext } from '../../../platform/context.js';
 import { auditMeta } from '../../../platform/http/meta.js';
@@ -39,6 +46,7 @@ import { feesService } from '../services/fees.service.js';
 import { planService } from '../services/plan.service.js';
 import { concessionService } from '../services/concession.service.js';
 import { duesService } from '../services/dues.service.js';
+import { paymentsService } from '../services/payments.service.js';
 
 const P = FEES_PERMISSIONS;
 const tags = ['fees'];
@@ -49,6 +57,7 @@ export async function feesRoutes(app: FastifyInstance, ctx: PlatformContext) {
   const plan = planService(ctx);
   const conc = concessionService(ctx);
   const dues = duesService(ctx);
+  const pay = paymentsService(ctx);
   const guard = (permission: string) => ({
     onRequest: [ctx.guards.authenticate],
     preValidation: [ctx.guards.requirePermission(permission)],
@@ -396,5 +405,111 @@ export async function feesRoutes(app: FastifyInstance, ctx: PlatformContext) {
       },
     },
     (req) => dues.studentDues(req.params.studentId, req.query.yearId),
+  );
+
+  /* ------------------------------------------------------------ collection and receipts */
+
+  r.get(
+    '/payments',
+    {
+      ...guard(P.duesRead),
+      schema: {
+        tags,
+        summary: 'Payments, newest first: by status, day received and/or student',
+        querystring: FeePaymentQuerySchema,
+        response: { 200: FeePaymentListSchema },
+      },
+    },
+    (req) => pay.list(req.principal!, req.query),
+  );
+
+  r.post(
+    '/payments',
+    {
+      ...guard(P.paymentCollect),
+      schema: {
+        tags,
+        summary:
+          'Take a payment at the counter (idempotent on idempotencyKey). Cash/UPI/card get a receipt at once; cheque/transfer wait to clear',
+        body: FeePaymentInputSchema,
+        response: { 201: FeePaymentSchema },
+      },
+    },
+    async (req, reply) => {
+      reply.code(201);
+      return pay.collect(req.body, auditMeta(req));
+    },
+  );
+
+  r.get(
+    '/payments/:id',
+    {
+      ...guard(P.duesRead),
+      schema: {
+        tags,
+        summary: 'One payment',
+        params: FeeIdParamsSchema,
+        response: { 200: FeePaymentSchema },
+      },
+    },
+    (req) => pay.get(req.params.id),
+  );
+
+  r.get(
+    '/payments/:id/receipt',
+    {
+      ...guard(P.duesRead),
+      schema: {
+        tags,
+        summary: 'What a printed receipt shows (404 until the payment has a receipt number)',
+        params: FeeIdParamsSchema,
+        response: { 200: FeeReceiptSchema },
+      },
+    },
+    (req) => pay.receipt(req.params.id),
+  );
+
+  r.post(
+    '/payments/:id/clear',
+    {
+      ...guard(P.paymentCollect),
+      schema: {
+        tags,
+        summary: 'A cheque or transfer has cleared: issue its receipt and apply it',
+        params: FeeIdParamsSchema,
+        response: { 200: FeePaymentSchema },
+      },
+    },
+    (req) => pay.clear(req.params.id, auditMeta(req)),
+  );
+
+  r.post(
+    '/payments/:id/bounce',
+    {
+      ...guard(P.paymentCollect),
+      schema: {
+        tags,
+        summary: "A cheque or transfer didn't clear (it never counted)",
+        params: FeeIdParamsSchema,
+        body: FeePaymentBounceSchema,
+        response: { 200: FeePaymentSchema },
+      },
+    },
+    (req) => pay.bounce(req.params.id, req.body, auditMeta(req)),
+  );
+
+  r.post(
+    '/payments/:id/cancel',
+    {
+      ...guard(P.receiptCancel),
+      schema: {
+        tags,
+        summary: 'Cancel an issued receipt with a reason (number kept; dues owed again)',
+        params: FeeIdParamsSchema,
+        body: FeePaymentCancelSchema,
+        response: { 200: FeePaymentSchema },
+      },
+    },
+    (req) => pay.cancel(req.params.id, req.body, auditMeta(req)),
   );
 }

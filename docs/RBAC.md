@@ -52,7 +52,7 @@ User ──< UserRole >── Role ──< RolePermission(permission, scope) >�
 | Fees: dues view                 | ✓   | ✓         | ✓     | ✓    | —       | —   | —      | —       |
 | Fees: raise dues                | ✓   | —         | —     | ✓    | —       | —   | —      | —       |
 | Fees: collect                   | ✓   | —         | ✓     | ✓    | —       | —   | pay    | —       |
-| Fees: cancel receipt            | ✓   | ✓         | —     | ✓*   | —       | —   | —      | —       |
+| Fees: cancel receipt            | ✓   | ✓         | —     | —    | —       | —   | —      | —       |
 | Fees: view dues                 | ✓   | ✓         | ✓     | ✓    | —       | own | own    | —       |
 | Notices: publish                | ✓   | ✓         | ✓     | —    | own     | own | —      | —       |
 | Notices: read                   | ✓   | ✓         | ✓     | ✓    | ✓       | ✓   | ✓      | ✓       |

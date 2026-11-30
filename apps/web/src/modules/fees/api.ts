@@ -12,6 +12,10 @@ import type {
   FeeConcessionInput,
   FeeConcessionQuery,
   FeeSettings,
+  FeePaymentBounce,
+  FeePaymentCancel,
+  FeePaymentInput,
+  FeePaymentQuery,
 } from '@usms/shared';
 import { api, unwrap } from '../../lib/api';
 
@@ -195,3 +199,51 @@ export function useStudentDues(studentId: string, yearId?: string) {
       ),
   });
 }
+
+/* ------------------------------------------------------------ collection */
+
+export function usePayments(query: FeePaymentQuery) {
+  return useQuery({
+    queryKey: [...feesKey, 'payments', query],
+    queryFn: () => unwrap(api.GET('/api/v1/fees/payments', { params: { query } })),
+  });
+}
+
+export function useReceipt(id: string | undefined) {
+  return useQuery({
+    queryKey: [...feesKey, 'receipt', id],
+    enabled: Boolean(id),
+    queryFn: () =>
+      unwrap(api.GET('/api/v1/fees/payments/{id}/receipt', { params: { path: { id: id! } } })),
+  });
+}
+
+export const useCollect = () =>
+  useWrite((body: FeePaymentInput) =>
+    unwrap(api.POST('/api/v1/fees/payments', { body: body as never })),
+  );
+
+export const useClearPayment = () =>
+  useWrite((id: string) =>
+    unwrap(api.POST('/api/v1/fees/payments/{id}/clear', { params: { path: { id } } })),
+  );
+
+export const useBouncePayment = () =>
+  useWrite(({ id, body }: { id: string; body: FeePaymentBounce }) =>
+    unwrap(
+      api.POST('/api/v1/fees/payments/{id}/bounce', {
+        params: { path: { id } },
+        body: body as never,
+      }),
+    ),
+  );
+
+export const useCancelReceipt = () =>
+  useWrite(({ id, body }: { id: string; body: FeePaymentCancel }) =>
+    unwrap(
+      api.POST('/api/v1/fees/payments/{id}/cancel', {
+        params: { path: { id } },
+        body: body as never,
+      }),
+    ),
+  );

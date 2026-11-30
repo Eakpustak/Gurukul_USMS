@@ -1,16 +1,22 @@
 import { z } from 'zod';
 
 /**
- * Number series (admission no. now; receipt / roll no. later) as patterns with tokens:
+ * Number series (admission no., fee receipt no.) as patterns with tokens:
  *   {SEQ} or {SEQ:4}  running number, optionally zero-padded (4 → 0001)
  *   {YYYY} / {YY}     the academic year's start year (2026 / 26)
  *   {AY}              the academic year label (2026-27)
  * Anything else is literal text: letters, digits, "-" and "/".
  */
-export const NUMBER_SERIES = ['admission'] as const;
+export const NUMBER_SERIES = ['admission', 'receipt'] as const;
 export type NumberSeriesKey = (typeof NUMBER_SERIES)[number];
 export const RESETS = ['never', 'yearly'] as const;
 export type Reset = (typeof RESETS)[number];
+
+/** Format used until the school changes it. Receipts: one series a year (fees.md §13). */
+export const NUMBER_SERIES_DEFAULT: Record<NumberSeriesKey, { pattern: string; reset: Reset }> = {
+  admission: { pattern: '{SEQ}', reset: 'never' },
+  receipt: { pattern: '{AY}/{SEQ:6}', reset: 'yearly' },
+};
 
 const TOKEN = /\{(SEQ(?::(\d))?|YYYY|YY|AY)\}/g;
 
@@ -58,6 +64,12 @@ export function formatNumber(pattern: string, seq: number, year: YearContext): s
 
 /** Counter bucket: one for ever, or one per academic year. */
 export const periodOf = (reset: Reset, year: YearContext) => (reset === 'yearly' ? year.label : '');
+
+export const RECEIPT_NUMBERING_PRESETS: Array<{ pattern: string; reset: Reset; label: string }> = [
+  { pattern: '{AY}/{SEQ:6}', reset: 'yearly', label: '2026-27/000001 (restarts yearly)' },
+  { pattern: 'R-{YYYY}-{SEQ:5}', reset: 'yearly', label: 'R-2026-00001 (restarts yearly)' },
+  { pattern: '{YY}/{SEQ:4}', reset: 'yearly', label: '26/0001 (restarts yearly)' },
+];
 
 export const NUMBERING_PRESETS: Array<{ pattern: string; reset: Reset; label: string }> = [
   { pattern: '{SEQ}', reset: 'never', label: '1, 2, 3' },

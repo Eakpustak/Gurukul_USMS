@@ -183,7 +183,8 @@ model FeeDue {
   raisedBy      String?        @map("raised_by") @db.Uuid
   raisedAt      DateTime       @default(now()) @map("raised_at") @db.Timestamptz
 
-  lines FeeDueLine[]
+  lines       FeeDueLine[]
+  allocations FeePaymentAllocation[]
 
   @@unique([studentId, installmentId])
   @@index([installmentId])
@@ -220,7 +221,7 @@ model FeeLedgerEntry {
   student        Student      @relation(fields: [studentId], references: [id], onDelete: Restrict)
   academicYearId String       @map("academic_year_id") @db.Uuid
   academicYear   AcademicYear @relation(fields: [academicYearId], references: [id], onDelete: Restrict)
-  /// due (later: payment, adjustment, waiver, refund) (DB check)
+  /// due | payment | reversal (later: adjustment, waiver, refund) (DB check)
   kind           String
   amountPaise    Int          @map("amount_paise")
   description    String
@@ -231,4 +232,66 @@ model FeeLedgerEntry {
 
   @@index([studentId, academicYearId, at])
   @@map("fees_ledger_entries")
+}
+
+/// Money taken at the counter for one student and year (slice 5). Never deleted. Amount,
+/// student, year and an issued receipt number can't change (DB trigger); only status moves on.
+model FeePayment {
+  id             String       @id @default(uuid(7)) @db.Uuid
+  schoolId       String       @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school         School       @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  studentId      String       @map("student_id") @db.Uuid
+  student        Student      @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  academicYearId String       @map("academic_year_id") @db.Uuid
+  academicYear   AcademicYear @relation(fields: [academicYearId], references: [id], onDelete: Restrict)
+  /// Unique per school; set when the payment counts (paid).
+  receiptNo      String?      @map("receipt_no")
+  /// cash | upi | card | cheque | bank_transfer (DB check)
+  mode           String
+  amountPaise    Int          @map("amount_paise")
+  reference      String?
+  bankName       String?      @map("bank_name")
+  instrumentDate DateTime?    @map("instrument_date") @db.Date
+  note           String?
+  /// pending | paid | bounced | cancelled (DB check)
+  status         String
+  receivedOn     DateTime     @map("received_on") @db.Date
+  idempotencyKey String       @map("idempotency_key") @db.Uuid
+  collectedBy    String?      @map("collected_by") @db.Uuid
+  paidAt         DateTime?    @map("paid_at") @db.Timestamptz
+  clearedBy      String?      @map("cleared_by") @db.Uuid
+  bouncedAt      DateTime?    @map("bounced_at") @db.Timestamptz
+  bouncedBy      String?      @map("bounced_by") @db.Uuid
+  bounceNote     String?      @map("bounce_note")
+  cancelledAt    DateTime?    @map("cancelled_at") @db.Timestamptz
+  cancelledBy    String?      @map("cancelled_by") @db.Uuid
+  cancelReason   String?      @map("cancel_reason")
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt      DateTime     @updatedAt @map("updated_at") @db.Timestamptz
+
+  allocations FeePaymentAllocation[]
+
+  @@unique([schoolId, idempotencyKey])
+  @@index([studentId, academicYearId])
+  @@index([receivedOn])
+  @@index([status])
+  @@map("fees_payments")
+}
+
+/// Part of a paid payment applied to a raised due (oldest first). Counts only while the payment
+/// is paid. Append-only.
+model FeePaymentAllocation {
+  id          String     @id @default(uuid(7)) @db.Uuid
+  schoolId    String     @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school      School     @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  paymentId   String     @map("payment_id") @db.Uuid
+  payment     FeePayment @relation(fields: [paymentId], references: [id], onDelete: Restrict)
+  dueId       String     @map("due_id") @db.Uuid
+  due         FeeDue     @relation(fields: [dueId], references: [id], onDelete: Restrict)
+  amountPaise Int        @map("amount_paise")
+  createdAt   DateTime   @default(now()) @map("created_at") @db.Timestamptz
+
+  @@index([paymentId])
+  @@index([dueId])
+  @@map("fees_payment_allocations")
 }

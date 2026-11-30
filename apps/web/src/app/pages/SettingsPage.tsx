@@ -5,6 +5,8 @@ import { useEffect, useState, type FormEvent } from 'react';
 import {
   formatNumber,
   NUMBERING_PRESETS,
+  RECEIPT_NUMBERING_PRESETS,
+  type NumberSeriesKey,
   patternProblems,
   type Reset,
   BOARD_LABEL,
@@ -32,7 +34,7 @@ import {
   toast,
 } from '@usms/ui';
 import { api, ApiError, unwrap } from '../../lib/api';
-import { bootstrapKey, useCan } from '../../lib/bootstrap';
+import { bootstrapKey, useCan, useModuleEnabled } from '../../lib/bootstrap';
 import { formatDate } from '../../lib/format';
 import { useAcademicYears, useNumbering, useSchoolProfile } from '../../lib/queries';
 
@@ -65,6 +67,7 @@ const CALENDAR: string = '/calendar';
 
 export function SettingsPage() {
   const canProfile = useCan(CORE_PERMISSIONS.profileRead);
+  const feesOn = useModuleEnabled('fees') === true;
   const canYears = useCan(CORE_PERMISSIONS.yearRead);
   const canSignIn = useCan(CORE_PERMISSIONS.signInManage);
   return (
@@ -76,7 +79,8 @@ export function SettingsPage() {
         </p>
       </header>
       {canYears ? <YearsSection /> : null}
-      {canProfile ? <NumberingSection /> : null}
+      {canProfile ? <NumberingSection seriesKey="admission" /> : null}
+      {canProfile && feesOn ? <NumberingSection seriesKey="receipt" /> : null}
       {canProfile ? <ProfileSection /> : null}
       {canSignIn ? <SignInSection /> : null}
     </div>
@@ -657,12 +661,28 @@ const TOKENS: Array<[string, string]> = [
   ['{AY}', 'academic year, 2026-27'],
 ];
 
-function NumberingSection() {
+const SERIES_TEXT = {
+  admission: {
+    title: 'Admission numbers',
+    hint: 'How new admission numbers look. Leave the number blank when admitting and the next one is used; numbers already taken are skipped.',
+    saved: 'Admission numbering saved',
+    presets: NUMBERING_PRESETS,
+  },
+  receipt: {
+    title: 'Fee receipt numbers',
+    hint: 'One series for the whole school. Receipts never reuse a number, even when cancelled. Include the year ({AY}, {YYYY} or {YY}) if numbers restart every year.',
+    saved: 'Receipt numbering saved',
+    presets: RECEIPT_NUMBERING_PRESETS,
+  },
+} as const;
+
+function NumberingSection({ seriesKey }: { seriesKey: NumberSeriesKey }) {
+  const text = SERIES_TEXT[seriesKey];
   const q = useNumbering();
   const years = useAcademicYears();
   const canEdit = useCan(CORE_PERMISSIONS.profileManage);
   const invalidate = useInvalidate();
-  const series = q.data?.data.find((x) => x.key === 'admission');
+  const series = q.data?.data.find((x) => x.key === seriesKey);
   const current = years.data?.data.find((y) => y.isCurrent);
   const year = current
     ? { label: current.label, startYear: Number(current.startDate.slice(0, 4)) }
@@ -689,28 +709,25 @@ function NumberingSection() {
     mutationFn: () =>
       unwrap(
         api.PUT('/api/v1/settings/numbering/{key}', {
-          params: { path: { key: 'admission' } },
+          params: { path: { key: seriesKey } },
           body: { pattern, reset, ...(next ? { nextValue: Number(next) } : {}) },
         }),
       ),
     onSuccess: () => {
       setError(null);
-      toast.success('Admission numbering saved');
+      toast.success(text.saved);
       invalidate();
     },
     onError: (err) => setError(err.message),
   });
 
   return (
-    <section aria-labelledby="num-h" className="flex flex-col gap-3">
+    <section aria-labelledby={`num-h-${seriesKey}`} className="flex flex-col gap-3">
       <div className="flex flex-col gap-0.5">
-        <h2 id="num-h" className="text-lg font-semibold">
-          Admission numbers
+        <h2 id={`num-h-${seriesKey}`} className="text-lg font-semibold">
+          {text.title}
         </h2>
-        <p className="text-sm text-muted">
-          How new admission numbers look. Leave the number blank when admitting and the next one is
-          used; numbers already taken are skipped.
-        </p>
+        <p className="text-sm text-muted">{text.hint}</p>
       </div>
       <Card>
         {q.isLoading || !series ? (
@@ -720,7 +737,7 @@ function NumberingSection() {
             <div className="flex flex-col gap-2">
               <span className="text-[0.929rem] font-medium">Start from a common format</span>
               <div className="flex flex-wrap gap-1.5">
-                {NUMBERING_PRESETS.map((p) => (
+                {text.presets.map((p) => (
                   <Button
                     key={p.pattern}
                     type="button"

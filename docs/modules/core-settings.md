@@ -19,7 +19,8 @@ The school's master settings: its profile (name, address, affiliation, UDISE+, c
 
 **In (0.1.0):** school profile, academic years (create, edit, make current), current year in bootstrap, live refresh over SSE.
 **Done since:** numbering formats (0.2.0), school calendar — terms, working week, holidays (0.3.0).
-**Next slices:** receipt/roll numbering, logo upload (needs `core.files`), events calendar (FR-C-03) — now its own module `events` (`docs/modules/events.md`).
+**Done since:** fee receipt numbering (series `receipt`, default `{AY}/{SEQ:6}` restarting yearly; shown when the fees module is on).
+**Next slices:** roll numbering, logo upload (needs `core.files`), events calendar (FR-C-03) — now its own module `events` (`docs/modules/events.md`).
 **Out:** multi-campus.
 
 ## 4. Screens
@@ -83,7 +84,7 @@ Admission numbers follow a school-defined pattern (receipt and roll numbers will
 Literal text: letters, digits, `-`, `/`. Max 30 characters. **Restart:** never, or every academic year (then the pattern must contain a year token). Presets: `1, 2, 3` (default), `ADM-0001`, `2026-1`, `ST-2026-0001`, `2026/001`.
 
 - `GET /api/v1/settings/numbering` (`settings:profile:read`) → pattern, reset, next value, preview.
-- `PUT /api/v1/settings/numbering/admission` (`settings:profile:manage`) `{pattern, reset, nextValue?}` — `nextValue` continues from a number (e.g. after moving from another system). Audited.
+- `PUT /api/v1/settings/numbering/:key` (`admission` or `receipt`; `settings:profile:manage`) `{pattern, reset, nextValue?}` — `nextValue` continues from a number (e.g. after moving from another system). Audited.
 - Tables `number_series` (pattern, reset) and `number_counters` (series, period, last value). Numbers are taken with one atomic `INSERT … ON CONFLICT DO UPDATE … RETURNING`, so simultaneous admissions never share a number; numbers already in use (typed by hand or imported) are skipped. Public API: `peekNumber`, `takeNumber`, `currentYearContext`.
 
 ## 7. Permissions

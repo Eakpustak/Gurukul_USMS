@@ -15,7 +15,9 @@ import { studentsInYear, yearRoll } from '../../students/index.js';
 import { concessionRepo } from '../repo/concession.repo.js';
 import { duesRepo } from '../repo/dues.repo.js';
 import { feesRepo } from '../repo/fees.repo.js';
+import { paymentsRepo } from '../repo/payments.repo.js';
 import { planRepo } from '../repo/plan.repo.js';
+import { settle } from './settle.js';
 import { concessionService } from './concession.service.js';
 
 const iso = (d: Date) => d.toISOString().slice(0, 10);
@@ -166,6 +168,16 @@ export function duesService(ctx: PlatformContext) {
                 lines: d.lines,
               })),
             });
+            // Students holding advance credit: use it against what was just raised.
+            const withCredit = await paymentsRepo.studentsWithPaid(
+              tx,
+              p.installment.yearId,
+              p.toRaise.map((d) => d.studentId),
+            );
+            for (const studentId of withCredit) {
+              await paymentsRepo.lockStudent(tx, studentId);
+              await settle(tx, studentId, p.installment.yearId);
+            }
             await ctx.audit.record(tx, meta, {
               action: 'fees.dues.raise',
               entity: 'fee_installment',
@@ -199,6 +211,16 @@ export function duesService(ctx: PlatformContext) {
       const s = (await studentsInYear(ctx.db, [studentId], pick.id)).get(studentId);
       if (!s) throw errors.notFound('Student');
       const dues = await duesRepo.duesOf(ctx.db, studentId, pick.id);
+      const paidOf = new Map(
+        (await paymentsRepo.duesWithPaid(ctx.db, studentId, pick.id)).map((d) => [
+          d.id,
+          d.allocations.reduce((t, a) => t + a.amountPaise, 0),
+        ]),
+      );
+      const credit = (await paymentsRepo.paidWithAllocated(ctx.db, studentId, pick.id)).reduce(
+        (t, p) => t + p.amountPaise - p.allocations.reduce((n, a) => n + a.amountPaise, 0),
+        0,
+      );
       const entries = await duesRepo.ledgerOf(ctx.db, studentId, pick.id);
       const names = await concessionRepo.names(
         ctx.db,
@@ -237,11 +259,15 @@ export function duesService(ctx: PlatformContext) {
             totalPaise: l.totalPaise,
           })),
           totalPaise: d.totalPaise,
+          paidPaise: paidOf.get(d.id) ?? 0,
+          outstandingPaise: d.totalPaise - (paidOf.get(d.id) ?? 0),
           raisedAt: d.raisedAt.toISOString(),
           raisedBy: d.raisedBy ? (names.get(d.raisedBy) ?? null) : null,
         })),
         ledger,
         balancePaise: balance,
+        creditPaise: credit,
+        pendingPaise: await paymentsRepo.pendingPaise(ctx.db, studentId, pick.id),
       };
     },
   };
