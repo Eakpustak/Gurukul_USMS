@@ -12208,6 +12208,186 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/fees/children/{studentId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A parent's view of their child's fees for a year: installments, late fines, receipts (flag fees.parent_view) */
+        get: {
+            parameters: {
+                query?: {
+                    yearId?: string;
+                };
+                header?: never;
+                path: {
+                    studentId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            student: {
+                                /** Format: uuid */
+                                id: string;
+                                firstName: string;
+                            };
+                            year: {
+                                /** Format: uuid */
+                                id: string;
+                                label: string;
+                            };
+                            /** Format: date */
+                            today: string;
+                            owedTodayPaise: number;
+                            creditPaise: number;
+                            pendingPaise: number;
+                            installments: {
+                                name: string;
+                                /** Format: date */
+                                dueOn: string;
+                                lines: {
+                                    name: string;
+                                    periods: number;
+                                    grossPaise: number;
+                                }[];
+                                grossPaise: number;
+                                concessionPaise: number;
+                                totalPaise: number;
+                                paidPaise: number;
+                                outstandingPaise: number;
+                                fine: {
+                                    /** @enum {string} */
+                                    status: "none" | "running" | "charged";
+                                    paise: number;
+                                    daysLate: number;
+                                    outstandingPaise: number;
+                                    waived: boolean;
+                                };
+                            }[];
+                            receipts: {
+                                /** Format: uuid */
+                                id: string;
+                                receiptNo: string | null;
+                                /** Format: date */
+                                receivedOn: string;
+                                /** @enum {string} */
+                                mode: "cash" | "upi" | "card" | "cheque" | "bank_transfer";
+                                amountPaise: number;
+                                /** @enum {string} */
+                                status: "pending" | "paid" | "bounced" | "cancelled";
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fees/children/{studentId}/receipts/{paymentId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A receipt of the parent's child, as printed (no internal notes) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    studentId: string;
+                    paymentId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            receiptNo: string | null;
+                            student: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                admissionNo: string;
+                                classLabel: string | null;
+                            };
+                            /** Format: uuid */
+                            yearId: string;
+                            /** @enum {string} */
+                            mode: "cash" | "upi" | "card" | "cheque" | "bank_transfer";
+                            amountPaise: number;
+                            reference: string | null;
+                            bankName: string | null;
+                            instrumentDate: string | null;
+                            note: string | null;
+                            /** @enum {string} */
+                            status: "pending" | "paid" | "bounced" | "cancelled";
+                            /** Format: date */
+                            receivedOn: string;
+                            collectedBy: string | null;
+                            paidAt: string | null;
+                            clearedBy: string | null;
+                            bouncedAt: string | null;
+                            bounceNote: string | null;
+                            cancelledAt: string | null;
+                            cancelledBy: string | null;
+                            cancelReason: string | null;
+                            allocations: {
+                                /** Format: uuid */
+                                dueId: string;
+                                installment: string;
+                                /** @enum {string} */
+                                kind: "dues" | "fine";
+                                amountPaise: number;
+                            }[];
+                            creditPaise: number;
+                            createdAt: string;
+                            school: {
+                                name: string;
+                                address: string | null;
+                                phone: string | null;
+                            };
+                            yearLabel: string;
+                            balancePaise: number;
+                            amountInWords: string;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {

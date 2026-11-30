@@ -1,0 +1,227 @@
+import { Link } from '@tanstack/react-router';
+import { ChevronDown, ReceiptIndianRupee } from 'lucide-react';
+import { useState } from 'react';
+import {
+  FEES_FLAGS,
+  PAYMENT_MODE_LABEL,
+  formatPaise,
+  type ChildFees,
+  type PaymentStatus,
+} from '@usms/shared';
+import { Badge, Card, cn, ErrorState, Skeleton } from '@usms/ui';
+import type { ChildCardProps } from '../../app/module-kit';
+import { useFlag } from '../../lib/bootstrap';
+import { formatDate } from '../../lib/format';
+import { useChildFees } from './api';
+
+const RECEIPT: string = '/family/receipts/$studentId/$id';
+const RECEIPTS_SHOWN = 5;
+
+const RECEIPT_STATUS: Record<
+  PaymentStatus,
+  { label: string; tone: 'success' | 'warning' | 'danger' | 'outline' }
+> = {
+  paid: { label: 'Paid', tone: 'success' },
+  pending: { label: 'Waiting to clear', tone: 'warning' },
+  bounced: { label: "Didn't clear", tone: 'danger' },
+  cancelled: { label: 'Cancelled', tone: 'outline' },
+};
+
+/** Parent home card: what to pay today, each installment, and receipts. Mobile first (360 px). */
+export default function ChildFeesCard({ studentId, firstName }: ChildCardProps) {
+  // Shown only once the school shares fees with parents.
+  if (!useFlag(FEES_FLAGS.parentView)) return null;
+  return <FeesCard studentId={studentId} firstName={firstName} />;
+}
+
+function FeesCard({ studentId, firstName }: ChildCardProps) {
+  const q = useChildFees(studentId);
+  if (q.isError)
+    return (
+      <Card className="p-5">
+        <ErrorState detail={q.error.message} onRetry={() => void q.refetch()} />
+      </Card>
+    );
+  if (!q.data) return <Skeleton className="h-48" aria-busy />;
+  const f = q.data;
+
+  return (
+    <Card className="flex flex-col gap-4 p-5" aria-labelledby={`fees-${studentId}`}>
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <h2 id={`fees-${studentId}`} className="text-lg font-semibold">
+            Fees · {f.year.label}
+          </h2>
+          <p className="text-sm text-muted">{firstName}'s school fees</p>
+        </div>
+        <div className="text-right">
+          {f.owedTodayPaise > 0 ? (
+            <>
+              <span className="block text-xs text-muted">To pay today</span>
+              <span className="text-2xl font-semibold tabular">
+                {formatPaise(f.owedTodayPaise)}
+              </span>
+            </>
+          ) : f.installments.length ? (
+            <Badge tone="success">All paid so far</Badge>
+          ) : null}
+        </div>
+      </div>
+
+      {f.pendingPaise || f.creditPaise ? (
+        <p className="text-sm text-muted">
+          {f.pendingPaise
+            ? `${formatPaise(f.pendingPaise)} by cheque or transfer is waiting to clear. `
+            : ''}
+          {f.creditPaise
+            ? `${formatPaise(f.creditPaise)} paid ahead will go to the next fees.`
+            : ''}
+        </p>
+      ) : null}
+
+      {f.installments.length === 0 ? (
+        <p className="text-sm text-muted">No fees due yet for {f.year.label}.</p>
+      ) : (
+        <ul className="flex flex-col divide-y divide-border/70">
+          {f.installments.map((i) => (
+            <Installment key={`${i.name}-${i.dueOn}`} i={i} today={f.today} />
+          ))}
+        </ul>
+      )}
+
+      {f.receipts.length ? (
+        <div className="flex flex-col gap-1">
+          <h3 className="text-sm font-medium">Receipts</h3>
+          <ul className="flex flex-col divide-y divide-border/70 text-sm">
+            {f.receipts.slice(0, RECEIPTS_SHOWN).map((r) => {
+              const s = RECEIPT_STATUS[r.status];
+              const body = (
+                <>
+                  <span className="flex min-w-0 flex-col">
+                    <span className="font-mono text-xs">{r.receiptNo ?? '—'}</span>
+                    <span className="text-xs text-muted">
+                      {formatDate(r.receivedOn)} · {PAYMENT_MODE_LABEL[r.mode]}
+                    </span>
+                  </span>
+                  <span className="flex flex-col items-end gap-0.5">
+                    <span
+                      className={cn(
+                        'tabular',
+                        (r.status === 'cancelled' || r.status === 'bounced') &&
+                          'text-muted line-through decoration-1',
+                        r.status === 'pending' && 'text-muted',
+                      )}
+                    >
+                      {formatPaise(r.amountPaise)}
+                    </span>
+                    <Badge tone={s.tone}>{s.label}</Badge>
+                  </span>
+                </>
+              );
+              return (
+                <li key={r.id}>
+                  {r.receiptNo ? (
+                    <Link
+                      to={RECEIPT}
+                      params={{ studentId, id: r.id } as never}
+                      className="flex items-center justify-between gap-3 py-2 hover:text-accent"
+                    >
+                      {body}
+                    </Link>
+                  ) : (
+                    <div className="flex items-center justify-between gap-3 py-2">{body}</div>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      ) : (
+        <p className="flex items-center gap-2 text-sm text-muted">
+          <ReceiptIndianRupee className="size-4" aria-hidden /> No payments yet.
+        </p>
+      )}
+    </Card>
+  );
+}
+
+function Installment({ i, today }: { i: ChildFees['installments'][number]; today: string }) {
+  const [open, setOpen] = useState(false);
+  const overdue = i.outstandingPaise > 0 && i.dueOn < today;
+  const fineOwed =
+    i.fine.status === 'charged'
+      ? i.fine.outstandingPaise
+      : i.fine.status === 'running'
+        ? i.fine.paise
+        : 0;
+  return (
+    <li className="py-2">
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={() => setOpen((v) => !v)}
+        className="flex w-full items-center justify-between gap-3 text-left"
+      >
+        <span className="flex min-w-0 flex-col">
+          <span className="font-medium">{i.name}</span>
+          <span className={cn('text-xs', overdue ? 'text-warning' : 'text-muted')}>
+            {overdue ? 'Overdue since' : 'Due'} {formatDate(i.dueOn)}
+          </span>
+        </span>
+        <span className="flex items-center gap-2">
+          {i.outstandingPaise ? (
+            <span className="font-medium tabular">{formatPaise(i.outstandingPaise)}</span>
+          ) : (
+            <Badge tone="success">Paid</Badge>
+          )}
+          <ChevronDown
+            className={cn(
+              'size-4 text-muted transition-transform motion-reduce:transition-none',
+              open && 'rotate-180',
+            )}
+            aria-hidden
+          />
+        </span>
+      </button>
+      {fineOwed > 0 ? (
+        <p className="mt-1 text-xs text-warning">
+          Late fine {formatPaise(fineOwed)}
+          {i.fine.status === 'running' ? ` so far (${i.fine.daysLate} days late), until paid` : ''}
+        </p>
+      ) : null}
+      {open ? (
+        <dl className="mt-2 grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 rounded-[var(--radius-input)] bg-surface-2 p-3 text-sm">
+          {i.lines.map((l) => (
+            <div key={l.name} className="contents">
+              <dt className="text-muted">
+                {l.name}
+                {l.periods > 1 ? ` × ${l.periods}` : ''}
+              </dt>
+              <dd className="text-right tabular">{formatPaise(l.grossPaise)}</dd>
+            </div>
+          ))}
+          {i.concessionPaise ? (
+            <>
+              <dt className="text-muted">Concession</dt>
+              <dd className="text-right tabular">−{formatPaise(i.concessionPaise)}</dd>
+            </>
+          ) : null}
+          <dt className="font-medium">Fee</dt>
+          <dd className="text-right font-medium tabular">{formatPaise(i.totalPaise)}</dd>
+          {i.paidPaise ? (
+            <>
+              <dt className="text-muted">Paid</dt>
+              <dd className="text-right tabular">−{formatPaise(i.paidPaise)}</dd>
+            </>
+          ) : null}
+          {i.fine.waived ? (
+            <>
+              <dt className="text-muted">Late fine</dt>
+              <dd className="text-right">Waived</dd>
+            </>
+          ) : null}
+        </dl>
+      ) : null}
+    </li>
+  );
+}

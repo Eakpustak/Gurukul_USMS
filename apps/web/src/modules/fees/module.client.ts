@@ -52,6 +52,12 @@ export default defineClientModule({
       component: () => import('./routes/CashbookPage'),
     },
     {
+      path: '/family/receipts/$studentId/$id',
+      title: 'Fee receipt',
+      permission: FEES_PERMISSIONS.childRead,
+      component: () => import('./routes/ChildReceiptPage'),
+    },
+    {
       path: '/fees/receipts/$id',
       title: 'Fee receipt',
       permission: FEES_PERMISSIONS.duesRead,
@@ -59,6 +65,13 @@ export default defineClientModule({
     },
   ],
   widgets: {},
+  childCards: {
+    'fees.child': {
+      order: 30,
+      permission: FEES_PERMISSIONS.childRead,
+      component: () => import('./ChildFeesCard'),
+    },
+  },
   studentPanels: {
     'fees.dues': {
       order: 20,

@@ -28,11 +28,15 @@ export const FEES_PERMISSIONS = {
   cashbookReopen: 'fees:cashbook:reopen',
   /** Waive all or part of a student's late fine (reason required). */
   fineWaive: 'fees:fine:waive',
+  /** A parent's view of their own children's fees and receipts (scope own-children). */
+  childRead: 'fees:child:read',
 } as const;
 
 export const FEES_FLAGS = {
   /** Charge late fines by the school's rule (Installments → Late fine). */
   lateFine: 'fees.late_fine',
+  /** Parents see their children's dues and receipts in the app. */
+  parentView: 'fees.parent_view',
 } as const;
 
 /**
@@ -1245,3 +1249,58 @@ export const FineWaiverSchema = z
   });
 export type FineWaiver = z.input<typeof FineWaiverSchema>;
 export const FeeDueParamsSchema = z.object({ studentId: z.uuid(), dueId: z.uuid() });
+
+/* ------------------------------------------------------------ parent view (slice 8) */
+
+export const ChildFeesParamsSchema = z.object({ studentId: z.uuid() });
+export const ChildReceiptParamsSchema = z.object({ studentId: z.uuid(), paymentId: z.uuid() });
+
+/**
+ * A parent's view of one child's fees for a year (fees.md §13, slice 8): per installment the
+ * fee, the amount of concession taken off (no kind or reason), what is paid and owed, and any
+ * late fine; receipts (cancelled ones marked, no reason). No internal notes or reasons.
+ */
+export const ChildFeesSchema = z.object({
+  student: z.object({ id: z.uuid(), firstName: z.string() }),
+  year: z.object({ id: z.uuid(), label: z.string() }),
+  today: IsoDateSchema,
+  /** To pay today: dues + charged fines owed + fines running today. */
+  owedTodayPaise: z.number().int(),
+  creditPaise: z.number().int(),
+  /** Cheques / transfers given but not cleared yet. */
+  pendingPaise: z.number().int(),
+  installments: z.array(
+    z.object({
+      name: z.string(),
+      dueOn: IsoDateSchema,
+      /** Heads with charges × amount, before concessions. */
+      lines: z.array(
+        z.object({ name: z.string(), periods: z.number().int(), grossPaise: z.number().int() }),
+      ),
+      grossPaise: z.number().int(),
+      concessionPaise: z.number().int(),
+      totalPaise: z.number().int(),
+      paidPaise: z.number().int(),
+      outstandingPaise: z.number().int(),
+      fine: z.object({
+        status: z.enum(['none', 'running', 'charged']),
+        paise: z.number().int(),
+        daysLate: z.number().int(),
+        outstandingPaise: z.number().int(),
+        waived: z.boolean(),
+      }),
+    }),
+  ),
+  receipts: z.array(
+    z.object({
+      id: z.uuid(),
+      receiptNo: z.string().nullable(),
+      receivedOn: IsoDateSchema,
+      mode: z.enum(PAYMENT_MODES),
+      amountPaise: z.number().int(),
+      /** pending = waiting to clear; bounced = didn't clear. */
+      status: z.enum(PAYMENT_STATUSES),
+    }),
+  ),
+});
+export type ChildFees = z.infer<typeof ChildFeesSchema>;

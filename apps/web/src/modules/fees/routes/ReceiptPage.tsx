@@ -1,6 +1,7 @@
 import { Link, useParams } from '@tanstack/react-router';
 import { ArrowLeft, Printer } from 'lucide-react';
-import { PAYMENT_MODE_LABEL, formatPaise } from '@usms/shared';
+import type { UseQueryResult } from '@tanstack/react-query';
+import { PAYMENT_MODE_LABEL, formatPaise, type FeeReceipt } from '@usms/shared';
 import { Button, ErrorState, Skeleton } from '@usms/ui';
 import { ApiError } from '../../../lib/api';
 import { formatDate, formatIst } from '../../../lib/format';
@@ -12,8 +13,19 @@ const COUNTER: string = '/fees/collect';
 /** A printable fee receipt (A4, half page). Cancelled receipts print with a CANCELLED mark. */
 export default function ReceiptPage() {
   const { id } = useParams({ strict: false }) as { id?: string };
-  const q = useReceipt(id);
+  return <ReceiptView q={useReceipt(id)} backTo={COUNTER} backLabel="Fee counter" />;
+}
 
+/** The printable receipt, for staff and (without internal notes) for parents. */
+export function ReceiptView({
+  q,
+  backTo,
+  backLabel,
+}: {
+  q: UseQueryResult<FeeReceipt, Error>;
+  backTo: string;
+  backLabel: string;
+}) {
   if (q.isLoading) return <Skeleton className="mx-auto h-96 w-full max-w-2xl" />;
   if (q.error)
     return (
@@ -31,10 +43,10 @@ export default function ReceiptPage() {
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
         <Link
-          to={COUNTER}
+          to={backTo}
           className="flex w-fit items-center gap-1.5 text-sm text-muted hover:text-text"
         >
-          <ArrowLeft className="size-4" /> Fee counter
+          <ArrowLeft className="size-4" /> {backLabel}
         </Link>
         <Button variant="primary" onClick={() => window.print()}>
           <Printer /> Print
@@ -114,7 +126,7 @@ export default function ReceiptPage() {
             {cancelled && !r.allocations.length ? (
               <tr>
                 <td className="h-9 text-muted" colSpan={2}>
-                  Cancelled: “{r.cancelReason}”
+                  Cancelled{r.cancelReason ? `: “${r.cancelReason}”` : ''}
                 </td>
               </tr>
             ) : null}

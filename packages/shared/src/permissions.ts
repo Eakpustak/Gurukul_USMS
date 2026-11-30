@@ -204,6 +204,7 @@ export const SYSTEM_ROLES: readonly SystemRoleSeed[] = [
     grants: [
       { permission: STUDENTS_PERMISSIONS.childRead, scope: 'own-children' },
       { permission: ATTENDANCE_PERMISSIONS.childRead, scope: 'own-children' },
+      { permission: FEES_PERMISSIONS.childRead, scope: 'own-children' },
       { permission: ATTENDANCE_PERMISSIONS.leaveRequest, scope: 'own-children' },
       { permission: COMMUNICATION_PERMISSIONS.noticeRead, scope: 'own-children' },
       { permission: EVENTS_PERMISSIONS.read, scope: 'own-children' },

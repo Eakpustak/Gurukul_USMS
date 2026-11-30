@@ -312,3 +312,26 @@ export const useReopenDay = () =>
       }),
     ),
   );
+
+/* ------------------------------------------------------------ parents */
+
+export function useChildFees(studentId: string) {
+  return useQuery({
+    queryKey: [...feesKey, 'child', studentId],
+    queryFn: () =>
+      unwrap(api.GET('/api/v1/fees/children/{studentId}', { params: { path: { studentId } } })),
+  });
+}
+
+export function useChildReceipt(studentId: string | undefined, paymentId: string | undefined) {
+  return useQuery({
+    queryKey: [...feesKey, 'child-receipt', studentId, paymentId],
+    enabled: Boolean(studentId && paymentId),
+    queryFn: () =>
+      unwrap(
+        api.GET('/api/v1/fees/children/{studentId}/receipts/{paymentId}', {
+          params: { path: { studentId: studentId!, paymentId: paymentId! } },
+        }),
+      ),
+  });
+}

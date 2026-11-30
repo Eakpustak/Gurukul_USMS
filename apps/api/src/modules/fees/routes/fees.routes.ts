@@ -30,6 +30,9 @@ import {
   FeeSettingsPutSchema,
   FeeDueParamsSchema,
   FineWaiverSchema,
+  ChildFeesParamsSchema,
+  ChildFeesSchema,
+  ChildReceiptParamsSchema,
   FeeStudentParamsSchema,
   FeeStudentSchema,
   FeeRaisePreviewSchema,
@@ -58,6 +61,7 @@ import { concessionService } from '../services/concession.service.js';
 import { duesService } from '../services/dues.service.js';
 import { paymentsService } from '../services/payments.service.js';
 import { cashbookService } from '../services/cashbook.service.js';
+import { childService } from '../services/child.service.js';
 
 const P = FEES_PERMISSIONS;
 const tags = ['fees'];
@@ -70,6 +74,7 @@ export async function feesRoutes(app: FastifyInstance, ctx: PlatformContext) {
   const dues = duesService(ctx);
   const pay = paymentsService(ctx);
   const cash = cashbookService(ctx);
+  const child = childService(ctx);
   /** Allowed with any one of these permissions. */
   const anyOf = (...permissions: string[]) => ({
     onRequest: [ctx.guards.authenticate],
@@ -635,5 +640,37 @@ export async function feesRoutes(app: FastifyInstance, ctx: PlatformContext) {
         req.body,
         auditMeta(req),
       ),
+  );
+
+  /* ------------------------------------------------------------ parents */
+
+  r.get(
+    '/children/:studentId',
+    {
+      ...guard(P.childRead),
+      schema: {
+        tags,
+        summary:
+          "A parent's view of their child's fees for a year: installments, late fines, receipts (flag fees.parent_view)",
+        params: ChildFeesParamsSchema,
+        querystring: FeeStructureQuerySchema,
+        response: { 200: ChildFeesSchema },
+      },
+    },
+    (req) => child.fees(req.principal!, req.params.studentId, req.query.yearId),
+  );
+
+  r.get(
+    '/children/:studentId/receipts/:paymentId',
+    {
+      ...guard(P.childRead),
+      schema: {
+        tags,
+        summary: "A receipt of the parent's child, as printed (no internal notes)",
+        params: ChildReceiptParamsSchema,
+        response: { 200: FeeReceiptSchema },
+      },
+    },
+    (req) => child.receipt(req.principal!, req.params.studentId, req.params.paymentId),
   );
 }

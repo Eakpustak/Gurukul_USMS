@@ -105,7 +105,7 @@ People who can't edit a record ask for a change; a reviewer approves or rejects 
 - **Turn off** (`POST …/access/revoke`): the login is disabled and every session ends; the link is kept.
 - **Mobile, email or name edits** on the guardian (directly or via an approved correction) move the login too; a new number or email ends the old sessions.
 - **Profile:** each guardian has `appAccess: none | on | off`; office staff see **Parent app** on/off with a confirmation that names the number and how many children they'll see.
-- **Parents** (`students:child:read`, granted to the Parent role with scope own-children): `GET /students/my-children` → `{ guardianName, data: [{ id, name, firstName, admissionNo, relation, classLabel, sectionName, sectionId, rollNo, photoUrl }] }`, only current (active) students linked to **their own guardian record**. Parents get no other student routes (403). Web: `/family` (child switcher + child card, 360 px first); the dashboard sends portal-only users there.
+- **Parents** (`students:child:read`, granted to the Parent role with scope own-children): `GET /students/my-children` → `{ guardianName, data: [{ id, name, firstName, admissionNo, relation, classLabel, sectionName, sectionId, rollNo, photoUrl }] }`, only current (active) students linked to **their own guardian record**. Parents get no other student routes (403). Web: `/family` (child switcher + child card, 360 px first; other modules add cards through `childCards`, e.g. attendance, leave and fees); the dashboard sends portal-only users there.
 - **Audit:** `students.guardian.access.grant|revoke|password` with ids, methods and a password-issued flag only (no phone, email or password).
 
 ## 9. Privacy

@@ -8,7 +8,7 @@ export default defineModule<PlatformContext>({
   name: 'Fees & Payments',
   description:
     'Fee heads, structures, installments, concessions, dues, counter collection with receipts, the student ledger and day-end cashbook.',
-  version: '0.7.0',
+  version: '0.8.0',
   group: 'money',
   icon: 'wallet',
   defaultEnabled: false,
@@ -49,12 +49,21 @@ export default defineModule<PlatformContext>({
       key: FEES_PERMISSIONS.fineWaive,
       description: "Waive all or part of a student's late fine (reason required)",
     },
+    {
+      key: FEES_PERMISSIONS.childRead,
+      description: "Parents: see their own children's fees and receipts",
+    },
   ],
   flags: [
     {
       key: FEES_FLAGS.lateFine,
       default: false,
       description: "Charge late fines by the school's rule (Fees → Installments → Late fine)",
+    },
+    {
+      key: FEES_FLAGS.parentView,
+      default: false,
+      description: "Parents see their children's dues and receipts in the app",
     },
   ],
   widgets: [],
