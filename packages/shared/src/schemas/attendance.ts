@@ -473,3 +473,48 @@ export const MyClassSchema = z.object({
   lowPercent: z.number(),
 });
 export type MyClass = z.infer<typeof MyClassSchema>;
+
+/* ---------------------------------------------------------------- student year view */
+
+export const AttendanceStudentParamsSchema = z.object({ studentId: z.uuid() });
+export const AttendanceStudentQuerySchema = z.object({ yearId: z.uuid().optional() });
+
+/** Statuses listed as "days away" on the year view (everything but present). */
+export const ATTENDANCE_AWAY_STATUSES = ['absent', 'late', 'half_day', 'leave'] as const;
+
+export const AttendanceStudentYearSchema = z.object({
+  studentId: z.uuid(),
+  name: z.string(),
+  /** The year shown, and the other years the student was enrolled in (newest first). */
+  year: z.object({ id: z.uuid(), label: z.string() }),
+  years: z.array(z.object({ id: z.uuid(), label: z.string() })),
+  /** The student's class and section in that year. */
+  placement: z.object({
+    sectionId: z.uuid(),
+    classLabel: z.string(),
+    sectionName: z.string(),
+    rollNo: z.number().int().nullable(),
+  }),
+  today: IsoDateSchema,
+  /** Each month of the year that has started, oldest first. */
+  months: z.array(
+    z.object({
+      month: MonthSchema,
+      /** School days so far (calendar), and days with a mark for this student. */
+      schoolDays: z.number().int(),
+      markedDays: z.number().int(),
+      counts: AttendanceCountsSchema,
+      percent: z.number().nullable(),
+    }),
+  ),
+  totals: z.object({
+    schoolDays: z.number().int(),
+    markedDays: z.number().int(),
+    counts: AttendanceCountsSchema,
+    percent: z.number().nullable(),
+  }),
+  /** Days marked anything but present, newest first (marks from every section that year). */
+  away: z.array(z.object({ date: IsoDateSchema, status: z.enum(ATTENDANCE_AWAY_STATUSES) })),
+  lowPercent: z.number(),
+});
+export type AttendanceStudentYear = z.infer<typeof AttendanceStudentYearSchema>;

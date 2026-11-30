@@ -61,6 +61,19 @@ export function useChildAttendance(studentId: string, month: string | undefined)
   });
 }
 
+/** One student's academic year (staff; default: current year, else their latest). */
+export function useStudentYear(studentId: string, yearId: string | undefined) {
+  return useQuery({
+    queryKey: [...attendanceKey, 'student-year', studentId, yearId ?? 'current'],
+    queryFn: () =>
+      unwrap(
+        api.GET('/api/v1/attendance/students/{studentId}/year', {
+          params: { path: { studentId }, query: yearId ? { yearId } : {} },
+        }),
+      ),
+  });
+}
+
 /* --------------------------------------------------------- leave requests */
 
 const leaveKey = [...attendanceKey, 'leave'] as const;

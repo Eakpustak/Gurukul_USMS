@@ -66,6 +66,8 @@ Errors: 409 for duplicate admission no. / APAAR / PEN, a taken roll no. ("Roll n
 
 Teachers and class teachers get `students:student:read` with scope **own-class** (new installs): only students of sections they are class teacher of this year; others are 404. `GET /students` returns `scope: {kind: 'all' | 'own-class', sections}` so the UI can say "Your class: Class 8-A". Dashboard tile "Students" shows their class count (or the school total for office staff). Existing installations keep their role grants; grant these from **Roles**.
 
+**Public API** addition (attendance student year): `studentYears(db, studentId)` → `{ studentId, name, years: [{ yearId, yearLabel, sectionId, classLabel, sectionName, rollNo, status }] }` newest year first, or null.
+
 ## 8. Events
 
 **Publishes:** `students.student.admitted {studentId, sectionId, yearId}`. SSE `students.changed`.

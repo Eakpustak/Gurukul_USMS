@@ -51,6 +51,7 @@ import {
   Spinner,
   toast,
 } from '@usms/ui';
+import { StudentPanels } from '../../../app/StudentPanels';
 import { ApiError } from '../../../lib/api';
 import { useCan } from '../../../lib/bootstrap';
 import { formatDate } from '../../../lib/format';
@@ -230,6 +231,7 @@ export default function StudentPage() {
               </Item>
             </dl>
           </Card>
+          <StudentPanels studentId={s.id} />
           {s.documents ? <DocumentsCard s={s} canManage={canManage} /> : null}
           <StudentCorrections id={s.id} />
           <Card>

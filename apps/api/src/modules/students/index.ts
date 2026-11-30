@@ -97,3 +97,35 @@ export async function placements(
     }),
   );
 }
+
+export interface StudentYearPlacement {
+  yearId: string;
+  yearLabel: string;
+  sectionId: string;
+  classLabel: string;
+  sectionName: string;
+  rollNo: number | null;
+  status: string;
+}
+
+/** A student's name and class in each academic year (newest first), or null if unknown. */
+export async function studentYears(
+  db: Db,
+  studentId: string,
+): Promise<{ studentId: string; name: string; years: StudentYearPlacement[] } | null> {
+  const r = await studentsRepo.enrollmentsOf(db, studentId);
+  if (!r) return null;
+  return {
+    studentId: r.id,
+    name: fullName(r),
+    years: r.enrollments.map((e) => ({
+      yearId: e.academicYear.id,
+      yearLabel: e.academicYear.label,
+      sectionId: e.section.id,
+      classLabel: classLabel(e.section.schoolClass.name, e.section.schoolClass.stream),
+      sectionName: e.section.name,
+      rollNo: e.rollNo,
+      status: e.status,
+    })),
+  };
+}

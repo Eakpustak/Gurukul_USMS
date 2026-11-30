@@ -205,6 +205,23 @@ export const studentsRepo = {
     return tx.guardian.create({ data: { ...data, createdBy: actorId, updatedBy: actorId } });
   },
   /** A parent's own guardian record and the current students linked to it. */
+  /** One student's name and every enrolment (one per year), newest year first. */
+  enrollmentsOf(db: Q, studentId: string) {
+    return db.student.findUnique({
+      where: { id: studentId },
+      select: {
+        id: true,
+        firstName: true,
+        middleName: true,
+        lastName: true,
+        enrollments: {
+          orderBy: { academicYear: { startDate: 'desc' } },
+          select: { rollNo: true, status: true, ...placementInclude },
+        },
+      },
+    });
+  },
+
   /** Students with their latest live enrolment (active/promoted/detained), for display. */
   placements(db: Q, studentIds: string[]) {
     return db.student.findMany({

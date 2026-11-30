@@ -37,6 +37,17 @@ export interface ChildCardProps {
   firstName: string;
 }
 
+/** A panel on a staff member's view of a student profile (`/students/$id`). */
+export interface ClientStudentPanel {
+  /** Lower first. */
+  order: number;
+  permission?: string;
+  component: () => Promise<{ default: ComponentType<StudentPanelProps> }>;
+}
+export interface StudentPanelProps {
+  studentId: string;
+}
+
 export interface ClientCommand {
   id: string;
   label: string;
@@ -51,6 +62,7 @@ export interface ClientModule {
   routes?: ClientRoute[];
   widgets?: Record<string, ClientWidget>;
   childCards?: Record<string, ClientChildCard>;
+  studentPanels?: Record<string, ClientStudentPanel>;
   commands?: ClientCommand[];
 }
 

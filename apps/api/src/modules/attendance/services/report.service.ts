@@ -7,13 +7,14 @@ import {
   type AttendanceCounts,
   type AttendanceRegister,
   type AttendanceStatus,
+  type AttendanceStudentYear,
   type AttendanceSummary,
 } from '@usms/shared';
 import type { PlatformContext, Principal } from '../../../platform/context.js';
 import { errors } from '../../../platform/errors/index.js';
 import { getSectionPlacement, listYearClasses } from '../../academics/index.js';
 import { academicYearOn, getAcademicYear, schoolDays } from '../../core-settings/index.js';
-import { placements, rosterCounts, sectionRoster } from '../../students/index.js';
+import { placements, rosterCounts, sectionRoster, studentYears } from '../../students/index.js';
 import { attendanceRepo, fromDbDate } from '../repo/attendance.repo.js';
 import { allowedSections, allows } from './scope.js';
 
@@ -51,7 +52,10 @@ function monthWithin(year: { startDate: string; endDate: string }, today: string
   return { m, firstMonth, lastMonth };
 }
 
-/** Attendance reports (read-only): a section's monthly register and the school's month summary. */
+/**
+ * Attendance reports (read-only): a section's monthly register, the school's month summary and
+ * one student's year.
+ */
 export function reportService(ctx: PlatformContext) {
   return {
     /**
@@ -233,6 +237,91 @@ export function reportService(ctx: PlatformContext) {
           counts: total,
           percent: attendancePercent(total),
         },
+        lowPercent: ATTENDANCE_LOW_PERCENT,
+      };
+    },
+
+    /**
+     * One student's academic year (default: the current year, else their latest): month by
+     * month, totals and the days they were away. Marks from every section that year count.
+     * Own-class readers see students placed in their sections that year; others get 404, so
+     * the year view never confirms a student outside the reader's classes.
+     */
+    async studentYear(
+      who: Principal,
+      studentId: string,
+      yearId?: string,
+    ): Promise<AttendanceStudentYear> {
+      const student = await studentYears(ctx.db, studentId);
+      if (!student || !student.years.length) throw errors.notFound('Student');
+      const today = todayIst();
+      const current = yearId ? null : await academicYearOn(ctx.db, today);
+      const placed =
+        student.years.find((y) => y.yearId === (yearId ?? current?.id)) ??
+        (yearId ? undefined : student.years[0]);
+      if (!placed) throw errors.notFound('Student');
+      const allowed = await allowedSections(ctx, who, ATTENDANCE_PERMISSIONS.read, placed.yearId);
+      if (!allows(allowed, placed.sectionId)) throw errors.notFound('Student');
+      const year = await getAcademicYear(ctx.db, placed.yearId);
+      if (!year) throw errors.notFound('Student');
+
+      const to = year.endDate < today ? year.endDate : today;
+      const started = year.startDate <= to;
+      const [open, marks] = await Promise.all([
+        started ? schoolDays(ctx.db, year.startDate, to) : Promise.resolve([]),
+        started ? attendanceRepo.studentRecords(ctx.db, studentId, year.startDate, to) : [],
+      ]);
+
+      const months = new Map<
+        string,
+        { schoolDays: number; markedDays: number; counts: AttendanceCounts }
+      >();
+      const monthOf = (m: string) => {
+        if (!months.has(m)) months.set(m, { schoolDays: 0, markedDays: 0, counts: emptyCounts() });
+        return months.get(m)!;
+      };
+      // Every month that has started, even one with no school days.
+      if (started) {
+        for (let m = year.startDate.slice(0, 7); m <= to.slice(0, 7);) {
+          monthOf(m);
+          const [y, mm] = m.split('-').map(Number) as [number, number];
+          m = mm === 12 ? `${y + 1}-01` : `${y}-${String(mm + 1).padStart(2, '0')}`;
+        }
+      }
+      for (const d of open) monthOf(d.slice(0, 7)).schoolDays += 1;
+      const total = emptyCounts();
+      const away: AttendanceStudentYear['away'] = [];
+      for (const r of marks) {
+        const date = fromDbDate(r.date);
+        const b = monthOf(date.slice(0, 7));
+        b.markedDays += 1;
+        b.counts[r.status] += 1;
+        total[r.status] += 1;
+        if (r.status !== 'present') away.push({ date, status: r.status });
+      }
+
+      return {
+        studentId,
+        name: student.name,
+        year: { id: year.id, label: year.label },
+        years: student.years.map((y) => ({ id: y.yearId, label: y.yearLabel })),
+        placement: {
+          sectionId: placed.sectionId,
+          classLabel: placed.classLabel,
+          sectionName: placed.sectionName,
+          rollNo: placed.rollNo,
+        },
+        today,
+        months: [...months]
+          .sort(([a], [b]) => a.localeCompare(b))
+          .map(([month, b]) => ({ month, ...b, percent: attendancePercent(b.counts) })),
+        totals: {
+          schoolDays: open.length,
+          markedDays: marks.length,
+          counts: total,
+          percent: attendancePercent(total),
+        },
+        away: away.reverse(),
         lowPercent: ATTENDANCE_LOW_PERCENT,
       };
     },

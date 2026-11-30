@@ -13,6 +13,9 @@ import {
   AttendanceRegisterParamsSchema,
   AttendanceRegisterQuerySchema,
   AttendanceRegisterSchema,
+  AttendanceStudentParamsSchema,
+  AttendanceStudentQuerySchema,
+  AttendanceStudentYearSchema,
   AttendanceSaveSchema,
   AttendanceSheetParamsSchema,
   AttendanceSheetSchema,
@@ -158,6 +161,22 @@ export async function attendanceRoutes(app: FastifyInstance, ctx: PlatformContex
       },
     },
     (req) => report.register(req.principal!, req.params.sectionId, req.query.month),
+  );
+
+  r.get(
+    '/students/:studentId/year',
+    {
+      onRequest: [ctx.guards.authenticate],
+      preValidation: [ctx.guards.requirePermission(P.read)],
+      schema: {
+        tags: ['attendance'],
+        summary: "One student's academic year: % by month, totals and days away",
+        params: AttendanceStudentParamsSchema,
+        querystring: AttendanceStudentQuerySchema,
+        response: { 200: AttendanceStudentYearSchema },
+      },
+    },
+    (req) => report.studentYear(req.principal!, req.params.studentId, req.query.yearId),
   );
 
   /* --------------------------------------------------------- leave requests */

@@ -195,7 +195,12 @@ function RegisterBody({ r }: { r: AttendanceRegister }) {
               </span>
               <span className="flex min-w-0 flex-1 flex-col">
                 <span className="flex items-center gap-2">
-                  <span className="truncate font-medium">{s.name}</span>
+                  <Link
+                    to={`/students/${s.studentId}` as string}
+                    className="truncate font-medium hover:underline"
+                  >
+                    {s.name}
+                  </Link>
                   {!s.onRoll ? <Badge tone="neutral">Left</Badge> : null}
                 </span>
                 <span className="truncate text-[0.857rem] text-muted">{countsText(s)}</span>
@@ -253,7 +258,12 @@ function RegisterBody({ r }: { r: AttendanceRegister }) {
                     <span className="w-6 shrink-0 text-right font-mono text-muted tabular-nums">
                       {s.rollNo ?? '—'}
                     </span>
-                    <span className="truncate">{s.name}</span>
+                    <Link
+                      to={`/students/${s.studentId}` as string}
+                      className="truncate hover:underline"
+                    >
+                      {s.name}
+                    </Link>
                     {!s.onRoll ? <Badge tone="neutral">Left</Badge> : null}
                   </span>
                 </th>

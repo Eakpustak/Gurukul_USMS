@@ -7526,6 +7526,101 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/attendance/students/{studentId}/year": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One student's academic year: % by month, totals and days away */
+        get: {
+            parameters: {
+                query?: {
+                    yearId?: string;
+                };
+                header?: never;
+                path: {
+                    studentId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            studentId: string;
+                            name: string;
+                            year: {
+                                /** Format: uuid */
+                                id: string;
+                                label: string;
+                            };
+                            years: {
+                                /** Format: uuid */
+                                id: string;
+                                label: string;
+                            }[];
+                            placement: {
+                                /** Format: uuid */
+                                sectionId: string;
+                                classLabel: string;
+                                sectionName: string;
+                                rollNo: number | null;
+                            };
+                            /** Format: date */
+                            today: string;
+                            months: {
+                                month: string;
+                                schoolDays: number;
+                                markedDays: number;
+                                counts: {
+                                    present: number;
+                                    absent: number;
+                                    late: number;
+                                    half_day: number;
+                                    leave: number;
+                                };
+                                percent: number | null;
+                            }[];
+                            totals: {
+                                schoolDays: number;
+                                markedDays: number;
+                                counts: {
+                                    present: number;
+                                    absent: number;
+                                    late: number;
+                                    half_day: number;
+                                    leave: number;
+                                };
+                                percent: number | null;
+                            };
+                            away: {
+                                /** Format: date */
+                                date: string;
+                                /** @enum {string} */
+                                status: "absent" | "late" | "half_day" | "leave";
+                            }[];
+                            lowPercent: number;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/attendance/leave-requests/mine": {
         parameters: {
             query?: never;

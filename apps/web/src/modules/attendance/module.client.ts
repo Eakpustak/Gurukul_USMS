@@ -47,6 +47,13 @@ export default defineClientModule({
       component: () => import('./ChildLeaveCard'),
     },
   },
+  studentPanels: {
+    'attendance.year': {
+      order: 10,
+      permission: ATTENDANCE_PERMISSIONS.read,
+      component: () => import('./StudentYearPanel'),
+    },
+  },
   commands: [
     {
       id: 'attendance.leave',
