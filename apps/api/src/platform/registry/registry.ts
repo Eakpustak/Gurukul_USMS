@@ -1,6 +1,6 @@
 import { blockingDependents, validateGraph } from '@usms/module-kit';
 import type { ModuleSummary } from '@usms/shared';
-import type { Db, Prisma } from '../db/index.js';
+import type { Db } from '../db/index.js';
 import type { Manifest } from '../context.js';
 import { tenant } from '../tenant.js';
 
@@ -127,47 +127,104 @@ export class ModuleRegistry {
     await this.reload();
   }
 
+  /**
+   * One transaction, a fixed number of queries whatever the number of schools: read what is
+   * there, insert what is missing in bulk, update only what changed. Sending one upsert per
+   * permission and per school × module × flag outran Prisma's 5 s interactive-transaction
+   * limit on a loaded host (2026-11-30 deploy), and grew with every school and module.
+   */
   private async syncAll(only?: string): Promise<void> {
-    const schools = only ? [{ id: only }] : await this.db.school.findMany({ select: { id: true } });
-    await this.db.$transaction(async (tx) => {
-      for (const key of this.order) {
-        for (const p of this.byKey.get(key)!.permissions ?? []) {
-          await tx.permission.upsert({
-            where: { key: p.key },
-            create: { key: p.key, moduleKey: key, description: p.description },
-            update: { moduleKey: key, description: p.description },
-          });
+    const schools = only
+      ? [only]
+      : (await this.db.school.findMany({ select: { id: true } })).map((s) => s.id);
+    const manifests = this.order.map((key) => this.byKey.get(key)!);
+    await this.db.$transaction(
+      async (tx) => {
+        // Permission catalogue.
+        const wanted = manifests.flatMap((m) =>
+          (m.permissions ?? []).map((p) => ({
+            key: p.key,
+            moduleKey: m.key,
+            description: p.description,
+          })),
+        );
+        const have = new Map(
+          (
+            await tx.permission.findMany({
+              select: { key: true, moduleKey: true, description: true },
+            })
+          ).map((p) => [p.key, p]),
+        );
+        const newPerms = wanted.filter((p) => !have.has(p.key));
+        if (newPerms.length)
+          await tx.permission.createMany({ data: newPerms, skipDuplicates: true });
+        for (const p of wanted) {
+          const h = have.get(p.key);
+          if (h && (h.moduleKey !== p.moduleKey || h.description !== p.description))
+            await tx.permission.update({
+              where: { key: p.key },
+              data: { moduleKey: p.moduleKey, description: p.description },
+            });
         }
-      }
-      for (const { id: schoolId } of schools) await this.syncSchool(tx, schoolId);
-    });
-  }
+        if (!schools.length) return;
 
-  private async syncSchool(tx: Prisma.TransactionClient, schoolId: string): Promise<void> {
-    {
-      for (const key of this.order) {
-        const m = this.byKey.get(key)!;
-        const initial = Boolean(m.locked || m.defaultEnabled);
-        await tx.moduleState.upsert({
-          where: { schoolId_key: { schoolId, key } },
-          create: {
-            schoolId,
-            key,
-            enabled: initial,
-            version: m.version,
-            enabledAt: initial ? new Date() : null,
-          },
-          update: { version: m.version, ...(m.locked ? { enabled: true } : {}) },
+        // Module state per school: new rows start as the manifest says; existing rows get the
+        // manifest version, and locked modules are always on.
+        const states = await tx.moduleState.findMany({
+          where: { schoolId: { in: schools } },
+          select: { schoolId: true, key: true, version: true, enabled: true },
         });
-        for (const f of m.flags ?? []) {
-          await tx.featureFlag.upsert({
-            where: { schoolId_key: { schoolId, key: f.key } },
-            create: { schoolId, key: f.key, moduleKey: key, enabled: f.default },
-            update: {},
-          });
+        const stateOf = new Map(states.map((r) => [`${r.schoolId}|${r.key}`, r]));
+        const now = new Date();
+        const newStates = schools.flatMap((schoolId) =>
+          manifests
+            .filter((m) => !stateOf.has(`${schoolId}|${m.key}`))
+            .map((m) => {
+              const initial = Boolean(m.locked || m.defaultEnabled);
+              return {
+                schoolId,
+                key: m.key,
+                enabled: initial,
+                version: m.version,
+                enabledAt: initial ? now : null,
+              };
+            }),
+        );
+        if (newStates.length)
+          await tx.moduleState.createMany({ data: newStates, skipDuplicates: true });
+        for (const m of manifests) {
+          const stale = states.filter(
+            (r) => r.key === m.key && (r.version !== m.version || (m.locked && !r.enabled)),
+          );
+          if (stale.length)
+            await tx.moduleState.updateMany({
+              where: { key: m.key, schoolId: { in: stale.map((r) => r.schoolId) } },
+              data: { version: m.version, ...(m.locked ? { enabled: true } : {}) },
+            });
         }
-      }
-    }
+
+        // Flags: only missing ones are added (existing values are the school's choice).
+        const flags = manifests.flatMap((m) => (m.flags ?? []).map((f) => ({ m, f })));
+        if (!flags.length) return;
+        const haveFlag = new Set(
+          (
+            await tx.featureFlag.findMany({
+              where: { schoolId: { in: schools } },
+              select: { schoolId: true, key: true },
+            })
+          ).map((r) => `${r.schoolId}|${r.key}`),
+        );
+        const newFlags = schools.flatMap((schoolId) =>
+          flags
+            .filter(({ f }) => !haveFlag.has(`${schoolId}|${f.key}`))
+            .map(({ m, f }) => ({ schoolId, key: f.key, moduleKey: m.key, enabled: f.default })),
+        );
+        if (newFlags.length)
+          await tx.featureFlag.createMany({ data: newFlags, skipDuplicates: true });
+      },
+      // Headroom for a slow or busy host; the work itself is a few queries.
+      { maxWait: 10_000, timeout: 60_000 },
+    );
   }
 
   /** Reloads every school's state (platform read). */
