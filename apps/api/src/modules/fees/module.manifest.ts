@@ -8,7 +8,7 @@ export default defineModule<PlatformContext>({
   name: 'Fees & Payments',
   description:
     'Fee heads, structures, installments, concessions, dues, counter collection with receipts, the student ledger and day-end cashbook.',
-  version: '0.9.0',
+  version: '0.10.0',
   group: 'money',
   icon: 'wallet',
   defaultEnabled: false,
@@ -54,6 +54,7 @@ export default defineModule<PlatformContext>({
       description: "Parents: see their own children's fees and receipts",
     },
     { key: FEES_PERMISSIONS.reportRead, description: 'Collection reports and the defaulters list' },
+    { key: FEES_PERMISSIONS.reminderSend, description: 'Send fee reminders to parents' },
   ],
   flags: [
     {

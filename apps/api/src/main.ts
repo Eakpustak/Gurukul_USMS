@@ -37,6 +37,7 @@ async function main() {
     app.log,
   );
   ctx.events.start(app.log);
+  ctx.scheduler.start(app.log);
 
   const shutdown = async (signal: string) => {
     app.log.info({ signal }, 'shutting down');

@@ -28316,12 +28316,54 @@
                               "type": "null"
                             }
                           ]
+                        },
+                        "reminders": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "beforeDays": {
+                                  "anyOf": [
+                                    {
+                                      "type": "integer",
+                                      "minimum": 1,
+                                      "maximum": 30
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "overdueEveryDays": {
+                                  "anyOf": [
+                                    {
+                                      "type": "integer",
+                                      "minimum": 7,
+                                      "maximum": 60
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "beforeDays",
+                                "overdueEveryDays"
+                              ],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
                         }
                       },
                       "required": [
                         "concessionApproval",
                         "concessionStacking",
-                        "lateFine"
+                        "lateFine",
+                        "reminders"
                       ],
                       "additionalProperties": false
                     },
@@ -29789,12 +29831,54 @@
                           "type": "null"
                         }
                       ]
+                    },
+                    "reminders": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "beforeDays": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 30
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "overdueEveryDays": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "minimum": 7,
+                                  "maximum": 60
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          },
+                          "required": [
+                            "beforeDays",
+                            "overdueEveryDays"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     }
                   },
                   "required": [
                     "concessionApproval",
                     "concessionStacking",
-                    "lateFine"
+                    "lateFine",
+                    "reminders"
                   ],
                   "additionalProperties": false
                 }
@@ -29881,6 +29965,46 @@
                           "graceDays",
                           "capPaise",
                           "exemptKinds"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "reminders": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "beforeDays": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 30
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "overdueEveryDays": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": 7,
+                                "maximum": 60
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "required": [
+                          "beforeDays",
+                          "overdueEveryDays"
                         ]
                       },
                       {
@@ -29978,12 +30102,54 @@
                           "type": "null"
                         }
                       ]
+                    },
+                    "reminders": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "beforeDays": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 30
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "overdueEveryDays": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "minimum": 7,
+                                  "maximum": 60
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          },
+                          "required": [
+                            "beforeDays",
+                            "overdueEveryDays"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     }
                   },
                   "required": [
                     "concessionApproval",
                     "concessionStacking",
-                    "lateFine"
+                    "lateFine",
+                    "reminders"
                   ],
                   "additionalProperties": false
                 }
@@ -37030,6 +37196,12 @@
                             "type": "integer",
                             "minimum": -9007199254740991,
                             "maximum": 9007199254740991
+                          },
+                          "lastRemindedAt": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           }
                         },
                         "required": [
@@ -37041,7 +37213,8 @@
                           "installments",
                           "overduePaise",
                           "finePaise",
-                          "oldestDaysOverdue"
+                          "oldestDaysOverdue",
+                          "lastRemindedAt"
                         ],
                         "additionalProperties": false
                       }
@@ -37071,6 +37244,12 @@
                         "finePaise"
                       ],
                       "additionalProperties": false
+                    },
+                    "canRemind": {
+                      "type": "boolean"
+                    },
+                    "parentViewOn": {
+                      "type": "boolean"
                     }
                   },
                   "required": [
@@ -37079,7 +37258,92 @@
                     "overdueDays",
                     "classes",
                     "data",
-                    "totals"
+                    "totals",
+                    "canRemind",
+                    "parentViewOn"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/fees/reminders": {
+      "post": {
+        "summary": "Remind these students' parents in the app about what is overdue (at most once in 7 days per child; needs fees.parent_view)",
+        "tags": [
+          "fees"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "studentIds": {
+                    "minItems": 1,
+                    "maxItems": 1000,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    }
+                  }
+                },
+                "required": [
+                  "studentIds"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "sent": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "skipped": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "studentId": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "reason": {
+                            "type": "string",
+                            "enum": [
+                              "recent",
+                              "no_parent_app",
+                              "nothing_owed"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "studentId",
+                          "reason"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "sent",
+                    "skipped"
                   ],
                   "additionalProperties": false
                 }

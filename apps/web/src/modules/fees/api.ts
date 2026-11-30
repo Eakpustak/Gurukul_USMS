@@ -22,6 +22,7 @@ import type {
   CashOutInput,
   FeeSettingsPut,
   FineWaiver,
+  ReminderSend,
 } from '@usms/shared';
 import { api, unwrap } from '../../lib/api';
 
@@ -352,3 +353,6 @@ export function useDefaulters(query: { overdueDays?: number; classId?: string })
     queryFn: () => unwrap(api.GET('/api/v1/fees/reports/defaulters', { params: { query } })),
   });
 }
+
+export const useSendReminders = () =>
+  useWrite((body: ReminderSend) => unwrap(api.POST('/api/v1/fees/reminders', { body })));

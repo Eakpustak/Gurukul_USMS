@@ -1,5 +1,5 @@
 import { useNavigate, useSearch } from '@tanstack/react-router';
-import { Download, FileBarChart } from 'lucide-react';
+import { BellRing, Download, FileBarChart } from 'lucide-react';
 import { useState } from 'react';
 import {
   PAYMENT_MODE_LABEL,
@@ -9,10 +9,11 @@ import {
   type CollectionReport,
   type DefaultersReport,
 } from '@usms/shared';
-import { Button, Card, cn, EmptyState, ErrorState, inputClass, Skeleton } from '@usms/ui';
+import { Button, Card, cn, EmptyState, ErrorState, inputClass, Skeleton, toast } from '@usms/ui';
 import { ApiError } from '../../../lib/api';
 import { formatDate, formatIst } from '../../../lib/format';
-import { useCollectionReport, useDefaulters } from '../api';
+import { useCollectionReport, useDefaulters, useSendReminders } from '../api';
+import ReminderScheduleCard from '../ReminderScheduleCard';
 import { downloadCsv, rupees } from '../csv';
 
 // Module routes are registered at runtime, so they aren't in the router's typed path union.
@@ -293,9 +294,48 @@ function Defaulters() {
     ...(classId ? { classId } : {}),
   });
   const d = q.data;
+  const [picked, setPicked] = useState<Set<string>>(new Set());
+  const send = useSendReminders();
+  const shown = d?.data.map((r) => r.studentId) ?? [];
+  const chosen = shown.filter((id) => picked.has(id));
+  const allPicked = shown.length > 0 && chosen.length === shown.length;
+  const toggle = (id: string) =>
+    setPicked((p) => {
+      const n = new Set(p);
+      if (n.has(id)) n.delete(id);
+      else n.add(id);
+      return n;
+    });
+  const remind = () =>
+    send.mutate(
+      { studentIds: chosen },
+      {
+        onSuccess: (r) => {
+          const recent = r.skipped.filter((x) => x.reason === 'recent').length;
+          const noApp = r.skipped.filter((x) => x.reason === 'no_parent_app').length;
+          toast.success(
+            r.sent
+              ? `Reminder sent to ${r.sent} famil${r.sent === 1 ? 'y' : 'ies'}`
+              : 'No reminders sent',
+            {
+              description:
+                [
+                  recent ? `${recent} reminded in the last 7 days` : null,
+                  noApp ? `${noApp} with no parent on the app` : null,
+                ]
+                  .filter(Boolean)
+                  .join(' · ') || undefined,
+            },
+          );
+          setPicked(new Set());
+        },
+        onError: (err) => toast.error("Reminders weren't sent", { description: err.message }),
+      },
+    );
 
   return (
     <div className="flex flex-col gap-4">
+      <ReminderScheduleCard parentViewOn={d?.parentViewOn ?? false} />
       <div className="flex flex-wrap items-end gap-3">
         <label className="flex flex-col gap-1 text-sm">
           <span className="text-muted">Overdue by more than (days)</span>
@@ -327,7 +367,27 @@ function Defaulters() {
             <Download /> CSV
           </Button>
         ) : null}
+        {d?.canRemind && d.data.length ? (
+          <Button
+            size="sm"
+            variant="primary"
+            disabled={!chosen.length}
+            loading={send.isPending}
+            onClick={remind}
+          >
+            <BellRing /> Remind{' '}
+            {chosen.length
+              ? `${chosen.length} famil${chosen.length === 1 ? 'y' : 'ies'}`
+              : 'parents'}
+          </Button>
+        ) : null}
       </div>
+      {d && !d.parentViewOn && d.data.length ? (
+        <p className="text-sm text-muted">
+          Reminders go out once parents can see fees in the app (flag{' '}
+          <code className="font-mono text-xs">fees.parent_view</code>).
+        </p>
+      ) : null}
 
       {q.isLoading ? (
         <Skeleton className="h-64" />
@@ -362,6 +422,17 @@ function Defaulters() {
                   <caption className="sr-only">Defaulters, {d.year.label}</caption>
                   <thead>
                     <tr className="border-b border-border text-xs text-muted">
+                      {d.canRemind ? (
+                        <th className="h-10 w-10 pl-4">
+                          <input
+                            type="checkbox"
+                            aria-label="Choose everyone shown"
+                            className="size-4 accent-[var(--color-accent)]"
+                            checked={allPicked}
+                            onChange={() => setPicked(allPicked ? new Set() : new Set(shown))}
+                          />
+                        </th>
+                      ) : null}
                       <th className="h-10 px-4 font-medium">Student</th>
                       <th className="h-10 px-4 font-medium">Parent</th>
                       <th className="h-10 px-4 font-medium">Overdue installments</th>
@@ -375,11 +446,27 @@ function Defaulters() {
                         key={r.studentId}
                         className="border-b border-border/70 align-top last:border-0"
                       >
+                        {d.canRemind ? (
+                          <td className="py-2 pl-4">
+                            <input
+                              type="checkbox"
+                              aria-label={`Choose ${r.name}`}
+                              className="size-4 accent-[var(--color-accent)]"
+                              checked={picked.has(r.studentId)}
+                              onChange={() => toggle(r.studentId)}
+                            />
+                          </td>
+                        ) : null}
                         <td className="px-4 py-2">
                           <span className="font-medium">{r.name}</span>
                           <span className="block text-xs text-muted">
                             {r.admissionNo} · {r.classLabel}
                           </span>
+                          {r.lastRemindedAt ? (
+                            <span className="block text-xs text-muted">
+                              Reminded {formatIst(r.lastRemindedAt)}
+                            </span>
+                          ) : null}
                         </td>
                         <td className="px-4 py-2">
                           {r.guardian ? (
@@ -435,6 +522,7 @@ function defaultersCsv(d: DefaultersReport) {
       'Oldest (days)',
       'Owed (Rs)',
       'Late fine (Rs)',
+      'Last reminded',
     ],
     d.data.map((r) => [
       r.name,
@@ -446,6 +534,7 @@ function defaultersCsv(d: DefaultersReport) {
       r.oldestDaysOverdue,
       rupees(r.overduePaise),
       rupees(r.finePaise),
+      r.lastRemindedAt ? formatIst(r.lastRemindedAt) : null,
     ]),
   );
 }

@@ -151,3 +151,19 @@ Context:
 Decision:
 Consequences:
 ```
+
+### ADR-022 — Daily jobs on an in-process scheduler until pg-boss (Accepted)
+
+**Context:** Fee reminders (fees slice 10) need a daily run per school. ARCHITECTURE §5.5 plans pg-boss for jobs, but no job infrastructure exists yet, and the product owner chose to ship automatic reminders now (2026-11-30).
+
+**Decision:**
+
+1. **`platform/scheduler`**: modules register daily jobs in their routes (`ctx.scheduler.daily(name, moduleKey, run, hourIst = 9)`). Every API instance ticks every 10 minutes (started in `main.ts`, never in tests); from the job's hour (IST) it runs each job once per school and day.
+2. **A claim row**: `scheduled_runs(school_id, job, day)` is unique, so with several instances only the first to insert runs the job; the row records when it finished and any error. Jobs of a disabled module don't run; each runs inside `tenant.run(school)`.
+3. **Jobs are idempotent anyway** (fee reminders keep their own 7-day limit and notification dedupe keys).
+
+**Consequences:**
+
+- No new dependency; a job that fails waits for the next day (no retries). A job's run time is bounded by one tick.
+- Moving to pg-boss later means registering the same functions as pg-boss schedules and dropping `scheduled_runs`; module code doesn't change.
+- Tests call `scheduler.tick(now)` or `scheduler.runNow(name)`.

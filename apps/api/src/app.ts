@@ -26,6 +26,7 @@ import { createFiles, type Files } from './modules/core-files/index.js';
 import { createGuards } from './platform/auth/guards.js';
 import { createJwt } from './platform/auth/jwt.js';
 import { EventBus } from './platform/events/bus.js';
+import { Scheduler } from './platform/scheduler/scheduler.js';
 import { SseHub } from './platform/sse/hub.js';
 import { manifests as defaultManifests } from './modules/_registry.gen.js';
 import { createAuditWriter } from './modules/core-audit/index.js';
@@ -118,6 +119,7 @@ export async function buildApp({
     registry,
     audit: createAuditWriter(),
     events: new EventBus(db, registry),
+    scheduler: new Scheduler(db, registry),
     sse: new SseHub(),
     guards,
     scopes: new Scopes(),
@@ -148,6 +150,7 @@ export async function buildApp({
 
   app.addHook('onClose', async () => {
     ctx.events.stop();
+    ctx.scheduler.stop();
     ctx.sse.close();
   });
 

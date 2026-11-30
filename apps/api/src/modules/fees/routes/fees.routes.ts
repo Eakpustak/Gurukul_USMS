@@ -37,6 +37,8 @@ import {
   CollectionReportSchema,
   DefaultersQuerySchema,
   DefaultersReportSchema,
+  ReminderResultSchema,
+  ReminderSendSchema,
   FeeStudentParamsSchema,
   FeeStudentSchema,
   FeeRaisePreviewSchema,
@@ -67,6 +69,7 @@ import { paymentsService } from '../services/payments.service.js';
 import { cashbookService } from '../services/cashbook.service.js';
 import { childService } from '../services/child.service.js';
 import { reportsService } from '../services/reports.service.js';
+import { REMINDER_JOB, remindersService } from '../services/reminders.service.js';
 
 const P = FEES_PERMISSIONS;
 const tags = ['fees'];
@@ -81,6 +84,9 @@ export async function feesRoutes(app: FastifyInstance, ctx: PlatformContext) {
   const cash = cashbookService(ctx);
   const child = childService(ctx);
   const reports = reportsService(ctx);
+  const reminders = remindersService(ctx);
+  // Daily reminder run (09:00 IST), once per school and day (platform scheduler).
+  ctx.scheduler.daily(REMINDER_JOB, 'fees', (log) => reminders.daily(log));
   /** Allowed with any one of these permissions. */
   const anyOf = (...permissions: string[]) => ({
     onRequest: [ctx.guards.authenticate],
@@ -709,6 +715,23 @@ export async function feesRoutes(app: FastifyInstance, ctx: PlatformContext) {
         response: { 200: DefaultersReportSchema },
       },
     },
-    (req) => reports.defaulters(req.query),
+    (req) => reports.defaulters(req.principal!, req.query),
+  );
+
+  /* ------------------------------------------------------------ reminders */
+
+  r.post(
+    '/reminders',
+    {
+      ...guard(P.reminderSend),
+      schema: {
+        tags,
+        summary:
+          "Remind these students' parents in the app about what is overdue (at most once in 7 days per child; needs fees.parent_view)",
+        body: ReminderSendSchema,
+        response: { 200: ReminderResultSchema },
+      },
+    },
+    (req) => reminders.sendNow(req.body.studentIds, auditMeta(req)),
   );
 }

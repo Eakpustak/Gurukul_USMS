@@ -81,6 +81,7 @@ export function concessionService(ctx: PlatformContext) {
           concessionApproval: s.concessionApproval,
           concessionStacking: s.concessionStacking as ConcessionStacking,
           lateFine: (s.lateFine as FeeSettings['lateFine'] | null) ?? null,
+          reminders: (s.reminders as FeeSettings['reminders'] | null) ?? null,
         }
       : { ...FEE_SETTINGS_DEFAULT };
   }
@@ -201,6 +202,7 @@ export function concessionService(ctx: PlatformContext) {
         concessionApproval: put.concessionApproval,
         concessionStacking: put.concessionStacking,
         lateFine: put.lateFine === undefined ? before.lateFine : put.lateFine,
+        reminders: put.reminders === undefined ? before.reminders : put.reminders,
       };
       if (JSON.stringify(before) === JSON.stringify(body)) return before;
       await ctx.db.$transaction(async (tx) => {

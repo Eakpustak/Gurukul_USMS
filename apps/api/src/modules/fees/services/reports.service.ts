@@ -1,4 +1,6 @@
 import {
+  FEES_FLAGS,
+  FEES_PERMISSIONS,
   PAYMENT_MODE_LABEL,
   REPORT_MAX_DAYS,
   splitInProportion,
@@ -10,7 +12,7 @@ import {
   type PaymentMode,
 } from '@usms/shared';
 import type { z } from 'zod';
-import type { PlatformContext } from '../../../platform/context.js';
+import type { PlatformContext, Principal } from '../../../platform/context.js';
 import { AppError, errors } from '../../../platform/errors/index.js';
 import { listYearClasses } from '../../academics/index.js';
 import { listAcademicYears } from '../../core-settings/index.js';
@@ -18,6 +20,8 @@ import { primaryGuardians, studentsInYear, yearRoll } from '../../students/index
 import { concessionRepo } from '../repo/concession.repo.js';
 import { finesRepo } from '../repo/fines.repo.js';
 import { reportsRepo, type ReportPayment } from '../repo/reports.repo.js';
+import { remindersRepo } from '../repo/reminders.repo.js';
+import { scopeFor } from '../../../platform/auth/scopes.js';
 import { dueOutstanding, fineOutstanding, fineRule, wouldBeFine } from './settle.js';
 
 type DefaultersQuery = z.output<typeof DefaultersQuerySchema>;
@@ -168,7 +172,7 @@ export function reportsService(ctx: PlatformContext) {
      * Students owing on an installment that fell due more than `overdueDays` ago (default: the
      * late fine grace days, else 0), with the late fines owed or running on those installments.
      */
-    async defaulters(q: DefaultersQuery): Promise<DefaultersReport> {
+    async defaulters(who: Principal, q: DefaultersQuery): Promise<DefaultersReport> {
       const years = await listAcademicYears(ctx.db);
       const year = q.yearId ? years.find((y) => y.id === q.yearId) : years.find((y) => y.isCurrent);
       if (!year) throw errors.notFound('Academic year');
@@ -205,6 +209,7 @@ export function reportsService(ctx: PlatformContext) {
           overduePaise: 0,
           finePaise: 0,
           oldestDaysOverdue: 0,
+          lastRemindedAt: null,
         };
         row.installments.push({
           name: d.installment.name,
@@ -218,8 +223,13 @@ export function reportsService(ctx: PlatformContext) {
         rows.set(d.studentId, row);
       }
       const guardians = await primaryGuardians(ctx.db, [...rows.keys()]);
+      const reminded = await remindersRepo.lastSent(ctx.db, [...rows.keys()]);
       const data = [...rows.values()]
-        .map((r) => ({ ...r, guardian: guardians.get(r.studentId) ?? null }))
+        .map((r) => ({
+          ...r,
+          guardian: guardians.get(r.studentId) ?? null,
+          lastRemindedAt: reminded.get(r.studentId)?.toISOString() ?? null,
+        }))
         .sort(
           (a, b) =>
             b.overduePaise + b.finePaise - (a.overduePaise + a.finePaise) ||
@@ -239,6 +249,10 @@ export function reportsService(ctx: PlatformContext) {
           overduePaise: data.reduce((t, r) => t + r.overduePaise, 0),
           finePaise: data.reduce((t, r) => t + r.finePaise, 0),
         },
+        parentViewOn: ctx.registry.flag(FEES_FLAGS.parentView),
+        canRemind:
+          ctx.registry.flag(FEES_FLAGS.parentView) &&
+          scopeFor(who, FEES_PERMISSIONS.reminderSend) !== null,
       };
     },
   };

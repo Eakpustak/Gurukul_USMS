@@ -56,6 +56,7 @@ User ──< UserRole >── Role ──< RolePermission(permission, scope) >�
 | Fees: all counters, reopen/approve | ✓   | ✓         | —     | view | —       | —   | —      | —       |
 | Fees: late fine rule, waive fines  | ✓   | ✓         | —     | —    | —       | —   | —      | —       |
 | Fees: reports, defaulters          | ✓   | ✓         | —     | ✓    | —       | —   | —      | —       |
+| Fees: send reminders               | ✓   | —         | —     | ✓    | —       | —   | —      | —       |
 | Fees: cancel receipt               | ✓   | ✓         | —     | —    | —       | —   | —      | —       |
 | Fees: view dues                    | ✓   | ✓         | ✓     | ✓    | —       | own | own    | —       |
 | Notices: publish                   | ✓   | ✓         | ✓     | —    | own     | own | —      | —       |

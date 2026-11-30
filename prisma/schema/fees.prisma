@@ -162,6 +162,8 @@ model FeeSettings {
   concessionStacking String   @default("stack") @map("concession_stacking")
   /// Late fine rule { kind, amountPaise, graceDays, capPaise, exemptKinds } or null (slice 7).
   lateFine           Json?    @map("late_fine")
+  /// Automatic reminders { beforeDays, overdueEveryDays } or null (slice 10).
+  reminders          Json?    @map("reminders")
   updatedBy          String?  @map("updated_by") @db.Uuid
   updatedAt          DateTime @updatedAt @map("updated_at") @db.Timestamptz
 
@@ -408,4 +410,25 @@ model FeeFineWaiver {
 
   @@index([dueId])
   @@map("fees_fine_waivers")
+}
+
+/// A fee reminder sent to a child's parents in the app (slice 10): by hand or by the daily run.
+/// Used for the "at most once in 7 days" limit. Append-only.
+model FeeReminder {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  schoolId    String   @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school      School   @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  studentId   String   @map("student_id") @db.Uuid
+  student     Student  @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  /// manual | before_due | overdue (DB check)
+  kind        String
+  amountPaise Int      @map("amount_paise")
+  /// What the parents were told (no personal data beyond the child's first name).
+  text        String
+  recipients  Int
+  sentBy      String?  @map("sent_by") @db.Uuid
+  sentAt      DateTime @default(now()) @map("sent_at") @db.Timestamptz
+
+  @@index([studentId, sentAt])
+  @@map("fees_reminders")
 }

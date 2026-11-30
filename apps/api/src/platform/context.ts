@@ -5,6 +5,7 @@ import type { Db, Prisma } from './db/index.js';
 import type { ModuleRegistry } from './registry/registry.js';
 import type { EventBus } from './events/bus.js';
 import type { SseHub } from './sse/hub.js';
+import type { Scheduler } from './scheduler/scheduler.js';
 import type { Guards } from './auth/guards.js';
 import type { Scopes } from './auth/scopes.js';
 import type { Search } from './search.js';
@@ -71,6 +72,8 @@ export interface PlatformContext {
   imports: Imports;
   /** School directory (slug/id → school), platform table. */
   schools: Schools;
+  /** Daily per-school jobs (stopgap until pg-boss). Modules register in their routes. */
+  scheduler: Scheduler;
 }
 
 export type Manifest = ModuleManifest<PlatformContext>;

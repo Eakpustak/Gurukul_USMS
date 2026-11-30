@@ -32,6 +32,8 @@ export const FEES_PERMISSIONS = {
   childRead: 'fees:child:read',
   /** Collection reports and the defaulters list. */
   reportRead: 'fees:report:read',
+  /** Send fee reminders to parents (from the defaulters list). */
+  reminderSend: 'fees:reminder:send',
 } as const;
 
 export const FEES_FLAGS = {
@@ -478,17 +480,34 @@ export const LateFineRuleSchema = z
   });
 export type LateFineRule = z.infer<typeof LateFineRuleSchema>;
 
+/** Automatic reminders (daily, in-app): days before a due date, and every N days while overdue. */
+export const ReminderScheduleSchema = z
+  .object({
+    beforeDays: z.number().int().min(1).max(30).nullable(),
+    overdueEveryDays: z.number().int().min(7, 'At least 7 days').max(60).nullable(),
+  })
+  .refine((r) => r.beforeDays !== null || r.overdueEveryDays !== null, {
+    message: 'Choose at least one, or turn automatic reminders off',
+  });
+export type ReminderSchedule = z.infer<typeof ReminderScheduleSchema>;
+
+/** A family is reminded about a child at most once in this many days (fees.md §13). */
+export const REMINDER_GAP_DAYS = 7;
+
 export const FeeSettingsSchema = z.object({
   /** Concessions wait for the principal's approval before they apply. */
   concessionApproval: z.boolean(),
   concessionStacking: z.enum(CONCESSION_STACKING),
   /** The school's late fine rule; null = none set. Applies only with flag `fees.late_fine` on. */
   lateFine: LateFineRuleSchema.nullable(),
+  /** Automatic reminders; null = off (sending by hand still works). Needs `fees.parent_view`. */
+  reminders: ReminderScheduleSchema.nullable(),
 });
 export type FeeSettings = z.infer<typeof FeeSettingsSchema>;
 /** What a PUT may send: the late fine rule is kept when left out. */
 export const FeeSettingsPutSchema = FeeSettingsSchema.extend({
   lateFine: LateFineRuleSchema.nullable().optional(),
+  reminders: ReminderScheduleSchema.nullable().optional(),
 });
 export type FeeSettingsPut = z.input<typeof FeeSettingsPutSchema>;
 /** Default before a school chooses: approval needed, concessions stack, no late fine. */
@@ -496,6 +515,7 @@ export const FEE_SETTINGS_DEFAULT: FeeSettings = {
   concessionApproval: true,
   concessionStacking: 'stack',
   lateFine: null,
+  reminders: null,
 };
 
 export const FeeConcessionSchema = z.object({
@@ -1414,6 +1434,8 @@ export const DefaultersReportSchema = z.object({
       /** Late fines owed (charged) or running on them. */
       finePaise: z.number().int(),
       oldestDaysOverdue: z.number().int(),
+      /** Last fee reminder to the family about this child. */
+      lastRemindedAt: z.string().nullable(),
     }),
   ),
   totals: z.object({
@@ -1421,5 +1443,31 @@ export const DefaultersReportSchema = z.object({
     overduePaise: z.number().int(),
     finePaise: z.number().int(),
   }),
+  /** Reminders can go out (parent view on) and the caller may send them. */
+  canRemind: z.boolean(),
+  parentViewOn: z.boolean(),
 });
 export type DefaultersReport = z.infer<typeof DefaultersReportSchema>;
+
+/* ------------------------------------------------------------ reminders (slice 10) */
+
+export const REMINDER_KINDS = ['manual', 'before_due', 'overdue'] as const;
+export type ReminderKind = (typeof REMINDER_KINDS)[number];
+export const REMINDER_SKIP = ['recent', 'no_parent_app', 'nothing_owed'] as const;
+export type ReminderSkip = (typeof REMINDER_SKIP)[number];
+export const REMINDER_SKIP_LABEL: Record<ReminderSkip, string> = {
+  recent: 'Reminded in the last 7 days',
+  no_parent_app: 'No parent uses the app',
+  nothing_owed: 'Nothing overdue',
+};
+
+export const ReminderSendSchema = z.object({
+  studentIds: z.array(z.uuid()).min(1, 'Choose at least one student').max(1000),
+});
+export type ReminderSend = z.input<typeof ReminderSendSchema>;
+
+export const ReminderResultSchema = z.object({
+  sent: z.number().int(),
+  skipped: z.array(z.object({ studentId: z.uuid(), reason: z.enum(REMINDER_SKIP) })),
+});
+export type ReminderResult = z.infer<typeof ReminderResultSchema>;

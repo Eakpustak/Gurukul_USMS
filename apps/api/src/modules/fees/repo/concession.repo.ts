@@ -115,10 +115,15 @@ export const concessionRepo = {
       concessionApproval: boolean;
       concessionStacking: string;
       lateFine: object | null;
+      reminders: object | null;
       updatedBy: string | null;
     },
   ) {
-    const row = { ...data, lateFine: data.lateFine ?? DbNull };
+    const row = {
+      ...data,
+      lateFine: data.lateFine ?? DbNull,
+      reminders: data.reminders ?? DbNull,
+    };
     return tx.feeSettings.upsert({ where: { schoolId }, create: row, update: row });
   },
 

@@ -10102,6 +10102,10 @@ export interface paths {
                                     capPaise: number | null;
                                     exemptKinds: ("sibling" | "staff_ward" | "rte" | "merit" | "other")[];
                                 } | null;
+                                reminders: {
+                                    beforeDays: number | null;
+                                    overdueEveryDays: number | null;
+                                } | null;
                             };
                             data: {
                                 /** Format: uuid */
@@ -10536,6 +10540,10 @@ export interface paths {
                                 capPaise: number | null;
                                 exemptKinds: ("sibling" | "staff_ward" | "rte" | "merit" | "other")[];
                             } | null;
+                            reminders: {
+                                beforeDays: number | null;
+                                overdueEveryDays: number | null;
+                            } | null;
                         };
                     };
                 };
@@ -10563,6 +10571,10 @@ export interface paths {
                             capPaise: number | null;
                             exemptKinds: ("sibling" | "staff_ward" | "rte" | "merit" | "other")[];
                         } | null;
+                        reminders?: {
+                            beforeDays: number | null;
+                            overdueEveryDays: number | null;
+                        } | null;
                     };
                 };
             };
@@ -10584,6 +10596,10 @@ export interface paths {
                                 graceDays: number;
                                 capPaise: number | null;
                                 exemptKinds: ("sibling" | "staff_ward" | "rte" | "merit" | "other")[];
+                            } | null;
+                            reminders: {
+                                beforeDays: number | null;
+                                overdueEveryDays: number | null;
                             } | null;
                         };
                     };
@@ -12555,12 +12571,15 @@ export interface paths {
                                 overduePaise: number;
                                 finePaise: number;
                                 oldestDaysOverdue: number;
+                                lastRemindedAt: string | null;
                             }[];
                             totals: {
                                 students: number;
                                 overduePaise: number;
                                 finePaise: number;
                             };
+                            canRemind: boolean;
+                            parentViewOn: boolean;
                         };
                     };
                 };
@@ -12568,6 +12587,56 @@ export interface paths {
         };
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fees/reminders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Remind these students' parents in the app about what is overdue (at most once in 7 days per child; needs fees.parent_view) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        studentIds: string[];
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            sent: number;
+                            skipped: {
+                                /** Format: uuid */
+                                studentId: string;
+                                /** @enum {string} */
+                                reason: "recent" | "no_parent_app" | "nothing_owed";
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;

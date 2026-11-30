@@ -161,6 +161,7 @@ export const SYSTEM_ROLES: readonly SystemRoleSeed[] = [
       all(FEES_PERMISSIONS.duesRead),
       all(FEES_PERMISSIONS.duesRaise),
       all(FEES_PERMISSIONS.reportRead),
+      all(FEES_PERMISSIONS.reminderSend),
       all(FEES_PERMISSIONS.paymentCollect),
       all(FEES_PERMISSIONS.cashbookRead),
       all(FEES_PERMISSIONS.cashbookClose),

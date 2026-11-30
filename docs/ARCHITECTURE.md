@@ -151,6 +151,8 @@ Boots all manifests → validates dependency graph (no cycles) → reads `module
 
 `pg-boss` queues per module (`fees.reminders`, `communication.sms`, `reports.scheduled`). Cron-like schedules registered by the module manifest; paused when module disabled.
 
+**Today (ADR-022):** daily jobs run on a small in-process scheduler (`platform/scheduler`, `ctx.scheduler.daily(...)`) with a `scheduled_runs` claim row per school, job and IST day, so they run once across instances. First user: `fees.reminders` (09:00 IST). It moves onto pg-boss when platform jobs land.
+
 ### 5.6 Realtime
 
 SSE `/api/v1/stream` (auth'd): `notification`, `modules.changed`, `attendance.updated`, `payment.received`. Client auto-reconnects with `Last-Event-ID`.
