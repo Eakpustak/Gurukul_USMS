@@ -31,6 +31,7 @@ import {
 import { ApiError } from '../../../lib/api';
 import { useCan } from '../../../lib/bootstrap';
 import { formatDate } from '../../../lib/format';
+import LateFineCard from '../LateFineCard';
 import RaiseDuesDialog from '../RaiseDuesDialog';
 import {
   useCreateInstallment,
@@ -168,6 +169,7 @@ export default function InstallmentsPage() {
           {p.installments.length ? (
             <>
               <HeadsCard plan={p} onPlan={setPlanning} />
+              {canConcessions ? <LateFineCard /> : null}
               <ClassesCard plan={p} />
             </>
           ) : null}

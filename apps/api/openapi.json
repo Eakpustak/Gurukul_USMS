@@ -28252,11 +28252,76 @@
                             "stack",
                             "biggest"
                           ]
+                        },
+                        "lateFine": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "kind": {
+                                  "type": "string",
+                                  "enum": [
+                                    "per_day",
+                                    "once",
+                                    "per_month"
+                                  ]
+                                },
+                                "amountPaise": {
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 10000000
+                                },
+                                "graceDays": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 90
+                                },
+                                "capPaise": {
+                                  "anyOf": [
+                                    {
+                                      "type": "integer",
+                                      "minimum": 1,
+                                      "maximum": 100000000
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "exemptKinds": {
+                                  "maxItems": 5,
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string",
+                                    "enum": [
+                                      "sibling",
+                                      "staff_ward",
+                                      "rte",
+                                      "merit",
+                                      "other"
+                                    ]
+                                  }
+                                }
+                              },
+                              "required": [
+                                "kind",
+                                "amountPaise",
+                                "graceDays",
+                                "capPaise",
+                                "exemptKinds"
+                              ],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
                         }
                       },
                       "required": [
                         "concessionApproval",
-                        "concessionStacking"
+                        "concessionStacking",
+                        "lateFine"
                       ],
                       "additionalProperties": false
                     },
@@ -29660,11 +29725,76 @@
                         "stack",
                         "biggest"
                       ]
+                    },
+                    "lateFine": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "type": "string",
+                              "enum": [
+                                "per_day",
+                                "once",
+                                "per_month"
+                              ]
+                            },
+                            "amountPaise": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 10000000
+                            },
+                            "graceDays": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 90
+                            },
+                            "capPaise": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 100000000
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "exemptKinds": {
+                              "maxItems": 5,
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "enum": [
+                                  "sibling",
+                                  "staff_ward",
+                                  "rte",
+                                  "merit",
+                                  "other"
+                                ]
+                              }
+                            }
+                          },
+                          "required": [
+                            "kind",
+                            "amountPaise",
+                            "graceDays",
+                            "capPaise",
+                            "exemptKinds"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     }
                   },
                   "required": [
                     "concessionApproval",
-                    "concessionStacking"
+                    "concessionStacking",
+                    "lateFine"
                   ],
                   "additionalProperties": false
                 }
@@ -29694,6 +29824,69 @@
                       "stack",
                       "biggest"
                     ]
+                  },
+                  "lateFine": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "per_day",
+                              "once",
+                              "per_month"
+                            ]
+                          },
+                          "amountPaise": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 10000000
+                          },
+                          "graceDays": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 90
+                          },
+                          "capPaise": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 100000000
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "exemptKinds": {
+                            "maxItems": 5,
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "enum": [
+                                "sibling",
+                                "staff_ward",
+                                "rte",
+                                "merit",
+                                "other"
+                              ]
+                            }
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "amountPaise",
+                          "graceDays",
+                          "capPaise",
+                          "exemptKinds"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   }
                 },
                 "required": [
@@ -29721,11 +29914,76 @@
                         "stack",
                         "biggest"
                       ]
+                    },
+                    "lateFine": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "type": "string",
+                              "enum": [
+                                "per_day",
+                                "once",
+                                "per_month"
+                              ]
+                            },
+                            "amountPaise": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 10000000
+                            },
+                            "graceDays": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 90
+                            },
+                            "capPaise": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 100000000
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "exemptKinds": {
+                              "maxItems": 5,
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "enum": [
+                                  "sibling",
+                                  "staff_ward",
+                                  "rte",
+                                  "merit",
+                                  "other"
+                                ]
+                              }
+                            }
+                          },
+                          "required": [
+                            "kind",
+                            "amountPaise",
+                            "graceDays",
+                            "capPaise",
+                            "exemptKinds"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     }
                   },
                   "required": [
                     "concessionApproval",
-                    "concessionStacking"
+                    "concessionStacking",
+                    "lateFine"
                   ],
                   "additionalProperties": false
                 }
@@ -30216,6 +30474,51 @@
                             "minimum": -9007199254740991,
                             "maximum": 9007199254740991
                           },
+                          "fine": {
+                            "type": "object",
+                            "properties": {
+                              "status": {
+                                "type": "string",
+                                "enum": [
+                                  "none",
+                                  "running",
+                                  "charged"
+                                ]
+                              },
+                              "paise": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              "daysLate": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              "outstandingPaise": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              "waivedPaise": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              "waivedAll": {
+                                "type": "boolean"
+                              }
+                            },
+                            "required": [
+                              "status",
+                              "paise",
+                              "daysLate",
+                              "outstandingPaise",
+                              "waivedPaise",
+                              "waivedAll"
+                            ],
+                            "additionalProperties": false
+                          },
                           "raisedAt": {
                             "type": "string"
                           },
@@ -30234,6 +30537,7 @@
                           "totalPaise",
                           "paidPaise",
                           "outstandingPaise",
+                          "fine",
                           "raisedAt",
                           "raisedBy"
                         ],
@@ -30249,6 +30553,14 @@
                       "type": "integer",
                       "minimum": -9007199254740991,
                       "maximum": 9007199254740991
+                    },
+                    "owedTodayPaise": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "canWaiveFine": {
+                      "type": "boolean"
                     },
                     "ledger": {
                       "type": "array",
@@ -30268,7 +30580,10 @@
                             "enum": [
                               "due",
                               "payment",
-                              "reversal"
+                              "reversal",
+                              "fine",
+                              "waiver",
+                              "fine_void"
                             ]
                           },
                           "description": {
@@ -30309,6 +30624,8 @@
                     "dues",
                     "creditPaise",
                     "pendingPaise",
+                    "owedTodayPaise",
+                    "canWaiveFine",
                     "ledger",
                     "balancePaise"
                   ],
@@ -30540,6 +30857,13 @@
                                 "installment": {
                                   "type": "string"
                                 },
+                                "kind": {
+                                  "type": "string",
+                                  "enum": [
+                                    "dues",
+                                    "fine"
+                                  ]
+                                },
                                 "amountPaise": {
                                   "type": "integer",
                                   "minimum": -9007199254740991,
@@ -30549,6 +30873,7 @@
                               "required": [
                                 "dueId",
                                 "installment",
+                                "kind",
                                 "amountPaise"
                               ],
                               "additionalProperties": false
@@ -30894,6 +31219,13 @@
                           "installment": {
                             "type": "string"
                           },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "dues",
+                              "fine"
+                            ]
+                          },
                           "amountPaise": {
                             "type": "integer",
                             "minimum": -9007199254740991,
@@ -30903,6 +31235,7 @@
                         "required": [
                           "dueId",
                           "installment",
+                          "kind",
                           "amountPaise"
                         ],
                         "additionalProperties": false
@@ -31141,6 +31474,13 @@
                           "installment": {
                             "type": "string"
                           },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "dues",
+                              "fine"
+                            ]
+                          },
                           "amountPaise": {
                             "type": "integer",
                             "minimum": -9007199254740991,
@@ -31150,6 +31490,7 @@
                         "required": [
                           "dueId",
                           "installment",
+                          "kind",
                           "amountPaise"
                         ],
                         "additionalProperties": false
@@ -31388,6 +31729,13 @@
                           "installment": {
                             "type": "string"
                           },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "dues",
+                              "fine"
+                            ]
+                          },
                           "amountPaise": {
                             "type": "integer",
                             "minimum": -9007199254740991,
@@ -31397,6 +31745,7 @@
                         "required": [
                           "dueId",
                           "installment",
+                          "kind",
                           "amountPaise"
                         ],
                         "additionalProperties": false
@@ -31676,6 +32025,13 @@
                           "installment": {
                             "type": "string"
                           },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "dues",
+                              "fine"
+                            ]
+                          },
                           "amountPaise": {
                             "type": "integer",
                             "minimum": -9007199254740991,
@@ -31685,6 +32041,7 @@
                         "required": [
                           "dueId",
                           "installment",
+                          "kind",
                           "amountPaise"
                         ],
                         "additionalProperties": false
@@ -31946,6 +32303,13 @@
                           "installment": {
                             "type": "string"
                           },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "dues",
+                              "fine"
+                            ]
+                          },
                           "amountPaise": {
                             "type": "integer",
                             "minimum": -9007199254740991,
@@ -31955,6 +32319,7 @@
                         "required": [
                           "dueId",
                           "installment",
+                          "kind",
                           "amountPaise"
                         ],
                         "additionalProperties": false
@@ -32213,6 +32578,13 @@
                           "installment": {
                             "type": "string"
                           },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "dues",
+                              "fine"
+                            ]
+                          },
                           "amountPaise": {
                             "type": "integer",
                             "minimum": -9007199254740991,
@@ -32222,6 +32594,7 @@
                         "required": [
                           "dueId",
                           "installment",
+                          "kind",
                           "amountPaise"
                         ],
                         "additionalProperties": false
@@ -35090,6 +35463,396 @@
                     "canClose",
                     "canReadAll",
                     "canApprove"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/fees/students/{studentId}/dues/{dueId}/fine-waivers": {
+      "post": {
+        "summary": "Waive all or part of a student's late fine on one installment (reason required; before or after it is charged)",
+        "tags": [
+          "fees"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "all": {
+                    "default": false,
+                    "type": "boolean"
+                  },
+                  "amountPaise": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 100000000
+                  },
+                  "reason": {
+                    "type": "string",
+                    "minLength": 3,
+                    "maxLength": 200
+                  }
+                },
+                "required": [
+                  "reason"
+                ]
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "studentId",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "dueId",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "student": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "admissionNo": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "name",
+                        "admissionNo"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "year": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "label": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "label"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "years": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "label": {
+                            "type": "string"
+                          },
+                          "isCurrent": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "label",
+                          "isCurrent"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "dues": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "installment": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "dueOn": {
+                                "type": "string",
+                                "format": "date",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "name",
+                              "dueOn"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "classLabel": {
+                            "type": "string"
+                          },
+                          "lines": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "headId": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                },
+                                "name": {
+                                  "type": "string"
+                                },
+                                "periods": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                "amountPaise": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                "offPaise": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                "totalPaise": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                }
+                              },
+                              "required": [
+                                "headId",
+                                "name",
+                                "periods",
+                                "amountPaise",
+                                "offPaise",
+                                "totalPaise"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "totalPaise": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "paidPaise": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "outstandingPaise": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "fine": {
+                            "type": "object",
+                            "properties": {
+                              "status": {
+                                "type": "string",
+                                "enum": [
+                                  "none",
+                                  "running",
+                                  "charged"
+                                ]
+                              },
+                              "paise": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              "daysLate": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              "outstandingPaise": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              "waivedPaise": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              "waivedAll": {
+                                "type": "boolean"
+                              }
+                            },
+                            "required": [
+                              "status",
+                              "paise",
+                              "daysLate",
+                              "outstandingPaise",
+                              "waivedPaise",
+                              "waivedAll"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "raisedAt": {
+                            "type": "string"
+                          },
+                          "raisedBy": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "installment",
+                          "classLabel",
+                          "lines",
+                          "totalPaise",
+                          "paidPaise",
+                          "outstandingPaise",
+                          "fine",
+                          "raisedAt",
+                          "raisedBy"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "creditPaise": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "pendingPaise": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "owedTodayPaise": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "canWaiveFine": {
+                      "type": "boolean"
+                    },
+                    "ledger": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "at": {
+                            "type": "string"
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "due",
+                              "payment",
+                              "reversal",
+                              "fine",
+                              "waiver",
+                              "fine_void"
+                            ]
+                          },
+                          "description": {
+                            "type": "string"
+                          },
+                          "amountPaise": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "balancePaise": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "at",
+                          "kind",
+                          "description",
+                          "amountPaise",
+                          "balancePaise"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "balancePaise": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": [
+                    "student",
+                    "year",
+                    "years",
+                    "dues",
+                    "creditPaise",
+                    "pendingPaise",
+                    "owedTodayPaise",
+                    "canWaiveFine",
+                    "ledger",
+                    "balancePaise"
                   ],
                   "additionalProperties": false
                 }

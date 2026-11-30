@@ -160,6 +160,8 @@ model FeeSettings {
   concessionApproval Boolean  @default(true) @map("concession_approval")
   /// stack | biggest (DB check)
   concessionStacking String   @default("stack") @map("concession_stacking")
+  /// Late fine rule { kind, amountPaise, graceDays, capPaise, exemptKinds } or null (slice 7).
+  lateFine           Json?    @map("late_fine")
   updatedBy          String?  @map("updated_by") @db.Uuid
   updatedAt          DateTime @updatedAt @map("updated_at") @db.Timestamptz
 
@@ -185,6 +187,8 @@ model FeeDue {
 
   lines       FeeDueLine[]
   allocations FeePaymentAllocation[]
+  fines       FeeFine[]
+  waivers     FeeFineWaiver[]
 
   @@unique([studentId, installmentId])
   @@index([installmentId])
@@ -221,7 +225,7 @@ model FeeLedgerEntry {
   student        Student      @relation(fields: [studentId], references: [id], onDelete: Restrict)
   academicYearId String       @map("academic_year_id") @db.Uuid
   academicYear   AcademicYear @relation(fields: [academicYearId], references: [id], onDelete: Restrict)
-  /// due | payment | reversal (later: adjustment, waiver, refund) (DB check)
+  /// due | payment | reversal | fine | waiver | fine_void (DB check)
   kind           String
   amountPaise    Int          @map("amount_paise")
   description    String
@@ -286,13 +290,17 @@ model FeePaymentAllocation {
   school      School     @relation(fields: [schoolId], references: [id], onDelete: Restrict)
   paymentId   String     @map("payment_id") @db.Uuid
   payment     FeePayment @relation(fields: [paymentId], references: [id], onDelete: Restrict)
-  dueId       String     @map("due_id") @db.Uuid
-  due         FeeDue     @relation(fields: [dueId], references: [id], onDelete: Restrict)
+  /// A raised due, or (exactly one of the two, DB check) a late fine.
+  dueId       String?    @map("due_id") @db.Uuid
+  due         FeeDue?    @relation(fields: [dueId], references: [id], onDelete: Restrict)
+  fineId      String?    @map("fine_id") @db.Uuid
+  fine        FeeFine?   @relation(fields: [fineId], references: [id], onDelete: Restrict)
   amountPaise Int        @map("amount_paise")
   createdAt   DateTime   @default(now()) @map("created_at") @db.Timestamptz
 
   @@index([paymentId])
   @@index([dueId])
+  @@index([fineId])
   @@map("fees_payment_allocations")
 }
 
@@ -346,4 +354,58 @@ model FeeCashClose {
   @@index([collectorId, day])
   @@index([day])
   @@map("fees_cash_closes")
+}
+
+/// A late fine charged when an installment's dues were paid off (slice 7). Voided (never
+/// deleted) when a cancelled receipt re-opens the dues; worked out again at the next payoff.
+model FeeFine {
+  id          String    @id @default(uuid(7)) @db.Uuid
+  schoolId    String    @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school      School    @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  studentId   String    @map("student_id") @db.Uuid
+  student     Student   @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  dueId       String    @map("due_id") @db.Uuid
+  due         FeeDue    @relation(fields: [dueId], references: [id], onDelete: Restrict)
+  /// By the rule, before waivers.
+  grossPaise  Int       @map("gross_paise")
+  /// Waivers made before it was charged, taken off.
+  waivedPaise Int       @map("waived_paise")
+  /// Charged = gross − waived (> 0).
+  amountPaise Int       @map("amount_paise")
+  daysLate    Int       @map("days_late")
+  /// The rule used (snapshot).
+  rule        Json
+  /// active | void (DB check)
+  status      String
+  postedAt    DateTime  @default(now()) @map("posted_at") @db.Timestamptz
+  voidedAt    DateTime? @map("voided_at") @db.Timestamptz
+
+  allocations FeePaymentAllocation[]
+  waivers     FeeFineWaiver[]
+
+  @@index([studentId])
+  @@index([dueId])
+  @@map("fees_fines")
+}
+
+/// A principal's waiver of a student's late fine for one installment: an amount or all of it,
+/// before (fine_id null) or after it was charged. Append-only.
+model FeeFineWaiver {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  schoolId    String   @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school      School   @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  dueId       String   @map("due_id") @db.Uuid
+  due         FeeDue   @relation(fields: [dueId], references: [id], onDelete: Restrict)
+  fineId      String?  @map("fine_id") @db.Uuid
+  fine        FeeFine? @relation(fields: [fineId], references: [id], onDelete: Restrict)
+  /// Waived amount; null only for "all" before it was charged.
+  amountPaise Int?     @map("amount_paise")
+  /// The principal waived the whole fine (it stays waived if the fine is worked out again).
+  waivesAll   Boolean  @default(false) @map("waives_all")
+  reason      String
+  createdBy   String?  @map("created_by") @db.Uuid
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  @@index([dueId])
+  @@map("fees_fine_waivers")
 }

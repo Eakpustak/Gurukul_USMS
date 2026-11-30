@@ -54,6 +54,7 @@ User ──< UserRole >── Role ──< RolePermission(permission, scope) >�
 | Fees: collect                      | ✓   | —         | ✓     | ✓    | —       | —   | pay    | —       |
 | Fees: close own day                | ✓   | —         | ✓     | ✓    | —       | —   | —      | —       |
 | Fees: all counters, reopen/approve | ✓   | ✓         | —     | view | —       | —   | —      | —       |
+| Fees: late fine rule, waive fines  | ✓   | ✓         | —     | —    | —       | —   | —      | —       |
 | Fees: cancel receipt               | ✓   | ✓         | —     | —    | —       | —   | —      | —       |
 | Fees: view dues                    | ✓   | ✓         | ✓     | ✓    | —       | own | own    | —       |
 | Notices: publish                   | ✓   | ✓         | ✓     | —    | own     | own | —      | —       |

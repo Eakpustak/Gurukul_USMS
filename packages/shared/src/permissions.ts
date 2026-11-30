@@ -104,6 +104,7 @@ export const SYSTEM_ROLES: readonly SystemRoleSeed[] = [
       all(FEES_PERMISSIONS.receiptCancel),
       all(FEES_PERMISSIONS.cashbookRead),
       all(FEES_PERMISSIONS.cashbookReopen),
+      all(FEES_PERMISSIONS.fineWaive),
     ],
   },
   {

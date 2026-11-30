@@ -4,6 +4,7 @@ import {
   allocateOldestFirst,
   concessionOffPaise,
   FeePaymentInputSchema,
+  lateFineFor,
   paiseInWords,
   dueLinesFor,
   type DueStudentFacts,
@@ -363,5 +364,47 @@ describe('collection helpers (fees slice 5)', () => {
     expect(ok({ mode: 'bank_transfer' })).toBe(false);
     expect(ok({ mode: 'cash', amountPaise: 0 })).toBe(false);
     expect(ok({ mode: 'cash', amountPaise: 10.5 })).toBe(false);
+  });
+});
+
+describe('late fine (fees slice 7)', () => {
+  const r = (kind: 'per_day' | 'once' | 'per_month', capPaise: number | null = null) => ({
+    kind,
+    amountPaise: 1_000,
+    graceDays: 5,
+    capPaise,
+  });
+
+  it('nothing within the grace days', () => {
+    expect(lateFineFor(r('per_day'), '2026-04-10', '2026-04-15')).toEqual({
+      daysLate: 0,
+      paise: 0,
+    });
+    expect(lateFineFor(r('once'), '2026-04-10', '2026-04-01')).toEqual({ daysLate: 0, paise: 0 });
+  });
+
+  it('per day counts days after the grace period; capped', () => {
+    expect(lateFineFor(r('per_day'), '2026-04-10', '2026-04-16')).toEqual({
+      daysLate: 1,
+      paise: 1_000,
+    });
+    expect(lateFineFor(r('per_day'), '2026-04-10', '2026-04-25').paise).toBe(10_000);
+    expect(lateFineFor(r('per_day', 5_000), '2026-04-10', '2026-04-25').paise).toBe(5_000);
+  });
+
+  it('once is one amount whenever late', () => {
+    expect(lateFineFor(r('once'), '2026-04-10', '2026-09-01')).toMatchObject({ paise: 1_000 });
+  });
+
+  it('per month counts each month started after the grace period', () => {
+    // Grace ends 15 Apr: 16 Apr–15 May is month 1, 16 May starts month 2.
+    expect(lateFineFor(r('per_month'), '2026-04-10', '2026-04-16').paise).toBe(1_000);
+    expect(lateFineFor(r('per_month'), '2026-04-10', '2026-05-15').paise).toBe(1_000);
+    expect(lateFineFor(r('per_month'), '2026-04-10', '2026-05-16').paise).toBe(2_000);
+    expect(lateFineFor(r('per_month', 2_500), '2026-04-10', '2026-09-01').paise).toBe(2_500);
+    // Month ends clamp: grace ends 31 Jan → month 1 runs to 28 Feb.
+    const jan = { kind: 'per_month' as const, amountPaise: 100, graceDays: 0, capPaise: null };
+    expect(lateFineFor(jan, '2027-01-31', '2027-02-28').paise).toBe(100);
+    expect(lateFineFor(jan, '2027-01-31', '2027-03-01').paise).toBe(200);
   });
 });

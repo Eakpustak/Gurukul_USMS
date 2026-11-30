@@ -1,4 +1,4 @@
-import type { Db } from '../../../platform/db/index.js';
+import { DbNull, type Db } from '../../../platform/db/index.js';
 import type { Tx } from '../../../platform/context.js';
 
 type Q = Db | Tx;
@@ -111,13 +111,15 @@ export const concessionRepo = {
   putSettings(
     tx: Tx,
     schoolId: string,
-    data: { concessionApproval: boolean; concessionStacking: string; updatedBy: string | null },
+    data: {
+      concessionApproval: boolean;
+      concessionStacking: string;
+      lateFine: object | null;
+      updatedBy: string | null;
+    },
   ) {
-    return tx.feeSettings.upsert({
-      where: { schoolId },
-      create: { ...data },
-      update: data,
-    });
+    const row = { ...data, lateFine: data.lateFine ?? DbNull };
+    return tx.feeSettings.upsert({ where: { schoolId }, create: row, update: row });
   },
 
   /** Display names of requesters / deciders. */

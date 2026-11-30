@@ -10094,6 +10094,14 @@ export interface paths {
                                 concessionApproval: boolean;
                                 /** @enum {string} */
                                 concessionStacking: "stack" | "biggest";
+                                lateFine: {
+                                    /** @enum {string} */
+                                    kind: "per_day" | "once" | "per_month";
+                                    amountPaise: number;
+                                    graceDays: number;
+                                    capPaise: number | null;
+                                    exemptKinds: ("sibling" | "staff_ward" | "rte" | "merit" | "other")[];
+                                } | null;
                             };
                             data: {
                                 /** Format: uuid */
@@ -10520,6 +10528,14 @@ export interface paths {
                             concessionApproval: boolean;
                             /** @enum {string} */
                             concessionStacking: "stack" | "biggest";
+                            lateFine: {
+                                /** @enum {string} */
+                                kind: "per_day" | "once" | "per_month";
+                                amountPaise: number;
+                                graceDays: number;
+                                capPaise: number | null;
+                                exemptKinds: ("sibling" | "staff_ward" | "rte" | "merit" | "other")[];
+                            } | null;
                         };
                     };
                 };
@@ -10539,6 +10555,14 @@ export interface paths {
                         concessionApproval: boolean;
                         /** @enum {string} */
                         concessionStacking: "stack" | "biggest";
+                        lateFine?: {
+                            /** @enum {string} */
+                            kind: "per_day" | "once" | "per_month";
+                            amountPaise: number;
+                            graceDays: number;
+                            capPaise: number | null;
+                            exemptKinds: ("sibling" | "staff_ward" | "rte" | "merit" | "other")[];
+                        } | null;
                     };
                 };
             };
@@ -10553,6 +10577,14 @@ export interface paths {
                             concessionApproval: boolean;
                             /** @enum {string} */
                             concessionStacking: "stack" | "biggest";
+                            lateFine: {
+                                /** @enum {string} */
+                                kind: "per_day" | "once" | "per_month";
+                                amountPaise: number;
+                                graceDays: number;
+                                capPaise: number | null;
+                                exemptKinds: ("sibling" | "staff_ward" | "rte" | "merit" | "other")[];
+                            } | null;
                         };
                     };
                 };
@@ -10741,17 +10773,28 @@ export interface paths {
                                 totalPaise: number;
                                 paidPaise: number;
                                 outstandingPaise: number;
+                                fine: {
+                                    /** @enum {string} */
+                                    status: "none" | "running" | "charged";
+                                    paise: number;
+                                    daysLate: number;
+                                    outstandingPaise: number;
+                                    waivedPaise: number;
+                                    waivedAll: boolean;
+                                };
                                 raisedAt: string;
                                 raisedBy: string | null;
                             }[];
                             creditPaise: number;
                             pendingPaise: number;
+                            owedTodayPaise: number;
+                            canWaiveFine: boolean;
                             ledger: {
                                 /** Format: uuid */
                                 id: string;
                                 at: string;
                                 /** @enum {string} */
-                                kind: "due" | "payment" | "reversal";
+                                kind: "due" | "payment" | "reversal" | "fine" | "waiver" | "fine_void";
                                 description: string;
                                 amountPaise: number;
                                 balancePaise: number;
@@ -10834,6 +10877,8 @@ export interface paths {
                                     /** Format: uuid */
                                     dueId: string;
                                     installment: string;
+                                    /** @enum {string} */
+                                    kind: "dues" | "fine";
                                     amountPaise: number;
                                 }[];
                                 creditPaise: number;
@@ -10919,6 +10964,8 @@ export interface paths {
                                 /** Format: uuid */
                                 dueId: string;
                                 installment: string;
+                                /** @enum {string} */
+                                kind: "dues" | "fine";
                                 amountPaise: number;
                             }[];
                             creditPaise: number;
@@ -10995,6 +11042,8 @@ export interface paths {
                                 /** Format: uuid */
                                 dueId: string;
                                 installment: string;
+                                /** @enum {string} */
+                                kind: "dues" | "fine";
                                 amountPaise: number;
                             }[];
                             creditPaise: number;
@@ -11073,6 +11122,8 @@ export interface paths {
                                 /** Format: uuid */
                                 dueId: string;
                                 installment: string;
+                                /** @enum {string} */
+                                kind: "dues" | "fine";
                                 amountPaise: number;
                             }[];
                             creditPaise: number;
@@ -11161,6 +11212,8 @@ export interface paths {
                                 /** Format: uuid */
                                 dueId: string;
                                 installment: string;
+                                /** @enum {string} */
+                                kind: "dues" | "fine";
                                 amountPaise: number;
                             }[];
                             creditPaise: number;
@@ -11245,6 +11298,8 @@ export interface paths {
                                 /** Format: uuid */
                                 dueId: string;
                                 installment: string;
+                                /** @enum {string} */
+                                kind: "dues" | "fine";
                                 amountPaise: number;
                             }[];
                             creditPaise: number;
@@ -11329,6 +11384,8 @@ export interface paths {
                                 /** Format: uuid */
                                 dueId: string;
                                 installment: string;
+                                /** @enum {string} */
+                                kind: "dues" | "fine";
                                 amountPaise: number;
                             }[];
                             creditPaise: number;
@@ -12024,6 +12081,122 @@ export interface paths {
                             canClose: boolean;
                             canReadAll: boolean;
                             canApprove: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fees/students/{studentId}/dues/{dueId}/fine-waivers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Waive all or part of a student's late fine on one installment (reason required; before or after it is charged) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    studentId: string;
+                    dueId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @default false */
+                        all?: boolean;
+                        amountPaise?: number;
+                        reason: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            student: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                admissionNo: string;
+                            };
+                            year: {
+                                /** Format: uuid */
+                                id: string;
+                                label: string;
+                            };
+                            years: {
+                                /** Format: uuid */
+                                id: string;
+                                label: string;
+                                isCurrent: boolean;
+                            }[];
+                            dues: {
+                                /** Format: uuid */
+                                id: string;
+                                installment: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                    /** Format: date */
+                                    dueOn: string;
+                                };
+                                classLabel: string;
+                                lines: {
+                                    /** Format: uuid */
+                                    headId: string;
+                                    name: string;
+                                    periods: number;
+                                    amountPaise: number;
+                                    offPaise: number;
+                                    totalPaise: number;
+                                }[];
+                                totalPaise: number;
+                                paidPaise: number;
+                                outstandingPaise: number;
+                                fine: {
+                                    /** @enum {string} */
+                                    status: "none" | "running" | "charged";
+                                    paise: number;
+                                    daysLate: number;
+                                    outstandingPaise: number;
+                                    waivedPaise: number;
+                                    waivedAll: boolean;
+                                };
+                                raisedAt: string;
+                                raisedBy: string | null;
+                            }[];
+                            creditPaise: number;
+                            pendingPaise: number;
+                            owedTodayPaise: number;
+                            canWaiveFine: boolean;
+                            ledger: {
+                                /** Format: uuid */
+                                id: string;
+                                at: string;
+                                /** @enum {string} */
+                                kind: "due" | "payment" | "reversal" | "fine" | "waiver" | "fine_void";
+                                description: string;
+                                amountPaise: number;
+                                balancePaise: number;
+                            }[];
+                            balancePaise: number;
                         };
                     };
                 };

@@ -27,6 +27,9 @@ import {
   FeeConcessionQuerySchema,
   FeeConcessionSchema,
   FeeSettingsSchema,
+  FeeSettingsPutSchema,
+  FeeDueParamsSchema,
+  FineWaiverSchema,
   FeeStudentParamsSchema,
   FeeStudentSchema,
   FeeRaisePreviewSchema,
@@ -373,7 +376,7 @@ export async function feesRoutes(app: FastifyInstance, ctx: PlatformContext) {
       schema: {
         tags,
         summary: "Set the school's concession rules (approval needed; stack or biggest only)",
-        body: FeeSettingsSchema,
+        body: FeeSettingsPutSchema,
         response: { 200: FeeSettingsSchema },
       },
     },
@@ -424,7 +427,7 @@ export async function feesRoutes(app: FastifyInstance, ctx: PlatformContext) {
         response: { 200: FeeStudentDuesSchema },
       },
     },
-    (req) => dues.studentDues(req.params.studentId, req.query.yearId),
+    (req) => dues.studentDues(req.principal!, req.params.studentId, req.query.yearId),
   );
 
   /* ------------------------------------------------------------ collection and receipts */
@@ -607,5 +610,30 @@ export async function feesRoutes(app: FastifyInstance, ctx: PlatformContext) {
       },
     },
     (req) => cash.reopen(req.principal!, req.params.id, req.body, auditMeta(req)),
+  );
+
+  /* ------------------------------------------------------------ late fines */
+
+  r.post(
+    '/students/:studentId/dues/:dueId/fine-waivers',
+    {
+      ...guard(P.fineWaive),
+      schema: {
+        tags,
+        summary:
+          "Waive all or part of a student's late fine on one installment (reason required; before or after it is charged)",
+        params: FeeDueParamsSchema,
+        body: FineWaiverSchema,
+        response: { 200: FeeStudentDuesSchema },
+      },
+    },
+    (req) =>
+      dues.waiveFine(
+        req.principal!,
+        req.params.studentId,
+        req.params.dueId,
+        req.body,
+        auditMeta(req),
+      ),
   );
 }

@@ -53,6 +53,7 @@ model Student {
   feeDues        FeeDue[]
   feeLedger      FeeLedgerEntry[]
   feePayments    FeePayment[]
+  feeFines       FeeFine[]
 
   @@unique([schoolId, admissionNo])
   @@unique([schoolId, apaarId])

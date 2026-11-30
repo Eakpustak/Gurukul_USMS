@@ -1,6 +1,10 @@
 import {
   FEE_PERIODS_PER_YEAR,
+  FEES_PERMISSIONS,
   dueLinesFor,
+  formatPaise,
+  todayIst,
+  type FineWaiverSchema,
   type ConcessionMode,
   type FeeFrequency,
   type FeeLedgerKind,
@@ -8,8 +12,8 @@ import {
   type FeeRaiseResult,
   type FeeStudentDues,
 } from '@usms/shared';
-import type { AuditRequestMeta, PlatformContext } from '../../../platform/context.js';
-import { errors } from '../../../platform/errors/index.js';
+import type { AuditRequestMeta, PlatformContext, Principal } from '../../../platform/context.js';
+import { AppError, errors } from '../../../platform/errors/index.js';
 import { getAcademicYear, listAcademicYears } from '../../core-settings/index.js';
 import { studentsInYear, yearRoll } from '../../students/index.js';
 import { concessionRepo } from '../repo/concession.repo.js';
@@ -17,10 +21,21 @@ import { duesRepo } from '../repo/dues.repo.js';
 import { feesRepo } from '../repo/fees.repo.js';
 import { paymentsRepo } from '../repo/payments.repo.js';
 import { planRepo } from '../repo/plan.repo.js';
-import { settle } from './settle.js';
+import {
+  dueOutstanding,
+  fineExempt,
+  fineOutstanding,
+  fineRule,
+  settle,
+  wouldBeFine,
+} from './settle.js';
+import { finesRepo } from '../repo/fines.repo.js';
+import { scopeFor } from '../../../platform/auth/scopes.js';
+import type { z } from 'zod';
 import { concessionService } from './concession.service.js';
 
 const iso = (d: Date) => d.toISOString().slice(0, 10);
+type DueFine = FeeStudentDues['dues'][number]['fine'];
 const dayFmt = new Intl.DateTimeFormat('en-IN', {
   day: 'numeric',
   month: 'short',
@@ -176,7 +191,7 @@ export function duesService(ctx: PlatformContext) {
             );
             for (const studentId of withCredit) {
               await paymentsRepo.lockStudent(tx, studentId);
-              await settle(tx, studentId, p.installment.yearId);
+              await settle(ctx, tx, studentId, p.installment.yearId, meta.actorId);
             }
             await ctx.audit.record(tx, meta, {
               action: 'fees.dues.raise',
@@ -204,7 +219,7 @@ export function duesService(ctx: PlatformContext) {
     },
 
     /** A student's raised dues and ledger for a year (default: current). */
-    async studentDues(studentId: string, yearId?: string): Promise<FeeStudentDues> {
+    async studentDues(who: Principal, studentId: string, yearId?: string): Promise<FeeStudentDues> {
       const years = await listAcademicYears(ctx.db);
       const pick = yearId ? years.find((y) => y.id === yearId) : years.find((y) => y.isCurrent);
       if (!pick) throw errors.notFound('Academic year');
@@ -220,6 +235,51 @@ export function duesService(ctx: PlatformContext) {
       const credit = (await paymentsRepo.paidWithAllocated(ctx.db, studentId, pick.id)).reduce(
         (t, p) => t + p.amountPaise - p.allocations.reduce((n, a) => n + a.amountPaise, 0),
         0,
+      );
+      // Late fines: charged ones, and running ones on what is still owed (as of today).
+      const rule = await fineRule(ctx, ctx.db);
+      const exempt = rule ? await fineExempt(ctx.db, rule, studentId, pick.id) : true;
+      const today = todayIst();
+      const fineOf = new Map(
+        (await finesRepo.duesOf(ctx.db, studentId, pick.id)).map((d): [string, DueFine] => {
+          const waivedPaise = d.waivers.reduce((t, w) => t + (w.amountPaise ?? 0), 0);
+          const waivedAll = d.waivers.some((w) => w.waivesAll);
+          const f = d.fines[0];
+          if (f)
+            return [
+              d.id,
+              {
+                status: 'charged' as const,
+                paise: f.amountPaise,
+                daysLate: f.daysLate,
+                outstandingPaise: fineOutstanding(d),
+                waivedPaise,
+                waivedAll,
+              },
+            ];
+          const running =
+            rule && !exempt && dueOutstanding(d) > 0 ? wouldBeFine(d, rule, today) : null;
+          return [
+            d.id,
+            running
+              ? {
+                  status: 'running' as const,
+                  paise: running.net,
+                  daysLate: running.daysLate,
+                  outstandingPaise: 0,
+                  waivedPaise: running.waived,
+                  waivedAll: running.all,
+                }
+              : {
+                  status: 'none' as const,
+                  paise: 0,
+                  daysLate: 0,
+                  outstandingPaise: 0,
+                  waivedPaise,
+                  waivedAll,
+                },
+          ];
+        }),
       );
       const entries = await duesRepo.ledgerOf(ctx.db, studentId, pick.id);
       const names = await concessionRepo.names(
@@ -261,6 +321,7 @@ export function duesService(ctx: PlatformContext) {
           totalPaise: d.totalPaise,
           paidPaise: paidOf.get(d.id) ?? 0,
           outstandingPaise: d.totalPaise - (paidOf.get(d.id) ?? 0),
+          fine: fineOf.get(d.id)!,
           raisedAt: d.raisedAt.toISOString(),
           raisedBy: d.raisedBy ? (names.get(d.raisedBy) ?? null) : null,
         })),
@@ -268,7 +329,92 @@ export function duesService(ctx: PlatformContext) {
         balancePaise: balance,
         creditPaise: credit,
         pendingPaise: await paymentsRepo.pendingPaise(ctx.db, studentId, pick.id),
+        owedTodayPaise: dues.reduce((t, d) => {
+          const f = fineOf.get(d.id)!;
+          return (
+            t +
+            d.totalPaise -
+            (paidOf.get(d.id) ?? 0) +
+            (f.status === 'charged' ? f.outstandingPaise : f.status === 'running' ? f.paise : 0)
+          );
+        }, 0),
+        canWaiveFine: scopeFor(who, FEES_PERMISSIONS.fineWaive) !== null,
       };
+    },
+
+    /**
+     * Waive all or part of a student's late fine on one installment (principal, reason
+     * required). Charged fine: up to what is still owed on it, taken off on the ledger. Not
+     * charged yet: kept and taken off when it is charged ("all" = never charged).
+     */
+    async waiveFine(
+      who: Principal,
+      studentId: string,
+      dueId: string,
+      body: z.output<typeof FineWaiverSchema>,
+      meta: AuditRequestMeta,
+    ): Promise<FeeStudentDues> {
+      const due = await finesRepo.findDue(ctx.db, dueId);
+      if (!due || due.studentId !== studentId) throw errors.notFound('Dues');
+      const yearId = due.installment.academicYearId;
+      await ctx.db.$transaction(async (tx) => {
+        await paymentsRepo.lockStudent(tx, studentId);
+        const d = (await finesRepo.duesOf(tx, studentId, yearId)).find((x) => x.id === dueId)!;
+        const f = d.fines[0];
+        let amount: number | null;
+        if (f) {
+          const left = fineOutstanding(d);
+          if (left <= 0) throw errors.conflict('Nothing is owed on this fine.');
+          amount = body.all ? left : body.amountPaise!;
+          if (amount > left)
+            throw new AppError(
+              'VALIDATION_ERROR',
+              400,
+              `Only ${formatPaise(left)} is owed on this fine.`,
+              {
+                errors: [{ path: 'amountPaise', message: `Up to ${formatPaise(left)}` }],
+              },
+            );
+        } else {
+          if (dueOutstanding(d) <= 0)
+            throw errors.conflict('This installment is paid and had no late fine.');
+          amount = body.all ? null : body.amountPaise!;
+        }
+        const w = await finesRepo.addWaiver(tx, {
+          dueId,
+          fineId: f?.id ?? null,
+          amountPaise: amount,
+          waivesAll: body.all,
+          reason: body.reason,
+          createdBy: meta.actorId,
+        });
+        if (f && amount)
+          await paymentsRepo.addLedger(tx, {
+            studentId,
+            yearId,
+            kind: 'waiver',
+            amountPaise: -amount,
+            description: `Late fine waived · ${due.installment.name}: ${body.reason}`,
+            refType: 'fee_fine_waiver',
+            refId: w.id,
+            createdBy: meta.actorId,
+          });
+        await ctx.audit.record(tx, meta, {
+          action: 'fees.fine.waive',
+          entity: 'fee_due',
+          entityId: dueId,
+          after: {
+            studentId,
+            installment: due.installment.name,
+            charged: Boolean(f),
+            amountPaise: amount,
+            all: body.all,
+            reason: body.reason,
+          },
+        });
+      });
+      changed();
+      return this.studentDues(who, studentId, yearId);
     },
   };
 }

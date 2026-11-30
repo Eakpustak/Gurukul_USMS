@@ -27,3 +27,9 @@ export function useModuleEnabled(key: string): boolean | undefined {
   const { data } = useBootstrap();
   return data?.modules.find((m) => m.key === key)?.enabled;
 }
+
+/** A feature flag's state for this school (from bootstrap). */
+export function useFlag(key: string): boolean {
+  const { data } = useBootstrap();
+  return data?.flags[key] === true;
+}

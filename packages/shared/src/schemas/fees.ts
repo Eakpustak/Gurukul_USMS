@@ -26,6 +26,13 @@ export const FEES_PERMISSIONS = {
   cashbookClose: 'fees:cashbook:close',
   /** Approve a close with a cash difference; reopen a closed day (reason required). */
   cashbookReopen: 'fees:cashbook:reopen',
+  /** Waive all or part of a student's late fine (reason required). */
+  fineWaive: 'fees:fine:waive',
+} as const;
+
+export const FEES_FLAGS = {
+  /** Charge late fines by the school's rule (Installments → Late fine). */
+  lateFine: 'fees.late_fine',
 } as const;
 
 /**
@@ -435,16 +442,54 @@ export type FeeConcessionDecision = z.input<typeof FeeConcessionDecisionSchema>;
 export const FeeConcessionCancelSchema = z.object({ note: Note });
 export type FeeConcessionCancel = z.input<typeof FeeConcessionCancelSchema>;
 
+/** per_day: amount × days late; once: amount when late; per_month: amount × months started. */
+export const LATE_FINE_KINDS = ['per_day', 'once', 'per_month'] as const;
+export type LateFineKind = (typeof LATE_FINE_KINDS)[number];
+export const LATE_FINE_KIND_LABEL: Record<LateFineKind, string> = {
+  per_day: 'For every day late',
+  once: 'Once, when late',
+  per_month: 'For every month (or part month) late',
+};
+
+export const LateFineRuleSchema = z
+  .object({
+    kind: z.enum(LATE_FINE_KINDS),
+    amountPaise: z
+      .number()
+      .int('Whole paise only')
+      .min(1, 'More than ₹0')
+      .max(10_000_000, 'Up to ₹1,00,000'),
+    /** Days after the due date before any fine. */
+    graceDays: z.number().int().min(0).max(90, 'Up to 90 days'),
+    /** Most fine per installment; null = no cap. */
+    capPaise: z.number().int().min(1).max(100_000_000).nullable(),
+    /** Students with an approved concession of these kinds that year are never fined. */
+    exemptKinds: z.array(z.enum(CONCESSION_KINDS)).max(CONCESSION_KINDS.length),
+  })
+  .refine((r) => r.capPaise === null || r.kind === 'once' || r.capPaise >= r.amountPaise, {
+    path: ['capPaise'],
+    message: 'The cap is less than one fine',
+  });
+export type LateFineRule = z.infer<typeof LateFineRuleSchema>;
+
 export const FeeSettingsSchema = z.object({
   /** Concessions wait for the principal's approval before they apply. */
   concessionApproval: z.boolean(),
   concessionStacking: z.enum(CONCESSION_STACKING),
+  /** The school's late fine rule; null = none set. Applies only with flag `fees.late_fine` on. */
+  lateFine: LateFineRuleSchema.nullable(),
 });
 export type FeeSettings = z.infer<typeof FeeSettingsSchema>;
-/** Default before a school chooses: approval needed, concessions stack. */
+/** What a PUT may send: the late fine rule is kept when left out. */
+export const FeeSettingsPutSchema = FeeSettingsSchema.extend({
+  lateFine: LateFineRuleSchema.nullable().optional(),
+});
+export type FeeSettingsPut = z.input<typeof FeeSettingsPutSchema>;
+/** Default before a school chooses: approval needed, concessions stack, no late fine. */
 export const FEE_SETTINGS_DEFAULT: FeeSettings = {
   concessionApproval: true,
   concessionStacking: 'stack',
+  lateFine: null,
 };
 
 export const FeeConcessionSchema = z.object({
@@ -612,7 +657,14 @@ export const FeeRaiseResultSchema = z.object({
 });
 export type FeeRaiseResult = z.infer<typeof FeeRaiseResultSchema>;
 
-export const FEE_LEDGER_KINDS = ['due', 'payment', 'reversal'] as const;
+export const FEE_LEDGER_KINDS = [
+  'due',
+  'payment',
+  'reversal',
+  'fine',
+  'waiver',
+  'fine_void',
+] as const;
 export type FeeLedgerKind = (typeof FEE_LEDGER_KINDS)[number];
 
 export const FeeStudentDuesSchema = z.object({
@@ -630,6 +682,19 @@ export const FeeStudentDuesSchema = z.object({
       /** Covered by paid receipts. */
       paidPaise: z.number().int(),
       outstandingPaise: z.number().int(),
+      /** Late fine: none; running (shown, not charged yet); charged (on the ledger). */
+      fine: z.object({
+        status: z.enum(['none', 'running', 'charged']),
+        /** Running: as of today after waivers. Charged: the amount charged. */
+        paise: z.number().int(),
+        daysLate: z.number().int(),
+        /** Charged fine still to pay (after waivers and payments). */
+        outstandingPaise: z.number().int(),
+        /** Waived so far for this installment. */
+        waivedPaise: z.number().int(),
+        /** A waiver of the whole fine. */
+        waivedAll: z.boolean(),
+      }),
       raisedAt: z.string(),
       raisedBy: z.string().nullable(),
     }),
@@ -638,6 +703,9 @@ export const FeeStudentDuesSchema = z.object({
   creditPaise: z.number().int(),
   /** Cheques / transfers waiting to clear (not counted yet). */
   pendingPaise: z.number().int(),
+  /** Owed if paid today: dues outstanding + charged fines outstanding + running fines. */
+  owedTodayPaise: z.number().int(),
+  canWaiveFine: z.boolean(),
   /** The year's ledger, oldest first, with the running balance (+ = owed by the student). */
   ledger: z.array(
     z.object({
@@ -857,7 +925,13 @@ export const FeePaymentSchema = z.object({
   cancelReason: z.string().nullable(),
   /** What it paid, by installment (paid receipts only). */
   allocations: z.array(
-    z.object({ dueId: z.uuid(), installment: z.string(), amountPaise: z.number().int() }),
+    z.object({
+      /** The installment's raised due (also for a late fine on it). */
+      dueId: z.uuid(),
+      installment: z.string(),
+      kind: z.enum(['dues', 'fine']),
+      amountPaise: z.number().int(),
+    }),
   ),
   /** The part not used against dues yet (advance credit). */
   creditPaise: z.number().int(),
@@ -1104,3 +1178,70 @@ export const CashbookSchema = z.object({
   canApprove: z.boolean(),
 });
 export type Cashbook = z.infer<typeof CashbookSchema>;
+
+/* ------------------------------------------------------------ late fine (slice 7) */
+
+const addDaysIso = (iso: string, n: number) => {
+  const d = new Date(`${iso}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+};
+const daysBetweenIso = (a: string, b: string) =>
+  Math.round(
+    (new Date(`${b}T00:00:00Z`).getTime() - new Date(`${a}T00:00:00Z`).getTime()) / 86_400_000,
+  );
+/** Same day `n` months later, clamped to the month's end (31 Jan + 1 → 28/29 Feb). */
+const addMonthsIso = (iso: string, n: number) => {
+  const [y, m, d] = iso.split('-').map(Number) as [number, number, number];
+  const last = new Date(Date.UTC(y, m - 1 + n + 1, 0)).getUTCDate();
+  return new Date(Date.UTC(y, m - 1 + n, Math.min(d, last))).toISOString().slice(0, 10);
+};
+
+/**
+ * Late fine for one installment paid off on `on` (fees.md §13, slice 7). Lateness counts from
+ * `from` (the later of the due date and the day the dues were raised) plus the grace days:
+ * paid on or before that day → no fine. per_day: amount × days after it; once: amount;
+ * per_month: amount × months started after it (16 Apr–15 May is the first month after 15 Apr).
+ * Capped per installment.
+ */
+export function lateFineFor(
+  rule: Pick<LateFineRule, 'kind' | 'amountPaise' | 'graceDays' | 'capPaise'>,
+  from: string,
+  on: string,
+): { daysLate: number; paise: number } {
+  const graceEnd = addDaysIso(from, rule.graceDays);
+  const daysLate = Math.max(daysBetweenIso(graceEnd, on), 0);
+  if (!daysLate) return { daysLate: 0, paise: 0 };
+  let units = 1;
+  if (rule.kind === 'per_day') units = daysLate;
+  if (rule.kind === 'per_month') {
+    units = 1;
+    while (addMonthsIso(graceEnd, units) < on) units++;
+  }
+  const gross = rule.amountPaise * units;
+  return { daysLate, paise: rule.capPaise === null ? gross : Math.min(gross, rule.capPaise) };
+}
+
+export const FineWaiverSchema = z
+  .object({
+    /** Waive the whole fine (now and as it grows). */
+    all: z.boolean().default(false),
+    amountPaise: z
+      .number()
+      .int('Whole paise only')
+      .min(1, 'More than ₹0')
+      .max(100_000_000)
+      .optional(),
+    reason: z
+      .string()
+      .trim()
+      .min(3, 'Say why, in a few words')
+      .max(200, 'Up to 200 characters')
+      .transform((x) => x.replace(/\s+/g, ' ')),
+  })
+  .refine((w) => w.all || w.amountPaise !== undefined, {
+    path: ['amountPaise'],
+    message: 'Enter an amount, or waive it all',
+  });
+export type FineWaiver = z.input<typeof FineWaiverSchema>;
+export const FeeDueParamsSchema = z.object({ studentId: z.uuid(), dueId: z.uuid() });

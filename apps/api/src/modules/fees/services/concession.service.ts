@@ -18,6 +18,7 @@ import {
   type FeeConcessionQuerySchema,
   type FeeFrequency,
   type FeeSettings,
+  type FeeSettingsPutSchema,
   type FeeStudent,
 } from '@usms/shared';
 import type { z } from 'zod';
@@ -36,6 +37,7 @@ type Input = z.output<typeof FeeConcessionInputSchema>;
 type Decision = z.output<typeof FeeConcessionDecisionSchema>;
 type Cancel = z.output<typeof FeeConcessionCancelSchema>;
 type Query = z.output<typeof FeeConcessionQuerySchema>;
+type FeeSettingsPut = z.output<typeof FeeSettingsPutSchema>;
 type Db = PlatformContext['db'];
 type Tx = Parameters<Parameters<Db['$transaction']>[0]>[0];
 
@@ -78,6 +80,7 @@ export function concessionService(ctx: PlatformContext) {
       ? {
           concessionApproval: s.concessionApproval,
           concessionStacking: s.concessionStacking as ConcessionStacking,
+          lateFine: (s.lateFine as FeeSettings['lateFine'] | null) ?? null,
         }
       : { ...FEE_SETTINGS_DEFAULT };
   }
@@ -191,8 +194,14 @@ export function concessionService(ctx: PlatformContext) {
   return {
     settings,
 
-    async putSettings(body: FeeSettings, meta: AuditRequestMeta): Promise<FeeSettings> {
+    /** The late fine rule is kept when the body leaves it out. */
+    async putSettings(put: FeeSettingsPut, meta: AuditRequestMeta): Promise<FeeSettings> {
       const before = await settings();
+      const body: FeeSettings = {
+        concessionApproval: put.concessionApproval,
+        concessionStacking: put.concessionStacking,
+        lateFine: put.lateFine === undefined ? before.lateFine : put.lateFine,
+      };
       if (JSON.stringify(before) === JSON.stringify(body)) return before;
       await ctx.db.$transaction(async (tx) => {
         await concessionRepo.putSettings(tx, tenant.requireSchoolId(), {

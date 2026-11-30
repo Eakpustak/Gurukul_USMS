@@ -1,17 +1,25 @@
-import type { Db } from '../../../platform/db/index.js';
+import type { Db, Prisma } from '../../../platform/db/index.js';
 import type { Tx } from '../../../platform/context.js';
 
 type Q = Db | Tx;
 
 const withAllocations = {
   allocations: {
+    // Payments against a withdrawn (void) fine no longer count.
+    where: { OR: [{ fineId: null }, { fine: { status: 'active' } }] },
     select: {
       dueId: true,
+      fineId: true,
       amountPaise: true,
       due: { select: { installment: { select: { name: true, dueOn: true } } } },
+      fine: {
+        select: {
+          due: { select: { id: true, installment: { select: { name: true, dueOn: true } } } },
+        },
+      },
     },
   },
-} as const;
+} satisfies Prisma.FeePaymentInclude;
 
 export type PaymentRow = NonNullable<Awaited<ReturnType<typeof paymentsRepo.find>>>;
 
@@ -92,9 +100,10 @@ export const paymentsRepo = {
     e: {
       studentId: string;
       yearId: string;
-      kind: 'payment' | 'reversal';
+      kind: 'payment' | 'reversal' | 'fine' | 'waiver' | 'fine_void';
       amountPaise: number;
       description: string;
+      refType?: string;
       refId: string;
       createdBy: string | null;
     },
@@ -106,7 +115,7 @@ export const paymentsRepo = {
         kind: e.kind,
         amountPaise: e.amountPaise,
         description: e.description,
-        refType: 'fee_payment',
+        refType: e.refType ?? 'fee_payment',
         refId: e.refId,
         createdBy: e.createdBy,
       },
@@ -134,11 +143,26 @@ export const paymentsRepo = {
     return db.feePayment.findMany({
       where: { studentId, academicYearId: yearId, status: 'paid' },
       orderBy: [{ paidAt: 'asc' }, { id: 'asc' }],
-      select: { id: true, amountPaise: true, allocations: { select: { amountPaise: true } } },
+      select: {
+        id: true,
+        amountPaise: true,
+        allocations: {
+          where: { OR: [{ fineId: null }, { fine: { status: 'active' } }] },
+          select: { amountPaise: true },
+        },
+      },
     });
   },
 
-  addAllocations(tx: Tx, rows: Array<{ paymentId: string; dueId: string; amountPaise: number }>) {
+  addAllocations(
+    tx: Tx,
+    rows: Array<{
+      paymentId: string;
+      dueId: string | null;
+      fineId?: string | null;
+      amountPaise: number;
+    }>,
+  ) {
     return rows.length ? tx.feePaymentAllocation.createMany({ data: rows }) : null;
   },
 

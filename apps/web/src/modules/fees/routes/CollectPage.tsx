@@ -40,6 +40,7 @@ import {
   usePayments,
   useStudentDues,
 } from '../api';
+import FineCell from '../FineCell';
 import StudentPicker, { type PickedStudent } from '../StudentPicker';
 
 // Module routes are registered at runtime, so they aren't in the router's typed path union.
@@ -152,7 +153,8 @@ function CollectForm({ student, onDone }: { student: PickedStudent; onDone: () =
   // One key per attempt: a double click or a retried request can't take the money twice.
   const [key, setKey] = useState(() => crypto.randomUUID());
   const d = q.data;
-  const owed = d ? d.dues.reduce((t, x) => t + x.outstandingPaise, 0) : 0;
+  // Dues + charged fines still owed + fines running today (charged when the installment is paid off).
+  const owed = d?.owedTodayPaise ?? 0;
 
   // Fill in what is owed once per student; later refreshes leave the typed amount alone.
   const [filledFor, setFilledFor] = useState<string | null>(null);
@@ -266,7 +268,8 @@ function CollectForm({ student, onDone }: { student: PickedStudent; onDone: () =
                 <th className="h-9 pr-4 font-medium">Installment</th>
                 <th className="h-9 pr-4 text-right font-medium">Due</th>
                 <th className="h-9 pr-4 text-right font-medium">Paid</th>
-                <th className="h-9 text-right font-medium">Owed</th>
+                <th className="h-9 pr-4 text-right font-medium">Owed</th>
+                <th className="h-9 text-right font-medium">Late fine</th>
               </tr>
             </thead>
             <tbody>
@@ -284,11 +287,14 @@ function CollectForm({ student, onDone }: { student: PickedStudent; onDone: () =
                   </td>
                   <td
                     className={cn(
-                      'text-right font-medium tabular',
+                      'pr-4 text-right font-medium tabular',
                       !x.outstandingPaise && 'font-normal text-muted',
                     )}
                   >
                     {x.outstandingPaise ? formatPaise(x.outstandingPaise) : 'Paid'}
+                  </td>
+                  <td className="text-right">
+                    <FineCell fine={x.fine} />
                   </td>
                 </tr>
               ))}

@@ -20,6 +20,8 @@ import type {
   CashDayClose,
   CashDayReopen,
   CashOutInput,
+  FeeSettingsPut,
+  FineWaiver,
 } from '@usms/shared';
 import { api, unwrap } from '../../lib/api';
 
@@ -168,7 +170,26 @@ export const useCancelConcession = () =>
   );
 
 export const useSaveFeeSettings = () =>
-  useWrite((body: FeeSettings) => unwrap(api.PUT('/api/v1/fees/settings', { body })));
+  useWrite((body: FeeSettings | FeeSettingsPut) =>
+    unwrap(api.PUT('/api/v1/fees/settings', { body: body as never })),
+  );
+
+export function useFeeSettings() {
+  return useQuery({
+    queryKey: [...feesKey, 'settings'],
+    queryFn: () => unwrap(api.GET('/api/v1/fees/settings')),
+  });
+}
+
+export const useWaiveFine = () =>
+  useWrite(({ studentId, dueId, body }: { studentId: string; dueId: string; body: FineWaiver }) =>
+    unwrap(
+      api.POST('/api/v1/fees/students/{studentId}/dues/{dueId}/fine-waivers', {
+        params: { path: { studentId, dueId } },
+        body: body as never,
+      }),
+    ),
+  );
 
 /* ------------------------------------------------------------ dues */
 

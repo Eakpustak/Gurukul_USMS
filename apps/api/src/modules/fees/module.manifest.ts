@@ -1,5 +1,5 @@
 import { defineModule } from '@usms/module-kit';
-import { FEES_PERMISSIONS } from '@usms/shared';
+import { FEES_FLAGS, FEES_PERMISSIONS } from '@usms/shared';
 import type { PlatformContext } from '../../platform/context.js';
 import { feesRoutes } from './routes/fees.routes.js';
 
@@ -8,7 +8,7 @@ export default defineModule<PlatformContext>({
   name: 'Fees & Payments',
   description:
     'Fee heads, structures, installments, concessions, dues, counter collection with receipts, the student ledger and day-end cashbook.',
-  version: '0.6.0',
+  version: '0.7.0',
   group: 'money',
   icon: 'wallet',
   defaultEnabled: false,
@@ -45,8 +45,18 @@ export default defineModule<PlatformContext>({
       key: FEES_PERMISSIONS.cashbookReopen,
       description: 'Approve cash differences and reopen closed days',
     },
+    {
+      key: FEES_PERMISSIONS.fineWaive,
+      description: "Waive all or part of a student's late fine (reason required)",
+    },
   ],
-  flags: [],
+  flags: [
+    {
+      key: FEES_FLAGS.lateFine,
+      default: false,
+      description: "Charge late fines by the school's rule (Fees → Installments → Late fine)",
+    },
+  ],
   widgets: [],
   events: { publishes: [], subscribes: [] },
   contract: { probe: { method: 'GET', url: '/api/v1/fees/heads' } },

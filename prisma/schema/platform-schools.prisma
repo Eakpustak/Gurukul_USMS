@@ -71,6 +71,8 @@ model School {
   feeAllocationRows      FeePaymentAllocation[]
   feeCashOutRows         FeeCashOut[]
   feeCashCloseRows       FeeCashClose[]
+  feeFineRows            FeeFine[]
+  feeFineWaiverRows      FeeFineWaiver[]
 
   otpChallengeRows OtpChallenge[]
   authSettingsRows AuthSettings[]

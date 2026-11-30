@@ -98,8 +98,10 @@ export default function ReceiptPage() {
           </thead>
           <tbody>
             {r.allocations.map((a) => (
-              <tr key={a.dueId} className="border-b border-border/60 last:border-0">
-                <td className="h-9">{a.installment} dues</td>
+              <tr key={`${a.dueId}-${a.kind}`} className="border-b border-border/60 last:border-0">
+                <td className="h-9">
+                  {a.installment} {a.kind === 'fine' ? 'late fine' : 'dues'}
+                </td>
                 <td className="text-right tabular">{formatPaise(a.amountPaise)}</td>
               </tr>
             ))}
