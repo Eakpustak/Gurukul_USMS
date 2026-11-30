@@ -61,7 +61,12 @@ export async function buildApp({
   app.setSerializerCompiler(serializerCompiler);
 
   await app.register(helmet, { contentSecurityPolicy: config.apiDocs ? false : undefined });
-  await app.register(cors, { origin: config.CORS_ORIGINS, credentials: true });
+  // @fastify/cors defaults to GET,HEAD,POST; the API also saves with PUT/PATCH/DELETE.
+  await app.register(cors, {
+    origin: config.CORS_ORIGINS,
+    credentials: true,
+    methods: ['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE'],
+  });
   await app.register(cookie);
   await app.register(rateLimit, { global: false });
   app.addHook('onSend', async (req, reply) => {

@@ -154,3 +154,21 @@ describe('core.auth', () => {
     expect(res.json().theme).toBe('light');
   });
 });
+
+describe('CORS', () => {
+  // A web app on an allowed origin (CORS_ORIGINS) must be able to save, not only read.
+  it.each(['PUT', 'PATCH', 'DELETE'])('preflight allows %s from an allowed origin', async (m) => {
+    const res = await t.app.inject({
+      method: 'OPTIONS',
+      url: '/api/v1/attendance/sections/x/2026-11-30',
+      headers: {
+        origin: ORIGIN,
+        'access-control-request-method': m,
+        'access-control-request-headers': 'authorization,content-type',
+      },
+    });
+    expect(res.statusCode).toBe(204);
+    expect(res.headers['access-control-allow-origin']).toBe(ORIGIN);
+    expect(String(res.headers['access-control-allow-methods']).split(/,\s*/)).toContain(m);
+  });
+});

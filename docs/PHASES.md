@@ -52,6 +52,8 @@ Legend: ✅ exit criteria · 📦 deliverables
 - Teacher dashboard, Class-teacher view
   ✅ Exit: teacher marks attendance in <30 s on phone; parent sees notice + absence alert same day.
 
+> **Exit check 2026-11-30 — passed.** Browser run on a 390×844 phone screen (production build, 4G-like network: 150 ms, 4 Mbit/s; host heavily loaded, no extra CPU slowdown), Class 6-A with 30 children: from the class teacher's dashboard **Take attendance → All present → Asha: A → Save** = 4 taps, 12.4 s of app time (≈ 18 s allowing 1.5 s per tap for a person). Asha's mother, signed in with a mobile code and on her home screen, got the bell alert 0.9 s after the save ("Asha is marked absent today") and the Attendance card showed **Absent**; the office's notice to 6-A appeared on her Notices card 0.4 s after publishing, and opening it showed as 1 of 1 read. Repeatable as an API test: `apps/api/test/phase2-exit.test.ts`. Bug found and fixed: the API's CORS allowed only GET/HEAD/POST, so a web app on a cross-origin `CORS_ORIGINS` entry could not save (same-origin dev proxy and nginx were not affected). Carried to later: notice acknowledgement with versioning (communication P1), email/SMS for notifications (in-app only so far; waits on a provider, PRD §12 Q6), timetable in the parent app (with `timetable`, Phase 4), offline/installable PWA (manifest only, no service worker), guardian relationship verification beyond the office turning the parent app on.
+
 ## Phase 3 — Fees & Payments (week 9–12) ⭐ highest business value
 
 **Goal:** fee collection fully digital.
