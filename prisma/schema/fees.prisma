@@ -1,0 +1,62 @@
+// fees — tables owned by this module. Prefix: fees_*
+// FKs only to shared-kernel tables (MODULES.md §5) and to its own tables.
+// Every table belongs to a school (ADR-020): school_id + RLS, unique keys per school.
+// Money is integer paise (ADR-007).
+
+/// What a school charges for (tuition, transport, exam…). Name is unique per school, any case
+/// (functional index in the migration).
+model FeeHead {
+  id         String   @id @default(uuid(7)) @db.Uuid
+  /// Owning school (ADR-020). Filled from the tenant context; RLS enforces it.
+  schoolId   String   @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school     School   @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  name       String
+  /// once | annual | half_yearly | quarterly | monthly (DB check)
+  frequency  String
+  /// Given back when the child leaves (caution money).
+  refundable Boolean  @default(false)
+  /// Archived heads can't be added to a structure; existing amounts stay.
+  active     Boolean  @default(true)
+  createdBy  String?  @map("created_by") @db.Uuid
+  updatedBy  String?  @map("updated_by") @db.Uuid
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt  DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  items FeeStructureItem[]
+
+  @@map("fees_heads")
+}
+
+/// One class's fees for its academic year (the class carries the year). Removed with the class.
+model FeeStructure {
+  id          String      @id @default(uuid(7)) @db.Uuid
+  schoolId    String      @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school      School      @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  classId     String      @map("class_id") @db.Uuid
+  schoolClass SchoolClass @relation(fields: [classId], references: [id], onDelete: Cascade)
+  createdBy   String?     @map("created_by") @db.Uuid
+  updatedBy   String?     @map("updated_by") @db.Uuid
+  createdAt   DateTime    @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt   DateTime    @updatedAt @map("updated_at") @db.Timestamptz
+
+  items FeeStructureItem[]
+
+  @@unique([schoolId, classId])
+  @@map("fees_structures")
+}
+
+/// Amount per charge for one head in a structure (1 … 10,00,00,000 paise, DB check).
+model FeeStructureItem {
+  id          String       @id @default(uuid(7)) @db.Uuid
+  schoolId    String       @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school      School       @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  structureId String       @map("structure_id") @db.Uuid
+  structure   FeeStructure @relation(fields: [structureId], references: [id], onDelete: Cascade)
+  headId      String       @map("head_id") @db.Uuid
+  head        FeeHead      @relation(fields: [headId], references: [id], onDelete: Restrict)
+  amountPaise Int          @map("amount_paise")
+
+  @@unique([structureId, headId])
+  @@index([headId])
+  @@map("fees_structure_items")
+}

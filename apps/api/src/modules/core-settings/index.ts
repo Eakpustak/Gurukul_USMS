@@ -3,6 +3,7 @@ export {
   ensureSchoolProfile,
   currentYearContext,
   getAcademicYear,
+  listAcademicYears,
   peekNumber,
   takeNumber,
   getBootstrapSettings,

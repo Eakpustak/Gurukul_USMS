@@ -58,6 +58,7 @@ import { STAFF_PERMISSIONS } from './schemas/staff.js';
 import { ATTENDANCE_PERMISSIONS } from './schemas/attendance.js';
 import { COMMUNICATION_PERMISSIONS } from './schemas/communication.js';
 import { EVENTS_PERMISSIONS } from './schemas/events.js';
+import { FEES_PERMISSIONS } from './schemas/fees.js';
 
 const all = (permission: string) => ({ permission, scope: 'all' as const });
 const ownClass = (permission: string) => ({ permission, scope: 'own-class' as const });
@@ -96,6 +97,7 @@ export const SYSTEM_ROLES: readonly SystemRoleSeed[] = [
       all(COMMUNICATION_PERMISSIONS.noticeManage),
       all(EVENTS_PERMISSIONS.read),
       all(EVENTS_PERMISSIONS.manage),
+      all(FEES_PERMISSIONS.structureRead),
     ],
   },
   {
@@ -127,6 +129,7 @@ export const SYSTEM_ROLES: readonly SystemRoleSeed[] = [
       all(COMMUNICATION_PERMISSIONS.noticeManage),
       all(EVENTS_PERMISSIONS.read),
       all(EVENTS_PERMISSIONS.manage),
+      all(FEES_PERMISSIONS.structureRead),
     ],
   },
   {
@@ -139,6 +142,8 @@ export const SYSTEM_ROLES: readonly SystemRoleSeed[] = [
       all(STUDENTS_PERMISSIONS.studentRead),
       all(COMMUNICATION_PERMISSIONS.noticeRead),
       all(EVENTS_PERMISSIONS.read),
+      all(FEES_PERMISSIONS.structureRead),
+      all(FEES_PERMISSIONS.structureWrite),
     ],
   },
   {

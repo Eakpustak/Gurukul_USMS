@@ -16,6 +16,7 @@ import {
   Settings,
   ShieldCheck,
   Upload,
+  Wallet,
   type LucideIcon,
 } from 'lucide-react';
 
@@ -37,6 +38,7 @@ const ICONS: Record<string, LucideIcon> = {
   settings: Settings,
   'shield-check': ShieldCheck,
   upload: Upload,
+  wallet: Wallet,
 };
 
 export const iconFor = (name: string | undefined): LucideIcon => (name && ICONS[name]) || Box;

@@ -43,7 +43,7 @@ The school's master settings: its profile (name, address, affiliation, UDISE+, c
 - **Re-dating a year** is refused while terms or holidays would fall outside it.
 - **"Add national holidays"** adds only the fixed gazetted dates (Republic Day 26 Jan, Independence Day 15 Aug, Gandhi Jayanti 2 Oct) that fall inside the year and aren't there yet. Festivals move every year, so the school enters them.
 - Day rules live in `@usms/shared` (`isWeeklyOff`, `closedReason`, `eachDate`) so the page and the API count the same way. A holiday's `schoolDaysOff` doesn't count weekly offs inside it twice.
-- **Public API** (for attendance, events): `holidaysBetween(db, from, to)` → holidays overlapping the range; `schoolDay(db, date)` → `{open:true}` or `{open:false, reason: weekly | holiday(title) | no-year}`; `schoolDays(db, from, to)` → open dates.
+- **Public API** (for attendance, events, fees): `listAcademicYears(db)` → `[{ id, label, isCurrent }]` newest first; `holidaysBetween(db, from, to)` → holidays overlapping the range; `schoolDay(db, date)` → `{open:true}` or `{open:false, reason: weekly | holiday(title) | no-year}`; `schoolDays(db, from, to)` → open dates.
 
 | Method | Path                                           | Permission                 | Notes                                                       |
 | ------ | ---------------------------------------------- | -------------------------- | ----------------------------------------------------------- |

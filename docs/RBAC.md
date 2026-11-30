@@ -44,6 +44,7 @@ User ──< UserRole >── Role ──< RolePermission(permission, scope) >�
 | Exams: enter marks     | ✓   | —         | —     | —    | own     | own | —      | —       |
 | Exams: approve/publish | ✓   | ✓         | ✓     | —    | —       | —   | —      | —       |
 | Results: view          | ✓   | ✓         | ✓     | —    | own     | own | own    | own     |
+| Fees: structure view   | ✓   | ✓         | ✓     | ✓    | —       | —   | —      | —       |
 | Fees: structure edit   | ✓   | —         | —     | ✓    | —       | —   | —      | —       |
 | Fees: collect          | ✓   | —         | ✓     | ✓    | —       | —   | pay    | —       |
 | Fees: cancel receipt   | ✓   | ✓         | —     | ✓*   | —       | —   | —      | —       |

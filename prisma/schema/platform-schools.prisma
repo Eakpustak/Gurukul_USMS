@@ -56,6 +56,10 @@ model School {
 
   schoolEventRows SchoolEvent[]
 
+  feeHeadRows          FeeHead[]
+  feeStructureRows     FeeStructure[]
+  feeStructureItemRows FeeStructureItem[]
+
   otpChallengeRows OtpChallenge[]
   authSettingsRows AuthSettings[]
 

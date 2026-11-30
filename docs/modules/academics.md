@@ -42,7 +42,7 @@ The class ladder for each academic year — Nursery, LKG, UKG, Classes 1–12, w
 | POST           | `/classes`              | `academics:class:manage` | `{name, stream?, sortOrder?, yearId?}`. "class 8" is stored as "8". 409 on duplicate; 409 if there's no current year.                                                                 |
 | POST           | `/classes/quick-setup`  | `academics:class:manage` | `{classes: [{name, stream, sections?}], sections (default), yearId?}` → `{created, skipped}`. Idempotent. One audit entry.                                                            |
 | PATCH          | `/classes/:id`          | `academics:class:manage` | Rename, change stream or order.                                                                                                                                                       |
-| DELETE         | `/classes/:id`          | `academics:class:manage` | Deletes the class and its sections. 204.                                                                                                                                              |
+| DELETE         | `/classes/:id`          | `academics:class:manage` | Deletes the class and its sections, and its fee structure if `fees` set one (cascade). 204.                                                                                           |
 | POST           | `/classes/:id/sections` | `academics:class:manage` | `{name, capacity?}`. 409 on duplicate name.                                                                                                                                           |
 | PATCH / DELETE | `/sections/:id`         | `academics:class:manage` |                                                                                                                                                                                       |
 | GET            | `/subjects?yearId=`     | `academics:class:read`   | With `classCount` for the year.                                                                                                                                                       |
@@ -61,6 +61,8 @@ The class ladder for each academic year — Nursery, LKG, UKG, Classes 1–12, w
 | `academics:class:manage` | Super Admin                                                                   |
 
 Existing installations keep their role grants: add `academics:class:read` to roles from **Roles**.
+
+**Public API** (`academics/index.ts`): `getSectionPlacement`, `listYearClasses`, `sectionSubjects`, `getClass(db, classId)` → `{ id, label, sortOrder, yearId }` (fees).
 
 ## 8. Events
 

@@ -37,3 +37,15 @@ export async function sectionSubjects(db: Db, sectionId: string) {
   const r = await academicsRepo.sectionSubjects(db, sectionId);
   return r?.schoolClass.subjects.map((x) => x.subject) ?? [];
 }
+
+/** One class with its label and academic year, or null if it doesn't exist. */
+export async function getClass(db: Db, classId: string) {
+  const c = await academicsRepo.findClass(db, classId);
+  if (!c) return null;
+  return {
+    id: c.id,
+    label: classLabel(c.name, c.stream),
+    sortOrder: c.sortOrder,
+    yearId: c.academicYearId,
+  };
+}

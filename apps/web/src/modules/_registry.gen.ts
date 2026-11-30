@@ -8,6 +8,7 @@ import staff from './staff/module.client';
 import attendance from './attendance/module.client';
 import communication from './communication/module.client';
 import events from './events/module.client';
+import fees from './fees/module.client';
 
 export const clientModules: ClientModule[] = [
   demo,
@@ -18,5 +19,6 @@ export const clientModules: ClientModule[] = [
   attendance,
   communication,
   events,
+  fees,
   // @gen:module-insert
 ];

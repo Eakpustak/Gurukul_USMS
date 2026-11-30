@@ -75,6 +75,15 @@ export async function resolveAcademicYear(db: Db, id?: string) {
   return y ? { id: y.id, label: y.label } : null;
 }
 
+/** Every academic year, newest first: id, label, current or not (year pickers in other modules). */
+export async function listAcademicYears(db: Db) {
+  return (await settingsRepo.listYears(db)).map((y) => ({
+    id: y.id,
+    label: y.label,
+    isCurrent: y.isCurrent,
+  }));
+}
+
 /** One year with dates, for modules that need to order years (rollover, promotion). */
 export async function getAcademicYear(db: Db, id: string) {
   const y = await settingsRepo.findYear(db, id);
