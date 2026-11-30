@@ -123,7 +123,7 @@ function DayView({ date }: { date?: string }) {
     <div className="flex flex-col gap-5">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div className="flex flex-col gap-1">
-          <h1 className="text-[28px] font-semibold">Attendance</h1>
+          <h1 className="text-[2rem] font-semibold">Attendance</h1>
           <p className="text-sm text-muted">
             {day.data ? summary(day.data) : 'Pick a section to take attendance.'}
           </p>
@@ -204,7 +204,7 @@ function DayView({ date }: { date?: string }) {
                     <span className="font-medium">
                       {s.classLabel} · {s.sectionName}
                     </span>
-                    <span className="truncate text-[13px] text-muted">
+                    <span className="truncate text-[0.929rem] text-muted">
                       {s.students} student{s.students === 1 ? '' : 's'}
                       {s.marked ? ` · ${countsLine(s.marked.counts)}` : ''}
                     </span>
@@ -423,7 +423,7 @@ function SheetEditor({ sheet, back }: { sheet: AttendanceSheet; back: ReactNode 
     <div className="flex flex-col gap-4">
       {back}
       <header className="flex flex-col gap-1">
-        <h1 className="text-[24px] font-semibold">
+        <h1 className="text-[1.714rem] font-semibold">
           {sheet.classLabel} · {sheet.sectionName}
         </h1>
         <p className="text-sm text-muted">
@@ -518,7 +518,7 @@ function SheetEditor({ sheet, back }: { sheet: AttendanceSheet; back: ReactNode 
                         className="flex min-h-11 min-w-0 flex-1 items-center gap-3 rounded-[6px] text-left focus-visible:outline-2 focus-visible:outline-brand disabled:cursor-default"
                         aria-label={`${r.name}: ${m.status ? ATTENDANCE_STATUS_LABEL[m.status] : 'not marked'}. Tap to toggle present or absent.`}
                       >
-                        <span className="w-7 shrink-0 text-right font-mono text-[13px] text-muted tabular-nums">
+                        <span className="w-7 shrink-0 text-right font-mono text-[0.929rem] text-muted tabular-nums">
                           {r.rollNo ?? '—'}
                         </span>
                         <span className="flex min-w-0 flex-col">
@@ -526,7 +526,9 @@ function SheetEditor({ sheet, back }: { sheet: AttendanceSheet; back: ReactNode 
                             <span className="truncate font-medium">{r.name}</span>
                             {r.onLeave ? <Badge tone="neutral">On leave</Badge> : null}
                           </span>
-                          <span className="font-mono text-[12px] text-muted">{r.admissionNo}</span>
+                          <span className="font-mono text-[0.857rem] text-muted">
+                            {r.admissionNo}
+                          </span>
                         </span>
                       </button>
                     </div>
@@ -546,7 +548,7 @@ function SheetEditor({ sheet, back }: { sheet: AttendanceSheet; back: ReactNode 
                           disabled={readOnly}
                           onClick={() => set(r.studentId, { status: s })}
                           className={cn(
-                            'h-11 min-w-11 flex-1 rounded-[6px] border text-[13px] font-semibold transition-colors duration-[120ms] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand disabled:cursor-default motion-reduce:transition-none sm:flex-none sm:px-3',
+                            'h-11 min-w-11 flex-1 rounded-[6px] border text-[0.929rem] font-semibold transition-colors duration-[120ms] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand disabled:cursor-default motion-reduce:transition-none sm:flex-none sm:px-3',
                             m.status === s
                               ? STATUS_TONE[s]
                               : 'border-border bg-surface-1 text-muted hover:bg-surface-2',
@@ -566,7 +568,7 @@ function SheetEditor({ sheet, back }: { sheet: AttendanceSheet; back: ReactNode 
                         className="ml-10 h-10 w-auto"
                       />
                     ) : m.note && readOnly ? (
-                      <p className="pl-10 text-[13px] text-muted">{m.note}</p>
+                      <p className="pl-10 text-[0.929rem] text-muted">{m.note}</p>
                     ) : null}
                   </Card>
                 </li>
@@ -597,7 +599,7 @@ function SheetEditor({ sheet, back }: { sheet: AttendanceSheet; back: ReactNode 
               />
             ) : null}
             <div className="flex items-center gap-3">
-              <p className="min-w-0 flex-1 text-[13px] text-muted" aria-live="polite">
+              <p className="min-w-0 flex-1 text-[0.929rem] text-muted" aria-live="polite">
                 {correcting
                   ? `${corrections.length} change${corrections.length === 1 ? '' : 's'}`
                   : unmarked

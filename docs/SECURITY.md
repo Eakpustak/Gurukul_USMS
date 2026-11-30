@@ -21,7 +21,8 @@
 - Passwords: argon2id; min 10 chars; block common/breached; no forced rotation (NIST 800-63B).
 - Access token JWT **15 min**; refresh **rotating**, stored hashed, httpOnly + Secure + SameSite=Lax cookie; reuse detection → revoke family.
 - 2FA (TOTP) mandatory: Super Admin, Principal, Accountant. Recovery codes.
-- Parent OTP: 6 digits, 5-min TTL, per-phone + per-IP throttle, generic responses (no user enumeration).
+- Parent OTP: 6 digits, 5-min TTL, per-phone + per-IP throttle, generic responses (no user enumeration). A provider failure answers the same as success (logged, masked).
+- Google sign-in (ADR-021): ID token checked on the API (JWKS, issuer, audience, expiry, `email_verified`); matches an existing login by email only, never creates one; per-school switch, off by default.
 - Break-glass Super Admin: offline-stored credentials, usage alerts.
 
 ## 3. Authorization
@@ -40,7 +41,7 @@ See `RBAC.md`. Deny by default. Every route declares permission or is explicitly
 
 ## 5. Application hardening
 
-- Helmet headers; strict **CSP** (no inline scripts), `Referrer-Policy`, `Permissions-Policy`.
+- Helmet headers; strict **CSP** (no inline scripts), `Referrer-Policy`, `Permissions-Policy`. Web headers live in `apps/web/security-headers.conf` and are included in every nginx `location` that adds headers (nginx drops server-level `add_header` there). The only third-party origin is `accounts.google.com/gsi/*` for Google sign-in.
 - CORS allow-list only; CSRF protection for cookie-auth routes (double-submit/Origin check).
 - Rate limits: auth (strict), OTP (very strict), public forms (captcha), API (sane default).
 - Input limits: body size, array sizes, pagination caps, regex-safe validators.

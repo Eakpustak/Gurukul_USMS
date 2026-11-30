@@ -22,9 +22,9 @@ export const buttonVariants = cva(
         destructive: 'bg-danger text-white hover:brightness-110',
       },
       size: {
-        sm: 'h-8 px-3 text-[13px]',
+        sm: 'h-8 px-3 text-[0.929rem]',
         md: 'h-9 px-3.5 text-sm',
-        lg: 'h-11 px-5 text-[15px]',
+        lg: 'h-11 px-5 text-[1.071rem]',
         icon: 'size-10',
         'icon-sm': 'size-8',
       },

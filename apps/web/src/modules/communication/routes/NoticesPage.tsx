@@ -32,7 +32,7 @@ export default function NoticesPage() {
     <div className="flex flex-col gap-6">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div className="flex max-w-2xl flex-col gap-2">
-          <h1 className="text-[28px] font-semibold">Notices</h1>
+          <h1 className="text-[2rem] font-semibold">Notices</h1>
           <p className="text-muted">
             {manager
               ? 'Write once, send to the right people, and see who has read it.'

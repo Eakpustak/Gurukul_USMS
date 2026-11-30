@@ -156,7 +156,7 @@ export default function StudentPage() {
         <div className="flex items-center gap-4">
           <StudentPhoto s={s} canManage={canManage} />
           <div className="flex flex-col gap-1">
-            <h1 className="flex flex-wrap items-center gap-2 text-[26px] font-semibold">
+            <h1 className="flex flex-wrap items-center gap-2 text-[1.857rem] font-semibold">
               {s.name}
               {s.status !== 'active' ? (
                 <Badge tone="warning">{STUDENT_STATUS_LABEL[s.status]}</Badge>
@@ -312,14 +312,15 @@ function Item({ label, children, wide }: { label: string; children: ReactNode; w
 
 /**
  * Parent app on/off for one guardian (office only). They sign in the ways the school allows
- * (Settings → Parent sign-in); with email + password the office hands over a one-time password.
+ * (Settings → Parent sign-in); with password sign-in the office hands over a one-time password
+ * that works with the guardian's mobile number or email.
  */
 function ParentAppAccess({ g }: { g: Guardian }) {
   const can = useCan(STUDENTS_PERMISSIONS.guardianAccess);
   const access = useGuardianAccess();
   const methods = useParentSignInMethods().data?.parent ?? [];
   const [confirm, setConfirm] = useState(false);
-  const [issued, setIssued] = useState<{ email: string; password: string } | null>(null);
+  const [issued, setIssued] = useState<{ email: string | null; password: string } | null>(null);
   if (!can) return null;
   const on = g.appAccess === 'on';
   const usesPassword = methods.includes('email_password');
@@ -331,7 +332,7 @@ function ParentAppAccess({ g }: { g: Guardian }) {
       {
         onSuccess: (res) => {
           setConfirm(false);
-          if (res.temporaryPassword && res.email) {
+          if (res.temporaryPassword) {
             setIssued({ email: res.email, password: res.temporaryPassword });
           } else {
             toast.success(action === 'off' ? 'Parent app turned off' : 'Parent app turned on', {
@@ -354,7 +355,7 @@ function ParentAppAccess({ g }: { g: Guardian }) {
         <Badge tone={on ? 'success' : 'neutral'}>{on ? 'On' : 'Off'}</Badge>
       </span>
       <span className="flex gap-1">
-        {on && usesPassword && g.email ? (
+        {on && usesPassword ? (
           <Button
             size="sm"
             variant="ghost"
@@ -414,8 +415,11 @@ function ParentAppAccess({ g }: { g: Guardian }) {
         >
           {issued ? (
             <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 rounded-[var(--radius-input)] border border-border p-4 text-sm">
-              <dt className="text-muted">Email</dt>
-              <dd className="break-all">{issued.email}</dd>
+              <dt className="text-muted">Sign in with</dt>
+              <dd className="break-all">
+                <span className="tabular">{formatPhone(g.phone)}</span>
+                {issued.email ? <> or {issued.email}</> : null}
+              </dd>
               <dt className="text-muted">One-time password</dt>
               <dd className="flex items-center gap-2">
                 <code className="tabular text-base font-semibold">{issued.password}</code>

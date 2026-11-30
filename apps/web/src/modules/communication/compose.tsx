@@ -165,7 +165,7 @@ export function NoticeDialog({
           </Field>
 
           <fieldset className="flex flex-col gap-2">
-            <legend className="mb-1 text-[13px] font-medium">Who is it for?</legend>
+            <legend className="mb-1 text-[0.929rem] font-medium">Who is it for?</legend>
             <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Audience">
               {NOTICE_AUDIENCES.map((key) => (
                 <button
@@ -203,7 +203,7 @@ export function NoticeDialog({
                   )) ?? <span className="text-sm text-muted">Loading roles…</span>}
                 </div>
                 {errors.audienceRoles ? (
-                  <p className="text-[13px] text-danger" role="alert">
+                  <p className="text-[0.929rem] text-danger" role="alert">
                     {errors.audienceRoles}
                   </p>
                 ) : null}
@@ -254,17 +254,17 @@ export function NoticeDialog({
                 ) : (
                   <span className="text-sm text-muted">Loading classes…</span>
                 )}
-                <p className="text-[13px] text-muted">
+                <p className="text-[0.929rem] text-muted">
                   Parents with the parent app whose child is in these sections now.
                 </p>
                 {errors.audienceSections ? (
-                  <p className="text-[13px] text-danger" role="alert">
+                  <p className="text-[0.929rem] text-danger" role="alert">
                     {errors.audienceSections}
                   </p>
                 ) : null}
               </div>
             ) : (
-              <p className="text-[13px] text-muted">
+              <p className="text-[0.929rem] text-muted">
                 {audience === 'parents'
                   ? 'Every parent with the parent app.'
                   : 'Every staff member with a login who can read notices (not parents).'}

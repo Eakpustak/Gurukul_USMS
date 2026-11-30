@@ -117,7 +117,7 @@ export default function ChildAttendanceCard({ studentId, firstName }: ChildCardP
 
       <div className={cn('grid grid-cols-7 gap-1 text-center', q.isFetching && 'opacity-70')}>
         {WEEKDAYS.map((w, i) => (
-          <span key={i} className="text-[11px] text-muted" aria-hidden>
+          <span key={i} className="text-[0.786rem] text-muted" aria-hidden>
             {w}
           </span>
         ))}
@@ -155,7 +155,7 @@ export default function ChildAttendanceCard({ studentId, firstName }: ChildCardP
             >
               <span>{i + 1}</span>
               {status ? (
-                <span className="text-[10px] font-semibold leading-none">
+                <span className="text-[0.714rem] font-semibold leading-none">
                   {ATTENDANCE_STATUS_SHORT[status]}
                 </span>
               ) : null}
@@ -164,7 +164,7 @@ export default function ChildAttendanceCard({ studentId, firstName }: ChildCardP
         })}
       </div>
 
-      <p className="text-[13px] text-muted">
+      <p className="text-[0.929rem] text-muted">
         {marked.length
           ? marked
               .map((s) => `${a.counts[s]} ${ATTENDANCE_STATUS_LABEL[s].toLowerCase()}`)

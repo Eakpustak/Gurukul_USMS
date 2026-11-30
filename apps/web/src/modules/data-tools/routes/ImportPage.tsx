@@ -137,7 +137,7 @@ function ImportBody() {
         >
           <ArrowLeft className="size-4" /> {c.listLabel}
         </Link>
-        <h1 className="text-[28px] font-semibold">{c.title}</h1>
+        <h1 className="text-[2rem] font-semibold">{c.title}</h1>
         <p className="text-muted">
           {c.intro} We check every row first and show you exactly what will happen. Nothing is saved
           until you confirm.
@@ -282,7 +282,7 @@ function Start({ onChecked }: { onChecked: (id: string) => void }) {
         </div>
 
         <fieldset className="flex flex-col gap-2">
-          <legend className="mb-1 text-[13px] font-medium">{c.existing}</legend>
+          <legend className="mb-1 text-[0.929rem] font-medium">{c.existing}</legend>
           {(
             [
               ['skip', 'Skip them', c.skipHint],

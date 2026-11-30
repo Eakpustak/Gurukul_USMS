@@ -102,6 +102,8 @@ model AuthSettings {
   school        School   @relation(fields: [schoolId], references: [id], onDelete: Restrict)
   /// phone_otp | email_otp | email_password (at least one).
   parentMethods String[] @default(["phone_otp"]) @map("parent_methods")
+  /// Staff and parents may sign in with Google (needs GOOGLE_CLIENT_ID on the deployment).
+  googleEnabled Boolean  @default(false) @map("google_enabled")
   updatedBy     String?  @map("updated_by") @db.Uuid
   updatedAt     DateTime @updatedAt @map("updated_at") @db.Timestamptz
 

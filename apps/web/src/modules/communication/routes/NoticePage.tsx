@@ -90,7 +90,7 @@ function NoticeView({ n }: { n: Notice }) {
           ) : null}
           {n.expired && n.status === 'published' ? <Badge>Expired</Badge> : null}
         </div>
-        <h1 className="text-[28px] font-semibold leading-tight">{n.title}</h1>
+        <h1 className="text-[2rem] font-semibold leading-tight">{n.title}</h1>
         <p className="text-sm text-muted">
           {n.publishedAt ? (
             <>
@@ -106,7 +106,7 @@ function NoticeView({ n }: { n: Notice }) {
           {n.expiresOn ? ` · Shown until ${formatDate(n.expiresOn)}` : ''}
         </p>
         <Card className="p-5 sm:p-6">
-          <div className="whitespace-pre-wrap break-words text-[15px] leading-relaxed">
+          <div className="whitespace-pre-wrap break-words text-[1.071rem] leading-relaxed">
             {n.body}
           </div>
         </Card>

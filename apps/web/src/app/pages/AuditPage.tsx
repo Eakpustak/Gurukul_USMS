@@ -71,7 +71,7 @@ export function AuditPage() {
         header: 'Who',
         cell: ({ row }) => (
           <span className="flex items-center gap-2 whitespace-nowrap">
-            <Avatar name={row.original.actorName ?? 'System'} className="size-6 text-[10px]" />
+            <Avatar name={row.original.actorName ?? 'System'} className="size-6 text-[0.714rem]" />
             {row.original.actorName ?? 'System'}
           </span>
         ),
@@ -81,7 +81,7 @@ export function AuditPage() {
         cell: ({ row }) => (
           <span className="flex flex-col gap-0.5">
             <span>{describeAudit(row.original, moduleName)}</span>
-            <span className="font-mono text-[11px] text-muted">{row.original.action}</span>
+            <span className="font-mono text-[0.786rem] text-muted">{row.original.action}</span>
           </span>
         ),
       },
@@ -107,7 +107,7 @@ export function AuditPage() {
     <div className="flex flex-col gap-6">
       <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div className="flex max-w-2xl flex-col gap-1">
-          <h1 className="text-[28px] font-semibold">Audit log</h1>
+          <h1 className="text-[2rem] font-semibold">Audit log</h1>
           <p className="text-muted">
             Every change, who made it, and what it was before. Entries can't be edited or deleted.
           </p>

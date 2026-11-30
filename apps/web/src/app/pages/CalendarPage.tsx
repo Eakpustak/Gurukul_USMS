@@ -123,7 +123,7 @@ export function CalendarPage() {
               <ArrowLeft className="size-4" /> Settings
             </Link>
           ) : null}
-          <h1 className="text-[28px] font-semibold">School calendar</h1>
+          <h1 className="text-[2rem] font-semibold">School calendar</h1>
           <p className="text-muted">
             Terms, the working week and holidays. Attendance skips the days the school is closed.
           </p>
@@ -208,7 +208,7 @@ function Stat({ label, value, sub }: { label: string; value: string; sub?: strin
   return (
     <div className="flex flex-col gap-0.5 px-5 py-4">
       <span className="text-xs text-muted">{label}</span>
-      <span className="text-[22px] font-semibold tabular">{value}</span>
+      <span className="text-[1.571rem] font-semibold tabular">{value}</span>
       {sub ? <span className="text-xs text-muted">{sub}</span> : null}
     </div>
   );
@@ -238,7 +238,7 @@ function WeekCard({ c, canManage }: { c: Calendar; canManage: boolean }) {
         {canManage ? (
           <>
             <div className="flex flex-col gap-2">
-              <span className="text-[13px] text-muted">Tap a day to close it every week.</span>
+              <span className="text-[0.929rem] text-muted">Tap a day to close it every week.</span>
               <div className="grid grid-cols-7 gap-1.5">
                 {WEEK_ORDER.map((d) => {
                   const off = w.weeklyOff.includes(d);
@@ -261,7 +261,7 @@ function WeekCard({ c, canManage }: { c: Calendar; canManage: boolean }) {
                       }`}
                     >
                       <span className="font-medium">{WEEKDAY_LABEL[d].slice(0, 3)}</span>
-                      <span className="text-[11px]">{off ? 'Closed' : 'Open'}</span>
+                      <span className="text-[0.786rem]">{off ? 'Closed' : 'Open'}</span>
                     </button>
                   );
                 })}
@@ -269,7 +269,7 @@ function WeekCard({ c, canManage }: { c: Calendar; canManage: boolean }) {
             </div>
             {!satOff ? (
               <div className="flex flex-col gap-2">
-                <span className="text-[13px] text-muted">Saturdays closed in each month</span>
+                <span className="text-[0.929rem] text-muted">Saturdays closed in each month</span>
                 <div className="flex flex-wrap gap-1.5">
                   {[1, 2, 3, 4, 5].map((n) => {
                     const on = w.offSaturdays.includes(n);
@@ -856,7 +856,7 @@ function YearGlance({ c, today }: { c: Calendar; today: string }) {
                   <span
                     key={d}
                     title={label}
-                    className={`flex aspect-square items-center justify-center rounded-[3px] text-[10px] tabular ${
+                    className={`flex aspect-square items-center justify-center rounded-[3px] text-[0.714rem] tabular ${
                       why?.kind === 'holiday'
                         ? 'bg-brand/70 font-medium text-white'
                         : why

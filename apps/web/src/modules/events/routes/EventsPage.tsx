@@ -46,7 +46,7 @@ export default function EventsPage() {
     <div className="flex flex-col gap-5">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div className="flex flex-col gap-1">
-          <h1 className="text-[28px] font-semibold">Events</h1>
+          <h1 className="text-[2rem] font-semibold">Events</h1>
           <p className="text-sm text-muted">
             School events and holidays.{' '}
             {canManage ? 'Holidays are changed in the school calendar.' : null}
@@ -164,7 +164,7 @@ function Item({ item, onEdit }: { item: AgendaItem; onEdit?: () => void }) {
     return (
       <div className="flex min-h-12 items-center gap-3 rounded-[10px] border border-dashed border-border px-4 py-3">
         <span className="min-w-0 flex-1 font-medium">{item.title}</span>
-        {multi ? <span className="text-[13px] text-muted">{multi}</span> : null}
+        {multi ? <span className="text-[0.929rem] text-muted">{multi}</span> : null}
         <Badge tone="outline">Holiday</Badge>
       </div>
     );
@@ -182,7 +182,7 @@ function Item({ item, onEdit }: { item: AgendaItem; onEdit?: () => void }) {
         ) : null}
         <Badge tone="brand">{EVENT_CATEGORY_LABEL[item.category]}</Badge>
       </div>
-      <div className="flex flex-wrap gap-x-3 gap-y-0.5 text-[13px] text-muted">
+      <div className="flex flex-wrap gap-x-3 gap-y-0.5 text-[0.929rem] text-muted">
         <span>{time ?? 'All day'}</span>
         {multi ? <span>{multi}</span> : null}
         {item.location ? (

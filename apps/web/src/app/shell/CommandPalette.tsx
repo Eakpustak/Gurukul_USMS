@@ -70,7 +70,7 @@ export function CommandPalette({ open, onOpenChange, pages, commands, onSignOut 
           value={text}
           onValueChange={setText}
           placeholder="Search students, staff, pages…"
-          className="h-12 flex-1 bg-transparent text-[15px] text-text outline-none placeholder:text-muted/70"
+          className="h-12 flex-1 bg-transparent text-[1.071rem] text-text outline-none placeholder:text-muted/70"
         />
         {people.isFetching ? <Spinner className="size-4 text-muted" /> : null}
         <Kbd>Esc</Kbd>
@@ -91,7 +91,7 @@ export function CommandPalette({ open, onOpenChange, pages, commands, onSignOut 
                 {h.imageUrl ? (
                   <img src={h.imageUrl} alt="" className="size-6 rounded-full object-cover" />
                 ) : (
-                  <Avatar name={h.title} className="size-6 text-[9px]" />
+                  <Avatar name={h.title} className="size-6 text-[0.643rem]" />
                 )}
                 <span className="flex min-w-0 flex-1 flex-col leading-tight">
                   <span className="truncate text-text">{h.title}</span>

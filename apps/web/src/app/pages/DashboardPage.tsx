@@ -37,7 +37,7 @@ function Tile({
   return (
     <SpotlightCard className={cn('flex flex-col gap-4 p-5', className)}>
       <div className="relative flex items-center justify-between gap-2">
-        <h2 className="flex items-center gap-2 font-sans text-[13px] font-medium tracking-normal text-muted [&_svg]:size-4">
+        <h2 className="flex items-center gap-2 font-sans text-[0.929rem] font-medium tracking-normal text-muted [&_svg]:size-4">
           {icon}
           {title}
         </h2>
@@ -120,7 +120,7 @@ function ActivityTile({ moduleName }: { moduleName: (k: string) => string }) {
         <ol className="flex flex-col gap-4">
           {rows.map((r) => (
             <li key={r.id} className="flex items-start gap-3">
-              <Avatar name={r.actorName ?? 'System'} className="size-7 text-[10px]" />
+              <Avatar name={r.actorName ?? 'System'} className="size-7 text-[0.714rem]" />
               <div className="min-w-0 flex-1 text-sm">
                 <p className="leading-snug">
                   <span className="font-medium">{r.actorName ?? 'System'}</span>{' '}
@@ -200,7 +200,7 @@ function StaffDashboard() {
     <div className="flex flex-col gap-8">
       <header className="flex flex-col gap-1">
         <p className="text-sm text-muted">{formatToday()}</p>
-        <h1 className="text-2xl font-semibold tracking-[-0.03em] sm:text-[32px]">
+        <h1 className="text-2xl font-semibold tracking-[-0.03em] sm:text-[2.286rem]">
           {greeting(name)}
         </h1>
       </header>

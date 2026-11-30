@@ -85,7 +85,7 @@ export default function SubjectsPage() {
     <div className="flex flex-col gap-6">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div className="flex max-w-2xl flex-col gap-1">
-          <h1 className="text-[28px] font-semibold">Subjects</h1>
+          <h1 className="text-[2rem] font-semibold">Subjects</h1>
           <p className="text-muted">
             The school's subject list. Each class picks its subjects from here on the Classes page.
           </p>

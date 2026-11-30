@@ -41,7 +41,7 @@ export default function Summary({ month }: { month?: string }) {
         <ArrowLeft className="size-4" aria-hidden /> Attendance
       </Link>
       <header className="flex flex-col gap-1">
-        <h1 className="text-[28px] font-semibold">Month summary</h1>
+        <h1 className="text-[2rem] font-semibold">Month summary</h1>
         <p className="text-sm text-muted">
           {s ? `${s.yearLabel} · ` : ''}Late counts as present, half-day as half; leave doesn’t
           lower the %.
@@ -117,7 +117,7 @@ function SummaryBody({ s }: { s: AttendanceSummary }) {
       </Card>
 
       <section className="flex flex-col gap-2" aria-labelledby="sections-h">
-        <h2 id="sections-h" className="text-[15px] font-semibold">
+        <h2 id="sections-h" className="text-[1.071rem] font-semibold">
           Sections
         </h2>
         <ul className="flex flex-col gap-2">
@@ -132,7 +132,7 @@ function SummaryBody({ s }: { s: AttendanceSummary }) {
                   <span className="font-medium">
                     {x.classLabel} · {x.sectionName}
                   </span>
-                  <span className="truncate text-[13px] text-muted">
+                  <span className="truncate text-[0.929rem] text-muted">
                     {x.students} student{x.students === 1 ? '' : 's'} · {x.markedDays} of{' '}
                     {s.schoolDays} days marked
                   </span>
@@ -166,7 +166,7 @@ function SummaryBody({ s }: { s: AttendanceSummary }) {
       </section>
 
       <section className="flex flex-col gap-2" aria-labelledby="low-h">
-        <h2 id="low-h" className="text-[15px] font-semibold">
+        <h2 id="low-h" className="text-[1.071rem] font-semibold">
           Below {s.lowPercent}% this month
         </h2>
         {!s.low.length ? (
@@ -182,7 +182,7 @@ function SummaryBody({ s }: { s: AttendanceSummary }) {
                 <Card className="flex items-center gap-3 px-3 py-2.5">
                   <span className="flex min-w-0 flex-1 flex-col">
                     <span className="truncate font-medium">{l.name}</span>
-                    <span className="truncate text-[12px] text-muted">
+                    <span className="truncate text-[0.857rem] text-muted">
                       {l.classLabel ? `${l.classLabel} · ${l.sectionName} · ` : ''}
                       {countsText(l.counts)}
                     </span>
@@ -192,7 +192,7 @@ function SummaryBody({ s }: { s: AttendanceSummary }) {
                     <Link
                       to={PAGE}
                       search={registerLink(l.sectionId)}
-                      className="text-[13px] text-muted underline hover:text-text"
+                      className="text-[0.929rem] text-muted underline hover:text-text"
                     >
                       Register
                     </Link>
@@ -203,7 +203,7 @@ function SummaryBody({ s }: { s: AttendanceSummary }) {
           </ol>
         )}
         {s.totals.low > s.low.length ? (
-          <p className="text-[12px] text-muted">
+          <p className="text-[0.857rem] text-muted">
             Showing the lowest {s.low.length} of {s.totals.low}.
           </p>
         ) : null}
@@ -215,8 +215,8 @@ function SummaryBody({ s }: { s: AttendanceSummary }) {
 function Stat({ label, value, hint }: { label: string; value: string; hint?: string }) {
   return (
     <div className="flex min-w-0 flex-col" title={hint}>
-      <span className="text-[12px] text-muted">{label}</span>
-      <span className="text-[20px] font-semibold tabular-nums">{value}</span>
+      <span className="text-[0.857rem] text-muted">{label}</span>
+      <span className="text-[1.429rem] font-semibold tabular-nums">{value}</span>
     </div>
   );
 }

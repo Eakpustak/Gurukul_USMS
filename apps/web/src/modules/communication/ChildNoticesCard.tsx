@@ -34,7 +34,10 @@ export default function ChildNoticesCard() {
           ) : null}
         </h2>
         {q.data.data.length > SHOWN ? (
-          <Link to={'/notices' as string} className="text-[13px] text-brand-text hover:underline">
+          <Link
+            to={'/notices' as string}
+            className="text-[0.929rem] text-brand-text hover:underline"
+          >
             See all
           </Link>
         ) : null}

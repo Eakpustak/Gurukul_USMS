@@ -2,10 +2,15 @@ import { useNavigate, useSearch } from '@tanstack/react-router';
 import { Blocks, Eye, EyeOff, History, ShieldCheck } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
-import { PARENT_LOGIN_METHOD_LABEL, type ParentLoginMethod } from '@usms/shared';
+import {
+  IndianMobileSchema,
+  PARENT_LOGIN_METHOD_LABEL,
+  type ParentLoginMethod,
+} from '@usms/shared';
 import { Button, Field, Input, Logo, RequestIdChip, ThemeSwitch } from '@usms/ui';
 import { api, ApiError, unwrap } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
+import { GoogleButton, OrDivider } from './GoogleButton';
 
 const POINTS = [
   {
@@ -36,10 +41,61 @@ const failure = (err: unknown): Failure =>
       }
     : { message: "Can't reach the server. Check your connection and try again." };
 
+/** What the sign-in page offers at this school (parent methods, Google). */
+const useMethods = () =>
+  useQuery({
+    queryKey: ['auth', 'methods'],
+    queryFn: () => unwrap(api.GET('/api/v1/auth/methods')),
+    staleTime: 60_000,
+  });
+
+/** Google's popup hands back a token; the API checks it and finds the school login. */
+function useGoogleSignIn(onDone: () => void) {
+  const { signInWithGoogle } = useAuth();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<Failure | null>(null);
+  const run = async (credential: string) => {
+    setBusy(true);
+    setError(null);
+    try {
+      await signInWithGoogle(credential);
+      onDone();
+    } catch (err) {
+      setError(failure(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return { busy, error, run };
+}
+
+/** Google first (when the school has it on), then an "or" before the other ways in. */
+function GoogleBlock({ onDone }: { onDone: () => void }) {
+  const methods = useMethods();
+  const google = useGoogleSignIn(onDone);
+  const clientId = methods.data?.google?.clientId;
+  if (!clientId) return null;
+  return (
+    <div className="flex flex-col gap-4">
+      <GoogleButton clientId={clientId} onCredential={google.run} disabled={google.busy} />
+      <ErrorBox error={google.error} />
+      <OrDivider />
+    </div>
+  );
+}
+
 export function LoginPage() {
   const { signIn } = useAuth();
   const navigate = useNavigate();
   const search = useSearch({ from: '/login' });
+  // Only same-app paths are honoured (no open redirect).
+  const next = () =>
+    void navigate({
+      to:
+        search.redirect?.startsWith('/') && !search.redirect.startsWith('//')
+          ? search.redirect
+          : '/',
+    });
   const [mode, setMode] = useState<'staff' | 'parent'>('staff');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -53,12 +109,7 @@ export function LoginPage() {
     setError(null);
     try {
       await signIn(email, password);
-      // Only same-app paths are honoured (no open redirect).
-      const to =
-        search.redirect?.startsWith('/') && !search.redirect.startsWith('//')
-          ? search.redirect
-          : '/';
-      await navigate({ to });
+      next();
     } catch (err) {
       setError(failure(err));
     } finally {
@@ -80,7 +131,7 @@ export function LoginPage() {
           <h1 className="text-5xl font-semibold leading-[1.05] tracking-[-0.04em] xl:text-6xl">
             Run your school from one place.
           </h1>
-          <ul className="flex flex-col gap-4 text-[15px]">
+          <ul className="flex flex-col gap-4 text-[1.071rem]">
             {POINTS.map(({ Icon, title, body }) => (
               <li key={title} className="flex gap-3">
                 <span className="mt-0.5 grid size-7 shrink-0 place-items-center rounded-md border border-border bg-surface-2 text-text">
@@ -147,6 +198,8 @@ export function LoginPage() {
                   <p className="text-sm text-muted">Use the email your school gave you.</p>
                 </div>
 
+                <GoogleBlock onDone={next} />
+
                 <div className="flex flex-col gap-4">
                   <Field label="Email">
                     {(p) => (
@@ -211,7 +264,7 @@ export function LoginPage() {
                   Sign in
                 </Button>
 
-                <p className="text-[13px] text-muted">
+                <p className="text-[0.929rem] text-muted">
                   Forgot your password? Ask your school admin to reset it.
                 </p>
               </form>
@@ -229,14 +282,10 @@ type Method = ParentLoginMethod;
 
 /**
  * Parent sign-in with whatever the school allows (Settings → Parent sign-in): mobile + code,
- * email + code, email + password. The office turns the parent app on for a guardian first.
+ * email + code, password (mobile or email), and Google when it's on. The office turns the parent app on for a guardian first.
  */
 function ParentSignIn({ onDone }: { onDone: () => void }) {
-  const methods = useQuery({
-    queryKey: ['auth', 'methods'],
-    queryFn: () => unwrap(api.GET('/api/v1/auth/methods')),
-    staleTime: 60_000,
-  });
+  const methods = useMethods();
   const offered = methods.data?.parent ?? [];
   const [chosen, setChosen] = useState<Method | null>(null);
   const method = chosen && offered.includes(chosen) ? chosen : offered[0];
@@ -246,7 +295,9 @@ function ParentSignIn({ onDone }: { onDone: () => void }) {
   }
   if (!methods.data) return <div className="h-64" aria-busy />;
   if (!method) {
-    return (
+    return methods.data.google ? (
+      <GoogleBlock onDone={onDone} />
+    ) : (
       <p className="text-sm text-muted">
         Parent sign-in isn’t available at this school yet. Ask the school office.
       </p>
@@ -254,6 +305,7 @@ function ParentSignIn({ onDone }: { onDone: () => void }) {
   }
   return (
     <div className="flex flex-col gap-5">
+      <GoogleBlock onDone={onDone} />
       {offered.length > 1 ? (
         <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Sign in with">
           {offered.map((m) => (
@@ -263,7 +315,7 @@ function ParentSignIn({ onDone }: { onDone: () => void }) {
               role="radio"
               aria-checked={m === method}
               onClick={() => setChosen(m)}
-              className={`min-h-9 rounded-full border px-3 text-[13px] transition-colors focus-visible:outline-none focus-visible:shadow-focus ${
+              className={`min-h-9 rounded-full border px-3 text-[0.929rem] transition-colors focus-visible:outline-none focus-visible:shadow-focus ${
                 m === method
                   ? 'border-brand bg-brand/10 font-medium text-text'
                   : 'border-border text-muted hover:text-text'
@@ -299,18 +351,29 @@ function ErrorBox({ error }: { error: Failure | null }) {
   ) : null;
 }
 
+/** "a@b.in" → email; "98765 43210" / "+91…" → mobile; anything else → not ready yet. */
+function loginId(value: string): { email: string } | { phone: string } | null {
+  const v = value.trim();
+  if (v.includes('@')) return /.+@.+\..+/.test(v) ? { email: v } : null;
+  const phone = IndianMobileSchema.safeParse(v);
+  return phone.success ? { phone: phone.data } : null;
+}
+
 function ParentPassword({ onDone }: { onDone: () => void }) {
   const { signIn } = useAuth();
-  const [email, setEmail] = useState('');
+  const [who, setWho] = useState('');
   const [password, setPassword] = useState('');
+  const [show, setShow] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<Failure | null>(null);
+  const id = loginId(who);
   const submit = async (e: FormEvent) => {
     e.preventDefault();
+    if (!id) return;
     setBusy(true);
     setError(null);
     try {
-      await signIn(email, password);
+      await signIn(id, password);
       onDone();
     } catch (err) {
       setError(failure(err));
@@ -323,46 +386,54 @@ function ParentPassword({ onDone }: { onDone: () => void }) {
       <div className="flex flex-col gap-1.5">
         <h2 className="text-2xl font-semibold tracking-[-0.03em]">Parent sign-in</h2>
         <p className="text-sm text-muted">
-          Use the email you gave the school and the password from the school office.
+          Use the mobile number or email you gave the school, and the password from the school
+          office.
         </p>
       </div>
-      <Field label="Email">
+      <Field label="Mobile number or email">
         {(p) => (
           <Input
             {...p}
-            type="email"
-            inputMode="email"
+            type="text"
             autoComplete="username"
+            autoCapitalize="none"
+            spellCheck={false}
             autoFocus
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
+            value={who}
+            onChange={(e) => setWho(e.target.value)}
+            placeholder="98765 43210 or name@example.com"
             className="h-12"
           />
         )}
       </Field>
       <Field label="Password">
         {(p) => (
-          <Input
-            {...p}
-            type="password"
-            autoComplete="current-password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            className="h-12"
-          />
+          <div className="relative">
+            <Input
+              {...p}
+              type={show ? 'text' : 'password'}
+              autoComplete="current-password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              className="h-12 pr-12"
+            />
+            <button
+              type="button"
+              onClick={() => setShow((v) => !v)}
+              className="absolute right-0.5 top-0.5 grid size-11 place-items-center rounded-md text-muted hover:text-text"
+              aria-label={show ? 'Hide password' : 'Show password'}
+              aria-pressed={show}
+            >
+              {show ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+            </button>
+          </div>
         )}
       </Field>
       <ErrorBox error={error} />
-      <Button
-        type="submit"
-        variant="primary"
-        size="lg"
-        loading={busy}
-        disabled={!email || !password}
-      >
+      <Button type="submit" variant="primary" size="lg" loading={busy} disabled={!id || !password}>
         Sign in
       </Button>
-      <p className="text-[13px] text-muted">
+      <p className="text-[0.929rem] text-muted">
         First time? You’ll choose your own password after signing in. Forgot it? The school office
         can give you a new one.
       </p>
@@ -473,7 +544,7 @@ function CodeSignIn({ channel, onDone }: { channel: 'phone' | 'email'; onDone: (
       </Button>
 
       {sent ? (
-        <div className="flex justify-between text-[13px]">
+        <div className="flex justify-between text-[0.929rem]">
           <button
             type="button"
             className="text-muted hover:text-text"
@@ -494,7 +565,7 @@ function CodeSignIn({ channel, onDone }: { channel: 'phone' | 'email'; onDone: (
           </button>
         </div>
       ) : (
-        <p className="text-[13px] text-muted">
+        <p className="text-[0.929rem] text-muted">
           No code? The school office turns the parent app on for you.
         </p>
       )}
@@ -506,7 +577,7 @@ function Brand() {
   return (
     <span className="flex items-center gap-2.5">
       <Logo className="size-7" />
-      <span className="text-[15px] font-semibold tracking-[-0.01em]">EakPustak Gurukul</span>
+      <span className="text-[1.071rem] font-semibold tracking-[-0.01em]">EakPustak Gurukul</span>
     </span>
   );
 }

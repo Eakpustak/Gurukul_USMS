@@ -305,7 +305,10 @@ describe('parent sign-in methods (per school)', () => {
   const emailCode = () => emailOutbox.at(-1)?.text.match(/^(\d{6}) /)?.[1];
 
   it('defaults to mobile + code; only Super Admin changes it; the sign-in page can read it', async () => {
-    expect((await api('GET', '/auth/methods')).json()).toEqual({ parent: ['phone_otp'] });
+    expect((await api('GET', '/auth/methods')).json()).toEqual({
+      parent: ['phone_otp'],
+      google: null,
+    });
     expect(
       (await api('PUT', '/settings/sign-in', office, { parentMethods: ['email_otp'] })).statusCode,
     ).toBe(403);
@@ -318,7 +321,10 @@ describe('parent sign-in methods (per school)', () => {
     const audit = await t.db.auditLog.findFirstOrThrow({
       where: { action: 'auth.sign-in.update' },
     });
-    expect(audit.after).toEqual({ parentMethods: ['phone_otp', 'email_otp', 'email_password'] });
+    expect(audit.after).toEqual({
+      parentMethods: ['phone_otp', 'email_otp', 'email_password'],
+      google: false,
+    });
   });
 
   it('email + password: turning the app on gives a one-time password for the guardian email', async () => {
@@ -415,6 +421,28 @@ describe('parent sign-in methods (per school)', () => {
     expect(g.email).toBeNull();
     const on = await api('POST', `/students/guardians/${asha.guardianId}/access`, office);
     expect(on.statusCode).toBe(409);
+    await setMethods(['phone_otp']);
+  });
+
+  it('password schools: a guardian without an email signs in with their mobile', async () => {
+    await setMethods(['email_password']);
+    const on = await api('POST', `/students/guardians/${asha.guardianId}/access`, office);
+    expect(on.statusCode, on.body).toBe(200);
+    expect(on.json()).toMatchObject({ appAccess: 'on', email: null });
+    const temp = on.json().temporaryPassword as string;
+    expect(temp).toBeTruthy();
+    const res = await api('POST', '/auth/login', undefined, {
+      phone: PARENT_PHONE,
+      password: temp,
+    });
+    expect(res.statusCode, res.body).toBe(200);
+    expect(res.json().user).toMatchObject({ roles: ['parent'], mustChangePassword: true });
+    const reset = await api(
+      'POST',
+      `/students/guardians/${asha.guardianId}/access/password`,
+      office,
+    );
+    expect(reset.statusCode, reset.body).toBe(200);
     await setMethods(['phone_otp']);
   });
 });

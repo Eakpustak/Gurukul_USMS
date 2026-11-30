@@ -67,7 +67,7 @@ export default function PromotePage() {
           <ArrowLeft className="size-4" /> Students
         </Link>
         <div className="flex max-w-2xl flex-col gap-1">
-          <h1 className="text-[28px] font-semibold">Promote students</h1>
+          <h1 className="text-[2rem] font-semibold">Promote students</h1>
           <p className="text-muted">
             Move one section at a time into next year: promote, keep back, or close out students who
             left or finished school. This year's records stay as they are.
@@ -106,7 +106,7 @@ export default function PromotePage() {
       ) : (
         <>
           <Card className="flex flex-col gap-4 p-4 sm:flex-row sm:items-end">
-            <label className="flex flex-col gap-1.5 text-[13px] font-medium">
+            <label className="flex flex-col gap-1.5 text-[0.929rem] font-medium">
               From {thisYear.label}
               <span className="flex gap-2">
                 <select
@@ -143,7 +143,7 @@ export default function PromotePage() {
               </span>
             </label>
             <ArrowRight className="mb-2.5 hidden size-4 text-muted sm:block" aria-hidden />
-            <label className="flex flex-col gap-1.5 text-[13px] font-medium">
+            <label className="flex flex-col gap-1.5 text-[0.929rem] font-medium">
               Into
               <select
                 value={toYearId}

@@ -102,7 +102,7 @@ export default function StudentsPage() {
     <div className="flex flex-col gap-6">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div className="flex flex-col gap-1">
-          <h1 className="flex items-center gap-3 text-[28px] font-semibold">
+          <h1 className="flex items-center gap-3 text-[2rem] font-semibold">
             Students
             {data?.year ? <Badge tone="outline">{data.year.label}</Badge> : null}
           </h1>
@@ -385,7 +385,7 @@ function Row({ s, onOpen }: { s: StudentListItem; onOpen: () => void }) {
           {s.photoUrl ? (
             <img src={s.photoUrl} alt="" className="size-7 shrink-0 rounded-full object-cover" />
           ) : (
-            <Avatar name={s.name} className="size-7 text-[10px]" />
+            <Avatar name={s.name} className="size-7 text-[0.714rem]" />
           )}
           <Link
             to={profile(s.id)}

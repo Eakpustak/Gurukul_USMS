@@ -43,13 +43,33 @@ const EnvSchema = z.object({
    * · `none` (phone sign-in off). Production needs a real provider (PRD §12 Q6); until one is
    * added it must stay `none`. Default: `console` outside production, `none` in production.
    */
-  SMS_DRIVER: z.enum(['console', 'memory', 'none']).optional(),
-  /** Same choices for parent sign-in codes by email (an SMTP/API driver comes with a provider). */
-  EMAIL_DRIVER: z.enum(['console', 'memory', 'none']).optional(),
+  SMS_DRIVER: z.enum(['console', 'memory', 'none', 'http']).optional(),
+  /**
+   * `http` SMS driver: any gateway that takes a POST. Body `{ to, text }` as JSON (to = 10-digit
+   * Indian mobile); `SMS_HTTP_TOKEN`, when set, goes as `Authorization: Bearer …`. A gateway
+   * with another shape gets a small driver of its own in `core-auth/services/senders/`.
+   */
+  SMS_HTTP_URL: z.url().optional(),
+  SMS_HTTP_TOKEN: z.string().optional(),
+  /** Same choices for parent sign-in codes by email, plus `smtp` (e.g. Zoho, Gmail, SES). */
+  EMAIL_DRIVER: z.enum(['console', 'memory', 'none', 'smtp']).optional(),
+  SMTP_HOST: z.string().optional(),
+  /** 465 = TLS from the start (SMTP_SECURE true); 587 = STARTTLS (SMTP_SECURE false). */
+  SMTP_PORT: z.coerce.number().int().min(1).max(65535).default(465),
+  SMTP_SECURE: bool.optional(),
+  SMTP_USER: z.string().optional(),
+  SMTP_PASS: z.string().optional(),
+  /** `"EakPustak Gurukul" <no-reply@school.in>`; must be an address the SMTP account may send as. */
+  SMTP_FROM: z.string().optional(),
+  /**
+   * Google sign-in (staff and parents): the OAuth "Web application" client ID from Google Cloud
+   * Console. Unset = Google sign-in off everywhere; each school also switches it on itself.
+   */
+  GOOGLE_CLIENT_ID: z.string().optional(),
 });
 
-export type SmsDriver = 'console' | 'memory' | 'none';
-export type EmailDriver = SmsDriver;
+export type SmsDriver = 'console' | 'memory' | 'none' | 'http';
+export type EmailDriver = 'console' | 'memory' | 'none' | 'smtp';
 export type Config = z.infer<typeof EnvSchema> & {
   isProd: boolean;
   apiDocs: boolean;
@@ -57,8 +77,25 @@ export type Config = z.infer<typeof EnvSchema> & {
   emailDriver: EmailDriver;
 };
 
+/** Compose passes unset `${X:-}` as "": for these keys that means "not set". */
+const BLANK_IS_UNSET = [
+  'SMS_DRIVER',
+  'SMS_HTTP_URL',
+  'SMS_HTTP_TOKEN',
+  'EMAIL_DRIVER',
+  'SMTP_HOST',
+  'SMTP_PORT',
+  'SMTP_SECURE',
+  'SMTP_USER',
+  'SMTP_PASS',
+  'SMTP_FROM',
+  'GOOGLE_CLIENT_ID',
+];
+
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
-  const parsed = EnvSchema.safeParse(env);
+  const cleaned = { ...env };
+  for (const k of BLANK_IS_UNSET) if (cleaned[k]?.trim() === '') delete cleaned[k];
+  const parsed = EnvSchema.safeParse(cleaned);
   if (!parsed.success) {
     const lines = parsed.error.issues.map((i) => `  - ${i.path.join('.')}: ${i.message}`);
     throw new Error(`Invalid configuration:\n${lines.join('\n')}`);
@@ -76,9 +113,22 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     ['SMS_DRIVER', smsDriver],
     ['EMAIL_DRIVER', emailDriver],
   ] as const) {
-    if (isProd && driver !== 'none') {
+    if (isProd && (driver === 'console' || driver === 'memory')) {
       throw new Error(
-        `Invalid configuration:\n  - ${name}: "${driver}" would expose sign-in codes; use "none" until a provider is set up`,
+        `Invalid configuration:\n  - ${name}: "${driver}" would expose sign-in codes; use a real provider or "none"`,
+      );
+    }
+  }
+  if (smsDriver === 'http' && !c.SMS_HTTP_URL) {
+    throw new Error('Invalid configuration:\n  - SMS_HTTP_URL: required when SMS_DRIVER=http');
+  }
+  if (emailDriver === 'smtp') {
+    const missing = (['SMTP_HOST', 'SMTP_USER', 'SMTP_PASS', 'SMTP_FROM'] as const).filter(
+      (k) => !c[k],
+    );
+    if (missing.length) {
+      throw new Error(
+        `Invalid configuration:\n${missing.map((k) => `  - ${k}: required when EMAIL_DRIVER=smtp`).join('\n')}`,
       );
     }
   }

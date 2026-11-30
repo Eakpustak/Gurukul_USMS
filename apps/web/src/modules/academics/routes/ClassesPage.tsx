@@ -119,7 +119,7 @@ export default function ClassesPage() {
     <div className="flex flex-col gap-6">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div className="flex max-w-2xl flex-col gap-1">
-          <h1 className="flex items-center gap-3 text-[28px] font-semibold">
+          <h1 className="flex items-center gap-3 text-[2rem] font-semibold">
             Classes &amp; sections
             {year ? <Badge tone="outline">{year.label}</Badge> : null}
           </h1>
@@ -481,7 +481,7 @@ function QuickSetup({
 
         <div className="flex flex-wrap items-end gap-x-6 gap-y-3">
           <div className="flex flex-col gap-1.5">
-            <span className="text-[13px] font-medium">Select a stage</span>
+            <span className="text-[0.929rem] font-medium">Select a stage</span>
             <div className="flex flex-wrap gap-1.5">
               {CANDIDATE_GROUPS.map((g) => (
                 <Button
@@ -497,7 +497,7 @@ function QuickSetup({
             </div>
           </div>
           <div className="flex flex-col gap-1.5">
-            <label htmlFor="qs-bulk" className="text-[13px] font-medium">
+            <label htmlFor="qs-bulk" className="text-[0.929rem] font-medium">
               Sections for every ticked class
             </label>
             <div className="flex items-center gap-2">
@@ -526,7 +526,7 @@ function QuickSetup({
         <div className="grid gap-x-8 gap-y-5 md:grid-cols-2 xl:grid-cols-3">
           {CANDIDATE_GROUPS.map((g) => (
             <fieldset key={g.id} className="flex flex-col">
-              <legend className="mb-1 text-[13px] font-medium text-muted">{g.label}</legend>
+              <legend className="mb-1 text-[0.929rem] font-medium text-muted">{g.label}</legend>
               {g.items.map((c) => {
                 const exists = have.has(c.key);
                 const on = picked.has(c.key);
@@ -1004,7 +1004,7 @@ function ClassSubjectsDialog({
                         className="size-4 accent-[var(--brand)]"
                       />
                       <span className="flex-1 text-sm">{s.name}</span>
-                      <span className="font-mono text-[11px] text-muted">{s.code}</span>
+                      <span className="font-mono text-[0.786rem] text-muted">{s.code}</span>
                     </label>
                     {on ? (
                       canManage ? (

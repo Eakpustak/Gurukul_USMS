@@ -262,7 +262,7 @@ export function EventEditor({
             />
             <span>
               {event ? 'Tell them about the change' : 'Tell them now'}
-              <span className="block text-[13px] text-muted">
+              <span className="block text-[0.929rem] text-muted">
                 {f.audience === 'staff'
                   ? 'A bell notification to staff.'
                   : f.audience === 'sections'

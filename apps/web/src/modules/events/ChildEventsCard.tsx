@@ -34,7 +34,7 @@ export default function ChildEventsCard() {
         <h2 className="flex items-center gap-2 text-sm font-medium text-muted">
           <CalendarDays className="size-4" aria-hidden /> Coming up
         </h2>
-        <Link to={'/events' as string} className="text-[13px] text-brand-text hover:underline">
+        <Link to={'/events' as string} className="text-[0.929rem] text-brand-text hover:underline">
           Calendar
         </Link>
       </div>
@@ -43,7 +43,7 @@ export default function ChildEventsCard() {
           {items.slice(0, SHOWN).map(({ date, i }) => (
             <li key={`${i.kind}-${i.id}`} className="flex items-baseline gap-3">
               <span
-                className={`w-24 shrink-0 text-[13px] ${date === q.data.today ? 'font-medium text-brand-text' : 'text-muted'}`}
+                className={`w-24 shrink-0 text-[0.929rem] ${date === q.data.today ? 'font-medium text-brand-text' : 'text-muted'}`}
               >
                 {date === q.data.today ? 'Today' : dayName.format(new Date(`${date}T00:00:00Z`))}
               </span>

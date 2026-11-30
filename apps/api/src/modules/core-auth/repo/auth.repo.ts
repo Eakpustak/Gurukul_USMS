@@ -108,11 +108,22 @@ export const authRepo = {
   getSettings(db: Db | Tx) {
     return db.authSettings.findFirst();
   },
-  async saveSettings(tx: Tx, parentMethods: string[], updatedBy: string | null) {
+  async saveSettings(
+    tx: Tx,
+    data: { parentMethods: string[]; googleEnabled: boolean },
+    updatedBy: string | null,
+  ) {
     const row = await tx.authSettings.findFirst({ select: { id: true } });
     return row
-      ? tx.authSettings.update({ where: { id: row.id }, data: { parentMethods, updatedBy } })
-      : tx.authSettings.create({ data: { parentMethods, updatedBy } });
+      ? tx.authSettings.update({ where: { id: row.id }, data: { ...data, updatedBy } })
+      : tx.authSettings.create({ data: { ...data, updatedBy } });
+  },
+  /** Google sign-in retired an unused temporary password: it stops working. */
+  dropTemporaryPassword(tx: Tx, id: string) {
+    return tx.user.update({
+      where: { id },
+      data: { passwordHash: null, mustChangePassword: false },
+    });
   },
 
   /* ----------------------------------------------- accounts (other modules) */

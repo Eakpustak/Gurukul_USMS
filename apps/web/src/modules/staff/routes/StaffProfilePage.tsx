@@ -82,7 +82,7 @@ export default function StaffProfilePage() {
         <div className="flex items-center gap-4">
           <Avatar name={s.name} className="size-14 text-lg" />
           <div className="flex flex-col gap-1">
-            <h1 className="flex flex-wrap items-center gap-2 text-[26px] font-semibold">
+            <h1 className="flex flex-wrap items-center gap-2 text-[1.857rem] font-semibold">
               {s.name}
               {!active ? <Badge tone="warning">Left</Badge> : null}
             </h1>
@@ -308,7 +308,7 @@ function AccessCard({ s, canAccess }: { s: StaffDetail; canAccess: boolean }) {
     setPicked((p) => (p.includes(key) ? p.filter((k) => k !== key) : [...p, key]));
   const roleList = (
     <fieldset className="flex flex-col gap-1.5">
-      <legend className="mb-1 text-[13px] font-medium">Roles</legend>
+      <legend className="mb-1 text-[0.929rem] font-medium">Roles</legend>
       {roles.data?.data.map((r) => (
         <label key={r.key} className="flex cursor-pointer items-start gap-2.5 text-sm">
           <input

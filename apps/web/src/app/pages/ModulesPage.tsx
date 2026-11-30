@@ -157,7 +157,7 @@ export function ModulesPage() {
     <div className="flex flex-col gap-6">
       <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div className="flex max-w-2xl flex-col gap-1">
-          <h1 className="text-[28px] font-semibold">Modules</h1>
+          <h1 className="text-[2rem] font-semibold">Modules</h1>
           <p className="text-muted">
             Switch features on when the school is ready for them. Turning one off hides it for
             everyone; its data stays.
@@ -317,10 +317,10 @@ function ModuleCard({
           <Icon className="size-5" strokeWidth={1.75} />
         </div>
         <div className="min-w-0 flex-1">
-          <h3 className="text-[15px] font-semibold">
+          <h3 className="text-[1.071rem] font-semibold">
             <label htmlFor={switchId}>{m.name}</label>
           </h3>
-          <p className="font-mono text-[11px] text-muted">
+          <p className="font-mono text-[0.786rem] text-muted">
             {m.key} · v{m.version}
           </p>
         </div>

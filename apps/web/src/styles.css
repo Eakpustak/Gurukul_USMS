@@ -12,7 +12,7 @@
 
 [cmdk-group-heading] {
   padding: 8px 12px 4px;
-  font-size: 12px;
+  font-size: 0.857rem;
   color: var(--text-muted);
 }
 [cmdk-item][data-selected='true'] {
@@ -37,6 +37,10 @@
     --text-muted: #555;
     --border: #ccc;
     color-scheme: light;
+  }
+  /* Print sizes (ID cards, later receipts) were laid out at 14px: keep them on paper. */
+  html {
+    font-size: 14px;
   }
   html,
   body {

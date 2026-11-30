@@ -179,7 +179,7 @@ export default function AdmitPage() {
         >
           <ArrowLeft className="size-4" /> Students
         </Link>
-        <h1 className="text-[28px] font-semibold">Admit a student</h1>
+        <h1 className="text-[2rem] font-semibold">Admit a student</h1>
       </div>
 
       <ol className="grid grid-cols-3 gap-2" aria-label="Steps">
@@ -473,7 +473,7 @@ function GuardiansStep({
         The primary contact gets calls and messages from school. If a parent is already linked to a
         brother or sister, we'll offer to link them.
       </p>
-      {errors.guardians ? <p className="text-[13px] text-danger">{errors.guardians}</p> : null}
+      {errors.guardians ? <p className="text-[0.929rem] text-danger">{errors.guardians}</p> : null}
       {guardians.map((g, i) => (
         <GuardianRow
           key={g.key}

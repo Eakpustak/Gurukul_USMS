@@ -26,7 +26,7 @@ export default function ThoughtWidget() {
     >
       <p
         lang="sa"
-        className="font-display text-2xl font-medium leading-snug text-text sm:text-[28px]"
+        className="font-display text-2xl font-medium leading-snug text-text sm:text-[2rem]"
       >
         {data.verse}
       </p>

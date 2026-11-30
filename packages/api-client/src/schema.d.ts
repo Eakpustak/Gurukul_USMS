@@ -217,7 +217,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Sign in with email + password */
+        /** Sign in with a password: email (anyone) or mobile number (parents) */
         post: {
             parameters: {
                 query?: never;
@@ -229,8 +229,65 @@ export interface paths {
                 content: {
                     "application/json": {
                         /** Format: email */
-                        email: string;
+                        email?: string;
+                        phone?: string;
                         password: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            accessToken: string;
+                            expiresIn: number;
+                            user: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                email: string | null;
+                                roles: string[];
+                                /** @enum {string} */
+                                theme: "dark" | "light" | "system";
+                                locale: string;
+                                mustChangePassword: boolean;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/google": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Sign in with Google (staff and parents; the email must already have a login) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        credential: string;
                     };
                 };
             };
@@ -398,6 +455,9 @@ export interface paths {
                     content: {
                         "application/json": {
                             parent: ("phone_otp" | "email_otp" | "email_password")[];
+                            google: {
+                                clientId: string;
+                            } | null;
                         };
                     };
                 };
@@ -418,7 +478,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** How parents may sign in (Super Admin) */
+        /** How people may sign in (Super Admin) */
         get: {
             parameters: {
                 query?: never;
@@ -436,12 +496,14 @@ export interface paths {
                     content: {
                         "application/json": {
                             parentMethods: ("phone_otp" | "email_otp" | "email_password")[];
+                            google: boolean;
+                            googleAvailable: boolean;
                         };
                     };
                 };
             };
         };
-        /** Choose how parents may sign in: any mix of mobile + code, email + code, email + password */
+        /** Choose how parents may sign in (mobile + code, email + code, password) and whether Google is on */
         put: {
             parameters: {
                 query?: never;
@@ -453,6 +515,7 @@ export interface paths {
                 content: {
                     "application/json": {
                         parentMethods: ("phone_otp" | "email_otp" | "email_password")[];
+                        google?: boolean;
                     };
                 };
             };
@@ -465,6 +528,8 @@ export interface paths {
                     content: {
                         "application/json": {
                             parentMethods: ("phone_otp" | "email_otp" | "email_password")[];
+                            google: boolean;
+                            googleAvailable: boolean;
                         };
                     };
                 };

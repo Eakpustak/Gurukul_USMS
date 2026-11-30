@@ -53,7 +53,7 @@ Live in `packages/ui/src/styles/tokens.css` as CSS variables, mapped to Tailwind
 | Numbers / IDs / code  | **Geist Mono**                                                     | Or Geist with `tabular-nums` for fees & marks             |
 | Hindi / Odia          | **Noto Sans Devanagari / Noto Sans Oriya**                         | Self-host, subset (Phase 1+)                              |
 
-Scale (px): 12 · 13 · 14 (base) · 15 · 16 · 20 · 24 · 32 · 48 · 60. Line-height 1.5 body / 1.2 headings. Sentence case everywhere, no all-caps labels.
+The root size is the reader's browser size (`html { font-size: 100% }`, 16px by default; it was 14px until 2026-11-30, which read too small on phones). All type and spacing is in rem, so it follows browser zoom and the OS text size. Scale at the default (px): 12 · 14 (`text-sm`, most UI) · 15 · 16 (base) · 17 · 20 · 24 · 32 · 48 · 60. Write sizes as Tailwind steps or rem (`text-[0.929rem]`), never px. Print layouts (ID cards, receipts) keep a 14px root so paper sizes don't move. Line-height 1.5 body / 1.2 headings. Sentence case everywhere, no all-caps labels.
 
 ## 4. Layout & spacing
 

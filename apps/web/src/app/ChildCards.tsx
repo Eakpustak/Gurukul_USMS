@@ -27,7 +27,7 @@ export function ChildCards(props: ChildCardProps) {
 
   if (!cards.length) {
     return (
-      <p className="text-center text-[13px] text-muted">
+      <p className="text-center text-[0.929rem] text-muted">
         Attendance, notices and fees will show here as your school turns them on.
       </p>
     );

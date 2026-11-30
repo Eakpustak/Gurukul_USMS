@@ -67,7 +67,7 @@ export default function IdCardsPage() {
         </Link>
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div className="flex max-w-2xl flex-col gap-1">
-            <h1 className="text-[28px] font-semibold">ID cards</h1>
+            <h1 className="text-[2rem] font-semibold">ID cards</h1>
             <p className="text-muted">
               Standard card size (85.6 × 54 mm), 10 per A4 sheet. Print on card stock, or choose
               “Save as PDF” in the print dialog.

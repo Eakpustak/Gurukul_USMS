@@ -178,7 +178,7 @@ export function AppShell() {
 /** Phone navigation: the first four pages as tabs, the rest behind "More" (DESIGN §4). */
 function BottomNav({ items, onMore }: { items: NavEntry[]; onMore: () => void }) {
   const tab =
-    'flex min-h-14 flex-1 flex-col items-center justify-center gap-1 text-[11px] text-muted transition-colors data-[status=active]:text-text';
+    'flex min-h-14 flex-1 flex-col items-center justify-center gap-1 text-[0.786rem] text-muted transition-colors data-[status=active]:text-text';
   return (
     <nav
       aria-label="Quick"

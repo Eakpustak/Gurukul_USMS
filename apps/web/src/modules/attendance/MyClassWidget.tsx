@@ -28,7 +28,7 @@ const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? o
 function Group({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="flex flex-col gap-1.5">
-      <h3 className="text-[12px] font-medium uppercase tracking-wide text-muted">{title}</h3>
+      <h3 className="text-[0.857rem] font-medium uppercase tracking-wide text-muted">{title}</h3>
       <ul className="flex flex-col gap-1">{children}</ul>
     </section>
   );
@@ -51,7 +51,7 @@ function Person({
         to={`/students/${id}` as string}
         className="flex min-h-9 items-center gap-2 rounded-[8px] px-1.5 text-sm hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-brand"
       >
-        <span className="w-6 shrink-0 text-right font-mono text-[12px] text-muted tabular-nums">
+        <span className="w-6 shrink-0 text-right font-mono text-[0.857rem] text-muted tabular-nums">
           {rollNo ?? '–'}
         </span>
         <span className="min-w-0 flex-1 truncate">{name}</span>
@@ -62,7 +62,7 @@ function Person({
 }
 
 function More({ n }: { n: number }) {
-  return n > 0 ? <li className="px-1.5 text-[12px] text-muted">and {n} more</li> : null;
+  return n > 0 ? <li className="px-1.5 text-[0.857rem] text-muted">and {n} more</li> : null;
 }
 
 function Section({ s, m }: { s: MyClassSection; m: MyClass }) {
@@ -78,7 +78,7 @@ function Section({ s, m }: { s: MyClassSection; m: MyClass }) {
           <Link
             to={PAGE}
             search={{ tab: 'register', section: s.sectionId } as never}
-            className="text-[13px] text-muted underline"
+            className="text-[0.929rem] text-muted underline"
           >
             {s.year.percent} % this year
           </Link>
@@ -113,7 +113,7 @@ function Section({ s, m }: { s: MyClassSection; m: MyClass }) {
               <Person key={a.studentId} id={a.studentId} name={a.name} rollNo={a.rollNo}>
                 <span
                   className={cn(
-                    'rounded-[6px] border px-1.5 text-[12px] font-medium',
+                    'rounded-[6px] border px-1.5 text-[0.857rem] font-medium',
                     STATUS_TONE[a.status],
                   )}
                   aria-label={ATTENDANCE_STATUS_LABEL[a.status]}
@@ -131,12 +131,12 @@ function Section({ s, m }: { s: MyClassSection; m: MyClass }) {
           <Group title="Leave">
             {s.onLeave.slice(0, SHOW).map((l) => (
               <Person key={l.studentId} id={l.studentId} name={l.name} rollNo={l.rollNo}>
-                <span className="text-[12px] text-muted">till {formatDate(l.toDate)}</span>
+                <span className="text-[0.857rem] text-muted">till {formatDate(l.toDate)}</span>
               </Person>
             ))}
             {s.upcomingLeave.slice(0, SHOW).map((l) => (
               <Person key={`u-${l.studentId}`} id={l.studentId} name={l.name} rollNo={l.rollNo}>
-                <span className="text-[12px] text-muted">from {formatDate(l.fromDate)}</span>
+                <span className="text-[0.857rem] text-muted">from {formatDate(l.fromDate)}</span>
               </Person>
             ))}
           </Group>
@@ -146,7 +146,9 @@ function Section({ s, m }: { s: MyClassSection; m: MyClass }) {
           <Group title={`Below ${m.lowPercent} % this year`}>
             {s.year.low.slice(0, SHOW).map((l) => (
               <Person key={l.studentId} id={l.studentId} name={l.name} rollNo={l.rollNo}>
-                <span className="text-[12px] font-medium text-danger tabular">{l.percent} %</span>
+                <span className="text-[0.857rem] font-medium text-danger tabular">
+                  {l.percent} %
+                </span>
               </Person>
             ))}
             <More n={s.year.low.length - SHOW} />
@@ -155,7 +157,7 @@ function Section({ s, m }: { s: MyClassSection; m: MyClass }) {
       </div>
 
       {s.pendingLeave ? (
-        <Link to={PAGE} search={{ tab: 'leave' } as never} className="text-[13px] underline">
+        <Link to={PAGE} search={{ tab: 'leave' } as never} className="text-[0.929rem] underline">
           {plural(s.pendingLeave, 'leave request')} waiting for you
         </Link>
       ) : null}

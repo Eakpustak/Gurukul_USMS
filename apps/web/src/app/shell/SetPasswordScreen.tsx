@@ -10,7 +10,7 @@ export function SetPasswordScreen({ name, onSignOut }: { name: string; onSignOut
         <div className="flex items-center justify-between">
           <span className="flex items-center gap-2.5">
             <Logo className="size-7" />
-            <span className="text-[15px] font-semibold">EakPustak Gurukul</span>
+            <span className="text-[1.071rem] font-semibold">EakPustak Gurukul</span>
           </span>
           <Button variant="ghost" size="sm" onClick={onSignOut}>
             <LogOut /> Sign out

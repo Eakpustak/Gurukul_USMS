@@ -4,6 +4,7 @@ import { z } from 'zod';
 import {
   AuthUserSchema,
   ChangePasswordSchema,
+  GoogleSignInSchema,
   LoginBodySchema,
   OkSchema,
   OtpRequestResponseSchema,
@@ -11,6 +12,7 @@ import {
   OtpVerifySchema,
   CORE_PERMISSIONS,
   SignInMethodsSchema,
+  SignInSettingsOutSchema,
   SignInSettingsSchema,
   TokenResponseSchema,
 } from '@usms/shared';
@@ -19,17 +21,22 @@ import { createJwt } from '../../../platform/auth/jwt.js';
 import { AppError } from '../../../platform/errors/index.js';
 import { auditMeta } from '../../../platform/http/meta.js';
 import { createAuthService, REFRESH_COOKIE, type Issued } from '../services/auth.service.js';
-import { createSender } from '../services/sms.js';
+import { createSender } from '../services/senders/index.js';
 
 const COOKIE_PATH = '/api/v1/auth';
 
 export async function authRoutes(app: FastifyInstance, ctx: PlatformContext) {
   const r = app.withTypeProvider<ZodTypeProvider>();
   const jwt = createJwt(ctx.config.JWT_SECRET, ctx.config.ACCESS_TOKEN_TTL_SEC);
-  const auth = createAuthService(ctx, jwt, {
-    sms: createSender('sms', ctx.config.smsDriver, app.log),
-    email: createSender('email', ctx.config.emailDriver, app.log),
-  });
+  const auth = createAuthService(
+    ctx,
+    jwt,
+    {
+      sms: createSender('sms', ctx.config, app.log),
+      email: createSender('email', ctx.config, app.log),
+    },
+    { googleClientId: ctx.config.GOOGLE_CLIENT_ID, log: app.log },
+  );
   const rateLimit = { max: ctx.config.AUTH_RATE_LIMIT_PER_MIN, timeWindow: '1 minute' };
 
   /** Cookie-authenticated endpoints must come from an allowed origin (CSRF, SECURITY.md §5). */
@@ -63,13 +70,32 @@ export async function authRoutes(app: FastifyInstance, ctx: PlatformContext) {
       config: { rateLimit },
       schema: {
         tags: ['auth'],
-        summary: 'Sign in with email + password',
+        summary: 'Sign in with a password: email (anyone) or mobile number (parents)',
         body: LoginBodySchema,
         response: { 200: TokenResponseSchema },
       },
     },
     async (req, reply) => {
-      const issued = await auth.login(req.body.email, req.body.password, auditMeta(req));
+      const { password, ...id } = req.body;
+      const issued = await auth.login(id, password, auditMeta(req));
+      setCookie(reply, issued);
+      return body(issued);
+    },
+  );
+
+  r.post(
+    '/auth/google',
+    {
+      config: { rateLimit },
+      schema: {
+        tags: ['auth'],
+        summary: 'Sign in with Google (staff and parents; the email must already have a login)',
+        body: GoogleSignInSchema,
+        response: { 200: TokenResponseSchema },
+      },
+    },
+    async (req, reply) => {
+      const issued = await auth.googleLogin(req.body.credential, auditMeta(req));
       setCookie(reply, issued);
       return body(issued);
     },
@@ -117,14 +143,13 @@ export async function authRoutes(app: FastifyInstance, ctx: PlatformContext) {
         response: { 200: SignInMethodsSchema },
       },
     },
-    async () => ({ parent: await auth.parentMethods() }),
+    () => auth.methods(),
   );
 
   const signIn = {
     onRequest: [ctx.guards.authenticate],
     preValidation: [ctx.guards.requirePermission(CORE_PERMISSIONS.signInManage)],
   };
-  const SignInSettingsOut = z.object({ parentMethods: SignInMethodsSchema.shape.parent });
 
   r.get(
     '/settings/sign-in',
@@ -132,11 +157,11 @@ export async function authRoutes(app: FastifyInstance, ctx: PlatformContext) {
       ...signIn,
       schema: {
         tags: ['auth'],
-        summary: 'How parents may sign in (Super Admin)',
-        response: { 200: SignInSettingsOut },
+        summary: 'How people may sign in (Super Admin)',
+        response: { 200: SignInSettingsOutSchema },
       },
     },
-    async () => ({ parentMethods: await auth.parentMethods() }),
+    () => auth.signInSettings(),
   );
 
   r.put(
@@ -146,12 +171,12 @@ export async function authRoutes(app: FastifyInstance, ctx: PlatformContext) {
       schema: {
         tags: ['auth'],
         summary:
-          'Choose how parents may sign in: any mix of mobile + code, email + code, email + password',
+          'Choose how parents may sign in (mobile + code, email + code, password) and whether Google is on',
         body: SignInSettingsSchema,
-        response: { 200: SignInSettingsOut },
+        response: { 200: SignInSettingsOutSchema },
       },
     },
-    (req) => auth.setParentMethods(req.body.parentMethods, auditMeta(req)),
+    (req) => auth.setSignIn(req.body, auditMeta(req)),
   );
 
   r.post(

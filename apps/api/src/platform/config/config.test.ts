@@ -25,4 +25,31 @@ describe('loadConfig', () => {
     expect(loadConfig(prod).emailDriver).toBe('none');
     expect(() => loadConfig({ ...prod, EMAIL_DRIVER: 'memory' })).toThrow(/EMAIL_DRIVER/);
   });
+  it('real providers are allowed in production but need their settings', () => {
+    const prod = { ...base, NODE_ENV: 'production', JWT_SECRET: 'p'.repeat(40) };
+    expect(() => loadConfig({ ...prod, SMS_DRIVER: 'http' })).toThrow(/SMS_HTTP_URL/);
+    expect(
+      loadConfig({ ...prod, SMS_DRIVER: 'http', SMS_HTTP_URL: 'https://sms.example/send' })
+        .smsDriver,
+    ).toBe('http');
+    expect(() => loadConfig({ ...prod, EMAIL_DRIVER: 'smtp', SMTP_HOST: 'smtp.zoho.in' })).toThrow(
+      /SMTP_USER[\s\S]*SMTP_PASS[\s\S]*SMTP_FROM/,
+    );
+    const smtp = loadConfig({
+      ...prod,
+      EMAIL_DRIVER: 'smtp',
+      SMTP_HOST: 'smtp.zoho.in',
+      SMTP_USER: 'u@x.in',
+      SMTP_PASS: 'p',
+      SMTP_FROM: 'u@x.in',
+    });
+    expect(smtp.emailDriver).toBe('smtp');
+    expect(smtp.SMTP_PORT).toBe(465);
+  });
+  it('treats blank provider settings from compose as unset', () => {
+    const c = loadConfig({ ...base, SMS_DRIVER: '', SMTP_PORT: '', GOOGLE_CLIENT_ID: ' ' });
+    expect(c.smsDriver).toBe('console');
+    expect(c.SMTP_PORT).toBe(465);
+    expect(c.GOOGLE_CLIENT_ID).toBeUndefined();
+  });
 });

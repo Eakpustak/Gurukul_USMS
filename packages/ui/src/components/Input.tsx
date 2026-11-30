@@ -33,7 +33,7 @@ export function Field({ label, hint, error, children, trailing }: FieldProps) {
   return (
     <div className="flex flex-col gap-1.5">
       <div className="flex items-baseline justify-between gap-2">
-        <label htmlFor={id} className="text-[13px] font-medium text-text">
+        <label htmlFor={id} className="text-[0.929rem] font-medium text-text">
           {label}
         </label>
         {trailing}
@@ -44,11 +44,11 @@ export function Field({ label, hint, error, children, trailing }: FieldProps) {
         'aria-invalid': error ? true : undefined,
       })}
       {error ? (
-        <p id={descId} className="text-[13px] text-danger" role="alert">
+        <p id={descId} className="text-[0.929rem] text-danger" role="alert">
           {error}
         </p>
       ) : hint ? (
-        <p id={descId} className="text-[13px] text-muted">
+        <p id={descId} className="text-[0.929rem] text-muted">
           {hint}
         </p>
       ) : null}

@@ -70,7 +70,7 @@ export function SettingsPage() {
   return (
     <div className="flex flex-col gap-8">
       <header className="flex max-w-2xl flex-col gap-1">
-        <h1 className="text-[28px] font-semibold">Settings</h1>
+        <h1 className="text-[2rem] font-semibold">Settings</h1>
         <p className="text-muted">
           Your school's details and academic years. Other modules read these, so set them first.
         </p>
@@ -89,10 +89,13 @@ const METHOD_HINT: Record<ParentLoginMethod, string> = {
   phone_otp: 'A 6-digit code by text message to the number on the guardian’s record.',
   email_otp: 'A 6-digit code by email to the guardian’s email. Guardians need an email.',
   email_password:
-    'The office hands over a one-time password; parents choose their own at first sign-in.',
+    'The office hands over a one-time password; parents type their mobile number or email with it and choose their own password at first sign-in.',
 };
 
-/** Which ways parents may sign in at this school (Super Admin). Any mix, at least one. */
+/**
+ * Which ways parents may sign in at this school (Super Admin). Any mix, at least one. Plus one
+ * switch for Google sign-in, which covers staff and parents alike.
+ */
 function SignInSection() {
   const qc = useQueryClient();
   const q = useQuery({
@@ -100,14 +103,19 @@ function SignInSection() {
     queryFn: () => unwrap(api.GET('/api/v1/settings/sign-in')),
   });
   const [picked, setPicked] = useState<ParentLoginMethod[] | null>(null);
+  const [googlePicked, setGooglePicked] = useState<boolean | null>(null);
   const current = picked ?? q.data?.parentMethods ?? [];
-  const dirty = picked !== null && picked.join() !== q.data?.parentMethods.join();
+  const google = googlePicked ?? q.data?.google ?? false;
+  const dirty =
+    (picked !== null && picked.join() !== q.data?.parentMethods.join()) ||
+    (googlePicked !== null && googlePicked !== q.data?.google);
   const save = useMutation({
     mutationFn: () =>
-      unwrap(api.PUT('/api/v1/settings/sign-in', { body: { parentMethods: current } })),
+      unwrap(api.PUT('/api/v1/settings/sign-in', { body: { parentMethods: current, google } })),
     onSuccess: () => {
       setPicked(null);
-      toast.success('Parent sign-in saved');
+      setGooglePicked(null);
+      toast.success('Sign-in settings saved');
       void qc.invalidateQueries({ queryKey: ['settings', 'sign-in'] });
       void qc.invalidateQueries({ queryKey: ['auth', 'methods'] });
       void qc.invalidateQueries({ queryKey: ['audit'] });
@@ -121,10 +129,11 @@ function SignInSection() {
     <section aria-labelledby="signin-h" className="flex flex-col gap-3">
       <div className="flex flex-col gap-0.5">
         <h2 id="signin-h" className="text-lg font-semibold">
-          Parent sign-in
+          Sign-in
         </h2>
         <p className="text-sm text-muted">
-          Choose how parents sign in to the parent app. Staff always use email and password.
+          Choose how parents sign in to the parent app. Staff use email and password, and Google
+          when it’s on.
         </p>
       </div>
       <Card>
@@ -148,19 +157,48 @@ function SignInSection() {
                   />
                   <span className="flex flex-col">
                     <span className="text-sm font-medium">{PARENT_LOGIN_METHOD_LABEL[m]}</span>
-                    <span className="text-[13px] text-muted">{METHOD_HINT[m]}</span>
+                    <span className="text-[0.929rem] text-muted">{METHOD_HINT[m]}</span>
                   </span>
                 </label>
               ))}
             </div>
+            <label
+              className={`flex items-start gap-3 rounded-[var(--radius-input)] border border-border p-3 has-[:checked]:border-brand has-[:focus-visible]:shadow-focus ${
+                q.data.googleAvailable || q.data.google
+                  ? 'cursor-pointer'
+                  : 'cursor-not-allowed opacity-60'
+              }`}
+            >
+              <input
+                type="checkbox"
+                checked={google}
+                disabled={!q.data.googleAvailable && !q.data.google}
+                onChange={() => setGooglePicked(!google)}
+                className="mt-0.5 size-4 accent-[var(--color-brand)]"
+              />
+              <span className="flex flex-col">
+                <span className="text-sm font-medium">Google (staff and parents)</span>
+                <span className="text-[0.929rem] text-muted">
+                  {q.data.googleAvailable
+                    ? 'Anyone whose login email is a Google account can tap “Continue with Google”. It never creates logins; the office still does.'
+                    : 'Not set up on this server yet. Ask whoever runs it to add GOOGLE_CLIENT_ID.'}
+                </span>
+              </span>
+            </label>
             {!current.length ? (
-              <p className="text-[13px] text-danger" role="alert">
+              <p className="text-[0.929rem] text-danger" role="alert">
                 Keep at least one way for parents to sign in.
               </p>
             ) : null}
             <div className="flex justify-end gap-2">
               {dirty ? (
-                <Button variant="ghost" onClick={() => setPicked(null)}>
+                <Button
+                  variant="ghost"
+                  onClick={() => {
+                    setPicked(null);
+                    setGooglePicked(null);
+                  }}
+                >
                   Undo
                 </Button>
               ) : null}
@@ -439,7 +477,7 @@ function YearsSection() {
             {years.map((y) => (
               <li key={y.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3.5">
                 <div className="flex min-w-0 flex-1 items-center gap-3">
-                  <span className="whitespace-nowrap text-[15px] font-semibold tabular">
+                  <span className="whitespace-nowrap text-[1.071rem] font-semibold tabular">
                     {y.label}
                   </span>
                   {y.isCurrent ? <Badge tone="brand">Current</Badge> : null}
@@ -680,7 +718,7 @@ function NumberingSection() {
         ) : (
           <fieldset disabled={!canEdit} className="flex flex-col gap-5 p-5">
             <div className="flex flex-col gap-2">
-              <span className="text-[13px] font-medium">Start from a common format</span>
+              <span className="text-[0.929rem] font-medium">Start from a common format</span>
               <div className="flex flex-wrap gap-1.5">
                 {NUMBERING_PRESETS.map((p) => (
                   <Button

@@ -74,7 +74,7 @@ export function RolesPage() {
   return (
     <div className="flex flex-col gap-6 pb-24">
       <header className="flex max-w-2xl flex-col gap-1">
-        <h1 className="text-[28px] font-semibold">Roles</h1>
+        <h1 className="text-[2rem] font-semibold">Roles</h1>
         <p className="text-muted">
           What each role can do. Changes apply immediately to everyone with that role.
         </p>
@@ -195,7 +195,7 @@ export function RolesPage() {
                             />
                             <label htmlFor={id} className="flex min-w-0 flex-1 flex-col sm:ml-1">
                               <span className="text-sm">{p.description}</span>
-                              <span className="font-mono text-[11px] text-muted">{p.key}</span>
+                              <span className="font-mono text-[0.786rem] text-muted">{p.key}</span>
                             </label>
                             {checked ? (
                               <select

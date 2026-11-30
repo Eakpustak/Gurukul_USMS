@@ -63,7 +63,7 @@ export default function StaffListPage() {
     <div className="flex flex-col gap-6">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div className="flex flex-col gap-1">
-          <h1 className="text-[28px] font-semibold">Staff</h1>
+          <h1 className="text-[2rem] font-semibold">Staff</h1>
           <p className="text-muted">
             {d && !filtered ? `${d.total} current staff.` : 'Teachers, office and support staff.'}
           </p>

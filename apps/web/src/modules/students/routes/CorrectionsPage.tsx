@@ -36,7 +36,7 @@ export default function CorrectionsPage() {
         >
           <ArrowLeft className="size-4" /> Students
         </Link>
-        <h1 className="text-[28px] font-semibold">Correction requests</h1>
+        <h1 className="text-[2rem] font-semibold">Correction requests</h1>
         <p className="text-muted">
           {reviewer
             ? 'Check each change against the proof, then approve or reject it. Approving updates the record.'

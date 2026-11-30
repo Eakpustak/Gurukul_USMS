@@ -47,7 +47,7 @@ export default function CorrectionReview() {
         <ArrowLeft className="size-4" aria-hidden /> Attendance
       </Link>
       <header className="flex flex-col gap-1">
-        <h1 className="text-[28px] font-semibold">Attendance corrections</h1>
+        <h1 className="text-[2rem] font-semibold">Attendance corrections</h1>
         <p className="text-sm text-muted">
           Teachers ask to fix a past day; approving changes the register and is recorded in the
           audit log.
@@ -112,7 +112,7 @@ function Chip({ s }: { s: AttendanceStatus }) {
   return (
     <span
       className={cn(
-        'inline-flex h-7 min-w-8 items-center justify-center rounded-[6px] border px-1.5 text-[12px] font-semibold',
+        'inline-flex h-7 min-w-8 items-center justify-center rounded-[6px] border px-1.5 text-[0.857rem] font-semibold',
         STATUS_TONE[s],
       )}
       title={ATTENDANCE_STATUS_LABEL[s]}
@@ -161,7 +161,7 @@ function CorrectionCard({ c }: { c: AttendanceCorrection }) {
       <ul className="flex flex-col gap-1.5" aria-label="Changes">
         {c.changes.map((x) => (
           <li key={x.studentId} className="flex flex-wrap items-center gap-2 text-sm">
-            <span className="w-6 shrink-0 text-right font-mono text-[12px] text-muted tabular-nums">
+            <span className="w-6 shrink-0 text-right font-mono text-[0.857rem] text-muted tabular-nums">
               {x.rollNo ?? '—'}
             </span>
             <span className="min-w-0 flex-1 truncate">{x.name}</span>

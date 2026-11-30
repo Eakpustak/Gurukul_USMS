@@ -7,7 +7,7 @@ export default function ThoughtPage() {
   return (
     <div className="mx-auto flex max-w-2xl flex-col gap-6">
       <header className="flex flex-col gap-1">
-        <h1 className="text-[28px] font-semibold">Thought of the day</h1>
+        <h1 className="text-[2rem] font-semibold">Thought of the day</h1>
         <p className="text-muted">
           One verse a day, the same for the whole school. A demo module for the toggle system.
         </p>

@@ -63,7 +63,7 @@ export default function Register({ sectionId, month }: { sectionId?: string; mon
         <ArrowLeft className="size-4" aria-hidden /> Attendance
       </Link>
       <header className="flex flex-col gap-1">
-        <h1 className="text-[28px] font-semibold">Monthly register</h1>
+        <h1 className="text-[2rem] font-semibold">Monthly register</h1>
         <p className="text-sm text-muted">
           Late counts as present, half-day as half; leave doesn’t lower the %.
         </p>
@@ -190,7 +190,7 @@ function RegisterBody({ r }: { r: AttendanceRegister }) {
         {r.students.map((s) => (
           <li key={s.studentId}>
             <Card className="flex items-center gap-3 px-3 py-2.5">
-              <span className="w-7 shrink-0 text-right font-mono text-[13px] text-muted tabular-nums">
+              <span className="w-7 shrink-0 text-right font-mono text-[0.929rem] text-muted tabular-nums">
                 {s.rollNo ?? '—'}
               </span>
               <span className="flex min-w-0 flex-1 flex-col">
@@ -198,7 +198,7 @@ function RegisterBody({ r }: { r: AttendanceRegister }) {
                   <span className="truncate font-medium">{s.name}</span>
                   {!s.onRoll ? <Badge tone="neutral">Left</Badge> : null}
                 </span>
-                <span className="truncate text-[12px] text-muted">{countsText(s)}</span>
+                <span className="truncate text-[0.857rem] text-muted">{countsText(s)}</span>
               </span>
               <span className="flex shrink-0 flex-col items-end gap-0.5">
                 <span className="font-semibold tabular-nums">{pct(s.percent)}</span>
@@ -211,7 +211,7 @@ function RegisterBody({ r }: { r: AttendanceRegister }) {
 
       {/* Tablet and up: the day grid, name column fixed while it scrolls. */}
       <div className="hidden overflow-x-auto rounded-[10px] border border-border md:block">
-        <table className="w-max min-w-full border-collapse text-[13px]">
+        <table className="w-max min-w-full border-collapse text-[0.929rem]">
           <caption className="sr-only">
             Attendance of {r.classLabel} · {r.sectionName}, {monthName.format(utc(`${r.month}-01`))}
           </caption>
@@ -233,7 +233,7 @@ function RegisterBody({ r }: { r: AttendanceRegister }) {
                     !d.marked && 'text-muted/60',
                   )}
                 >
-                  <span className="block text-[11px]">{weekday.format(utc(d.date))}</span>
+                  <span className="block text-[0.786rem]">{weekday.format(utc(d.date))}</span>
                   <span className="block font-mono tabular-nums">{Number(d.date.slice(8))}</span>
                 </th>
               ))}
@@ -262,7 +262,7 @@ function RegisterBody({ r }: { r: AttendanceRegister }) {
                     {m ? (
                       <span
                         className={cn(
-                          'inline-flex h-6 min-w-6 items-center justify-center rounded-[4px] border px-0.5 text-[11px] font-semibold',
+                          'inline-flex h-6 min-w-6 items-center justify-center rounded-[4px] border px-0.5 text-[0.786rem] font-semibold',
                           STATUS_TONE[m],
                         )}
                         title={`${ATTENDANCE_STATUS_LABEL[m]}, ${longDay.format(utc(r.days[i]!.date))}`}
@@ -289,7 +289,7 @@ function RegisterBody({ r }: { r: AttendanceRegister }) {
           </tbody>
         </table>
       </div>
-      <p className="text-[12px] text-muted">
+      <p className="text-[0.857rem] text-muted">
         {ATTENDANCE_STATUSES.map(
           (s) => `${ATTENDANCE_STATUS_SHORT[s]} = ${ATTENDANCE_STATUS_LABEL[s]}`,
         ).join(' · ')}
@@ -301,8 +301,8 @@ function RegisterBody({ r }: { r: AttendanceRegister }) {
 function Stat({ label, value, hint }: { label: string; value: string; hint?: string }) {
   return (
     <div className="flex min-w-0 flex-col" title={hint}>
-      <span className="text-[12px] text-muted">{label}</span>
-      <span className="text-[20px] font-semibold tabular-nums">{value}</span>
+      <span className="text-[0.857rem] text-muted">{label}</span>
+      <span className="text-[1.429rem] font-semibold tabular-nums">{value}</span>
     </div>
   );
 }

@@ -1,4 +1,5 @@
 import { createHmac, randomInt, timingSafeEqual } from 'node:crypto';
+import type { FastifyBaseLogger } from 'fastify';
 import { v7 as uuidv7 } from 'uuid';
 import {
   OTP_LENGTH,
@@ -14,7 +15,9 @@ import { authRepo } from '../repo/auth.repo.js';
 import { tenant } from '../../../platform/tenant.js';
 import { burnVerify, hashPassword, verifyPassword } from './password.js';
 import { hashRefreshToken, newRefreshToken } from './tokens.js';
-import type { Channel, Sender } from './sms.js';
+import type { Channel, Sender } from './senders/index.js';
+import { maskEmail, maskPhone } from './senders/mask.js';
+import { verifyGoogleCredential } from './google.js';
 
 export const REFRESH_COOKIE = 'usms_rt';
 const MAX_FAILED = 5;
@@ -23,13 +26,15 @@ const LOCK_MINUTES = 15;
 const ROTATION_GRACE_MS = 10_000;
 
 const BAD_CREDENTIALS = 'Email or password is incorrect.';
+const BAD_GOOGLE =
+  'No login at this school uses that Google account. Sign in another way, or ask the school office.';
 
 /* Parent phone sign-in (SECURITY.md §2): 6 digits, 5 min, 3 tries; 3 codes per 15 min. */
 const OTP_TRIES = 3;
 const OTP_PER_WINDOW = 3;
 const OTP_WINDOW_MS = 15 * 60_000;
 const BAD_CODE = 'That code is wrong or has expired. Ask for a new one.';
-/** Code sign-in is for portal roles; staff sign in with email + password. */
+/** Code sign-in is for portal roles; staff sign in with email + password (or Google). */
 const CODE_ROLES = new Set(['parent']);
 const PORTAL_ROLES = new Set(['parent', 'student']);
 const DEFAULT_PARENT_METHODS: ParentLoginMethod[] = ['phone_otp'];
@@ -60,11 +65,17 @@ export interface Issued {
   user: AuthUser;
 }
 
+/** Password sign-in: an email, or (parents) the mobile number on their login. */
+export type LoginId = { email?: string; phone?: string };
+
 export function createAuthService(
   ctx: PlatformContext,
   jwt: Jwt,
   senders: Record<Channel, Sender>,
+  opts: { googleClientId?: string | null; log?: Pick<FastifyBaseLogger, 'error'> } = {},
 ) {
+  const googleClientId = opts.googleClientId || null;
+  const log = opts.log ?? { error: () => undefined };
   const refreshTtlMs = ctx.config.REFRESH_TOKEN_TTL_DAYS * 86_400_000;
   /** Keyed by the challenge id, so equal codes never share a hash. */
   const codeHash = (challengeId: string, code: string) =>
@@ -76,6 +87,51 @@ export function createAuthService(
     const row = await authRepo.getSettings(ctx.db);
     const saved = (row?.parentMethods ?? DEFAULT_PARENT_METHODS) as ParentLoginMethod[];
     return PARENT_LOGIN_METHODS.filter((m) => saved.includes(m));
+  }
+
+  /** Google sign-in is on when the deployment has a client ID and the school switched it on. */
+  async function googleOn(): Promise<boolean> {
+    if (!googleClientId || !tenant.schoolId()) return false;
+    return (await authRepo.getSettings(ctx.db))?.googleEnabled ?? false;
+  }
+
+  const portalOnly = (user: UserWithRoles) =>
+    user.roles.length > 0 && user.roles.every((r) => PORTAL_ROLES.has(r.role.key));
+
+  /** Ends the sign-in: new session family, last-login stamp, audit. */
+  function startSession(
+    user: UserWithRoles,
+    method: string | null,
+    meta: AuditRequestMeta,
+    extra?: (tx: Parameters<Parameters<typeof ctx.db.$transaction>[0]>[0]) => Promise<unknown>,
+  ) {
+    return ctx.db.$transaction(async (tx) => {
+      await extra?.(tx);
+      await authRepo.recordSuccess(tx, user.id);
+      const familyId = uuidv7();
+      const issued = await issue(tx, user, familyId, meta);
+      await ctx.audit.record(
+        tx,
+        { ...meta, actorId: user.id, actorRole: issued.user.roles[0] ?? null },
+        {
+          action: 'auth.login',
+          entity: 'session',
+          entityId: familyId,
+          ...(method ? { after: { method } } : {}),
+        },
+      );
+      return issued;
+    });
+  }
+
+  /** Super Admin view of the school's sign-in choices. */
+  async function signInSettings() {
+    const row = tenant.schoolId() ? await authRepo.getSettings(ctx.db) : null;
+    return {
+      parentMethods: await parentMethods(),
+      google: row?.googleEnabled ?? false,
+      googleAvailable: Boolean(googleClientId),
+    };
   }
 
   /** The active parent login with this phone / email in the request's school, or null. */
@@ -136,17 +192,21 @@ export function createAuthService(
   }
 
   return {
-    async login(email: string, password: string, meta: AuditRequestMeta): Promise<Issued> {
+    async login(id: LoginId, password: string, meta: AuditRequestMeta): Promise<Issued> {
       // Unknown school → same answer as a wrong password (no school enumeration).
-      const user = tenant.schoolId() ? await authRepo.findUserByEmail(ctx.db, email) : null;
+      const found = !tenant.schoolId()
+        ? null
+        : id.phone
+          ? await authRepo.findUserByPhone(ctx.db, id.phone)
+          : await authRepo.findUserByEmail(ctx.db, id.email!);
+      // A mobile number signs in parents only; staff use their email.
+      const user = found && (!id.phone || portalOnly(found)) ? found : null;
       if (!user || !user.passwordHash) {
         await burnVerify(password);
         throw errors.unauthenticated(BAD_CREDENTIALS);
       }
       // Parents may use a password only where the school allows it (else: same answer).
-      const portalOnly =
-        user.roles.length > 0 && user.roles.every((r) => PORTAL_ROLES.has(r.role.key));
-      if (portalOnly && !(await parentMethods()).includes('email_password')) {
+      if (portalOnly(user) && !(await parentMethods()).includes('email_password')) {
         await burnVerify(password);
         throw errors.unauthenticated(BAD_CREDENTIALS);
       }
@@ -162,20 +222,39 @@ export function createAuthService(
         await authRepo.recordFailure(ctx.db, user.id, lock ? 0 : failed, lock);
         throw errors.unauthenticated(BAD_CREDENTIALS);
       }
-      return ctx.db.$transaction(async (tx) => {
-        await authRepo.recordSuccess(tx, user.id);
-        const familyId = uuidv7();
-        const issued = await issue(tx, user, familyId, meta);
-        await ctx.audit.record(
-          tx,
-          { ...meta, actorId: user.id, actorRole: issued.user.roles[0] ?? null },
-          { action: 'auth.login', entity: 'session', entityId: familyId },
-        );
-        return issued;
+      return startSession(user, id.phone ? 'phone_password' : null, meta);
+    },
+
+    /**
+     * "Sign in with Google": the token's verified email must be an active login in this school
+     * (staff or parent). Google never creates logins; the office still does. A temporary password
+     * that was never used is retired, since the person now signs in with Google.
+     */
+    async googleLogin(credential: string, meta: AuditRequestMeta): Promise<Issued> {
+      if (!(await googleOn())) {
+        throw new AppError('SERVICE_UNAVAILABLE', 503, 'Google sign-in is off for this school.');
+      }
+      const identity = await verifyGoogleCredential(credential, googleClientId!);
+      if (!identity) throw errors.unauthenticated('Google sign-in didn’t go through. Try again.');
+      const user = await authRepo.findUserByEmail(ctx.db, identity.email);
+      if (!user || user.status !== 'active') throw errors.unauthenticated(BAD_GOOGLE);
+      return startSession(user, 'google', meta, async (tx) => {
+        if (user.mustChangePassword) {
+          await authRepo.dropTemporaryPassword(tx, user.id);
+          user.mustChangePassword = false;
+        }
       });
     },
 
     parentMethods,
+
+    /** Public: what the sign-in page shows. */
+    async methods() {
+      return {
+        parent: await parentMethods(),
+        google: (await googleOn()) ? { clientId: googleClientId! } : null,
+      };
+    },
 
     /**
      * Sends a sign-in code if the phone / email belongs to a parent login. The answer is the same
@@ -204,10 +283,20 @@ export function createAuthService(
               ip: meta.ip,
             }),
           );
-          await senders[channel].send(
-            (target.phone ?? target.email)!,
-            `${code} is your EakPustak Gurukul sign-in code. It expires in ${OTP_TTL_MIN} minutes. Never share it.`,
-          );
+          const to = (target.phone ?? target.email)!;
+          // A provider failure must not answer differently from "not registered" (enumeration):
+          // it is logged, and the parent can ask for a new code.
+          await senders[channel]
+            .send(
+              to,
+              `${code} is your EakPustak Gurukul sign-in code. It expires in ${OTP_TTL_MIN} minutes. Never share it.`,
+            )
+            .catch((err: Error) =>
+              log.error(
+                { to: target.phone ? maskPhone(to) : maskEmail(to), err: err.message },
+                'sign-in code not sent',
+              ),
+            );
         }
       }
       return { ok: true as const, expiresIn: OTP_TTL_MIN * 60 };
@@ -226,40 +315,43 @@ export function createAuthService(
         await authRepo.failChallenge(ctx.db, challenge.id, attempts, attempts >= OTP_TRIES);
         throw errors.unauthenticated(BAD_CODE);
       }
-      return ctx.db.$transaction(async (tx) => {
+      return startSession(user, methodOf(channel), meta, async (tx) => {
         const used = await authRepo.consumeChallenge(tx, challenge.id);
         if (used.count !== 1) throw errors.unauthenticated(BAD_CODE);
-        await authRepo.recordSuccess(tx, user.id);
-        const familyId = uuidv7();
-        const issued = await issue(tx, user, familyId, meta);
-        await ctx.audit.record(
-          tx,
-          { ...meta, actorId: user.id, actorRole: issued.user.roles[0] ?? null },
-          {
-            action: 'auth.login',
-            entity: 'session',
-            entityId: familyId,
-            after: { method: methodOf(channel) },
-          },
-        );
-        return issued;
       });
     },
 
-    /** Super Admin: which sign-in methods parents may use in this school. */
-    async setParentMethods(methods: ParentLoginMethod[], meta: AuditRequestMeta) {
-      const before = await parentMethods();
+    signInSettings,
+
+    /** Super Admin: which ways parents may sign in, and whether Google is on (staff + parents). */
+    async setSignIn(
+      input: { parentMethods: ParentLoginMethod[]; google?: boolean },
+      meta: AuditRequestMeta,
+    ) {
+      const before = await signInSettings();
+      const google = input.google ?? before.google;
+      if (google && !googleClientId && !before.google) {
+        throw new AppError(
+          'SERVICE_UNAVAILABLE',
+          503,
+          'Google sign-in isn’t set up on this server yet (GOOGLE_CLIENT_ID).',
+        );
+      }
       await ctx.db.$transaction(async (tx) => {
-        await authRepo.saveSettings(tx, methods, meta.actorId);
+        await authRepo.saveSettings(
+          tx,
+          { parentMethods: input.parentMethods, googleEnabled: google },
+          meta.actorId,
+        );
         await ctx.audit.record(tx, meta, {
           action: 'auth.sign-in.update',
           entity: 'auth_settings',
           entityId: null,
-          before: { parentMethods: before },
-          after: { parentMethods: methods },
+          before: { parentMethods: before.parentMethods, google: before.google },
+          after: { parentMethods: input.parentMethods, google },
         });
       });
-      return { parentMethods: methods };
+      return signInSettings();
     },
 
     async refresh(token: string | undefined, meta: AuditRequestMeta): Promise<Issued> {

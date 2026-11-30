@@ -32,7 +32,7 @@ export default function LeaveReview() {
         <ArrowLeft className="size-4" aria-hidden /> Attendance
       </Link>
       <header className="flex flex-col gap-1">
-        <h1 className="text-[28px] font-semibold">Leave requests</h1>
+        <h1 className="text-[2rem] font-semibold">Leave requests</h1>
         <p className="text-sm text-muted">
           From parents, for your sections. Approved days show as “on leave” on the register.
         </p>

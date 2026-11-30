@@ -19,7 +19,7 @@ export function SectionPicker({
     onChange(on ? [...new Set([...value, ...ids])] : value.filter((id) => !ids.includes(id)));
   return (
     <fieldset className="flex flex-col gap-2">
-      <legend className="mb-1.5 text-[13px] font-medium">Which classes</legend>
+      <legend className="mb-1.5 text-[0.929rem] font-medium">Which classes</legend>
       {!audiences ? (
         <span className="text-sm text-muted">Loading classes…</span>
       ) : !audiences.classes.length ? (
@@ -57,11 +57,11 @@ export function SectionPicker({
           );
         })
       )}
-      <p className="text-[13px] text-muted">
+      <p className="text-[0.929rem] text-muted">
         All staff see it; parents only if their child is in these sections now.
       </p>
       {error ? (
-        <p className="text-[13px] text-danger" role="alert">
+        <p className="text-[0.929rem] text-danger" role="alert">
           {error}
         </p>
       ) : null}

@@ -7,8 +7,8 @@ export default defineModule<PlatformContext>({
   key: 'core.auth',
   name: 'Sign-in & sessions',
   description:
-    'Staff and parent sign-in (password or code, chosen per school), sessions, sign-out.',
-  version: '0.2.0',
+    'Staff and parent sign-in (password, code or Google, chosen per school), sessions, sign-out.',
+  version: '0.3.0',
   group: 'core',
   icon: 'key-round',
   locked: true,
@@ -17,7 +17,8 @@ export default defineModule<PlatformContext>({
   permissions: [
     {
       key: CORE_PERMISSIONS.signInManage,
-      description: 'Choose how parents may sign in (mobile/email code, email + password)',
+      description:
+        'Choose how parents may sign in (mobile/email code, password) and switch Google sign-in on',
     },
   ],
   routes: authRoutes,

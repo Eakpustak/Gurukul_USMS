@@ -16,7 +16,10 @@ type Status = 'loading' | 'signed-in' | 'signed-out';
 export interface AuthState {
   status: Status;
   user: AuthUser | null;
-  signIn: (email: string, password: string) => Promise<AuthUser>;
+  /** Password sign-in: an email (anyone) or a mobile number (parents). */
+  signIn: (id: string | { email?: string; phone?: string }, password: string) => Promise<AuthUser>;
+  /** "Sign in with Google": the ID token from Google Identity Services. */
+  signInWithGoogle: (credential: string) => Promise<AuthUser>;
   /** Parents: sign in with the code texted to their phone. */
   signInWithCode: (target: { phone?: string; email?: string }, code: string) => Promise<AuthUser>;
   signOut: () => Promise<void>;
@@ -75,15 +78,28 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [apply, qc],
   );
 
-  const signIn = useCallback(
-    async (email: string, password: string) => {
-      const res = await unwrap(api.POST('/api/v1/auth/login', { body: { email, password } }));
+  const accept = useCallback(
+    (res: { accessToken: string; user: AuthUser }) => {
       setAccessToken(res.accessToken);
       shareToken(res.accessToken);
       apply('signed-in', res.user);
       return res.user;
     },
     [apply],
+  );
+
+  const signIn = useCallback(
+    async (id: string | { email?: string; phone?: string }, password: string) => {
+      const who = typeof id === 'string' ? { email: id } : id;
+      return accept(await unwrap(api.POST('/api/v1/auth/login', { body: { ...who, password } })));
+    },
+    [accept],
+  );
+
+  const signInWithGoogle = useCallback(
+    async (credential: string) =>
+      accept(await unwrap(api.POST('/api/v1/auth/google', { body: { credential } }))),
+    [accept],
   );
 
   const signInWithCode = useCallback(
@@ -108,8 +124,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const updateUser = useCallback((u: AuthUser) => setUser(u), []);
 
   const value = useMemo(
-    () => ({ status, user, signIn, signInWithCode, signOut, updateUser, ready }),
-    [status, user, signIn, signInWithCode, signOut, updateUser],
+    () => ({ status, user, signIn, signInWithGoogle, signInWithCode, signOut, updateUser, ready }),
+    [status, user, signIn, signInWithGoogle, signInWithCode, signOut, updateUser],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

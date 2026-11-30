@@ -189,7 +189,7 @@ export function RequestCorrectionDialog({
       >
         <form onSubmit={submit} className="flex flex-col gap-4">
           <fieldset className="flex flex-col gap-3">
-            <legend className="mb-1 text-[13px] font-medium">What's wrong</legend>
+            <legend className="mb-1 text-[0.929rem] font-medium">What's wrong</legend>
             {rows.map((r, i) => {
               const field = r.key ? parseKey(r.key).field : '';
               const now = r.key ? currentOf(s, r.key) : null;

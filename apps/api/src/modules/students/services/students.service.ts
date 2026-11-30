@@ -715,7 +715,8 @@ export function studentsService(ctx: PlatformContext) {
 
     /**
      * Parent app on: a login with the parent role, linked to this guardian, using whatever the
-     * school allows (Settings → Parent sign-in): mobile + code, email + code, email + password.
+     * school allows (Settings → Parent sign-in): mobile + code, email + code, password (with
+     * their email or mobile).
      * The office vouches for the guardian by doing this; sign-in proves the phone / email.
      */
     async grantGuardianAccess(guardianId: string, meta: AuditRequestMeta): Promise<GuardianAccess> {
@@ -724,8 +725,9 @@ export function studentsService(ctx: PlatformContext) {
       const status = g.userId ? (await accounts.statuses(ctx.db, [g.userId])).get(g.userId) : null;
       if (status === 'active') throw errors.conflict('The parent app is already on for them.');
       const methods = await accounts.parentLoginMethods(ctx.db);
-      const byEmail = methods.some((m) => m !== 'phone_otp');
-      if (byEmail && !methods.includes('phone_otp') && !g.email) {
+      // Only an email code needs an email; codes by text and passwords work with the mobile.
+      const emailOnly = methods.every((m) => m === 'email_otp');
+      if (emailOnly && !g.email) {
         throw errors.conflict(
           'Parents sign in with email at this school. Add an email for them first.',
         );
@@ -735,7 +737,7 @@ export function studentsService(ctx: PlatformContext) {
         name: g.name,
         phone: g.phone,
         email,
-        withPassword: methods.includes('email_password') && Boolean(email),
+        withPassword: methods.includes('email_password'),
       };
       const temporaryPassword = await ctx.db.$transaction(async (tx) => {
         let userId = g.userId;
@@ -761,7 +763,7 @@ export function studentsService(ctx: PlatformContext) {
       return { guardianId, appAccess: 'on', temporaryPassword, email };
     },
 
-    /** A new one-time password for a parent (schools that allow email + password). */
+    /** A new one-time password for a parent (schools that allow password sign-in). */
     async resetGuardianPassword(
       guardianId: string,
       meta: AuditRequestMeta,
@@ -773,9 +775,9 @@ export function studentsService(ctx: PlatformContext) {
       if (!(await accounts.parentLoginMethods(ctx.db)).includes('email_password')) {
         throw errors.conflict('Parents at this school don’t sign in with a password.');
       }
-      if (!g.email) throw errors.conflict('Add an email for them first; it is their sign-in.');
       const temporaryPassword = await ctx.db.$transaction(async (tx) => {
-        await accounts.changeLoginEmail(tx, g.userId!, g.email!.toLowerCase());
+        // Keep the login's email in step with the record (it may sign in with either).
+        await accounts.changeLoginEmail(tx, g.userId!, g.email?.toLowerCase() ?? null);
         const { temporaryPassword } = await accounts.resetLogin(tx, g.userId!);
         await ctx.audit.record(tx, meta, {
           action: 'students.guardian.access.password',
@@ -790,7 +792,7 @@ export function studentsService(ctx: PlatformContext) {
         guardianId,
         appAccess: 'on',
         temporaryPassword,
-        email: g.email.toLowerCase(),
+        email: g.email?.toLowerCase() ?? null,
       };
     },
 

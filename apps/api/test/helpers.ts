@@ -30,6 +30,8 @@ export interface TestApp {
   close: () => Promise<void>;
 }
 
+export const TEST_GOOGLE_CLIENT_ID = 'test-client.apps.googleusercontent.com';
+
 export async function createTestApp(manifests?: Manifest[]): Promise<TestApp> {
   const config = loadConfig({
     ...process.env,
@@ -42,6 +44,8 @@ export async function createTestApp(manifests?: Manifest[]): Promise<TestApp> {
     // Sign-in codes are kept in memory for tests to read (smsOutbox).
     SMS_DRIVER: 'memory',
     EMAIL_DRIVER: 'memory',
+    // Google tokens in tests are signed with a local key (google-signin.test.ts).
+    GOOGLE_CLIENT_ID: TEST_GOOGLE_CLIENT_ID,
   });
   const db = createPrisma(config.DATABASE_URL);
   const { app, ctx } = await buildApp({ config, db, manifests });

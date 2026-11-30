@@ -83,7 +83,7 @@ export default function TodayWidget() {
                 className="flex min-h-11 items-center gap-3 rounded-[10px] border border-border bg-surface-2 px-3 py-2 text-sm transition-colors duration-[120ms] hover:border-border-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
               >
                 <span className="min-w-0 flex-1 truncate font-medium">{p.label}</span>
-                <span className="text-[13px] text-muted tabular">
+                <span className="text-[0.929rem] text-muted tabular">
                   {plural(p.students, 'student')}
                 </span>
                 <Badge tone="warning">{canMark ? 'Take now' : 'Not marked'}</Badge>
@@ -93,7 +93,7 @@ export default function TodayWidget() {
           ))}
           {t.pending.length > SHOW_PENDING ? (
             <li>
-              <Link to={PAGE} className="text-[13px] text-muted underline">
+              <Link to={PAGE} className="text-[0.929rem] text-muted underline">
                 and {plural(t.pending.length - SHOW_PENDING, 'more section')}
               </Link>
             </li>
@@ -106,7 +106,7 @@ export default function TodayWidget() {
       )}
 
       {leaveWaiting || correctionsWaiting ? (
-        <div className="mt-auto flex flex-wrap gap-2 text-[13px]">
+        <div className="mt-auto flex flex-wrap gap-2 text-[0.929rem]">
           {leaveWaiting ? (
             <Link to={PAGE} search={{ tab: 'leave' } as never} className="underline">
               {plural(leaveWaiting, 'leave request')} waiting

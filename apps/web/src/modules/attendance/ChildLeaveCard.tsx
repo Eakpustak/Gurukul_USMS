@@ -62,7 +62,7 @@ export default function ChildLeaveCard({ studentId, firstName }: ChildCardProps)
                 <Badge tone={LEAVE_TONE[r.status]}>{LEAVE_STATUS_LABEL[r.status]}</Badge>
               </div>
               {r.decisionNote ? (
-                <p className="text-[13px] text-muted">
+                <p className="text-[0.929rem] text-muted">
                   {r.decidedBy ? `${r.decidedBy}: ` : ''}
                   {r.decisionNote}
                 </p>

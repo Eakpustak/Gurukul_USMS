@@ -122,6 +122,25 @@ Format: **Status** (Accepted/Proposed/Superseded) · **Context** · **Decision**
 - New tables must add `school_id`, the policy and grants in their migration (the module generator and `pnpm check` should verify this; follow-up).
 - Per-school export and backup, platform operator accounts and school onboarding UI are follow-ups.
 
+### ADR-021 — Google sign-in for existing logins; pluggable code senders (Accepted)
+
+**Context:** Parents forget passwords and SMS costs money. Staff and many parents already have Google accounts. The SMS gateway isn't chosen yet (PRD §12 Q6). Email codes need a real mail server, and Zoho SMTP is what's available for now.
+
+**Decision:**
+
+1. **Google Identity Services ID token, checked on the API.** The web shows Google's own button (popup, no One Tap, no auto-select). It posts the ID token to `POST /auth/google`, and the API checks it with `jose` against Google's JWKS: RS256, issuer `accounts.google.com`, audience `GOOGLE_CLIENT_ID`, expiry, `email_verified`. No Google access or refresh tokens; nothing from Google is stored.
+2. **Match by email only, never create.** The verified email must already be an active login in the request's school (staff or parent). The office still creates every login (that is where the school vouches for people).
+3. **One switch per school** (`auth_settings.google_enabled`, default off) for staff and parents, and only when the deployment sets `GOOGLE_CLIENT_ID`.
+4. **A Google sign-in retires an unused temporary password**, so a handed-over one-time password doesn't stay valid next to Google.
+5. **Code senders are drivers** in `core-auth/services/senders/`: `SMS_DRIVER` = `console | memory | none | http` (a generic `POST { to, text }` relay), `EMAIL_DRIVER` = `console | memory | none | smtp` (nodemailer). A new provider is one file and one case. Production refuses `console`/`memory`. A provider failure is logged, and the answer stays the same (no enumeration).
+
+**Consequences:**
+
+- Sign-in depends on Google availability only for people who choose it. Every other method still works.
+- The web CSP allows `accounts.google.com/gsi/*` (script, style, frame, connect), and COOP is `same-origin-allow-popups`.
+- Someone who changes the email on their Google account has to have the school update their login email.
+- New dependency `nodemailer` (API only).
+
 ---
 
 ### Template

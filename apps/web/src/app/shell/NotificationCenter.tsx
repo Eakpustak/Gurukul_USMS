@@ -52,7 +52,7 @@ export function NotificationCenter() {
           {unread ? (
             <span
               aria-hidden
-              className="absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-brand px-1 text-[10px] font-semibold leading-none text-on-brand ring-2 ring-bg"
+              className="absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-brand px-1 text-[0.714rem] font-semibold leading-none text-on-brand ring-2 ring-bg"
             >
               {unread > 9 ? '9+' : unread}
             </span>
@@ -70,7 +70,7 @@ export function NotificationCenter() {
               <TabButton active={tab === 'mine'} onClick={() => setTab('mine')}>
                 For you
                 {unread ? (
-                  <span className="rounded-full bg-brand/15 px-1.5 text-[11px] font-semibold text-brand-text">
+                  <span className="rounded-full bg-brand/15 px-1.5 text-[0.786rem] font-semibold text-brand-text">
                     {unread}
                   </span>
                 ) : null}
@@ -253,7 +253,7 @@ function ActivityFeed() {
               const isNew = Date.parse(r.at) > seen;
               return (
                 <li key={r.id} className="flex gap-3 rounded-[var(--radius-input)] px-2 py-2.5">
-                  <Avatar name={r.actorName ?? 'System'} className="size-7 text-[10px]" />
+                  <Avatar name={r.actorName ?? 'System'} className="size-7 text-[0.714rem]" />
                   <div className="min-w-0 flex-1 text-sm leading-snug">
                     <p>
                       <span className="font-medium">{r.actorName ?? 'System'}</span>{' '}

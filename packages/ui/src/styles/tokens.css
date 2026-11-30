@@ -123,7 +123,8 @@
     background: var(--bg);
     color: var(--text);
     font-family: var(--font-sans);
-    font-size: 14px;
+    /* The reader's browser size (16px by default): rem-based type and spacing follow it. */
+    font-size: 100%;
     line-height: 1.5;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
