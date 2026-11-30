@@ -119,4 +119,9 @@ END $$;
 -- Append-only audit and read-only platform tables for request code.
 REVOKE UPDATE, DELETE ON "audit_log" FROM usms_app;
 REVOKE INSERT, UPDATE, DELETE ON "schools", "permissions" FROM usms_app;
-REVOKE ALL ON "_prisma_migrations" FROM usms_app;
+-- Guarded: Prisma's shadow database (migrate dev) has no _prisma_migrations table.
+DO $$ BEGIN
+  IF to_regclass('_prisma_migrations') IS NOT NULL THEN
+    REVOKE ALL ON "_prisma_migrations" FROM usms_app;
+  END IF;
+END $$;
