@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { formatPaise, paiseToInput, parseRupees } from './schemas/money.js';
 import {
   concessionOffPaise,
+  dueLinesFor,
+  type DueStudentFacts,
   FeeClassPutSchema,
   FeeConcessionInputSchema,
   formatPercentBp,
@@ -207,5 +209,111 @@ describe('concessions (fees slice 3, rules in fees.md §13)', () => {
       false,
     );
     expect(ok({ mode: 'flat', value: 100, reason: 'no' })).toBe(false);
+  });
+});
+
+describe('dues lines (fees slice 4, rules in fees.md §13)', () => {
+  const year = { startDate: '2026-04-01', endDate: '2027-03-31' };
+  const installments = [
+    { id: 'apr', dueOn: '2026-04-10' },
+    { id: 'jul', dueOn: '2026-07-10' },
+    { id: 'oct', dueOn: '2026-10-10' },
+    { id: 'jan', dueOn: '2027-01-10' },
+  ];
+  const heads = [
+    { id: 'tuition', name: 'Tuition fee', frequency: 'monthly' as const },
+    { id: 'admission', name: 'Admission fee', frequency: 'once' as const },
+    { id: 'annual', name: 'Annual fee', frequency: 'annual' as const },
+  ];
+  const items = [
+    { headId: 'tuition', amountPaise: 200_000 },
+    { headId: 'admission', amountPaise: 500_000 },
+    { headId: 'annual', amountPaise: 300_000 },
+  ];
+  const plan = [
+    ...installments.map((i) => ({ headId: 'tuition', installmentId: i.id, periods: 3 })),
+    { headId: 'admission', installmentId: 'apr', periods: 1 },
+    { headId: 'annual', installmentId: 'apr', periods: 1 },
+  ];
+  const base = {
+    installments,
+    year,
+    items,
+    heads,
+    plan,
+    concessions: [],
+    stacking: 'stack' as const,
+  };
+  const student = (admittedOn: string, extra: Partial<DueStudentFacts> = {}): DueStudentFacts => ({
+    admittedOn,
+    leftOn: null,
+    left: false,
+    ...extra,
+  });
+  const lines = (r: ReturnType<typeof dueLinesFor>) =>
+    'lines' in r ? Object.fromEntries(r.lines.map((l) => [l.headId, l.totalPaise])) : r;
+
+  it('a student admitted this year pays the admission fee where it is planned', () => {
+    const r = dueLinesFor({ ...base, installmentId: 'apr', student: student('2026-03-20') });
+    expect(lines(r)).toEqual({ tuition: 600_000, admission: 500_000, annual: 300_000 });
+  });
+
+  it('an existing student (admitted years ago) is never charged one-time heads', () => {
+    const r = dueLinesFor({ ...base, installmentId: 'apr', student: student('2021-06-01') });
+    expect(lines(r)).toEqual({ tuition: 600_000, annual: 300_000 });
+  });
+
+  it('a mid-year joiner skips earlier installments; the admission fee moves to their first', () => {
+    const s = student('2026-09-15');
+    expect(dueLinesFor({ ...base, installmentId: 'jul', student: s })).toEqual({
+      skip: 'joined_after',
+    });
+    // Annual fee was planned in April only: skipped (the accountant may add it by hand later).
+    expect(lines(dueLinesFor({ ...base, installmentId: 'oct', student: s }))).toEqual({
+      tuition: 600_000,
+      admission: 500_000,
+    });
+    expect(lines(dueLinesFor({ ...base, installmentId: 'jan', student: s }))).toEqual({
+      tuition: 600_000,
+    });
+  });
+
+  it('a leaver owes only installments due before the leaving date', () => {
+    const s = student('2020-04-01', { left: true, leftOn: '2026-08-01' });
+    expect('lines' in dueLinesFor({ ...base, installmentId: 'jul', student: s })).toBe(true);
+    expect(dueLinesFor({ ...base, installmentId: 'oct', student: s })).toEqual({ skip: 'left' });
+    expect(
+      dueLinesFor({
+        ...base,
+        installmentId: 'apr',
+        student: student('2020-04-01', { left: true }),
+      }),
+    ).toEqual({ skip: 'left' });
+  });
+
+  it('takes approved concessions off each charge; a full concession leaves a ₹0 line', () => {
+    const r = dueLinesFor({
+      ...base,
+      installmentId: 'jul',
+      student: student('2020-04-01'),
+      concessions: [{ mode: 'percent', value: 10_000, headIds: ['tuition'] }],
+    });
+    expect('lines' in r && r.lines[0]).toMatchObject({
+      headId: 'tuition',
+      periods: 3,
+      amountPaise: 200_000,
+      offPaise: 200_000,
+      totalPaise: 0,
+    });
+  });
+
+  it('nothing planned in the installment for the class → nothing due', () => {
+    const r = dueLinesFor({
+      ...base,
+      installmentId: 'jul',
+      student: student('2020-04-01'),
+      items: [{ headId: 'annual', amountPaise: 300_000 }],
+    });
+    expect(r).toEqual({ skip: 'nothing_due' });
   });
 });

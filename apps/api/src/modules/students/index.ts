@@ -178,3 +178,45 @@ export async function studentsInYear(
     }),
   );
 }
+
+export interface YearRollStudent {
+  studentId: string;
+  name: string;
+  admissionNo: string;
+  classId: string;
+  /** e.g. "Class 5 A". */
+  classLabel: string;
+  classOrder: number;
+  admittedOn: string;
+  leftOn: string | null;
+  /** Left the school: student status `left` or enrolment status `left`. */
+  left: boolean;
+}
+
+const ymd = (d: Date) => d.toISOString().slice(0, 10);
+
+/**
+ * Everyone enrolled in a year, with admission and leaving dates, by class then name (for fee
+ * dues). Graduated students count as left.
+ */
+export async function yearRoll(db: Db, yearId: string): Promise<YearRollStudent[]> {
+  const rows = await studentsRepo.yearRoll(db, yearId);
+  return rows
+    .map((r) => ({
+      studentId: r.student.id,
+      name: fullName(r.student),
+      admissionNo: r.student.admissionNo,
+      classId: r.section.schoolClass.id,
+      classLabel: `${classLabel(r.section.schoolClass.name, r.section.schoolClass.stream)} ${r.section.name}`,
+      classOrder: r.section.schoolClass.sortOrder,
+      admittedOn: ymd(r.student.admittedOn),
+      leftOn: r.student.leftOn ? ymd(r.student.leftOn) : null,
+      left: r.student.status !== 'active' || r.status === 'left',
+    }))
+    .sort(
+      (a, b) =>
+        a.classOrder - b.classOrder ||
+        a.classLabel.localeCompare(b.classLabel) ||
+        a.name.localeCompare(b.name),
+    );
+}

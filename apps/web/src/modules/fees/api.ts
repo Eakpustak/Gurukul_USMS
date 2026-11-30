@@ -161,3 +161,37 @@ export const useCancelConcession = () =>
 
 export const useSaveFeeSettings = () =>
   useWrite((body: FeeSettings) => unwrap(api.PUT('/api/v1/fees/settings', { body })));
+
+/* ------------------------------------------------------------ dues */
+
+/** Who raising an installment's dues would charge now (fresh each time the dialog opens). */
+export function useRaisePreview(installmentId: string | undefined) {
+  return useQuery({
+    queryKey: [...feesKey, 'raise', installmentId],
+    enabled: Boolean(installmentId),
+    staleTime: 0,
+    queryFn: () =>
+      unwrap(
+        api.GET('/api/v1/fees/installments/{id}/raise', {
+          params: { path: { id: installmentId! } },
+        }),
+      ),
+  });
+}
+
+export const useRaiseDues = () =>
+  useWrite((id: string) =>
+    unwrap(api.POST('/api/v1/fees/installments/{id}/raise', { params: { path: { id } } })),
+  );
+
+export function useStudentDues(studentId: string, yearId?: string) {
+  return useQuery({
+    queryKey: [...feesKey, 'dues', studentId, yearId ?? 'current'],
+    queryFn: () =>
+      unwrap(
+        api.GET('/api/v1/fees/students/{studentId}/dues', {
+          params: { path: { studentId }, query: yearId ? { yearId } : {} },
+        }),
+      ),
+  });
+}

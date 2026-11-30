@@ -64,6 +64,9 @@ model School {
   feeConcessionRows      FeeConcession[]
   feeConcessionHeadRows  FeeConcessionHead[]
   feeSettingsRows        FeeSettings[]
+  feeDueRows             FeeDue[]
+  feeDueLineRows         FeeDueLine[]
+  feeLedgerRows          FeeLedgerEntry[]
 
   otpChallengeRows OtpChallenge[]
   authSettingsRows AuthSettings[]

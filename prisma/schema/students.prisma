@@ -50,6 +50,8 @@ model Student {
   attendance     AttendanceRecord[]
   leaveRequests  LeaveRequest[]
   feeConcessions FeeConcession[]
+  feeDues        FeeDue[]
+  feeLedger      FeeLedgerEntry[]
 
   @@unique([schoolId, admissionNo])
   @@unique([schoolId, apaarId])

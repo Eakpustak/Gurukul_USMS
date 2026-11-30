@@ -1,13 +1,13 @@
 # Module: `fees` — Fees & Payments
 
-- **Status:** Slices 1–3 built (off by default)
-- **Phase:** 3 · **Owner:** EakPustak · **Version:** 0.3.0
+- **Status:** Slices 1–4 built (off by default)
+- **Phase:** 3 · **Owner:** EakPustak · **Version:** 0.4.0
 - **Group:** money
 - **Depends on:** `academics`, `students`, `core.settings`, `core.rbac`, `core.notifications`
 
 ## 1. Purpose
 
-Fee collection fully digital (PHASES.md Phase 3). Slice 1 lays the base everything else reads: **what** the school charges for (fee heads) and **how much** each class pays per charge in an academic year (class fee structures). Slice 2 adds **when** it falls due: each year's installments (name + due date) and which of each head's charges every installment collects. Slice 3 adds **concessions**: % or ₹ off each charge of chosen heads for one student and year, with the school's approval and stacking rules. Dues, collection, receipts and reconciliation build on this in later slices. Money is integer paise (ADR-007).
+Fee collection fully digital (PHASES.md Phase 3). Slice 1 lays the base everything else reads: **what** the school charges for (fee heads) and **how much** each class pays per charge in an academic year (class fee structures). Slice 2 adds **when** it falls due: each year's installments (name + due date) and which of each head's charges every installment collects. Slice 3 adds **concessions**: % or ₹ off each charge of chosen heads for one student and year, with the school's approval and stacking rules. Slice 4 **raises dues**: per installment, each student who owes it gets fixed dues lines and an entry in their append-only fee ledger. Collection, receipts and reconciliation build on this in later slices. Money is integer paise (ADR-007).
 
 ## 2. Users & stories
 
@@ -17,6 +17,8 @@ Fee collection fully digital (PHASES.md Phase 3). Slice 1 lays the base everythi
 - As the **accountant**, I want to set this year's installments (monthly on the 10th, or quarterly) in one go and say which charges each collects, so that every class's amount per due date is known before collection starts.
 - As the **accountant**, I want to record a sibling, staff-ward, RTE, merit or other concession for a student with a reason, so that the right amount is collected.
 - As the **principal**, I want to approve or decline concessions someone else added, and to choose whether they need my approval and how several on one head combine, so that discounts follow the school's policy.
+- As the **accountant**, I want to raise an installment's dues for the whole school in one step, seeing first who is charged what and who is skipped and why, so that every student's dues are right before collection.
+- As **office staff / principal**, I want to see a student's dues and balance on their profile, so that I can answer "how much is pending?".
 - As **office staff / principal**, I want to see the structure, so that I can answer a parent's "how much is Class 6?" without asking the accountant.
 
 ## 3. Scope
@@ -24,7 +26,8 @@ Fee collection fully digital (PHASES.md Phase 3). Slice 1 lays the base everythi
 **In (slice 1):** fee heads (name, how often, refundable, archive/restore, delete when unused); one structure per class per academic year (amount per charge for each head it charges); yearly total; year switcher; audit on every write; live refresh.
 **In (slice 2):** installments per academic year (name, due date; quick setup monthly / quarterly / half-yearly / yearly); each head's charges per installment, adding up to its charges per year; every class's amount per installment; audit, live refresh.
 **In (slice 3):** concessions per student per academic year (kind, % with up to 2 decimals or ₹ off each charge, the heads, reason); the school's rules (approval needed or not; stack or biggest only); approve/decline (never your own) and cancel, with notifications; a student's fees after concessions.
-**Out (next slices):** student categories (new vs existing students), copying last year's concessions, a student-profile fees panel, dues generation and the student ledger, late fine, counter collection with receipt PDF and receipt series, cancel/refund, day-end cashbook and reconciliation, online payments (`fees.online_payments`), parent fee view, reports, fee opening-balance import.
+**In (slice 4):** raise an installment's dues (preview, then raise; again later for new admissions only); fixed dues lines per head (amount, concession per charge, charges, total); append-only student fee ledger; student profile Fees panel (dues by installment, balance).
+**Out (next slices):** student categories (new vs existing students), copying last year's concessions, manual charges, adjustments and waivers on raised dues and the student ledger, late fine, counter collection with receipt PDF and receipt series, cancel/refund, day-end cashbook and reconciliation, online payments (`fees.online_payments`), parent fee view, reports, fee opening-balance import.
 
 ## 4. Screens
 
@@ -37,6 +40,8 @@ Fee collection fully digital (PHASES.md Phase 3). Slice 1 lays the base everythi
 | Place a head's charges (sheet)           | `fees:structure:write`                                 | One whole-number field (0–12) per installment; **Spread evenly** (earliest installments get the extra), **Clear**; live "N of M charges placed". Must add up to the head's charges per year, or be all empty (off the plan).                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | Concessions (`/fees/concessions`)        | `fees:concession:read` (principal, office, accountant) | **Rules** card: "Principal approves each concession" switch and "Several concessions on one head" (add them up / only the biggest); editable with `fees:concession:approve`, read-only otherwise. Status tabs with counts (Waiting, Approved, Not approved, Cancelled). Each concession: student, admission no., class, status, kind, value, heads, about ₹ a year, reason, who added / decided / cancelled with notes. **Review** (approve/decline with an optional note) for approvers on others' pending ones; **Cancel concession** for `fees:concession:write`. Year picker; links to fee structure and installments; ⌘K "Fee concessions". |
 | Add concession (sheet)                   | `fees:concession:write` (accountant)                   | Student search (name or admission no.), kind, % of each charge or ₹ off each charge, the heads the student's class charges (amount × charges a year), reason; live "this concession alone: ₹ a year"; says whether it waits for approval and how it combines.                                                                                                                                                                                                                                                                                                                                                                                    |
+| Raise dues (sheet, from Installments)    | `fees:dues:raise` (accountant)                         | Installments table gains **Dues raised** (₹ and students) and **Raise dues** / **Raise for new students**; delete is disabled once raised. The sheet: students to charge now with their heads (×charges, "(concession)") and amount, total; **Not charged now** grouped by reason (already raised, joined after the due date, left, nothing due); a warning and no Raise button while a charged head isn't fully placed.                                                                                                                                                                                                                         |
+| Student profile → Fees panel             | `fees:dues:read` (principal, office, accountant)       | Year's raised dues by installment (head: amount − concession × charges) and the ledger **Balance**; year picker. Empty state before any raise.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | Class fees (sheet)                       | `fees:structure:write`                                 | One ₹ field per active head (plus archived heads this class already charges); empty = not charged. Hint shows the yearly amount for repeated heads. **Copy from another class** fills the fields (not saved until **Save fees**). Live per-year total.                                                                                                                                                                                                                                                                                                                                                                                           |
 
 ## 5. Data
@@ -53,6 +58,11 @@ Fee collection fully digital (PHASES.md Phase 3). Slice 1 lays the base everythi
 - **`fees_concession_heads`**: `id`, `school_id`, `concession_id` (FK, cascade), `head_id` (FK `fees_heads`, **restrict**: a head named in any concession can't be deleted, only archived). Unique `(concession_id, head_id)`. RLS.
 - **`fees_settings`**: one row per school (`school_id` unique): `concession_approval` (default true), `concession_stacking` (`stack | biggest`, default `stack`), `updated_by`, `updated_at`. No row = the defaults. RLS.
 - **Amount off one charge** (`concessionOffPaise`, only approved concessions on that head): a % is `floor(amount × bp / 10000)` (rounded down to the paisa, never more than stated); a flat amount comes off each charge. `stack`: all % on the full amount, then all flats, capped at the charge (never below ₹0). `biggest`: only the largest single concession. Net per charge × charges per year = the student's yearly net.
+- **`fees_dues`** (migration `fee_dues`): `id`, `school_id`, `student_id` (FK, restrict), `installment_id` (FK, **restrict**: an installment with dues can't be deleted), `class_label` (snapshot, e.g. "Class 5 A"), `total_paise` (≥ 0), `raised_by`, `raised_at`. Unique `(student_id, installment_id)`. RLS.
+- **`fees_due_lines`**: `id`, `school_id`, `due_id` (FK, cascade), `head_id` (FK, restrict), `head_name` (snapshot), `periods` (1–12), `amount_paise` (per charge), `off_paise` (concession per charge, 0…amount), `total_paise` (DB check = (amount − off) × periods). Unique `(due_id, head_id)`. RLS.
+- **`fees_ledger_entries`**: `id`, `school_id`, `student_id`, `academic_year_id`, `kind` (`due` for now; payments, adjustments, waivers later), `amount_paise` (signed; + = owed), `description`, `ref_type`/`ref_id` (e.g. `fee_due`), `created_by`, `at`. Index `(student_id, academic_year_id, at)`. RLS.
+- **Append-only**: the migration REVOKEs UPDATE and DELETE on `fees_dues`, `fees_due_lines` and `fees_ledger_entries` from `usms_app`, so request code can only insert. Corrections will be new ledger entries.
+- **Who owes an installment** (`owesInstallment`, `dueLinesFor`): enrolled in the year, admitted on or before the due date, and (if they left, student or enrolment status) left after it. A leaver without a leaving date owes nothing still to raise. One-time heads only for students admitted within the year (or up to 3 months before it starts); when such a head is planned in an installment the student doesn't owe (before joining), it moves to the first installment they owe. Approved concessions come off each charge under the school's stacking rule, taken at raise time.
 - A head's plan is per year (installments belong to a year); changing a head's frequency leaves its plans unplanned until the accountant places it again.
 
 ## 6. API
@@ -99,6 +109,16 @@ Shared helpers (`@usms/shared`): `formatPaise` (₹ with Indian grouping), `pars
 
 `FeeConcession` = `{ id, student: { id, name, admissionNo, classLabel }, yearId, kind, mode, value, heads: [{ id, name }], reason, status, yearlyOffPaise (this one alone), requestedBy, requestedById, requestedAt, decidedBy, decidedAt, decisionNote, cancelledBy, cancelledAt, cancelNote }` (names, not ids, for people). Audit `fees.concession.create|approve|reject|cancel` (student, year, kind, mode, value, head ids, reason, status, note) and `fees.settings.update`. Notifications `fees.concession.pending` (approvers), `fees.concession.approved|rejected` (whoever added it). Shared `parsePercent`, `formatPercentBp`, `percentOffPaise`, `concessionOffPaise`, `studentHeadsAfterConcessions`. Public API `students.studentsInYear`.
 
+**Slice 4: dues and ledger**
+
+| Method & path                                       | Permission        | Notes                                                                                                                                                                                                                                                                                                 |
+| --------------------------------------------------- | ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /api/v1/fees/installments/:id/raise`           | `fees:dues:raise` | `FeeRaisePreview` = `{ installment, toRaise: [{ studentId, name, admissionNo, classLabel, lines: FeeDueLine[], totalPaise }], skipped: [{ …, reason: raised\|joined_after\|left\|nothing_due }], totalPaise, raisedCount, raisedPaise, blockedBy: [{ headId, name }] }`. Students by class then name. |
+| `POST /api/v1/fees/installments/:id/raise`          | `fees:dues:raise` | → `{ raised, totalPaise, skipped }`. Raises everyone in `toRaise` in one transaction (dues, lines, one ledger entry each, one audit entry `fees.dues.raise`). Any charged head not fully placed (`blockedBy`) → 409. Nobody new → `raised: 0`. A concurrent raise → 409.                              |
+| `GET /api/v1/fees/students/:studentId/dues?yearId=` | `fees:dues:read`  | `FeeStudentDues` = `{ student, year, years, dues: [{ id, installment, classLabel, lines, totalPaise, raisedAt, raisedBy }], ledger: [{ id, at, kind, description, amountPaise, balancePaise }], balancePaise }`.                                                                                      |
+
+`FeeInstallment` gains `raisedCount`, `raisedPaise`. Deleting an installment, or a head used on raised dues → 409. Shared `owesInstallment`, `dueLinesFor`, `DUE_SKIP_LABEL`. Public API `students.yearRoll`. Client slot `studentPanels['fees.dues']`.
+
 ## 7. Permissions
 
 | Key                       | Meaning                                                                          | Defaults                           |
@@ -108,6 +128,8 @@ Shared helpers (`@usms/shared`): `formatPaise` (₹ with Indian grouping), `pars
 | `fees:concession:read`    | See concessions and a student's fees after them                                  | principal, admin_staff, accountant |
 | `fees:concession:write`   | Add and cancel concessions                                                       | accountant                         |
 | `fees:concession:approve` | Approve or decline concessions (not your own); set the school's concession rules | principal                          |
+| `fees:dues:read`          | See raised dues and a student's fee ledger                                       | principal, admin_staff, accountant |
+| `fees:dues:raise`         | Raise an installment's dues                                                      | accountant                         |
 
 Super Admin has everything. Existing roles receive the defaults once at boot.
 
@@ -121,7 +143,7 @@ No flags yet. Planned: `fees.online_payments` (off), `fees.late_fine`. **School 
 
 ## 10. Jobs / integrations
 
-None. Uses `academics.listYearClasses|getClass`, `core.settings.listAcademicYears|getAcademicYear`, `students.studentsInYear`, `core.rbac.usersWithPermission` and `core.notifications.notify|markReadByKey`.
+None. Uses `academics.listYearClasses|getClass`, `core.settings.listAcademicYears|getAcademicYear`, `students.studentsInYear|yearRoll`, `core.rbac.usersWithPermission` and `core.notifications.notify|markReadByKey`.
 
 ## 11. Dashboard widgets & ⌘K commands
 
@@ -141,6 +163,8 @@ Sidebar **Fees** (`g f`); ⌘K "Fee structure", "Fee installments and due dates"
 - [x] Deleting an installment removes its charges; every write audited; re-saving the same plan leaves no entry; office reads, teachers 403.
 - [x] Slice 3: with approval on, an accountant's concession waits and approvers are notified; the principal approves or declines (never their own) and the accountant is told; with approval off it applies at once. Audited either way.
 - [x] A % is rounded down to the paisa per charge; a flat ₹ comes off each charge; stacking adds % on the full amount then ₹, never below ₹0; "biggest" applies only the largest; only approved concessions count.
+- [x] Slice 4: raising is refused while a charged head isn't fully placed; existing students aren't charged one-time heads; late joiners skip earlier installments and pay the admission fee in their first; leavers are skipped after leaving; approved concessions come off each charge.
+- [x] Raising writes fixed dues, lines and one ledger entry per student, audited once; raising again adds only students not yet raised; later fee changes don't change raised dues; the app role can't update or delete dues or ledger entries; an installment or head with raised dues can't be deleted.
 - [x] Concessions only on heads the student's class charges that year, for a student in a class; cancelled and declined ones stay on record; a head named in a concession can't be deleted.
 
 ## 13. Decisions and open questions
@@ -157,6 +181,8 @@ Sidebar **Fees** (`g f`); ⌘K "Fee structure", "Fee installments and due dates"
 **Decided in slice 2** (follows from 1, no new money rule): an installment collects a whole number of a head's charges, so the amount due is amount per charge × charges and nothing is ever split or rounded. A school that wants a different amount per installment sets the head's frequency to match (e.g. a quarterly head).
 
 **Decided 2026-11-30 for slice 3** (product owner): a flat ₹ concession comes off **each charge** of the head (₹500 off monthly tuition = ₹6,000 a year); a % allows **up to 2 decimals** and the amount off is **rounded down to the paisa**, per charge; a concession is for **one academic year** (renewed each year). Defaults before a school chooses: approval needed, concessions stack. Someone else must approve a concession you added.
+
+**Decided 2026-11-30 for slice 4** (product owner): dues are **raised per installment** and fixed (later fee or concession changes don't rewrite them; corrections come as adjustments); a student admitted mid-year owes **only installments due on or after joining**; one-time heads are charged to students **admitted within that year**; a leaver isn't raised for installments due after leaving, and dues already raised **stay owed until waived**. Derived (not a new rule): a one-time head planned in an installment a late joiner doesn't owe is charged in their first installment instead, so they still pay it once.
 
 **Still open:**
 

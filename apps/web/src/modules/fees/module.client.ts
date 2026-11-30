@@ -33,6 +33,13 @@ export default defineClientModule({
     },
   ],
   widgets: {},
+  studentPanels: {
+    'fees.dues': {
+      order: 20,
+      permission: FEES_PERMISSIONS.duesRead,
+      component: () => import('./StudentFeesPanel'),
+    },
+  },
   commands: [
     {
       id: 'fees.structure',

@@ -49,6 +49,8 @@ User ──< UserRole >── Role ──< RolePermission(permission, scope) >�
 | Fees: concessions view          | ✓   | ✓         | ✓     | ✓    | —       | —   | —      | —       |
 | Fees: concession add            | ✓   | —         | —     | ✓    | —       | —   | —      | —       |
 | Fees: concession approve, rules | ✓   | ✓         | —     | —    | —       | —   | —      | —       |
+| Fees: dues view                 | ✓   | ✓         | ✓     | ✓    | —       | —   | —      | —       |
+| Fees: raise dues                | ✓   | —         | —     | ✓    | —       | —   | —      | —       |
 | Fees: collect                   | ✓   | —         | ✓     | ✓    | —       | —   | pay    | —       |
 | Fees: cancel receipt            | ✓   | ✓         | —     | ✓*   | —       | —   | —      | —       |
 | Fees: view dues                 | ✓   | ✓         | ✓     | ✓    | —       | own | own    | —       |

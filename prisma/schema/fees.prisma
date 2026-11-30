@@ -25,6 +25,7 @@ model FeeHead {
   items       FeeStructureItem[]
   plan        FeeHeadInstallment[]
   concessions FeeConcessionHead[]
+  dueLines    FeeDueLine[]
 
   @@map("fees_heads")
 }
@@ -79,6 +80,7 @@ model FeeInstallment {
   updatedAt      DateTime     @updatedAt @map("updated_at") @db.Timestamptz
 
   heads FeeHeadInstallment[]
+  dues  FeeDue[]
 
   @@index([academicYearId, dueOn])
   @@map("fees_installments")
@@ -163,4 +165,70 @@ model FeeSettings {
 
   @@unique([schoolId])
   @@map("fees_settings")
+}
+
+/// One student's dues for one installment, fixed when raised (slice 4). Never updated or
+/// deleted by the app (REVOKE in the migration); corrections come as ledger adjustments.
+model FeeDue {
+  id            String         @id @default(uuid(7)) @db.Uuid
+  schoolId      String         @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school        School         @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  studentId     String         @map("student_id") @db.Uuid
+  student       Student        @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  installmentId String         @map("installment_id") @db.Uuid
+  installment   FeeInstallment @relation(fields: [installmentId], references: [id], onDelete: Restrict)
+  /// Class and section when raised, e.g. "Class 5 A" (snapshot).
+  classLabel    String         @map("class_label")
+  totalPaise    Int            @map("total_paise")
+  raisedBy      String?        @map("raised_by") @db.Uuid
+  raisedAt      DateTime       @default(now()) @map("raised_at") @db.Timestamptz
+
+  lines FeeDueLine[]
+
+  @@unique([studentId, installmentId])
+  @@index([installmentId])
+  @@map("fees_dues")
+}
+
+/// One head of a raised due: amount and concession per charge, charges, total (snapshot).
+model FeeDueLine {
+  id          String  @id @default(uuid(7)) @db.Uuid
+  schoolId    String  @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school      School  @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  dueId       String  @map("due_id") @db.Uuid
+  due         FeeDue  @relation(fields: [dueId], references: [id], onDelete: Cascade)
+  headId      String  @map("head_id") @db.Uuid
+  head        FeeHead @relation(fields: [headId], references: [id], onDelete: Restrict)
+  headName    String  @map("head_name")
+  periods     Int
+  amountPaise Int     @map("amount_paise")
+  offPaise    Int     @map("off_paise")
+  totalPaise  Int     @map("total_paise")
+
+  @@unique([dueId, headId])
+  @@index([headId])
+  @@map("fees_due_lines")
+}
+
+/// A student's fee ledger, append-only (REVOKE UPDATE, DELETE for the app role). `amount_paise`
+/// is signed: + = the student owes more (a due), − = less (payments, waivers: later slices).
+model FeeLedgerEntry {
+  id             String       @id @default(uuid(7)) @db.Uuid
+  schoolId       String       @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school         School       @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  studentId      String       @map("student_id") @db.Uuid
+  student        Student      @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  academicYearId String       @map("academic_year_id") @db.Uuid
+  academicYear   AcademicYear @relation(fields: [academicYearId], references: [id], onDelete: Restrict)
+  /// due (later: payment, adjustment, waiver, refund) (DB check)
+  kind           String
+  amountPaise    Int          @map("amount_paise")
+  description    String
+  refType        String       @map("ref_type")
+  refId          String       @map("ref_id") @db.Uuid
+  createdBy      String?      @map("created_by") @db.Uuid
+  at             DateTime     @default(now()) @db.Timestamptz
+
+  @@index([studentId, academicYearId, at])
+  @@map("fees_ledger_entries")
 }

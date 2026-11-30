@@ -9654,6 +9654,8 @@ export interface paths {
                                 /** Format: date */
                                 dueOn: string;
                                 headCount: number;
+                                raisedCount: number;
+                                raisedPaise: number;
                                 updatedAt: string;
                             }[];
                             heads: {
@@ -9742,6 +9744,8 @@ export interface paths {
                             /** Format: date */
                             dueOn: string;
                             headCount: number;
+                            raisedCount: number;
+                            raisedPaise: number;
                             updatedAt: string;
                         };
                     };
@@ -9812,6 +9816,8 @@ export interface paths {
                                 /** Format: date */
                                 dueOn: string;
                                 headCount: number;
+                                raisedCount: number;
+                                raisedPaise: number;
                                 updatedAt: string;
                             }[];
                             heads: {
@@ -9927,6 +9933,8 @@ export interface paths {
                             /** Format: date */
                             dueOn: string;
                             headCount: number;
+                            raisedCount: number;
+                            raisedPaise: number;
                             updatedAt: string;
                         };
                     };
@@ -9996,6 +10004,8 @@ export interface paths {
                                 /** Format: date */
                                 dueOn: string;
                                 headCount: number;
+                                raisedCount: number;
+                                raisedPaise: number;
                                 updatedAt: string;
                             }[];
                             heads: {
@@ -10548,6 +10558,207 @@ export interface paths {
                 };
             };
         };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fees/installments/{id}/raise": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Preview raising an installment's dues: who is charged what, who is skipped and why */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            installment: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                /** Format: date */
+                                dueOn: string;
+                                /** Format: uuid */
+                                yearId: string;
+                            };
+                            toRaise: {
+                                /** Format: uuid */
+                                studentId: string;
+                                name: string;
+                                admissionNo: string;
+                                classLabel: string;
+                                lines: {
+                                    /** Format: uuid */
+                                    headId: string;
+                                    name: string;
+                                    periods: number;
+                                    amountPaise: number;
+                                    offPaise: number;
+                                    totalPaise: number;
+                                }[];
+                                totalPaise: number;
+                            }[];
+                            skipped: {
+                                /** Format: uuid */
+                                studentId: string;
+                                name: string;
+                                admissionNo: string;
+                                classLabel: string;
+                                /** @enum {string} */
+                                reason: "raised" | "joined_after" | "left" | "nothing_due";
+                            }[];
+                            totalPaise: number;
+                            raisedCount: number;
+                            raisedPaise: number;
+                            blockedBy: {
+                                /** Format: uuid */
+                                headId: string;
+                                name: string;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Raise an installment's dues for every student who owes it and isn't raised yet (409 while a charged head isn't fully placed) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            raised: number;
+                            totalPaise: number;
+                            skipped: number;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fees/students/{studentId}/dues": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A student's raised dues and fee ledger for a year (default: current year) */
+        get: {
+            parameters: {
+                query?: {
+                    yearId?: string;
+                };
+                header?: never;
+                path: {
+                    studentId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            student: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                admissionNo: string;
+                            };
+                            year: {
+                                /** Format: uuid */
+                                id: string;
+                                label: string;
+                            };
+                            years: {
+                                /** Format: uuid */
+                                id: string;
+                                label: string;
+                                isCurrent: boolean;
+                            }[];
+                            dues: {
+                                /** Format: uuid */
+                                id: string;
+                                installment: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                    /** Format: date */
+                                    dueOn: string;
+                                };
+                                classLabel: string;
+                                lines: {
+                                    /** Format: uuid */
+                                    headId: string;
+                                    name: string;
+                                    periods: number;
+                                    amountPaise: number;
+                                    offPaise: number;
+                                    totalPaise: number;
+                                }[];
+                                totalPaise: number;
+                                raisedAt: string;
+                                raisedBy: string | null;
+                            }[];
+                            ledger: {
+                                /** Format: uuid */
+                                id: string;
+                                at: string;
+                                /** @enum {string} */
+                                kind: "due";
+                                description: string;
+                                amountPaise: number;
+                                balancePaise: number;
+                            }[];
+                            balancePaise: number;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;

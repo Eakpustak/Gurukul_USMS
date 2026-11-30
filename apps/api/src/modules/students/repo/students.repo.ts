@@ -222,6 +222,34 @@ export const studentsRepo = {
     });
   },
 
+  /** Every enrolment of a year with the student's dates (for fee dues). */
+  yearRoll(db: Q, yearId: string) {
+    return db.enrollment.findMany({
+      where: { academicYearId: yearId },
+      select: {
+        status: true,
+        section: {
+          select: {
+            name: true,
+            schoolClass: { select: { id: true, name: true, stream: true, sortOrder: true } },
+          },
+        },
+        student: {
+          select: {
+            id: true,
+            firstName: true,
+            middleName: true,
+            lastName: true,
+            admissionNo: true,
+            status: true,
+            admittedOn: true,
+            leftOn: true,
+          },
+        },
+      },
+    });
+  },
+
   /** Students with their enrolment (if any) in one academic year. */
   inYear(db: Q, studentIds: string[], yearId: string) {
     return db.student.findMany({

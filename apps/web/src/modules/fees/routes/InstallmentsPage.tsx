@@ -31,6 +31,7 @@ import {
 import { ApiError } from '../../../lib/api';
 import { useCan } from '../../../lib/bootstrap';
 import { formatDate } from '../../../lib/format';
+import RaiseDuesDialog from '../RaiseDuesDialog';
 import {
   useCreateInstallment,
   useDeleteInstallment,
@@ -85,6 +86,8 @@ export default function InstallmentsPage() {
   const canConcessions = useCan(FEES_PERMISSIONS.concessionRead);
   const [editing, setEditing] = useState<FeeInstallment | 'new' | null>(null);
   const [deleting, setDeleting] = useState<FeeInstallment | null>(null);
+  const [raising, setRaising] = useState<FeeInstallment | null>(null);
+  const canRaise = useCan(FEES_PERMISSIONS.duesRaise);
   const [planning, setPlanning] = useState<FeePlanHead | null>(null);
   const p = q.data;
 
@@ -159,6 +162,8 @@ export default function InstallmentsPage() {
             onAdd={() => setEditing('new')}
             onEdit={setEditing}
             onDelete={setDeleting}
+            onRaise={setRaising}
+            canRaise={canRaise}
           />
           {p.installments.length ? (
             <>
@@ -168,6 +173,7 @@ export default function InstallmentsPage() {
           ) : null}
           <InstallmentDialog installment={editing} plan={p} onClose={() => setEditing(null)} />
           <DeleteInstallmentDialog installment={deleting} onClose={() => setDeleting(null)} />
+          <RaiseDuesDialog installment={raising} onClose={() => setRaising(null)} />
           <HeadPlanDialog head={planning} plan={p} onClose={() => setPlanning(null)} />
         </>
       )}
@@ -182,8 +188,12 @@ function InstallmentsCard({
   onAdd,
   onEdit,
   onDelete,
+  onRaise,
+  canRaise,
 }: {
   plan: FeePlan;
+  onRaise: (i: FeeInstallment) => void;
+  canRaise: boolean;
   onAdd: () => void;
   onEdit: (i: FeeInstallment) => void;
   onDelete: (i: FeeInstallment) => void;
@@ -222,7 +232,8 @@ function InstallmentsCard({
                 <th className="h-10 px-4 font-medium">Installment</th>
                 <th className="h-10 px-4 font-medium">Due on</th>
                 <th className="h-10 px-4 text-right font-medium">Heads</th>
-                {plan.canManage ? (
+                <th className="h-10 px-4 text-right font-medium">Dues raised</th>
+                {plan.canManage || canRaise ? (
                   <th className="h-10 w-24 px-4">
                     <span className="sr-only">Actions</span>
                   </th>
@@ -235,25 +246,48 @@ function InstallmentsCard({
                   <td className="h-12 px-4 font-medium">{i.name}</td>
                   <td className="whitespace-nowrap px-4 tabular">{formatDate(i.dueOn)}</td>
                   <td className="px-4 text-right tabular">{i.headCount}</td>
-                  {plan.canManage ? (
+                  <td className="whitespace-nowrap px-4 text-right tabular">
+                    {i.raisedCount ? (
+                      <>
+                        {formatPaise(i.raisedPaise)}
+                        <span className="block text-xs text-muted">
+                          {i.raisedCount} student{i.raisedCount === 1 ? '' : 's'}
+                        </span>
+                      </>
+                    ) : (
+                      <span className="text-muted">Not yet</span>
+                    )}
+                  </td>
+                  {plan.canManage || canRaise ? (
                     <td className="whitespace-nowrap px-2 text-right">
-                      <Button
-                        size="icon-sm"
-                        variant="ghost"
-                        aria-label={`Edit ${i.name}`}
-                        onClick={() => onEdit(i)}
-                      >
-                        <Pencil />
-                      </Button>
-                      <Button
-                        size="icon-sm"
-                        variant="ghost"
-                        aria-label={`Delete ${i.name}`}
-                        className="hover:text-danger"
-                        onClick={() => onDelete(i)}
-                      >
-                        <Trash2 />
-                      </Button>
+                      {canRaise ? (
+                        <Button size="sm" variant="outline" onClick={() => onRaise(i)}>
+                          {i.raisedCount ? 'Raise for new students' : 'Raise dues'}
+                        </Button>
+                      ) : null}
+                      {plan.canManage ? (
+                        <>
+                          <Button
+                            size="icon-sm"
+                            variant="ghost"
+                            aria-label={`Edit ${i.name}`}
+                            onClick={() => onEdit(i)}
+                          >
+                            <Pencil />
+                          </Button>
+                          <Button
+                            size="icon-sm"
+                            variant="ghost"
+                            aria-label={`Delete ${i.name}`}
+                            className="hover:text-danger"
+                            onClick={() => onDelete(i)}
+                            disabled={i.raisedCount > 0}
+                            title={i.raisedCount ? 'Dues have been raised for it' : undefined}
+                          >
+                            <Trash2 />
+                          </Button>
+                        </>
+                      ) : null}
                     </td>
                   ) : null}
                 </tr>

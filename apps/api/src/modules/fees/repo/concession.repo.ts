@@ -91,6 +91,14 @@ export const concessionRepo = {
     return r.count === 1;
   },
 
+  /** Approved concessions of a year, with their heads (for raising dues). */
+  approvedInYear(db: Q, yearId: string) {
+    return db.feeConcession.findMany({
+      where: { academicYearId: yearId, status: 'approved' },
+      select: { studentId: true, mode: true, value: true, heads: { select: { headId: true } } },
+    });
+  },
+
   /** Is a head named by any concession (any status)? Then it can't be deleted. */
   countForHead(db: Q, headId: string) {
     return db.feeConcessionHead.count({ where: { headId } });

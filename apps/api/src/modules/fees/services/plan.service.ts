@@ -21,6 +21,7 @@ import { AppError, errors } from '../../../platform/errors/index.js';
 import { listYearClasses } from '../../academics/index.js';
 import { getAcademicYear, listAcademicYears } from '../../core-settings/index.js';
 import { feesRepo } from '../repo/fees.repo.js';
+import { duesRepo } from '../repo/dues.repo.js';
 import { planRepo, type InstallmentRow } from '../repo/plan.repo.js';
 import { toHead } from './fees.service.js';
 
@@ -64,11 +65,16 @@ const installmentAudit = (i: InstallmentRow) => ({
   yearId: i.academicYearId,
 });
 
-const toInstallment = (i: InstallmentRow): FeeInstallment => ({
+const toInstallment = (
+  i: InstallmentRow,
+  raised?: { count: number; paise: number },
+): FeeInstallment => ({
   id: i.id,
   name: i.name,
   dueOn: iso(i.dueOn),
   headCount: i.heads.length,
+  raisedCount: raised?.count ?? 0,
+  raisedPaise: raised?.paise ?? 0,
   updatedAt: i.updatedAt.toISOString(),
 });
 
@@ -173,6 +179,7 @@ export function planService(ctx: PlatformContext) {
 
     const installments = await planRepo.listOfYear(ctx.db, year.id);
     const ids = installments.map((i) => i.id);
+    const raised = await duesRepo.raisedByInstallment(ctx.db, ids);
     const links = installments.flatMap((i) =>
       i.heads.map((h) => ({ headId: h.headId, installmentId: i.id, periods: h.periods })),
     );
@@ -191,7 +198,7 @@ export function planService(ctx: PlatformContext) {
     return {
       year: { id: year.id, label: year.label, startDate: year.startDate, endDate: year.endDate },
       years,
-      installments: installments.map(toInstallment),
+      installments: installments.map((i) => toInstallment(i, raised.get(i.id))),
       heads: all
         .filter((h) => h.active || used.has(h.id))
         .map((h) => {
@@ -293,12 +300,18 @@ export function planService(ctx: PlatformContext) {
         })
         .catch(duplicateName);
       changed();
-      return toInstallment(row);
+      const raised = await duesRepo.raisedByInstallment(ctx.db, [id]);
+      return toInstallment(row, raised.get(id));
     },
 
     /** Removes the installment and the charges planned in it (those heads then need re-planning). */
     async removeInstallment(id: string, meta: AuditRequestMeta) {
       const before = await installmentOrFail(id);
+      const raised = await duesRepo.countForInstallment(ctx.db, id);
+      if (raised)
+        throw errors.conflict(
+          `${before.name}'s dues have been raised for ${raised} student${raised === 1 ? '' : 's'}, so it can't be deleted.`,
+        );
       await ctx.db.$transaction(async (tx) => {
         await planRepo.remove(tx, id);
         await ctx.audit.record(tx, meta, {

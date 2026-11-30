@@ -17,6 +17,7 @@ import { AppError, errors } from '../../../platform/errors/index.js';
 import { getClass, listYearClasses } from '../../academics/index.js';
 import { listAcademicYears } from '../../core-settings/index.js';
 import { concessionRepo } from '../repo/concession.repo.js';
+import { duesRepo } from '../repo/dues.repo.js';
 import { feesRepo, type HeadRow } from '../repo/fees.repo.js';
 
 type HeadBody = z.output<typeof FeeHeadInputSchema>;
@@ -131,6 +132,8 @@ export function feesService(ctx: PlatformContext) {
     async removeHead(id: string, meta: AuditRequestMeta) {
       const before = await headOrFail(id);
       const inUse = (await heads()).find((x) => x.id === id)?.classCount ?? 0;
+      if (await duesRepo.countLinesForHead(ctx.db, id))
+        throw errors.conflict(`${before.name} is on raised dues. Archive it instead.`);
       const withConcessions = await concessionRepo.countForHead(ctx.db, id);
       if (withConcessions)
         throw errors.conflict(

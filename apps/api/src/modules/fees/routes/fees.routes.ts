@@ -29,12 +29,16 @@ import {
   FeeSettingsSchema,
   FeeStudentParamsSchema,
   FeeStudentSchema,
+  FeeRaisePreviewSchema,
+  FeeRaiseResultSchema,
+  FeeStudentDuesSchema,
 } from '@usms/shared';
 import type { PlatformContext } from '../../../platform/context.js';
 import { auditMeta } from '../../../platform/http/meta.js';
 import { feesService } from '../services/fees.service.js';
 import { planService } from '../services/plan.service.js';
 import { concessionService } from '../services/concession.service.js';
+import { duesService } from '../services/dues.service.js';
 
 const P = FEES_PERMISSIONS;
 const tags = ['fees'];
@@ -44,6 +48,7 @@ export async function feesRoutes(app: FastifyInstance, ctx: PlatformContext) {
   const svc = feesService(ctx);
   const plan = planService(ctx);
   const conc = concessionService(ctx);
+  const dues = duesService(ctx);
   const guard = (permission: string) => ({
     onRequest: [ctx.guards.authenticate],
     preValidation: [ctx.guards.requirePermission(permission)],
@@ -344,5 +349,52 @@ export async function feesRoutes(app: FastifyInstance, ctx: PlatformContext) {
       },
     },
     (req) => conc.putSettings(req.body, auditMeta(req)),
+  );
+
+  /* ------------------------------------------------------------ dues and ledger */
+
+  r.get(
+    '/installments/:id/raise',
+    {
+      ...guard(P.duesRaise),
+      schema: {
+        tags,
+        summary:
+          "Preview raising an installment's dues: who is charged what, who is skipped and why",
+        params: FeeIdParamsSchema,
+        response: { 200: FeeRaisePreviewSchema },
+      },
+    },
+    (req) => dues.preview(req.params.id),
+  );
+
+  r.post(
+    '/installments/:id/raise',
+    {
+      ...guard(P.duesRaise),
+      schema: {
+        tags,
+        summary:
+          "Raise an installment's dues for every student who owes it and isn't raised yet (409 while a charged head isn't fully placed)",
+        params: FeeIdParamsSchema,
+        response: { 200: FeeRaiseResultSchema },
+      },
+    },
+    (req) => dues.raise(req.params.id, auditMeta(req)),
+  );
+
+  r.get(
+    '/students/:studentId/dues',
+    {
+      ...guard(P.duesRead),
+      schema: {
+        tags,
+        summary: "A student's raised dues and fee ledger for a year (default: current year)",
+        params: FeeStudentParamsSchema,
+        querystring: FeeStructureQuerySchema,
+        response: { 200: FeeStudentDuesSchema },
+      },
+    },
+    (req) => dues.studentDues(req.params.studentId, req.query.yearId),
   );
 }

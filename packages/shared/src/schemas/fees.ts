@@ -12,6 +12,10 @@ export const FEES_PERMISSIONS = {
   concessionWrite: 'fees:concession:write',
   /** Approve or decline concessions; set the school's concession rules. */
   concessionApprove: 'fees:concession:approve',
+  /** See raised dues and a student's fee ledger. */
+  duesRead: 'fees:dues:read',
+  /** Raise an installment's dues for students. */
+  duesRaise: 'fees:dues:raise',
 } as const;
 
 /**
@@ -219,6 +223,9 @@ export const FeeInstallmentSchema = z.object({
   dueOn: IsoDateSchema,
   /** Heads with at least one charge in it. */
   headCount: z.number().int(),
+  /** Students its dues have been raised for, and the total raised. */
+  raisedCount: z.number().int(),
+  raisedPaise: z.number().int(),
   updatedAt: z.string(),
 });
 export type FeeInstallment = z.infer<typeof FeeInstallmentSchema>;
@@ -534,4 +541,192 @@ export function studentHeadsAfterConcessions(
       netPaise: i.amountPaise - off,
     };
   });
+}
+
+/* ------------------------------------------------------------ dues and ledger (slice 4) */
+
+/** Why a student isn't charged when an installment's dues are raised. */
+export const DUE_SKIP_REASONS = ['raised', 'joined_after', 'left', 'nothing_due'] as const;
+export type DueSkipReason = (typeof DUE_SKIP_REASONS)[number];
+export const DUE_SKIP_LABEL: Record<DueSkipReason, string> = {
+  raised: 'Already raised',
+  joined_after: 'Joined after the due date',
+  left: 'Left on or before the due date',
+  nothing_due: 'Nothing due in this installment',
+};
+
+export const FeeDueLineSchema = z.object({
+  headId: z.uuid(),
+  name: z.string(),
+  /** Charges of the head in this installment. */
+  periods: z.number().int(),
+  /** Per charge, before and off (concessions). */
+  amountPaise: z.number().int(),
+  offPaise: z.number().int(),
+  /** (amount − off) × periods. */
+  totalPaise: z.number().int(),
+});
+export type FeeDueLine = z.infer<typeof FeeDueLineSchema>;
+
+const DueStudent = z.object({
+  studentId: z.uuid(),
+  name: z.string(),
+  admissionNo: z.string(),
+  /** e.g. "Class 5 A". */
+  classLabel: z.string(),
+});
+
+export const FeeRaisePreviewSchema = z.object({
+  installment: z.object({ id: z.uuid(), name: z.string(), dueOn: IsoDateSchema, yearId: z.uuid() }),
+  /** Students who will be charged now, by class then name. */
+  toRaise: z.array(
+    DueStudent.extend({ lines: z.array(FeeDueLineSchema), totalPaise: z.number().int() }),
+  ),
+  skipped: z.array(DueStudent.extend({ reason: z.enum(DUE_SKIP_REASONS) })),
+  totalPaise: z.number().int(),
+  /** Already raised for this installment, before this run. */
+  raisedCount: z.number().int(),
+  raisedPaise: z.number().int(),
+  /**
+   * Heads in this installment whose plan doesn't add up to their charges per year. Raising is
+   * refused until they are fixed, so nobody is charged a partial plan.
+   */
+  blockedBy: z.array(z.object({ headId: z.uuid(), name: z.string() })),
+});
+export type FeeRaisePreview = z.infer<typeof FeeRaisePreviewSchema>;
+
+export const FeeRaiseResultSchema = z.object({
+  raised: z.number().int(),
+  totalPaise: z.number().int(),
+  skipped: z.number().int(),
+});
+export type FeeRaiseResult = z.infer<typeof FeeRaiseResultSchema>;
+
+export const FEE_LEDGER_KINDS = ['due'] as const;
+export type FeeLedgerKind = (typeof FEE_LEDGER_KINDS)[number];
+
+export const FeeStudentDuesSchema = z.object({
+  student: z.object({ id: z.uuid(), name: z.string(), admissionNo: z.string() }),
+  year: z.object({ id: z.uuid(), label: z.string() }),
+  years: z.array(z.object({ id: z.uuid(), label: z.string(), isCurrent: z.boolean() })),
+  /** Raised dues by due date. */
+  dues: z.array(
+    z.object({
+      id: z.uuid(),
+      installment: z.object({ id: z.uuid(), name: z.string(), dueOn: IsoDateSchema }),
+      classLabel: z.string(),
+      lines: z.array(FeeDueLineSchema),
+      totalPaise: z.number().int(),
+      raisedAt: z.string(),
+      raisedBy: z.string().nullable(),
+    }),
+  ),
+  /** The year's ledger, oldest first, with the running balance (+ = owed by the student). */
+  ledger: z.array(
+    z.object({
+      id: z.uuid(),
+      at: z.string(),
+      kind: z.enum(FEE_LEDGER_KINDS),
+      description: z.string(),
+      amountPaise: z.number().int(),
+      balancePaise: z.number().int(),
+    }),
+  ),
+  balancePaise: z.number().int(),
+});
+export type FeeStudentDues = z.infer<typeof FeeStudentDuesSchema>;
+
+export interface DueStudentFacts {
+  /** Admission date (YYYY-MM-DD). */
+  admittedOn: string;
+  /** Leaving date, if the student has left. */
+  leftOn: string | null;
+  /** Left the school (student or enrolment status), with or without a date. */
+  left: boolean;
+}
+
+/**
+ * Which of a year's installments a student owes (fees.md §13, slice 4): those due on or after
+ * the admission date, and, for a student who left, only those due before the leaving date
+ * (a leaver with no date owes none still to raise).
+ */
+export function owesInstallment(s: DueStudentFacts, dueOn: string): boolean {
+  if (dueOn < s.admittedOn) return false;
+  if (s.left) return s.leftOn !== null && dueOn < s.leftOn;
+  return true;
+}
+
+/**
+ * A student's dues lines for one installment, or why there are none. One-time heads (`once`)
+ * are charged only to students admitted within the year (or up to `FEE_DUE_EARLY_DAYS` before
+ * it starts); when the installment such a head is planned in falls before the student joined,
+ * it is charged in the first installment they owe instead. Concessions (approved ones) are
+ * taken off each charge under the school's stacking rule. Heads must be fully planned.
+ */
+export function dueLinesFor(input: {
+  installmentId: string;
+  /** Every installment of the year. */
+  installments: ReadonlyArray<{ id: string; dueOn: string }>;
+  year: { startDate: string; endDate: string };
+  student: DueStudentFacts;
+  /** The class's amount per charge for each head it charges. */
+  items: ReadonlyArray<{ headId: string; amountPaise: number }>;
+  heads: ReadonlyArray<{ id: string; name: string; frequency: FeeFrequency }>;
+  plan: ReadonlyArray<{ headId: string; installmentId: string; periods: number }>;
+  concessions: ReadonlyArray<{ mode: ConcessionMode; value: number; headIds: readonly string[] }>;
+  stacking: ConcessionStacking;
+}): { skip: Exclude<DueSkipReason, 'raised'> } | { lines: FeeDueLine[]; totalPaise: number } {
+  const { student: s } = input;
+  const target = input.installments.find((i) => i.id === input.installmentId);
+  if (!target) throw new Error('dueLinesFor: unknown installment');
+  if (target.dueOn < s.admittedOn) return { skip: 'joined_after' };
+  if (!owesInstallment(s, target.dueOn)) return { skip: 'left' };
+
+  const earliest = (() => {
+    const d = new Date(`${input.year.startDate}T00:00:00Z`);
+    d.setUTCDate(d.getUTCDate() - FEE_DUE_EARLY_DAYS);
+    return d.toISOString().slice(0, 10);
+  })();
+  const admittedInYear = s.admittedOn >= earliest && s.admittedOn <= input.year.endDate;
+  const due = new Map(input.installments.map((i) => [i.id, i.dueOn]));
+  const firstOwed = [...input.installments]
+    .sort((a, b) => a.dueOn.localeCompare(b.dueOn) || a.id.localeCompare(b.id))
+    .find((i) => owesInstallment(s, i.dueOn));
+  const heads = new Map(input.heads.map((h) => [h.id, h]));
+
+  const lines: FeeDueLine[] = [];
+  for (const item of input.items) {
+    const head = heads.get(item.headId);
+    if (!head) continue;
+    const once = head.frequency === 'once';
+    if (once && !admittedInYear) continue;
+    const links = input.plan.filter((l) => l.headId === item.headId);
+    let periods = links.find((l) => l.installmentId === target.id)?.periods ?? 0;
+    if (once && firstOwed?.id === target.id) {
+      // Planned in an installment this student doesn't owe (before joining): charge it here.
+      periods += links
+        .filter(
+          (l) =>
+            l.installmentId !== target.id && !owesInstallment(s, due.get(l.installmentId) ?? ''),
+        )
+        .reduce((n, l) => n + l.periods, 0);
+    }
+    if (!periods) continue;
+    const off = concessionOffPaise(
+      item.amountPaise,
+      input.concessions.filter((c) => c.headIds.includes(item.headId)),
+      input.stacking,
+    );
+    lines.push({
+      headId: item.headId,
+      name: head.name,
+      periods,
+      amountPaise: item.amountPaise,
+      offPaise: off,
+      totalPaise: (item.amountPaise - off) * periods,
+    });
+  }
+  if (!lines.length) return { skip: 'nothing_due' };
+  lines.sort((a, b) => a.name.localeCompare(b.name));
+  return { lines, totalPaise: lines.reduce((t, l) => t + l.totalPaise, 0) };
 }
