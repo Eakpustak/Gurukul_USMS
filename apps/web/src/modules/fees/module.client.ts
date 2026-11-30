@@ -58,6 +58,12 @@ export default defineClientModule({
       component: () => import('./routes/ChildReceiptPage'),
     },
     {
+      path: '/fees/reports',
+      title: 'Fee reports',
+      permission: FEES_PERMISSIONS.reportRead,
+      component: () => import('./routes/ReportsPage'),
+    },
+    {
       path: '/fees/receipts/$id',
       title: 'Fee receipt',
       permission: FEES_PERMISSIONS.duesRead,
@@ -121,6 +127,18 @@ export default defineClientModule({
       label: 'Cashbook: all counters',
       to: '/fees/cashbook',
       permission: FEES_PERMISSIONS.cashbookRead,
+    },
+    {
+      id: 'fees.reports.collection',
+      label: 'Fee collection report',
+      to: '/fees/reports',
+      permission: FEES_PERMISSIONS.reportRead,
+    },
+    {
+      id: 'fees.reports.defaulters',
+      label: 'Fee defaulters',
+      to: '/fees/reports?tab=defaulters',
+      permission: FEES_PERMISSIONS.reportRead,
     },
   ],
 });

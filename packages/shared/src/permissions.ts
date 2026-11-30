@@ -105,6 +105,7 @@ export const SYSTEM_ROLES: readonly SystemRoleSeed[] = [
       all(FEES_PERMISSIONS.cashbookRead),
       all(FEES_PERMISSIONS.cashbookReopen),
       all(FEES_PERMISSIONS.fineWaive),
+      all(FEES_PERMISSIONS.reportRead),
     ],
   },
   {
@@ -159,6 +160,7 @@ export const SYSTEM_ROLES: readonly SystemRoleSeed[] = [
       all(FEES_PERMISSIONS.concessionWrite),
       all(FEES_PERMISSIONS.duesRead),
       all(FEES_PERMISSIONS.duesRaise),
+      all(FEES_PERMISSIONS.reportRead),
       all(FEES_PERMISSIONS.paymentCollect),
       all(FEES_PERMISSIONS.cashbookRead),
       all(FEES_PERMISSIONS.cashbookClose),

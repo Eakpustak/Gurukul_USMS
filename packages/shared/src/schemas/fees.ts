@@ -30,6 +30,8 @@ export const FEES_PERMISSIONS = {
   fineWaive: 'fees:fine:waive',
   /** A parent's view of their own children's fees and receipts (scope own-children). */
   childRead: 'fees:child:read',
+  /** Collection reports and the defaulters list. */
+  reportRead: 'fees:report:read',
 } as const;
 
 export const FEES_FLAGS = {
@@ -1304,3 +1306,120 @@ export const ChildFeesSchema = z.object({
   ),
 });
 export type ChildFees = z.infer<typeof ChildFeesSchema>;
+
+/* ------------------------------------------------------------ reports (slice 9) */
+
+/** Longest collection report range. */
+export const REPORT_MAX_DAYS = 366;
+
+/**
+ * Split `amount` over parts in proportion to their weights (fees.md §13, slice 9): each gets
+ * floor(amount × weight / total); paise left over go to the largest weight (first on a tie).
+ * Always sums to `amount`.
+ */
+export function splitInProportion(amount: number, weights: readonly number[]): number[] {
+  const total = weights.reduce((t, w) => t + w, 0);
+  if (!weights.length) return [];
+  if (total <= 0) return weights.map((_, i) => (i === 0 ? amount : 0));
+  const parts = weights.map((w) => Math.floor((amount * w) / total));
+  const left = amount - parts.reduce((t, p) => t + p, 0);
+  let big = 0;
+  weights.forEach((w, i) => {
+    if (w > weights[big]!) big = i;
+  });
+  parts[big]! += left;
+  return parts;
+}
+
+export const CollectionQuerySchema = z
+  .object({ from: IsoDateSchema, to: IsoDateSchema })
+  .refine((q) => q.from <= q.to, { path: ['to'], message: 'The end is before the start' });
+
+const Bucket = z.object({
+  key: z.string(),
+  label: z.string(),
+  /** Receipts that counted in the range. */
+  count: z.number().int(),
+  paise: z.number().int(),
+  /** Receipts cancelled in the range (taken off on the cancel day). */
+  cancelledPaise: z.number().int(),
+  netPaise: z.number().int(),
+});
+export type CollectionBucket = z.infer<typeof Bucket>;
+
+export const CollectionReportSchema = z.object({
+  from: IsoDateSchema,
+  to: IsoDateSchema,
+  totals: z.object({
+    count: z.number().int(),
+    paise: z.number().int(),
+    cancelledCount: z.number().int(),
+    cancelledPaise: z.number().int(),
+    netPaise: z.number().int(),
+  }),
+  byDay: z.array(Bucket),
+  byMode: z.array(Bucket),
+  byCollector: z.array(Bucket),
+  byClass: z.array(Bucket),
+  /** Fee heads (split in proportion), plus "Late fines" and "Advance (not used yet)". */
+  byHead: z.array(Bucket),
+  /** Every receipt and cancellation in the range, oldest first (for CSV). */
+  entries: z.array(
+    z.object({
+      at: z.string(),
+      day: IsoDateSchema,
+      kind: z.enum(['receipt', 'cancelled']),
+      receiptNo: z.string(),
+      student: z.string(),
+      admissionNo: z.string(),
+      classLabel: z.string().nullable(),
+      mode: z.enum(PAYMENT_MODES),
+      collector: z.string().nullable(),
+      /** Negative for a cancellation. */
+      amountPaise: z.number().int(),
+    }),
+  ),
+});
+export type CollectionReport = z.infer<typeof CollectionReportSchema>;
+
+export const DefaultersQuerySchema = z.object({
+  yearId: z.uuid().optional(),
+  /** Owes on an installment that fell due more than this many days ago. Default: fine grace. */
+  overdueDays: z.coerce.number().int().min(0).max(365).optional(),
+  classId: z.uuid().optional(),
+});
+
+export const DefaultersReportSchema = z.object({
+  year: z.object({ id: z.uuid(), label: z.string() }),
+  today: IsoDateSchema,
+  overdueDays: z.number().int(),
+  classes: z.array(z.object({ id: z.uuid(), label: z.string() })),
+  data: z.array(
+    z.object({
+      studentId: z.uuid(),
+      name: z.string(),
+      admissionNo: z.string(),
+      classLabel: z.string(),
+      guardian: z.object({ name: z.string(), phone: z.string() }).nullable(),
+      installments: z.array(
+        z.object({
+          name: z.string(),
+          dueOn: IsoDateSchema,
+          daysOverdue: z.number().int(),
+          outstandingPaise: z.number().int(),
+        }),
+      ),
+      /** Dues owed on the overdue installments. */
+      overduePaise: z.number().int(),
+      /** Late fines owed (charged) or running on them. */
+      finePaise: z.number().int(),
+      oldestDaysOverdue: z.number().int(),
+    }),
+  ),
+  totals: z.object({
+    students: z.number().int(),
+    overduePaise: z.number().int(),
+    finePaise: z.number().int(),
+  }),
+});
+export type DefaultersReport = z.infer<typeof DefaultersReportSchema>;

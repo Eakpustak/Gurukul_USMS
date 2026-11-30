@@ -1,0 +1,46 @@
+import type { Db } from '../../../platform/db/index.js';
+import type { Prisma } from '../../../platform/db/index.js';
+
+const reportSelect = {
+  id: true,
+  studentId: true,
+  academicYearId: true,
+  receiptNo: true,
+  mode: true,
+  amountPaise: true,
+  status: true,
+  collectedBy: true,
+  paidAt: true,
+  cancelledAt: true,
+  allocations: {
+    where: { OR: [{ fineId: null }, { fine: { status: 'active' } }] },
+    select: {
+      amountPaise: true,
+      fineId: true,
+      due: { select: { lines: { select: { headId: true, headName: true, totalPaise: true } } } },
+    },
+  },
+} satisfies Prisma.FeePaymentSelect;
+
+export type ReportPayment = Awaited<ReturnType<typeof reportsRepo.countedBetween>>[number];
+
+/** Reads for fee reports (slice 9). */
+export const reportsRepo = {
+  /** Receipts that counted (paid, or paid then cancelled) in [from, to). */
+  countedBetween(db: Db, from: Date, to: Date) {
+    return db.feePayment.findMany({
+      where: { paidAt: { gte: from, lt: to }, status: { in: ['paid', 'cancelled'] } },
+      orderBy: { paidAt: 'asc' },
+      select: reportSelect,
+    });
+  },
+
+  /** Receipts cancelled in [from, to). */
+  cancelledBetween(db: Db, from: Date, to: Date) {
+    return db.feePayment.findMany({
+      where: { cancelledAt: { gte: from, lt: to }, status: 'cancelled' },
+      orderBy: { cancelledAt: 'asc' },
+      select: reportSelect,
+    });
+  },
+};

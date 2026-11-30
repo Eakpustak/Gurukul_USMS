@@ -8,12 +8,12 @@ export default defineModule<PlatformContext>({
   name: 'Fees & Payments',
   description:
     'Fee heads, structures, installments, concessions, dues, counter collection with receipts, the student ledger and day-end cashbook.',
-  version: '0.8.0',
+  version: '0.9.0',
   group: 'money',
   icon: 'wallet',
   defaultEnabled: false,
   dependsOn: ['academics', 'students', 'core.settings', 'core.rbac', 'core.notifications'],
-  pages: 6,
+  pages: 8,
   permissions: [
     { key: FEES_PERMISSIONS.structureRead, description: 'See fee heads and class fee structures' },
     {
@@ -53,6 +53,7 @@ export default defineModule<PlatformContext>({
       key: FEES_PERMISSIONS.childRead,
       description: "Parents: see their own children's fees and receipts",
     },
+    { key: FEES_PERMISSIONS.reportRead, description: 'Collection reports and the defaulters list' },
   ],
   flags: [
     {

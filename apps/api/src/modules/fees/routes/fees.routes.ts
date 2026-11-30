@@ -33,6 +33,10 @@ import {
   ChildFeesParamsSchema,
   ChildFeesSchema,
   ChildReceiptParamsSchema,
+  CollectionQuerySchema,
+  CollectionReportSchema,
+  DefaultersQuerySchema,
+  DefaultersReportSchema,
   FeeStudentParamsSchema,
   FeeStudentSchema,
   FeeRaisePreviewSchema,
@@ -62,6 +66,7 @@ import { duesService } from '../services/dues.service.js';
 import { paymentsService } from '../services/payments.service.js';
 import { cashbookService } from '../services/cashbook.service.js';
 import { childService } from '../services/child.service.js';
+import { reportsService } from '../services/reports.service.js';
 
 const P = FEES_PERMISSIONS;
 const tags = ['fees'];
@@ -75,6 +80,7 @@ export async function feesRoutes(app: FastifyInstance, ctx: PlatformContext) {
   const pay = paymentsService(ctx);
   const cash = cashbookService(ctx);
   const child = childService(ctx);
+  const reports = reportsService(ctx);
   /** Allowed with any one of these permissions. */
   const anyOf = (...permissions: string[]) => ({
     onRequest: [ctx.guards.authenticate],
@@ -672,5 +678,37 @@ export async function feesRoutes(app: FastifyInstance, ctx: PlatformContext) {
       },
     },
     (req) => child.receipt(req.principal!, req.params.studentId, req.params.paymentId),
+  );
+
+  /* ------------------------------------------------------------ reports */
+
+  r.get(
+    '/reports/collection',
+    {
+      ...guard(P.reportRead),
+      schema: {
+        tags,
+        summary:
+          'Collection between two days (IST, up to 366): by day, mode, collector, class and head; cancellations on their own day',
+        querystring: CollectionQuerySchema,
+        response: { 200: CollectionReportSchema },
+      },
+    },
+    (req) => reports.collection(req.query.from, req.query.to),
+  );
+
+  r.get(
+    '/reports/defaulters',
+    {
+      ...guard(P.reportRead),
+      schema: {
+        tags,
+        summary:
+          'Students owing on installments overdue by more than N days (default: late fine grace), with late fines',
+        querystring: DefaultersQuerySchema,
+        response: { 200: DefaultersReportSchema },
+      },
+    },
+    (req) => reports.defaulters(req.query),
   );
 }

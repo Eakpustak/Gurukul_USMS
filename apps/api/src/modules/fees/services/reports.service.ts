@@ -1,0 +1,245 @@
+import {
+  PAYMENT_MODE_LABEL,
+  REPORT_MAX_DAYS,
+  splitInProportion,
+  todayIst,
+  type CollectionBucket,
+  type CollectionReport,
+  type DefaultersQuerySchema,
+  type DefaultersReport,
+  type PaymentMode,
+} from '@usms/shared';
+import type { z } from 'zod';
+import type { PlatformContext } from '../../../platform/context.js';
+import { AppError, errors } from '../../../platform/errors/index.js';
+import { listYearClasses } from '../../academics/index.js';
+import { listAcademicYears } from '../../core-settings/index.js';
+import { primaryGuardians, studentsInYear, yearRoll } from '../../students/index.js';
+import { concessionRepo } from '../repo/concession.repo.js';
+import { finesRepo } from '../repo/fines.repo.js';
+import { reportsRepo, type ReportPayment } from '../repo/reports.repo.js';
+import { dueOutstanding, fineOutstanding, fineRule, wouldBeFine } from './settle.js';
+
+type DefaultersQuery = z.output<typeof DefaultersQuerySchema>;
+
+const istStart = (day: string) => new Date(`${day}T00:00:00+05:30`);
+const daysBetween = (a: string, b: string) =>
+  Math.round(
+    (new Date(`${b}T00:00:00Z`).getTime() - new Date(`${a}T00:00:00Z`).getTime()) / 86_400_000,
+  );
+const ymd = (d: Date) => d.toISOString().slice(0, 10);
+
+/** Sums receipts (+) and cancellations (−) into labelled buckets. */
+class Buckets {
+  private m = new Map<string, Omit<CollectionBucket, 'netPaise'>>();
+  add(key: string, label: string, paise: number, kind: 'receipt' | 'cancelled', count = 1) {
+    const b = this.m.get(key) ?? { key, label, count: 0, paise: 0, cancelledPaise: 0 };
+    if (kind === 'receipt') {
+      b.count += count;
+      b.paise += paise;
+    } else b.cancelledPaise += paise;
+    this.m.set(key, b);
+  }
+  list(sort: 'key' | 'net' = 'net'): CollectionBucket[] {
+    const rows = [...this.m.values()].map((b) => ({ ...b, netPaise: b.paise - b.cancelledPaise }));
+    return sort === 'key'
+      ? rows.sort((a, b) => a.key.localeCompare(b.key))
+      : rows.sort((a, b) => b.netPaise - a.netPaise || a.label.localeCompare(b.label));
+  }
+}
+
+/**
+ * What a receipt paid, by fee head (fees.md §13, slice 9): each installment allocation split
+ * over its heads in proportion to their amounts; late fines and money not used yet (advance)
+ * apart. Always sums to the receipt amount.
+ */
+function byHead(p: ReportPayment) {
+  const out: Array<{ key: string; label: string; paise: number }> = [];
+  let used = 0;
+  for (const a of p.allocations) {
+    used += a.amountPaise;
+    if (a.fineId || !a.due) {
+      out.push({ key: 'fine', label: 'Late fines', paise: a.amountPaise });
+      continue;
+    }
+    const lines = a.due.lines;
+    splitInProportion(
+      a.amountPaise,
+      lines.map((l) => l.totalPaise),
+    ).forEach((paise, i) => {
+      if (paise) out.push({ key: `head:${lines[i]!.headId}`, label: lines[i]!.headName, paise });
+    });
+  }
+  if (p.amountPaise > used)
+    out.push({ key: 'advance', label: 'Advance (not used yet)', paise: p.amountPaise - used });
+  return out;
+}
+
+/** Collection reports and the defaulters list (fees slice 9). */
+export function reportsService(ctx: PlatformContext) {
+  return {
+    /**
+     * Collection between two IST days (inclusive): receipts count on the day they were issued,
+     * cancellations come off on the day they were cancelled, so a past day never changes.
+     */
+    async collection(from: string, to: string): Promise<CollectionReport> {
+      if (daysBetween(from, to) + 1 > REPORT_MAX_DAYS)
+        throw new AppError('VALIDATION_ERROR', 400, `Up to ${REPORT_MAX_DAYS} days at a time.`, {
+          errors: [{ path: 'to', message: `Up to ${REPORT_MAX_DAYS} days` }],
+        });
+      const start = istStart(from);
+      const end = new Date(istStart(to).getTime() + 86_400_000);
+      const counted = await reportsRepo.countedBetween(ctx.db, start, end);
+      const cancelled = await reportsRepo.cancelledBetween(ctx.db, start, end);
+      const all = [...counted, ...cancelled];
+
+      const byYear = new Map<string, string[]>();
+      for (const p of all)
+        byYear.set(p.academicYearId, [...(byYear.get(p.academicYearId) ?? []), p.studentId]);
+      const students = new Map<string, Awaited<ReturnType<typeof studentsInYear>>>();
+      for (const [yearId, ids] of byYear)
+        students.set(yearId, await studentsInYear(ctx.db, ids, yearId));
+      const names = await concessionRepo.names(
+        ctx.db,
+        all.map((p) => p.collectedBy),
+      );
+      const who = (p: ReportPayment) => students.get(p.academicYearId)?.get(p.studentId);
+      const cls = (p: ReportPayment) => {
+        const s = who(p)?.placement;
+        return s ? `${s.classLabel} ${s.sectionName}` : null;
+      };
+
+      const day = new Buckets();
+      const mode = new Buckets();
+      const collector = new Buckets();
+      const klass = new Buckets();
+      const head = new Buckets();
+      const entries: CollectionReport['entries'] = [];
+
+      const record = (p: ReportPayment, kind: 'receipt' | 'cancelled', at: Date) => {
+        const d = todayIst(at);
+        const c = cls(p);
+        const collectorName = p.collectedBy ? (names.get(p.collectedBy) ?? 'Unknown') : 'Unknown';
+        day.add(d, d, p.amountPaise, kind);
+        mode.add(p.mode, PAYMENT_MODE_LABEL[p.mode as PaymentMode], p.amountPaise, kind);
+        collector.add(p.collectedBy ?? 'unknown', collectorName, p.amountPaise, kind);
+        klass.add(c ?? 'none', c ?? 'Not in a class', p.amountPaise, kind);
+        for (const h of byHead(p)) head.add(h.key, h.label, h.paise, kind, 0);
+        const s = who(p);
+        entries.push({
+          at: at.toISOString(),
+          day: d,
+          kind,
+          receiptNo: p.receiptNo!,
+          student: s?.name ?? 'Unknown student',
+          admissionNo: s?.admissionNo ?? '',
+          classLabel: c,
+          mode: p.mode as PaymentMode,
+          collector: p.collectedBy ? (names.get(p.collectedBy) ?? null) : null,
+          amountPaise: kind === 'receipt' ? p.amountPaise : -p.amountPaise,
+        });
+      };
+      for (const p of counted) record(p, 'receipt', p.paidAt!);
+      for (const p of cancelled) record(p, 'cancelled', p.cancelledAt!);
+      entries.sort((a, b) => a.at.localeCompare(b.at));
+
+      const paise = counted.reduce((t, p) => t + p.amountPaise, 0);
+      const cancelledPaise = cancelled.reduce((t, p) => t + p.amountPaise, 0);
+      return {
+        from,
+        to,
+        totals: {
+          count: counted.length,
+          paise,
+          cancelledCount: cancelled.length,
+          cancelledPaise,
+          netPaise: paise - cancelledPaise,
+        },
+        byDay: day.list('key'),
+        byMode: mode.list(),
+        byCollector: collector.list(),
+        byClass: klass.list(),
+        byHead: head.list(),
+        entries,
+      };
+    },
+
+    /**
+     * Students owing on an installment that fell due more than `overdueDays` ago (default: the
+     * late fine grace days, else 0), with the late fines owed or running on those installments.
+     */
+    async defaulters(q: DefaultersQuery): Promise<DefaultersReport> {
+      const years = await listAcademicYears(ctx.db);
+      const year = q.yearId ? years.find((y) => y.id === q.yearId) : years.find((y) => y.isCurrent);
+      if (!year) throw errors.notFound('Academic year');
+      const today = todayIst();
+      const rule = await fineRule(ctx, ctx.db);
+      const settings = await concessionRepo.settings(ctx.db);
+      const graceDays =
+        (settings?.lateFine as { graceDays?: number } | null | undefined)?.graceDays ?? 0;
+      const overdueDays = q.overdueDays ?? graceDays;
+
+      const roll = new Map((await yearRoll(ctx.db, year.id)).map((s) => [s.studentId, s]));
+      const kinds = rule ? await finesRepo.approvedKindsOfYear(ctx.db, year.id) : new Map();
+      const rows = new Map<string, DefaultersReport['data'][number]>();
+      for (const d of await finesRepo.duesOfYear(ctx.db, year.id)) {
+        const dueOn = ymd(d.installment.dueOn);
+        const late = daysBetween(dueOn, today);
+        const owed = dueOutstanding(d);
+        if (late <= overdueDays || owed <= 0) continue;
+        const s = roll.get(d.studentId);
+        if (!s || (q.classId && s.classId !== q.classId)) continue;
+        const exempt = !rule || rule.exemptKinds.some((k) => kinds.get(d.studentId)?.has(k));
+        const fine = d.fines.length
+          ? fineOutstanding(d)
+          : !exempt
+            ? (wouldBeFine(d, rule!, today)?.net ?? 0)
+            : 0;
+        const row = rows.get(d.studentId) ?? {
+          studentId: d.studentId,
+          name: s.name,
+          admissionNo: s.admissionNo,
+          classLabel: s.classLabel,
+          guardian: null,
+          installments: [],
+          overduePaise: 0,
+          finePaise: 0,
+          oldestDaysOverdue: 0,
+        };
+        row.installments.push({
+          name: d.installment.name,
+          dueOn,
+          daysOverdue: late,
+          outstandingPaise: owed,
+        });
+        row.overduePaise += owed;
+        row.finePaise += fine;
+        row.oldestDaysOverdue = Math.max(row.oldestDaysOverdue, late);
+        rows.set(d.studentId, row);
+      }
+      const guardians = await primaryGuardians(ctx.db, [...rows.keys()]);
+      const data = [...rows.values()]
+        .map((r) => ({ ...r, guardian: guardians.get(r.studentId) ?? null }))
+        .sort(
+          (a, b) =>
+            b.overduePaise + b.finePaise - (a.overduePaise + a.finePaise) ||
+            a.name.localeCompare(b.name),
+        );
+      return {
+        year: { id: year.id, label: year.label },
+        today,
+        overdueDays,
+        classes: (await listYearClasses(ctx.db, year.id)).map((c) => ({
+          id: c.id,
+          label: c.label,
+        })),
+        data,
+        totals: {
+          students: data.length,
+          overduePaise: data.reduce((t, r) => t + r.overduePaise, 0),
+          finePaise: data.reduce((t, r) => t + r.finePaise, 0),
+        },
+      };
+    },
+  };
+}

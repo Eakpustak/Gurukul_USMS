@@ -38,6 +38,44 @@ export const finesRepo = {
     });
   },
 
+  /** Every student's dues of a year, as `duesOf` (for the defaulters list). */
+  duesOfYear(db: Q, yearId: string) {
+    return db.feeDue.findMany({
+      where: { installment: { academicYearId: yearId } },
+      orderBy: [{ installment: { dueOn: 'asc' } }, { raisedAt: 'asc' }, { id: 'asc' }],
+      select: {
+        id: true,
+        studentId: true,
+        totalPaise: true,
+        raisedAt: true,
+        installment: { select: { name: true, dueOn: true } },
+        allocations: { where: paidOnly, select: { amountPaise: true } },
+        fines: {
+          where: { status: 'active' },
+          select: {
+            id: true,
+            amountPaise: true,
+            daysLate: true,
+            allocations: { where: paidOnly, select: { amountPaise: true } },
+            waivers: { select: { amountPaise: true, waivesAll: true } },
+          },
+        },
+        waivers: { select: { amountPaise: true, waivesAll: true, fineId: true } },
+      },
+    });
+  },
+
+  /** Approved concession kinds per student in a year (for fine exemptions). */
+  async approvedKindsOfYear(db: Q, yearId: string) {
+    const rows = await db.feeConcession.findMany({
+      where: { academicYearId: yearId, status: 'approved' },
+      select: { studentId: true, kind: true },
+    });
+    const out = new Map<string, Set<string>>();
+    for (const r of rows) out.set(r.studentId, (out.get(r.studentId) ?? new Set()).add(r.kind));
+    return out;
+  },
+
   /** Kinds of the student's approved concessions in a year (for fine exemptions). */
   async approvedKinds(db: Q, studentId: string, yearId: string) {
     const rows = await db.feeConcession.findMany({

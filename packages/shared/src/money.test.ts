@@ -5,6 +5,7 @@ import {
   concessionOffPaise,
   FeePaymentInputSchema,
   lateFineFor,
+  splitInProportion,
   paiseInWords,
   dueLinesFor,
   type DueStudentFacts,
@@ -406,5 +407,19 @@ describe('late fine (fees slice 7)', () => {
     const jan = { kind: 'per_month' as const, amountPaise: 100, graceDays: 0, capPaise: null };
     expect(lateFineFor(jan, '2027-01-31', '2027-02-28').paise).toBe(100);
     expect(lateFineFor(jan, '2027-01-31', '2027-03-01').paise).toBe(200);
+  });
+});
+
+describe('reports (fees slice 9)', () => {
+  it('splits a payment over heads in proportion; leftover paise to the largest', () => {
+    expect(splitInProportion(100_000, [200_000, 50_000, 50_000])).toEqual([66_668, 16_666, 16_666]);
+    expect(splitInProportion(1, [1, 1])).toEqual([1, 0]);
+    expect(splitInProportion(300, [100, 200])).toEqual([100, 200]);
+    for (const [a, w] of [
+      [999_999, [3, 7, 11]],
+      [17, [5, 5, 5, 5]],
+    ] as const)
+      expect(splitInProportion(a, w).reduce((t, x) => t + x, 0)).toBe(a);
+    expect(splitInProportion(500, [0, 0])).toEqual([500, 0]);
   });
 });

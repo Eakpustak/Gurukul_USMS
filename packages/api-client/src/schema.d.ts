@@ -12388,6 +12388,192 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/fees/reports/collection": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Collection between two days (IST, up to 366): by day, mode, collector, class and head; cancellations on their own day */
+        get: {
+            parameters: {
+                query: {
+                    from: string;
+                    to: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: date */
+                            from: string;
+                            /** Format: date */
+                            to: string;
+                            totals: {
+                                count: number;
+                                paise: number;
+                                cancelledCount: number;
+                                cancelledPaise: number;
+                                netPaise: number;
+                            };
+                            byDay: {
+                                key: string;
+                                label: string;
+                                count: number;
+                                paise: number;
+                                cancelledPaise: number;
+                                netPaise: number;
+                            }[];
+                            byMode: {
+                                key: string;
+                                label: string;
+                                count: number;
+                                paise: number;
+                                cancelledPaise: number;
+                                netPaise: number;
+                            }[];
+                            byCollector: {
+                                key: string;
+                                label: string;
+                                count: number;
+                                paise: number;
+                                cancelledPaise: number;
+                                netPaise: number;
+                            }[];
+                            byClass: {
+                                key: string;
+                                label: string;
+                                count: number;
+                                paise: number;
+                                cancelledPaise: number;
+                                netPaise: number;
+                            }[];
+                            byHead: {
+                                key: string;
+                                label: string;
+                                count: number;
+                                paise: number;
+                                cancelledPaise: number;
+                                netPaise: number;
+                            }[];
+                            entries: {
+                                at: string;
+                                /** Format: date */
+                                day: string;
+                                /** @enum {string} */
+                                kind: "receipt" | "cancelled";
+                                receiptNo: string;
+                                student: string;
+                                admissionNo: string;
+                                classLabel: string | null;
+                                /** @enum {string} */
+                                mode: "cash" | "upi" | "card" | "cheque" | "bank_transfer";
+                                collector: string | null;
+                                amountPaise: number;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fees/reports/defaulters": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Students owing on installments overdue by more than N days (default: late fine grace), with late fines */
+        get: {
+            parameters: {
+                query?: {
+                    yearId?: string;
+                    overdueDays?: number;
+                    classId?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            year: {
+                                /** Format: uuid */
+                                id: string;
+                                label: string;
+                            };
+                            /** Format: date */
+                            today: string;
+                            overdueDays: number;
+                            classes: {
+                                /** Format: uuid */
+                                id: string;
+                                label: string;
+                            }[];
+                            data: {
+                                /** Format: uuid */
+                                studentId: string;
+                                name: string;
+                                admissionNo: string;
+                                classLabel: string;
+                                guardian: {
+                                    name: string;
+                                    phone: string;
+                                } | null;
+                                installments: {
+                                    name: string;
+                                    /** Format: date */
+                                    dueOn: string;
+                                    daysOverdue: number;
+                                    outstandingPaise: number;
+                                }[];
+                                overduePaise: number;
+                                finePaise: number;
+                                oldestDaysOverdue: number;
+                            }[];
+                            totals: {
+                                students: number;
+                                overduePaise: number;
+                                finePaise: number;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {

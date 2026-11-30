@@ -222,6 +222,14 @@ export const studentsRepo = {
     });
   },
 
+  /** Primary guardian (name, phone) of each student. */
+  primaryGuardians(db: Q, studentIds: string[]) {
+    return db.studentGuardian.findMany({
+      where: { studentId: { in: studentIds }, isPrimary: true },
+      select: { studentId: true, guardian: { select: { name: true, phone: true } } },
+    });
+  },
+
   /** Every enrolment of a year with the student's dates (for fee dues). */
   yearRoll(db: Q, yearId: string) {
     return db.enrollment.findMany({

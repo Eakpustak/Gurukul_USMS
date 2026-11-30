@@ -47,6 +47,7 @@ import StudentPicker, { type PickedStudent } from '../StudentPicker';
 const PAGE: string = '/fees/collect';
 const RECEIPT: string = '/fees/receipts/$id';
 const CASHBOOK: string = '/fees/cashbook';
+const REPORTS: string = '/fees/reports';
 
 const STATUS_TONE = {
   pending: 'warning',
@@ -75,6 +76,7 @@ export default function CollectPage() {
   const navigate = useNavigate();
   const tab: Tab = search.tab === 'pending' || search.tab === 'cancelled' ? search.tab : 'today';
   const canCollect = useCan(FEES_PERMISSIONS.paymentCollect);
+  const canReports = useCan(FEES_PERMISSIONS.reportRead);
   const [student, setStudent] = useState<PickedStudent | null>(null);
 
   return (
@@ -85,6 +87,11 @@ export default function CollectPage() {
           <Button asChild variant="outline" size="sm">
             <Link to={CASHBOOK}>Cashbook</Link>
           </Button>
+          {canReports ? (
+            <Button asChild variant="outline" size="sm">
+              <Link to={REPORTS}>Reports</Link>
+            </Button>
+          ) : null}
         </div>
         <p className="max-w-2xl text-muted">
           Take a payment against a student's raised dues; it pays the oldest first and anything

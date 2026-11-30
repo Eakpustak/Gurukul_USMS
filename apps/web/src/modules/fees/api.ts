@@ -335,3 +335,20 @@ export function useChildReceipt(studentId: string | undefined, paymentId: string
       ),
   });
 }
+
+/* ------------------------------------------------------------ reports */
+
+export function useCollectionReport(from: string, to: string) {
+  return useQuery({
+    queryKey: [...feesKey, 'report', 'collection', from, to],
+    queryFn: () =>
+      unwrap(api.GET('/api/v1/fees/reports/collection', { params: { query: { from, to } } })),
+  });
+}
+
+export function useDefaulters(query: { overdueDays?: number; classId?: string }) {
+  return useQuery({
+    queryKey: [...feesKey, 'report', 'defaulters', query],
+    queryFn: () => unwrap(api.GET('/api/v1/fees/reports/defaulters', { params: { query } })),
+  });
+}

@@ -220,3 +220,15 @@ export async function yearRoll(db: Db, yearId: string): Promise<YearRollStudent[
         a.name.localeCompare(b.name),
     );
 }
+
+/** Primary guardian (name, phone) of each student, for staff follow-up (e.g. fee defaulters). */
+export async function primaryGuardians(
+  db: Db,
+  studentIds: string[],
+): Promise<Map<string, { name: string; phone: string }>> {
+  if (!studentIds.length) return new Map();
+  const rows = await studentsRepo.primaryGuardians(db, [...new Set(studentIds)]);
+  return new Map(
+    rows.map((r) => [r.studentId, { name: r.guardian.name, phone: r.guardian.phone }]),
+  );
+}
