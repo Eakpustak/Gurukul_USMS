@@ -6,8 +6,9 @@ import { feesRoutes } from './routes/fees.routes.js';
 export default defineModule<PlatformContext>({
   key: 'fees',
   name: 'Fees & Payments',
-  description: 'Fee heads and class fee structures; collection, receipts and dues follow.',
-  version: '0.1.0',
+  description:
+    'Fee heads, class fee structures and installment plans; collection, receipts and dues follow.',
+  version: '0.2.0',
   group: 'money',
   icon: 'wallet',
   defaultEnabled: false,

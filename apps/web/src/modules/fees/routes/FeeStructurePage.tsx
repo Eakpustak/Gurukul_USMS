@@ -1,5 +1,5 @@
 import { Link } from '@tanstack/react-router';
-import { Archive, ArchiveRestore, Pencil, Plus, Trash2, Wallet } from 'lucide-react';
+import { Archive, ArchiveRestore, CalendarClock, Pencil, Plus, Trash2, Wallet } from 'lucide-react';
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import {
   FEE_FREQUENCIES,
@@ -44,6 +44,7 @@ import {
 // Module routes are registered at runtime, so they aren't in the router's typed path union.
 const CLASSES_PAGE: string = '/classes';
 const YEARS_PAGE: string = '/settings';
+const INSTALLMENTS_PAGE: string = '/fees/installments';
 
 /** Short "per …" for amounts in the grid and editor. */
 const PER: Record<FeeFrequency, string> = {
@@ -93,26 +94,33 @@ export default function FeeStructurePage() {
           <h1 className="text-[2rem] font-semibold">Fee structure</h1>
           <p className="text-muted">
             What the school charges for, and how much each class pays per charge in an academic
-            year. Collecting fees and dues come next.
+            year. Due dates are set under Installments; collecting fees comes next.
           </p>
         </div>
-        {s && s.years.length > 1 ? (
-          <label className="flex flex-col gap-1 text-sm">
-            <span className="text-muted">Academic year</span>
-            <select
-              value={s.year?.id ?? ''}
-              onChange={(e) => setYearId(e.target.value)}
-              className={cn(inputClass, 'h-9 min-w-36')}
-            >
-              {s.years.map((y) => (
-                <option key={y.id} value={y.id}>
-                  {y.label}
-                  {y.isCurrent ? ' (current)' : ''}
-                </option>
-              ))}
-            </select>
-          </label>
-        ) : null}
+        <div className="flex flex-wrap items-end gap-3">
+          {s && s.years.length > 1 ? (
+            <label className="flex flex-col gap-1 text-sm">
+              <span className="text-muted">Academic year</span>
+              <select
+                value={s.year?.id ?? ''}
+                onChange={(e) => setYearId(e.target.value)}
+                className={cn(inputClass, 'h-9 min-w-36')}
+              >
+                {s.years.map((y) => (
+                  <option key={y.id} value={y.id}>
+                    {y.label}
+                    {y.isCurrent ? ' (current)' : ''}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ) : null}
+          <Button asChild variant="outline" size="sm">
+            <Link to={INSTALLMENTS_PAGE}>
+              <CalendarClock /> Installments
+            </Link>
+          </Button>
+        </div>
       </header>
 
       {loading ? (

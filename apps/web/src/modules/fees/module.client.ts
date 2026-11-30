@@ -19,6 +19,12 @@ export default defineClientModule({
       permission: FEES_PERMISSIONS.structureRead,
       component: () => import('./routes/FeeStructurePage'),
     },
+    {
+      path: '/fees/installments',
+      title: 'Installments',
+      permission: FEES_PERMISSIONS.structureRead,
+      component: () => import('./routes/InstallmentsPage'),
+    },
   ],
   widgets: {},
   commands: [
@@ -26,6 +32,12 @@ export default defineClientModule({
       id: 'fees.structure',
       label: 'Fee structure',
       to: '/fees/structure',
+      permission: FEES_PERMISSIONS.structureRead,
+    },
+    {
+      id: 'fees.installments',
+      label: 'Fee installments and due dates',
+      to: '/fees/installments',
       permission: FEES_PERMISSIONS.structureRead,
     },
   ],

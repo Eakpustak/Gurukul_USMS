@@ -1,5 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { FeeClassPut, FeeHeadInput, FeeHeadPatch } from '@usms/shared';
+import type {
+  FeeClassPut,
+  FeeHeadInput,
+  FeeHeadPatch,
+  FeeHeadPlanPut,
+  FeeInstallmentInput,
+  FeeInstallmentPatch,
+  FeeInstallmentQuick,
+} from '@usms/shared';
 import { api, unwrap } from '../../lib/api';
 
 export const feesKey = ['fees'] as const;
@@ -17,6 +25,15 @@ export function useFeeStructure(yearId?: string) {
     queryKey: [...feesKey, 'structure', yearId ?? 'current'],
     queryFn: () =>
       unwrap(api.GET('/api/v1/fees/structures', { params: { query: yearId ? { yearId } : {} } })),
+  });
+}
+
+/** A year's installment plan (default: the current year). */
+export function useFeePlan(yearId?: string) {
+  return useQuery({
+    queryKey: [...feesKey, 'plan', yearId ?? 'current'],
+    queryFn: () =>
+      unwrap(api.GET('/api/v1/fees/plan', { params: { query: yearId ? { yearId } : {} } })),
   });
 }
 
@@ -48,4 +65,34 @@ export const useDeleteFeeHead = () =>
 export const useSaveClassFees = () =>
   useWrite(({ classId, body }: { classId: string; body: FeeClassPut }) =>
     unwrap(api.PUT('/api/v1/fees/structures/{classId}', { params: { path: { classId } }, body })),
+  );
+
+export const useCreateInstallment = () =>
+  useWrite((body: FeeInstallmentInput) =>
+    unwrap(api.POST('/api/v1/fees/installments', { body: body as never })),
+  );
+
+export const useQuickInstallments = () =>
+  useWrite((body: FeeInstallmentQuick) =>
+    unwrap(api.POST('/api/v1/fees/installments/quick-setup', { body })),
+  );
+
+export const useUpdateInstallment = () =>
+  useWrite(({ id, body }: { id: string; body: FeeInstallmentPatch }) =>
+    unwrap(
+      api.PATCH('/api/v1/fees/installments/{id}', {
+        params: { path: { id } },
+        body: body as never,
+      }),
+    ),
+  );
+
+export const useDeleteInstallment = () =>
+  useWrite((id: string) =>
+    unwrap(api.DELETE('/api/v1/fees/installments/{id}', { params: { path: { id } } })),
+  );
+
+export const useSaveHeadPlan = () =>
+  useWrite(({ headId, body }: { headId: string; body: FeeHeadPlanPut }) =>
+    unwrap(api.PUT('/api/v1/fees/plan/{headId}', { params: { path: { headId } }, body })),
   );

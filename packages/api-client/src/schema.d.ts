@@ -9606,6 +9606,441 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/fees/plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A year's installment plan: installments, each head's charges per installment and what every class owes per installment */
+        get: {
+            parameters: {
+                query?: {
+                    yearId?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            year: {
+                                /** Format: uuid */
+                                id: string;
+                                label: string;
+                                /** Format: date */
+                                startDate: string;
+                                /** Format: date */
+                                endDate: string;
+                            } | null;
+                            years: {
+                                /** Format: uuid */
+                                id: string;
+                                label: string;
+                                isCurrent: boolean;
+                            }[];
+                            installments: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                /** Format: date */
+                                dueOn: string;
+                                headCount: number;
+                                updatedAt: string;
+                            }[];
+                            heads: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                /** @enum {string} */
+                                frequency: "once" | "annual" | "half_yearly" | "quarterly" | "monthly";
+                                refundable: boolean;
+                                active: boolean;
+                                classCount: number;
+                                updatedAt: string;
+                                periodsPerYear: number;
+                                plan: {
+                                    /** Format: uuid */
+                                    installmentId: string;
+                                    periods: number;
+                                }[];
+                                plannedPeriods: number;
+                            }[];
+                            classes: {
+                                /** Format: uuid */
+                                classId: string;
+                                label: string;
+                                dues: {
+                                    /** Format: uuid */
+                                    installmentId: string;
+                                    amountPaise: number;
+                                }[];
+                                yearlyPaise: number;
+                                unplannedPaise: number;
+                            }[];
+                            canManage: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fees/installments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add an installment (name + due date) to a year */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        yearId: string;
+                        name: string;
+                        /** Format: date */
+                        dueOn: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            name: string;
+                            /** Format: date */
+                            dueOn: string;
+                            headCount: number;
+                            updatedAt: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fees/installments/quick-setup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Make a year's installments in one go: monthly, quarterly, half-yearly or one for the year (409 if it has any) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        yearId: string;
+                        /** @enum {string} */
+                        every: "month" | "quarter" | "half_year" | "year";
+                        dueDay: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            year: {
+                                /** Format: uuid */
+                                id: string;
+                                label: string;
+                                /** Format: date */
+                                startDate: string;
+                                /** Format: date */
+                                endDate: string;
+                            } | null;
+                            years: {
+                                /** Format: uuid */
+                                id: string;
+                                label: string;
+                                isCurrent: boolean;
+                            }[];
+                            installments: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                /** Format: date */
+                                dueOn: string;
+                                headCount: number;
+                                updatedAt: string;
+                            }[];
+                            heads: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                /** @enum {string} */
+                                frequency: "once" | "annual" | "half_yearly" | "quarterly" | "monthly";
+                                refundable: boolean;
+                                active: boolean;
+                                classCount: number;
+                                updatedAt: string;
+                                periodsPerYear: number;
+                                plan: {
+                                    /** Format: uuid */
+                                    installmentId: string;
+                                    periods: number;
+                                }[];
+                                plannedPeriods: number;
+                            }[];
+                            classes: {
+                                /** Format: uuid */
+                                classId: string;
+                                label: string;
+                                dues: {
+                                    /** Format: uuid */
+                                    installmentId: string;
+                                    amountPaise: number;
+                                }[];
+                                yearlyPaise: number;
+                                unplannedPaise: number;
+                            }[];
+                            canManage: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fees/installments/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete an installment and the charges planned in it */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            ok: true;
+                        };
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        /** Rename an installment or move its due date */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        name?: string;
+                        /** Format: date */
+                        dueOn?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            name: string;
+                            /** Format: date */
+                            dueOn: string;
+                            headCount: number;
+                            updatedAt: string;
+                        };
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/api/v1/fees/plan/{headId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Replace one head's charges per installment for a year (must add up to its charges per year; empty = off the plan) */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    headId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        yearId: string;
+                        installments: {
+                            /** Format: uuid */
+                            installmentId: string;
+                            periods: number;
+                        }[];
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            year: {
+                                /** Format: uuid */
+                                id: string;
+                                label: string;
+                                /** Format: date */
+                                startDate: string;
+                                /** Format: date */
+                                endDate: string;
+                            } | null;
+                            years: {
+                                /** Format: uuid */
+                                id: string;
+                                label: string;
+                                isCurrent: boolean;
+                            }[];
+                            installments: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                /** Format: date */
+                                dueOn: string;
+                                headCount: number;
+                                updatedAt: string;
+                            }[];
+                            heads: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                /** @enum {string} */
+                                frequency: "once" | "annual" | "half_yearly" | "quarterly" | "monthly";
+                                refundable: boolean;
+                                active: boolean;
+                                classCount: number;
+                                updatedAt: string;
+                                periodsPerYear: number;
+                                plan: {
+                                    /** Format: uuid */
+                                    installmentId: string;
+                                    periods: number;
+                                }[];
+                                plannedPeriods: number;
+                            }[];
+                            classes: {
+                                /** Format: uuid */
+                                classId: string;
+                                label: string;
+                                dues: {
+                                    /** Format: uuid */
+                                    installmentId: string;
+                                    amountPaise: number;
+                                }[];
+                                yearlyPaise: number;
+                                unplannedPaise: number;
+                            }[];
+                            canManage: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {

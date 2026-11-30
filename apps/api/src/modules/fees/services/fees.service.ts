@@ -37,7 +37,7 @@ const headAudit = (h: HeadRow) => ({
   active: h.active,
 });
 
-const toHead = (h: HeadRow, classCount: number): FeeHead => ({
+export const toHead = (h: HeadRow, classCount: number): FeeHead => ({
   id: h.id,
   name: h.name,
   frequency: h.frequency as FeeFrequency,

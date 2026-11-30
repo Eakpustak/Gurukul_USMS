@@ -52,6 +52,7 @@ model AcademicYear {
   holidays    Holiday[]
 
   attendanceSessions AttendanceSession[]
+  feeInstallments    FeeInstallment[]
 
   @@unique([schoolId, label])
   @@index([schoolId, startDate])
