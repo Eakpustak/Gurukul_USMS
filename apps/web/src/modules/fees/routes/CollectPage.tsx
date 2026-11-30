@@ -45,6 +45,7 @@ import StudentPicker, { type PickedStudent } from '../StudentPicker';
 // Module routes are registered at runtime, so they aren't in the router's typed path union.
 const PAGE: string = '/fees/collect';
 const RECEIPT: string = '/fees/receipts/$id';
+const CASHBOOK: string = '/fees/cashbook';
 
 const STATUS_TONE = {
   pending: 'warning',
@@ -78,7 +79,12 @@ export default function CollectPage() {
   return (
     <div className="flex flex-col gap-6">
       <header className="flex flex-col gap-1">
-        <h1 className="text-[2rem] font-semibold">Fee counter</h1>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h1 className="text-[2rem] font-semibold">Fee counter</h1>
+          <Button asChild variant="outline" size="sm">
+            <Link to={CASHBOOK}>Cashbook</Link>
+          </Button>
+        </div>
         <p className="max-w-2xl text-muted">
           Take a payment against a student's raised dues; it pays the oldest first and anything
           extra stays as credit. Cheques and bank transfers get their receipt once cleared.

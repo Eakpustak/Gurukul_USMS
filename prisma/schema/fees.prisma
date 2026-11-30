@@ -295,3 +295,55 @@ model FeePaymentAllocation {
   @@index([dueId])
   @@map("fees_payment_allocations")
 }
+
+/// Cash taken out of a collector's drawer on a day: handed over or banked (slice 6). Append-only.
+model FeeCashOut {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  schoolId    String   @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school      School   @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  /// The login whose drawer it left.
+  collectorId String   @map("collector_id") @db.Uuid
+  day         DateTime @db.Date
+  /// handover | bank_deposit (DB check)
+  kind        String
+  amountPaise Int      @map("amount_paise")
+  note        String
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  @@index([collectorId, day])
+  @@map("fees_cash_outs")
+}
+
+/// A collector's day close: a snapshot of the book and the cash counted. One live close per
+/// collector and day (partial unique index); a reopened close stays for the record.
+model FeeCashClose {
+  id                 String    @id @default(uuid(7)) @db.Uuid
+  schoolId           String    @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school             School    @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  collectorId        String    @map("collector_id") @db.Uuid
+  day                DateTime  @db.Date
+  /// closed | awaiting_approval | reopened (DB check)
+  status             String
+  openingPaise       Int       @map("opening_paise")
+  cashInPaise        Int       @map("cash_in_paise")
+  cashCancelledPaise Int       @map("cash_cancelled_paise")
+  cashOutPaise       Int       @map("cash_out_paise")
+  expectedPaise      Int       @map("expected_paise")
+  countedPaise       Int       @map("counted_paise")
+  differencePaise    Int       @map("difference_paise")
+  /// [{ mode, count, paise }] at closing.
+  byMode             Json      @map("by_mode")
+  totalPaise         Int       @map("total_paise")
+  reason             String?
+  closedAt           DateTime  @default(now()) @map("closed_at") @db.Timestamptz
+  approvedBy         String?   @map("approved_by") @db.Uuid
+  approvedAt         DateTime? @map("approved_at") @db.Timestamptz
+  approvalNote       String?   @map("approval_note")
+  reopenedBy         String?   @map("reopened_by") @db.Uuid
+  reopenedAt         DateTime? @map("reopened_at") @db.Timestamptz
+  reopenReason       String?   @map("reopen_reason")
+
+  @@index([collectorId, day])
+  @@index([day])
+  @@map("fees_cash_closes")
+}

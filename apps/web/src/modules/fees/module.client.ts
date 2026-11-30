@@ -45,6 +45,13 @@ export default defineClientModule({
       component: () => import('./routes/CollectPage'),
     },
     {
+      path: '/fees/cashbook',
+      title: 'Cashbook',
+      // Collectors (close) and readers (principal) both open it; the API checks each.
+      permission: FEES_PERMISSIONS.duesRead,
+      component: () => import('./routes/CashbookPage'),
+    },
+    {
       path: '/fees/receipts/$id',
       title: 'Fee receipt',
       permission: FEES_PERMISSIONS.duesRead,
@@ -89,6 +96,18 @@ export default defineClientModule({
       label: 'Cheques waiting to clear',
       to: '/fees/collect?tab=pending',
       permission: FEES_PERMISSIONS.paymentCollect,
+    },
+    {
+      id: 'fees.cashbook',
+      label: 'Cashbook: close the day',
+      to: '/fees/cashbook',
+      permission: FEES_PERMISSIONS.cashbookClose,
+    },
+    {
+      id: 'fees.cashbook.all',
+      label: 'Cashbook: all counters',
+      to: '/fees/cashbook',
+      permission: FEES_PERMISSIONS.cashbookRead,
     },
   ],
 });

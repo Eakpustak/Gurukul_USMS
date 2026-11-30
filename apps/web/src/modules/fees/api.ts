@@ -16,6 +16,10 @@ import type {
   FeePaymentCancel,
   FeePaymentInput,
   FeePaymentQuery,
+  CashDayApprove,
+  CashDayClose,
+  CashDayReopen,
+  CashOutInput,
 } from '@usms/shared';
 import { api, unwrap } from '../../lib/api';
 
@@ -242,6 +246,46 @@ export const useCancelReceipt = () =>
   useWrite(({ id, body }: { id: string; body: FeePaymentCancel }) =>
     unwrap(
       api.POST('/api/v1/fees/payments/{id}/cancel', {
+        params: { path: { id } },
+        body: body as never,
+      }),
+    ),
+  );
+
+/* ------------------------------------------------------------ cashbook */
+
+export function useCashbook(day?: string) {
+  return useQuery({
+    queryKey: [...feesKey, 'cashbook', day ?? 'today'],
+    queryFn: () =>
+      unwrap(api.GET('/api/v1/fees/cashbook', { params: { query: day ? { day } : {} } })),
+  });
+}
+
+export const useCashOut = () =>
+  useWrite((body: CashOutInput) =>
+    unwrap(api.POST('/api/v1/fees/cashbook/cash-outs', { body: body as never })),
+  );
+
+export const useCloseDay = () =>
+  useWrite((body: CashDayClose) =>
+    unwrap(api.POST('/api/v1/fees/cashbook/close', { body: body as never })),
+  );
+
+export const useApproveClose = () =>
+  useWrite(({ id, body }: { id: string; body: CashDayApprove }) =>
+    unwrap(
+      api.POST('/api/v1/fees/cashbook/closes/{id}/approve', {
+        params: { path: { id } },
+        body: body as never,
+      }),
+    ),
+  );
+
+export const useReopenDay = () =>
+  useWrite(({ id, body }: { id: string; body: CashDayReopen }) =>
+    unwrap(
+      api.POST('/api/v1/fees/cashbook/closes/{id}/reopen', {
         params: { path: { id } },
         body: body as never,
       }),

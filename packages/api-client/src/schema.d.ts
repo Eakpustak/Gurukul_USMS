@@ -11344,6 +11344,697 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/fees/cashbook": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A day's cashbook (default today): your own book, earlier days still to close, and every collector's (cashbook readers) */
+        get: {
+            parameters: {
+                query?: {
+                    day?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: date */
+                            day: string;
+                            /** Format: date */
+                            today: string;
+                            mine: {
+                                collector: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                };
+                                /** Format: date */
+                                day: string;
+                                /** @enum {string} */
+                                status: "open" | "closed" | "awaiting_approval";
+                                openingPaise: number;
+                                cashInPaise: number;
+                                cashCancelledPaise: number;
+                                cashOutPaise: number;
+                                expectedPaise: number;
+                                countedPaise: number | null;
+                                differencePaise: number | null;
+                                byMode: {
+                                    /** @enum {string} */
+                                    mode: "cash" | "upi" | "card" | "cheque" | "bank_transfer";
+                                    count: number;
+                                    paise: number;
+                                }[];
+                                totalPaise: number;
+                                cashOuts: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    /** @enum {string} */
+                                    kind: "handover" | "bank_deposit";
+                                    amountPaise: number;
+                                    note: string;
+                                    at: string;
+                                }[];
+                                close: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    closedAt: string;
+                                    reason: string | null;
+                                    approvedBy: string | null;
+                                    approvedAt: string | null;
+                                    approvalNote: string | null;
+                                } | null;
+                            } | null;
+                            unclosedDays: string[];
+                            all: {
+                                collector: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                };
+                                /** Format: date */
+                                day: string;
+                                /** @enum {string} */
+                                status: "open" | "closed" | "awaiting_approval";
+                                openingPaise: number;
+                                cashInPaise: number;
+                                cashCancelledPaise: number;
+                                cashOutPaise: number;
+                                expectedPaise: number;
+                                countedPaise: number | null;
+                                differencePaise: number | null;
+                                byMode: {
+                                    /** @enum {string} */
+                                    mode: "cash" | "upi" | "card" | "cheque" | "bank_transfer";
+                                    count: number;
+                                    paise: number;
+                                }[];
+                                totalPaise: number;
+                                cashOuts: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    /** @enum {string} */
+                                    kind: "handover" | "bank_deposit";
+                                    amountPaise: number;
+                                    note: string;
+                                    at: string;
+                                }[];
+                                close: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    closedAt: string;
+                                    reason: string | null;
+                                    approvedBy: string | null;
+                                    approvedAt: string | null;
+                                    approvalNote: string | null;
+                                } | null;
+                            }[];
+                            canClose: boolean;
+                            canReadAll: boolean;
+                            canApprove: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fees/cashbook/cash-outs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cash leaving your drawer today: handed over or banked */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        kind: "handover" | "bank_deposit";
+                        amountPaise: number;
+                        note: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: date */
+                            day: string;
+                            /** Format: date */
+                            today: string;
+                            mine: {
+                                collector: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                };
+                                /** Format: date */
+                                day: string;
+                                /** @enum {string} */
+                                status: "open" | "closed" | "awaiting_approval";
+                                openingPaise: number;
+                                cashInPaise: number;
+                                cashCancelledPaise: number;
+                                cashOutPaise: number;
+                                expectedPaise: number;
+                                countedPaise: number | null;
+                                differencePaise: number | null;
+                                byMode: {
+                                    /** @enum {string} */
+                                    mode: "cash" | "upi" | "card" | "cheque" | "bank_transfer";
+                                    count: number;
+                                    paise: number;
+                                }[];
+                                totalPaise: number;
+                                cashOuts: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    /** @enum {string} */
+                                    kind: "handover" | "bank_deposit";
+                                    amountPaise: number;
+                                    note: string;
+                                    at: string;
+                                }[];
+                                close: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    closedAt: string;
+                                    reason: string | null;
+                                    approvedBy: string | null;
+                                    approvedAt: string | null;
+                                    approvalNote: string | null;
+                                } | null;
+                            } | null;
+                            unclosedDays: string[];
+                            all: {
+                                collector: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                };
+                                /** Format: date */
+                                day: string;
+                                /** @enum {string} */
+                                status: "open" | "closed" | "awaiting_approval";
+                                openingPaise: number;
+                                cashInPaise: number;
+                                cashCancelledPaise: number;
+                                cashOutPaise: number;
+                                expectedPaise: number;
+                                countedPaise: number | null;
+                                differencePaise: number | null;
+                                byMode: {
+                                    /** @enum {string} */
+                                    mode: "cash" | "upi" | "card" | "cheque" | "bank_transfer";
+                                    count: number;
+                                    paise: number;
+                                }[];
+                                totalPaise: number;
+                                cashOuts: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    /** @enum {string} */
+                                    kind: "handover" | "bank_deposit";
+                                    amountPaise: number;
+                                    note: string;
+                                    at: string;
+                                }[];
+                                close: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    closedAt: string;
+                                    reason: string | null;
+                                    approvedBy: string | null;
+                                    approvedAt: string | null;
+                                    approvalNote: string | null;
+                                } | null;
+                            }[];
+                            canClose: boolean;
+                            canReadAll: boolean;
+                            canApprove: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fees/cashbook/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Close your day with the cash counted (a difference needs a reason and the principal's approval) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: date */
+                        day: string;
+                        countedPaise: number;
+                        reason?: string | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: date */
+                            day: string;
+                            /** Format: date */
+                            today: string;
+                            mine: {
+                                collector: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                };
+                                /** Format: date */
+                                day: string;
+                                /** @enum {string} */
+                                status: "open" | "closed" | "awaiting_approval";
+                                openingPaise: number;
+                                cashInPaise: number;
+                                cashCancelledPaise: number;
+                                cashOutPaise: number;
+                                expectedPaise: number;
+                                countedPaise: number | null;
+                                differencePaise: number | null;
+                                byMode: {
+                                    /** @enum {string} */
+                                    mode: "cash" | "upi" | "card" | "cheque" | "bank_transfer";
+                                    count: number;
+                                    paise: number;
+                                }[];
+                                totalPaise: number;
+                                cashOuts: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    /** @enum {string} */
+                                    kind: "handover" | "bank_deposit";
+                                    amountPaise: number;
+                                    note: string;
+                                    at: string;
+                                }[];
+                                close: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    closedAt: string;
+                                    reason: string | null;
+                                    approvedBy: string | null;
+                                    approvedAt: string | null;
+                                    approvalNote: string | null;
+                                } | null;
+                            } | null;
+                            unclosedDays: string[];
+                            all: {
+                                collector: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                };
+                                /** Format: date */
+                                day: string;
+                                /** @enum {string} */
+                                status: "open" | "closed" | "awaiting_approval";
+                                openingPaise: number;
+                                cashInPaise: number;
+                                cashCancelledPaise: number;
+                                cashOutPaise: number;
+                                expectedPaise: number;
+                                countedPaise: number | null;
+                                differencePaise: number | null;
+                                byMode: {
+                                    /** @enum {string} */
+                                    mode: "cash" | "upi" | "card" | "cheque" | "bank_transfer";
+                                    count: number;
+                                    paise: number;
+                                }[];
+                                totalPaise: number;
+                                cashOuts: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    /** @enum {string} */
+                                    kind: "handover" | "bank_deposit";
+                                    amountPaise: number;
+                                    note: string;
+                                    at: string;
+                                }[];
+                                close: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    closedAt: string;
+                                    reason: string | null;
+                                    approvedBy: string | null;
+                                    approvedAt: string | null;
+                                    approvalNote: string | null;
+                                } | null;
+                            }[];
+                            canClose: boolean;
+                            canReadAll: boolean;
+                            canApprove: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fees/cashbook/closes/{id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Accept a close with a cash difference (not your own) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        note?: string | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: date */
+                            day: string;
+                            /** Format: date */
+                            today: string;
+                            mine: {
+                                collector: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                };
+                                /** Format: date */
+                                day: string;
+                                /** @enum {string} */
+                                status: "open" | "closed" | "awaiting_approval";
+                                openingPaise: number;
+                                cashInPaise: number;
+                                cashCancelledPaise: number;
+                                cashOutPaise: number;
+                                expectedPaise: number;
+                                countedPaise: number | null;
+                                differencePaise: number | null;
+                                byMode: {
+                                    /** @enum {string} */
+                                    mode: "cash" | "upi" | "card" | "cheque" | "bank_transfer";
+                                    count: number;
+                                    paise: number;
+                                }[];
+                                totalPaise: number;
+                                cashOuts: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    /** @enum {string} */
+                                    kind: "handover" | "bank_deposit";
+                                    amountPaise: number;
+                                    note: string;
+                                    at: string;
+                                }[];
+                                close: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    closedAt: string;
+                                    reason: string | null;
+                                    approvedBy: string | null;
+                                    approvedAt: string | null;
+                                    approvalNote: string | null;
+                                } | null;
+                            } | null;
+                            unclosedDays: string[];
+                            all: {
+                                collector: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                };
+                                /** Format: date */
+                                day: string;
+                                /** @enum {string} */
+                                status: "open" | "closed" | "awaiting_approval";
+                                openingPaise: number;
+                                cashInPaise: number;
+                                cashCancelledPaise: number;
+                                cashOutPaise: number;
+                                expectedPaise: number;
+                                countedPaise: number | null;
+                                differencePaise: number | null;
+                                byMode: {
+                                    /** @enum {string} */
+                                    mode: "cash" | "upi" | "card" | "cheque" | "bank_transfer";
+                                    count: number;
+                                    paise: number;
+                                }[];
+                                totalPaise: number;
+                                cashOuts: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    /** @enum {string} */
+                                    kind: "handover" | "bank_deposit";
+                                    amountPaise: number;
+                                    note: string;
+                                    at: string;
+                                }[];
+                                close: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    closedAt: string;
+                                    reason: string | null;
+                                    approvedBy: string | null;
+                                    approvedAt: string | null;
+                                    approvalNote: string | null;
+                                } | null;
+                            }[];
+                            canClose: boolean;
+                            canReadAll: boolean;
+                            canApprove: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fees/cashbook/closes/{id}/reopen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reopen a collector's closed day (latest first; reason required) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        reason: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: date */
+                            day: string;
+                            /** Format: date */
+                            today: string;
+                            mine: {
+                                collector: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                };
+                                /** Format: date */
+                                day: string;
+                                /** @enum {string} */
+                                status: "open" | "closed" | "awaiting_approval";
+                                openingPaise: number;
+                                cashInPaise: number;
+                                cashCancelledPaise: number;
+                                cashOutPaise: number;
+                                expectedPaise: number;
+                                countedPaise: number | null;
+                                differencePaise: number | null;
+                                byMode: {
+                                    /** @enum {string} */
+                                    mode: "cash" | "upi" | "card" | "cheque" | "bank_transfer";
+                                    count: number;
+                                    paise: number;
+                                }[];
+                                totalPaise: number;
+                                cashOuts: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    /** @enum {string} */
+                                    kind: "handover" | "bank_deposit";
+                                    amountPaise: number;
+                                    note: string;
+                                    at: string;
+                                }[];
+                                close: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    closedAt: string;
+                                    reason: string | null;
+                                    approvedBy: string | null;
+                                    approvedAt: string | null;
+                                    approvalNote: string | null;
+                                } | null;
+                            } | null;
+                            unclosedDays: string[];
+                            all: {
+                                collector: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                };
+                                /** Format: date */
+                                day: string;
+                                /** @enum {string} */
+                                status: "open" | "closed" | "awaiting_approval";
+                                openingPaise: number;
+                                cashInPaise: number;
+                                cashCancelledPaise: number;
+                                cashOutPaise: number;
+                                expectedPaise: number;
+                                countedPaise: number | null;
+                                differencePaise: number | null;
+                                byMode: {
+                                    /** @enum {string} */
+                                    mode: "cash" | "upi" | "card" | "cheque" | "bank_transfer";
+                                    count: number;
+                                    paise: number;
+                                }[];
+                                totalPaise: number;
+                                cashOuts: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    /** @enum {string} */
+                                    kind: "handover" | "bank_deposit";
+                                    amountPaise: number;
+                                    note: string;
+                                    at: string;
+                                }[];
+                                close: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    closedAt: string;
+                                    reason: string | null;
+                                    approvedBy: string | null;
+                                    approvedAt: string | null;
+                                    approvalNote: string | null;
+                                } | null;
+                            }[];
+                            canClose: boolean;
+                            canReadAll: boolean;
+                            canApprove: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {

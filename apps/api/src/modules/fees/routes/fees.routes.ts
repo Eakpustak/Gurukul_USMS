@@ -1,4 +1,4 @@
-import type { FastifyInstance } from 'fastify';
+import type { FastifyInstance, FastifyRequest } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import {
@@ -39,14 +39,22 @@ import {
   FeePaymentQuerySchema,
   FeePaymentSchema,
   FeeReceiptSchema,
+  CashbookQuerySchema,
+  CashbookSchema,
+  CashDayApproveSchema,
+  CashDayCloseSchema,
+  CashDayReopenSchema,
+  CashOutInputSchema,
 } from '@usms/shared';
 import type { PlatformContext } from '../../../platform/context.js';
 import { auditMeta } from '../../../platform/http/meta.js';
+import { errors } from '../../../platform/errors/index.js';
 import { feesService } from '../services/fees.service.js';
 import { planService } from '../services/plan.service.js';
 import { concessionService } from '../services/concession.service.js';
 import { duesService } from '../services/dues.service.js';
 import { paymentsService } from '../services/payments.service.js';
+import { cashbookService } from '../services/cashbook.service.js';
 
 const P = FEES_PERMISSIONS;
 const tags = ['fees'];
@@ -58,6 +66,18 @@ export async function feesRoutes(app: FastifyInstance, ctx: PlatformContext) {
   const conc = concessionService(ctx);
   const dues = duesService(ctx);
   const pay = paymentsService(ctx);
+  const cash = cashbookService(ctx);
+  /** Allowed with any one of these permissions. */
+  const anyOf = (...permissions: string[]) => ({
+    onRequest: [ctx.guards.authenticate],
+    preValidation: [
+      async (req: FastifyRequest) => {
+        if (!req.principal) throw errors.unauthenticated();
+        if (!permissions.some((p) => req.principal!.permissions.has(p)))
+          throw errors.forbidden(permissions[0]!);
+      },
+    ],
+  });
   const guard = (permission: string) => ({
     onRequest: [ctx.guards.authenticate],
     preValidation: [ctx.guards.requirePermission(permission)],
@@ -511,5 +531,81 @@ export async function feesRoutes(app: FastifyInstance, ctx: PlatformContext) {
       },
     },
     (req) => pay.cancel(req.params.id, req.body, auditMeta(req)),
+  );
+
+  /* ------------------------------------------------------------ cashbook */
+
+  r.get(
+    '/cashbook',
+    {
+      ...anyOf(P.cashbookRead, P.cashbookClose),
+      schema: {
+        tags,
+        summary:
+          "A day's cashbook (default today): your own book, earlier days still to close, and every collector's (cashbook readers)",
+        querystring: CashbookQuerySchema,
+        response: { 200: CashbookSchema },
+      },
+    },
+    (req) => cash.view(req.principal!, req.query.day),
+  );
+
+  r.post(
+    '/cashbook/cash-outs',
+    {
+      ...guard(P.cashbookClose),
+      schema: {
+        tags,
+        summary: 'Cash leaving your drawer today: handed over or banked',
+        body: CashOutInputSchema,
+        response: { 200: CashbookSchema },
+      },
+    },
+    (req) => cash.cashOut(req.principal!, req.body, auditMeta(req)),
+  );
+
+  r.post(
+    '/cashbook/close',
+    {
+      ...guard(P.cashbookClose),
+      schema: {
+        tags,
+        summary:
+          "Close your day with the cash counted (a difference needs a reason and the principal's approval)",
+        body: CashDayCloseSchema,
+        response: { 200: CashbookSchema },
+      },
+    },
+    (req) => cash.close(req.principal!, req.body, auditMeta(req)),
+  );
+
+  r.post(
+    '/cashbook/closes/:id/approve',
+    {
+      ...guard(P.cashbookReopen),
+      schema: {
+        tags,
+        summary: 'Accept a close with a cash difference (not your own)',
+        params: FeeIdParamsSchema,
+        body: CashDayApproveSchema,
+        response: { 200: CashbookSchema },
+      },
+    },
+    (req) => cash.approve(req.principal!, req.params.id, req.body, auditMeta(req)),
+  );
+
+  r.post(
+    '/cashbook/closes/:id/reopen',
+    {
+      ...guard(P.cashbookReopen),
+      schema: {
+        tags,
+        summary: "Reopen a collector's closed day (latest first; reason required)",
+        params: FeeIdParamsSchema,
+        body: CashDayReopenSchema,
+        response: { 200: CashbookSchema },
+      },
+    },
+    (req) => cash.reopen(req.principal!, req.params.id, req.body, auditMeta(req)),
   );
 }

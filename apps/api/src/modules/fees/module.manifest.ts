@@ -7,13 +7,13 @@ export default defineModule<PlatformContext>({
   key: 'fees',
   name: 'Fees & Payments',
   description:
-    'Fee heads, structures, installments, concessions, dues, counter collection with receipts and the student ledger.',
-  version: '0.5.0',
+    'Fee heads, structures, installments, concessions, dues, counter collection with receipts, the student ledger and day-end cashbook.',
+  version: '0.6.0',
   group: 'money',
   icon: 'wallet',
   defaultEnabled: false,
   dependsOn: ['academics', 'students', 'core.settings', 'core.rbac', 'core.notifications'],
-  pages: 5,
+  pages: 6,
   permissions: [
     { key: FEES_PERMISSIONS.structureRead, description: 'See fee heads and class fee structures' },
     {
@@ -35,6 +35,15 @@ export default defineModule<PlatformContext>({
     {
       key: FEES_PERMISSIONS.receiptCancel,
       description: 'Cancel an issued receipt (with a reason)',
+    },
+    { key: FEES_PERMISSIONS.cashbookRead, description: "See every collector's day book" },
+    {
+      key: FEES_PERMISSIONS.cashbookClose,
+      description: 'Close your own day; record cash handed over or banked',
+    },
+    {
+      key: FEES_PERMISSIONS.cashbookReopen,
+      description: 'Approve cash differences and reopen closed days',
     },
   ],
   flags: [],

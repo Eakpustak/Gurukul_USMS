@@ -31,36 +31,38 @@ User ──< UserRole >── Role ──< RolePermission(permission, scope) >�
 
 ## 3. Starter matrix (✓ = yes · own = scoped · — = no) — _seed defaults; editable_
 
-| Capability                      | SA  | Principal | Admin | Acct | Teacher | CT  | Parent | Student |
-| ------------------------------- | --- | --------- | ----- | ---- | ------- | --- | ------ | ------- |
-| Manage modules/flags            | ✓   | —         | —     | —    | —       | —   | —      | —       |
-| Manage roles/users              | ✓   | —         | —     | —    | —       | —   | —      | —       |
-| View audit log                  | ✓   | ✓         | —     | —    | —       | —   | —      | —       |
-| Students: read                  | ✓   | ✓         | ✓     | ✓    | own     | own | own    | own     |
-| Students: create/edit           | ✓   | —         | ✓     | —    | —       | —   | —      | —       |
-| Students: promote               | ✓   | ✓         | ✓     | —    | —       | —   | —      | —       |
-| Attendance: mark                | ✓   | —         | ✓     | —    | own     | own | —      | —       |
-| Attendance: view                | ✓   | ✓         | ✓     | —    | own     | own | own    | own     |
-| Exams: enter marks              | ✓   | —         | —     | —    | own     | own | —      | —       |
-| Exams: approve/publish          | ✓   | ✓         | ✓     | —    | —       | —   | —      | —       |
-| Results: view                   | ✓   | ✓         | ✓     | —    | own     | own | own    | own     |
-| Fees: structure view            | ✓   | ✓         | ✓     | ✓    | —       | —   | —      | —       |
-| Fees: structure edit            | ✓   | —         | —     | ✓    | —       | —   | —      | —       |
-| Fees: concessions view          | ✓   | ✓         | ✓     | ✓    | —       | —   | —      | —       |
-| Fees: concession add            | ✓   | —         | —     | ✓    | —       | —   | —      | —       |
-| Fees: concession approve, rules | ✓   | ✓         | —     | —    | —       | —   | —      | —       |
-| Fees: dues view                 | ✓   | ✓         | ✓     | ✓    | —       | —   | —      | —       |
-| Fees: raise dues                | ✓   | —         | —     | ✓    | —       | —   | —      | —       |
-| Fees: collect                   | ✓   | —         | ✓     | ✓    | —       | —   | pay    | —       |
-| Fees: cancel receipt            | ✓   | ✓         | —     | —    | —       | —   | —      | —       |
-| Fees: view dues                 | ✓   | ✓         | ✓     | ✓    | —       | own | own    | —       |
-| Notices: publish                | ✓   | ✓         | ✓     | —    | own     | own | —      | —       |
-| Notices: read                   | ✓   | ✓         | ✓     | ✓    | ✓       | ✓   | ✓      | ✓       |
-| Events: add/change              | ✓   | ✓         | ✓     | —    | —       | —   | —      | —       |
-| Events: view                    | ✓   | ✓         | ✓     | ✓    | ✓       | ✓   | own¹   | —       |
-| Certificates: issue             | ✓   | approve   | ✓     | —    | —       | —   | —      | —       |
-| Reports: finance                | ✓   | ✓         | —     | ✓    | —       | —   | —      | —       |
-| Data import/export              | ✓   | —         | ✓     | —    | —       | —   | —      | —       |
+| Capability                         | SA  | Principal | Admin | Acct | Teacher | CT  | Parent | Student |
+| ---------------------------------- | --- | --------- | ----- | ---- | ------- | --- | ------ | ------- |
+| Manage modules/flags               | ✓   | —         | —     | —    | —       | —   | —      | —       |
+| Manage roles/users                 | ✓   | —         | —     | —    | —       | —   | —      | —       |
+| View audit log                     | ✓   | ✓         | —     | —    | —       | —   | —      | —       |
+| Students: read                     | ✓   | ✓         | ✓     | ✓    | own     | own | own    | own     |
+| Students: create/edit              | ✓   | —         | ✓     | —    | —       | —   | —      | —       |
+| Students: promote                  | ✓   | ✓         | ✓     | —    | —       | —   | —      | —       |
+| Attendance: mark                   | ✓   | —         | ✓     | —    | own     | own | —      | —       |
+| Attendance: view                   | ✓   | ✓         | ✓     | —    | own     | own | own    | own     |
+| Exams: enter marks                 | ✓   | —         | —     | —    | own     | own | —      | —       |
+| Exams: approve/publish             | ✓   | ✓         | ✓     | —    | —       | —   | —      | —       |
+| Results: view                      | ✓   | ✓         | ✓     | —    | own     | own | own    | own     |
+| Fees: structure view               | ✓   | ✓         | ✓     | ✓    | —       | —   | —      | —       |
+| Fees: structure edit               | ✓   | —         | —     | ✓    | —       | —   | —      | —       |
+| Fees: concessions view             | ✓   | ✓         | ✓     | ✓    | —       | —   | —      | —       |
+| Fees: concession add               | ✓   | —         | —     | ✓    | —       | —   | —      | —       |
+| Fees: concession approve, rules    | ✓   | ✓         | —     | —    | —       | —   | —      | —       |
+| Fees: dues view                    | ✓   | ✓         | ✓     | ✓    | —       | —   | —      | —       |
+| Fees: raise dues                   | ✓   | —         | —     | ✓    | —       | —   | —      | —       |
+| Fees: collect                      | ✓   | —         | ✓     | ✓    | —       | —   | pay    | —       |
+| Fees: close own day                | ✓   | —         | ✓     | ✓    | —       | —   | —      | —       |
+| Fees: all counters, reopen/approve | ✓   | ✓         | —     | view | —       | —   | —      | —       |
+| Fees: cancel receipt               | ✓   | ✓         | —     | —    | —       | —   | —      | —       |
+| Fees: view dues                    | ✓   | ✓         | ✓     | ✓    | —       | own | own    | —       |
+| Notices: publish                   | ✓   | ✓         | ✓     | —    | own     | own | —      | —       |
+| Notices: read                      | ✓   | ✓         | ✓     | ✓    | ✓       | ✓   | ✓      | ✓       |
+| Events: add/change                 | ✓   | ✓         | ✓     | —    | —       | —   | —      | —       |
+| Events: view                       | ✓   | ✓         | ✓     | ✓    | ✓       | ✓   | own¹   | —       |
+| Certificates: issue                | ✓   | approve   | ✓     | —    | —       | —   | —      | —       |
+| Reports: finance                   | ✓   | ✓         | —     | ✓    | —       | —   | —      | —       |
+| Data import/export                 | ✓   | —         | ✓     | —    | —       | —   | —      | —       |
 
 \* needs reason + second-person approval above a threshold (configurable). ¹ events for everyone only (not staff-only ones).
 
@@ -105,20 +107,20 @@ Bulk exports must apply the same row-level scopes as list APIs. Sensitive fields
 
 ## 8. Additional operations, privacy and academic permissions
 
-| Permission family                                                  | Default scope / rule                                                                       |
-| ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------ |
-| `diary:entry:read/create/update/publish`                           | Teacher `own-class`; parents `own-children` read only after publish                        |
-| `communication:acknowledgement:record`                             | Verified guardian for linked child; one acknowledgement per circular version/child         |
-| `guardian:contact-correction:create`                               | Verified guardian for linked child; approval required before master record changes         |
-| `guardian:contact-correction:approve`                              | Authorized Admin Staff / Principal; audited                                                |
-| `guardian:pickup:manage`                                           | Verified guardian may request; school staff approves/validates; time-bound                 |
-| `exams:question:manage`, `exams:paper:build`                       | Teacher own subject/class; exam coordinator broader scope                                  |
-| `fees:cashbook:read/close/reopen`                                  | Accountant/cashier; reopen requires reason and elevated permission                         |
-| `fees:reconciliation:read/resolve`                                 | Accountant; resolution audited and ledger-safe                                             |
-| `fees:waiver:approve`, `fees:dispute:manage`                       | Threshold-based approval; maker/checker where configured                                   |
-| `privacy:consent:read/record/withdraw`                             | Authorized privacy/admin roles; guardian identity and child link verified                  |
-| `privacy:request:create/review/complete`                           | Guardian may request for linked child; designated privacy/admin role reviews and completes |
-| `privacy:sensitive-access:read`                                    | Principal / designated privacy officer; audit of audit-log access                          |
-| `visitors:gate-pass:read/create/approve`, `visitors:pickup:verify` | Reception/security staff only; no broad teacher access by default                          |
+| Permission family                                                  | Default scope / rule                                                                                                                                                                      |
+| ------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `diary:entry:read/create/update/publish`                           | Teacher `own-class`; parents `own-children` read only after publish                                                                                                                       |
+| `communication:acknowledgement:record`                             | Verified guardian for linked child; one acknowledgement per circular version/child                                                                                                        |
+| `guardian:contact-correction:create`                               | Verified guardian for linked child; approval required before master record changes                                                                                                        |
+| `guardian:contact-correction:approve`                              | Authorized Admin Staff / Principal; audited                                                                                                                                               |
+| `guardian:pickup:manage`                                           | Verified guardian may request; school staff approves/validates; time-bound                                                                                                                |
+| `exams:question:manage`, `exams:paper:build`                       | Teacher own subject/class; exam coordinator broader scope                                                                                                                                 |
+| `fees:cashbook:read/close/reopen`                                  | Read: principal, accountant. Close: each collector closes their own day (accountant, admin staff). Reopen and approve a cash difference: principal, reason required (built, fees slice 6) |
+| `fees:reconciliation:read/resolve`                                 | Accountant; resolution audited and ledger-safe                                                                                                                                            |
+| `fees:waiver:approve`, `fees:dispute:manage`                       | Threshold-based approval; maker/checker where configured                                                                                                                                  |
+| `privacy:consent:read/record/withdraw`                             | Authorized privacy/admin roles; guardian identity and child link verified                                                                                                                 |
+| `privacy:request:create/review/complete`                           | Guardian may request for linked child; designated privacy/admin role reviews and completes                                                                                                |
+| `privacy:sensitive-access:read`                                    | Principal / designated privacy officer; audit of audit-log access                                                                                                                         |
+| `visitors:gate-pass:read/create/approve`, `visitors:pickup:verify` | Reception/security staff only; no broad teacher access by default                                                                                                                         |
 
 Health, discipline, family restrictions and pickup authorisations require field-level checks, not merely access to the student profile. A circular read/acknowledgement must never be treated as consent for optional processing or public photography.

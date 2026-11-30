@@ -20,6 +20,12 @@ export const FEES_PERMISSIONS = {
   paymentCollect: 'fees:payment:collect',
   /** Cancel an issued receipt (with a reason). */
   receiptCancel: 'fees:receipt:cancel',
+  /** See every collector's day book. */
+  cashbookRead: 'fees:cashbook:read',
+  /** Close your own day: count the cash; record handovers and bank deposits. */
+  cashbookClose: 'fees:cashbook:close',
+  /** Approve a close with a cash difference; reopen a closed day (reason required). */
+  cashbookReopen: 'fees:cashbook:reopen',
 } as const;
 
 /**
@@ -964,3 +970,137 @@ export function allocateOldestFirst(
   }
   return { allocations, leftPaise: left };
 }
+
+/* ------------------------------------------------------------ cashbook (slice 6) */
+
+/** Cash leaving the drawer before closing. */
+export const CASH_OUT_KINDS = ['handover', 'bank_deposit'] as const;
+export type CashOutKind = (typeof CASH_OUT_KINDS)[number];
+export const CASH_OUT_LABEL: Record<CashOutKind, string> = {
+  handover: 'Handed over',
+  bank_deposit: 'Banked',
+};
+
+/** open = not closed yet; awaiting_approval = closed with a cash difference, principal to accept. */
+export const CASH_DAY_STATUSES = ['open', 'closed', 'awaiting_approval'] as const;
+export type CashDayStatus = (typeof CASH_DAY_STATUSES)[number];
+export const CASH_DAY_STATUS_LABEL: Record<CashDayStatus, string> = {
+  open: 'Open',
+  closed: 'Closed',
+  awaiting_approval: 'Difference to approve',
+};
+
+export const CashOutInputSchema = z.object({
+  kind: z.enum(CASH_OUT_KINDS),
+  amountPaise: z
+    .number()
+    .int('Whole paise only')
+    .min(1, 'More than ₹0')
+    .max(PAYMENT_MAX_PAISE, 'Up to ₹1,00,00,000'),
+  /** e.g. "To accountant Meena" or the bank slip number. */
+  note: z
+    .string()
+    .trim()
+    .min(2, 'Say to whom / which slip')
+    .max(200, 'Up to 200 characters')
+    .transform((x) => x.replace(/\s+/g, ' ')),
+});
+export type CashOutInput = z.input<typeof CashOutInputSchema>;
+
+export const CashDayCloseSchema = z.object({
+  day: IsoDateSchema,
+  /** Cash counted in the drawer now. */
+  countedPaise: z.number().int('Whole paise only').min(0).max(PAYMENT_MAX_PAISE),
+  /** Required when counted ≠ expected. */
+  reason: z
+    .string()
+    .trim()
+    .max(200, 'Up to 200 characters')
+    .transform((x) => (x ? x.replace(/\s+/g, ' ') : null))
+    .nullable()
+    .optional(),
+});
+export type CashDayClose = z.input<typeof CashDayCloseSchema>;
+
+export const CashDayApproveSchema = z.object({
+  note: z
+    .string()
+    .trim()
+    .max(200)
+    .transform((x) => (x ? x : null))
+    .nullable()
+    .optional(),
+});
+export type CashDayApprove = z.input<typeof CashDayApproveSchema>;
+export const CashDayReopenSchema = z.object({
+  reason: z
+    .string()
+    .trim()
+    .min(3, 'Say why, in a few words')
+    .max(200, 'Up to 200 characters')
+    .transform((x) => x.replace(/\s+/g, ' ')),
+});
+export type CashDayReopen = z.input<typeof CashDayReopenSchema>;
+
+export const CashbookQuerySchema = z.object({
+  /** Default: today (IST). */
+  day: IsoDateSchema.optional(),
+});
+
+export const CashDaySchema = z.object({
+  collector: z.object({ id: z.uuid(), name: z.string() }),
+  day: IsoDateSchema,
+  status: z.enum(CASH_DAY_STATUSES),
+  /** Counted cash at the collector's last close before this day (carried forward). */
+  openingPaise: z.number().int(),
+  /** Cash receipts taken this day. */
+  cashInPaise: z.number().int(),
+  /** Cash receipts of theirs cancelled this day. */
+  cashCancelledPaise: z.number().int(),
+  /** Handed over and banked this day. */
+  cashOutPaise: z.number().int(),
+  expectedPaise: z.number().int(),
+  /** Set once closed. */
+  countedPaise: z.number().int().nullable(),
+  differencePaise: z.number().int().nullable(),
+  /** Receipts that counted this day by mode (paid or later cancelled), cancellations apart. */
+  byMode: z.array(
+    z.object({ mode: z.enum(PAYMENT_MODES), count: z.number().int(), paise: z.number().int() }),
+  ),
+  totalPaise: z.number().int(),
+  cashOuts: z.array(
+    z.object({
+      id: z.uuid(),
+      kind: z.enum(CASH_OUT_KINDS),
+      amountPaise: z.number().int(),
+      note: z.string(),
+      at: z.string(),
+    }),
+  ),
+  close: z
+    .object({
+      id: z.uuid(),
+      closedAt: z.string(),
+      reason: z.string().nullable(),
+      approvedBy: z.string().nullable(),
+      approvedAt: z.string().nullable(),
+      approvalNote: z.string().nullable(),
+    })
+    .nullable(),
+});
+export type CashDay = z.infer<typeof CashDaySchema>;
+
+export const CashbookSchema = z.object({
+  day: IsoDateSchema,
+  today: IsoDateSchema,
+  /** The signed-in collector's own book for the day (null if they can't close). */
+  mine: CashDaySchema.nullable(),
+  /** Earlier days of the signed-in collector with cash activity that aren't closed. */
+  unclosedDays: z.array(IsoDateSchema),
+  /** Every collector with activity or a close that day (cashbook readers only). */
+  all: z.array(CashDaySchema),
+  canClose: z.boolean(),
+  canReadAll: z.boolean(),
+  canApprove: z.boolean(),
+});
+export type Cashbook = z.infer<typeof CashbookSchema>;

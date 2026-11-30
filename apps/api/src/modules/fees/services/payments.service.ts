@@ -27,6 +27,7 @@ import { getAcademicYear, getSchoolContact, takeNumber } from '../../core-settin
 import { studentsInYear } from '../../students/index.js';
 import { concessionRepo } from '../repo/concession.repo.js';
 import { paymentsRepo, type PaymentRow } from '../repo/payments.repo.js';
+import { cashbookService } from './cashbook.service.js';
 import { settle } from './settle.js';
 
 type Input = z.output<typeof FeePaymentInputSchema>;
@@ -71,6 +72,7 @@ const audit = (p: {
  */
 export function paymentsService(ctx: PlatformContext) {
   const changed = () => ctx.sse.broadcast('fees.changed', {});
+  const cashbook = cashbookService(ctx);
 
   async function yearOrFail(id: string) {
     const y = await getAcademicYear(ctx.db, id);
@@ -215,6 +217,8 @@ export function paymentsService(ctx: PlatformContext) {
       try {
         id = await ctx.db.$transaction(async (tx) => {
           await paymentsRepo.lockStudent(tx, body.studentId);
+          // A closed day locks the counter (fees.md §13).
+          await cashbook.assertOpen(tx, meta.actorId, 'yours');
           const no = waits ? null : await receiptNo(tx, numbering);
           const now = new Date();
           const created = await paymentsRepo.create(tx, {
@@ -261,6 +265,12 @@ export function paymentsService(ctx: PlatformContext) {
       const numbering = await yearContext(before.academicYearId);
       await ctx.db.$transaction(async (tx) => {
         await paymentsRepo.lockStudent(tx, before.studentId);
+        // It lands in the book of whoever took it, today.
+        await cashbook.assertOpen(
+          tx,
+          before.collectedBy,
+          before.collectedBy === meta.actorId ? 'yours' : 'theirs',
+        );
         const no = await receiptNo(tx, numbering);
         const moved = await paymentsRepo.transition(tx, id, 'pending', {
           status: 'paid',
@@ -313,6 +323,8 @@ export function paymentsService(ctx: PlatformContext) {
       if (before.status !== 'paid') throw errors.conflict('Only a paid receipt can be cancelled.');
       await ctx.db.$transaction(async (tx) => {
         await paymentsRepo.lockStudent(tx, before.studentId);
+        // Cash going back out of the collector's drawer today needs their day open.
+        if (before.mode === 'cash') await cashbook.assertOpen(tx, before.collectedBy, 'theirs');
         const moved = await paymentsRepo.transition(tx, id, 'paid', {
           status: 'cancelled',
           cancelledAt: new Date(),
