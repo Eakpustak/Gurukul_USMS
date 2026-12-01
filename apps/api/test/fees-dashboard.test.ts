@@ -152,6 +152,7 @@ describe('fees: dashboard tile', () => {
     expect(a.attention).toEqual({
       chequesPending: 1,
       concessionsPending: null,
+      adjustmentsPending: null,
       cashDaysAwaiting: null,
       refundsFailed: null,
       onlineToCheck: 0,
@@ -161,6 +162,7 @@ describe('fees: dashboard tile', () => {
     expect(p.attention).toEqual({
       chequesPending: null,
       concessionsPending: 1,
+      adjustmentsPending: 0,
       cashDaysAwaiting: 0,
       refundsFailed: 0,
       onlineToCheck: 0,

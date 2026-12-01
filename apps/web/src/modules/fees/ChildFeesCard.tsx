@@ -226,6 +226,12 @@ function Installment({ i, today }: { i: ChildFees['installments'][number]; today
           ) : null}
           <dt className="font-medium">Fee</dt>
           <dd className="text-right font-medium tabular">{formatPaise(i.totalPaise)}</dd>
+          {i.reducedPaise ? (
+            <>
+              <dt className="text-muted">Reduced by the school</dt>
+              <dd className="text-right tabular">−{formatPaise(i.reducedPaise)}</dd>
+            </>
+          ) : null}
           {i.paidPaise ? (
             <>
               <dt className="text-muted">Paid</dt>

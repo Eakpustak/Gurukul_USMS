@@ -27,6 +27,9 @@ import type {
   OnlineOrderInput,
   OnlineOrderQuery,
   OnlineSettingsPut,
+  FeeAdjustmentDecision,
+  FeeAdjustmentInput,
+  FeeAdjustmentQuery,
 } from '@usms/shared';
 import { api, unwrap } from '../../lib/api';
 
@@ -436,3 +439,32 @@ export function useFeeDashboard() {
     queryFn: () => unwrap(api.GET('/api/v1/fees/dashboard')),
   });
 }
+
+/* ------------------------------------------------------------ adjustments */
+
+export function useAdjustments(query: FeeAdjustmentQuery) {
+  return useQuery({
+    queryKey: [...feesKey, 'adjustments', query],
+    queryFn: () => unwrap(api.GET('/api/v1/fees/adjustments', { params: { query } })),
+  });
+}
+
+export const useAskAdjustment = () =>
+  useWrite((body: FeeAdjustmentInput) =>
+    unwrap(api.POST('/api/v1/fees/adjustments', { body: body as never })),
+  );
+
+export const useDecideAdjustment = () =>
+  useWrite(({ id, body }: { id: string; body: FeeAdjustmentDecision }) =>
+    unwrap(
+      api.POST('/api/v1/fees/adjustments/{id}/decide', {
+        params: { path: { id } },
+        body: body as never,
+      }),
+    ),
+  );
+
+export const useCancelAdjustment = () =>
+  useWrite((id: string) =>
+    unwrap(api.POST('/api/v1/fees/adjustments/{id}/cancel', { params: { path: { id } } })),
+  );

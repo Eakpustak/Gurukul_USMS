@@ -23,6 +23,7 @@ import { paymentsRepo } from '../repo/payments.repo.js';
 import { planRepo } from '../repo/plan.repo.js';
 import {
   dueOutstanding,
+  dueTotal,
   fineExempt,
   fineOutstanding,
   fineRule,
@@ -174,6 +175,8 @@ export function duesService(ctx: PlatformContext) {
             await duesRepo.raise(tx, {
               installmentId,
               yearId: p.installment.yearId,
+              name: p.installment.name,
+              dueOn: new Date(`${p.installment.dueOn}T00:00:00Z`),
               description,
               actorId: meta.actorId,
               dues: p.toRaise.map((d) => ({
@@ -304,10 +307,11 @@ export function duesService(ctx: PlatformContext) {
         years,
         dues: dues.map((d) => ({
           id: d.id,
+          kind: d.kind as 'installment' | 'charge',
           installment: {
-            id: d.installment.id,
-            name: d.installment.name,
-            dueOn: iso(d.installment.dueOn),
+            id: d.installmentId,
+            name: d.name,
+            dueOn: iso(d.dueOn),
           },
           classLabel: d.classLabel,
           lines: d.lines.map((l) => ({
@@ -319,8 +323,9 @@ export function duesService(ctx: PlatformContext) {
             totalPaise: l.totalPaise,
           })),
           totalPaise: d.totalPaise,
+          reducedPaise: d.reducedPaise,
           paidPaise: paidOf.get(d.id) ?? 0,
-          outstandingPaise: d.totalPaise - (paidOf.get(d.id) ?? 0),
+          outstandingPaise: dueTotal(d) - (paidOf.get(d.id) ?? 0),
           fine: fineOf.get(d.id)!,
           raisedAt: d.raisedAt.toISOString(),
           raisedBy: d.raisedBy ? (names.get(d.raisedBy) ?? null) : null,
@@ -333,7 +338,7 @@ export function duesService(ctx: PlatformContext) {
           const f = fineOf.get(d.id)!;
           return (
             t +
-            d.totalPaise -
+            dueTotal(d) -
             (paidOf.get(d.id) ?? 0) +
             (f.status === 'charged' ? f.outstandingPaise : f.status === 'running' ? f.paise : 0)
           );
@@ -356,7 +361,7 @@ export function duesService(ctx: PlatformContext) {
     ): Promise<FeeStudentDues> {
       const due = await finesRepo.findDue(ctx.db, dueId);
       if (!due || due.studentId !== studentId) throw errors.notFound('Dues');
-      const yearId = due.installment.academicYearId;
+      const yearId = due.academicYearId;
       await ctx.db.$transaction(async (tx) => {
         await paymentsRepo.lockStudent(tx, studentId);
         const d = (await finesRepo.duesOf(tx, studentId, yearId)).find((x) => x.id === dueId)!;
@@ -394,7 +399,7 @@ export function duesService(ctx: PlatformContext) {
             yearId,
             kind: 'waiver',
             amountPaise: -amount,
-            description: `Late fine waived · ${due.installment.name}: ${body.reason}`,
+            description: `Late fine waived · ${due.name}: ${body.reason}`,
             refType: 'fee_fine_waiver',
             refId: w.id,
             createdBy: meta.actorId,
@@ -405,7 +410,7 @@ export function duesService(ctx: PlatformContext) {
           entityId: dueId,
           after: {
             studentId,
-            installment: due.installment.name,
+            installment: due.name,
             charged: Boolean(f),
             amountPaise: amount,
             all: body.all,

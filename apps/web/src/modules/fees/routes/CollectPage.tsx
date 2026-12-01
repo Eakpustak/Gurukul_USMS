@@ -296,7 +296,14 @@ function CollectForm({ student, onDone }: { student: PickedStudent; onDone: () =
                       {formatDate(x.installment.dueOn)}
                     </span>
                   </td>
-                  <td className="pr-4 text-right tabular">{formatPaise(x.totalPaise)}</td>
+                  <td className="pr-4 text-right tabular">
+                    {formatPaise(x.totalPaise - x.reducedPaise)}
+                    {x.reducedPaise ? (
+                      <span className="block text-xs text-muted">
+                        {formatPaise(x.reducedPaise)} off
+                      </span>
+                    ) : null}
+                  </td>
                   <td className="pr-4 text-right tabular text-muted">
                     {x.paidPaise ? formatPaise(x.paidPaise) : '—'}
                   </td>

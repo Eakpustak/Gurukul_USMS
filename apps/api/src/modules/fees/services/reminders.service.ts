@@ -67,7 +67,7 @@ export function remindersService(ctx: PlatformContext) {
     exempt: boolean,
     today: string,
   ): Owed {
-    const late = dues.filter((d) => ymd(d.installment.dueOn) < today && dueOutstanding(d) > 0);
+    const late = dues.filter((d) => ymd(d.dueOn) < today && dueOutstanding(d) > 0);
     const duesPaise = late.reduce((t, d) => t + dueOutstanding(d), 0);
     const charged = dues.reduce((t, d) => t + (d.fines.length ? fineOutstanding(d) : 0), 0);
     const running =
@@ -78,7 +78,7 @@ export function remindersService(ctx: PlatformContext) {
           )
         : 0;
     const fine = charged + running;
-    const names = late.map((d) => `${d.installment.name}, due ${show(ymd(d.installment.dueOn))}`);
+    const names = late.map((d) => `${d.name}, due ${show(ymd(d.dueOn))}`);
     return {
       paise: duesPaise + fine,
       text: duesPaise
@@ -91,12 +91,12 @@ export function remindersService(ctx: PlatformContext) {
 
   /** What falls due on `on` for a student. */
   function upcoming(dues: DueForFines[], on: string): Owed {
-    const soon = dues.filter((d) => ymd(d.installment.dueOn) === on && dueOutstanding(d) > 0);
+    const soon = dues.filter((d) => ymd(d.dueOn) === on && dueOutstanding(d) > 0);
     const paise = soon.reduce((t, d) => t + dueOutstanding(d), 0);
     return {
       paise,
       text: paise
-        ? `${formatPaise(paise)} for ${soon.map((d) => d.installment.name).join(', ')} is due on ${show(on)}.`
+        ? `${formatPaise(paise)} for ${soon.map((d) => d.name).join(', ')} is due on ${show(on)}.`
         : '',
     };
   }

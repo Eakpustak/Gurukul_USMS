@@ -84,12 +84,12 @@ export function onlineService(ctx: PlatformContext) {
           : 0;
       if (owed + fine <= 0) continue;
       duesPaise += owed + fine;
-      names.push(d.installment.name);
+      names.push(d.name);
       const feePaise = onlineFeeFor(feeRule, duesPaise);
       out.push({
         dueId: d.id,
         installments: [...names],
-        dueNow: ymd(d.installment.dueOn) <= today,
+        dueNow: ymd(d.dueOn) <= today,
         duesPaise,
         feePaise,
         totalPaise: duesPaise + feePaise,

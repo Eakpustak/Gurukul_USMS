@@ -41,6 +41,9 @@ export const duesRepo = {
     input: {
       installmentId: string;
       yearId: string;
+      /** The installment's name and due date, copied onto each due. */
+      name: string;
+      dueOn: Date;
       description: string;
       actorId: string | null;
       dues: Array<{
@@ -62,6 +65,9 @@ export const duesRepo = {
       data: input.dues.map((d) => ({
         studentId: d.studentId,
         installmentId: input.installmentId,
+        academicYearId: input.yearId,
+        name: input.name,
+        dueOn: input.dueOn,
         classLabel: d.classLabel,
         totalPaise: d.totalPaise,
         raisedBy: input.actorId,
@@ -97,11 +103,16 @@ export const duesRepo = {
     return created.length;
   },
 
+  /** Keep installment dues' copied name and due date in step with the installment. */
+  syncInstallment(tx: Tx, installmentId: string, data: { name: string; dueOn: Date }) {
+    return tx.feeDue.updateMany({ where: { installmentId }, data });
+  },
+
   /** A student's raised dues in a year (by due date) with lines. */
   duesOf(db: Q, studentId: string, yearId: string) {
     return db.feeDue.findMany({
-      where: { studentId, installment: { academicYearId: yearId } },
-      orderBy: [{ installment: { dueOn: 'asc' } }, { raisedAt: 'asc' }],
+      where: { studentId, academicYearId: yearId },
+      orderBy: [{ dueOn: 'asc' }, { raisedAt: 'asc' }, { id: 'asc' }],
       include: {
         installment: { select: { id: true, name: true, dueOn: true } },
         lines: { orderBy: { headName: 'asc' } },

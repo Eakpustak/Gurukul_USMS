@@ -45,18 +45,25 @@ export function childService(ctx: PlatformContext) {
         creditPaise: d.creditPaise,
         pendingPaise: d.pendingPaise,
         installments: d.dues.map((x) => {
-          const grossPaise = x.lines.reduce((t, l) => t + l.amountPaise * l.periods, 0);
+          // A one-off charge has no head lines: it is its own line (slice 13).
+          const lines =
+            x.kind === 'charge'
+              ? [{ name: x.installment.name, periods: 1, grossPaise: x.totalPaise }]
+              : x.lines.map((l) => ({
+                  name: l.name,
+                  periods: l.periods,
+                  grossPaise: l.amountPaise * l.periods,
+                }));
+          const grossPaise = lines.reduce((t, l) => t + l.grossPaise, 0);
           return {
             name: x.installment.name,
             dueOn: x.installment.dueOn,
-            lines: x.lines.map((l) => ({
-              name: l.name,
-              periods: l.periods,
-              grossPaise: l.amountPaise * l.periods,
-            })),
+            lines,
             grossPaise,
             concessionPaise: grossPaise - x.totalPaise,
             totalPaise: x.totalPaise,
+            kind: x.kind,
+            reducedPaise: x.reducedPaise,
             paidPaise: x.paidPaise,
             outstandingPaise: x.outstandingPaise,
             fine: {

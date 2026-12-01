@@ -33,8 +33,12 @@ export async function fineExempt(
   return rule.exemptKinds.some((k) => kinds.has(k));
 }
 
-/** Outstanding on a due itself (dues lines only). */
-export const dueOutstanding = (d: DueForFines) => d.totalPaise - sum(d.allocations);
+/** What a due asks for now: as raised, less approved reductions (slice 13). */
+export const dueTotal = (d: { totalPaise: number; reducedPaise: number }) =>
+  d.totalPaise - d.reducedPaise;
+
+/** Outstanding on a due itself (dues lines only). Negative = paid more than it now asks. */
+export const dueOutstanding = (d: DueForFines) => dueTotal(d) - sum(d.allocations);
 
 /** Outstanding on its charged (active) fine, after waivers on it and payments. */
 export const fineOutstanding = (d: DueForFines) => {
@@ -51,8 +55,9 @@ export const fineOutstanding = (d: DueForFines) => {
  * (a waiver of "all" makes it 0). Null when no fine can apply.
  */
 export function wouldBeFine(d: DueForFines, rule: LateFineRule, on: string) {
-  if (d.totalPaise <= 0) return null;
-  const dueOn = ymd(d.installment.dueOn);
+  // One-off charges are never fined (fees.md §13, slice 13).
+  if (d.kind === 'charge' || dueTotal(d) <= 0) return null;
+  const dueOn = ymd(d.dueOn);
   const raised = todayIst(d.raisedAt);
   const from = raised > dueOn ? raised : dueOn;
   const { daysLate, paise: gross } = lateFineFor(rule, from, on);
@@ -89,6 +94,22 @@ export async function settle(
   const today = todayIst();
   const owedAtStart = new Set<string>();
 
+  // 0. A due reduced below what was paid on it gives the excess back as advance credit:
+  //    negative allocations, taken from the newest payments on it first (slice 13).
+  for (const d of await finesRepo.duesOf(tx, studentId, yearId)) {
+    let over = -dueOutstanding(d);
+    if (over <= 0) continue;
+    const release: Array<{ paymentId: string; dueId: string; amountPaise: number }> = [];
+    for (const p of await paymentsRepo.paidOnDue(tx, d.id)) {
+      const take = Math.min(over, p.amountPaise);
+      if (take <= 0) continue;
+      release.push({ paymentId: p.paymentId, dueId: d.id, amountPaise: -take });
+      over -= take;
+      if (!over) break;
+    }
+    await paymentsRepo.addAllocations(tx, release);
+  }
+
   // 1. A charged fine whose installment is owed again (a receipt was cancelled) is withdrawn;
   //    it is worked out again at the next payoff.
   for (const d of await finesRepo.duesOf(tx, studentId, yearId)) {
@@ -102,7 +123,7 @@ export async function settle(
         yearId,
         kind: 'fine_void',
         amountPaise: -net,
-        description: `Late fine withdrawn · ${d.installment.name} (owed again)`,
+        description: `Late fine withdrawn · ${d.name} (owed again)`,
         refType: 'fee_fine',
         refId: f.id,
         createdBy: actorId,
@@ -176,7 +197,7 @@ export async function settle(
         yearId,
         kind: 'fine',
         amountPaise: f.net,
-        description: `Late fine · ${d.installment.name} (${f.daysLate} day${f.daysLate === 1 ? '' : 's'} late)`,
+        description: `Late fine · ${d.name} (${f.daysLate} day${f.daysLate === 1 ? '' : 's'} late)`,
         refType: 'fee_fine',
         refId: fine.id,
         createdBy: actorId,

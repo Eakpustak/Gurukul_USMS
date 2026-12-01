@@ -64,6 +64,13 @@ export default defineClientModule({
       component: () => import('./routes/ReportsPage'),
     },
     {
+      path: '/fees/adjustments',
+      title: 'Charges & reductions',
+      // Askers, approvers and dues readers; the API checks each action.
+      permission: FEES_PERMISSIONS.duesRead,
+      component: () => import('./routes/AdjustmentsPage'),
+    },
+    {
       path: '/fees/online',
       title: 'Online payments',
       // Staff who see collection; the gateway card needs fees:gateway:manage.
@@ -147,6 +154,12 @@ export default defineClientModule({
       label: 'Fee collection report',
       to: '/fees/reports',
       permission: FEES_PERMISSIONS.reportRead,
+    },
+    {
+      id: 'fees.adjustments',
+      label: 'Fee charges & reductions (approve, add a charge)',
+      to: '/fees/adjustments',
+      permission: FEES_PERMISSIONS.duesRead,
     },
     {
       id: 'fees.online',

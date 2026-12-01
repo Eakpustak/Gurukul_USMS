@@ -6,6 +6,7 @@ export const dashboardRepo = {
   concessionsPending: (db: Db, yearId: string) =>
     db.feeConcession.count({ where: { status: 'pending', academicYearId: yearId } }),
   cashDaysAwaiting: (db: Db) => db.feeCashClose.count({ where: { status: 'awaiting_approval' } }),
+  adjustmentsPending: (db: Db) => db.feeAdjustment.count({ where: { status: 'pending' } }),
   refundsFailed: (db: Db) => db.feeRefund.count({ where: { status: 'failed' } }),
   onlineToCheck: (db: Db) => db.feeOnlineOrder.count({ where: { status: 'mismatch' } }),
 };

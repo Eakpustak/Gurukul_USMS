@@ -179,21 +179,34 @@ model FeeDue {
   school        School         @relation(fields: [schoolId], references: [id], onDelete: Restrict)
   studentId     String         @map("student_id") @db.Uuid
   student       Student        @relation(fields: [studentId], references: [id], onDelete: Restrict)
-  installmentId String         @map("installment_id") @db.Uuid
-  installment   FeeInstallment @relation(fields: [installmentId], references: [id], onDelete: Restrict)
+  /// installment | charge (slice 13: a one-off charge, no installment) (DB check)
+  kind           String          @default("installment")
+  installmentId  String?         @map("installment_id") @db.Uuid
+  installment    FeeInstallment? @relation(fields: [installmentId], references: [id], onDelete: Restrict)
+  academicYearId String          @map("academic_year_id") @db.Uuid
+  academicYear   AcademicYear    @relation(fields: [academicYearId], references: [id], onDelete: Restrict)
+  /// The installment's name and due date (kept in sync when it changes), or the charge's own.
+  name           String
+  dueOn          DateTime        @map("due_on") @db.Date
   /// Class and section when raised, e.g. "Class 5 A" (snapshot).
-  classLabel    String         @map("class_label")
-  totalPaise    Int            @map("total_paise")
-  raisedBy      String?        @map("raised_by") @db.Uuid
-  raisedAt      DateTime       @default(now()) @map("raised_at") @db.Timestamptz
+  classLabel     String          @map("class_label")
+  /// As raised; never changes. What is owed = total − reduced.
+  totalPaise     Int             @map("total_paise")
+  /// Approved reductions so far (slice 13); 0 ≤ reduced ≤ total.
+  reducedPaise   Int             @default(0) @map("reduced_paise")
+  raisedBy       String?         @map("raised_by") @db.Uuid
+  raisedAt       DateTime        @default(now()) @map("raised_at") @db.Timestamptz
 
   lines       FeeDueLine[]
   allocations FeePaymentAllocation[]
   fines       FeeFine[]
   waivers     FeeFineWaiver[]
+  adjustments FeeAdjustment[]     @relation("AdjustmentDue")
+  chargedBy   FeeAdjustment?      @relation("AdjustmentCharge")
 
   @@unique([studentId, installmentId])
   @@index([installmentId])
+  @@index([studentId, academicYearId, dueOn])
   @@map("fees_dues")
 }
 
@@ -535,4 +548,40 @@ model FeeRefund {
 
   @@index([status])
   @@map("fees_refunds")
+}
+
+/// A one-off charge or a reduction of a raised due (slice 13). The accountant asks; the
+/// principal approves (not their own) before it changes what is owed. Never deleted.
+model FeeAdjustment {
+  id             String       @id @default(uuid(7)) @db.Uuid
+  schoolId       String       @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school         School       @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  studentId      String       @map("student_id") @db.Uuid
+  student        Student      @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  academicYearId String       @map("academic_year_id") @db.Uuid
+  academicYear   AcademicYear @relation(fields: [academicYearId], references: [id], onDelete: Restrict)
+  /// charge | reduce (DB check)
+  kind           String
+  /// reduce: the due it reduces.
+  dueId          String?      @map("due_id") @db.Uuid
+  due            FeeDue?      @relation("AdjustmentDue", fields: [dueId], references: [id], onDelete: Restrict)
+  /// charge: its name and due date; the due created on approval.
+  name           String?
+  dueOn          DateTime?    @map("due_on") @db.Date
+  chargeDueId    String?      @unique @map("charge_due_id") @db.Uuid
+  chargeDue      FeeDue?      @relation("AdjustmentCharge", fields: [chargeDueId], references: [id], onDelete: Restrict)
+  amountPaise    Int          @map("amount_paise")
+  reason         String
+  /// pending | approved | rejected | cancelled (DB check)
+  status         String       @default("pending")
+  requestedBy    String?      @map("requested_by") @db.Uuid
+  decidedBy      String?      @map("decided_by") @db.Uuid
+  decidedAt      DateTime?    @map("decided_at") @db.Timestamptz
+  decisionNote   String?      @map("decision_note")
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt      DateTime     @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@index([status, createdAt])
+  @@index([studentId, academicYearId])
+  @@map("fees_adjustments")
 }

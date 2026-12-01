@@ -11,10 +11,10 @@ const withAllocations = {
       dueId: true,
       fineId: true,
       amountPaise: true,
-      due: { select: { installment: { select: { name: true, dueOn: true } } } },
+      due: { select: { name: true, dueOn: true } },
       fine: {
         select: {
-          due: { select: { id: true, installment: { select: { name: true, dueOn: true } } } },
+          due: { select: { id: true, name: true, dueOn: true } },
         },
       },
     },
@@ -132,11 +132,12 @@ export const paymentsRepo = {
   /** A student's raised dues in a year, oldest due first, with what paid receipts cover. */
   duesWithPaid(db: Q, studentId: string, yearId: string) {
     return db.feeDue.findMany({
-      where: { studentId, installment: { academicYearId: yearId } },
-      orderBy: [{ installment: { dueOn: 'asc' } }, { raisedAt: 'asc' }, { id: 'asc' }],
+      where: { studentId, academicYearId: yearId },
+      orderBy: [{ dueOn: 'asc' }, { raisedAt: 'asc' }, { id: 'asc' }],
       select: {
         id: true,
         totalPaise: true,
+        reducedPaise: true,
         allocations: {
           where: { payment: { status: 'paid' } },
           select: { amountPaise: true },
@@ -159,6 +160,25 @@ export const paymentsRepo = {
         },
       },
     });
+  },
+
+  /** What each paid payment has on a due (net of releases), newest payment first. */
+  async paidOnDue(db: Q, dueId: string) {
+    const rows = await db.feePaymentAllocation.findMany({
+      where: { dueId, payment: { status: 'paid' } },
+      select: { paymentId: true, amountPaise: true, payment: { select: { paidAt: true } } },
+    });
+    const by = new Map<string, { paymentId: string; amountPaise: number; at: number }>();
+    for (const r of rows) {
+      const x = by.get(r.paymentId) ?? {
+        paymentId: r.paymentId,
+        amountPaise: 0,
+        at: r.payment.paidAt?.getTime() ?? 0,
+      };
+      x.amountPaise += r.amountPaise;
+      by.set(r.paymentId, x);
+    }
+    return [...by.values()].sort((a, b) => b.at - a.at || b.paymentId.localeCompare(a.paymentId));
   },
 
   addAllocations(

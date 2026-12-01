@@ -34,6 +34,10 @@ export const FEES_PERMISSIONS = {
   reportRead: 'fees:report:read',
   /** Send fee reminders to parents (from the defaulters list). */
   reminderSend: 'fees:reminder:send',
+  /** Ask for a one-off charge or a reduction of a raised due (reason required). */
+  adjustmentWrite: 'fees:adjustment:write',
+  /** Approve or decline charges and reductions (not your own). */
+  adjustmentApprove: 'fees:adjustment:approve',
   /** Parents: pay their own children's fees online (scope own-children). */
   childPay: 'fees:child:pay',
   /** Set the school's payment gateway, its keys and the online convenience fee. */
@@ -696,6 +700,8 @@ export const FEE_LEDGER_KINDS = [
   'fine',
   'waiver',
   'fine_void',
+  'charge',
+  'adjustment',
 ] as const;
 export type FeeLedgerKind = (typeof FEE_LEDGER_KINDS)[number];
 
@@ -707,10 +713,16 @@ export const FeeStudentDuesSchema = z.object({
   dues: z.array(
     z.object({
       id: z.uuid(),
-      installment: z.object({ id: z.uuid(), name: z.string(), dueOn: IsoDateSchema }),
+      /** installment, or a one-off charge (slice 13: no installment, no lines, never fined). */
+      kind: z.enum(['installment', 'charge']),
+      /** The installment (id null for a charge) or the charge's own name and due date. */
+      installment: z.object({ id: z.uuid().nullable(), name: z.string(), dueOn: IsoDateSchema }),
       classLabel: z.string(),
       lines: z.array(FeeDueLineSchema),
+      /** As raised. What it asks for now = total − reduced. */
       totalPaise: z.number().int(),
+      /** Approved reductions (slice 13). */
+      reducedPaise: z.number().int(),
       /** Covered by paid receipts. */
       paidPaise: z.number().int(),
       outstandingPaise: z.number().int(),
@@ -1528,6 +1540,10 @@ export const ChildFeesSchema = z.object({
       grossPaise: z.number().int(),
       concessionPaise: z.number().int(),
       totalPaise: z.number().int(),
+      /** One-off charge (slice 13) or an installment. */
+      kind: z.enum(['installment', 'charge']),
+      /** Taken off by the school after it was raised (slice 13). */
+      reducedPaise: z.number().int(),
       paidPaise: z.number().int(),
       outstandingPaise: z.number().int(),
       fine: z.object({
@@ -1744,6 +1760,8 @@ export const FeeDashboardSchema = z.object({
     chequesPending: z.number().int().nullable(),
     /** Concessions waiting for approval (caller can approve). */
     concessionsPending: z.number().int().nullable(),
+    /** Charges and reductions waiting for approval (caller can approve; slice 13). */
+    adjustmentsPending: z.number().int().nullable(),
     /** Closed days with a cash difference waiting for approval (caller can approve). */
     cashDaysAwaiting: z.number().int().nullable(),
     /** Refunds of cancelled online receipts the gateway refused (caller can cancel receipts). */
@@ -1753,3 +1771,113 @@ export const FeeDashboardSchema = z.object({
   }),
 });
 export type FeeDashboard = z.infer<typeof FeeDashboardSchema>;
+
+/* ------------------------------------------------------------ adjustments (slice 13) */
+
+export const ADJUSTMENT_KINDS = ['charge', 'reduce'] as const;
+export type AdjustmentKind = (typeof ADJUSTMENT_KINDS)[number];
+export const ADJUSTMENT_STATUSES = ['pending', 'approved', 'rejected', 'cancelled'] as const;
+export type AdjustmentStatus = (typeof ADJUSTMENT_STATUSES)[number];
+export const ADJUSTMENT_STATUS_LABEL: Record<AdjustmentStatus, string> = {
+  pending: 'Waiting for approval',
+  approved: 'Approved',
+  rejected: 'Declined',
+  cancelled: 'Withdrawn',
+};
+
+const AdjReason = z
+  .string()
+  .trim()
+  .min(3, 'Say why, in a few words')
+  .max(200, 'Up to 200 characters')
+  .transform((x) => x.replace(/\s+/g, ' '));
+const AdjAmount = z
+  .number()
+  .int('Whole paise only')
+  .min(1, 'More than ₹0')
+  .max(100_000_000, 'Up to ₹10,00,000');
+
+/**
+ * A one-off charge (lost ID card, trip) with its own due date, or a reduction of a raised due
+ * (fees.md §13, slice 13). Applies once the principal approves; never fined.
+ */
+export const FeeAdjustmentInputSchema = z.discriminatedUnion('kind', [
+  z.object({
+    kind: z.literal('charge'),
+    studentId: z.uuid(),
+    yearId: z.uuid(),
+    name: z
+      .string()
+      .trim()
+      .min(2, 'At least 2 characters')
+      .max(60, 'Up to 60 characters')
+      .transform((x) => x.replace(/\s+/g, ' ')),
+    dueOn: IsoDateSchema,
+    amountPaise: AdjAmount,
+    reason: AdjReason,
+  }),
+  z.object({
+    kind: z.literal('reduce'),
+    studentId: z.uuid(),
+    /** The raised due (installment or charge) to reduce. */
+    dueId: z.uuid(),
+    amountPaise: AdjAmount,
+    reason: AdjReason,
+  }),
+]);
+export type FeeAdjustmentInput = z.input<typeof FeeAdjustmentInputSchema>;
+
+export const FeeAdjustmentDecisionSchema = z.object({
+  decision: z.enum(['approve', 'reject']),
+  note: z
+    .string()
+    .trim()
+    .max(200, 'Up to 200 characters')
+    .transform((x) => x || null)
+    .nullable()
+    .optional(),
+});
+export type FeeAdjustmentDecision = z.input<typeof FeeAdjustmentDecisionSchema>;
+
+export const FeeAdjustmentQuerySchema = z.object({
+  status: z.enum(ADJUSTMENT_STATUSES).optional(),
+  studentId: z.uuid().optional(),
+  yearId: z.uuid().optional(),
+});
+export type FeeAdjustmentQuery = z.input<typeof FeeAdjustmentQuerySchema>;
+
+export const FeeAdjustmentSchema = z.object({
+  id: z.uuid(),
+  kind: z.enum(ADJUSTMENT_KINDS),
+  student: z.object({
+    id: z.uuid(),
+    name: z.string(),
+    admissionNo: z.string(),
+    classLabel: z.string().nullable(),
+  }),
+  yearId: z.uuid(),
+  /** Charge: its name and due date. Reduce: the due's. */
+  name: z.string(),
+  dueOn: IsoDateSchema,
+  /** Reduce: the due reduced. Charge: the due created once approved. */
+  dueId: z.uuid().nullable(),
+  amountPaise: z.number().int(),
+  reason: z.string(),
+  status: z.enum(ADJUSTMENT_STATUSES),
+  requestedBy: z.string().nullable(),
+  requestedById: z.uuid().nullable(),
+  decidedBy: z.string().nullable(),
+  decidedAt: z.string().nullable(),
+  decisionNote: z.string().nullable(),
+  createdAt: z.string(),
+});
+export type FeeAdjustment = z.infer<typeof FeeAdjustmentSchema>;
+
+export const FeeAdjustmentListSchema = z.object({
+  /** Newest first, up to 300. */
+  data: z.array(FeeAdjustmentSchema),
+  pendingCount: z.number().int(),
+  canWrite: z.boolean(),
+  canApprove: z.boolean(),
+});
+export type FeeAdjustmentList = z.infer<typeof FeeAdjustmentListSchema>;

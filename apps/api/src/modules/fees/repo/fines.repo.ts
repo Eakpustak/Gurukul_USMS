@@ -15,13 +15,16 @@ export const finesRepo = {
    */
   duesOf(db: Q, studentId: string, yearId: string) {
     return db.feeDue.findMany({
-      where: { studentId, installment: { academicYearId: yearId } },
-      orderBy: [{ installment: { dueOn: 'asc' } }, { raisedAt: 'asc' }, { id: 'asc' }],
+      where: { studentId, academicYearId: yearId },
+      orderBy: [{ dueOn: 'asc' }, { raisedAt: 'asc' }, { id: 'asc' }],
       select: {
         id: true,
+        kind: true,
+        name: true,
+        dueOn: true,
         totalPaise: true,
+        reducedPaise: true,
         raisedAt: true,
-        installment: { select: { name: true, dueOn: true } },
         allocations: { where: paidOnly, select: { amountPaise: true } },
         fines: {
           where: { status: 'active' },
@@ -41,14 +44,17 @@ export const finesRepo = {
   /** Every student's dues of a year, as `duesOf` (for the defaulters list). */
   duesOfYear(db: Q, yearId: string) {
     return db.feeDue.findMany({
-      where: { installment: { academicYearId: yearId } },
-      orderBy: [{ installment: { dueOn: 'asc' } }, { raisedAt: 'asc' }, { id: 'asc' }],
+      where: { academicYearId: yearId },
+      orderBy: [{ dueOn: 'asc' }, { raisedAt: 'asc' }, { id: 'asc' }],
       select: {
         id: true,
         studentId: true,
+        kind: true,
+        name: true,
+        dueOn: true,
         totalPaise: true,
+        reducedPaise: true,
         raisedAt: true,
-        installment: { select: { name: true, dueOn: true } },
         allocations: { where: paidOnly, select: { amountPaise: true } },
         fines: {
           where: { status: 'active' },
@@ -127,7 +133,9 @@ export const finesRepo = {
       select: {
         id: true,
         studentId: true,
-        installment: { select: { name: true, academicYearId: true } },
+        name: true,
+        academicYearId: true,
+        kind: true,
       },
     });
   },

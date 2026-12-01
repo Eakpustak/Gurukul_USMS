@@ -38,6 +38,11 @@ import {
   DefaultersQuerySchema,
   DefaultersReportSchema,
   FeeDashboardSchema,
+  FeeAdjustmentDecisionSchema,
+  FeeAdjustmentInputSchema,
+  FeeAdjustmentListSchema,
+  FeeAdjustmentQuerySchema,
+  FeeAdjustmentSchema,
   ReminderResultSchema,
   ReminderSendSchema,
   FeeStudentParamsSchema,
@@ -84,6 +89,7 @@ import { reportsService } from '../services/reports.service.js';
 import { REMINDER_JOB, remindersService } from '../services/reminders.service.js';
 import { gatewayService } from '../services/gateway.service.js';
 import { onlineService } from '../services/online.service.js';
+import { adjustmentsService } from '../services/adjustments.service.js';
 import { tenant } from '../../../platform/tenant.js';
 
 const P = FEES_PERMISSIONS;
@@ -102,6 +108,7 @@ export async function feesRoutes(app: FastifyInstance, ctx: PlatformContext) {
   const reminders = remindersService(ctx);
   const gateway = gatewayService(ctx);
   const online = onlineService(ctx);
+  const adjust = adjustmentsService(ctx);
   // Daily reminder run (09:00 IST), once per school and day (platform scheduler).
   ctx.scheduler.daily(REMINDER_JOB, 'fees', (log) => reminders.daily(log));
   /** Allowed with any one of these permissions. */
@@ -761,6 +768,69 @@ export async function feesRoutes(app: FastifyInstance, ctx: PlatformContext) {
       },
     },
     (req) => reports.dashboard(req.principal!),
+  );
+
+  /* ------------------------------------------------------------ adjustments */
+
+  r.get(
+    '/adjustments',
+    {
+      ...anyOf(P.adjustmentWrite, P.adjustmentApprove, P.duesRead),
+      schema: {
+        tags,
+        summary: 'One-off charges and reductions of raised dues, newest first (up to 300)',
+        querystring: FeeAdjustmentQuerySchema,
+        response: { 200: FeeAdjustmentListSchema },
+      },
+    },
+    (req) => adjust.list(req.principal!, req.query),
+  );
+
+  r.post(
+    '/adjustments',
+    {
+      ...guard(P.adjustmentWrite),
+      schema: {
+        tags,
+        summary:
+          'Ask for a one-off charge (own due date) or a reduction of a raised due; applies once approved',
+        body: FeeAdjustmentInputSchema,
+        response: { 201: FeeAdjustmentSchema },
+      },
+    },
+    async (req, reply) => {
+      reply.code(201);
+      return adjust.create(req.body, auditMeta(req));
+    },
+  );
+
+  r.post(
+    '/adjustments/:id/decide',
+    {
+      ...guard(P.adjustmentApprove),
+      schema: {
+        tags,
+        summary: 'Approve or decline a charge or reduction (not your own)',
+        params: FeeIdParamsSchema,
+        body: FeeAdjustmentDecisionSchema,
+        response: { 200: FeeAdjustmentSchema },
+      },
+    },
+    (req) => adjust.decide(req.principal!, req.params.id, req.body, auditMeta(req)),
+  );
+
+  r.post(
+    '/adjustments/:id/cancel',
+    {
+      ...anyOf(P.adjustmentWrite, P.adjustmentApprove),
+      schema: {
+        tags,
+        summary: 'Withdraw a charge or reduction still waiting for approval',
+        params: FeeIdParamsSchema,
+        response: { 200: FeeAdjustmentSchema },
+      },
+    },
+    (req) => adjust.cancel(req.principal!, req.params.id, auditMeta(req)),
   );
 
   /* ------------------------------------------------------------ reminders */

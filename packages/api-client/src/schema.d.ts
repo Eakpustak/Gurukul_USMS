@@ -10769,9 +10769,10 @@ export interface paths {
                             dues: {
                                 /** Format: uuid */
                                 id: string;
+                                /** @enum {string} */
+                                kind: "installment" | "charge";
                                 installment: {
-                                    /** Format: uuid */
-                                    id: string;
+                                    id: string | null;
                                     name: string;
                                     /** Format: date */
                                     dueOn: string;
@@ -10787,6 +10788,7 @@ export interface paths {
                                     totalPaise: number;
                                 }[];
                                 totalPaise: number;
+                                reducedPaise: number;
                                 paidPaise: number;
                                 outstandingPaise: number;
                                 fine: {
@@ -10810,7 +10812,7 @@ export interface paths {
                                 id: string;
                                 at: string;
                                 /** @enum {string} */
-                                kind: "due" | "payment" | "reversal" | "fine" | "waiver" | "fine_void";
+                                kind: "due" | "payment" | "reversal" | "fine" | "waiver" | "fine_void" | "charge" | "adjustment";
                                 description: string;
                                 amountPaise: number;
                                 balancePaise: number;
@@ -12342,9 +12344,10 @@ export interface paths {
                             dues: {
                                 /** Format: uuid */
                                 id: string;
+                                /** @enum {string} */
+                                kind: "installment" | "charge";
                                 installment: {
-                                    /** Format: uuid */
-                                    id: string;
+                                    id: string | null;
                                     name: string;
                                     /** Format: date */
                                     dueOn: string;
@@ -12360,6 +12363,7 @@ export interface paths {
                                     totalPaise: number;
                                 }[];
                                 totalPaise: number;
+                                reducedPaise: number;
                                 paidPaise: number;
                                 outstandingPaise: number;
                                 fine: {
@@ -12383,7 +12387,7 @@ export interface paths {
                                 id: string;
                                 at: string;
                                 /** @enum {string} */
-                                kind: "due" | "payment" | "reversal" | "fine" | "waiver" | "fine_void";
+                                kind: "due" | "payment" | "reversal" | "fine" | "waiver" | "fine_void" | "charge" | "adjustment";
                                 description: string;
                                 amountPaise: number;
                                 balancePaise: number;
@@ -12455,6 +12459,9 @@ export interface paths {
                                 grossPaise: number;
                                 concessionPaise: number;
                                 totalPaise: number;
+                                /** @enum {string} */
+                                kind: "installment" | "charge";
+                                reducedPaise: number;
                                 paidPaise: number;
                                 outstandingPaise: number;
                                 fine: {
@@ -12860,6 +12867,7 @@ export interface paths {
                             attention: {
                                 chequesPending: number | null;
                                 concessionsPending: number | null;
+                                adjustmentsPending: number | null;
                                 cashDaysAwaiting: number | null;
                                 refundsFailed: number | null;
                                 onlineToCheck: number;
@@ -12871,6 +12879,292 @@ export interface paths {
         };
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fees/adjustments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One-off charges and reductions of raised dues, newest first (up to 300) */
+        get: {
+            parameters: {
+                query?: {
+                    status?: "pending" | "approved" | "rejected" | "cancelled";
+                    studentId?: string;
+                    yearId?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                /** Format: uuid */
+                                id: string;
+                                /** @enum {string} */
+                                kind: "charge" | "reduce";
+                                student: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                    admissionNo: string;
+                                    classLabel: string | null;
+                                };
+                                /** Format: uuid */
+                                yearId: string;
+                                name: string;
+                                /** Format: date */
+                                dueOn: string;
+                                dueId: string | null;
+                                amountPaise: number;
+                                reason: string;
+                                /** @enum {string} */
+                                status: "pending" | "approved" | "rejected" | "cancelled";
+                                requestedBy: string | null;
+                                requestedById: string | null;
+                                decidedBy: string | null;
+                                decidedAt: string | null;
+                                decisionNote: string | null;
+                                createdAt: string;
+                            }[];
+                            pendingCount: number;
+                            canWrite: boolean;
+                            canApprove: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Ask for a one-off charge (own due date) or a reduction of a raised due; applies once approved */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        kind: "charge";
+                        /** Format: uuid */
+                        studentId: string;
+                        /** Format: uuid */
+                        yearId: string;
+                        name: string;
+                        /** Format: date */
+                        dueOn: string;
+                        amountPaise: number;
+                        reason: string;
+                    } | {
+                        /** @enum {string} */
+                        kind: "reduce";
+                        /** Format: uuid */
+                        studentId: string;
+                        /** Format: uuid */
+                        dueId: string;
+                        amountPaise: number;
+                        reason: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            /** @enum {string} */
+                            kind: "charge" | "reduce";
+                            student: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                admissionNo: string;
+                                classLabel: string | null;
+                            };
+                            /** Format: uuid */
+                            yearId: string;
+                            name: string;
+                            /** Format: date */
+                            dueOn: string;
+                            dueId: string | null;
+                            amountPaise: number;
+                            reason: string;
+                            /** @enum {string} */
+                            status: "pending" | "approved" | "rejected" | "cancelled";
+                            requestedBy: string | null;
+                            requestedById: string | null;
+                            decidedBy: string | null;
+                            decidedAt: string | null;
+                            decisionNote: string | null;
+                            createdAt: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fees/adjustments/{id}/decide": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Approve or decline a charge or reduction (not your own) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        decision: "approve" | "reject";
+                        note?: string | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            /** @enum {string} */
+                            kind: "charge" | "reduce";
+                            student: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                admissionNo: string;
+                                classLabel: string | null;
+                            };
+                            /** Format: uuid */
+                            yearId: string;
+                            name: string;
+                            /** Format: date */
+                            dueOn: string;
+                            dueId: string | null;
+                            amountPaise: number;
+                            reason: string;
+                            /** @enum {string} */
+                            status: "pending" | "approved" | "rejected" | "cancelled";
+                            requestedBy: string | null;
+                            requestedById: string | null;
+                            decidedBy: string | null;
+                            decidedAt: string | null;
+                            decisionNote: string | null;
+                            createdAt: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fees/adjustments/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Withdraw a charge or reduction still waiting for approval */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            /** @enum {string} */
+                            kind: "charge" | "reduce";
+                            student: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                admissionNo: string;
+                                classLabel: string | null;
+                            };
+                            /** Format: uuid */
+                            yearId: string;
+                            name: string;
+                            /** Format: date */
+                            dueOn: string;
+                            dueId: string | null;
+                            amountPaise: number;
+                            reason: string;
+                            /** @enum {string} */
+                            status: "pending" | "approved" | "rejected" | "cancelled";
+                            requestedBy: string | null;
+                            requestedById: string | null;
+                            decidedBy: string | null;
+                            decidedAt: string | null;
+                            decisionNote: string | null;
+                            createdAt: string;
+                        };
+                    };
+                };
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;

@@ -49,6 +49,7 @@ import {
 // Module routes are registered at runtime, so they aren't in the router's typed path union.
 const STRUCTURE_PAGE: string = '/fees/structure';
 const INSTALLMENTS_PAGE: string = '/fees/installments';
+const ADJUSTMENTS_PAGE: string = '/fees/adjustments';
 
 const STATUS_LABEL: Record<ConcessionStatus, string> = {
   pending: 'Waiting',
@@ -126,6 +127,9 @@ export default function ConcessionsPage() {
           </Button>
           <Button asChild variant="outline" size="sm">
             <Link to={INSTALLMENTS_PAGE}>Installments</Link>
+          </Button>
+          <Button asChild variant="outline" size="sm">
+            <Link to={ADJUSTMENTS_PAGE}>Charges &amp; reductions</Link>
           </Button>
           {l?.canWrite && l.year ? (
             <Button variant="primary" size="sm" onClick={() => setAdding(true)}>

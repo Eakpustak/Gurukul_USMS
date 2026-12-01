@@ -101,6 +101,10 @@ export default function StudentFeesPanel({ studentId }: StudentPanelProps) {
                     </span>
                   </td>
                   <td className="py-2 pr-4 text-muted">
+                    {x.kind === 'charge' ? <span className="block">One-off charge</span> : null}
+                    {x.reducedPaise ? (
+                      <span className="block">Reduced by {formatPaise(x.reducedPaise)}</span>
+                    ) : null}
                     {x.lines.map((l) => (
                       <span key={l.headId} className="block">
                         {l.name}: {formatPaise(l.amountPaise)}

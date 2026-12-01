@@ -57,6 +57,8 @@ model AcademicYear {
   feeLedger          FeeLedgerEntry[]
   feePayments        FeePayment[]
   feeOnlineOrders    FeeOnlineOrder[]
+  feeDues            FeeDue[]
+  feeAdjustments     FeeAdjustment[]
 
   @@unique([schoolId, label])
   @@index([schoolId, startDate])

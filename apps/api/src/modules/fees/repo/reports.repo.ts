@@ -17,6 +17,7 @@ const reportSelect = {
     select: {
       amountPaise: true,
       fineId: true,
+      dueId: true,
       due: { select: { lines: { select: { headId: true, headName: true, totalPaise: true } } } },
     },
   },

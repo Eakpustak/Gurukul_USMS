@@ -78,6 +78,7 @@ model School {
   feeOnlineOrderRows     FeeOnlineOrder[]
   feeGatewayEventRows    FeeGatewayEvent[]
   feeRefundRows          FeeRefund[]
+  feeAdjustmentRows      FeeAdjustment[]
   scheduledRunRows       ScheduledRun[]
 
   otpChallengeRows OtpChallenge[]

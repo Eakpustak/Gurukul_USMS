@@ -132,17 +132,39 @@ export function paymentsService(ctx: PlatformContext) {
         cancelledBy: name(r.cancelledBy),
         cancelReason: r.cancelReason,
         allocations: counts
-          ? r.allocations
-              .map((a) => {
-                const due = a.due ?? a.fine!.due;
-                return {
-                  dueId: a.dueId ?? a.fine!.due.id,
-                  installment: due.installment.name,
-                  kind: (a.fineId ? 'fine' : 'dues') as 'fine' | 'dues',
-                  amountPaise: a.amountPaise,
-                  at: due.installment.dueOn.getTime(),
-                };
-              })
+          ? [
+              ...r.allocations
+                .reduce(
+                  (m, a) => {
+                    const due = a.due ?? a.fine!.due;
+                    const kind = (a.fineId ? 'fine' : 'dues') as 'fine' | 'dues';
+                    const dueId = a.dueId ?? a.fine!.due.id;
+                    const key = `${dueId}|${kind}`;
+                    const x = m.get(key) ?? {
+                      dueId,
+                      installment: due.name,
+                      kind,
+                      amountPaise: 0,
+                      at: due.dueOn.getTime(),
+                    };
+                    x.amountPaise += a.amountPaise;
+                    return m.set(key, x);
+                  },
+                  new Map<
+                    string,
+                    {
+                      dueId: string;
+                      installment: string;
+                      kind: 'fine' | 'dues';
+                      amountPaise: number;
+                      at: number;
+                    }
+                  >(),
+                )
+                .values(),
+            ]
+              // Money released from a reduced due nets out (slice 13).
+              .filter((a) => a.amountPaise !== 0)
               .sort((a, b) => a.at - b.at || (a.kind === 'dues' ? -1 : 1))
               .map(({ at: _at, ...rest }) => rest)
           : [],

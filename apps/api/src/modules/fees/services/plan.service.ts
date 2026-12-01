@@ -289,6 +289,9 @@ export function planService(ctx: PlatformContext) {
       const row = await ctx.db
         .$transaction(async (tx) => {
           const after = await planRepo.update(tx, id, { ...patch, updatedBy: meta.actorId });
+          // Raised dues show the installment's current name and due date.
+          if (patch.name !== undefined || patch.dueOn !== undefined)
+            await duesRepo.syncInstallment(tx, id, { name: after.name, dueOn: after.dueOn });
           await ctx.audit.record(tx, meta, {
             action: 'fees.installment.update',
             entity: 'fee_installment',

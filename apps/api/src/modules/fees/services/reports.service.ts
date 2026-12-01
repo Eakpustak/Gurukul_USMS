@@ -63,15 +63,30 @@ class Buckets {
 function byHead(p: ReportPayment) {
   const out: Array<{ key: string; label: string; paise: number }> = [];
   let used = 0;
+  // Net per due first: money released from a reduced due (slice 13) comes off what it paid.
+  const perDue = new Map<
+    string,
+    { paise: number; lines: NonNullable<(typeof p.allocations)[number]['due']>['lines'] }
+  >();
   for (const a of p.allocations) {
     used += a.amountPaise;
-    if (a.fineId || !a.due) {
+    if (a.fineId || !a.due || !a.dueId) {
       out.push({ key: 'fine', label: 'Late fines', paise: a.amountPaise });
       continue;
     }
-    const lines = a.due.lines;
+    const x = perDue.get(a.dueId) ?? { paise: 0, lines: a.due.lines };
+    x.paise += a.amountPaise;
+    perDue.set(a.dueId, x);
+  }
+  for (const { paise: amount, lines } of perDue.values()) {
+    if (!amount) continue;
+    // A one-off charge has no head lines.
+    if (!lines.length) {
+      out.push({ key: 'charge', label: 'One-off charges', paise: amount });
+      continue;
+    }
     splitInProportion(
-      a.amountPaise,
+      amount,
       lines.map((l) => l.totalPaise),
     ).forEach((paise, i) => {
       if (paise) out.push({ key: `head:${lines[i]!.headId}`, label: lines[i]!.headName, paise });
@@ -200,7 +215,7 @@ export function reportsService(ctx: PlatformContext) {
       const kinds = rule ? await finesRepo.approvedKindsOfYear(ctx.db, year.id) : new Map();
       const rows = new Map<string, DefaultersReport['data'][number]>();
       for (const d of await finesRepo.duesOfYear(ctx.db, year.id)) {
-        const dueOn = ymd(d.installment.dueOn);
+        const dueOn = ymd(d.dueOn);
         const late = daysBetween(dueOn, today);
         const owed = dueOutstanding(d);
         if (late <= overdueDays || owed <= 0) continue;
@@ -225,7 +240,7 @@ export function reportsService(ctx: PlatformContext) {
           lastRemindedAt: null,
         };
         row.installments.push({
-          name: d.installment.name,
+          name: d.name,
           dueOn,
           daysOverdue: late,
           outstandingPaise: owed,
@@ -299,12 +314,12 @@ export function reportsService(ctx: PlatformContext) {
         const last = until.toISOString().slice(0, 10);
         const soon = new Map<string, NonNullable<FeeDashboard['dueSoon']>>();
         for (const due of await finesRepo.duesOfYear(ctx.db, year.id)) {
-          const on = ymd(due.installment.dueOn);
+          const on = ymd(due.dueOn);
           const owed = dueOutstanding(due);
           if (on < today || on > last || owed <= 0) continue;
-          const key = `${on}|${due.installment.name}`;
+          const key = `${on}|${due.name}`;
           const x = soon.get(key) ?? {
-            installment: due.installment.name,
+            installment: due.name,
             dueOn: on,
             students: 0,
             outstandingPaise: 0,
@@ -338,6 +353,9 @@ export function reportsService(ctx: PlatformContext) {
             can(P.concessionApprove) && year
               ? await dashboardRepo.concessionsPending(ctx.db, year.id)
               : null,
+          adjustmentsPending: can(P.adjustmentApprove)
+            ? await dashboardRepo.adjustmentsPending(ctx.db)
+            : null,
           cashDaysAwaiting: can(P.cashbookReopen)
             ? await dashboardRepo.cashDaysAwaiting(ctx.db)
             : null,
