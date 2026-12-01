@@ -10871,7 +10871,7 @@ export interface paths {
                                 /** Format: uuid */
                                 yearId: string;
                                 /** @enum {string} */
-                                mode: "cash" | "upi" | "card" | "cheque" | "bank_transfer";
+                                mode: "cash" | "upi" | "card" | "cheque" | "bank_transfer" | "online";
                                 amountPaise: number;
                                 reference: string | null;
                                 bankName: string | null;
@@ -10898,6 +10898,18 @@ export interface paths {
                                     amountPaise: number;
                                 }[];
                                 creditPaise: number;
+                                feePaise: number;
+                                gateway: ("razorpay" | "cashfree" | "phonepe") | null;
+                                gatewayMethod: string | null;
+                                refund: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    amountPaise: number;
+                                    /** @enum {string} */
+                                    status: "requested" | "pending" | "processed" | "failed";
+                                    failureReason: string | null;
+                                    updatedAt: string;
+                                } | null;
                                 createdAt: string;
                             }[];
                             paidPaise: number;
@@ -10958,7 +10970,7 @@ export interface paths {
                             /** Format: uuid */
                             yearId: string;
                             /** @enum {string} */
-                            mode: "cash" | "upi" | "card" | "cheque" | "bank_transfer";
+                            mode: "cash" | "upi" | "card" | "cheque" | "bank_transfer" | "online";
                             amountPaise: number;
                             reference: string | null;
                             bankName: string | null;
@@ -10985,6 +10997,18 @@ export interface paths {
                                 amountPaise: number;
                             }[];
                             creditPaise: number;
+                            feePaise: number;
+                            gateway: ("razorpay" | "cashfree" | "phonepe") | null;
+                            gatewayMethod: string | null;
+                            refund: {
+                                /** Format: uuid */
+                                id: string;
+                                amountPaise: number;
+                                /** @enum {string} */
+                                status: "requested" | "pending" | "processed" | "failed";
+                                failureReason: string | null;
+                                updatedAt: string;
+                            } | null;
                             createdAt: string;
                         };
                     };
@@ -11036,7 +11060,7 @@ export interface paths {
                             /** Format: uuid */
                             yearId: string;
                             /** @enum {string} */
-                            mode: "cash" | "upi" | "card" | "cheque" | "bank_transfer";
+                            mode: "cash" | "upi" | "card" | "cheque" | "bank_transfer" | "online";
                             amountPaise: number;
                             reference: string | null;
                             bankName: string | null;
@@ -11063,6 +11087,18 @@ export interface paths {
                                 amountPaise: number;
                             }[];
                             creditPaise: number;
+                            feePaise: number;
+                            gateway: ("razorpay" | "cashfree" | "phonepe") | null;
+                            gatewayMethod: string | null;
+                            refund: {
+                                /** Format: uuid */
+                                id: string;
+                                amountPaise: number;
+                                /** @enum {string} */
+                                status: "requested" | "pending" | "processed" | "failed";
+                                failureReason: string | null;
+                                updatedAt: string;
+                            } | null;
                             createdAt: string;
                         };
                     };
@@ -11116,7 +11152,7 @@ export interface paths {
                             /** Format: uuid */
                             yearId: string;
                             /** @enum {string} */
-                            mode: "cash" | "upi" | "card" | "cheque" | "bank_transfer";
+                            mode: "cash" | "upi" | "card" | "cheque" | "bank_transfer" | "online";
                             amountPaise: number;
                             reference: string | null;
                             bankName: string | null;
@@ -11143,6 +11179,18 @@ export interface paths {
                                 amountPaise: number;
                             }[];
                             creditPaise: number;
+                            feePaise: number;
+                            gateway: ("razorpay" | "cashfree" | "phonepe") | null;
+                            gatewayMethod: string | null;
+                            refund: {
+                                /** Format: uuid */
+                                id: string;
+                                amountPaise: number;
+                                /** @enum {string} */
+                                status: "requested" | "pending" | "processed" | "failed";
+                                failureReason: string | null;
+                                updatedAt: string;
+                            } | null;
                             createdAt: string;
                             school: {
                                 name: string;
@@ -11206,7 +11254,7 @@ export interface paths {
                             /** Format: uuid */
                             yearId: string;
                             /** @enum {string} */
-                            mode: "cash" | "upi" | "card" | "cheque" | "bank_transfer";
+                            mode: "cash" | "upi" | "card" | "cheque" | "bank_transfer" | "online";
                             amountPaise: number;
                             reference: string | null;
                             bankName: string | null;
@@ -11233,6 +11281,18 @@ export interface paths {
                                 amountPaise: number;
                             }[];
                             creditPaise: number;
+                            feePaise: number;
+                            gateway: ("razorpay" | "cashfree" | "phonepe") | null;
+                            gatewayMethod: string | null;
+                            refund: {
+                                /** Format: uuid */
+                                id: string;
+                                amountPaise: number;
+                                /** @enum {string} */
+                                status: "requested" | "pending" | "processed" | "failed";
+                                failureReason: string | null;
+                                updatedAt: string;
+                            } | null;
                             createdAt: string;
                         };
                     };
@@ -11292,7 +11352,7 @@ export interface paths {
                             /** Format: uuid */
                             yearId: string;
                             /** @enum {string} */
-                            mode: "cash" | "upi" | "card" | "cheque" | "bank_transfer";
+                            mode: "cash" | "upi" | "card" | "cheque" | "bank_transfer" | "online";
                             amountPaise: number;
                             reference: string | null;
                             bankName: string | null;
@@ -11319,6 +11379,18 @@ export interface paths {
                                 amountPaise: number;
                             }[];
                             creditPaise: number;
+                            feePaise: number;
+                            gateway: ("razorpay" | "cashfree" | "phonepe") | null;
+                            gatewayMethod: string | null;
+                            refund: {
+                                /** Format: uuid */
+                                id: string;
+                                amountPaise: number;
+                                /** @enum {string} */
+                                status: "requested" | "pending" | "processed" | "failed";
+                                failureReason: string | null;
+                                updatedAt: string;
+                            } | null;
                             createdAt: string;
                         };
                     };
@@ -11378,7 +11450,7 @@ export interface paths {
                             /** Format: uuid */
                             yearId: string;
                             /** @enum {string} */
-                            mode: "cash" | "upi" | "card" | "cheque" | "bank_transfer";
+                            mode: "cash" | "upi" | "card" | "cheque" | "bank_transfer" | "online";
                             amountPaise: number;
                             reference: string | null;
                             bankName: string | null;
@@ -11405,6 +11477,110 @@ export interface paths {
                                 amountPaise: number;
                             }[];
                             creditPaise: number;
+                            feePaise: number;
+                            gateway: ("razorpay" | "cashfree" | "phonepe") | null;
+                            gatewayMethod: string | null;
+                            refund: {
+                                /** Format: uuid */
+                                id: string;
+                                amountPaise: number;
+                                /** @enum {string} */
+                                status: "requested" | "pending" | "processed" | "failed";
+                                failureReason: string | null;
+                                updatedAt: string;
+                            } | null;
+                            createdAt: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fees/payments/{id}/refund": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Send a cancelled online receipt's refund to the gateway again (after it failed) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            receiptNo: string | null;
+                            student: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                admissionNo: string;
+                                classLabel: string | null;
+                            };
+                            /** Format: uuid */
+                            yearId: string;
+                            /** @enum {string} */
+                            mode: "cash" | "upi" | "card" | "cheque" | "bank_transfer" | "online";
+                            amountPaise: number;
+                            reference: string | null;
+                            bankName: string | null;
+                            instrumentDate: string | null;
+                            note: string | null;
+                            /** @enum {string} */
+                            status: "pending" | "paid" | "bounced" | "cancelled";
+                            /** Format: date */
+                            receivedOn: string;
+                            collectedBy: string | null;
+                            paidAt: string | null;
+                            clearedBy: string | null;
+                            bouncedAt: string | null;
+                            bounceNote: string | null;
+                            cancelledAt: string | null;
+                            cancelledBy: string | null;
+                            cancelReason: string | null;
+                            allocations: {
+                                /** Format: uuid */
+                                dueId: string;
+                                installment: string;
+                                /** @enum {string} */
+                                kind: "dues" | "fine";
+                                amountPaise: number;
+                            }[];
+                            creditPaise: number;
+                            feePaise: number;
+                            gateway: ("razorpay" | "cashfree" | "phonepe") | null;
+                            gatewayMethod: string | null;
+                            refund: {
+                                /** Format: uuid */
+                                id: string;
+                                amountPaise: number;
+                                /** @enum {string} */
+                                status: "requested" | "pending" | "processed" | "failed";
+                                failureReason: string | null;
+                                updatedAt: string;
+                            } | null;
                             createdAt: string;
                         };
                     };
@@ -11466,7 +11642,7 @@ export interface paths {
                                 differencePaise: number | null;
                                 byMode: {
                                     /** @enum {string} */
-                                    mode: "cash" | "upi" | "card" | "cheque" | "bank_transfer";
+                                    mode: "cash" | "upi" | "card" | "cheque" | "bank_transfer" | "online";
                                     count: number;
                                     paise: number;
                                 }[];
@@ -11510,7 +11686,7 @@ export interface paths {
                                 differencePaise: number | null;
                                 byMode: {
                                     /** @enum {string} */
-                                    mode: "cash" | "upi" | "card" | "cheque" | "bank_transfer";
+                                    mode: "cash" | "upi" | "card" | "cheque" | "bank_transfer" | "online";
                                     count: number;
                                     paise: number;
                                 }[];
@@ -11608,7 +11784,7 @@ export interface paths {
                                 differencePaise: number | null;
                                 byMode: {
                                     /** @enum {string} */
-                                    mode: "cash" | "upi" | "card" | "cheque" | "bank_transfer";
+                                    mode: "cash" | "upi" | "card" | "cheque" | "bank_transfer" | "online";
                                     count: number;
                                     paise: number;
                                 }[];
@@ -11652,7 +11828,7 @@ export interface paths {
                                 differencePaise: number | null;
                                 byMode: {
                                     /** @enum {string} */
-                                    mode: "cash" | "upi" | "card" | "cheque" | "bank_transfer";
+                                    mode: "cash" | "upi" | "card" | "cheque" | "bank_transfer" | "online";
                                     count: number;
                                     paise: number;
                                 }[];
@@ -11748,7 +11924,7 @@ export interface paths {
                                 differencePaise: number | null;
                                 byMode: {
                                     /** @enum {string} */
-                                    mode: "cash" | "upi" | "card" | "cheque" | "bank_transfer";
+                                    mode: "cash" | "upi" | "card" | "cheque" | "bank_transfer" | "online";
                                     count: number;
                                     paise: number;
                                 }[];
@@ -11792,7 +11968,7 @@ export interface paths {
                                 differencePaise: number | null;
                                 byMode: {
                                     /** @enum {string} */
-                                    mode: "cash" | "upi" | "card" | "cheque" | "bank_transfer";
+                                    mode: "cash" | "upi" | "card" | "cheque" | "bank_transfer" | "online";
                                     count: number;
                                     paise: number;
                                 }[];
@@ -11887,7 +12063,7 @@ export interface paths {
                                 differencePaise: number | null;
                                 byMode: {
                                     /** @enum {string} */
-                                    mode: "cash" | "upi" | "card" | "cheque" | "bank_transfer";
+                                    mode: "cash" | "upi" | "card" | "cheque" | "bank_transfer" | "online";
                                     count: number;
                                     paise: number;
                                 }[];
@@ -11931,7 +12107,7 @@ export interface paths {
                                 differencePaise: number | null;
                                 byMode: {
                                     /** @enum {string} */
-                                    mode: "cash" | "upi" | "card" | "cheque" | "bank_transfer";
+                                    mode: "cash" | "upi" | "card" | "cheque" | "bank_transfer" | "online";
                                     count: number;
                                     paise: number;
                                 }[];
@@ -12026,7 +12202,7 @@ export interface paths {
                                 differencePaise: number | null;
                                 byMode: {
                                     /** @enum {string} */
-                                    mode: "cash" | "upi" | "card" | "cheque" | "bank_transfer";
+                                    mode: "cash" | "upi" | "card" | "cheque" | "bank_transfer" | "online";
                                     count: number;
                                     paise: number;
                                 }[];
@@ -12070,7 +12246,7 @@ export interface paths {
                                 differencePaise: number | null;
                                 byMode: {
                                     /** @enum {string} */
-                                    mode: "cash" | "upi" | "card" | "cheque" | "bank_transfer";
+                                    mode: "cash" | "upi" | "card" | "cheque" | "bank_transfer" | "online";
                                     count: number;
                                     paise: number;
                                 }[];
@@ -12297,11 +12473,33 @@ export interface paths {
                                 /** Format: date */
                                 receivedOn: string;
                                 /** @enum {string} */
-                                mode: "cash" | "upi" | "card" | "cheque" | "bank_transfer";
+                                mode: "cash" | "upi" | "card" | "cheque" | "bank_transfer" | "online";
                                 amountPaise: number;
                                 /** @enum {string} */
                                 status: "pending" | "paid" | "bounced" | "cancelled";
                             }[];
+                            online: {
+                                /** @enum {string} */
+                                provider: "razorpay" | "cashfree" | "phonepe";
+                                feeRule: ({
+                                    /** @enum {string} */
+                                    kind: "percent";
+                                    basisPoints: number;
+                                } | {
+                                    /** @enum {string} */
+                                    kind: "flat";
+                                    amountPaise: number;
+                                }) | null;
+                                options: {
+                                    /** Format: uuid */
+                                    dueId: string;
+                                    installments: string[];
+                                    dueNow: boolean;
+                                    duesPaise: number;
+                                    feePaise: number;
+                                    totalPaise: number;
+                                }[];
+                            } | null;
                         };
                     };
                 };
@@ -12355,7 +12553,7 @@ export interface paths {
                             /** Format: uuid */
                             yearId: string;
                             /** @enum {string} */
-                            mode: "cash" | "upi" | "card" | "cheque" | "bank_transfer";
+                            mode: "cash" | "upi" | "card" | "cheque" | "bank_transfer" | "online";
                             amountPaise: number;
                             reference: string | null;
                             bankName: string | null;
@@ -12382,6 +12580,18 @@ export interface paths {
                                 amountPaise: number;
                             }[];
                             creditPaise: number;
+                            feePaise: number;
+                            gateway: ("razorpay" | "cashfree" | "phonepe") | null;
+                            gatewayMethod: string | null;
+                            refund: {
+                                /** Format: uuid */
+                                id: string;
+                                amountPaise: number;
+                                /** @enum {string} */
+                                status: "requested" | "pending" | "processed" | "failed";
+                                failureReason: string | null;
+                                updatedAt: string;
+                            } | null;
                             createdAt: string;
                             school: {
                                 name: string;
@@ -12493,7 +12703,7 @@ export interface paths {
                                 admissionNo: string;
                                 classLabel: string | null;
                                 /** @enum {string} */
-                                mode: "cash" | "upi" | "card" | "cheque" | "bank_transfer";
+                                mode: "cash" | "upi" | "card" | "cheque" | "bank_transfer" | "online";
                                 collector: string | null;
                                 amountPaise: number;
                             }[];
@@ -12632,6 +12842,508 @@ export interface paths {
                                 /** @enum {string} */
                                 reason: "recent" | "no_parent_app" | "nothing_owed";
                             }[];
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fees/online/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The school's payment gateway: provider, key id, convenience fee (never secrets) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            provider: ("razorpay" | "cashfree" | "phonepe") | null;
+                            keyId: string | null;
+                            hasKeySecret: boolean;
+                            hasWebhookSecret: boolean;
+                            testMode: boolean;
+                            onlineFee: ({
+                                /** @enum {string} */
+                                kind: "percent";
+                                basisPoints: number;
+                            } | {
+                                /** @enum {string} */
+                                kind: "flat";
+                                amountPaise: number;
+                            }) | null;
+                            webhookPath: string | null;
+                            flagOn: boolean;
+                            parentViewOn: boolean;
+                            canStoreSecrets: boolean;
+                            ready: boolean;
+                            updatedAt: string | null;
+                        };
+                    };
+                };
+            };
+        };
+        /** Save the gateway keys (secrets sealed at rest; blank keeps the saved one) and the convenience fee */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        provider: "razorpay";
+                        keyId: string;
+                        keySecret?: string | null;
+                        webhookSecret?: string | null;
+                        onlineFee: ({
+                            /** @enum {string} */
+                            kind: "percent";
+                            basisPoints: number;
+                        } | {
+                            /** @enum {string} */
+                            kind: "flat";
+                            amountPaise: number;
+                        }) | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            provider: ("razorpay" | "cashfree" | "phonepe") | null;
+                            keyId: string | null;
+                            hasKeySecret: boolean;
+                            hasWebhookSecret: boolean;
+                            testMode: boolean;
+                            onlineFee: ({
+                                /** @enum {string} */
+                                kind: "percent";
+                                basisPoints: number;
+                            } | {
+                                /** @enum {string} */
+                                kind: "flat";
+                                amountPaise: number;
+                            }) | null;
+                            webhookPath: string | null;
+                            flagOn: boolean;
+                            parentViewOn: boolean;
+                            canStoreSecrets: boolean;
+                            ready: boolean;
+                            updatedAt: string | null;
+                        };
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fees/online/settings/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Try the saved keys against the gateway */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            ok: boolean;
+                            message: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fees/online/orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Online payment attempts, newest first: started, paid, failed or mismatched */
+        get: {
+            parameters: {
+                query?: {
+                    status?: "created" | "paid" | "failed" | "mismatch";
+                    on?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                /** Format: uuid */
+                                id: string;
+                                student: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                    admissionNo: string;
+                                    classLabel: string | null;
+                                };
+                                /** @enum {string} */
+                                provider: "razorpay" | "cashfree" | "phonepe";
+                                installments: string[];
+                                duesPaise: number;
+                                feePaise: number;
+                                totalPaise: number;
+                                /** @enum {string} */
+                                status: "created" | "paid" | "failed" | "mismatch";
+                                abandoned: boolean;
+                                providerOrderId: string;
+                                providerPaymentId: string | null;
+                                receipt: {
+                                    /** Format: uuid */
+                                    paymentId: string;
+                                    receiptNo: string;
+                                } | null;
+                                failureReason: string | null;
+                                createdAt: string;
+                                paidAt: string | null;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fees/children/{studentId}/online": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Ways a parent can pay online now (whole installments, oldest first) */
+        get: {
+            parameters: {
+                query?: {
+                    yearId?: string;
+                };
+                header?: never;
+                path: {
+                    studentId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            provider: "razorpay" | "cashfree" | "phonepe";
+                            feeRule: ({
+                                /** @enum {string} */
+                                kind: "percent";
+                                basisPoints: number;
+                            } | {
+                                /** @enum {string} */
+                                kind: "flat";
+                                amountPaise: number;
+                            }) | null;
+                            options: {
+                                /** Format: uuid */
+                                dueId: string;
+                                installments: string[];
+                                dueNow: boolean;
+                                duesPaise: number;
+                                feePaise: number;
+                                totalPaise: number;
+                            }[];
+                        } | null;
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fees/children/{studentId}/online-orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Start paying online: a gateway order for every owed installment up to one (idempotent on idempotencyKey) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    studentId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        yearId?: string;
+                        /** Format: uuid */
+                        upToDueId: string;
+                        /** Format: uuid */
+                        idempotencyKey: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            orderId: string;
+                            /** @enum {string} */
+                            provider: "razorpay" | "cashfree" | "phonepe";
+                            duesPaise: number;
+                            feePaise: number;
+                            totalPaise: number;
+                            installments: string[];
+                            checkout: {
+                                keyId: string;
+                                providerOrderId: string;
+                                amountPaise: number;
+                                /** @enum {string} */
+                                currency: "INR";
+                                name: string;
+                                description: string;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fees/children/{studentId}/online-orders/{orderId}/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** The checkout's success callback: verified with the gateway, then the receipt is issued */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    studentId: string;
+                    orderId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        providerPaymentId: string;
+                        signature: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            /** @enum {string} */
+                            status: "created" | "paid" | "failed" | "mismatch";
+                            receipt: {
+                                /** Format: uuid */
+                                paymentId: string;
+                                receiptNo: string;
+                            } | null;
+                            failureReason: string | null;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fees/children/{studentId}/online-orders/{orderId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Where an online payment is (after checkout) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    studentId: string;
+                    orderId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            /** @enum {string} */
+                            status: "created" | "paid" | "failed" | "mismatch";
+                            receipt: {
+                                /** Format: uuid */
+                                paymentId: string;
+                                receiptNo: string;
+                            } | null;
+                            failureReason: string | null;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fees/online/webhooks/{provider}/{school}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Payment gateway webhook (signed; stored once per event id, then processed) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    provider: "razorpay" | "cashfree" | "phonepe";
+                    school: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            ok: boolean;
                         };
                     };
                 };

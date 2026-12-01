@@ -30910,7 +30910,8 @@
                               "upi",
                               "card",
                               "cheque",
-                              "bank_transfer"
+                              "bank_transfer",
+                              "online"
                             ]
                           },
                           "amountPaise": {
@@ -31050,6 +31051,80 @@
                             "minimum": -9007199254740991,
                             "maximum": 9007199254740991
                           },
+                          "feePaise": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "gateway": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "razorpay",
+                                  "cashfree",
+                                  "phonepe"
+                                ]
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "gatewayMethod": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "refund": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                  },
+                                  "amountPaise": {
+                                    "type": "integer",
+                                    "minimum": -9007199254740991,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "status": {
+                                    "type": "string",
+                                    "enum": [
+                                      "requested",
+                                      "pending",
+                                      "processed",
+                                      "failed"
+                                    ]
+                                  },
+                                  "failureReason": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "updatedAt": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "amountPaise",
+                                  "status",
+                                  "failureReason",
+                                  "updatedAt"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
                           "createdAt": {
                             "type": "string"
                           }
@@ -31077,6 +31152,10 @@
                           "cancelReason",
                           "allocations",
                           "creditPaise",
+                          "feePaise",
+                          "gateway",
+                          "gatewayMethod",
+                          "refund",
                           "createdAt"
                         ],
                         "additionalProperties": false
@@ -31272,7 +31351,8 @@
                         "upi",
                         "card",
                         "cheque",
-                        "bank_transfer"
+                        "bank_transfer",
+                        "online"
                       ]
                     },
                     "amountPaise": {
@@ -31412,6 +31492,80 @@
                       "minimum": -9007199254740991,
                       "maximum": 9007199254740991
                     },
+                    "feePaise": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "gateway": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "razorpay",
+                            "cashfree",
+                            "phonepe"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "gatewayMethod": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "refund": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            },
+                            "amountPaise": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            "status": {
+                              "type": "string",
+                              "enum": [
+                                "requested",
+                                "pending",
+                                "processed",
+                                "failed"
+                              ]
+                            },
+                            "failureReason": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "updatedAt": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "amountPaise",
+                            "status",
+                            "failureReason",
+                            "updatedAt"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "createdAt": {
                       "type": "string"
                     }
@@ -31439,6 +31593,10 @@
                     "cancelReason",
                     "allocations",
                     "creditPaise",
+                    "feePaise",
+                    "gateway",
+                    "gatewayMethod",
+                    "refund",
                     "createdAt"
                   ],
                   "additionalProperties": false
@@ -31527,7 +31685,8 @@
                         "upi",
                         "card",
                         "cheque",
-                        "bank_transfer"
+                        "bank_transfer",
+                        "online"
                       ]
                     },
                     "amountPaise": {
@@ -31667,6 +31826,80 @@
                       "minimum": -9007199254740991,
                       "maximum": 9007199254740991
                     },
+                    "feePaise": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "gateway": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "razorpay",
+                            "cashfree",
+                            "phonepe"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "gatewayMethod": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "refund": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            },
+                            "amountPaise": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            "status": {
+                              "type": "string",
+                              "enum": [
+                                "requested",
+                                "pending",
+                                "processed",
+                                "failed"
+                              ]
+                            },
+                            "failureReason": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "updatedAt": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "amountPaise",
+                            "status",
+                            "failureReason",
+                            "updatedAt"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "createdAt": {
                       "type": "string"
                     }
@@ -31694,6 +31927,10 @@
                     "cancelReason",
                     "allocations",
                     "creditPaise",
+                    "feePaise",
+                    "gateway",
+                    "gatewayMethod",
+                    "refund",
                     "createdAt"
                   ],
                   "additionalProperties": false
@@ -31782,7 +32019,8 @@
                         "upi",
                         "card",
                         "cheque",
-                        "bank_transfer"
+                        "bank_transfer",
+                        "online"
                       ]
                     },
                     "amountPaise": {
@@ -31922,6 +32160,80 @@
                       "minimum": -9007199254740991,
                       "maximum": 9007199254740991
                     },
+                    "feePaise": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "gateway": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "razorpay",
+                            "cashfree",
+                            "phonepe"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "gatewayMethod": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "refund": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            },
+                            "amountPaise": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            "status": {
+                              "type": "string",
+                              "enum": [
+                                "requested",
+                                "pending",
+                                "processed",
+                                "failed"
+                              ]
+                            },
+                            "failureReason": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "updatedAt": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "amountPaise",
+                            "status",
+                            "failureReason",
+                            "updatedAt"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "createdAt": {
                       "type": "string"
                     },
@@ -31986,6 +32298,10 @@
                     "cancelReason",
                     "allocations",
                     "creditPaise",
+                    "feePaise",
+                    "gateway",
+                    "gatewayMethod",
+                    "refund",
                     "createdAt",
                     "school",
                     "yearLabel",
@@ -32078,7 +32394,8 @@
                         "upi",
                         "card",
                         "cheque",
-                        "bank_transfer"
+                        "bank_transfer",
+                        "online"
                       ]
                     },
                     "amountPaise": {
@@ -32218,6 +32535,80 @@
                       "minimum": -9007199254740991,
                       "maximum": 9007199254740991
                     },
+                    "feePaise": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "gateway": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "razorpay",
+                            "cashfree",
+                            "phonepe"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "gatewayMethod": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "refund": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            },
+                            "amountPaise": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            "status": {
+                              "type": "string",
+                              "enum": [
+                                "requested",
+                                "pending",
+                                "processed",
+                                "failed"
+                              ]
+                            },
+                            "failureReason": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "updatedAt": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "amountPaise",
+                            "status",
+                            "failureReason",
+                            "updatedAt"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "createdAt": {
                       "type": "string"
                     }
@@ -32245,6 +32636,10 @@
                     "cancelReason",
                     "allocations",
                     "creditPaise",
+                    "feePaise",
+                    "gateway",
+                    "gatewayMethod",
+                    "refund",
                     "createdAt"
                   ],
                   "additionalProperties": false
@@ -32356,7 +32751,8 @@
                         "upi",
                         "card",
                         "cheque",
-                        "bank_transfer"
+                        "bank_transfer",
+                        "online"
                       ]
                     },
                     "amountPaise": {
@@ -32496,6 +32892,80 @@
                       "minimum": -9007199254740991,
                       "maximum": 9007199254740991
                     },
+                    "feePaise": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "gateway": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "razorpay",
+                            "cashfree",
+                            "phonepe"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "gatewayMethod": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "refund": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            },
+                            "amountPaise": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            "status": {
+                              "type": "string",
+                              "enum": [
+                                "requested",
+                                "pending",
+                                "processed",
+                                "failed"
+                              ]
+                            },
+                            "failureReason": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "updatedAt": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "amountPaise",
+                            "status",
+                            "failureReason",
+                            "updatedAt"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "createdAt": {
                       "type": "string"
                     }
@@ -32523,6 +32993,10 @@
                     "cancelReason",
                     "allocations",
                     "creditPaise",
+                    "feePaise",
+                    "gateway",
+                    "gatewayMethod",
+                    "refund",
                     "createdAt"
                   ],
                   "additionalProperties": false
@@ -32631,7 +33105,8 @@
                         "upi",
                         "card",
                         "cheque",
-                        "bank_transfer"
+                        "bank_transfer",
+                        "online"
                       ]
                     },
                     "amountPaise": {
@@ -32771,6 +33246,80 @@
                       "minimum": -9007199254740991,
                       "maximum": 9007199254740991
                     },
+                    "feePaise": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "gateway": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "razorpay",
+                            "cashfree",
+                            "phonepe"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "gatewayMethod": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "refund": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            },
+                            "amountPaise": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            "status": {
+                              "type": "string",
+                              "enum": [
+                                "requested",
+                                "pending",
+                                "processed",
+                                "failed"
+                              ]
+                            },
+                            "failureReason": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "updatedAt": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "amountPaise",
+                            "status",
+                            "failureReason",
+                            "updatedAt"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "createdAt": {
                       "type": "string"
                     }
@@ -32798,6 +33347,344 @@
                     "cancelReason",
                     "allocations",
                     "creditPaise",
+                    "feePaise",
+                    "gateway",
+                    "gatewayMethod",
+                    "refund",
+                    "createdAt"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/fees/payments/{id}/refund": {
+      "post": {
+        "summary": "Send a cancelled online receipt's refund to the gateway again (after it failed)",
+        "tags": [
+          "fees"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "receiptNo": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "student": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "admissionNo": {
+                          "type": "string"
+                        },
+                        "classLabel": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "name",
+                        "admissionNo",
+                        "classLabel"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "yearId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "mode": {
+                      "type": "string",
+                      "enum": [
+                        "cash",
+                        "upi",
+                        "card",
+                        "cheque",
+                        "bank_transfer",
+                        "online"
+                      ]
+                    },
+                    "amountPaise": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "reference": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "bankName": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "instrumentDate": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "note": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "pending",
+                        "paid",
+                        "bounced",
+                        "cancelled"
+                      ]
+                    },
+                    "receivedOn": {
+                      "type": "string",
+                      "format": "date",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                    },
+                    "collectedBy": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "paidAt": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "clearedBy": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "bouncedAt": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "bounceNote": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "cancelledAt": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "cancelledBy": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "cancelReason": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "allocations": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "dueId": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "installment": {
+                            "type": "string"
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "dues",
+                              "fine"
+                            ]
+                          },
+                          "amountPaise": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          }
+                        },
+                        "required": [
+                          "dueId",
+                          "installment",
+                          "kind",
+                          "amountPaise"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "creditPaise": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "feePaise": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "gateway": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "razorpay",
+                            "cashfree",
+                            "phonepe"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "gatewayMethod": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "refund": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            },
+                            "amountPaise": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            "status": {
+                              "type": "string",
+                              "enum": [
+                                "requested",
+                                "pending",
+                                "processed",
+                                "failed"
+                              ]
+                            },
+                            "failureReason": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "updatedAt": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "amountPaise",
+                            "status",
+                            "failureReason",
+                            "updatedAt"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "createdAt": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "receiptNo",
+                    "student",
+                    "yearId",
+                    "mode",
+                    "amountPaise",
+                    "reference",
+                    "bankName",
+                    "instrumentDate",
+                    "note",
+                    "status",
+                    "receivedOn",
+                    "collectedBy",
+                    "paidAt",
+                    "clearedBy",
+                    "bouncedAt",
+                    "bounceNote",
+                    "cancelledAt",
+                    "cancelledBy",
+                    "cancelReason",
+                    "allocations",
+                    "creditPaise",
+                    "feePaise",
+                    "gateway",
+                    "gatewayMethod",
+                    "refund",
                     "createdAt"
                   ],
                   "additionalProperties": false
@@ -32941,7 +33828,8 @@
                                       "upi",
                                       "card",
                                       "cheque",
-                                      "bank_transfer"
+                                      "bank_transfer",
+                                      "online"
                                     ]
                                   },
                                   "count": {
@@ -33189,7 +34077,8 @@
                                     "upi",
                                     "card",
                                     "cheque",
-                                    "bank_transfer"
+                                    "bank_transfer",
+                                    "online"
                                   ]
                                 },
                                 "count": {
@@ -33511,7 +34400,8 @@
                                       "upi",
                                       "card",
                                       "cheque",
-                                      "bank_transfer"
+                                      "bank_transfer",
+                                      "online"
                                     ]
                                   },
                                   "count": {
@@ -33759,7 +34649,8 @@
                                     "upi",
                                     "card",
                                     "cheque",
-                                    "bank_transfer"
+                                    "bank_transfer",
+                                    "online"
                                   ]
                                 },
                                 "count": {
@@ -34084,7 +34975,8 @@
                                       "upi",
                                       "card",
                                       "cheque",
-                                      "bank_transfer"
+                                      "bank_transfer",
+                                      "online"
                                     ]
                                   },
                                   "count": {
@@ -34332,7 +35224,8 @@
                                     "upi",
                                     "card",
                                     "cheque",
-                                    "bank_transfer"
+                                    "bank_transfer",
+                                    "online"
                                   ]
                                 },
                                 "count": {
@@ -34655,7 +35548,8 @@
                                       "upi",
                                       "card",
                                       "cheque",
-                                      "bank_transfer"
+                                      "bank_transfer",
+                                      "online"
                                     ]
                                   },
                                   "count": {
@@ -34903,7 +35797,8 @@
                                     "upi",
                                     "card",
                                     "cheque",
-                                    "bank_transfer"
+                                    "bank_transfer",
+                                    "online"
                                   ]
                                 },
                                 "count": {
@@ -35223,7 +36118,8 @@
                                       "upi",
                                       "card",
                                       "cheque",
-                                      "bank_transfer"
+                                      "bank_transfer",
+                                      "online"
                                     ]
                                   },
                                   "count": {
@@ -35471,7 +36367,8 @@
                                     "upi",
                                     "card",
                                     "cheque",
-                                    "bank_transfer"
+                                    "bank_transfer",
+                                    "online"
                                   ]
                                 },
                                 "count": {
@@ -36267,7 +37164,8 @@
                               "upi",
                               "card",
                               "cheque",
-                              "bank_transfer"
+                              "bank_transfer",
+                              "online"
                             ]
                           },
                           "amountPaise": {
@@ -36295,6 +37193,131 @@
                         ],
                         "additionalProperties": false
                       }
+                    },
+                    "online": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "provider": {
+                              "type": "string",
+                              "enum": [
+                                "razorpay",
+                                "cashfree",
+                                "phonepe"
+                              ]
+                            },
+                            "feeRule": {
+                              "anyOf": [
+                                {
+                                  "oneOf": [
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "kind": {
+                                          "type": "string",
+                                          "enum": [
+                                            "percent"
+                                          ]
+                                        },
+                                        "basisPoints": {
+                                          "type": "integer",
+                                          "minimum": 1,
+                                          "maximum": 500
+                                        }
+                                      },
+                                      "required": [
+                                        "kind",
+                                        "basisPoints"
+                                      ],
+                                      "additionalProperties": false
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "kind": {
+                                          "type": "string",
+                                          "enum": [
+                                            "flat"
+                                          ]
+                                        },
+                                        "amountPaise": {
+                                          "type": "integer",
+                                          "minimum": 1,
+                                          "maximum": 50000
+                                        }
+                                      },
+                                      "required": [
+                                        "kind",
+                                        "amountPaise"
+                                      ],
+                                      "additionalProperties": false
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "options": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "dueId": {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                  },
+                                  "installments": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "dueNow": {
+                                    "type": "boolean"
+                                  },
+                                  "duesPaise": {
+                                    "type": "integer",
+                                    "minimum": -9007199254740991,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "feePaise": {
+                                    "type": "integer",
+                                    "minimum": -9007199254740991,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "totalPaise": {
+                                    "type": "integer",
+                                    "minimum": -9007199254740991,
+                                    "maximum": 9007199254740991
+                                  }
+                                },
+                                "required": [
+                                  "dueId",
+                                  "installments",
+                                  "dueNow",
+                                  "duesPaise",
+                                  "feePaise",
+                                  "totalPaise"
+                                ],
+                                "additionalProperties": false
+                              }
+                            }
+                          },
+                          "required": [
+                            "provider",
+                            "feeRule",
+                            "options"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     }
                   },
                   "required": [
@@ -36305,7 +37328,8 @@
                     "creditPaise",
                     "pendingPaise",
                     "installments",
-                    "receipts"
+                    "receipts",
+                    "online"
                   ],
                   "additionalProperties": false
                 }
@@ -36403,7 +37427,8 @@
                         "upi",
                         "card",
                         "cheque",
-                        "bank_transfer"
+                        "bank_transfer",
+                        "online"
                       ]
                     },
                     "amountPaise": {
@@ -36543,6 +37568,80 @@
                       "minimum": -9007199254740991,
                       "maximum": 9007199254740991
                     },
+                    "feePaise": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "gateway": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "razorpay",
+                            "cashfree",
+                            "phonepe"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "gatewayMethod": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "refund": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            },
+                            "amountPaise": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            "status": {
+                              "type": "string",
+                              "enum": [
+                                "requested",
+                                "pending",
+                                "processed",
+                                "failed"
+                              ]
+                            },
+                            "failureReason": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "updatedAt": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "amountPaise",
+                            "status",
+                            "failureReason",
+                            "updatedAt"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "createdAt": {
                       "type": "string"
                     },
@@ -36607,6 +37706,10 @@
                     "cancelReason",
                     "allocations",
                     "creditPaise",
+                    "feePaise",
+                    "gateway",
+                    "gatewayMethod",
+                    "refund",
                     "createdAt",
                     "school",
                     "yearLabel",
@@ -36962,7 +38065,8 @@
                               "upi",
                               "card",
                               "cheque",
-                              "bank_transfer"
+                              "bank_transfer",
+                              "online"
                             ]
                           },
                           "collector": {
@@ -37344,6 +38448,1210 @@
                   "required": [
                     "sent",
                     "skipped"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/fees/online/settings": {
+      "get": {
+        "summary": "The school's payment gateway: provider, key id, convenience fee (never secrets)",
+        "tags": [
+          "fees"
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "provider": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "razorpay",
+                            "cashfree",
+                            "phonepe"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "keyId": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "hasKeySecret": {
+                      "type": "boolean"
+                    },
+                    "hasWebhookSecret": {
+                      "type": "boolean"
+                    },
+                    "testMode": {
+                      "type": "boolean"
+                    },
+                    "onlineFee": {
+                      "anyOf": [
+                        {
+                          "oneOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "kind": {
+                                  "type": "string",
+                                  "enum": [
+                                    "percent"
+                                  ]
+                                },
+                                "basisPoints": {
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 500
+                                }
+                              },
+                              "required": [
+                                "kind",
+                                "basisPoints"
+                              ],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "kind": {
+                                  "type": "string",
+                                  "enum": [
+                                    "flat"
+                                  ]
+                                },
+                                "amountPaise": {
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 50000
+                                }
+                              },
+                              "required": [
+                                "kind",
+                                "amountPaise"
+                              ],
+                              "additionalProperties": false
+                            }
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "webhookPath": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "flagOn": {
+                      "type": "boolean"
+                    },
+                    "parentViewOn": {
+                      "type": "boolean"
+                    },
+                    "canStoreSecrets": {
+                      "type": "boolean"
+                    },
+                    "ready": {
+                      "type": "boolean"
+                    },
+                    "updatedAt": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "provider",
+                    "keyId",
+                    "hasKeySecret",
+                    "hasWebhookSecret",
+                    "testMode",
+                    "onlineFee",
+                    "webhookPath",
+                    "flagOn",
+                    "parentViewOn",
+                    "canStoreSecrets",
+                    "ready",
+                    "updatedAt"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "summary": "Save the gateway keys (secrets sealed at rest; blank keeps the saved one) and the convenience fee",
+        "tags": [
+          "fees"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "provider": {
+                    "type": "string",
+                    "enum": [
+                      "razorpay"
+                    ]
+                  },
+                  "keyId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  },
+                  "keySecret": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 256
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "webhookSecret": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 256
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "onlineFee": {
+                    "anyOf": [
+                      {
+                        "oneOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "percent"
+                                ]
+                              },
+                              "basisPoints": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 500
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "basisPoints"
+                            ]
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "flat"
+                                ]
+                              },
+                              "amountPaise": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 50000
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "amountPaise"
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "provider",
+                  "keyId",
+                  "onlineFee"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "provider": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "razorpay",
+                            "cashfree",
+                            "phonepe"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "keyId": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "hasKeySecret": {
+                      "type": "boolean"
+                    },
+                    "hasWebhookSecret": {
+                      "type": "boolean"
+                    },
+                    "testMode": {
+                      "type": "boolean"
+                    },
+                    "onlineFee": {
+                      "anyOf": [
+                        {
+                          "oneOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "kind": {
+                                  "type": "string",
+                                  "enum": [
+                                    "percent"
+                                  ]
+                                },
+                                "basisPoints": {
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 500
+                                }
+                              },
+                              "required": [
+                                "kind",
+                                "basisPoints"
+                              ],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "kind": {
+                                  "type": "string",
+                                  "enum": [
+                                    "flat"
+                                  ]
+                                },
+                                "amountPaise": {
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 50000
+                                }
+                              },
+                              "required": [
+                                "kind",
+                                "amountPaise"
+                              ],
+                              "additionalProperties": false
+                            }
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "webhookPath": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "flagOn": {
+                      "type": "boolean"
+                    },
+                    "parentViewOn": {
+                      "type": "boolean"
+                    },
+                    "canStoreSecrets": {
+                      "type": "boolean"
+                    },
+                    "ready": {
+                      "type": "boolean"
+                    },
+                    "updatedAt": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "provider",
+                    "keyId",
+                    "hasKeySecret",
+                    "hasWebhookSecret",
+                    "testMode",
+                    "onlineFee",
+                    "webhookPath",
+                    "flagOn",
+                    "parentViewOn",
+                    "canStoreSecrets",
+                    "ready",
+                    "updatedAt"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/fees/online/settings/check": {
+      "post": {
+        "summary": "Try the saved keys against the gateway",
+        "tags": [
+          "fees"
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "ok",
+                    "message"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/fees/online/orders": {
+      "get": {
+        "summary": "Online payment attempts, newest first: started, paid, failed or mismatched",
+        "tags": [
+          "fees"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "created",
+                "paid",
+                "failed",
+                "mismatch"
+              ]
+            },
+            "in": "query",
+            "name": "status",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+            },
+            "in": "query",
+            "name": "on",
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "student": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "admissionNo": {
+                                "type": "string"
+                              },
+                              "classLabel": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "name",
+                              "admissionNo",
+                              "classLabel"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "provider": {
+                            "type": "string",
+                            "enum": [
+                              "razorpay",
+                              "cashfree",
+                              "phonepe"
+                            ]
+                          },
+                          "installments": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          },
+                          "duesPaise": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "feePaise": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "totalPaise": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "created",
+                              "paid",
+                              "failed",
+                              "mismatch"
+                            ]
+                          },
+                          "abandoned": {
+                            "type": "boolean"
+                          },
+                          "providerOrderId": {
+                            "type": "string"
+                          },
+                          "providerPaymentId": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "receipt": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "paymentId": {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                  },
+                                  "receiptNo": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "paymentId",
+                                  "receiptNo"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "failureReason": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "createdAt": {
+                            "type": "string"
+                          },
+                          "paidAt": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "student",
+                          "provider",
+                          "installments",
+                          "duesPaise",
+                          "feePaise",
+                          "totalPaise",
+                          "status",
+                          "abandoned",
+                          "providerOrderId",
+                          "providerPaymentId",
+                          "receipt",
+                          "failureReason",
+                          "createdAt",
+                          "paidAt"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/fees/children/{studentId}/online": {
+      "get": {
+        "summary": "Ways a parent can pay online now (whole installments, oldest first)",
+        "tags": [
+          "fees"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "query",
+            "name": "yearId",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "studentId",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "provider": {
+                          "type": "string",
+                          "enum": [
+                            "razorpay",
+                            "cashfree",
+                            "phonepe"
+                          ]
+                        },
+                        "feeRule": {
+                          "anyOf": [
+                            {
+                              "oneOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "kind": {
+                                      "type": "string",
+                                      "enum": [
+                                        "percent"
+                                      ]
+                                    },
+                                    "basisPoints": {
+                                      "type": "integer",
+                                      "minimum": 1,
+                                      "maximum": 500
+                                    }
+                                  },
+                                  "required": [
+                                    "kind",
+                                    "basisPoints"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "kind": {
+                                      "type": "string",
+                                      "enum": [
+                                        "flat"
+                                      ]
+                                    },
+                                    "amountPaise": {
+                                      "type": "integer",
+                                      "minimum": 1,
+                                      "maximum": 50000
+                                    }
+                                  },
+                                  "required": [
+                                    "kind",
+                                    "amountPaise"
+                                  ],
+                                  "additionalProperties": false
+                                }
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "options": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "dueId": {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              "installments": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              },
+                              "dueNow": {
+                                "type": "boolean"
+                              },
+                              "duesPaise": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              "feePaise": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              "totalPaise": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              }
+                            },
+                            "required": [
+                              "dueId",
+                              "installments",
+                              "dueNow",
+                              "duesPaise",
+                              "feePaise",
+                              "totalPaise"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "provider",
+                        "feeRule",
+                        "options"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/fees/children/{studentId}/online-orders": {
+      "post": {
+        "summary": "Start paying online: a gateway order for every owed installment up to one (idempotent on idempotencyKey)",
+        "tags": [
+          "fees"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "yearId": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                  },
+                  "upToDueId": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                  },
+                  "idempotencyKey": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                  }
+                },
+                "required": [
+                  "upToDueId",
+                  "idempotencyKey"
+                ]
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "studentId",
+            "required": true
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "orderId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "provider": {
+                      "type": "string",
+                      "enum": [
+                        "razorpay",
+                        "cashfree",
+                        "phonepe"
+                      ]
+                    },
+                    "duesPaise": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "feePaise": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "totalPaise": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "installments": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "checkout": {
+                      "type": "object",
+                      "properties": {
+                        "keyId": {
+                          "type": "string"
+                        },
+                        "providerOrderId": {
+                          "type": "string"
+                        },
+                        "amountPaise": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "currency": {
+                          "type": "string",
+                          "enum": [
+                            "INR"
+                          ]
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "description": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "keyId",
+                        "providerOrderId",
+                        "amountPaise",
+                        "currency",
+                        "name",
+                        "description"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "orderId",
+                    "provider",
+                    "duesPaise",
+                    "feePaise",
+                    "totalPaise",
+                    "installments",
+                    "checkout"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/fees/children/{studentId}/online-orders/{orderId}/confirm": {
+      "post": {
+        "summary": "The checkout's success callback: verified with the gateway, then the receipt is issued",
+        "tags": [
+          "fees"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "providerPaymentId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  },
+                  "signature": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 256
+                  }
+                },
+                "required": [
+                  "providerPaymentId",
+                  "signature"
+                ]
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "studentId",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "orderId",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "created",
+                        "paid",
+                        "failed",
+                        "mismatch"
+                      ]
+                    },
+                    "receipt": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "paymentId": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            },
+                            "receiptNo": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "paymentId",
+                            "receiptNo"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "failureReason": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "status",
+                    "receipt",
+                    "failureReason"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/fees/children/{studentId}/online-orders/{orderId}": {
+      "get": {
+        "summary": "Where an online payment is (after checkout)",
+        "tags": [
+          "fees"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "studentId",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "orderId",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "created",
+                        "paid",
+                        "failed",
+                        "mismatch"
+                      ]
+                    },
+                    "receipt": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "paymentId": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            },
+                            "receiptNo": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "paymentId",
+                            "receiptNo"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "failureReason": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "status",
+                    "receipt",
+                    "failureReason"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/fees/online/webhooks/{provider}/{school}": {
+      "post": {
+        "summary": "Payment gateway webhook (signed; stored once per event id, then processed)",
+        "tags": [
+          "fees"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "razorpay",
+                "cashfree",
+                "phonepe"
+              ]
+            },
+            "in": "path",
+            "name": "provider",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 40
+            },
+            "in": "path",
+            "name": "school",
+            "required": true
+          }
+        ],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "ok"
                   ],
                   "additionalProperties": false
                 }

@@ -64,6 +64,13 @@ export default defineClientModule({
       component: () => import('./routes/ReportsPage'),
     },
     {
+      path: '/fees/online',
+      title: 'Online payments',
+      // Staff who see collection; the gateway card needs fees:gateway:manage.
+      permission: FEES_PERMISSIONS.reportRead,
+      component: () => import('./routes/OnlinePaymentsPage'),
+    },
+    {
       path: '/fees/receipts/$id',
       title: 'Fee receipt',
       permission: FEES_PERMISSIONS.duesRead,
@@ -133,6 +140,18 @@ export default defineClientModule({
       label: 'Fee collection report',
       to: '/fees/reports',
       permission: FEES_PERMISSIONS.reportRead,
+    },
+    {
+      id: 'fees.online',
+      label: 'Online fee payments',
+      to: '/fees/online',
+      permission: FEES_PERMISSIONS.reportRead,
+    },
+    {
+      id: 'fees.online.gateway',
+      label: 'Payment gateway (Razorpay keys, convenience fee)',
+      to: '/fees/online',
+      permission: FEES_PERMISSIONS.gatewayManage,
     },
     {
       id: 'fees.reports.defaulters',

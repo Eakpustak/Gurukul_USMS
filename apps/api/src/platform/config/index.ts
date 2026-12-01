@@ -66,6 +66,12 @@ const EnvSchema = z.object({
    * Console. Unset = Google sign-in off everywhere; each school also switches it on itself.
    */
   GOOGLE_CLIENT_ID: z.string().optional(),
+  /**
+   * Seals secrets kept in the database (payment gateway keys, ADR-023): at least 32 characters.
+   * Required in production to store gateway keys; elsewhere a key derived from JWT_SECRET is used.
+   * Changing it makes saved gateway keys unreadable (enter them again).
+   */
+  SECRETS_KEY: z.string().min(32, 'SECRETS_KEY must be at least 32 characters').optional(),
 });
 
 export type SmsDriver = 'console' | 'memory' | 'none' | 'http';
@@ -90,6 +96,7 @@ const BLANK_IS_UNSET = [
   'SMTP_PASS',
   'SMTP_FROM',
   'GOOGLE_CLIENT_ID',
+  'SECRETS_KEY',
 ];
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {

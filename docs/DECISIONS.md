@@ -167,3 +167,21 @@ Consequences:
 - No new dependency; a job that fails waits for the next day (no retries). A job's run time is bounded by one tick.
 - Moving to pg-boss later means registering the same functions as pg-boss schedules and dropping `scheduled_runs`; module code doesn't change.
 - Tests call `scheduler.tick(now)` or `scheduler.runNow(name)`.
+
+### ADR-023 — Payment gateways behind one adapter; secrets sealed at rest (Accepted)
+
+**Context:** Fees slice 11 takes fees online. The product owner chose Razorpay, Cashfree and PhonePe PG, with each school picking its gateway and entering its own keys (fees.md §13 rule 6). Each school's keys must live in the database (one deployment, many schools, ADR-020), and card data must never reach us (SECURITY.md §9).
+
+**Decision:**
+
+1. **`PaymentGateway` interface** in `fees/integrations/`: create an order, verify the checkout signature, fetch/capture a payment, refund, check keys, parse a signed webhook into a small set of events. One adapter per provider, using plain `fetch` (no vendor SDKs). Razorpay is first; Cashfree and PhonePe PG are later slices.
+2. **Hosted checkout only.** The browser opens the gateway's checkout for an order the server created for an exact amount. A payment counts only after the server checks it with the gateway: signed callback plus fetching the payment, or a signed webhook. The browser is never trusted for the amount.
+3. **Webhooks**: `POST /api/v1/fees/online/webhooks/:provider/:school`, no session. The school comes from the URL, the raw body is HMAC-verified with that school's webhook secret, and the event is stored once per provider event id (payer contact details stripped) and processed in the same request. A processing error answers 500 so the gateway retries. Completion is idempotent per order. Async processing moves to pg-boss with platform jobs.
+4. **Secrets at rest**: `platform/secrets.ts` seals with AES-256-GCM under a key from `SECRETS_KEY` (outside production, derived from `JWT_SECRET`). The school id is bound as associated data. Secrets are write-only in the API and never audited. In production without `SECRETS_KEY`, keys can't be saved.
+
+**Consequences:**
+
+- Adding a gateway = one adapter file + a case in `integrations/index.ts` + its webhook event mapping; services and UI don't change.
+- Rotating `SECRETS_KEY` needs keys re-entered (no re-encryption tool yet).
+- Tests run the real adapter against a fake gateway behind `fetch`; a sandbox test runs when test keys are in the environment.
+- CSP allows `checkout.razorpay.com` (script, frame) and `api.razorpay.com` (frame, connect).

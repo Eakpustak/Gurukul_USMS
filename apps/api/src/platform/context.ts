@@ -12,6 +12,7 @@ import type { Search } from './search.js';
 import type { Imports } from './imports.js';
 import type { Files } from '../modules/core-files/index.js';
 import type { SchoolHint, Schools } from './schools.js';
+import type { Secrets } from './secrets.js';
 
 export type Tx = Prisma.TransactionClient;
 
@@ -74,6 +75,8 @@ export interface PlatformContext {
   schools: Schools;
   /** Daily per-school jobs (stopgap until pg-boss). Modules register in their routes. */
   scheduler: Scheduler;
+  /** Seals secrets kept in the database, e.g. gateway keys (ADR-023). */
+  secrets: Secrets;
 }
 
 export type Manifest = ModuleManifest<PlatformContext>;

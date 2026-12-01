@@ -47,14 +47,15 @@ model Student {
   corrections StudentCorrection[]
   photo       StoredFile?         @relation("StudentPhoto", fields: [photoFileId], references: [id], onDelete: SetNull)
 
-  attendance     AttendanceRecord[]
-  leaveRequests  LeaveRequest[]
-  feeConcessions FeeConcession[]
-  feeDues        FeeDue[]
-  feeLedger      FeeLedgerEntry[]
-  feePayments    FeePayment[]
-  feeFines       FeeFine[]
-  feeReminders   FeeReminder[]
+  attendance      AttendanceRecord[]
+  leaveRequests   LeaveRequest[]
+  feeConcessions  FeeConcession[]
+  feeDues         FeeDue[]
+  feeLedger       FeeLedgerEntry[]
+  feePayments     FeePayment[]
+  feeFines        FeeFine[]
+  feeReminders    FeeReminder[]
+  feeOnlineOrders FeeOnlineOrder[]
 
   @@unique([schoolId, admissionNo])
   @@unique([schoolId, apaarId])

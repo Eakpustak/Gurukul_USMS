@@ -123,10 +123,20 @@ export function reportsService(ctx: PlatformContext) {
       const record = (p: ReportPayment, kind: 'receipt' | 'cancelled', at: Date) => {
         const d = todayIst(at);
         const c = cls(p);
-        const collectorName = p.collectedBy ? (names.get(p.collectedBy) ?? 'Unknown') : 'Unknown';
+        // Online payments have no collector: they are listed as "Online".
+        const collectorName = p.collectedBy
+          ? (names.get(p.collectedBy) ?? 'Unknown')
+          : p.mode === 'online'
+            ? 'Online'
+            : 'Unknown';
         day.add(d, d, p.amountPaise, kind);
         mode.add(p.mode, PAYMENT_MODE_LABEL[p.mode as PaymentMode], p.amountPaise, kind);
-        collector.add(p.collectedBy ?? 'unknown', collectorName, p.amountPaise, kind);
+        collector.add(
+          p.collectedBy ?? (p.mode === 'online' ? 'online' : 'unknown'),
+          collectorName,
+          p.amountPaise,
+          kind,
+        );
         klass.add(c ?? 'none', c ?? 'Not in a class', p.amountPaise, kind);
         for (const h of byHead(p)) head.add(h.key, h.label, h.paise, kind, 0);
         const s = who(p);

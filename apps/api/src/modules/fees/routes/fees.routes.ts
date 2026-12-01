@@ -57,6 +57,17 @@ import {
   CashDayCloseSchema,
   CashDayReopenSchema,
   CashOutInputSchema,
+  ChildOnlineSchema,
+  OnlineCheckoutSchema,
+  OnlineConfirmSchema,
+  OnlineKeyCheckSchema,
+  OnlineOrderInputSchema,
+  OnlineOrderListSchema,
+  OnlineOrderParamsSchema,
+  OnlineOrderQuerySchema,
+  OnlineOrderResultSchema,
+  OnlineSettingsPutSchema,
+  OnlineSettingsSchema,
 } from '@usms/shared';
 import type { PlatformContext } from '../../../platform/context.js';
 import { auditMeta } from '../../../platform/http/meta.js';
@@ -70,6 +81,9 @@ import { cashbookService } from '../services/cashbook.service.js';
 import { childService } from '../services/child.service.js';
 import { reportsService } from '../services/reports.service.js';
 import { REMINDER_JOB, remindersService } from '../services/reminders.service.js';
+import { gatewayService } from '../services/gateway.service.js';
+import { onlineService } from '../services/online.service.js';
+import { tenant } from '../../../platform/tenant.js';
 
 const P = FEES_PERMISSIONS;
 const tags = ['fees'];
@@ -85,6 +99,8 @@ export async function feesRoutes(app: FastifyInstance, ctx: PlatformContext) {
   const child = childService(ctx);
   const reports = reportsService(ctx);
   const reminders = remindersService(ctx);
+  const gateway = gatewayService(ctx);
+  const online = onlineService(ctx);
   // Daily reminder run (09:00 IST), once per school and day (platform scheduler).
   ctx.scheduler.daily(REMINDER_JOB, 'fees', (log) => reminders.daily(log));
   /** Allowed with any one of these permissions. */
@@ -553,6 +569,20 @@ export async function feesRoutes(app: FastifyInstance, ctx: PlatformContext) {
     (req) => pay.cancel(req.params.id, req.body, auditMeta(req)),
   );
 
+  r.post(
+    '/payments/:id/refund',
+    {
+      ...guard(P.receiptCancel),
+      schema: {
+        tags,
+        summary: "Send a cancelled online receipt's refund to the gateway again (after it failed)",
+        params: FeeIdParamsSchema,
+        response: { 200: FeePaymentSchema },
+      },
+    },
+    (req) => pay.retryRefund(req.params.id, auditMeta(req)),
+  );
+
   /* ------------------------------------------------------------ cashbook */
 
   r.get(
@@ -734,4 +764,168 @@ export async function feesRoutes(app: FastifyInstance, ctx: PlatformContext) {
     },
     (req) => reminders.sendNow(req.body.studentIds, auditMeta(req)),
   );
+
+  /* ------------------------------------------------------------ online payments */
+
+  r.get(
+    '/online/settings',
+    {
+      ...guard(P.gatewayManage),
+      schema: {
+        tags,
+        summary: "The school's payment gateway: provider, key id, convenience fee (never secrets)",
+        response: { 200: OnlineSettingsSchema },
+      },
+    },
+    () => gateway.settings(),
+  );
+
+  r.put(
+    '/online/settings',
+    {
+      ...guard(P.gatewayManage),
+      schema: {
+        tags,
+        summary:
+          'Save the gateway keys (secrets sealed at rest; blank keeps the saved one) and the convenience fee',
+        body: OnlineSettingsPutSchema,
+        response: { 200: OnlineSettingsSchema },
+      },
+    },
+    (req) => gateway.put(req.body, auditMeta(req)),
+  );
+
+  r.post(
+    '/online/settings/check',
+    {
+      ...guard(P.gatewayManage),
+      schema: {
+        tags,
+        summary: 'Try the saved keys against the gateway',
+        response: { 200: OnlineKeyCheckSchema },
+      },
+    },
+    () => gateway.check(),
+  );
+
+  r.get(
+    '/online/orders',
+    {
+      ...anyOf(P.paymentCollect, P.reportRead),
+      schema: {
+        tags,
+        summary: 'Online payment attempts, newest first: started, paid, failed or mismatched',
+        querystring: OnlineOrderQuerySchema,
+        response: { 200: OnlineOrderListSchema },
+      },
+    },
+    (req) => online.list(req.query),
+  );
+
+  r.get(
+    '/children/:studentId/online',
+    {
+      ...guard(P.childPay),
+      schema: {
+        tags,
+        summary: 'Ways a parent can pay online now (whole installments, oldest first)',
+        params: ChildFeesParamsSchema,
+        querystring: FeeStructureQuerySchema,
+        response: { 200: ChildOnlineSchema.nullable() },
+      },
+    },
+    async (req) => {
+      const f = await child.fees(req.principal!, req.params.studentId, req.query.yearId);
+      return f.online;
+    },
+  );
+
+  r.post(
+    '/children/:studentId/online-orders',
+    {
+      ...guard(P.childPay),
+      schema: {
+        tags,
+        summary:
+          'Start paying online: a gateway order for every owed installment up to one (idempotent on idempotencyKey)',
+        params: ChildFeesParamsSchema,
+        body: OnlineOrderInputSchema,
+        response: { 201: OnlineCheckoutSchema },
+      },
+    },
+    async (req, reply) => {
+      reply.code(201);
+      return online.start(req.principal!, req.params.studentId, req.body);
+    },
+  );
+
+  r.post(
+    '/children/:studentId/online-orders/:orderId/confirm',
+    {
+      ...guard(P.childPay),
+      schema: {
+        tags,
+        summary:
+          "The checkout's success callback: verified with the gateway, then the receipt is issued",
+        params: OnlineOrderParamsSchema,
+        body: OnlineConfirmSchema,
+        response: { 200: OnlineOrderResultSchema },
+      },
+    },
+    (req) =>
+      online.confirm(
+        req.principal!,
+        req.params.studentId,
+        req.params.orderId,
+        req.body,
+        auditMeta(req),
+      ),
+  );
+
+  r.get(
+    '/children/:studentId/online-orders/:orderId',
+    {
+      ...guard(P.childPay),
+      schema: {
+        tags,
+        summary: 'Where an online payment is (after checkout)',
+        params: OnlineOrderParamsSchema,
+        response: { 200: OnlineOrderResultSchema },
+      },
+    },
+    (req) => online.status(req.principal!, req.params.studentId, req.params.orderId),
+  );
+
+  // Gateway webhooks: no session; the school comes from the URL and the body must be signed
+  // with that school's webhook secret. The raw body is kept for the signature.
+  await app.register(async (hooks) => {
+    hooks.removeContentTypeParser('application/json');
+    hooks.addContentTypeParser('application/json', { parseAs: 'string' }, (_req, body, done) =>
+      done(null, body),
+    );
+    hooks.withTypeProvider<ZodTypeProvider>().post(
+      '/online/webhooks/:provider/:school',
+      {
+        onRequest: [
+          async (req: FastifyRequest) => {
+            const { school } = req.params as { school: string };
+            const s = await ctx.schools.bySlug(school);
+            tenant.store()!.schoolId = s?.status === 'active' ? s.id : null;
+          },
+        ],
+        bodyLimit: 256 * 1024,
+        schema: {
+          tags,
+          summary: 'Payment gateway webhook (signed; stored once per event id, then processed)',
+          security: [],
+          params: z.object({
+            provider: z.enum(['razorpay', 'cashfree', 'phonepe']),
+            school: z.string().max(40),
+          }),
+          response: { 200: z.object({ ok: z.boolean() }) },
+        },
+      },
+      (req) => online.webhook(req.params.provider, String(req.body ?? ''), req.headers),
+    );
+  });
 }

@@ -1,5 +1,5 @@
 import { Link } from '@tanstack/react-router';
-import { ChevronDown, ReceiptIndianRupee } from 'lucide-react';
+import { ChevronDown, CreditCard, ReceiptIndianRupee } from 'lucide-react';
 import { useState } from 'react';
 import {
   FEES_FLAGS,
@@ -8,11 +8,12 @@ import {
   type ChildFees,
   type PaymentStatus,
 } from '@usms/shared';
-import { Badge, Card, cn, ErrorState, Skeleton } from '@usms/ui';
+import { Badge, Button, Card, cn, ErrorState, Skeleton } from '@usms/ui';
 import type { ChildCardProps } from '../../app/module-kit';
 import { useFlag } from '../../lib/bootstrap';
 import { formatDate } from '../../lib/format';
 import { useChildFees } from './api';
+import PayOnlineDialog from './PayOnlineDialog';
 
 const RECEIPT: string = '/family/receipts/$studentId/$id';
 const RECEIPTS_SHOWN = 5;
@@ -36,6 +37,7 @@ export default function ChildFeesCard({ studentId, firstName }: ChildCardProps) 
 
 function FeesCard({ studentId, firstName }: ChildCardProps) {
   const q = useChildFees(studentId);
+  const [paying, setPaying] = useState(false);
   if (q.isError)
     return (
       <Card className="p-5">
@@ -67,6 +69,22 @@ function FeesCard({ studentId, firstName }: ChildCardProps) {
           ) : null}
         </div>
       </div>
+
+      {f.online?.options.length ? (
+        <>
+          <Button className="self-stretch sm:self-start" onClick={() => setPaying(true)}>
+            <CreditCard aria-hidden /> Pay online
+          </Button>
+          <PayOnlineDialog
+            open={paying}
+            onClose={() => setPaying(false)}
+            studentId={studentId}
+            firstName={firstName}
+            yearId={f.year.id}
+            online={f.online}
+          />
+        </>
+      ) : null}
 
       {f.pendingPaise || f.creditPaise ? (
         <p className="text-sm text-muted">

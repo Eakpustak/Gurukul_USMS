@@ -27,7 +27,9 @@ import { getAcademicYear, getSchoolContact, takeNumber } from '../../core-settin
 import { studentsInYear } from '../../students/index.js';
 import { concessionRepo } from '../repo/concession.repo.js';
 import { paymentsRepo, type PaymentRow } from '../repo/payments.repo.js';
+import { onlineRepo } from '../repo/online.repo.js';
 import { cashbookService } from './cashbook.service.js';
+import { sendRefund } from './refunds.js';
 import { settle } from './settle.js';
 
 type Input = z.output<typeof FeePaymentInputSchema>;
@@ -145,6 +147,18 @@ export function paymentsService(ctx: PlatformContext) {
               .map(({ at: _at, ...rest }) => rest)
           : [],
         creditPaise: counts ? r.amountPaise - allocated : 0,
+        feePaise: r.feePaise,
+        gateway: r.gateway as FeePayment['gateway'],
+        gatewayMethod: r.gatewayMethod,
+        refund: r.refund
+          ? {
+              id: r.refund.id,
+              amountPaise: r.refund.amountPaise,
+              status: r.refund.status as NonNullable<FeePayment['refund']>['status'],
+              failureReason: r.refund.failureReason,
+              updatedAt: r.refund.updatedAt.toISOString(),
+            }
+          : null,
         createdAt: r.createdAt.toISOString(),
       };
     });
@@ -182,6 +196,70 @@ export function paymentsService(ctx: PlatformContext) {
   }
 
   return {
+    yearContext,
+
+    /**
+     * An online payment the gateway has confirmed (fees slice 11): a receipt at once, on the
+     * ledger, paying the oldest dues first. Inside the caller's transaction, student locked.
+     * Not tied to any collector's cashbook.
+     */
+    async recordOnline(
+      tx: Tx,
+      numbering: { label: string; startYear: number },
+      o: {
+        studentId: string;
+        yearId: string;
+        amountPaise: number;
+        feePaise: number;
+        gateway: string;
+        gatewayMethod: string | null;
+        reference: string;
+        idempotencyKey: string;
+        actorId: string | null;
+      },
+    ) {
+      const no = await receiptNo(tx, numbering);
+      const created = await paymentsRepo.create(tx, {
+        studentId: o.studentId,
+        yearId: o.yearId,
+        mode: 'online',
+        amountPaise: o.amountPaise,
+        reference: o.reference,
+        bankName: null,
+        instrumentDate: null,
+        note: null,
+        status: 'paid',
+        receiptNo: no,
+        receivedOn: asDate(todayIst()),
+        idempotencyKey: o.idempotencyKey,
+        collectedBy: null,
+        paidAt: new Date(),
+        feePaise: o.feePaise,
+        gateway: o.gateway,
+        gatewayMethod: o.gatewayMethod,
+      });
+      await counted(tx, created, no, o.actorId);
+      return created;
+    },
+
+    /** Send a cancelled online receipt's refund again (after the gateway refused it). */
+    async retryRefund(id: string, meta: AuditRequestMeta): Promise<FeePayment> {
+      const p = await oneOrFail(id);
+      if (p.refund?.status !== 'failed')
+        throw errors.conflict('Only a refund that failed can be sent again.');
+      await ctx.db.$transaction((tx) =>
+        ctx.audit.record(tx, meta, {
+          action: 'fees.refund.retry',
+          entity: 'fee_refund',
+          entityId: p.refund!.id,
+          before: { status: 'failed', reason: p.refund!.failureReason },
+        }),
+      );
+      await sendRefund(ctx, id);
+      changed();
+      return shapeOne(id);
+    },
+
     async list(who: Principal, q: Query): Promise<FeePaymentList> {
       const rows = await paymentsRepo.list(
         ctx.db,
@@ -349,6 +427,14 @@ export function paymentsService(ctx: PlatformContext) {
         });
         // Dues it paid are open again; other unused credit may cover them.
         await settle(ctx, tx, before.studentId, before.academicYearId, meta.actorId);
+        // Online: the parent gets back what they paid, convenience fee included (slice 11).
+        if (before.mode === 'online')
+          await onlineRepo.createRefund(tx, {
+            paymentId: id,
+            provider: before.gateway!,
+            amountPaise: before.amountPaise + before.feePaise,
+            requestedBy: meta.actorId,
+          });
         await ctx.audit.record(tx, meta, {
           action: 'fees.receipt.cancel',
           entity: 'fee_payment',
@@ -357,6 +443,7 @@ export function paymentsService(ctx: PlatformContext) {
           after: { ...audit({ ...before, status: 'cancelled' }), reason: body.reason },
         });
       });
+      if (before.mode === 'online') await sendRefund(ctx, id);
       changed();
       return shapeOne(id);
     },

@@ -7,13 +7,13 @@ export default defineModule<PlatformContext>({
   key: 'fees',
   name: 'Fees & Payments',
   description:
-    'Fee heads, structures, installments, concessions, dues, counter collection with receipts, the student ledger and day-end cashbook.',
-  version: '0.10.0',
+    'Fee heads, structures, installments, concessions, dues, counter and online collection with receipts, the student ledger and day-end cashbook.',
+  version: '0.11.0',
   group: 'money',
   icon: 'wallet',
   defaultEnabled: false,
   dependsOn: ['academics', 'students', 'core.settings', 'core.rbac', 'core.notifications'],
-  pages: 8,
+  pages: 9,
   permissions: [
     { key: FEES_PERMISSIONS.structureRead, description: 'See fee heads and class fee structures' },
     {
@@ -55,6 +55,14 @@ export default defineModule<PlatformContext>({
     },
     { key: FEES_PERMISSIONS.reportRead, description: 'Collection reports and the defaulters list' },
     { key: FEES_PERMISSIONS.reminderSend, description: 'Send fee reminders to parents' },
+    {
+      key: FEES_PERMISSIONS.childPay,
+      description: "Parents: pay their own children's fees online",
+    },
+    {
+      key: FEES_PERMISSIONS.gatewayManage,
+      description: "Set the school's payment gateway, its keys and the online convenience fee",
+    },
   ],
   flags: [
     {
@@ -66,6 +74,12 @@ export default defineModule<PlatformContext>({
       key: FEES_FLAGS.parentView,
       default: false,
       description: "Parents see their children's dues and receipts in the app",
+    },
+    {
+      key: FEES_FLAGS.onlinePayments,
+      default: false,
+      description:
+        "Parents pay fees online through the school's gateway (Fees → Online payments; needs parent view)",
     },
   ],
   widgets: [],

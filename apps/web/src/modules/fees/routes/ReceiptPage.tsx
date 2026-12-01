@@ -1,7 +1,7 @@
 import { Link, useParams } from '@tanstack/react-router';
 import { ArrowLeft, Printer } from 'lucide-react';
 import type { UseQueryResult } from '@tanstack/react-query';
-import { PAYMENT_MODE_LABEL, formatPaise, type FeeReceipt } from '@usms/shared';
+import { GATEWAY_LABEL, PAYMENT_MODE_LABEL, formatPaise, type FeeReceipt } from '@usms/shared';
 import { Button, ErrorState, Skeleton } from '@usms/ui';
 import { ApiError } from '../../../lib/api';
 import { formatDate, formatIst } from '../../../lib/format';
@@ -89,6 +89,9 @@ export function ReceiptView({
           <dt className="text-muted">Paid by</dt>
           <dd>
             {PAYMENT_MODE_LABEL[r.mode]}
+            {r.gateway
+              ? ` via ${GATEWAY_LABEL[r.gateway]}${r.gatewayMethod ? ` (${r.gatewayMethod.toUpperCase()})` : ''}`
+              : ''}
             {r.bankName ? `, ${r.bankName}` : ''}
             {r.reference ? ` (${r.reference})` : ''}
           </dd>
@@ -138,10 +141,33 @@ export function ReceiptView({
                 {formatPaise(r.amountPaise)}
               </td>
             </tr>
+            {r.feePaise ? (
+              <>
+                <tr>
+                  <td className="h-8 text-muted">Online convenience fee (not towards fees)</td>
+                  <td className="text-right tabular text-muted">{formatPaise(r.feePaise)}</td>
+                </tr>
+                <tr>
+                  <td className="h-8 text-muted">Paid online in all</td>
+                  <td className="text-right tabular text-muted">
+                    {formatPaise(r.amountPaise + r.feePaise)}
+                  </td>
+                </tr>
+              </>
+            ) : null}
           </tfoot>
         </table>
 
         <p className="pt-3 text-sm">{r.amountInWords}</p>
+        {r.refund ? (
+          <p className="pt-1 text-sm text-muted">
+            {r.refund.status === 'processed'
+              ? `${formatPaise(r.refund.amountPaise)} refunded to the payer.`
+              : r.refund.status === 'failed'
+                ? `Refund of ${formatPaise(r.refund.amountPaise)} is held up; the school is on it.`
+                : `${formatPaise(r.refund.amountPaise)} is being refunded to the payer (usually 5–7 working days).`}
+          </p>
+        ) : null}
         <div className="flex flex-wrap items-end justify-between gap-4 pt-6 text-sm">
           <p className="text-muted">
             Balance for {r.yearLabel} now:{' '}

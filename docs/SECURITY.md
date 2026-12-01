@@ -74,7 +74,9 @@ See `RBAC.md`. Deny by default. Every route declares permission or is explicitly
 
 ## 9. Payments (PCI scope minimisation)
 
-Card data **never touches our servers** — hosted gateway checkout/UPI intents only (SAQ-A-like). Store gateway refs + last4 only. Webhooks verified (HMAC), replay-protected, processed idempotently. Daily reconciliation job compares gateway settlement vs ledger.
+Card data **never touches our servers** — hosted gateway checkout/UPI intents only (SAQ-A-like). Store gateway refs + last4 only. Webhooks verified (HMAC), replay-protected, processed idempotently. Daily reconciliation job compares gateway settlement vs ledger (planned).
+
+**Built (fees slice 11, ADR-023):** Razorpay Standard Checkout only. A payment counts after the server verifies the checkout signature and fetches the payment from the gateway, or on an HMAC-verified webhook (stored once per event id, payer email/phone/VPA stripped). Amounts come from the server's order, never the browser. Per-school gateway secrets are sealed with AES-256-GCM (`SECRETS_KEY`, school id as associated data), write-only in the API and never audited or logged. CSP allows only Razorpay's checkout script and frames.
 
 ## 10. Operational privacy controls for school workflows
 

@@ -272,10 +272,17 @@ model FeePayment {
   cancelledAt    DateTime?    @map("cancelled_at") @db.Timestamptz
   cancelledBy    String?      @map("cancelled_by") @db.Uuid
   cancelReason   String?      @map("cancel_reason")
+  /// Online (slice 11): convenience fee the parent paid on top; not part of amount_paise.
+  feePaise       Int          @default(0) @map("fee_paise")
+  /// Online: razorpay | cashfree | phonepe; how the parent paid (upi, card, netbanking…).
+  gateway        String?
+  gatewayMethod  String?      @map("gateway_method")
   createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz
   updatedAt      DateTime     @updatedAt @map("updated_at") @db.Timestamptz
 
   allocations FeePaymentAllocation[]
+  onlineOrder FeeOnlineOrder?
+  refund      FeeRefund?
 
   @@unique([schoolId, idempotencyKey])
   @@index([studentId, academicYearId])
@@ -431,4 +438,101 @@ model FeeReminder {
 
   @@index([studentId, sentAt])
   @@map("fees_reminders")
+}
+
+/// The school's payment gateway account (slice 11): one per school. Secrets are sealed with
+/// AES-256-GCM (platform/secrets.ts, ADR-023) and never sent back to clients.
+model FeeGatewayAccount {
+  id               String   @id @default(uuid(7)) @db.Uuid
+  schoolId         String   @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school           School   @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  /// razorpay (cashfree | phonepe in later slices) (DB check)
+  provider         String
+  keyId            String   @map("key_id")
+  keySecretEnc     String?  @map("key_secret_enc")
+  webhookSecretEnc String?  @map("webhook_secret_enc")
+  /// Convenience fee rule { kind: percent, basisPoints } | { kind: flat, amountPaise }; null = school pays.
+  onlineFee        Json?    @map("online_fee")
+  updatedBy        String?  @map("updated_by") @db.Uuid
+  updatedAt        DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@unique([schoolId])
+  @@map("fees_gateway_accounts")
+}
+
+/// A parent's online payment attempt (slice 11): one gateway order for whole installments.
+/// Becomes a receipt (fees_payments, mode online) once the gateway confirms the money.
+model FeeOnlineOrder {
+  id                String       @id @default(uuid(7)) @db.Uuid
+  schoolId          String       @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school            School       @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  studentId         String       @map("student_id") @db.Uuid
+  student           Student      @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  academicYearId    String       @map("academic_year_id") @db.Uuid
+  academicYear      AcademicYear @relation(fields: [academicYearId], references: [id], onDelete: Restrict)
+  /// The parent who started it.
+  userId            String       @map("user_id") @db.Uuid
+  idempotencyKey    String       @map("idempotency_key") @db.Uuid
+  provider          String
+  providerOrderId   String       @map("provider_order_id")
+  /// Installment names it covers, oldest first (for display).
+  installments      Json
+  duesPaise         Int          @map("dues_paise")
+  feePaise          Int          @map("fee_paise")
+  totalPaise        Int          @map("total_paise")
+  /// created | paid | failed | mismatch (DB check)
+  status            String       @default("created")
+  providerPaymentId String?      @map("provider_payment_id")
+  paymentId         String?      @unique @map("payment_id") @db.Uuid
+  payment           FeePayment?  @relation(fields: [paymentId], references: [id], onDelete: Restrict)
+  failureReason     String?      @map("failure_reason")
+  createdAt         DateTime     @default(now()) @map("created_at") @db.Timestamptz
+  paidAt            DateTime?    @map("paid_at") @db.Timestamptz
+  updatedAt         DateTime     @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@unique([schoolId, idempotencyKey])
+  @@unique([provider, providerOrderId])
+  @@index([studentId, createdAt])
+  @@index([status, createdAt])
+  @@map("fees_online_orders")
+}
+
+/// A gateway webhook as received (slice 11, API.md §5): signature verified, payment payer
+/// details stripped, processed idempotently (once per provider event id).
+model FeeGatewayEvent {
+  id          String    @id @default(uuid(7)) @db.Uuid
+  schoolId    String    @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school      School    @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  provider    String
+  eventId     String    @map("event_id")
+  type        String
+  payload     Json
+  receivedAt  DateTime  @default(now()) @map("received_at") @db.Timestamptz
+  processedAt DateTime? @map("processed_at") @db.Timestamptz
+  error       String?
+
+  @@unique([schoolId, provider, eventId])
+  @@map("fees_gateway_events")
+}
+
+/// The refund of a cancelled online receipt through the gateway (slice 11): what the parent
+/// paid, convenience fee included.
+model FeeRefund {
+  id               String     @id @default(uuid(7)) @db.Uuid
+  schoolId         String     @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school           School     @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  paymentId        String     @unique @map("payment_id") @db.Uuid
+  payment          FeePayment @relation(fields: [paymentId], references: [id], onDelete: Restrict)
+  provider         String
+  amountPaise      Int        @map("amount_paise")
+  /// requested (not sent yet) | pending (gateway working) | processed | failed (DB check)
+  status           String     @default("requested")
+  providerRefundId String?    @unique @map("provider_refund_id")
+  failureReason    String?    @map("failure_reason")
+  requestedBy      String?    @map("requested_by") @db.Uuid
+  createdAt        DateTime   @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt        DateTime   @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@index([status])
+  @@map("fees_refunds")
 }

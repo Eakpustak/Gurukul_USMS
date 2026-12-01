@@ -5,6 +5,8 @@ import {
   concessionOffPaise,
   FeePaymentInputSchema,
   lateFineFor,
+  onlineFeeFor,
+  OnlineSettingsPutSchema,
   splitInProportion,
   paiseInWords,
   dueLinesFor,
@@ -421,5 +423,50 @@ describe('reports (fees slice 9)', () => {
     ] as const)
       expect(splitInProportion(a, w).reduce((t, x) => t + x, 0)).toBe(a);
     expect(splitInProportion(500, [0, 0])).toEqual([500, 0]);
+  });
+});
+
+describe('online payments (fees slice 11)', () => {
+  it('convenience fee: none, flat, or % rounded down to the paisa', () => {
+    expect(onlineFeeFor(null, 1_200_000)).toBe(0);
+    expect(onlineFeeFor({ kind: 'flat', amountPaise: 1_000 }, 1_200_000)).toBe(1_000);
+    // 1.5 % of ₹12,000 = ₹180
+    expect(onlineFeeFor({ kind: 'percent', basisPoints: 150 }, 1_200_000)).toBe(18_000);
+    // 1.99 % of ₹1,234.56 = 2,456.7744 paise → 2,456
+    expect(onlineFeeFor({ kind: 'percent', basisPoints: 199 }, 123_456)).toBe(2_456);
+    expect(onlineFeeFor({ kind: 'flat', amountPaise: 1_000 }, 0)).toBe(0);
+  });
+
+  it('the counter never records an online payment', () => {
+    const base = {
+      studentId: '01900000-0000-7000-8000-000000000001',
+      yearId: '01900000-0000-7000-8000-000000000002',
+      amountPaise: 100,
+      idempotencyKey: '01900000-0000-7000-8000-000000000003',
+    };
+    expect(FeePaymentInputSchema.safeParse({ ...base, mode: 'online' }).success).toBe(false);
+    expect(FeePaymentInputSchema.safeParse({ ...base, mode: 'upi' }).success).toBe(true);
+  });
+
+  it('gateway settings: a Razorpay key id; blank secrets keep the saved ones', () => {
+    const ok = OnlineSettingsPutSchema.parse({
+      provider: 'razorpay',
+      keyId: 'rzp_test_Abc123',
+      keySecret: '  ',
+      onlineFee: { kind: 'percent', basisPoints: 120 },
+    });
+    expect(ok.keySecret).toBeNull();
+    expect(ok.webhookSecret).toBeUndefined();
+    expect(
+      OnlineSettingsPutSchema.safeParse({ provider: 'razorpay', keyId: 'abc', onlineFee: null })
+        .success,
+    ).toBe(false);
+    expect(
+      OnlineSettingsPutSchema.safeParse({
+        provider: 'razorpay',
+        keyId: 'rzp_live_X',
+        onlineFee: { kind: 'percent', basisPoints: 600 },
+      }).success,
+    ).toBe(false);
   });
 });

@@ -33,6 +33,7 @@ import { createAuditWriter } from './modules/core-audit/index.js';
 import { createPrincipalLoader } from './modules/core-rbac/index.js';
 import { schoolHint, Schools } from './platform/schools.js';
 import { tenant } from './platform/tenant.js';
+import { createSecrets } from './platform/secrets.js';
 
 export interface BuildOptions {
   config: Config;
@@ -127,6 +128,7 @@ export async function buildApp({
     search: new Search(registry),
     imports: new Imports(),
     schools,
+    secrets: createSecrets(config),
   };
   ctx.files = createFiles(ctx);
 

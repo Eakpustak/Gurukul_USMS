@@ -106,6 +106,7 @@ export const SYSTEM_ROLES: readonly SystemRoleSeed[] = [
       all(FEES_PERMISSIONS.cashbookReopen),
       all(FEES_PERMISSIONS.fineWaive),
       all(FEES_PERMISSIONS.reportRead),
+      all(FEES_PERMISSIONS.gatewayManage),
     ],
   },
   {
@@ -208,6 +209,7 @@ export const SYSTEM_ROLES: readonly SystemRoleSeed[] = [
       { permission: STUDENTS_PERMISSIONS.childRead, scope: 'own-children' },
       { permission: ATTENDANCE_PERMISSIONS.childRead, scope: 'own-children' },
       { permission: FEES_PERMISSIONS.childRead, scope: 'own-children' },
+      { permission: FEES_PERMISSIONS.childPay, scope: 'own-children' },
       { permission: ATTENDANCE_PERMISSIONS.leaveRequest, scope: 'own-children' },
       { permission: COMMUNICATION_PERMISSIONS.noticeRead, scope: 'own-children' },
       { permission: EVENTS_PERMISSIONS.read, scope: 'own-children' },

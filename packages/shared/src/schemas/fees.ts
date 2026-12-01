@@ -34,6 +34,10 @@ export const FEES_PERMISSIONS = {
   reportRead: 'fees:report:read',
   /** Send fee reminders to parents (from the defaulters list). */
   reminderSend: 'fees:reminder:send',
+  /** Parents: pay their own children's fees online (scope own-children). */
+  childPay: 'fees:child:pay',
+  /** Set the school's payment gateway, its keys and the online convenience fee. */
+  gatewayManage: 'fees:gateway:manage',
 } as const;
 
 export const FEES_FLAGS = {
@@ -41,6 +45,8 @@ export const FEES_FLAGS = {
   lateFine: 'fees.late_fine',
   /** Parents see their children's dues and receipts in the app. */
   parentView: 'fees.parent_view',
+  /** Parents pay fees online through the school's payment gateway (needs `fees.parent_view`). */
+  onlinePayments: 'fees.online_payments',
 } as const;
 
 /**
@@ -844,7 +850,11 @@ export function dueLinesFor(input: {
 
 /* ------------------------------------------------------------ collection (slice 5) */
 
-export const PAYMENT_MODES = ['cash', 'upi', 'card', 'cheque', 'bank_transfer'] as const;
+/** Modes the accountant records at the counter. */
+export const COUNTER_MODES = ['cash', 'upi', 'card', 'cheque', 'bank_transfer'] as const;
+export type CounterMode = (typeof COUNTER_MODES)[number];
+/** Every mode a payment can have: the counter's, plus `online` (paid by a parent through the gateway). */
+export const PAYMENT_MODES = [...COUNTER_MODES, 'online'] as const;
 export type PaymentMode = (typeof PAYMENT_MODES)[number];
 export const PAYMENT_MODE_LABEL: Record<PaymentMode, string> = {
   cash: 'Cash',
@@ -852,6 +862,7 @@ export const PAYMENT_MODE_LABEL: Record<PaymentMode, string> = {
   card: 'Card',
   cheque: 'Cheque',
   bank_transfer: 'Bank transfer',
+  online: 'Online',
 };
 /** Modes that count only once the accountant marks them cleared (fees.md §13). */
 export const CLEARANCE_MODES: readonly PaymentMode[] = ['cheque', 'bank_transfer'];
@@ -887,7 +898,7 @@ export const FeePaymentInputSchema = z
       .int('Whole paise only')
       .min(1, 'More than ₹0')
       .max(PAYMENT_MAX_PAISE, 'Up to ₹1,00,00,000'),
-    mode: z.enum(PAYMENT_MODES),
+    mode: z.enum(COUNTER_MODES),
     /** UPI / card transaction id, cheque number or bank reference (UTR). */
     reference: Short(60),
     /** Cheque: the bank it is drawn on. */
@@ -961,6 +972,21 @@ export const FeePaymentSchema = z.object({
   ),
   /** The part not used against dues yet (advance credit). */
   creditPaise: z.number().int(),
+  /** Online: the gateway's convenience fee the parent paid on top (not part of `amountPaise`). */
+  feePaise: z.number().int(),
+  /** Online: gateway and how the parent paid (upi, card, netbanking, wallet…). */
+  gateway: z.enum(['razorpay', 'cashfree', 'phonepe']).nullable(),
+  gatewayMethod: z.string().nullable(),
+  /** Online receipts cancelled: the refund through the gateway. */
+  refund: z
+    .object({
+      id: z.uuid(),
+      amountPaise: z.number().int(),
+      status: z.enum(['requested', 'pending', 'processed', 'failed']),
+      failureReason: z.string().nullable(),
+      updatedAt: z.string(),
+    })
+    .nullable(),
   createdAt: z.string(),
 });
 export type FeePayment = z.infer<typeof FeePaymentSchema>;
@@ -1277,6 +1303,206 @@ export const FeeDueParamsSchema = z.object({ studentId: z.uuid(), dueId: z.uuid(
 export const ChildFeesParamsSchema = z.object({ studentId: z.uuid() });
 export const ChildReceiptParamsSchema = z.object({ studentId: z.uuid(), paymentId: z.uuid() });
 
+/* ------------------------------------------------------------ online payments (slice 11) */
+
+/** Gateways the adapter interface is built for (fees.md §13 rule 6). */
+export const GATEWAY_PROVIDERS = ['razorpay', 'cashfree', 'phonepe'] as const;
+export type GatewayProvider = (typeof GATEWAY_PROVIDERS)[number];
+export const GATEWAY_LABEL: Record<GatewayProvider, string> = {
+  razorpay: 'Razorpay',
+  cashfree: 'Cashfree',
+  phonepe: 'PhonePe PG',
+};
+/** Gateways with an adapter so far (Cashfree and PhonePe PG follow in later slices). */
+export const GATEWAYS_AVAILABLE = ['razorpay'] as const;
+
+/**
+ * The convenience fee a parent pays on top of the fees when paying online (fees.md §13, slice
+ * 11). null = the school bears the gateway's charges. A % allows up to 2 decimals (basis
+ * points: 150 = 1.5 %) and is rounded down to the paisa.
+ */
+export const OnlineFeeRuleSchema = z.discriminatedUnion('kind', [
+  z.object({
+    kind: z.literal('percent'),
+    basisPoints: z.number().int('Up to 2 decimals').min(1, 'More than 0 %').max(500, 'Up to 5 %'),
+  }),
+  z.object({
+    kind: z.literal('flat'),
+    amountPaise: z
+      .number()
+      .int('Whole paise only')
+      .min(1, 'More than ₹0')
+      .max(50_000, 'Up to ₹500'),
+  }),
+]);
+export type OnlineFeeRule = z.infer<typeof OnlineFeeRuleSchema>;
+
+/** Convenience fee on paying `paise` online (0 when the school bears it). */
+export function onlineFeeFor(rule: OnlineFeeRule | null | undefined, paise: number): number {
+  if (!rule || paise <= 0) return 0;
+  if (rule.kind === 'flat') return rule.amountPaise;
+  return Math.floor((paise * rule.basisPoints) / 10_000);
+}
+
+export const OnlineSettingsSchema = z.object({
+  provider: z.enum(GATEWAY_PROVIDERS).nullable(),
+  /** Public key id (shown); secrets are never sent back. */
+  keyId: z.string().nullable(),
+  hasKeySecret: z.boolean(),
+  hasWebhookSecret: z.boolean(),
+  /** Sandbox keys (no real money). */
+  testMode: z.boolean(),
+  onlineFee: OnlineFeeRuleSchema.nullable(),
+  /** Path to give the gateway as the webhook URL (after the API's origin). */
+  webhookPath: z.string().nullable(),
+  /** Flags `fees.online_payments` and `fees.parent_view`. */
+  flagOn: z.boolean(),
+  parentViewOn: z.boolean(),
+  /** False when the server has no key to store secrets with (SECRETS_KEY unset in production). */
+  canStoreSecrets: z.boolean(),
+  /** Keys complete: parents can pay once both flags are on. */
+  ready: z.boolean(),
+  updatedAt: z.string().nullable(),
+});
+export type OnlineSettings = z.infer<typeof OnlineSettingsSchema>;
+
+const Secret = z
+  .string()
+  .trim()
+  .max(256, 'Too long')
+  .transform((x) => x || null)
+  .nullable()
+  .optional();
+
+export const OnlineSettingsPutSchema = z
+  .object({
+    provider: z.enum(GATEWAYS_AVAILABLE),
+    keyId: z.string().trim().min(1, 'Enter the key id').max(64, 'Up to 64 characters'),
+    /** Left out or blank: the saved secret is kept. */
+    keySecret: Secret,
+    webhookSecret: Secret,
+    onlineFee: OnlineFeeRuleSchema.nullable(),
+  })
+  .superRefine((b, c) => {
+    if (b.provider === 'razorpay' && !/^rzp_(test|live)_[A-Za-z0-9]+$/.test(b.keyId))
+      c.addIssue({
+        code: 'custom',
+        path: ['keyId'],
+        message: 'A Razorpay key id starts with rzp_test_ or rzp_live_',
+      });
+  });
+export type OnlineSettingsPut = z.input<typeof OnlineSettingsPutSchema>;
+
+export const OnlineKeyCheckSchema = z.object({ ok: z.boolean(), message: z.string() });
+export type OnlineKeyCheck = z.infer<typeof OnlineKeyCheckSchema>;
+
+/** One way to pay online: every owed installment up to and including `dueId`, oldest first. */
+export const OnlinePayOptionSchema = z.object({
+  /** The last installment's raised due. */
+  dueId: z.uuid(),
+  installments: z.array(z.string()),
+  /** Every installment in it is due today or earlier. */
+  dueNow: z.boolean(),
+  /** Dues and late fines (as of today). */
+  duesPaise: z.number().int(),
+  feePaise: z.number().int(),
+  totalPaise: z.number().int(),
+});
+export type OnlinePayOption = z.infer<typeof OnlinePayOptionSchema>;
+
+export const ChildOnlineSchema = z.object({
+  provider: z.enum(GATEWAY_PROVIDERS),
+  feeRule: OnlineFeeRuleSchema.nullable(),
+  /** Cumulative: option n pays installments 1..n of what is owed. Empty = nothing to pay. */
+  options: z.array(OnlinePayOptionSchema),
+});
+export type ChildOnline = z.infer<typeof ChildOnlineSchema>;
+
+export const OnlineOrderInputSchema = z.object({
+  yearId: z.uuid().optional(),
+  /** Pay every owed installment up to this one. */
+  upToDueId: z.uuid(),
+  /** Per attempt: a retry with the same key returns the same order. */
+  idempotencyKey: z.uuid(),
+});
+export type OnlineOrderInput = z.input<typeof OnlineOrderInputSchema>;
+
+export const ONLINE_ORDER_STATUSES = ['created', 'paid', 'failed', 'mismatch'] as const;
+export type OnlineOrderStatus = (typeof ONLINE_ORDER_STATUSES)[number];
+
+export const OnlineCheckoutSchema = z.object({
+  orderId: z.uuid(),
+  provider: z.enum(GATEWAY_PROVIDERS),
+  duesPaise: z.number().int(),
+  feePaise: z.number().int(),
+  totalPaise: z.number().int(),
+  installments: z.array(z.string()),
+  /** What the gateway's checkout needs (Razorpay Checkout options). */
+  checkout: z.object({
+    keyId: z.string(),
+    providerOrderId: z.string(),
+    amountPaise: z.number().int(),
+    currency: z.literal('INR'),
+    name: z.string(),
+    description: z.string(),
+  }),
+});
+export type OnlineCheckout = z.infer<typeof OnlineCheckoutSchema>;
+
+export const OnlineConfirmSchema = z.object({
+  providerPaymentId: z.string().trim().min(1).max(64),
+  signature: z.string().trim().min(1).max(256),
+});
+export type OnlineConfirm = z.input<typeof OnlineConfirmSchema>;
+
+export const OnlineOrderParamsSchema = z.object({ studentId: z.uuid(), orderId: z.uuid() });
+
+export const OnlineOrderResultSchema = z.object({
+  id: z.uuid(),
+  /** `created` after confirm = the gateway hasn't finished; the receipt follows by webhook. */
+  status: z.enum(ONLINE_ORDER_STATUSES),
+  receipt: z.object({ paymentId: z.uuid(), receiptNo: z.string() }).nullable(),
+  failureReason: z.string().nullable(),
+});
+export type OnlineOrderResult = z.infer<typeof OnlineOrderResultSchema>;
+
+export const OnlineOrderQuerySchema = z.object({
+  status: z.enum(ONLINE_ORDER_STATUSES).optional(),
+  /** Started on this day (IST). */
+  on: IsoDateSchema.optional(),
+});
+export type OnlineOrderQuery = z.input<typeof OnlineOrderQuerySchema>;
+
+export const OnlineOrderListSchema = z.object({
+  /** Newest first, up to 200. */
+  data: z.array(
+    z.object({
+      id: z.uuid(),
+      student: z.object({
+        id: z.uuid(),
+        name: z.string(),
+        admissionNo: z.string(),
+        classLabel: z.string().nullable(),
+      }),
+      provider: z.enum(GATEWAY_PROVIDERS),
+      installments: z.array(z.string()),
+      duesPaise: z.number().int(),
+      feePaise: z.number().int(),
+      totalPaise: z.number().int(),
+      status: z.enum(ONLINE_ORDER_STATUSES),
+      /** Started but not paid by the end of its day (checkout closed or never finished). */
+      abandoned: z.boolean(),
+      providerOrderId: z.string(),
+      providerPaymentId: z.string().nullable(),
+      receipt: z.object({ paymentId: z.uuid(), receiptNo: z.string() }).nullable(),
+      failureReason: z.string().nullable(),
+      createdAt: z.string(),
+      paidAt: z.string().nullable(),
+    }),
+  ),
+});
+export type OnlineOrderList = z.infer<typeof OnlineOrderListSchema>;
+
 /**
  * A parent's view of one child's fees for a year (fees.md §13, slice 8): per installment the
  * fee, the amount of concession taken off (no kind or reason), what is paid and owed, and any
@@ -1324,6 +1550,8 @@ export const ChildFeesSchema = z.object({
       status: z.enum(PAYMENT_STATUSES),
     }),
   ),
+  /** Paying online (slice 11); null when the school doesn't take online payments. */
+  online: ChildOnlineSchema.nullable(),
 });
 export type ChildFees = z.infer<typeof ChildFeesSchema>;
 

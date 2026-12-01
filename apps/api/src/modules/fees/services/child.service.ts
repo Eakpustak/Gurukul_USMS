@@ -11,6 +11,7 @@ import { AppError, errors } from '../../../platform/errors/index.js';
 import { isGuardianOf } from '../../students/index.js';
 import { paymentsRepo } from '../repo/payments.repo.js';
 import { duesService } from './dues.service.js';
+import { onlineService } from './online.service.js';
 import { paymentsService } from './payments.service.js';
 
 const ymd = (d: Date) => d.toISOString().slice(0, 10);
@@ -23,6 +24,7 @@ const ymd = (d: Date) => d.toISOString().slice(0, 10);
 export function childService(ctx: PlatformContext) {
   const dues = duesService(ctx);
   const pay = paymentsService(ctx);
+  const online = onlineService(ctx);
 
   async function guard(who: Principal, studentId: string) {
     if (!ctx.registry.flag(FEES_FLAGS.parentView))
@@ -74,6 +76,7 @@ export function childService(ctx: PlatformContext) {
           amountPaise: r.amountPaise,
           status: r.status as PaymentStatus,
         })),
+        online: await online.forChild(who, studentId, d.year.id),
       };
     },
 
@@ -89,6 +92,7 @@ export function childService(ctx: PlatformContext) {
         cancelReason: null,
         cancelledBy: null,
         clearedBy: null,
+        refund: r.refund ? { ...r.refund, failureReason: null } : null,
       };
     },
   };

@@ -74,6 +74,10 @@ model School {
   feeFineRows            FeeFine[]
   feeFineWaiverRows      FeeFineWaiver[]
   feeReminderRows        FeeReminder[]
+  feeGatewayAccountRows  FeeGatewayAccount[]
+  feeOnlineOrderRows     FeeOnlineOrder[]
+  feeGatewayEventRows    FeeGatewayEvent[]
+  feeRefundRows          FeeRefund[]
   scheduledRunRows       ScheduledRun[]
 
   otpChallengeRows OtpChallenge[]

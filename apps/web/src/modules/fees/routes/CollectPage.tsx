@@ -5,14 +5,15 @@ import {
   CLEARANCE_MODES,
   FEES_PERMISSIONS,
   PAYMENT_MODE_LABEL,
-  PAYMENT_MODES,
+  COUNTER_MODES,
+  GATEWAY_LABEL,
   PAYMENT_STATUS_LABEL,
   formatPaise,
   paiseToInput,
   parseRupees,
   todayIst,
   type FeePayment,
-  type PaymentMode,
+  type CounterMode,
 } from '@usms/shared';
 import {
   Badge,
@@ -38,6 +39,7 @@ import {
   useClearPayment,
   useCollect,
   usePayments,
+  useRetryRefund,
   useStudentDues,
 } from '../api';
 import FineCell from '../FineCell';
@@ -48,6 +50,7 @@ const PAGE: string = '/fees/collect';
 const RECEIPT: string = '/fees/receipts/$id';
 const CASHBOOK: string = '/fees/cashbook';
 const REPORTS: string = '/fees/reports';
+const ONLINE: string = '/fees/online';
 
 const STATUS_TONE = {
   pending: 'warning',
@@ -88,9 +91,14 @@ export default function CollectPage() {
             <Link to={CASHBOOK}>Cashbook</Link>
           </Button>
           {canReports ? (
-            <Button asChild variant="outline" size="sm">
-              <Link to={REPORTS}>Reports</Link>
-            </Button>
+            <>
+              <Button asChild variant="outline" size="sm">
+                <Link to={REPORTS}>Reports</Link>
+              </Button>
+              <Button asChild variant="outline" size="sm">
+                <Link to={ONLINE}>Online payments</Link>
+              </Button>
+            </>
           ) : null}
         </div>
         <p className="max-w-2xl text-muted">
@@ -150,7 +158,7 @@ function CollectForm({ student, onDone }: { student: PickedStudent; onDone: () =
   const q = useStudentDues(student.id);
   const collect = useCollect();
   const [amount, setAmount] = useState('');
-  const [mode, setMode] = useState<PaymentMode>('cash');
+  const [mode, setMode] = useState<CounterMode>('cash');
   const [reference, setReference] = useState('');
   const [bankName, setBankName] = useState('');
   const [instrumentDate, setInstrumentDate] = useState('');
@@ -342,7 +350,7 @@ function CollectForm({ student, onDone }: { student: PickedStudent; onDone: () =
         <fieldset className="flex flex-col gap-2">
           <legend className="mb-1 text-sm font-medium">Paid by</legend>
           <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Payment mode">
-            {PAYMENT_MODES.map((m) => (
+            {COUNTER_MODES.map((m) => (
               <button
                 key={m}
                 type="button"
@@ -522,6 +530,12 @@ function PaymentList({ tab }: { tab: Tab }) {
                     </td>
                     <td className="px-4">
                       {PAYMENT_MODE_LABEL[p.mode]}
+                      {p.gateway ? (
+                        <span className="block text-xs text-muted">
+                          {GATEWAY_LABEL[p.gateway]}
+                          {p.gatewayMethod ? ` · ${p.gatewayMethod.toUpperCase()}` : ''}
+                        </span>
+                      ) : null}
                       {p.reference ? (
                         <span className="block text-xs text-muted">
                           {p.bankName ? `${p.bankName} · ` : ''}
@@ -537,6 +551,7 @@ function PaymentList({ tab }: { tab: Tab }) {
                       {p.cancelReason ? (
                         <span className="block text-xs text-muted">“{p.cancelReason}”</span>
                       ) : null}
+                      {p.refund ? <RefundLine payment={p} canRetry={l.canCancel} /> : null}
                     </td>
                     <td className="whitespace-nowrap px-2 text-right">
                       {p.receiptNo ? (
@@ -641,6 +656,47 @@ function BounceDialog({
   );
 }
 
+const REFUND_TEXT: Record<NonNullable<FeePayment['refund']>['status'], string> = {
+  requested: 'Refund being sent',
+  pending: 'Refund on its way',
+  processed: 'Refunded',
+  failed: 'Refund failed',
+};
+
+/** A cancelled online receipt's refund, with a retry when the gateway refused it. */
+function RefundLine({ payment: p, canRetry }: { payment: FeePayment; canRetry: boolean }) {
+  const retry = useRetryRefund();
+  const r = p.refund!;
+  return (
+    <span className="mt-1 flex flex-col items-start gap-1 text-xs">
+      <span className={r.status === 'failed' ? 'text-danger' : 'text-muted'}>
+        {REFUND_TEXT[r.status]} · {formatPaise(r.amountPaise)}
+        {r.failureReason ? `: ${r.failureReason}` : ''}
+      </span>
+      {r.status === 'failed' && canRetry ? (
+        <Button
+          size="sm"
+          variant="outline"
+          loading={retry.isPending}
+          onClick={() =>
+            retry.mutate(p.id, {
+              onSuccess: (x) =>
+                x.refund?.status === 'failed'
+                  ? toast.error('Refund failed again', {
+                      description: x.refund.failureReason ?? '',
+                    })
+                  : toast.success('Refund sent'),
+              onError: (err) => toast.error('Not sent', { description: err.message }),
+            })
+          }
+        >
+          Send refund again
+        </Button>
+      ) : null}
+    </span>
+  );
+}
+
 function CancelDialog({
   payment: p,
   onClose,
@@ -661,7 +717,11 @@ function CancelDialog({
         title={p ? `Cancel receipt ${p.receiptNo}?` : 'Cancel receipt?'}
         description={
           p
-            ? `${formatPaise(p.amountPaise)} from ${p.student.name}. The receipt keeps its number and shows as cancelled; the dues it paid are owed again. Recorded in the audit log.`
+            ? `${formatPaise(p.amountPaise)} from ${p.student.name}. The receipt keeps its number and shows as cancelled; the dues it paid are owed again.${
+                p.mode === 'online'
+                  ? ` ${formatPaise(p.amountPaise + p.feePaise)} goes back to the parent through ${p.gateway ? GATEWAY_LABEL[p.gateway] : 'the gateway'}.`
+                  : ''
+              } Recorded in the audit log.`
             : undefined
         }
         footer={

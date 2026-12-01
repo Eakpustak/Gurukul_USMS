@@ -19,6 +19,9 @@ const withAllocations = {
       },
     },
   },
+  refund: {
+    select: { id: true, amountPaise: true, status: true, failureReason: true, updatedAt: true },
+  },
 } satisfies Prisma.FeePaymentInclude;
 
 export type PaymentRow = NonNullable<Awaited<ReturnType<typeof paymentsRepo.find>>>;
@@ -83,6 +86,10 @@ export const paymentsRepo = {
       idempotencyKey: string;
       collectedBy: string | null;
       paidAt: Date | null;
+      /** Online payments only. */
+      feePaise?: number;
+      gateway?: string | null;
+      gatewayMethod?: string | null;
     },
   ) {
     const { yearId, ...rest } = data;

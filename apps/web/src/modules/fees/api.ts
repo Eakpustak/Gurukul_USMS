@@ -23,6 +23,10 @@ import type {
   FeeSettingsPut,
   FineWaiver,
   ReminderSend,
+  OnlineConfirm,
+  OnlineOrderInput,
+  OnlineOrderQuery,
+  OnlineSettingsPut,
 } from '@usms/shared';
 import { api, unwrap } from '../../lib/api';
 
@@ -356,3 +360,70 @@ export function useDefaulters(query: { overdueDays?: number; classId?: string })
 
 export const useSendReminders = () =>
   useWrite((body: ReminderSend) => unwrap(api.POST('/api/v1/fees/reminders', { body })));
+
+/* ------------------------------------------------------------ online payments */
+
+export function useOnlineSettings(enabled = true) {
+  return useQuery({
+    queryKey: [...feesKey, 'online', 'settings'],
+    enabled,
+    queryFn: () => unwrap(api.GET('/api/v1/fees/online/settings')),
+  });
+}
+
+export const useSaveOnlineSettings = () =>
+  useWrite((body: OnlineSettingsPut) =>
+    unwrap(api.PUT('/api/v1/fees/online/settings', { body: body as never })),
+  );
+
+export const useCheckOnlineKeys = () =>
+  useMutation({ mutationFn: () => unwrap(api.POST('/api/v1/fees/online/settings/check')) });
+
+export function useOnlineOrders(query: OnlineOrderQuery) {
+  return useQuery({
+    queryKey: [...feesKey, 'online', 'orders', query],
+    queryFn: () => unwrap(api.GET('/api/v1/fees/online/orders', { params: { query } })),
+  });
+}
+
+export const useStartOnlinePayment = () =>
+  useMutation({
+    mutationFn: ({ studentId, body }: { studentId: string; body: OnlineOrderInput }) =>
+      unwrap(
+        api.POST('/api/v1/fees/children/{studentId}/online-orders', {
+          params: { path: { studentId } },
+          body,
+        }),
+      ),
+  });
+
+export const useConfirmOnlinePayment = () =>
+  useWrite(
+    ({ studentId, orderId, body }: { studentId: string; orderId: string; body: OnlineConfirm }) =>
+      unwrap(
+        api.POST('/api/v1/fees/children/{studentId}/online-orders/{orderId}/confirm', {
+          params: { path: { studentId, orderId } },
+          body,
+        }),
+      ),
+  );
+
+/** After checkout: where the payment is (polled while the gateway finishes). */
+export function useOnlineOrderStatus(studentId: string, orderId: string | null, poll: boolean) {
+  return useQuery({
+    queryKey: [...feesKey, 'online', 'order', orderId],
+    enabled: Boolean(orderId),
+    refetchInterval: poll ? 3000 : false,
+    queryFn: () =>
+      unwrap(
+        api.GET('/api/v1/fees/children/{studentId}/online-orders/{orderId}', {
+          params: { path: { studentId, orderId: orderId! } },
+        }),
+      ),
+  });
+}
+
+export const useRetryRefund = () =>
+  useWrite((id: string) =>
+    unwrap(api.POST('/api/v1/fees/payments/{id}/refund', { params: { path: { id } } })),
+  );
