@@ -8,7 +8,7 @@ export default defineModule<PlatformContext>({
   name: 'Fees & Payments',
   description:
     'Fee heads, structures, installments, concessions, dues, counter and online collection with receipts, the student ledger and day-end cashbook.',
-  version: '0.11.0',
+  version: '0.12.0',
   group: 'money',
   icon: 'wallet',
   defaultEnabled: false,
@@ -82,7 +82,7 @@ export default defineModule<PlatformContext>({
         "Parents pay fees online through the school's gateway (Fees → Online payments; needs parent view)",
     },
   ],
-  widgets: [],
+  widgets: ['fees.today'],
   events: { publishes: [], subscribes: [] },
   contract: { probe: { method: 'GET', url: '/api/v1/fees/heads' } },
   routes: feesRoutes,

@@ -12803,6 +12803,80 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/fees/dashboard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The 'Fees today' tile: today's collection, overdue, next installment due, what is waiting */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: date */
+                            today: string;
+                            year: {
+                                /** Format: uuid */
+                                id: string;
+                                label: string;
+                            } | null;
+                            collected: {
+                                count: number;
+                                netPaise: number;
+                                cancelledCount: number;
+                                byMode: {
+                                    /** @enum {string} */
+                                    mode: "cash" | "upi" | "card" | "cheque" | "bank_transfer" | "online";
+                                    count: number;
+                                    paise: number;
+                                }[];
+                            };
+                            overdue: {
+                                students: number;
+                                paise: number;
+                                overdueDays: number;
+                            };
+                            dueSoon: {
+                                installment: string;
+                                /** Format: date */
+                                dueOn: string;
+                                students: number;
+                                outstandingPaise: number;
+                            } | null;
+                            attention: {
+                                chequesPending: number | null;
+                                concessionsPending: number | null;
+                                cashDaysAwaiting: number | null;
+                                refundsFailed: number | null;
+                                onlineToCheck: number;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/fees/reminders": {
         parameters: {
             query?: never;

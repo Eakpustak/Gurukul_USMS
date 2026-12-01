@@ -7,6 +7,8 @@ import {
   todayIst,
   type CollectionBucket,
   type CollectionReport,
+  DASHBOARD_DUE_SOON_DAYS,
+  type FeeDashboard,
   type DefaultersQuerySchema,
   type DefaultersReport,
   type PaymentMode,
@@ -21,6 +23,7 @@ import { concessionRepo } from '../repo/concession.repo.js';
 import { finesRepo } from '../repo/fines.repo.js';
 import { reportsRepo, type ReportPayment } from '../repo/reports.repo.js';
 import { remindersRepo } from '../repo/reminders.repo.js';
+import { dashboardRepo } from '../repo/dashboard.repo.js';
 import { scopeFor } from '../../../platform/auth/scopes.js';
 import { dueOutstanding, fineOutstanding, fineRule, wouldBeFine } from './settle.js';
 
@@ -263,6 +266,84 @@ export function reportsService(ctx: PlatformContext) {
         canRemind:
           ctx.registry.flag(FEES_FLAGS.parentView) &&
           scopeFor(who, FEES_PERMISSIONS.reminderSend) !== null,
+      };
+    },
+
+    /**
+     * The "Fees today" tile (slice 12): today's collection, overdue (by the defaulters list's
+     * default), the next installment due soon, and what waits on the caller.
+     */
+    async dashboard(who: Principal): Promise<FeeDashboard> {
+      const today = todayIst();
+      const can = (p: string) => scopeFor(who, p) !== null;
+      const year = (await listAcademicYears(ctx.db)).find((y) => y.isCurrent) ?? null;
+      const day = await this.collection(today, today);
+      const byMode = new Map<string, { count: number; paise: number }>();
+      for (const e of day.entries)
+        if (e.kind === 'receipt') {
+          const m = byMode.get(e.mode) ?? { count: 0, paise: 0 };
+          byMode.set(e.mode, { count: m.count + 1, paise: m.paise + e.amountPaise });
+        }
+
+      let overdue: FeeDashboard['overdue'] = { students: 0, paise: 0, overdueDays: 0 };
+      let dueSoon: FeeDashboard['dueSoon'] = null;
+      if (year) {
+        const d = await this.defaulters(who, { yearId: year.id });
+        overdue = {
+          students: d.totals.students,
+          paise: d.totals.overduePaise + d.totals.finePaise,
+          overdueDays: d.overdueDays,
+        };
+        const until = new Date(`${today}T00:00:00Z`);
+        until.setUTCDate(until.getUTCDate() + DASHBOARD_DUE_SOON_DAYS);
+        const last = until.toISOString().slice(0, 10);
+        const soon = new Map<string, NonNullable<FeeDashboard['dueSoon']>>();
+        for (const due of await finesRepo.duesOfYear(ctx.db, year.id)) {
+          const on = ymd(due.installment.dueOn);
+          const owed = dueOutstanding(due);
+          if (on < today || on > last || owed <= 0) continue;
+          const key = `${on}|${due.installment.name}`;
+          const x = soon.get(key) ?? {
+            installment: due.installment.name,
+            dueOn: on,
+            students: 0,
+            outstandingPaise: 0,
+          };
+          soon.set(key, {
+            ...x,
+            students: x.students + 1,
+            outstandingPaise: x.outstandingPaise + owed,
+          });
+        }
+        dueSoon = [...soon.entries()].sort(([a], [b]) => a.localeCompare(b))[0]?.[1] ?? null;
+      }
+
+      const P = FEES_PERMISSIONS;
+      return {
+        today,
+        year: year ? { id: year.id, label: year.label } : null,
+        collected: {
+          count: day.totals.count,
+          netPaise: day.totals.netPaise,
+          cancelledCount: day.totals.cancelledCount,
+          byMode: [...byMode.entries()]
+            .map(([mode, v]) => ({ mode: mode as PaymentMode, ...v }))
+            .sort((a, b) => b.paise - a.paise),
+        },
+        overdue,
+        dueSoon,
+        attention: {
+          chequesPending: can(P.paymentCollect) ? await dashboardRepo.chequesPending(ctx.db) : null,
+          concessionsPending:
+            can(P.concessionApprove) && year
+              ? await dashboardRepo.concessionsPending(ctx.db, year.id)
+              : null,
+          cashDaysAwaiting: can(P.cashbookReopen)
+            ? await dashboardRepo.cashDaysAwaiting(ctx.db)
+            : null,
+          refundsFailed: can(P.receiptCancel) ? await dashboardRepo.refundsFailed(ctx.db) : null,
+          onlineToCheck: await dashboardRepo.onlineToCheck(ctx.db),
+        },
       };
     },
   };

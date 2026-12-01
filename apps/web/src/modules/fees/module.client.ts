@@ -77,7 +77,14 @@ export default defineClientModule({
       component: () => import('./routes/ReceiptPage'),
     },
   ],
-  widgets: {},
+  widgets: {
+    'fees.today': {
+      title: 'Fees today',
+      size: '2x2',
+      permission: FEES_PERMISSIONS.reportRead,
+      component: () => import('./TodayWidget'),
+    },
+  },
   childCards: {
     'fees.child': {
       order: 30,

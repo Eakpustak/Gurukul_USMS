@@ -37,6 +37,7 @@ import {
   CollectionReportSchema,
   DefaultersQuerySchema,
   DefaultersReportSchema,
+  FeeDashboardSchema,
   ReminderResultSchema,
   ReminderSendSchema,
   FeeStudentParamsSchema,
@@ -746,6 +747,20 @@ export async function feesRoutes(app: FastifyInstance, ctx: PlatformContext) {
       },
     },
     (req) => reports.defaulters(req.principal!, req.query),
+  );
+
+  r.get(
+    '/dashboard',
+    {
+      ...guard(P.reportRead),
+      schema: {
+        tags,
+        summary:
+          "The 'Fees today' tile: today's collection, overdue, next installment due, what is waiting",
+        response: { 200: FeeDashboardSchema },
+      },
+    },
+    (req) => reports.dashboard(req.principal!),
   );
 
   /* ------------------------------------------------------------ reminders */

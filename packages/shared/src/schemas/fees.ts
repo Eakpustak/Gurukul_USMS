@@ -1699,3 +1699,57 @@ export const ReminderResultSchema = z.object({
   skipped: z.array(z.object({ studentId: z.uuid(), reason: z.enum(REMINDER_SKIP) })),
 });
 export type ReminderResult = z.infer<typeof ReminderResultSchema>;
+
+/* ------------------------------------------------------------ dashboard (slice 12) */
+
+/** Days ahead the "coming up" installment looks. */
+export const DASHBOARD_DUE_SOON_DAYS = 14;
+
+/**
+ * The "Fees today" dashboard tile (principal, accountant): today's collection, what is overdue,
+ * the next installment falling due, and what is waiting on someone. Counts the caller can't act
+ * on are null.
+ */
+export const FeeDashboardSchema = z.object({
+  today: IsoDateSchema,
+  /** The current academic year; null when none is set (the rest is then empty). */
+  year: z.object({ id: z.uuid(), label: z.string() }).nullable(),
+  collected: z.object({
+    count: z.number().int(),
+    netPaise: z.number().int(),
+    cancelledCount: z.number().int(),
+    /** Receipts issued today by mode, largest first. */
+    byMode: z.array(
+      z.object({ mode: z.enum(PAYMENT_MODES), count: z.number().int(), paise: z.number().int() }),
+    ),
+  }),
+  /** Defaulters by the school's default (late fine grace days): dues + late fines. */
+  overdue: z.object({
+    students: z.number().int(),
+    paise: z.number().int(),
+    overdueDays: z.number().int(),
+  }),
+  /** The next installment due within DASHBOARD_DUE_SOON_DAYS (today included), if any. */
+  dueSoon: z
+    .object({
+      installment: z.string(),
+      dueOn: IsoDateSchema,
+      /** Students who still owe on it, and how much. */
+      students: z.number().int(),
+      outstandingPaise: z.number().int(),
+    })
+    .nullable(),
+  attention: z.object({
+    /** Cheques and transfers waiting to clear (caller can collect), else null. */
+    chequesPending: z.number().int().nullable(),
+    /** Concessions waiting for approval (caller can approve). */
+    concessionsPending: z.number().int().nullable(),
+    /** Closed days with a cash difference waiting for approval (caller can approve). */
+    cashDaysAwaiting: z.number().int().nullable(),
+    /** Refunds of cancelled online receipts the gateway refused (caller can cancel receipts). */
+    refundsFailed: z.number().int().nullable(),
+    /** Online payments whose amount didn't match the order. */
+    onlineToCheck: z.number().int(),
+  }),
+});
+export type FeeDashboard = z.infer<typeof FeeDashboardSchema>;

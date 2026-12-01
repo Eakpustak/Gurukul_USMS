@@ -427,3 +427,12 @@ export const useRetryRefund = () =>
   useWrite((id: string) =>
     unwrap(api.POST('/api/v1/fees/payments/{id}/refund', { params: { path: { id } } })),
   );
+
+/* ------------------------------------------------------------ dashboard */
+
+export function useFeeDashboard() {
+  return useQuery({
+    queryKey: [...feesKey, 'dashboard'],
+    queryFn: () => unwrap(api.GET('/api/v1/fees/dashboard')),
+  });
+}

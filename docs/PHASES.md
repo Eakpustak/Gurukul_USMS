@@ -63,7 +63,7 @@ Legend: ✅ exit criteria · 📦 deliverables
 - Counter collection + **receipt PDF**, cancel/refund with audit, day-end reconciliation and UPI/bank settlement exception queue
 - Dues dashboard, defaulter list, reminders (via communication)
 - **Online payments** (gateway adapter + webhooks + idempotency) behind `fees.online_payments`: Razorpay done (fees slice 11); Cashfree, PhonePe PG next
-- Reports: collection by day/head/class/mode/cashier; Accountant dashboard
+- Reports: collection by day/head/class/mode/cashier; Accountant dashboard (Fees today tile, fees slice 12)
   ✅ Exit: a full month's fees collected on staging with reconciliation matching to the paisa; parent can pay via UPI in sandbox.
 
 ## Phase 4 — Exams & Report Cards (week 13–16)
