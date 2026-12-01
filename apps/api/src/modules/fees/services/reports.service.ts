@@ -356,6 +356,12 @@ export function reportsService(ctx: PlatformContext) {
           adjustmentsPending: can(P.adjustmentApprove)
             ? await dashboardRepo.adjustmentsPending(ctx.db)
             : null,
+          creditRefundsPending: can(P.adjustmentApprove)
+            ? await dashboardRepo.creditRefunds(ctx.db, 'pending')
+            : null,
+          creditRefundsToPay: can(P.paymentCollect)
+            ? await dashboardRepo.creditRefunds(ctx.db, 'approved')
+            : null,
           cashDaysAwaiting: can(P.cashbookReopen)
             ? await dashboardRepo.cashDaysAwaiting(ctx.db)
             : null,

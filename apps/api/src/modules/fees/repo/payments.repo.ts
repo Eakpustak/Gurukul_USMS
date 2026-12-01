@@ -109,7 +109,15 @@ export const paymentsRepo = {
     e: {
       studentId: string;
       yearId: string;
-      kind: 'payment' | 'reversal' | 'fine' | 'waiver' | 'fine_void' | 'carry_out' | 'carry_in';
+      kind:
+        | 'payment'
+        | 'reversal'
+        | 'fine'
+        | 'waiver'
+        | 'fine_void'
+        | 'carry_out'
+        | 'carry_in'
+        | 'refund';
       amountPaise: number;
       description: string;
       refType?: string;

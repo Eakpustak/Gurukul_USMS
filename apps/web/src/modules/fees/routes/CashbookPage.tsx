@@ -10,7 +10,6 @@ import {
   paiseToInput,
   parseRupees,
   type CashDay,
-  type CashOutKind,
 } from '@usms/shared';
 import {
   Badge,
@@ -419,7 +418,7 @@ function CashOutDialog({
   max: number;
   onClose: () => void;
 }) {
-  const [kind, setKind] = useState<CashOutKind>('handover');
+  const [kind, setKind] = useState<(typeof CASH_OUT_KINDS)[number]>('handover');
   const [amount, setAmount] = useState('');
   const [note, setNote] = useState('');
   const [errors, setErrors] = useState<Record<string, string>>({});

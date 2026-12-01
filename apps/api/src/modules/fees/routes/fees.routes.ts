@@ -41,6 +41,11 @@ import {
   FeeAdjustmentDecisionSchema,
   CarryQuerySchema,
   CarryInputSchema,
+  CreditRefundInputSchema,
+  CreditRefundListSchema,
+  CreditRefundPaySchema,
+  CreditRefundQuerySchema,
+  CreditRefundSchema,
   CarryPreviewSchema,
   CarryResultSchema,
   FeeAdjustmentInputSchema,
@@ -95,6 +100,7 @@ import { gatewayService } from '../services/gateway.service.js';
 import { onlineService } from '../services/online.service.js';
 import { adjustmentsService } from '../services/adjustments.service.js';
 import { carryService } from '../services/carry.service.js';
+import { creditRefundsService } from '../services/refunds-credit.service.js';
 import { tenant } from '../../../platform/tenant.js';
 
 const P = FEES_PERMISSIONS;
@@ -115,6 +121,7 @@ export async function feesRoutes(app: FastifyInstance, ctx: PlatformContext) {
   const online = onlineService(ctx);
   const adjust = adjustmentsService(ctx);
   const carry = carryService(ctx);
+  const creditRefunds = creditRefundsService(ctx);
   // Daily reminder run (09:00 IST), once per school and day (platform scheduler).
   ctx.scheduler.daily(REMINDER_JOB, 'fees', (log) => reminders.daily(log));
   /** Allowed with any one of these permissions. */
@@ -837,6 +844,86 @@ export async function feesRoutes(app: FastifyInstance, ctx: PlatformContext) {
       },
     },
     (req) => adjust.cancel(req.principal!, req.params.id, auditMeta(req)),
+  );
+
+  /* ------------------------------------------------------------ credit refunds */
+
+  r.get(
+    '/refunds',
+    {
+      ...anyOf(P.adjustmentWrite, P.adjustmentApprove, P.paymentCollect),
+      schema: {
+        tags,
+        summary: 'Refunds of advance credit, newest first (up to 300)',
+        querystring: CreditRefundQuerySchema,
+        response: { 200: CreditRefundListSchema },
+      },
+    },
+    (req) => creditRefunds.list(req.principal!, req.query),
+  );
+
+  r.post(
+    '/refunds',
+    {
+      ...guard(P.adjustmentWrite),
+      schema: {
+        tags,
+        summary:
+          "Ask to refund a student's advance credit (cash or bank transfer); the principal approves",
+        body: CreditRefundInputSchema,
+        response: { 201: CreditRefundSchema },
+      },
+    },
+    async (req, reply) => {
+      reply.code(201);
+      return creditRefunds.create(req.body, auditMeta(req));
+    },
+  );
+
+  r.post(
+    '/refunds/:id/decide',
+    {
+      ...guard(P.adjustmentApprove),
+      schema: {
+        tags,
+        summary: 'Approve (sets the credit aside) or decline a credit refund (not your own)',
+        params: FeeIdParamsSchema,
+        body: FeeAdjustmentDecisionSchema,
+        response: { 200: CreditRefundSchema },
+      },
+    },
+    (req) => creditRefunds.decide(req.principal!, req.params.id, req.body, auditMeta(req)),
+  );
+
+  r.post(
+    '/refunds/:id/pay',
+    {
+      ...guard(P.paymentCollect),
+      schema: {
+        tags,
+        summary:
+          'Pay an approved credit refund: cash out of your day book, or a bank transfer (reference required)',
+        params: FeeIdParamsSchema,
+        body: CreditRefundPaySchema,
+        response: { 200: CreditRefundSchema },
+      },
+    },
+    (req) => creditRefunds.pay(req.params.id, req.body, auditMeta(req)),
+  );
+
+  r.post(
+    '/refunds/:id/cancel',
+    {
+      ...anyOf(P.adjustmentWrite, P.adjustmentApprove),
+      schema: {
+        tags,
+        summary:
+          'Withdraw a credit refund not paid yet (approved ones: principal; credit comes back)',
+        params: FeeIdParamsSchema,
+        response: { 200: CreditRefundSchema },
+      },
+    },
+    (req) => creditRefunds.cancel(req.principal!, req.params.id, auditMeta(req)),
   );
 
   /* ------------------------------------------------------------ year end */

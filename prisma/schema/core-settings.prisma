@@ -59,8 +59,9 @@ model AcademicYear {
   feeOnlineOrders    FeeOnlineOrder[]
   feeDues            FeeDue[]
   feeAdjustments     FeeAdjustment[]
-  feeCarriedFrom     FeeCarryForward[] @relation("CarryFrom")
-  feeCarriedTo       FeeCarryForward[] @relation("CarryTo")
+  feeCarriedFrom     FeeCarryForward[]   @relation("CarryFrom")
+  feeCarriedTo       FeeCarryForward[]   @relation("CarryTo")
+  feeCreditRefunds   FeeCreditRefund[]
 
   @@unique([schoolId, label])
   @@index([schoolId, startDate])

@@ -8,12 +8,12 @@ export default defineModule<PlatformContext>({
   name: 'Fees & Payments',
   description:
     'Fee heads, structures, installments, concessions, dues, counter and online collection with receipts, the student ledger and day-end cashbook.',
-  version: '0.14.0',
+  version: '0.15.0',
   group: 'money',
   icon: 'wallet',
   defaultEnabled: false,
   dependsOn: ['academics', 'students', 'core.settings', 'core.rbac', 'core.notifications'],
-  pages: 11,
+  pages: 12,
   permissions: [
     { key: FEES_PERMISSIONS.structureRead, description: 'See fee heads and class fee structures' },
     {
@@ -57,11 +57,12 @@ export default defineModule<PlatformContext>({
     { key: FEES_PERMISSIONS.reminderSend, description: 'Send fee reminders to parents' },
     {
       key: FEES_PERMISSIONS.adjustmentWrite,
-      description: 'Ask for a one-off charge or a reduction of a raised due (reason required)',
+      description:
+        'Ask for a one-off charge, a reduction of a raised due or a credit refund (reason required)',
     },
     {
       key: FEES_PERMISSIONS.adjustmentApprove,
-      description: 'Approve or decline charges and reductions (not your own)',
+      description: 'Approve or decline charges, reductions and credit refunds (not your own)',
     },
     {
       key: FEES_PERMISSIONS.childPay,

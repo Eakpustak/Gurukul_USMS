@@ -32,6 +32,9 @@ import type {
   FeeAdjustmentQuery,
   CarryInput,
   CarryQuery,
+  CreditRefundInput,
+  CreditRefundPay,
+  CreditRefundQuery,
 } from '@usms/shared';
 import { api, unwrap } from '../../lib/api';
 
@@ -482,3 +485,39 @@ export function useCarryPreview(query: CarryQuery) {
 
 export const useCarryForward = () =>
   useWrite((body: CarryInput) => unwrap(api.POST('/api/v1/fees/carry-forward', { body })));
+
+/* ------------------------------------------------------------ credit refunds */
+
+export function useCreditRefunds(query: CreditRefundQuery) {
+  return useQuery({
+    queryKey: [...feesKey, 'credit-refunds', query],
+    queryFn: () => unwrap(api.GET('/api/v1/fees/refunds', { params: { query } })),
+  });
+}
+
+export const useAskCreditRefund = () =>
+  useWrite((body: CreditRefundInput) =>
+    unwrap(api.POST('/api/v1/fees/refunds', { body: body as never })),
+  );
+
+export const useDecideCreditRefund = () =>
+  useWrite(({ id, body }: { id: string; body: FeeAdjustmentDecision }) =>
+    unwrap(
+      api.POST('/api/v1/fees/refunds/{id}/decide', {
+        params: { path: { id } },
+        body: body as never,
+      }),
+    ),
+  );
+
+export const usePayCreditRefund = () =>
+  useWrite(({ id, body }: { id: string; body: CreditRefundPay }) =>
+    unwrap(
+      api.POST('/api/v1/fees/refunds/{id}/pay', { params: { path: { id } }, body: body as never }),
+    ),
+  );
+
+export const useCancelCreditRefund = () =>
+  useWrite((id: string) =>
+    unwrap(api.POST('/api/v1/fees/refunds/{id}/cancel', { params: { path: { id } } })),
+  );

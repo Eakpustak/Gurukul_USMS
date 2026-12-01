@@ -34,9 +34,9 @@ export const FEES_PERMISSIONS = {
   reportRead: 'fees:report:read',
   /** Send fee reminders to parents (from the defaulters list). */
   reminderSend: 'fees:reminder:send',
-  /** Ask for a one-off charge or a reduction of a raised due (reason required). */
+  /** Ask for a one-off charge, a reduction of a raised due or a credit refund (reason required). */
   adjustmentWrite: 'fees:adjustment:write',
-  /** Approve or decline charges and reductions (not your own). */
+  /** Approve or decline charges, reductions and credit refunds (not your own). */
   adjustmentApprove: 'fees:adjustment:approve',
   /** Parents: pay their own children's fees online (scope own-children). */
   childPay: 'fees:child:pay',
@@ -694,7 +694,8 @@ export const FeeRaiseResultSchema = z.object({
 export type FeeRaiseResult = z.infer<typeof FeeRaiseResultSchema>;
 
 /** installment; charge (one-off, slice 13); carry (balance from the previous year, slice 14). */
-export const DUE_KINDS = ['installment', 'charge', 'carry'] as const;
+/** … and refund (advance credit set aside to pay back, slice 15). */
+export const DUE_KINDS = ['installment', 'charge', 'carry', 'refund'] as const;
 export type DueKind = (typeof DUE_KINDS)[number];
 
 export const FEE_LEDGER_KINDS = [
@@ -708,6 +709,7 @@ export const FEE_LEDGER_KINDS = [
   'adjustment',
   'carry_out',
   'carry_in',
+  'refund',
 ] as const;
 export type FeeLedgerKind = (typeof FEE_LEDGER_KINDS)[number];
 
@@ -1119,11 +1121,15 @@ export function allocateOldestFirst(
 /* ------------------------------------------------------------ cashbook (slice 6) */
 
 /** Cash leaving the drawer before closing. */
+/** What a collector records by hand. */
 export const CASH_OUT_KINDS = ['handover', 'bank_deposit'] as const;
-export type CashOutKind = (typeof CASH_OUT_KINDS)[number];
+/** Every kind in a day book: also `refund`, a credit refund paid in cash (slice 15). */
+export const CASH_OUT_ALL_KINDS = [...CASH_OUT_KINDS, 'refund'] as const;
+export type CashOutKind = (typeof CASH_OUT_ALL_KINDS)[number];
 export const CASH_OUT_LABEL: Record<CashOutKind, string> = {
   handover: 'Handed over',
   bank_deposit: 'Banked',
+  refund: 'Refunded to a parent',
 };
 
 /** open = not closed yet; awaiting_approval = closed with a cash difference, principal to accept. */
@@ -1216,7 +1222,7 @@ export const CashDaySchema = z.object({
   cashOuts: z.array(
     z.object({
       id: z.uuid(),
-      kind: z.enum(CASH_OUT_KINDS),
+      kind: z.enum(CASH_OUT_ALL_KINDS),
       amountPaise: z.number().int(),
       note: z.string(),
       at: z.string(),
@@ -1769,6 +1775,10 @@ export const FeeDashboardSchema = z.object({
     concessionsPending: z.number().int().nullable(),
     /** Charges and reductions waiting for approval (caller can approve; slice 13). */
     adjustmentsPending: z.number().int().nullable(),
+    /** Credit refunds waiting for approval (caller can approve; slice 15). */
+    creditRefundsPending: z.number().int().nullable(),
+    /** Approved credit refunds still to pay out (caller can collect; slice 15). */
+    creditRefundsToPay: z.number().int().nullable(),
     /** Closed days with a cash difference waiting for approval (caller can approve). */
     cashDaysAwaiting: z.number().int().nullable(),
     /** Refunds of cancelled online receipts the gateway refused (caller can cancel receipts). */
@@ -1947,3 +1957,101 @@ export const CarryResultSchema = z.object({
   skipped: z.number().int(),
 });
 export type CarryResult = z.infer<typeof CarryResultSchema>;
+
+/* ------------------------------------------------------------ credit refunds (slice 15) */
+
+export const REFUND_MODES = ['cash', 'bank_transfer'] as const;
+export type RefundMode = (typeof REFUND_MODES)[number];
+export const CREDIT_REFUND_STATUSES = [
+  'pending',
+  'approved',
+  'paid',
+  'rejected',
+  'cancelled',
+] as const;
+export type CreditRefundStatus = (typeof CREDIT_REFUND_STATUSES)[number];
+export const CREDIT_REFUND_STATUS_LABEL: Record<CreditRefundStatus, string> = {
+  pending: 'Waiting for approval',
+  approved: 'Approved, to pay',
+  paid: 'Paid',
+  rejected: 'Declined',
+  cancelled: 'Withdrawn',
+};
+
+/**
+ * Pay a student's advance credit back (fees.md §13, slice 15): the accountant asks, the
+ * principal approves (the credit is set aside then), the accountant pays it out in cash (cash
+ * out of their day book) or by bank transfer (reference required).
+ */
+export const CreditRefundInputSchema = z.object({
+  studentId: z.uuid(),
+  yearId: z.uuid(),
+  amountPaise: z
+    .number()
+    .int('Whole paise only')
+    .min(1, 'More than ₹0')
+    .max(PAYMENT_MAX_PAISE, 'Up to ₹1,00,00,000'),
+  mode: z.enum(REFUND_MODES),
+  reason: z
+    .string()
+    .trim()
+    .min(3, 'Say why, in a few words')
+    .max(200, 'Up to 200 characters')
+    .transform((x) => x.replace(/\s+/g, ' ')),
+});
+export type CreditRefundInput = z.input<typeof CreditRefundInputSchema>;
+
+export const CreditRefundPaySchema = z.object({
+  /** Bank transfer: UTR / reference (required). Cash: optional note. */
+  reference: z
+    .string()
+    .trim()
+    .max(60, 'Up to 60 characters')
+    .transform((x) => x || null)
+    .nullable()
+    .optional(),
+});
+export type CreditRefundPay = z.input<typeof CreditRefundPaySchema>;
+
+export const CreditRefundQuerySchema = z.object({
+  status: z.enum(CREDIT_REFUND_STATUSES).optional(),
+  studentId: z.uuid().optional(),
+});
+export type CreditRefundQuery = z.input<typeof CreditRefundQuerySchema>;
+
+export const CreditRefundSchema = z.object({
+  id: z.uuid(),
+  student: z.object({
+    id: z.uuid(),
+    name: z.string(),
+    admissionNo: z.string(),
+    classLabel: z.string().nullable(),
+  }),
+  yearId: z.uuid(),
+  yearLabel: z.string(),
+  amountPaise: z.number().int(),
+  mode: z.enum(REFUND_MODES),
+  reason: z.string(),
+  status: z.enum(CREDIT_REFUND_STATUSES),
+  requestedBy: z.string().nullable(),
+  requestedById: z.uuid().nullable(),
+  decidedBy: z.string().nullable(),
+  decidedAt: z.string().nullable(),
+  decisionNote: z.string().nullable(),
+  paidBy: z.string().nullable(),
+  paidAt: z.string().nullable(),
+  reference: z.string().nullable(),
+  createdAt: z.string(),
+});
+export type CreditRefund = z.infer<typeof CreditRefundSchema>;
+
+export const CreditRefundListSchema = z.object({
+  /** Newest first, up to 300. */
+  data: z.array(CreditRefundSchema),
+  pendingCount: z.number().int(),
+  toPayCount: z.number().int(),
+  canWrite: z.boolean(),
+  canApprove: z.boolean(),
+  canPay: z.boolean(),
+});
+export type CreditRefundList = z.infer<typeof CreditRefundListSchema>;

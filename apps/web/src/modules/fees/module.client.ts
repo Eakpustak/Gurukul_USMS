@@ -71,6 +71,13 @@ export default defineClientModule({
       component: () => import('./routes/AdjustmentsPage'),
     },
     {
+      path: '/fees/refunds',
+      title: 'Credit refunds',
+      // Askers, approvers and payers; the API checks each action.
+      permission: FEES_PERMISSIONS.duesRead,
+      component: () => import('./routes/RefundsPage'),
+    },
+    {
       path: '/fees/year-end',
       title: 'Year end',
       permission: FEES_PERMISSIONS.duesRaise,
@@ -165,6 +172,12 @@ export default defineClientModule({
       id: 'fees.adjustments',
       label: 'Fee charges & reductions (approve, add a charge)',
       to: '/fees/adjustments',
+      permission: FEES_PERMISSIONS.duesRead,
+    },
+    {
+      id: 'fees.refunds',
+      label: "Refund a student's advance credit",
+      to: '/fees/refunds',
       permission: FEES_PERMISSIONS.duesRead,
     },
     {

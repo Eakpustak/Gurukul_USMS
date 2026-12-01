@@ -38,6 +38,7 @@ import StudentPicker, { type PickedStudent } from '../StudentPicker';
 
 const CONCESSIONS: string = '/fees/concessions';
 const COLLECT: string = '/fees/collect';
+const REFUNDS: string = '/fees/refunds';
 
 const TONE: Record<AdjustmentStatus, 'warning' | 'success' | 'danger' | 'outline'> = {
   pending: 'warning',
@@ -75,6 +76,9 @@ export default function AdjustmentsPage() {
           </Button>
           <Button asChild variant="outline" size="sm">
             <Link to={COLLECT}>Fee counter</Link>
+          </Button>
+          <Button asChild variant="outline" size="sm">
+            <Link to={REFUNDS}>Credit refunds</Link>
           </Button>
           {l?.canWrite ? (
             <>

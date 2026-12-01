@@ -10770,7 +10770,7 @@ export interface paths {
                                 /** Format: uuid */
                                 id: string;
                                 /** @enum {string} */
-                                kind: "installment" | "charge" | "carry";
+                                kind: "installment" | "charge" | "carry" | "refund";
                                 installment: {
                                     id: string | null;
                                     name: string;
@@ -10812,7 +10812,7 @@ export interface paths {
                                 id: string;
                                 at: string;
                                 /** @enum {string} */
-                                kind: "due" | "payment" | "reversal" | "fine" | "waiver" | "fine_void" | "charge" | "adjustment" | "carry_out" | "carry_in";
+                                kind: "due" | "payment" | "reversal" | "fine" | "waiver" | "fine_void" | "charge" | "adjustment" | "carry_out" | "carry_in" | "refund";
                                 description: string;
                                 amountPaise: number;
                                 balancePaise: number;
@@ -11653,7 +11653,7 @@ export interface paths {
                                     /** Format: uuid */
                                     id: string;
                                     /** @enum {string} */
-                                    kind: "handover" | "bank_deposit";
+                                    kind: "handover" | "bank_deposit" | "refund";
                                     amountPaise: number;
                                     note: string;
                                     at: string;
@@ -11697,7 +11697,7 @@ export interface paths {
                                     /** Format: uuid */
                                     id: string;
                                     /** @enum {string} */
-                                    kind: "handover" | "bank_deposit";
+                                    kind: "handover" | "bank_deposit" | "refund";
                                     amountPaise: number;
                                     note: string;
                                     at: string;
@@ -11795,7 +11795,7 @@ export interface paths {
                                     /** Format: uuid */
                                     id: string;
                                     /** @enum {string} */
-                                    kind: "handover" | "bank_deposit";
+                                    kind: "handover" | "bank_deposit" | "refund";
                                     amountPaise: number;
                                     note: string;
                                     at: string;
@@ -11839,7 +11839,7 @@ export interface paths {
                                     /** Format: uuid */
                                     id: string;
                                     /** @enum {string} */
-                                    kind: "handover" | "bank_deposit";
+                                    kind: "handover" | "bank_deposit" | "refund";
                                     amountPaise: number;
                                     note: string;
                                     at: string;
@@ -11935,7 +11935,7 @@ export interface paths {
                                     /** Format: uuid */
                                     id: string;
                                     /** @enum {string} */
-                                    kind: "handover" | "bank_deposit";
+                                    kind: "handover" | "bank_deposit" | "refund";
                                     amountPaise: number;
                                     note: string;
                                     at: string;
@@ -11979,7 +11979,7 @@ export interface paths {
                                     /** Format: uuid */
                                     id: string;
                                     /** @enum {string} */
-                                    kind: "handover" | "bank_deposit";
+                                    kind: "handover" | "bank_deposit" | "refund";
                                     amountPaise: number;
                                     note: string;
                                     at: string;
@@ -12074,7 +12074,7 @@ export interface paths {
                                     /** Format: uuid */
                                     id: string;
                                     /** @enum {string} */
-                                    kind: "handover" | "bank_deposit";
+                                    kind: "handover" | "bank_deposit" | "refund";
                                     amountPaise: number;
                                     note: string;
                                     at: string;
@@ -12118,7 +12118,7 @@ export interface paths {
                                     /** Format: uuid */
                                     id: string;
                                     /** @enum {string} */
-                                    kind: "handover" | "bank_deposit";
+                                    kind: "handover" | "bank_deposit" | "refund";
                                     amountPaise: number;
                                     note: string;
                                     at: string;
@@ -12213,7 +12213,7 @@ export interface paths {
                                     /** Format: uuid */
                                     id: string;
                                     /** @enum {string} */
-                                    kind: "handover" | "bank_deposit";
+                                    kind: "handover" | "bank_deposit" | "refund";
                                     amountPaise: number;
                                     note: string;
                                     at: string;
@@ -12257,7 +12257,7 @@ export interface paths {
                                     /** Format: uuid */
                                     id: string;
                                     /** @enum {string} */
-                                    kind: "handover" | "bank_deposit";
+                                    kind: "handover" | "bank_deposit" | "refund";
                                     amountPaise: number;
                                     note: string;
                                     at: string;
@@ -12345,7 +12345,7 @@ export interface paths {
                                 /** Format: uuid */
                                 id: string;
                                 /** @enum {string} */
-                                kind: "installment" | "charge" | "carry";
+                                kind: "installment" | "charge" | "carry" | "refund";
                                 installment: {
                                     id: string | null;
                                     name: string;
@@ -12387,7 +12387,7 @@ export interface paths {
                                 id: string;
                                 at: string;
                                 /** @enum {string} */
-                                kind: "due" | "payment" | "reversal" | "fine" | "waiver" | "fine_void" | "charge" | "adjustment" | "carry_out" | "carry_in";
+                                kind: "due" | "payment" | "reversal" | "fine" | "waiver" | "fine_void" | "charge" | "adjustment" | "carry_out" | "carry_in" | "refund";
                                 description: string;
                                 amountPaise: number;
                                 balancePaise: number;
@@ -12460,7 +12460,7 @@ export interface paths {
                                 concessionPaise: number;
                                 totalPaise: number;
                                 /** @enum {string} */
-                                kind: "installment" | "charge" | "carry";
+                                kind: "installment" | "charge" | "carry" | "refund";
                                 reducedPaise: number;
                                 paidPaise: number;
                                 outstandingPaise: number;
@@ -12868,6 +12868,8 @@ export interface paths {
                                 chequesPending: number | null;
                                 concessionsPending: number | null;
                                 adjustmentsPending: number | null;
+                                creditRefundsPending: number | null;
+                                creditRefundsToPay: number | null;
                                 cashDaysAwaiting: number | null;
                                 refundsFailed: number | null;
                                 onlineToCheck: number;
@@ -13159,6 +13161,353 @@ export interface paths {
                             decidedBy: string | null;
                             decidedAt: string | null;
                             decisionNote: string | null;
+                            createdAt: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fees/refunds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Refunds of advance credit, newest first (up to 300) */
+        get: {
+            parameters: {
+                query?: {
+                    status?: "pending" | "approved" | "paid" | "rejected" | "cancelled";
+                    studentId?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                /** Format: uuid */
+                                id: string;
+                                student: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                    admissionNo: string;
+                                    classLabel: string | null;
+                                };
+                                /** Format: uuid */
+                                yearId: string;
+                                yearLabel: string;
+                                amountPaise: number;
+                                /** @enum {string} */
+                                mode: "cash" | "bank_transfer";
+                                reason: string;
+                                /** @enum {string} */
+                                status: "pending" | "approved" | "paid" | "rejected" | "cancelled";
+                                requestedBy: string | null;
+                                requestedById: string | null;
+                                decidedBy: string | null;
+                                decidedAt: string | null;
+                                decisionNote: string | null;
+                                paidBy: string | null;
+                                paidAt: string | null;
+                                reference: string | null;
+                                createdAt: string;
+                            }[];
+                            pendingCount: number;
+                            toPayCount: number;
+                            canWrite: boolean;
+                            canApprove: boolean;
+                            canPay: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Ask to refund a student's advance credit (cash or bank transfer); the principal approves */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        studentId: string;
+                        /** Format: uuid */
+                        yearId: string;
+                        amountPaise: number;
+                        /** @enum {string} */
+                        mode: "cash" | "bank_transfer";
+                        reason: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            student: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                admissionNo: string;
+                                classLabel: string | null;
+                            };
+                            /** Format: uuid */
+                            yearId: string;
+                            yearLabel: string;
+                            amountPaise: number;
+                            /** @enum {string} */
+                            mode: "cash" | "bank_transfer";
+                            reason: string;
+                            /** @enum {string} */
+                            status: "pending" | "approved" | "paid" | "rejected" | "cancelled";
+                            requestedBy: string | null;
+                            requestedById: string | null;
+                            decidedBy: string | null;
+                            decidedAt: string | null;
+                            decisionNote: string | null;
+                            paidBy: string | null;
+                            paidAt: string | null;
+                            reference: string | null;
+                            createdAt: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fees/refunds/{id}/decide": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Approve (sets the credit aside) or decline a credit refund (not your own) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        decision: "approve" | "reject";
+                        note?: string | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            student: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                admissionNo: string;
+                                classLabel: string | null;
+                            };
+                            /** Format: uuid */
+                            yearId: string;
+                            yearLabel: string;
+                            amountPaise: number;
+                            /** @enum {string} */
+                            mode: "cash" | "bank_transfer";
+                            reason: string;
+                            /** @enum {string} */
+                            status: "pending" | "approved" | "paid" | "rejected" | "cancelled";
+                            requestedBy: string | null;
+                            requestedById: string | null;
+                            decidedBy: string | null;
+                            decidedAt: string | null;
+                            decisionNote: string | null;
+                            paidBy: string | null;
+                            paidAt: string | null;
+                            reference: string | null;
+                            createdAt: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fees/refunds/{id}/pay": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Pay an approved credit refund: cash out of your day book, or a bank transfer (reference required) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        reference?: string | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            student: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                admissionNo: string;
+                                classLabel: string | null;
+                            };
+                            /** Format: uuid */
+                            yearId: string;
+                            yearLabel: string;
+                            amountPaise: number;
+                            /** @enum {string} */
+                            mode: "cash" | "bank_transfer";
+                            reason: string;
+                            /** @enum {string} */
+                            status: "pending" | "approved" | "paid" | "rejected" | "cancelled";
+                            requestedBy: string | null;
+                            requestedById: string | null;
+                            decidedBy: string | null;
+                            decidedAt: string | null;
+                            decisionNote: string | null;
+                            paidBy: string | null;
+                            paidAt: string | null;
+                            reference: string | null;
+                            createdAt: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fees/refunds/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Withdraw a credit refund not paid yet (approved ones: principal; credit comes back) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            student: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                admissionNo: string;
+                                classLabel: string | null;
+                            };
+                            /** Format: uuid */
+                            yearId: string;
+                            yearLabel: string;
+                            amountPaise: number;
+                            /** @enum {string} */
+                            mode: "cash" | "bank_transfer";
+                            reason: string;
+                            /** @enum {string} */
+                            status: "pending" | "approved" | "paid" | "rejected" | "cancelled";
+                            requestedBy: string | null;
+                            requestedById: string | null;
+                            decidedBy: string | null;
+                            decidedAt: string | null;
+                            decisionNote: string | null;
+                            paidBy: string | null;
+                            paidAt: string | null;
+                            reference: string | null;
                             createdAt: string;
                         };
                     };

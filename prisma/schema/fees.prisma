@@ -174,11 +174,11 @@ model FeeSettings {
 /// One student's dues for one installment, fixed when raised (slice 4). Never updated or
 /// deleted by the app (REVOKE in the migration); corrections come as ledger adjustments.
 model FeeDue {
-  id            String         @id @default(uuid(7)) @db.Uuid
-  schoolId      String         @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
-  school        School         @relation(fields: [schoolId], references: [id], onDelete: Restrict)
-  studentId     String         @map("student_id") @db.Uuid
-  student       Student        @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  id             String          @id @default(uuid(7)) @db.Uuid
+  schoolId       String          @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school         School          @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  studentId      String          @map("student_id") @db.Uuid
+  student        Student         @relation(fields: [studentId], references: [id], onDelete: Restrict)
   /// installment | charge (slice 13: one-off) | carry (slice 14: carried between years) (DB check)
   kind           String          @default("installment")
   installmentId  String?         @map("installment_id") @db.Uuid
@@ -197,12 +197,13 @@ model FeeDue {
   raisedBy       String?         @map("raised_by") @db.Uuid
   raisedAt       DateTime        @default(now()) @map("raised_at") @db.Timestamptz
 
-  lines       FeeDueLine[]
-  allocations FeePaymentAllocation[]
-  fines       FeeFine[]
-  waivers     FeeFineWaiver[]
-  adjustments FeeAdjustment[]     @relation("AdjustmentDue")
-  chargedBy   FeeAdjustment?      @relation("AdjustmentCharge")
+  lines        FeeDueLine[]
+  allocations  FeePaymentAllocation[]
+  fines        FeeFine[]
+  waivers      FeeFineWaiver[]
+  adjustments  FeeAdjustment[]        @relation("AdjustmentDue")
+  chargedBy    FeeAdjustment?         @relation("AdjustmentCharge")
+  creditRefund FeeCreditRefund?
 
   @@unique([studentId, installmentId])
   @@index([installmentId])
@@ -334,7 +335,7 @@ model FeeCashOut {
   /// The login whose drawer it left.
   collectorId String   @map("collector_id") @db.Uuid
   day         DateTime @db.Date
-  /// handover | bank_deposit (DB check)
+  /// handover | bank_deposit | refund (slice 15: a credit refund paid in cash) (DB check)
   kind        String
   amountPaise Int      @map("amount_paise")
   note        String
@@ -610,4 +611,41 @@ model FeeCarryForward {
 
   @@index([fromYearId, studentId])
   @@map("fees_carry_forwards")
+}
+
+/// Paying a student's advance credit back (slice 15). Asked by the accountant, approved by the
+/// principal (then the credit is set aside as a refund due), paid out in cash (a cash out on the
+/// payer's day book) or by bank transfer. Never deleted.
+model FeeCreditRefund {
+  id             String       @id @default(uuid(7)) @db.Uuid
+  schoolId       String       @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school         School       @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  studentId      String       @map("student_id") @db.Uuid
+  student        Student      @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  academicYearId String       @map("academic_year_id") @db.Uuid
+  academicYear   AcademicYear @relation(fields: [academicYearId], references: [id], onDelete: Restrict)
+  amountPaise    Int          @map("amount_paise")
+  /// cash | bank_transfer (DB check)
+  mode           String
+  reason         String
+  /// pending | approved | paid | rejected | cancelled (DB check)
+  status         String       @default("pending")
+  /// The refund due that holds the credit once approved.
+  dueId          String?      @unique @map("due_id") @db.Uuid
+  due            FeeDue?      @relation(fields: [dueId], references: [id], onDelete: Restrict)
+  /// Cash: the cash out on the payer's day book.
+  cashOutId      String?      @unique @map("cash_out_id") @db.Uuid
+  reference      String?
+  requestedBy    String?      @map("requested_by") @db.Uuid
+  decidedBy      String?      @map("decided_by") @db.Uuid
+  decidedAt      DateTime?    @map("decided_at") @db.Timestamptz
+  decisionNote   String?      @map("decision_note")
+  paidBy         String?      @map("paid_by") @db.Uuid
+  paidAt         DateTime?    @map("paid_at") @db.Timestamptz
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt      DateTime     @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@index([status, createdAt])
+  @@index([studentId, academicYearId])
+  @@map("fees_credit_refunds")
 }

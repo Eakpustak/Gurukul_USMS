@@ -11,6 +11,7 @@ const COLLECT: string = '/fees/collect';
 const CONCESSIONS: string = '/fees/concessions';
 const CASHBOOK: string = '/fees/cashbook';
 const ADJUSTMENTS: string = '/fees/adjustments';
+const REFUNDS: string = '/fees/refunds';
 const ONLINE: string = '/fees/online';
 
 interface Waiting {
@@ -53,6 +54,16 @@ export default function FeesTodayWidget() {
         ? {
             to: ADJUSTMENTS,
             text: `${plural(a.adjustmentsPending, 'charge or reduction', 'charges or reductions')} to approve`,
+          }
+        : null,
+      a.creditRefundsPending
+        ? { to: REFUNDS, text: `${plural(a.creditRefundsPending, 'credit refund')} to approve` }
+        : null,
+      a.creditRefundsToPay
+        ? {
+            to: REFUNDS,
+            search: { tab: 'approved' },
+            text: `${plural(a.creditRefundsToPay, 'credit refund')} to pay`,
           }
         : null,
       a.cashDaysAwaiting
