@@ -10,6 +10,7 @@ import {
   type FeeLedgerKind,
   type FeeRaisePreview,
   type FeeRaiseResult,
+  type DueKind,
   type FeeStudentDues,
 } from '@usms/shared';
 import type { AuditRequestMeta, PlatformContext, Principal } from '../../../platform/context.js';
@@ -307,7 +308,7 @@ export function duesService(ctx: PlatformContext) {
         years,
         dues: dues.map((d) => ({
           id: d.id,
-          kind: d.kind as 'installment' | 'charge',
+          kind: d.kind as DueKind,
           installment: {
             id: d.installmentId,
             name: d.name,

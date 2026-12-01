@@ -216,7 +216,10 @@ describe('promotion', () => {
     expect((await api('GET', `/students/${ids.Kabir}`)).json().status).toBe('left');
     expect((await api('GET', `/students/${ids.Meera}`)).json().status).toBe('graduated');
 
-    const audit = await t.db.auditLog.findFirst({ where: { action: 'students.promotion' } });
+    const audit = await t.db.auditLog.findFirst({
+      where: { action: 'students.promotion' },
+      orderBy: { at: 'desc' },
+    });
     expect(audit?.after).toMatchObject({
       from: '2026-27',
       to: '2027-28',

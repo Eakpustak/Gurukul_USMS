@@ -693,6 +693,10 @@ export const FeeRaiseResultSchema = z.object({
 });
 export type FeeRaiseResult = z.infer<typeof FeeRaiseResultSchema>;
 
+/** installment; charge (one-off, slice 13); carry (balance from the previous year, slice 14). */
+export const DUE_KINDS = ['installment', 'charge', 'carry'] as const;
+export type DueKind = (typeof DUE_KINDS)[number];
+
 export const FEE_LEDGER_KINDS = [
   'due',
   'payment',
@@ -702,6 +706,8 @@ export const FEE_LEDGER_KINDS = [
   'fine_void',
   'charge',
   'adjustment',
+  'carry_out',
+  'carry_in',
 ] as const;
 export type FeeLedgerKind = (typeof FEE_LEDGER_KINDS)[number];
 
@@ -714,7 +720,7 @@ export const FeeStudentDuesSchema = z.object({
     z.object({
       id: z.uuid(),
       /** installment, or a one-off charge (slice 13: no installment, no lines, never fined). */
-      kind: z.enum(['installment', 'charge']),
+      kind: z.enum(DUE_KINDS),
       /** The installment (id null for a charge) or the charge's own name and due date. */
       installment: z.object({ id: z.uuid().nullable(), name: z.string(), dueOn: IsoDateSchema }),
       classLabel: z.string(),
@@ -866,7 +872,7 @@ export function dueLinesFor(input: {
 export const COUNTER_MODES = ['cash', 'upi', 'card', 'cheque', 'bank_transfer'] as const;
 export type CounterMode = (typeof COUNTER_MODES)[number];
 /** Every mode a payment can have: the counter's, plus `online` (paid by a parent through the gateway). */
-export const PAYMENT_MODES = [...COUNTER_MODES, 'online'] as const;
+export const PAYMENT_MODES = [...COUNTER_MODES, 'online', 'carry'] as const;
 export type PaymentMode = (typeof PAYMENT_MODES)[number];
 export const PAYMENT_MODE_LABEL: Record<PaymentMode, string> = {
   cash: 'Cash',
@@ -875,6 +881,7 @@ export const PAYMENT_MODE_LABEL: Record<PaymentMode, string> = {
   cheque: 'Cheque',
   bank_transfer: 'Bank transfer',
   online: 'Online',
+  carry: 'Carried forward',
 };
 /** Modes that count only once the accountant marks them cleared (fees.md §13). */
 export const CLEARANCE_MODES: readonly PaymentMode[] = ['cheque', 'bank_transfer'];
@@ -1541,7 +1548,7 @@ export const ChildFeesSchema = z.object({
       concessionPaise: z.number().int(),
       totalPaise: z.number().int(),
       /** One-off charge (slice 13) or an installment. */
-      kind: z.enum(['installment', 'charge']),
+      kind: z.enum(DUE_KINDS),
       /** Taken off by the school after it was raised (slice 13). */
       reducedPaise: z.number().int(),
       paidPaise: z.number().int(),
@@ -1881,3 +1888,62 @@ export const FeeAdjustmentListSchema = z.object({
   canApprove: z.boolean(),
 });
 export type FeeAdjustmentList = z.infer<typeof FeeAdjustmentListSchema>;
+
+/* ------------------------------------------------------------ year end (slice 14) */
+
+export const CarryInputSchema = z.object({ fromYearId: z.uuid(), toYearId: z.uuid() });
+export type CarryInput = z.input<typeof CarryInputSchema>;
+/** Default: from the current year to the next one by start date. */
+export const CarryQuerySchema = z.object({
+  fromYearId: z.uuid().optional(),
+  toYearId: z.uuid().optional(),
+});
+export type CarryQuery = z.input<typeof CarryQuerySchema>;
+
+/**
+ * Carrying balances into the next year (fees.md §13, slice 14): what each student of the old
+ * year owes (dues + late fines as of today) or holds as advance credit, and whether it can move.
+ */
+export const CarryPreviewSchema = z.object({
+  /** Every academic year, by start date (to choose from). */
+  years: z.array(z.object({ id: z.uuid(), label: z.string(), startDate: IsoDateSchema })),
+  from: z.object({ id: z.uuid(), label: z.string() }),
+  to: z.object({ id: z.uuid(), label: z.string(), startDate: IsoDateSchema }),
+  rows: z.array(
+    z.object({
+      studentId: z.uuid(),
+      name: z.string(),
+      admissionNo: z.string(),
+      /** Class in the old year. */
+      classLabel: z.string().nullable(),
+      /** Owed (dues + late fines as of today) or credit; one is 0. */
+      owedPaise: z.number().int(),
+      creditPaise: z.number().int(),
+      /** Cheques / transfers of the old year still waiting to clear. */
+      pendingPaise: z.number().int(),
+      /** ready | not_in_new_year (stays in the old year). */
+      status: z.enum(['ready', 'not_in_new_year']),
+    }),
+  ),
+  totals: z.object({
+    ready: z.number().int(),
+    owedPaise: z.number().int(),
+    creditPaise: z.number().int(),
+    notInNewYear: z.number().int(),
+  }),
+  /** Balances already carried from this year (history). */
+  carried: z.object({
+    count: z.number().int(),
+    owedPaise: z.number().int(),
+    creditPaise: z.number().int(),
+  }),
+});
+export type CarryPreview = z.infer<typeof CarryPreviewSchema>;
+
+export const CarryResultSchema = z.object({
+  carried: z.number().int(),
+  owedPaise: z.number().int(),
+  creditPaise: z.number().int(),
+  skipped: z.number().int(),
+});
+export type CarryResult = z.infer<typeof CarryResultSchema>;

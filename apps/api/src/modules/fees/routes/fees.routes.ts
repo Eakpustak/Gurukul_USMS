@@ -39,6 +39,10 @@ import {
   DefaultersReportSchema,
   FeeDashboardSchema,
   FeeAdjustmentDecisionSchema,
+  CarryQuerySchema,
+  CarryInputSchema,
+  CarryPreviewSchema,
+  CarryResultSchema,
   FeeAdjustmentInputSchema,
   FeeAdjustmentListSchema,
   FeeAdjustmentQuerySchema,
@@ -90,6 +94,7 @@ import { REMINDER_JOB, remindersService } from '../services/reminders.service.js
 import { gatewayService } from '../services/gateway.service.js';
 import { onlineService } from '../services/online.service.js';
 import { adjustmentsService } from '../services/adjustments.service.js';
+import { carryService } from '../services/carry.service.js';
 import { tenant } from '../../../platform/tenant.js';
 
 const P = FEES_PERMISSIONS;
@@ -109,6 +114,7 @@ export async function feesRoutes(app: FastifyInstance, ctx: PlatformContext) {
   const gateway = gatewayService(ctx);
   const online = onlineService(ctx);
   const adjust = adjustmentsService(ctx);
+  const carry = carryService(ctx);
   // Daily reminder run (09:00 IST), once per school and day (platform scheduler).
   ctx.scheduler.daily(REMINDER_JOB, 'fees', (log) => reminders.daily(log));
   /** Allowed with any one of these permissions. */
@@ -831,6 +837,38 @@ export async function feesRoutes(app: FastifyInstance, ctx: PlatformContext) {
       },
     },
     (req) => adjust.cancel(req.principal!, req.params.id, auditMeta(req)),
+  );
+
+  /* ------------------------------------------------------------ year end */
+
+  r.get(
+    '/carry-forward',
+    {
+      ...guard(P.duesRaise),
+      schema: {
+        tags,
+        summary:
+          'What each student of a year owes or holds as credit, and whether it can move to the next year',
+        querystring: CarryQuerySchema,
+        response: { 200: CarryPreviewSchema },
+      },
+    },
+    (req) => carry.preview(req.query.fromYearId, req.query.toYearId),
+  );
+
+  r.post(
+    '/carry-forward',
+    {
+      ...guard(P.duesRaise),
+      schema: {
+        tags,
+        summary:
+          'Carry balances into the next year: dues as "Previous year dues", credit as credit; the old year closes at zero',
+        body: CarryInputSchema,
+        response: { 200: CarryResultSchema },
+      },
+    },
+    (req) => carry.run(req.body.fromYearId, req.body.toYearId, auditMeta(req)),
   );
 
   /* ------------------------------------------------------------ reminders */

@@ -179,7 +179,7 @@ model FeeDue {
   school        School         @relation(fields: [schoolId], references: [id], onDelete: Restrict)
   studentId     String         @map("student_id") @db.Uuid
   student       Student        @relation(fields: [studentId], references: [id], onDelete: Restrict)
-  /// installment | charge (slice 13: a one-off charge, no installment) (DB check)
+  /// installment | charge (slice 13: one-off) | carry (slice 14: carried between years) (DB check)
   kind           String          @default("installment")
   installmentId  String?         @map("installment_id") @db.Uuid
   installment    FeeInstallment? @relation(fields: [installmentId], references: [id], onDelete: Restrict)
@@ -584,4 +584,30 @@ model FeeAdjustment {
   @@index([status, createdAt])
   @@index([studentId, academicYearId])
   @@map("fees_adjustments")
+}
+
+/// A student's balance moved from one academic year to the next (slice 14): dues (the old year
+/// gets a carry payment, the new year a "Previous year dues" item) or advance credit (the old
+/// year gets a carry due, the new year a carry payment). History; never changed or deleted.
+model FeeCarryForward {
+  id          String       @id @default(uuid(7)) @db.Uuid
+  schoolId    String       @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school      School       @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  studentId   String       @map("student_id") @db.Uuid
+  student     Student      @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  fromYearId  String       @map("from_year_id") @db.Uuid
+  fromYear    AcademicYear @relation("CarryFrom", fields: [fromYearId], references: [id], onDelete: Restrict)
+  toYearId    String       @map("to_year_id") @db.Uuid
+  toYear      AcademicYear @relation("CarryTo", fields: [toYearId], references: [id], onDelete: Restrict)
+  /// dues | credit (DB check)
+  kind        String
+  amountPaise Int          @map("amount_paise")
+  /// The carry payment and carry due made (one in each year).
+  paymentId   String       @map("payment_id") @db.Uuid
+  dueId       String       @map("due_id") @db.Uuid
+  createdBy   String?      @map("created_by") @db.Uuid
+  createdAt   DateTime     @default(now()) @map("created_at") @db.Timestamptz
+
+  @@index([fromYearId, studentId])
+  @@map("fees_carry_forwards")
 }

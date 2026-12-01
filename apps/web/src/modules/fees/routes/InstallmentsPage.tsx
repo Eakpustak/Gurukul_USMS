@@ -44,6 +44,7 @@ import {
 
 // Module routes are registered at runtime, so they aren't in the router's typed path union.
 const STRUCTURE_PAGE: string = '/fees/structure';
+const YEAR_END_PAGE: string = '/fees/year-end';
 const CONCESSIONS_PAGE: string = '/fees/concessions';
 const CLASSES_PAGE: string = '/classes';
 const YEARS_PAGE: string = '/settings';
@@ -125,6 +126,11 @@ export default function InstallmentsPage() {
           {canConcessions ? (
             <Button asChild variant="outline" size="sm">
               <Link to={CONCESSIONS_PAGE}>Concessions</Link>
+            </Button>
+          ) : null}
+          {canRaise ? (
+            <Button asChild variant="outline" size="sm">
+              <Link to={YEAR_END_PAGE}>Year end</Link>
             </Button>
           ) : null}
         </div>

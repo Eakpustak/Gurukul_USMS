@@ -30,7 +30,11 @@ export const reportsRepo = {
   /** Receipts that counted (paid, or paid then cancelled) in [from, to). */
   countedBetween(db: Db, from: Date, to: Date) {
     return db.feePayment.findMany({
-      where: { paidAt: { gte: from, lt: to }, status: { in: ['paid', 'cancelled'] } },
+      where: {
+        paidAt: { gte: from, lt: to },
+        status: { in: ['paid', 'cancelled'] },
+        mode: { not: 'carry' },
+      },
       orderBy: { paidAt: 'asc' },
       select: reportSelect,
     });

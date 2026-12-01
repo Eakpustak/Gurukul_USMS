@@ -30,6 +30,8 @@ import type {
   FeeAdjustmentDecision,
   FeeAdjustmentInput,
   FeeAdjustmentQuery,
+  CarryInput,
+  CarryQuery,
 } from '@usms/shared';
 import { api, unwrap } from '../../lib/api';
 
@@ -468,3 +470,15 @@ export const useCancelAdjustment = () =>
   useWrite((id: string) =>
     unwrap(api.POST('/api/v1/fees/adjustments/{id}/cancel', { params: { path: { id } } })),
   );
+
+/* ------------------------------------------------------------ year end */
+
+export function useCarryPreview(query: CarryQuery) {
+  return useQuery({
+    queryKey: [...feesKey, 'carry', query],
+    queryFn: () => unwrap(api.GET('/api/v1/fees/carry-forward', { params: { query } })),
+  });
+}
+
+export const useCarryForward = () =>
+  useWrite((body: CarryInput) => unwrap(api.POST('/api/v1/fees/carry-forward', { body })));

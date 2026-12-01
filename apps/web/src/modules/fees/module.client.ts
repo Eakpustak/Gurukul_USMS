@@ -71,6 +71,12 @@ export default defineClientModule({
       component: () => import('./routes/AdjustmentsPage'),
     },
     {
+      path: '/fees/year-end',
+      title: 'Year end',
+      permission: FEES_PERMISSIONS.duesRaise,
+      component: () => import('./routes/YearEndPage'),
+    },
+    {
       path: '/fees/online',
       title: 'Online payments',
       // Staff who see collection; the gateway card needs fees:gateway:manage.
@@ -160,6 +166,12 @@ export default defineClientModule({
       label: 'Fee charges & reductions (approve, add a charge)',
       to: '/fees/adjustments',
       permission: FEES_PERMISSIONS.duesRead,
+    },
+    {
+      id: 'fees.year-end',
+      label: 'Fees year end: carry balances to the next year',
+      to: '/fees/year-end',
+      permission: FEES_PERMISSIONS.duesRaise,
     },
     {
       id: 'fees.online',

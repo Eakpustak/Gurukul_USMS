@@ -10770,7 +10770,7 @@ export interface paths {
                                 /** Format: uuid */
                                 id: string;
                                 /** @enum {string} */
-                                kind: "installment" | "charge";
+                                kind: "installment" | "charge" | "carry";
                                 installment: {
                                     id: string | null;
                                     name: string;
@@ -10812,7 +10812,7 @@ export interface paths {
                                 id: string;
                                 at: string;
                                 /** @enum {string} */
-                                kind: "due" | "payment" | "reversal" | "fine" | "waiver" | "fine_void" | "charge" | "adjustment";
+                                kind: "due" | "payment" | "reversal" | "fine" | "waiver" | "fine_void" | "charge" | "adjustment" | "carry_out" | "carry_in";
                                 description: string;
                                 amountPaise: number;
                                 balancePaise: number;
@@ -10873,7 +10873,7 @@ export interface paths {
                                 /** Format: uuid */
                                 yearId: string;
                                 /** @enum {string} */
-                                mode: "cash" | "upi" | "card" | "cheque" | "bank_transfer" | "online";
+                                mode: "cash" | "upi" | "card" | "cheque" | "bank_transfer" | "online" | "carry";
                                 amountPaise: number;
                                 reference: string | null;
                                 bankName: string | null;
@@ -10972,7 +10972,7 @@ export interface paths {
                             /** Format: uuid */
                             yearId: string;
                             /** @enum {string} */
-                            mode: "cash" | "upi" | "card" | "cheque" | "bank_transfer" | "online";
+                            mode: "cash" | "upi" | "card" | "cheque" | "bank_transfer" | "online" | "carry";
                             amountPaise: number;
                             reference: string | null;
                             bankName: string | null;
@@ -11062,7 +11062,7 @@ export interface paths {
                             /** Format: uuid */
                             yearId: string;
                             /** @enum {string} */
-                            mode: "cash" | "upi" | "card" | "cheque" | "bank_transfer" | "online";
+                            mode: "cash" | "upi" | "card" | "cheque" | "bank_transfer" | "online" | "carry";
                             amountPaise: number;
                             reference: string | null;
                             bankName: string | null;
@@ -11154,7 +11154,7 @@ export interface paths {
                             /** Format: uuid */
                             yearId: string;
                             /** @enum {string} */
-                            mode: "cash" | "upi" | "card" | "cheque" | "bank_transfer" | "online";
+                            mode: "cash" | "upi" | "card" | "cheque" | "bank_transfer" | "online" | "carry";
                             amountPaise: number;
                             reference: string | null;
                             bankName: string | null;
@@ -11256,7 +11256,7 @@ export interface paths {
                             /** Format: uuid */
                             yearId: string;
                             /** @enum {string} */
-                            mode: "cash" | "upi" | "card" | "cheque" | "bank_transfer" | "online";
+                            mode: "cash" | "upi" | "card" | "cheque" | "bank_transfer" | "online" | "carry";
                             amountPaise: number;
                             reference: string | null;
                             bankName: string | null;
@@ -11354,7 +11354,7 @@ export interface paths {
                             /** Format: uuid */
                             yearId: string;
                             /** @enum {string} */
-                            mode: "cash" | "upi" | "card" | "cheque" | "bank_transfer" | "online";
+                            mode: "cash" | "upi" | "card" | "cheque" | "bank_transfer" | "online" | "carry";
                             amountPaise: number;
                             reference: string | null;
                             bankName: string | null;
@@ -11452,7 +11452,7 @@ export interface paths {
                             /** Format: uuid */
                             yearId: string;
                             /** @enum {string} */
-                            mode: "cash" | "upi" | "card" | "cheque" | "bank_transfer" | "online";
+                            mode: "cash" | "upi" | "card" | "cheque" | "bank_transfer" | "online" | "carry";
                             amountPaise: number;
                             reference: string | null;
                             bankName: string | null;
@@ -11544,7 +11544,7 @@ export interface paths {
                             /** Format: uuid */
                             yearId: string;
                             /** @enum {string} */
-                            mode: "cash" | "upi" | "card" | "cheque" | "bank_transfer" | "online";
+                            mode: "cash" | "upi" | "card" | "cheque" | "bank_transfer" | "online" | "carry";
                             amountPaise: number;
                             reference: string | null;
                             bankName: string | null;
@@ -11644,7 +11644,7 @@ export interface paths {
                                 differencePaise: number | null;
                                 byMode: {
                                     /** @enum {string} */
-                                    mode: "cash" | "upi" | "card" | "cheque" | "bank_transfer" | "online";
+                                    mode: "cash" | "upi" | "card" | "cheque" | "bank_transfer" | "online" | "carry";
                                     count: number;
                                     paise: number;
                                 }[];
@@ -11688,7 +11688,7 @@ export interface paths {
                                 differencePaise: number | null;
                                 byMode: {
                                     /** @enum {string} */
-                                    mode: "cash" | "upi" | "card" | "cheque" | "bank_transfer" | "online";
+                                    mode: "cash" | "upi" | "card" | "cheque" | "bank_transfer" | "online" | "carry";
                                     count: number;
                                     paise: number;
                                 }[];
@@ -11786,7 +11786,7 @@ export interface paths {
                                 differencePaise: number | null;
                                 byMode: {
                                     /** @enum {string} */
-                                    mode: "cash" | "upi" | "card" | "cheque" | "bank_transfer" | "online";
+                                    mode: "cash" | "upi" | "card" | "cheque" | "bank_transfer" | "online" | "carry";
                                     count: number;
                                     paise: number;
                                 }[];
@@ -11830,7 +11830,7 @@ export interface paths {
                                 differencePaise: number | null;
                                 byMode: {
                                     /** @enum {string} */
-                                    mode: "cash" | "upi" | "card" | "cheque" | "bank_transfer" | "online";
+                                    mode: "cash" | "upi" | "card" | "cheque" | "bank_transfer" | "online" | "carry";
                                     count: number;
                                     paise: number;
                                 }[];
@@ -11926,7 +11926,7 @@ export interface paths {
                                 differencePaise: number | null;
                                 byMode: {
                                     /** @enum {string} */
-                                    mode: "cash" | "upi" | "card" | "cheque" | "bank_transfer" | "online";
+                                    mode: "cash" | "upi" | "card" | "cheque" | "bank_transfer" | "online" | "carry";
                                     count: number;
                                     paise: number;
                                 }[];
@@ -11970,7 +11970,7 @@ export interface paths {
                                 differencePaise: number | null;
                                 byMode: {
                                     /** @enum {string} */
-                                    mode: "cash" | "upi" | "card" | "cheque" | "bank_transfer" | "online";
+                                    mode: "cash" | "upi" | "card" | "cheque" | "bank_transfer" | "online" | "carry";
                                     count: number;
                                     paise: number;
                                 }[];
@@ -12065,7 +12065,7 @@ export interface paths {
                                 differencePaise: number | null;
                                 byMode: {
                                     /** @enum {string} */
-                                    mode: "cash" | "upi" | "card" | "cheque" | "bank_transfer" | "online";
+                                    mode: "cash" | "upi" | "card" | "cheque" | "bank_transfer" | "online" | "carry";
                                     count: number;
                                     paise: number;
                                 }[];
@@ -12109,7 +12109,7 @@ export interface paths {
                                 differencePaise: number | null;
                                 byMode: {
                                     /** @enum {string} */
-                                    mode: "cash" | "upi" | "card" | "cheque" | "bank_transfer" | "online";
+                                    mode: "cash" | "upi" | "card" | "cheque" | "bank_transfer" | "online" | "carry";
                                     count: number;
                                     paise: number;
                                 }[];
@@ -12204,7 +12204,7 @@ export interface paths {
                                 differencePaise: number | null;
                                 byMode: {
                                     /** @enum {string} */
-                                    mode: "cash" | "upi" | "card" | "cheque" | "bank_transfer" | "online";
+                                    mode: "cash" | "upi" | "card" | "cheque" | "bank_transfer" | "online" | "carry";
                                     count: number;
                                     paise: number;
                                 }[];
@@ -12248,7 +12248,7 @@ export interface paths {
                                 differencePaise: number | null;
                                 byMode: {
                                     /** @enum {string} */
-                                    mode: "cash" | "upi" | "card" | "cheque" | "bank_transfer" | "online";
+                                    mode: "cash" | "upi" | "card" | "cheque" | "bank_transfer" | "online" | "carry";
                                     count: number;
                                     paise: number;
                                 }[];
@@ -12345,7 +12345,7 @@ export interface paths {
                                 /** Format: uuid */
                                 id: string;
                                 /** @enum {string} */
-                                kind: "installment" | "charge";
+                                kind: "installment" | "charge" | "carry";
                                 installment: {
                                     id: string | null;
                                     name: string;
@@ -12387,7 +12387,7 @@ export interface paths {
                                 id: string;
                                 at: string;
                                 /** @enum {string} */
-                                kind: "due" | "payment" | "reversal" | "fine" | "waiver" | "fine_void" | "charge" | "adjustment";
+                                kind: "due" | "payment" | "reversal" | "fine" | "waiver" | "fine_void" | "charge" | "adjustment" | "carry_out" | "carry_in";
                                 description: string;
                                 amountPaise: number;
                                 balancePaise: number;
@@ -12460,7 +12460,7 @@ export interface paths {
                                 concessionPaise: number;
                                 totalPaise: number;
                                 /** @enum {string} */
-                                kind: "installment" | "charge";
+                                kind: "installment" | "charge" | "carry";
                                 reducedPaise: number;
                                 paidPaise: number;
                                 outstandingPaise: number;
@@ -12480,7 +12480,7 @@ export interface paths {
                                 /** Format: date */
                                 receivedOn: string;
                                 /** @enum {string} */
-                                mode: "cash" | "upi" | "card" | "cheque" | "bank_transfer" | "online";
+                                mode: "cash" | "upi" | "card" | "cheque" | "bank_transfer" | "online" | "carry";
                                 amountPaise: number;
                                 /** @enum {string} */
                                 status: "pending" | "paid" | "bounced" | "cancelled";
@@ -12560,7 +12560,7 @@ export interface paths {
                             /** Format: uuid */
                             yearId: string;
                             /** @enum {string} */
-                            mode: "cash" | "upi" | "card" | "cheque" | "bank_transfer" | "online";
+                            mode: "cash" | "upi" | "card" | "cheque" | "bank_transfer" | "online" | "carry";
                             amountPaise: number;
                             reference: string | null;
                             bankName: string | null;
@@ -12710,7 +12710,7 @@ export interface paths {
                                 admissionNo: string;
                                 classLabel: string | null;
                                 /** @enum {string} */
-                                mode: "cash" | "upi" | "card" | "cheque" | "bank_transfer" | "online";
+                                mode: "cash" | "upi" | "card" | "cheque" | "bank_transfer" | "online" | "carry";
                                 collector: string | null;
                                 amountPaise: number;
                             }[];
@@ -12847,7 +12847,7 @@ export interface paths {
                                 cancelledCount: number;
                                 byMode: {
                                     /** @enum {string} */
-                                    mode: "cash" | "upi" | "card" | "cheque" | "bank_transfer" | "online";
+                                    mode: "cash" | "upi" | "card" | "cheque" | "bank_transfer" | "online" | "carry";
                                     count: number;
                                     paise: number;
                                 }[];
@@ -13160,6 +13160,122 @@ export interface paths {
                             decidedAt: string | null;
                             decisionNote: string | null;
                             createdAt: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fees/carry-forward": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What each student of a year owes or holds as credit, and whether it can move to the next year */
+        get: {
+            parameters: {
+                query?: {
+                    fromYearId?: string;
+                    toYearId?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            years: {
+                                /** Format: uuid */
+                                id: string;
+                                label: string;
+                                /** Format: date */
+                                startDate: string;
+                            }[];
+                            from: {
+                                /** Format: uuid */
+                                id: string;
+                                label: string;
+                            };
+                            to: {
+                                /** Format: uuid */
+                                id: string;
+                                label: string;
+                                /** Format: date */
+                                startDate: string;
+                            };
+                            rows: {
+                                /** Format: uuid */
+                                studentId: string;
+                                name: string;
+                                admissionNo: string;
+                                classLabel: string | null;
+                                owedPaise: number;
+                                creditPaise: number;
+                                pendingPaise: number;
+                                /** @enum {string} */
+                                status: "ready" | "not_in_new_year";
+                            }[];
+                            totals: {
+                                ready: number;
+                                owedPaise: number;
+                                creditPaise: number;
+                                notInNewYear: number;
+                            };
+                            carried: {
+                                count: number;
+                                owedPaise: number;
+                                creditPaise: number;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Carry balances into the next year: dues as "Previous year dues", credit as credit; the old year closes at zero */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        fromYearId: string;
+                        /** Format: uuid */
+                        toYearId: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            carried: number;
+                            owedPaise: number;
+                            creditPaise: number;
+                            skipped: number;
                         };
                     };
                 };

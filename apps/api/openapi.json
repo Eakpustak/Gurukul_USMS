@@ -30557,7 +30557,8 @@
                             "type": "string",
                             "enum": [
                               "installment",
-                              "charge"
+                              "charge",
+                              "carry"
                             ]
                           },
                           "installment": {
@@ -30772,7 +30773,9 @@
                               "waiver",
                               "fine_void",
                               "charge",
-                              "adjustment"
+                              "adjustment",
+                              "carry_out",
+                              "carry_in"
                             ]
                           },
                           "description": {
@@ -30934,7 +30937,8 @@
                               "card",
                               "cheque",
                               "bank_transfer",
-                              "online"
+                              "online",
+                              "carry"
                             ]
                           },
                           "amountPaise": {
@@ -31375,7 +31379,8 @@
                         "card",
                         "cheque",
                         "bank_transfer",
-                        "online"
+                        "online",
+                        "carry"
                       ]
                     },
                     "amountPaise": {
@@ -31709,7 +31714,8 @@
                         "card",
                         "cheque",
                         "bank_transfer",
-                        "online"
+                        "online",
+                        "carry"
                       ]
                     },
                     "amountPaise": {
@@ -32043,7 +32049,8 @@
                         "card",
                         "cheque",
                         "bank_transfer",
-                        "online"
+                        "online",
+                        "carry"
                       ]
                     },
                     "amountPaise": {
@@ -32418,7 +32425,8 @@
                         "card",
                         "cheque",
                         "bank_transfer",
-                        "online"
+                        "online",
+                        "carry"
                       ]
                     },
                     "amountPaise": {
@@ -32775,7 +32783,8 @@
                         "card",
                         "cheque",
                         "bank_transfer",
-                        "online"
+                        "online",
+                        "carry"
                       ]
                     },
                     "amountPaise": {
@@ -33129,7 +33138,8 @@
                         "card",
                         "cheque",
                         "bank_transfer",
-                        "online"
+                        "online",
+                        "carry"
                       ]
                     },
                     "amountPaise": {
@@ -33463,7 +33473,8 @@
                         "card",
                         "cheque",
                         "bank_transfer",
-                        "online"
+                        "online",
+                        "carry"
                       ]
                     },
                     "amountPaise": {
@@ -33852,7 +33863,8 @@
                                       "card",
                                       "cheque",
                                       "bank_transfer",
-                                      "online"
+                                      "online",
+                                      "carry"
                                     ]
                                   },
                                   "count": {
@@ -34101,7 +34113,8 @@
                                     "card",
                                     "cheque",
                                     "bank_transfer",
-                                    "online"
+                                    "online",
+                                    "carry"
                                   ]
                                 },
                                 "count": {
@@ -34424,7 +34437,8 @@
                                       "card",
                                       "cheque",
                                       "bank_transfer",
-                                      "online"
+                                      "online",
+                                      "carry"
                                     ]
                                   },
                                   "count": {
@@ -34673,7 +34687,8 @@
                                     "card",
                                     "cheque",
                                     "bank_transfer",
-                                    "online"
+                                    "online",
+                                    "carry"
                                   ]
                                 },
                                 "count": {
@@ -34999,7 +35014,8 @@
                                       "card",
                                       "cheque",
                                       "bank_transfer",
-                                      "online"
+                                      "online",
+                                      "carry"
                                     ]
                                   },
                                   "count": {
@@ -35248,7 +35264,8 @@
                                     "card",
                                     "cheque",
                                     "bank_transfer",
-                                    "online"
+                                    "online",
+                                    "carry"
                                   ]
                                 },
                                 "count": {
@@ -35572,7 +35589,8 @@
                                       "card",
                                       "cheque",
                                       "bank_transfer",
-                                      "online"
+                                      "online",
+                                      "carry"
                                     ]
                                   },
                                   "count": {
@@ -35821,7 +35839,8 @@
                                     "card",
                                     "cheque",
                                     "bank_transfer",
-                                    "online"
+                                    "online",
+                                    "carry"
                                   ]
                                 },
                                 "count": {
@@ -36142,7 +36161,8 @@
                                       "card",
                                       "cheque",
                                       "bank_transfer",
-                                      "online"
+                                      "online",
+                                      "carry"
                                     ]
                                   },
                                   "count": {
@@ -36391,7 +36411,8 @@
                                     "card",
                                     "cheque",
                                     "bank_transfer",
-                                    "online"
+                                    "online",
+                                    "carry"
                                   ]
                                 },
                                 "count": {
@@ -36702,7 +36723,8 @@
                             "type": "string",
                             "enum": [
                               "installment",
-                              "charge"
+                              "charge",
+                              "carry"
                             ]
                           },
                           "installment": {
@@ -36917,7 +36939,9 @@
                               "waiver",
                               "fine_void",
                               "charge",
-                              "adjustment"
+                              "adjustment",
+                              "carry_out",
+                              "carry_in"
                             ]
                           },
                           "description": {
@@ -37122,7 +37146,8 @@
                             "type": "string",
                             "enum": [
                               "installment",
-                              "charge"
+                              "charge",
+                              "carry"
                             ]
                           },
                           "reducedPaise": {
@@ -37225,7 +37250,8 @@
                               "card",
                               "cheque",
                               "bank_transfer",
-                              "online"
+                              "online",
+                              "carry"
                             ]
                           },
                           "amountPaise": {
@@ -37488,7 +37514,8 @@
                         "card",
                         "cheque",
                         "bank_transfer",
-                        "online"
+                        "online",
+                        "carry"
                       ]
                     },
                     "amountPaise": {
@@ -38126,7 +38153,8 @@
                               "card",
                               "cheque",
                               "bank_transfer",
-                              "online"
+                              "online",
+                              "carry"
                             ]
                           },
                           "collector": {
@@ -38509,7 +38537,8 @@
                                   "card",
                                   "cheque",
                                   "bank_transfer",
-                                  "online"
+                                  "online",
+                                  "carry"
                                 ]
                               },
                               "count": {
@@ -39558,6 +39587,317 @@
                     "decidedAt",
                     "decisionNote",
                     "createdAt"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/fees/carry-forward": {
+      "get": {
+        "summary": "What each student of a year owes or holds as credit, and whether it can move to the next year",
+        "tags": [
+          "fees"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "query",
+            "name": "fromYearId",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "query",
+            "name": "toYearId",
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "years": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "label": {
+                            "type": "string"
+                          },
+                          "startDate": {
+                            "type": "string",
+                            "format": "date",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "label",
+                          "startDate"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "from": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "label": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "label"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "to": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "label": {
+                          "type": "string"
+                        },
+                        "startDate": {
+                          "type": "string",
+                          "format": "date",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "label",
+                        "startDate"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "rows": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "studentId": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "admissionNo": {
+                            "type": "string"
+                          },
+                          "classLabel": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "owedPaise": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "creditPaise": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "pendingPaise": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "ready",
+                              "not_in_new_year"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "studentId",
+                          "name",
+                          "admissionNo",
+                          "classLabel",
+                          "owedPaise",
+                          "creditPaise",
+                          "pendingPaise",
+                          "status"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "totals": {
+                      "type": "object",
+                      "properties": {
+                        "ready": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "owedPaise": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "creditPaise": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "notInNewYear": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        }
+                      },
+                      "required": [
+                        "ready",
+                        "owedPaise",
+                        "creditPaise",
+                        "notInNewYear"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "carried": {
+                      "type": "object",
+                      "properties": {
+                        "count": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "owedPaise": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "creditPaise": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        }
+                      },
+                      "required": [
+                        "count",
+                        "owedPaise",
+                        "creditPaise"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "years",
+                    "from",
+                    "to",
+                    "rows",
+                    "totals",
+                    "carried"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Carry balances into the next year: dues as \"Previous year dues\", credit as credit; the old year closes at zero",
+        "tags": [
+          "fees"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "fromYearId": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                  },
+                  "toYearId": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                  }
+                },
+                "required": [
+                  "fromYearId",
+                  "toYearId"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "carried": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "owedPaise": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "creditPaise": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "skipped": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": [
+                    "carried",
+                    "owedPaise",
+                    "creditPaise",
+                    "skipped"
                   ],
                   "additionalProperties": false
                 }

@@ -47,7 +47,7 @@ export function childService(ctx: PlatformContext) {
         installments: d.dues.map((x) => {
           // A one-off charge has no head lines: it is its own line (slice 13).
           const lines =
-            x.kind === 'charge'
+            x.kind !== 'installment'
               ? [{ name: x.installment.name, periods: 1, grossPaise: x.totalPaise }]
               : x.lines.map((l) => ({
                   name: l.name,

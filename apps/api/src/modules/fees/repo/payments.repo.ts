@@ -43,6 +43,8 @@ export const paymentsRepo = {
   ) {
     return db.feePayment.findMany({
       where: {
+        // Carries between years are not receipts (slice 14).
+        mode: { not: 'carry' },
         ...(where.status ? { status: where.status } : {}),
         ...(where.on ? { receivedOn: where.on } : {}),
         ...(where.studentId ? { studentId: where.studentId } : {}),
@@ -107,7 +109,7 @@ export const paymentsRepo = {
     e: {
       studentId: string;
       yearId: string;
-      kind: 'payment' | 'reversal' | 'fine' | 'waiver' | 'fine_void';
+      kind: 'payment' | 'reversal' | 'fine' | 'waiver' | 'fine_void' | 'carry_out' | 'carry_in';
       amountPaise: number;
       description: string;
       refType?: string;

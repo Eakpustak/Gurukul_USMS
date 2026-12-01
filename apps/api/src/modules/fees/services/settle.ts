@@ -55,8 +55,8 @@ export const fineOutstanding = (d: DueForFines) => {
  * (a waiver of "all" makes it 0). Null when no fine can apply.
  */
 export function wouldBeFine(d: DueForFines, rule: LateFineRule, on: string) {
-  // One-off charges are never fined (fees.md §13, slice 13).
-  if (d.kind === 'charge' || dueTotal(d) <= 0) return null;
+  // Only installments are fined: never one-off charges (slice 13) or carried balances (slice 14).
+  if (d.kind !== 'installment' || dueTotal(d) <= 0) return null;
   const dueOn = ymd(d.dueOn);
   const raised = todayIst(d.raisedAt);
   const from = raised > dueOn ? raised : dueOn;

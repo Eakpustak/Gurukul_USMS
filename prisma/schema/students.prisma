@@ -57,6 +57,7 @@ model Student {
   feeReminders    FeeReminder[]
   feeOnlineOrders FeeOnlineOrder[]
   feeAdjustments  FeeAdjustment[]
+  feeCarryForwards FeeCarryForward[]
 
   @@unique([schoolId, admissionNo])
   @@unique([schoolId, apaarId])
