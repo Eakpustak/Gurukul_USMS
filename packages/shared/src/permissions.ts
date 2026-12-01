@@ -108,6 +108,7 @@ export const SYSTEM_ROLES: readonly SystemRoleSeed[] = [
       all(FEES_PERMISSIONS.reportRead),
       all(FEES_PERMISSIONS.gatewayManage),
       all(FEES_PERMISSIONS.adjustmentApprove),
+      all(FEES_PERMISSIONS.reconciliationRead),
     ],
   },
   {
@@ -164,6 +165,8 @@ export const SYSTEM_ROLES: readonly SystemRoleSeed[] = [
       all(FEES_PERMISSIONS.duesRaise),
       all(FEES_PERMISSIONS.reportRead),
       all(FEES_PERMISSIONS.reminderSend),
+      all(FEES_PERMISSIONS.reconciliationRead),
+      all(FEES_PERMISSIONS.reconciliationResolve),
       all(FEES_PERMISSIONS.adjustmentWrite),
       // Opening balances come in through Data tools (fees slice 16).
       all(DATA_TOOLS_PERMISSIONS.importCreate),

@@ -702,3 +702,88 @@ model FeeOpeningBalance {
   @@index([studentId, academicYearId])
   @@map("fees_opening_balances")
 }
+
+/// A bank statement the accountant uploaded (slice 17). Only credits are kept, as lines.
+model FeeBankStatement {
+  id         String   @id @default(uuid(7)) @db.Uuid
+  schoolId   String   @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school     School   @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  fileName   String   @map("file_name")
+  fileSha256 String   @map("file_sha256")
+  /// First and last credit dates in the file.
+  fromDate   DateTime @map("from_date") @db.Date
+  toDate     DateTime @map("to_date") @db.Date
+  added      Int
+  /// Credits already on an earlier statement (overlapping downloads).
+  duplicates Int
+  uploadedBy String?  @map("uploaded_by") @db.Uuid
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  lines FeeBankLine[]
+
+  @@unique([schoolId, fileSha256])
+  @@map("fees_bank_statements")
+}
+
+/// One credit on the school's bank account (slice 17): matched to receipts / cash deposits,
+/// explained with a note, or still unmatched.
+model FeeBankLine {
+  id           String           @id @default(uuid(7)) @db.Uuid
+  schoolId     String           @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school       School           @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  statementId  String           @map("statement_id") @db.Uuid
+  statement    FeeBankStatement @relation(fields: [statementId], references: [id], onDelete: Restrict)
+  row          Int
+  valueDate    DateTime         @map("value_date") @db.Date
+  amountPaise  Int              @map("amount_paise")
+  narration    String
+  reference    String
+  /// date|amount|narration|reference: the same credit on two downloads is kept once.
+  dedupeKey    String           @map("dedupe_key")
+  /// unmatched | matched | explained (DB check)
+  status       String           @default("unmatched")
+  /// Matched to online / card batches: what the gateway or bank kept (sum − line).
+  chargesPaise Int              @default(0) @map("charges_paise")
+  note         String?
+  autoMatched  Boolean          @default(false) @map("auto_matched")
+  resolvedBy   String?          @map("resolved_by") @db.Uuid
+  resolvedAt   DateTime?        @map("resolved_at") @db.Timestamptz
+  createdAt    DateTime         @default(now()) @map("created_at") @db.Timestamptz
+
+  matches FeeBankMatch[]
+
+  @@unique([schoolId, dedupeKey])
+  @@index([status, valueDate])
+  @@map("fees_bank_lines")
+}
+
+/// A receipt or a cash bank deposit found in a bank line (slice 17). Each is found once.
+model FeeBankMatch {
+  id          String      @id @default(uuid(7)) @db.Uuid
+  schoolId    String      @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school      School      @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  lineId      String      @map("line_id") @db.Uuid
+  line        FeeBankLine @relation(fields: [lineId], references: [id], onDelete: Restrict)
+  paymentId   String?     @unique @map("payment_id") @db.Uuid
+  cashOutId   String?     @unique @map("cash_out_id") @db.Uuid
+  amountPaise Int         @map("amount_paise")
+  createdBy   String?     @map("created_by") @db.Uuid
+  createdAt   DateTime    @default(now()) @map("created_at") @db.Timestamptz
+
+  @@index([lineId])
+  @@map("fees_bank_matches")
+}
+
+/// A receipt or cash deposit that will never be on the statement, with the reason (slice 17).
+model FeeBankExplained {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  schoolId  String   @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school    School   @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  paymentId String?  @unique @map("payment_id") @db.Uuid
+  cashOutId String?  @unique @map("cash_out_id") @db.Uuid
+  note      String
+  createdBy String?  @map("created_by") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  @@map("fees_bank_explained")
+}

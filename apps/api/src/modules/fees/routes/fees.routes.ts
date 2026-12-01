@@ -43,6 +43,13 @@ import {
   CarryInputSchema,
   CreditRefundInputSchema,
   FEE_OPENING_COLUMNS,
+  BankExplainSchema,
+  BankItemExplainSchema,
+  BankMatchSchema,
+  BankQuerySchema,
+  BankUploadResultSchema,
+  BankUploadSchema,
+  BankViewSchema,
   OpeningBatchListSchema,
   OpeningBatchPatchSchema,
   OpeningBatchSchema,
@@ -106,6 +113,7 @@ import { adjustmentsService } from '../services/adjustments.service.js';
 import { carryService } from '../services/carry.service.js';
 import { creditRefundsService } from '../services/refunds-credit.service.js';
 import { openingService } from '../services/opening.service.js';
+import { bankService } from '../services/bank.service.js';
 import { tenant } from '../../../platform/tenant.js';
 
 const P = FEES_PERMISSIONS;
@@ -128,6 +136,7 @@ export async function feesRoutes(app: FastifyInstance, ctx: PlatformContext) {
   const carry = carryService(ctx);
   const creditRefunds = creditRefundsService(ctx);
   const opening = openingService(ctx);
+  const bank = bankService(ctx);
   // Opening balances come in through Data tools as a batch the principal approves (slice 16).
   ctx.imports.provide({
     entity: 'fee_opening_balances',
@@ -860,6 +869,113 @@ export async function feesRoutes(app: FastifyInstance, ctx: PlatformContext) {
       },
     },
     (req) => adjust.cancel(req.principal!, req.params.id, auditMeta(req)),
+  );
+
+  /* ------------------------------------------------------------ bank reconciliation */
+
+  const Ok = z.object({ ok: z.boolean() });
+
+  r.get(
+    '/reconciliation',
+    {
+      ...guard(P.reconciliationRead),
+      schema: {
+        tags,
+        summary:
+          'Bank reconciliation: statements, credit lines (by status), and receipts / cash deposits not found on the statement',
+        querystring: BankQuerySchema,
+        response: { 200: BankViewSchema },
+      },
+    },
+    (req) => bank.view(req.principal!, req.query.status),
+  );
+
+  r.post(
+    '/reconciliation/statements',
+    {
+      ...guard(P.reconciliationResolve),
+      bodyLimit: 4 * 1024 * 1024,
+      schema: {
+        tags,
+        summary:
+          "Upload the bank's statement (CSV / Excel export): credits kept once each, then matched by reference and amount",
+        body: BankUploadSchema,
+        response: { 200: BankUploadResultSchema },
+      },
+    },
+    (req) => bank.upload(req.body.fileName, req.body.file, auditMeta(req)),
+  );
+
+  r.post(
+    '/reconciliation/rematch',
+    {
+      ...guard(P.reconciliationResolve),
+      schema: {
+        tags,
+        summary: 'Try automatic matching again',
+        response: { 200: z.object({ autoMatched: z.number().int() }) },
+      },
+    },
+    (req) => bank.rematch(auditMeta(req)),
+  );
+
+  r.post(
+    '/reconciliation/lines/:id/match',
+    {
+      ...guard(P.reconciliationResolve),
+      schema: {
+        tags,
+        summary:
+          'Match a statement line to receipts / cash deposits (must add up; online and card batches may be short by charges)',
+        params: FeeIdParamsSchema,
+        body: BankMatchSchema,
+        response: { 200: Ok },
+      },
+    },
+    (req) => bank.match(req.params.id, req.body, auditMeta(req)),
+  );
+
+  r.post(
+    '/reconciliation/lines/:id/reopen',
+    {
+      ...guard(P.reconciliationResolve),
+      schema: {
+        tags,
+        summary: 'Undo a match or an explanation',
+        params: FeeIdParamsSchema,
+        response: { 200: Ok },
+      },
+    },
+    (req) => bank.reopen(req.params.id, auditMeta(req)),
+  );
+
+  r.post(
+    '/reconciliation/lines/:id/explain',
+    {
+      ...guard(P.reconciliationResolve),
+      schema: {
+        tags,
+        summary: "Explain a credit that isn't fee money (note required)",
+        params: FeeIdParamsSchema,
+        body: BankExplainSchema,
+        response: { 200: Ok },
+      },
+    },
+    (req) => bank.explainLine(req.params.id, req.body.note, auditMeta(req)),
+  );
+
+  r.post(
+    '/reconciliation/items/explain',
+    {
+      ...guard(P.reconciliationResolve),
+      schema: {
+        tags,
+        summary: "Explain a receipt or cash deposit that won't be on the statement (note required)",
+        body: BankItemExplainSchema,
+        response: { 200: Ok },
+      },
+    },
+    (req) => bank.explainItem(req.body, auditMeta(req)),
   );
 
   /* ------------------------------------------------------------ opening balances */

@@ -35,6 +35,9 @@ import type {
   CreditRefundInput,
   CreditRefundPay,
   CreditRefundQuery,
+  BankItemExplain,
+  BankLineStatus,
+  BankMatch,
 } from '@usms/shared';
 import { api, unwrap } from '../../lib/api';
 
@@ -554,4 +557,58 @@ export const useDecideOpening = () =>
 export const useCancelOpening = () =>
   useWrite((id: string) =>
     unwrap(api.POST('/api/v1/fees/opening-balances/{id}/cancel', { params: { path: { id } } })),
+  );
+
+/* ------------------------------------------------------------ bank reconciliation */
+
+export function useReconciliation(status: BankLineStatus | 'all') {
+  return useQuery({
+    queryKey: [...feesKey, 'reconciliation', status],
+    queryFn: () =>
+      unwrap(api.GET('/api/v1/fees/reconciliation', { params: { query: { status } } })),
+  });
+}
+
+/** A picked file as base64 (no data: prefix). */
+export const fileBase64 = (file: File) =>
+  new Promise<string>((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve(String(r.result).split(',')[1] ?? '');
+    r.onerror = () => reject(new Error("The file couldn't be read."));
+    r.readAsDataURL(file);
+  });
+
+export const useUploadStatement = () =>
+  useWrite((body: { fileName: string; file: string }) =>
+    unwrap(api.POST('/api/v1/fees/reconciliation/statements', { body })),
+  );
+
+export const useRematch = () =>
+  useWrite(() => unwrap(api.POST('/api/v1/fees/reconciliation/rematch')));
+
+export const useMatchLine = () =>
+  useWrite(({ id, body }: { id: string; body: BankMatch }) =>
+    unwrap(
+      api.POST('/api/v1/fees/reconciliation/lines/{id}/match', { params: { path: { id } }, body }),
+    ),
+  );
+
+export const useReopenLine = () =>
+  useWrite((id: string) =>
+    unwrap(api.POST('/api/v1/fees/reconciliation/lines/{id}/reopen', { params: { path: { id } } })),
+  );
+
+export const useExplainLine = () =>
+  useWrite(({ id, note }: { id: string; note: string }) =>
+    unwrap(
+      api.POST('/api/v1/fees/reconciliation/lines/{id}/explain', {
+        params: { path: { id } },
+        body: { note },
+      }),
+    ),
+  );
+
+export const useExplainItem = () =>
+  useWrite((body: BankItemExplain) =>
+    unwrap(api.POST('/api/v1/fees/reconciliation/items/explain', { body })),
   );

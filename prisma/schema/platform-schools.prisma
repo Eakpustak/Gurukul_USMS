@@ -83,6 +83,10 @@ model School {
   feeCreditRefundRows    FeeCreditRefund[]
   feeOpeningBatchRows    FeeOpeningBatch[]
   feeOpeningBalanceRows  FeeOpeningBalance[]
+  feeBankStatementRows   FeeBankStatement[]
+  feeBankLineRows        FeeBankLine[]
+  feeBankMatchRows       FeeBankMatch[]
+  feeBankExplainedRows   FeeBankExplained[]
   scheduledRunRows       ScheduledRun[]
 
   otpChallengeRows OtpChallenge[]

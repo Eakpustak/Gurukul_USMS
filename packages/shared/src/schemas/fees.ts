@@ -38,6 +38,10 @@ export const FEES_PERMISSIONS = {
   adjustmentWrite: 'fees:adjustment:write',
   /** Approve or decline charges, reductions and credit refunds (not your own). */
   adjustmentApprove: 'fees:adjustment:approve',
+  /** See the bank reconciliation: statements, matches, what is unmatched (slice 17). */
+  reconciliationRead: 'fees:reconciliation:read',
+  /** Upload bank statements; match, unmatch and explain lines and receipts. */
+  reconciliationResolve: 'fees:reconciliation:resolve',
   /** Parents: pay their own children's fees online (scope own-children). */
   childPay: 'fees:child:pay',
   /** Set the school's payment gateway, its keys and the online convenience fee. */
@@ -2126,3 +2130,121 @@ export type OpeningBatchList = z.infer<typeof OpeningBatchListSchema>;
 
 export const OpeningBatchPatchSchema = z.object({ dueOn: IsoDateSchema });
 export type OpeningBatchPatch = z.input<typeof OpeningBatchPatchSchema>;
+
+/* ------------------------------------------------------------ bank reconciliation (slice 17) */
+
+/** What the bank statement should show: a receipt (UPI, card, transfer, cheque, online) or a cash deposit. */
+export const BANK_ITEM_KINDS = ['receipt', 'cash_deposit'] as const;
+export type BankItemKind = (typeof BANK_ITEM_KINDS)[number];
+/** Receipt modes expected on the statement. Online and card may settle in batches, net of charges. */
+export const BANK_RECEIPT_MODES = ['upi', 'card', 'bank_transfer', 'cheque', 'online'] as const;
+export const BANK_LINE_STATUSES = ['unmatched', 'matched', 'explained'] as const;
+export type BankLineStatus = (typeof BANK_LINE_STATUSES)[number];
+/** Suggestions: same amount within this many days. */
+export const BANK_SUGGEST_DAYS = 5;
+
+export const BankUploadSchema = z.object({
+  fileName: z.string().trim().min(1).max(200),
+  /** The bank's CSV or Excel export, base64. */
+  file: z.base64().max(Math.ceil((2 * 1024 * 1024 * 4) / 3) + 4, 'The file is larger than 2 MB'),
+});
+export type BankUpload = z.input<typeof BankUploadSchema>;
+
+export const BankUploadResultSchema = z.object({
+  /** New credits kept. */
+  added: z.number().int(),
+  /** Credits already on an earlier statement. */
+  duplicates: z.number().int(),
+  /** Debits, balance rows and footers ignored. */
+  skipped: z.number().int(),
+  /** Lines matched automatically (reference and amount equal). */
+  autoMatched: z.number().int(),
+});
+export type BankUploadResult = z.infer<typeof BankUploadResultSchema>;
+
+export const BankQuerySchema = z.object({
+  status: z.enum([...BANK_LINE_STATUSES, 'all']).optional(),
+});
+export type BankQuery = z.input<typeof BankQuerySchema>;
+
+const BankItem = z.object({
+  kind: z.enum(BANK_ITEM_KINDS),
+  id: z.uuid(),
+  date: IsoDateSchema,
+  /** Receipt: what reached the gateway/bank (online: fees + convenience fee). */
+  amountPaise: z.number().int(),
+  /** A payment mode, or `cash_deposit`. */
+  mode: z.string(),
+  label: z.string(),
+});
+
+export const BankViewSchema = z.object({
+  /** The days the uploaded statements cover; receipts in it are expected. Null: none yet. */
+  period: z.object({ from: IsoDateSchema, to: IsoDateSchema }).nullable(),
+  statements: z.array(
+    z.object({
+      id: z.uuid(),
+      fileName: z.string(),
+      fromDate: IsoDateSchema,
+      toDate: IsoDateSchema,
+      added: z.number().int(),
+      duplicates: z.number().int(),
+      uploadedBy: z.string().nullable(),
+      createdAt: z.string(),
+    }),
+  ),
+  lines: z.array(
+    z.object({
+      id: z.uuid(),
+      date: IsoDateSchema,
+      amountPaise: z.number().int(),
+      narration: z.string(),
+      reference: z.string(),
+      status: z.enum(BANK_LINE_STATUSES),
+      chargesPaise: z.number().int(),
+      note: z.string().nullable(),
+      autoMatched: z.boolean(),
+      resolvedBy: z.string().nullable(),
+      resolvedAt: z.string().nullable(),
+      matches: z.array(BankItem),
+      /** Unmatched lines: same amount within BANK_SUGGEST_DAYS days. */
+      suggestions: z.array(BankItem),
+    }),
+  ),
+  /** Receipts and cash deposits in the period not found on the statement (or explained). */
+  expected: z.array(
+    BankItem.extend({ status: z.enum(['unmatched', 'explained']), note: z.string().nullable() }),
+  ),
+  counts: z.object({
+    unmatched: z.number().int(),
+    matched: z.number().int(),
+    explained: z.number().int(),
+    /** Expected receipts / deposits still not found. */
+    missing: z.number().int(),
+  }),
+  canResolve: z.boolean(),
+});
+export type BankView = z.infer<typeof BankViewSchema>;
+
+export const BankMatchSchema = z.object({
+  items: z
+    .array(z.object({ kind: z.enum(BANK_ITEM_KINDS), id: z.uuid() }))
+    .min(1, 'Choose what this line paid')
+    .max(500),
+});
+export type BankMatch = z.input<typeof BankMatchSchema>;
+
+const BankNote = z
+  .string()
+  .trim()
+  .min(3, 'Say what it is, in a few words')
+  .max(200, 'Up to 200 characters')
+  .transform((x) => x.replace(/\s+/g, ' '));
+export const BankExplainSchema = z.object({ note: BankNote });
+export type BankExplain = z.input<typeof BankExplainSchema>;
+export const BankItemExplainSchema = z.object({
+  kind: z.enum(BANK_ITEM_KINDS),
+  id: z.uuid(),
+  note: BankNote,
+});
+export type BankItemExplain = z.input<typeof BankItemExplainSchema>;

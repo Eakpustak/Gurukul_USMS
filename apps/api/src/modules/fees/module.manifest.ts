@@ -8,12 +8,12 @@ export default defineModule<PlatformContext>({
   name: 'Fees & Payments',
   description:
     'Fee heads, structures, installments, concessions, dues, counter and online collection with receipts, the student ledger and day-end cashbook.',
-  version: '0.16.0',
+  version: '0.17.0',
   group: 'money',
   icon: 'wallet',
   defaultEnabled: false,
   dependsOn: ['academics', 'students', 'core.settings', 'core.rbac', 'core.notifications'],
-  pages: 13,
+  pages: 14,
   permissions: [
     { key: FEES_PERMISSIONS.structureRead, description: 'See fee heads and class fee structures' },
     {
@@ -63,6 +63,14 @@ export default defineModule<PlatformContext>({
     {
       key: FEES_PERMISSIONS.adjustmentApprove,
       description: 'Approve or decline charges, reductions and credit refunds (not your own)',
+    },
+    {
+      key: FEES_PERMISSIONS.reconciliationRead,
+      description: 'See the bank reconciliation: statements, matches and what is unmatched',
+    },
+    {
+      key: FEES_PERMISSIONS.reconciliationResolve,
+      description: 'Upload bank statements; match and explain lines and receipts',
     },
     {
       key: FEES_PERMISSIONS.childPay,

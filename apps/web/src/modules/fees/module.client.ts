@@ -71,6 +71,12 @@ export default defineClientModule({
       component: () => import('./routes/AdjustmentsPage'),
     },
     {
+      path: '/fees/reconciliation',
+      title: 'Bank reconciliation',
+      permission: FEES_PERMISSIONS.reconciliationRead,
+      component: () => import('./routes/ReconciliationPage'),
+    },
+    {
       path: '/fees/opening-balances',
       title: 'Opening balances',
       permission: FEES_PERMISSIONS.duesRead,
@@ -179,6 +185,12 @@ export default defineClientModule({
       label: 'Fee charges & reductions (approve, add a charge)',
       to: '/fees/adjustments',
       permission: FEES_PERMISSIONS.duesRead,
+    },
+    {
+      id: 'fees.reconciliation',
+      label: 'Bank reconciliation: match the bank statement to receipts',
+      to: '/fees/reconciliation',
+      permission: FEES_PERMISSIONS.reconciliationRead,
     },
     {
       id: 'fees.opening',
