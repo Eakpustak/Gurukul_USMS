@@ -307,15 +307,43 @@ export const STAFF_COLUMNS: readonly TemplateColumn[] = [
   { key: 'address', header: 'Address', required: false, help: '' },
 ];
 
-export const IMPORT_ENTITIES = ['students', 'staff'] as const;
+/** Fees: each student's balance when the school starts using the app (fees slice 16). */
+export const FEE_OPENING_COLUMNS: readonly TemplateColumn[] = [
+  {
+    key: 'admission_no',
+    text: true,
+    header: 'Admission No',
+    required: true,
+    help: "The student's admission no. in this academic year. Matched by this, never by name.",
+    aliases: ['adm no', 'admission number', 'adm number', 'sr no', 'scholar no'],
+  },
+  {
+    key: 'amount',
+    header: 'Amount',
+    required: true,
+    help: 'Rupees, e.g. 4500 or 4500.50. What the student still owes from before; a minus sign (-1200) means money paid ahead (credit).',
+    aliases: ['balance', 'amount rs', 'amount (rs)', 'due', 'opening balance'],
+  },
+  {
+    key: 'note',
+    header: 'Note',
+    required: false,
+    help: 'Optional, e.g. "Register page 14". Up to 200 characters.',
+    aliases: ['remarks', 'remark'],
+  },
+];
+
+export const IMPORT_ENTITIES = ['students', 'staff', 'fee_opening_balances'] as const;
 export type ImportEntity = (typeof IMPORT_ENTITIES)[number];
 export const IMPORT_ENTITY_LABEL: Record<ImportEntity, string> = {
   students: 'Students',
   staff: 'Staff',
+  fee_opening_balances: 'Opening balances',
 };
 export const IMPORT_COLUMNS: Record<ImportEntity, readonly TemplateColumn[]> = {
   students: STUDENT_COLUMNS,
   staff: STAFF_COLUMNS,
+  fee_opening_balances: FEE_OPENING_COLUMNS,
 };
 
 /* --------------------------------------------------------------- contracts */

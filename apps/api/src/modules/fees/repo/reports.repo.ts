@@ -33,7 +33,7 @@ export const reportsRepo = {
       where: {
         paidAt: { gte: from, lt: to },
         status: { in: ['paid', 'cancelled'] },
-        mode: { not: 'carry' },
+        mode: { notIn: ['carry', 'opening'] },
       },
       orderBy: { paidAt: 'asc' },
       select: reportSelect,

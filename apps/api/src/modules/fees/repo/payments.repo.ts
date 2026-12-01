@@ -43,8 +43,8 @@ export const paymentsRepo = {
   ) {
     return db.feePayment.findMany({
       where: {
-        // Carries between years are not receipts (slice 14).
-        mode: { not: 'carry' },
+        // Carries between years (slice 14) and opening balances (slice 16) are not receipts.
+        mode: { notIn: ['carry', 'opening'] },
         ...(where.status ? { status: where.status } : {}),
         ...(where.on ? { receivedOn: where.on } : {}),
         ...(where.studentId ? { studentId: where.studentId } : {}),
@@ -117,7 +117,8 @@ export const paymentsRepo = {
         | 'fine_void'
         | 'carry_out'
         | 'carry_in'
-        | 'refund';
+        | 'refund'
+        | 'opening';
       amountPaise: number;
       description: string;
       refType?: string;

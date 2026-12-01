@@ -521,3 +521,37 @@ export const useCancelCreditRefund = () =>
   useWrite((id: string) =>
     unwrap(api.POST('/api/v1/fees/refunds/{id}/cancel', { params: { path: { id } } })),
   );
+
+/* ------------------------------------------------------------ opening balances */
+
+export function useOpeningBatches() {
+  return useQuery({
+    queryKey: [...feesKey, 'opening'],
+    queryFn: () => unwrap(api.GET('/api/v1/fees/opening-balances')),
+  });
+}
+
+export const useSetOpeningDue = () =>
+  useWrite(({ id, dueOn }: { id: string; dueOn: string }) =>
+    unwrap(
+      api.PATCH('/api/v1/fees/opening-balances/{id}', {
+        params: { path: { id } },
+        body: { dueOn },
+      }),
+    ),
+  );
+
+export const useDecideOpening = () =>
+  useWrite(({ id, body }: { id: string; body: FeeAdjustmentDecision }) =>
+    unwrap(
+      api.POST('/api/v1/fees/opening-balances/{id}/decide', {
+        params: { path: { id } },
+        body: body as never,
+      }),
+    ),
+  );
+
+export const useCancelOpening = () =>
+  useWrite((id: string) =>
+    unwrap(api.POST('/api/v1/fees/opening-balances/{id}/cancel', { params: { path: { id } } })),
+  );

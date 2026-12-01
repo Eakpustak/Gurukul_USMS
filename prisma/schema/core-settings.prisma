@@ -62,6 +62,7 @@ model AcademicYear {
   feeCarriedFrom     FeeCarryForward[]   @relation("CarryFrom")
   feeCarriedTo       FeeCarryForward[]   @relation("CarryTo")
   feeCreditRefunds   FeeCreditRefund[]
+  feeOpeningBatches  FeeOpeningBatch[]
 
   @@unique([schoolId, label])
   @@index([schoolId, startDate])

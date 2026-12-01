@@ -426,7 +426,7 @@ export function paymentsService(ctx: PlatformContext) {
     /** Cancel an issued receipt: number kept, money reversed on the ledger, dues owed again. */
     async cancel(id: string, body: Cancel, meta: AuditRequestMeta): Promise<FeePayment> {
       const before = await oneOrFail(id);
-      if (before.status !== 'paid' || before.mode === 'carry')
+      if (before.status !== 'paid' || before.mode === 'carry' || before.mode === 'opening')
         throw errors.conflict('Only a paid receipt can be cancelled.');
       await ctx.db.$transaction(async (tx) => {
         await paymentsRepo.lockStudent(tx, before.studentId);

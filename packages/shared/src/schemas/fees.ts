@@ -695,7 +695,7 @@ export type FeeRaiseResult = z.infer<typeof FeeRaiseResultSchema>;
 
 /** installment; charge (one-off, slice 13); carry (balance from the previous year, slice 14). */
 /** … and refund (advance credit set aside to pay back, slice 15). */
-export const DUE_KINDS = ['installment', 'charge', 'carry', 'refund'] as const;
+export const DUE_KINDS = ['installment', 'charge', 'carry', 'refund', 'opening'] as const;
 export type DueKind = (typeof DUE_KINDS)[number];
 
 export const FEE_LEDGER_KINDS = [
@@ -710,6 +710,7 @@ export const FEE_LEDGER_KINDS = [
   'carry_out',
   'carry_in',
   'refund',
+  'opening',
 ] as const;
 export type FeeLedgerKind = (typeof FEE_LEDGER_KINDS)[number];
 
@@ -874,7 +875,7 @@ export function dueLinesFor(input: {
 export const COUNTER_MODES = ['cash', 'upi', 'card', 'cheque', 'bank_transfer'] as const;
 export type CounterMode = (typeof COUNTER_MODES)[number];
 /** Every mode a payment can have: the counter's, plus `online` (paid by a parent through the gateway). */
-export const PAYMENT_MODES = [...COUNTER_MODES, 'online', 'carry'] as const;
+export const PAYMENT_MODES = [...COUNTER_MODES, 'online', 'carry', 'opening'] as const;
 export type PaymentMode = (typeof PAYMENT_MODES)[number];
 export const PAYMENT_MODE_LABEL: Record<PaymentMode, string> = {
   cash: 'Cash',
@@ -884,6 +885,7 @@ export const PAYMENT_MODE_LABEL: Record<PaymentMode, string> = {
   bank_transfer: 'Bank transfer',
   online: 'Online',
   carry: 'Carried forward',
+  opening: 'Opening balance',
 };
 /** Modes that count only once the accountant marks them cleared (fees.md §13). */
 export const CLEARANCE_MODES: readonly PaymentMode[] = ['cheque', 'bank_transfer'];
@@ -2055,3 +2057,72 @@ export const CreditRefundListSchema = z.object({
   canPay: z.boolean(),
 });
 export type CreditRefundList = z.infer<typeof CreditRefundListSchema>;
+
+/* ------------------------------------------------------------ opening balances (slice 16) */
+
+export const OPENING_BATCH_STATUSES = ['pending', 'approved', 'rejected', 'cancelled'] as const;
+export type OpeningBatchStatus = (typeof OPENING_BATCH_STATUSES)[number];
+export const OPENING_BATCH_STATUS_LABEL: Record<OpeningBatchStatus, string> = {
+  pending: 'Waiting for approval',
+  approved: 'Applied',
+  rejected: 'Declined',
+  cancelled: 'Withdrawn',
+};
+
+/** A signed rupee amount: "4500", "4,500.50", "-1200" → paise (null if not a non-zero amount). */
+export function parseSignedRupees(input: string): number | null {
+  const t = input.trim().replace(/^₹\s*/, '');
+  const neg = /^[-−]/.test(t);
+  const rest = t.replace(/^[-−]\s*/, '').replace(/,/g, '');
+  if (!/^\d+(\.\d{1,2})?$/.test(rest)) return null;
+  const [r, p = ''] = rest.split('.');
+  const paise = Number(r) * 100 + Number(p.padEnd(2, '0'));
+  if (!paise || paise > 100_000_000) return null;
+  return neg ? -paise : paise;
+}
+
+/**
+ * Opening balances brought in from the school's old register (fees.md §13, slice 16): one
+ * amount per student (owed, or credit when negative), imported by the accountant through Data
+ * tools as a batch the principal approves. Owed amounts become one "Opening balance" due on the
+ * batch's date, never fined; credit becomes advance credit. Once per student and year.
+ */
+export const OpeningBatchSchema = z.object({
+  id: z.uuid(),
+  year: z.object({ id: z.uuid(), label: z.string() }),
+  dueOn: IsoDateSchema,
+  status: z.enum(OPENING_BATCH_STATUSES),
+  rows: z.array(
+    z.object({
+      studentId: z.uuid(),
+      name: z.string(),
+      admissionNo: z.string(),
+      classLabel: z.string().nullable(),
+      /** + owed, − credit. */
+      amountPaise: z.number().int(),
+      note: z.string().nullable(),
+      /** pending; applied; skipped (already had an opening balance this year when approved). */
+      status: z.enum(['pending', 'applied', 'skipped']),
+    }),
+  ),
+  owedPaise: z.number().int(),
+  creditPaise: z.number().int(),
+  requestedBy: z.string().nullable(),
+  requestedById: z.uuid().nullable(),
+  decidedBy: z.string().nullable(),
+  decidedAt: z.string().nullable(),
+  decisionNote: z.string().nullable(),
+  createdAt: z.string(),
+});
+export type OpeningBatch = z.infer<typeof OpeningBatchSchema>;
+
+export const OpeningBatchListSchema = z.object({
+  /** Newest first, up to 50. */
+  data: z.array(OpeningBatchSchema),
+  canImport: z.boolean(),
+  canApprove: z.boolean(),
+});
+export type OpeningBatchList = z.infer<typeof OpeningBatchListSchema>;
+
+export const OpeningBatchPatchSchema = z.object({ dueOn: IsoDateSchema });
+export type OpeningBatchPatch = z.input<typeof OpeningBatchPatchSchema>;

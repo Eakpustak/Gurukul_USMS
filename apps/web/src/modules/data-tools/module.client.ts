@@ -13,6 +13,12 @@ export default defineClientModule({
       component: () => import('./routes/ImportPage'),
     },
     {
+      path: '/fees/opening-balances/import',
+      title: 'Import opening balances',
+      permission: DATA_TOOLS_PERMISSIONS.jobRead,
+      component: () => import('./routes/OpeningImportPage'),
+    },
+    {
       path: '/staff/import',
       title: 'Import staff',
       permission: DATA_TOOLS_PERMISSIONS.jobRead,

@@ -5500,7 +5500,7 @@ export interface paths {
                 };
                 header?: never;
                 path: {
-                    entity: "students" | "staff";
+                    entity: "students" | "staff" | "fee_opening_balances";
                 };
                 cookie?: never;
             };
@@ -5593,7 +5593,7 @@ export interface paths {
                 content: {
                     "application/json": {
                         /** @enum {string} */
-                        entity: "students" | "staff";
+                        entity: "students" | "staff" | "fee_opening_balances";
                         fileName: string;
                         /** Format: byte */
                         file: string;
@@ -10770,7 +10770,7 @@ export interface paths {
                                 /** Format: uuid */
                                 id: string;
                                 /** @enum {string} */
-                                kind: "installment" | "charge" | "carry" | "refund";
+                                kind: "installment" | "charge" | "carry" | "refund" | "opening";
                                 installment: {
                                     id: string | null;
                                     name: string;
@@ -10812,7 +10812,7 @@ export interface paths {
                                 id: string;
                                 at: string;
                                 /** @enum {string} */
-                                kind: "due" | "payment" | "reversal" | "fine" | "waiver" | "fine_void" | "charge" | "adjustment" | "carry_out" | "carry_in" | "refund";
+                                kind: "due" | "payment" | "reversal" | "fine" | "waiver" | "fine_void" | "charge" | "adjustment" | "carry_out" | "carry_in" | "refund" | "opening";
                                 description: string;
                                 amountPaise: number;
                                 balancePaise: number;
@@ -10873,7 +10873,7 @@ export interface paths {
                                 /** Format: uuid */
                                 yearId: string;
                                 /** @enum {string} */
-                                mode: "cash" | "upi" | "card" | "cheque" | "bank_transfer" | "online" | "carry";
+                                mode: "cash" | "upi" | "card" | "cheque" | "bank_transfer" | "online" | "carry" | "opening";
                                 amountPaise: number;
                                 reference: string | null;
                                 bankName: string | null;
@@ -10972,7 +10972,7 @@ export interface paths {
                             /** Format: uuid */
                             yearId: string;
                             /** @enum {string} */
-                            mode: "cash" | "upi" | "card" | "cheque" | "bank_transfer" | "online" | "carry";
+                            mode: "cash" | "upi" | "card" | "cheque" | "bank_transfer" | "online" | "carry" | "opening";
                             amountPaise: number;
                             reference: string | null;
                             bankName: string | null;
@@ -11062,7 +11062,7 @@ export interface paths {
                             /** Format: uuid */
                             yearId: string;
                             /** @enum {string} */
-                            mode: "cash" | "upi" | "card" | "cheque" | "bank_transfer" | "online" | "carry";
+                            mode: "cash" | "upi" | "card" | "cheque" | "bank_transfer" | "online" | "carry" | "opening";
                             amountPaise: number;
                             reference: string | null;
                             bankName: string | null;
@@ -11154,7 +11154,7 @@ export interface paths {
                             /** Format: uuid */
                             yearId: string;
                             /** @enum {string} */
-                            mode: "cash" | "upi" | "card" | "cheque" | "bank_transfer" | "online" | "carry";
+                            mode: "cash" | "upi" | "card" | "cheque" | "bank_transfer" | "online" | "carry" | "opening";
                             amountPaise: number;
                             reference: string | null;
                             bankName: string | null;
@@ -11256,7 +11256,7 @@ export interface paths {
                             /** Format: uuid */
                             yearId: string;
                             /** @enum {string} */
-                            mode: "cash" | "upi" | "card" | "cheque" | "bank_transfer" | "online" | "carry";
+                            mode: "cash" | "upi" | "card" | "cheque" | "bank_transfer" | "online" | "carry" | "opening";
                             amountPaise: number;
                             reference: string | null;
                             bankName: string | null;
@@ -11354,7 +11354,7 @@ export interface paths {
                             /** Format: uuid */
                             yearId: string;
                             /** @enum {string} */
-                            mode: "cash" | "upi" | "card" | "cheque" | "bank_transfer" | "online" | "carry";
+                            mode: "cash" | "upi" | "card" | "cheque" | "bank_transfer" | "online" | "carry" | "opening";
                             amountPaise: number;
                             reference: string | null;
                             bankName: string | null;
@@ -11452,7 +11452,7 @@ export interface paths {
                             /** Format: uuid */
                             yearId: string;
                             /** @enum {string} */
-                            mode: "cash" | "upi" | "card" | "cheque" | "bank_transfer" | "online" | "carry";
+                            mode: "cash" | "upi" | "card" | "cheque" | "bank_transfer" | "online" | "carry" | "opening";
                             amountPaise: number;
                             reference: string | null;
                             bankName: string | null;
@@ -11544,7 +11544,7 @@ export interface paths {
                             /** Format: uuid */
                             yearId: string;
                             /** @enum {string} */
-                            mode: "cash" | "upi" | "card" | "cheque" | "bank_transfer" | "online" | "carry";
+                            mode: "cash" | "upi" | "card" | "cheque" | "bank_transfer" | "online" | "carry" | "opening";
                             amountPaise: number;
                             reference: string | null;
                             bankName: string | null;
@@ -11644,7 +11644,7 @@ export interface paths {
                                 differencePaise: number | null;
                                 byMode: {
                                     /** @enum {string} */
-                                    mode: "cash" | "upi" | "card" | "cheque" | "bank_transfer" | "online" | "carry";
+                                    mode: "cash" | "upi" | "card" | "cheque" | "bank_transfer" | "online" | "carry" | "opening";
                                     count: number;
                                     paise: number;
                                 }[];
@@ -11688,7 +11688,7 @@ export interface paths {
                                 differencePaise: number | null;
                                 byMode: {
                                     /** @enum {string} */
-                                    mode: "cash" | "upi" | "card" | "cheque" | "bank_transfer" | "online" | "carry";
+                                    mode: "cash" | "upi" | "card" | "cheque" | "bank_transfer" | "online" | "carry" | "opening";
                                     count: number;
                                     paise: number;
                                 }[];
@@ -11786,7 +11786,7 @@ export interface paths {
                                 differencePaise: number | null;
                                 byMode: {
                                     /** @enum {string} */
-                                    mode: "cash" | "upi" | "card" | "cheque" | "bank_transfer" | "online" | "carry";
+                                    mode: "cash" | "upi" | "card" | "cheque" | "bank_transfer" | "online" | "carry" | "opening";
                                     count: number;
                                     paise: number;
                                 }[];
@@ -11830,7 +11830,7 @@ export interface paths {
                                 differencePaise: number | null;
                                 byMode: {
                                     /** @enum {string} */
-                                    mode: "cash" | "upi" | "card" | "cheque" | "bank_transfer" | "online" | "carry";
+                                    mode: "cash" | "upi" | "card" | "cheque" | "bank_transfer" | "online" | "carry" | "opening";
                                     count: number;
                                     paise: number;
                                 }[];
@@ -11926,7 +11926,7 @@ export interface paths {
                                 differencePaise: number | null;
                                 byMode: {
                                     /** @enum {string} */
-                                    mode: "cash" | "upi" | "card" | "cheque" | "bank_transfer" | "online" | "carry";
+                                    mode: "cash" | "upi" | "card" | "cheque" | "bank_transfer" | "online" | "carry" | "opening";
                                     count: number;
                                     paise: number;
                                 }[];
@@ -11970,7 +11970,7 @@ export interface paths {
                                 differencePaise: number | null;
                                 byMode: {
                                     /** @enum {string} */
-                                    mode: "cash" | "upi" | "card" | "cheque" | "bank_transfer" | "online" | "carry";
+                                    mode: "cash" | "upi" | "card" | "cheque" | "bank_transfer" | "online" | "carry" | "opening";
                                     count: number;
                                     paise: number;
                                 }[];
@@ -12065,7 +12065,7 @@ export interface paths {
                                 differencePaise: number | null;
                                 byMode: {
                                     /** @enum {string} */
-                                    mode: "cash" | "upi" | "card" | "cheque" | "bank_transfer" | "online" | "carry";
+                                    mode: "cash" | "upi" | "card" | "cheque" | "bank_transfer" | "online" | "carry" | "opening";
                                     count: number;
                                     paise: number;
                                 }[];
@@ -12109,7 +12109,7 @@ export interface paths {
                                 differencePaise: number | null;
                                 byMode: {
                                     /** @enum {string} */
-                                    mode: "cash" | "upi" | "card" | "cheque" | "bank_transfer" | "online" | "carry";
+                                    mode: "cash" | "upi" | "card" | "cheque" | "bank_transfer" | "online" | "carry" | "opening";
                                     count: number;
                                     paise: number;
                                 }[];
@@ -12204,7 +12204,7 @@ export interface paths {
                                 differencePaise: number | null;
                                 byMode: {
                                     /** @enum {string} */
-                                    mode: "cash" | "upi" | "card" | "cheque" | "bank_transfer" | "online" | "carry";
+                                    mode: "cash" | "upi" | "card" | "cheque" | "bank_transfer" | "online" | "carry" | "opening";
                                     count: number;
                                     paise: number;
                                 }[];
@@ -12248,7 +12248,7 @@ export interface paths {
                                 differencePaise: number | null;
                                 byMode: {
                                     /** @enum {string} */
-                                    mode: "cash" | "upi" | "card" | "cheque" | "bank_transfer" | "online" | "carry";
+                                    mode: "cash" | "upi" | "card" | "cheque" | "bank_transfer" | "online" | "carry" | "opening";
                                     count: number;
                                     paise: number;
                                 }[];
@@ -12345,7 +12345,7 @@ export interface paths {
                                 /** Format: uuid */
                                 id: string;
                                 /** @enum {string} */
-                                kind: "installment" | "charge" | "carry" | "refund";
+                                kind: "installment" | "charge" | "carry" | "refund" | "opening";
                                 installment: {
                                     id: string | null;
                                     name: string;
@@ -12387,7 +12387,7 @@ export interface paths {
                                 id: string;
                                 at: string;
                                 /** @enum {string} */
-                                kind: "due" | "payment" | "reversal" | "fine" | "waiver" | "fine_void" | "charge" | "adjustment" | "carry_out" | "carry_in" | "refund";
+                                kind: "due" | "payment" | "reversal" | "fine" | "waiver" | "fine_void" | "charge" | "adjustment" | "carry_out" | "carry_in" | "refund" | "opening";
                                 description: string;
                                 amountPaise: number;
                                 balancePaise: number;
@@ -12460,7 +12460,7 @@ export interface paths {
                                 concessionPaise: number;
                                 totalPaise: number;
                                 /** @enum {string} */
-                                kind: "installment" | "charge" | "carry" | "refund";
+                                kind: "installment" | "charge" | "carry" | "refund" | "opening";
                                 reducedPaise: number;
                                 paidPaise: number;
                                 outstandingPaise: number;
@@ -12480,7 +12480,7 @@ export interface paths {
                                 /** Format: date */
                                 receivedOn: string;
                                 /** @enum {string} */
-                                mode: "cash" | "upi" | "card" | "cheque" | "bank_transfer" | "online" | "carry";
+                                mode: "cash" | "upi" | "card" | "cheque" | "bank_transfer" | "online" | "carry" | "opening";
                                 amountPaise: number;
                                 /** @enum {string} */
                                 status: "pending" | "paid" | "bounced" | "cancelled";
@@ -12560,7 +12560,7 @@ export interface paths {
                             /** Format: uuid */
                             yearId: string;
                             /** @enum {string} */
-                            mode: "cash" | "upi" | "card" | "cheque" | "bank_transfer" | "online" | "carry";
+                            mode: "cash" | "upi" | "card" | "cheque" | "bank_transfer" | "online" | "carry" | "opening";
                             amountPaise: number;
                             reference: string | null;
                             bankName: string | null;
@@ -12710,7 +12710,7 @@ export interface paths {
                                 admissionNo: string;
                                 classLabel: string | null;
                                 /** @enum {string} */
-                                mode: "cash" | "upi" | "card" | "cheque" | "bank_transfer" | "online" | "carry";
+                                mode: "cash" | "upi" | "card" | "cheque" | "bank_transfer" | "online" | "carry" | "opening";
                                 collector: string | null;
                                 amountPaise: number;
                             }[];
@@ -12847,7 +12847,7 @@ export interface paths {
                                 cancelledCount: number;
                                 byMode: {
                                     /** @enum {string} */
-                                    mode: "cash" | "upi" | "card" | "cheque" | "bank_transfer" | "online" | "carry";
+                                    mode: "cash" | "upi" | "card" | "cheque" | "bank_transfer" | "online" | "carry" | "opening";
                                     count: number;
                                     paise: number;
                                 }[];
@@ -13156,6 +13156,299 @@ export interface paths {
                             reason: string;
                             /** @enum {string} */
                             status: "pending" | "approved" | "rejected" | "cancelled";
+                            requestedBy: string | null;
+                            requestedById: string | null;
+                            decidedBy: string | null;
+                            decidedAt: string | null;
+                            decisionNote: string | null;
+                            createdAt: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fees/opening-balances": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Opening balance batches (imported through Data tools), newest first */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                /** Format: uuid */
+                                id: string;
+                                year: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    label: string;
+                                };
+                                /** Format: date */
+                                dueOn: string;
+                                /** @enum {string} */
+                                status: "pending" | "approved" | "rejected" | "cancelled";
+                                rows: {
+                                    /** Format: uuid */
+                                    studentId: string;
+                                    name: string;
+                                    admissionNo: string;
+                                    classLabel: string | null;
+                                    amountPaise: number;
+                                    note: string | null;
+                                    /** @enum {string} */
+                                    status: "pending" | "applied" | "skipped";
+                                }[];
+                                owedPaise: number;
+                                creditPaise: number;
+                                requestedBy: string | null;
+                                requestedById: string | null;
+                                decidedBy: string | null;
+                                decidedAt: string | null;
+                                decisionNote: string | null;
+                                createdAt: string;
+                            }[];
+                            canImport: boolean;
+                            canApprove: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fees/opening-balances/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Set when a waiting batch's owed amounts fall due (within its year) */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: date */
+                        dueOn: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            year: {
+                                /** Format: uuid */
+                                id: string;
+                                label: string;
+                            };
+                            /** Format: date */
+                            dueOn: string;
+                            /** @enum {string} */
+                            status: "pending" | "approved" | "rejected" | "cancelled";
+                            rows: {
+                                /** Format: uuid */
+                                studentId: string;
+                                name: string;
+                                admissionNo: string;
+                                classLabel: string | null;
+                                amountPaise: number;
+                                note: string | null;
+                                /** @enum {string} */
+                                status: "pending" | "applied" | "skipped";
+                            }[];
+                            owedPaise: number;
+                            creditPaise: number;
+                            requestedBy: string | null;
+                            requestedById: string | null;
+                            decidedBy: string | null;
+                            decidedAt: string | null;
+                            decisionNote: string | null;
+                            createdAt: string;
+                        };
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/api/v1/fees/opening-balances/{id}/decide": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Approve (apply: owed → Opening balance due, never fined; credit → credit) or decline a batch */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        decision: "approve" | "reject";
+                        note?: string | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            year: {
+                                /** Format: uuid */
+                                id: string;
+                                label: string;
+                            };
+                            /** Format: date */
+                            dueOn: string;
+                            /** @enum {string} */
+                            status: "pending" | "approved" | "rejected" | "cancelled";
+                            rows: {
+                                /** Format: uuid */
+                                studentId: string;
+                                name: string;
+                                admissionNo: string;
+                                classLabel: string | null;
+                                amountPaise: number;
+                                note: string | null;
+                                /** @enum {string} */
+                                status: "pending" | "applied" | "skipped";
+                            }[];
+                            owedPaise: number;
+                            creditPaise: number;
+                            requestedBy: string | null;
+                            requestedById: string | null;
+                            decidedBy: string | null;
+                            decidedAt: string | null;
+                            decisionNote: string | null;
+                            createdAt: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fees/opening-balances/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Withdraw a batch still waiting for approval */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            year: {
+                                /** Format: uuid */
+                                id: string;
+                                label: string;
+                            };
+                            /** Format: date */
+                            dueOn: string;
+                            /** @enum {string} */
+                            status: "pending" | "approved" | "rejected" | "cancelled";
+                            rows: {
+                                /** Format: uuid */
+                                studentId: string;
+                                name: string;
+                                admissionNo: string;
+                                classLabel: string | null;
+                                amountPaise: number;
+                                note: string | null;
+                                /** @enum {string} */
+                                status: "pending" | "applied" | "skipped";
+                            }[];
+                            owedPaise: number;
+                            creditPaise: number;
                             requestedBy: string | null;
                             requestedById: string | null;
                             decidedBy: string | null;

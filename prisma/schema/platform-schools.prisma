@@ -81,6 +81,8 @@ model School {
   feeAdjustmentRows      FeeAdjustment[]
   feeCarryForwardRows    FeeCarryForward[]
   feeCreditRefundRows    FeeCreditRefund[]
+  feeOpeningBatchRows    FeeOpeningBatch[]
+  feeOpeningBalanceRows  FeeOpeningBalance[]
   scheduledRunRows       ScheduledRun[]
 
   otpChallengeRows OtpChallenge[]

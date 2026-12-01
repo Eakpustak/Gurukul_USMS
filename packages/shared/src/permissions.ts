@@ -165,6 +165,10 @@ export const SYSTEM_ROLES: readonly SystemRoleSeed[] = [
       all(FEES_PERMISSIONS.reportRead),
       all(FEES_PERMISSIONS.reminderSend),
       all(FEES_PERMISSIONS.adjustmentWrite),
+      // Opening balances come in through Data tools (fees slice 16).
+      all(DATA_TOOLS_PERMISSIONS.importCreate),
+      all(DATA_TOOLS_PERMISSIONS.importCommit),
+      all(DATA_TOOLS_PERMISSIONS.jobRead),
       all(FEES_PERMISSIONS.paymentCollect),
       all(FEES_PERMISSIONS.cashbookRead),
       all(FEES_PERMISSIONS.cashbookClose),

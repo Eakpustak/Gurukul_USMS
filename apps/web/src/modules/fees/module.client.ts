@@ -71,6 +71,12 @@ export default defineClientModule({
       component: () => import('./routes/AdjustmentsPage'),
     },
     {
+      path: '/fees/opening-balances',
+      title: 'Opening balances',
+      permission: FEES_PERMISSIONS.duesRead,
+      component: () => import('./routes/OpeningBalancesPage'),
+    },
+    {
       path: '/fees/refunds',
       title: 'Credit refunds',
       // Askers, approvers and payers; the API checks each action.
@@ -172,6 +178,12 @@ export default defineClientModule({
       id: 'fees.adjustments',
       label: 'Fee charges & reductions (approve, add a charge)',
       to: '/fees/adjustments',
+      permission: FEES_PERMISSIONS.duesRead,
+    },
+    {
+      id: 'fees.opening',
+      label: 'Fee opening balances (import, approve)',
+      to: '/fees/opening-balances',
       permission: FEES_PERMISSIONS.duesRead,
     },
     {

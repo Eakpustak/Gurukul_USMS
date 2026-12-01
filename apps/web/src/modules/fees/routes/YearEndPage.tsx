@@ -19,6 +19,7 @@ import { formatDate } from '../../../lib/format';
 import { useCarryForward, useCarryPreview } from '../api';
 
 const INSTALLMENTS: string = '/fees/installments';
+const OPENING: string = '/fees/opening-balances';
 
 /**
  * Fees → Year end (slice 14): carry each student's balance into the next academic year. Dues
@@ -64,9 +65,14 @@ export default function YearEndPage() {
             fined; advance credit pays their first dues there. The old year closes at zero.
           </p>
         </div>
-        <Button asChild variant="outline" size="sm">
-          <Link to={INSTALLMENTS}>Installments</Link>
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button asChild variant="outline" size="sm">
+            <Link to={OPENING}>Opening balances</Link>
+          </Button>
+          <Button asChild variant="outline" size="sm">
+            <Link to={INSTALLMENTS}>Installments</Link>
+          </Button>
+        </div>
       </header>
 
       {q.isError ? (

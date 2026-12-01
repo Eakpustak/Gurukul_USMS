@@ -49,6 +49,8 @@ const COPY: Record<
     skipHint: string;
     rejectHint: string;
     codeLabel: string;
+    /** After a commit, e.g. "added to the register". */
+    done?: string;
   }
 > = {
   students: {
@@ -79,6 +81,24 @@ const COPY: Record<
     skipHint: 'Use this to add new people from a full staff list.',
     rejectHint: 'Use this when every row should be a new person.',
     codeLabel: 'Employee code',
+  },
+  fee_opening_balances: {
+    list: '/fees/opening-balances',
+    listLabel: 'Opening balances',
+    page: '/fees/opening-balances/import',
+    title: 'Import opening balances',
+    intro:
+      "Bring in each student's balance from your old register: what they still owe, or money paid ahead (a minus amount). The principal approves the batch before anything changes.",
+    one: 'balance',
+    many: 'balances',
+    templateHint:
+      'One row per student for this academic year: admission no. and amount in rupees (negative = credit).',
+    existing:
+      'Students who already have an opening balance this year (or one waiting for approval)',
+    skipHint: 'Use this to add the students who are new in this file.',
+    rejectHint: 'Use this when every student in the file should be new.',
+    codeLabel: 'Adm. no.',
+    done: 'sent to the principal for approval',
   },
 };
 const EntityCtx = createContext<ImportEntity>('students');
@@ -404,7 +424,7 @@ function JobView({ id, onDone }: { id: string; onDone: () => void }) {
         <div className="flex flex-col items-start gap-3 border-b border-border bg-success/5 p-5">
           <p className="flex items-center gap-2 font-medium">
             <CheckCircle2 className="size-5 text-success" aria-hidden />
-            {job.result.created} {plural(job.result.created, c)} added to the register
+            {job.result.created} {plural(job.result.created, c)} {c.done ?? 'added to the register'}
             {job.result.skipped ? `, ${job.result.skipped} skipped` : ''}.
           </p>
           <Button asChild variant="outline" size="sm">

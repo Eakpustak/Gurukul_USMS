@@ -6,6 +6,7 @@ import {
   FeePaymentInputSchema,
   lateFineFor,
   onlineFeeFor,
+  parseSignedRupees,
   OnlineSettingsPutSchema,
   splitInProportion,
   paiseInWords,
@@ -468,5 +469,17 @@ describe('online payments (fees slice 11)', () => {
         onlineFee: { kind: 'percent', basisPoints: 600 },
       }).success,
     ).toBe(false);
+  });
+});
+
+describe('opening balances (fees slice 16)', () => {
+  it('reads signed rupee amounts into paise', () => {
+    expect(parseSignedRupees('4500')).toBe(450_000);
+    expect(parseSignedRupees('4,500.5')).toBe(450_050);
+    expect(parseSignedRupees('₹ 12.25')).toBe(1_225);
+    expect(parseSignedRupees('-1200')).toBe(-120_000);
+    expect(parseSignedRupees('− 0.50')).toBe(-50);
+    for (const bad of ['', '0', '-0', 'abc', '12.345', '1e3', '10000001'])
+      expect(parseSignedRupees(bad)).toBeNull();
   });
 });

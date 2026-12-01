@@ -42,6 +42,10 @@ import {
   CarryQuerySchema,
   CarryInputSchema,
   CreditRefundInputSchema,
+  FEE_OPENING_COLUMNS,
+  OpeningBatchListSchema,
+  OpeningBatchPatchSchema,
+  OpeningBatchSchema,
   CreditRefundListSchema,
   CreditRefundPaySchema,
   CreditRefundQuerySchema,
@@ -101,6 +105,7 @@ import { onlineService } from '../services/online.service.js';
 import { adjustmentsService } from '../services/adjustments.service.js';
 import { carryService } from '../services/carry.service.js';
 import { creditRefundsService } from '../services/refunds-credit.service.js';
+import { openingService } from '../services/opening.service.js';
 import { tenant } from '../../../platform/tenant.js';
 
 const P = FEES_PERMISSIONS;
@@ -122,6 +127,17 @@ export async function feesRoutes(app: FastifyInstance, ctx: PlatformContext) {
   const adjust = adjustmentsService(ctx);
   const carry = carryService(ctx);
   const creditRefunds = creditRefundsService(ctx);
+  const opening = openingService(ctx);
+  // Opening balances come in through Data tools as a batch the principal approves (slice 16).
+  ctx.imports.provide({
+    entity: 'fee_opening_balances',
+    moduleKey: 'fees',
+    permission: P.adjustmentWrite,
+    templateVersion: 'fee-opening-v1',
+    columns: FEE_OPENING_COLUMNS,
+    plan: (rows, onDuplicate) => opening.planImport(rows, onDuplicate),
+    commit: (rows, onDuplicate, meta, ref) => opening.commitImport(rows, onDuplicate, meta, ref),
+  });
   // Daily reminder run (09:00 IST), once per school and day (platform scheduler).
   ctx.scheduler.daily(REMINDER_JOB, 'fees', (log) => reminders.daily(log));
   /** Allowed with any one of these permissions. */
@@ -844,6 +860,66 @@ export async function feesRoutes(app: FastifyInstance, ctx: PlatformContext) {
       },
     },
     (req) => adjust.cancel(req.principal!, req.params.id, auditMeta(req)),
+  );
+
+  /* ------------------------------------------------------------ opening balances */
+
+  r.get(
+    '/opening-balances',
+    {
+      ...anyOf(P.adjustmentWrite, P.adjustmentApprove, P.duesRead),
+      schema: {
+        tags,
+        summary: 'Opening balance batches (imported through Data tools), newest first',
+        response: { 200: OpeningBatchListSchema },
+      },
+    },
+    (req) => opening.list(req.principal!),
+  );
+
+  r.patch(
+    '/opening-balances/:id',
+    {
+      ...guard(P.adjustmentWrite),
+      schema: {
+        tags,
+        summary: "Set when a waiting batch's owed amounts fall due (within its year)",
+        params: FeeIdParamsSchema,
+        body: OpeningBatchPatchSchema,
+        response: { 200: OpeningBatchSchema },
+      },
+    },
+    (req) => opening.setDueOn(req.params.id, req.body.dueOn, auditMeta(req)),
+  );
+
+  r.post(
+    '/opening-balances/:id/decide',
+    {
+      ...guard(P.adjustmentApprove),
+      schema: {
+        tags,
+        summary:
+          'Approve (apply: owed → Opening balance due, never fined; credit → credit) or decline a batch',
+        params: FeeIdParamsSchema,
+        body: FeeAdjustmentDecisionSchema,
+        response: { 200: OpeningBatchSchema },
+      },
+    },
+    (req) => opening.decide(req.principal!, req.params.id, req.body, auditMeta(req)),
+  );
+
+  r.post(
+    '/opening-balances/:id/cancel',
+    {
+      ...anyOf(P.adjustmentWrite, P.adjustmentApprove),
+      schema: {
+        tags,
+        summary: 'Withdraw a batch still waiting for approval',
+        params: FeeIdParamsSchema,
+        response: { 200: OpeningBatchSchema },
+      },
+    },
+    (req) => opening.cancel(req.principal!, req.params.id, auditMeta(req)),
   );
 
   /* ------------------------------------------------------------ credit refunds */
