@@ -50,7 +50,8 @@ export const examsRepo = {
     return tx.exam.update({ where: { id }, data });
   },
 
-  remove(tx: Tx, id: string) {
+  async remove(tx: Tx, id: string) {
+    await tx.examSheet.deleteMany({ where: { paper: { examId: id } } });
     return tx.exam.delete({ where: { id } });
   },
 
@@ -70,7 +71,11 @@ export const examsRepo = {
     });
     const keep = new Set(rows.map((r) => r.subjectId));
     const gone = existing.filter((p) => !keep.has(p.subjectId)).map((p) => p.id);
-    if (gone.length) await tx.examPaper.deleteMany({ where: { id: { in: gone } } });
+    if (gone.length) {
+      // Only draft sheets can be left here (any other has marks, which block removal).
+      await tx.examSheet.deleteMany({ where: { paperId: { in: gone } } });
+      await tx.examPaper.deleteMany({ where: { id: { in: gone } } });
+    }
     for (const r of rows) {
       const { createdBy: _c, ...update } = r;
       await tx.examPaper.upsert({
@@ -164,6 +169,44 @@ export const examsRepo = {
 
   saveSettings(tx: Tx, schoolId: string, row: { halfMarks: boolean; updatedBy: string | null }) {
     return tx.examSettings.upsert({ where: { schoolId }, create: row, update: row });
+  },
+
+  sheet(db: Q, paperId: string, sectionId: string) {
+    return db.examSheet.findUnique({ where: { paperId_sectionId: { paperId, sectionId } } });
+  },
+
+  /** Status of each (paper, section) sheet that has left draft at least once. */
+  async sheetStatuses(db: Q, paperIds: string[]) {
+    if (!paperIds.length) return new Map<string, string>();
+    const rows = await db.examSheet.findMany({
+      where: { paperId: { in: paperIds } },
+      select: { paperId: true, sectionId: true, status: true },
+    });
+    return new Map(rows.map((r) => [`${r.paperId}:${r.sectionId}`, r.status]));
+  },
+
+  saveSheet(
+    tx: Tx,
+    paperId: string,
+    sectionId: string,
+    data: Omit<Prisma.ExamSheetUncheckedCreateInput, 'paperId' | 'sectionId'>,
+  ) {
+    return tx.examSheet.upsert({
+      where: { paperId_sectionId: { paperId, sectionId } },
+      create: { ...data, paperId, sectionId },
+      update: data,
+    });
+  },
+
+  /** Display names of users. */
+  async names(db: Q, userIds: Array<string | null>) {
+    const ids = [...new Set(userIds.filter((x): x is string => Boolean(x)))];
+    if (!ids.length) return new Map<string, string>();
+    const rows = await db.user.findMany({
+      where: { id: { in: ids } },
+      select: { id: true, name: true },
+    });
+    return new Map(rows.map((r) => [r.id, r.name]));
   },
 
   /** Serialises mark entry on one paper. */

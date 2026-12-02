@@ -5,6 +5,7 @@ import type {
   ExamPatch,
   ExamSettingsPut,
   MarkSheetPut,
+  SheetActionInput,
 } from '@usms/shared';
 import { api, unwrap } from '../../lib/api';
 
@@ -113,6 +114,24 @@ export function useSaveMarks(paperId: string, sectionId: string) {
     mutationFn: (body: MarkSheetPut) =>
       unwrap(
         api.PUT('/api/v1/exams/papers/{paperId}/sections/{sectionId}/marks', {
+          params: { path: { paperId, sectionId } },
+          body: body as never,
+        }),
+      ),
+    onSuccess: (data) => {
+      qc.setQueryData([...examsKey, 'marks', paperId, sectionId], data);
+      void qc.invalidateQueries({ queryKey: [...examsKey, 'mark-sheets'] });
+    },
+  });
+}
+
+/** Submit / check / send back / lock / unlock a mark sheet. */
+export function useSheetAction(paperId: string, sectionId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: SheetActionInput) =>
+      unwrap(
+        api.POST('/api/v1/exams/papers/{paperId}/sections/{sectionId}/status', {
           params: { path: { paperId, sectionId } },
           body: body as never,
         }),

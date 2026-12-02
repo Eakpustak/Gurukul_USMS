@@ -52,7 +52,8 @@ model ExamPaper {
   createdAt   DateTime    @default(now()) @map("created_at") @db.Timestamptz
   updatedAt   DateTime    @updatedAt @map("updated_at") @db.Timestamptz
 
-  marks ExamMark[]
+  marks  ExamMark[]
+  sheets ExamSheet[]
 
   @@unique([examId, classId, subjectId])
   @@index([classId, date])
@@ -101,4 +102,33 @@ model ExamSettings {
 
   @@unique([schoolId])
   @@map("exam_settings")
+}
+
+/// Where one mark sheet (paper × section) is in the approval flow (slice 3, exams.md §13):
+/// draft → submitted (subject teacher) → checked (class teacher) → locked (principal).
+/// Missing row = draft. Sent back / unlocked → draft with a note.
+model ExamSheet {
+  id          String    @id @default(uuid(7)) @db.Uuid
+  schoolId    String    @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school      School    @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  paperId     String    @map("paper_id") @db.Uuid
+  paper       ExamPaper @relation(fields: [paperId], references: [id], onDelete: Restrict)
+  sectionId   String    @map("section_id") @db.Uuid
+  section     Section   @relation(fields: [sectionId], references: [id], onDelete: Restrict)
+  /// draft | submitted | checked | locked (DB check)
+  status      String    @default("draft")
+  submittedBy String?   @map("submitted_by") @db.Uuid
+  submittedAt DateTime? @map("submitted_at") @db.Timestamptz
+  checkedBy   String?   @map("checked_by") @db.Uuid
+  checkedAt   DateTime? @map("checked_at") @db.Timestamptz
+  lockedBy    String?   @map("locked_by") @db.Uuid
+  lockedAt    DateTime? @map("locked_at") @db.Timestamptz
+  /// Why it was last sent back or unlocked (shown to whoever fixes it).
+  note        String?
+  updatedBy   String?   @map("updated_by") @db.Uuid
+  updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@unique([paperId, sectionId])
+  @@index([sectionId])
+  @@map("exam_sheets")
 }

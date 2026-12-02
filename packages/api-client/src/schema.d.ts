@@ -15000,6 +15000,8 @@ export interface paths {
                                 maxMarks: number;
                                 students: number;
                                 entered: number;
+                                /** @enum {string} */
+                                status: "draft" | "submitted" | "checked" | "locked";
                             }[];
                         };
                     };
@@ -15077,10 +15079,27 @@ export interface paths {
                                 maxMarks: number;
                                 students: number;
                                 entered: number;
+                                /** @enum {string} */
+                                status: "draft" | "submitted" | "checked" | "locked";
                             };
                             passMarks: number | null;
                             halfMarks: boolean;
                             open: boolean;
+                            canEdit: boolean;
+                            actions: ("submit" | "check" | "return" | "lock" | "unlock")[];
+                            submitted: {
+                                by: string;
+                                at: string;
+                            } | null;
+                            checked: {
+                                by: string;
+                                at: string;
+                            } | null;
+                            locked: {
+                                by: string;
+                                at: string;
+                            } | null;
+                            note: string | null;
                             rows: {
                                 /** Format: uuid */
                                 studentId: string;
@@ -15163,10 +15182,27 @@ export interface paths {
                                 maxMarks: number;
                                 students: number;
                                 entered: number;
+                                /** @enum {string} */
+                                status: "draft" | "submitted" | "checked" | "locked";
                             };
                             passMarks: number | null;
                             halfMarks: boolean;
                             open: boolean;
+                            canEdit: boolean;
+                            actions: ("submit" | "check" | "return" | "lock" | "unlock")[];
+                            submitted: {
+                                by: string;
+                                at: string;
+                            } | null;
+                            checked: {
+                                by: string;
+                                at: string;
+                            } | null;
+                            locked: {
+                                by: string;
+                                at: string;
+                            } | null;
+                            note: string | null;
                             rows: {
                                 /** Format: uuid */
                                 studentId: string;
@@ -15183,6 +15219,121 @@ export interface paths {
             };
         };
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/exams/papers/{paperId}/sections/{sectionId}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Move a mark sheet along: submit → check (class teacher) → lock (principal); return / unlock need a reason */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    paperId: string;
+                    sectionId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        action: "submit" | "check" | "return" | "lock" | "unlock";
+                        reason?: string | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            exam: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                yearId: string;
+                                name: string;
+                                /** @enum {string} */
+                                kind: "unit_test" | "term" | "final" | "other";
+                                /** Format: date */
+                                startsOn: string;
+                                /** Format: date */
+                                endsOn: string;
+                                classes: number;
+                                papers: number;
+                                updatedAt: string;
+                            };
+                            sheet: {
+                                /** Format: uuid */
+                                paperId: string;
+                                subject: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    code: string;
+                                    name: string;
+                                };
+                                /** Format: uuid */
+                                classId: string;
+                                classLabel: string;
+                                /** Format: uuid */
+                                sectionId: string;
+                                sectionName: string;
+                                /** Format: date */
+                                date: string;
+                                maxMarks: number;
+                                students: number;
+                                entered: number;
+                                /** @enum {string} */
+                                status: "draft" | "submitted" | "checked" | "locked";
+                            };
+                            passMarks: number | null;
+                            halfMarks: boolean;
+                            open: boolean;
+                            canEdit: boolean;
+                            actions: ("submit" | "check" | "return" | "lock" | "unlock")[];
+                            submitted: {
+                                by: string;
+                                at: string;
+                            } | null;
+                            checked: {
+                                by: string;
+                                at: string;
+                            } | null;
+                            locked: {
+                                by: string;
+                                at: string;
+                            } | null;
+                            note: string | null;
+                            rows: {
+                                /** Format: uuid */
+                                studentId: string;
+                                name: string;
+                                admissionNo: string;
+                                rollNo: number | null;
+                                inSection: boolean;
+                                marks: number | null;
+                                code: ("AB" | "ML" | "EX") | null;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;

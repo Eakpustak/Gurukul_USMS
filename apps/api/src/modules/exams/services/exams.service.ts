@@ -300,10 +300,23 @@ export function examsService(ctx: PlatformContext) {
         if (JSON.stringify(before) === JSON.stringify(next)) return false;
         // Marks entered on a paper keep it: it can't go, and its max can't drop below them.
         const stats = await examsRepo.markStats(tx, id, classId);
+        const sheets = await examsRepo.sheetStatuses(
+          tx,
+          current.map((p) => p.id),
+        );
         for (const p of current) {
           const s = stats.get(p.id);
           if (!s) continue;
           const i = body.papers.findIndex((x) => x.subjectId === p.subjectId);
+          const next = body.papers[i];
+          const handedIn = [...sheets].some(
+            ([k, status]) => k.startsWith(`${p.id}:`) && status !== 'draft',
+          );
+          if (handedIn && next && (next.maxMarks !== p.maxMarks || next.passMarks !== p.passMarks))
+            throw invalid(
+              `papers.${i}.maxMarks`,
+              'Marks of this paper are submitted. Send them back before changing max or pass marks.',
+            );
           if (i < 0)
             throw errors.conflict(
               `${s.count} ${s.count === 1 ? 'mark is' : 'marks are'} entered for a paper you left out. Clear them first.`,

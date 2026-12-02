@@ -8,6 +8,10 @@ export const EXAMS_PERMISSIONS = {
   examManage: 'exams:exam:manage',
   /** Enter marks: own-class = the subjects and sections the teacher teaches (exams.md §13). */
   marksEnter: 'exams:marks:enter',
+  /** Check submitted marks: own-class = sections the user is class teacher of. */
+  marksCheck: 'exams:marks:check',
+  /** Lock checked marks, send them back, unlock locked ones (principal). */
+  marksLock: 'exams:marks:lock',
 } as const;
 
 export const EXAM_KINDS = ['unit_test', 'term', 'final', 'other'] as const;
@@ -249,7 +253,38 @@ export const MarkSheetPutSchema = z.object({
 });
 export type MarkSheetPut = z.input<typeof MarkSheetPutSchema>;
 
+/** draft → submitted (subject teacher) → checked (class teacher) → locked (principal). §13 (3). */
+export const SHEET_STATUSES = ['draft', 'submitted', 'checked', 'locked'] as const;
+export type SheetStatus = (typeof SHEET_STATUSES)[number];
+export const SHEET_STATUS_LABEL: Record<SheetStatus, string> = {
+  draft: 'Draft',
+  submitted: 'Submitted',
+  checked: 'Checked',
+  locked: 'Locked',
+};
+export const SHEET_ACTIONS = ['submit', 'check', 'return', 'lock', 'unlock'] as const;
+export type SheetAction = (typeof SHEET_ACTIONS)[number];
+/** Actions that need a reason (shown to whoever fixes the marks). */
+export const SHEET_ACTIONS_WITH_REASON: readonly SheetAction[] = ['return', 'unlock'];
+
+export const SheetActionSchema = z
+  .object({
+    action: z.enum(SHEET_ACTIONS),
+    reason: z
+      .string()
+      .trim()
+      .max(300, 'Up to 300 characters')
+      .nullish()
+      .transform((v) => v || null),
+  })
+  .superRefine((b, c) => {
+    if (SHEET_ACTIONS_WITH_REASON.includes(b.action) && (!b.reason || b.reason.length < 3))
+      c.addIssue({ code: 'custom', path: ['reason'], message: 'Say what needs fixing' });
+  });
+export type SheetActionInput = z.input<typeof SheetActionSchema>;
+
 const SubjectRef = z.object({ id: z.uuid(), code: z.string(), name: z.string() });
+const Stamp = z.object({ by: z.string(), at: z.string() }).nullable();
 
 /** One mark sheet: a paper for one section of its class. */
 export const MarkSheetSummarySchema = z.object({
@@ -265,6 +300,7 @@ export const MarkSheetSummarySchema = z.object({
   students: z.number().int(),
   /** Of them, with marks or a code. */
   entered: z.number().int(),
+  status: z.enum(SHEET_STATUSES),
 });
 export type MarkSheetSummary = z.infer<typeof MarkSheetSummarySchema>;
 
@@ -282,6 +318,15 @@ export const MarkSheetSchema = z.object({
   halfMarks: z.boolean(),
   /** Marks can't be entered before the paper's day. */
   open: z.boolean(),
+  /** The caller may change marks now (open, draft, and their sheet). */
+  canEdit: z.boolean(),
+  /** What the caller may do with the sheet now. */
+  actions: z.array(z.enum(SHEET_ACTIONS)),
+  submitted: Stamp,
+  checked: Stamp,
+  locked: Stamp,
+  /** Why it was last sent back or unlocked. */
+  note: z.string().nullable(),
   /** By roll no.; students marked here who have since left the section come last. */
   rows: z.array(
     z.object({

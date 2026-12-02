@@ -59,6 +59,7 @@ model School {
   examRows      Exam[]
   examPaperRows ExamPaper[]
   examMarkRows  ExamMark[]
+  examSheetRows ExamSheet[]
   examSettings  ExamSettings[]
 
   feeHeadRows            FeeHead[]

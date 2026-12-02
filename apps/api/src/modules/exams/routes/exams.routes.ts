@@ -19,6 +19,7 @@ import {
   MarkSheetParamsSchema,
   MarkSheetPutSchema,
   MarkSheetSchema,
+  SheetActionSchema,
 } from '@usms/shared';
 import type { PlatformContext } from '../../../platform/context.js';
 import { auditMeta } from '../../../platform/http/meta.js';
@@ -115,6 +116,23 @@ export async function examsRoutes(app: FastifyInstance, ctx: PlatformContext) {
     },
     (req) =>
       marks.put(req.principal!, req.params.paperId, req.params.sectionId, req.body, auditMeta(req)),
+  );
+
+  r.post(
+    '/papers/:paperId/sections/:sectionId/status',
+    {
+      ...enter,
+      schema: {
+        tags,
+        summary:
+          'Move a mark sheet along: submit → check (class teacher) → lock (principal); return / unlock need a reason',
+        params: MarkSheetParamsSchema,
+        body: SheetActionSchema,
+        response: { 200: MarkSheetSchema },
+      },
+    },
+    (req) =>
+      marks.act(req.principal!, req.params.paperId, req.params.sectionId, req.body, auditMeta(req)),
   );
 
   r.get(
