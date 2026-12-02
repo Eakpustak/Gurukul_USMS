@@ -18,13 +18,14 @@ import {
   Field,
   Input,
   Skeleton,
+  Switch,
   cn,
   inputClass,
   toast,
 } from '@usms/ui';
 import { ApiError } from '../../../lib/api';
 import { formatDate } from '../../../lib/format';
-import { useDeleteExam, useExams, useSaveExam } from '../api';
+import { useDeleteExam, useExamSettings, useExams, useSaveExam, useSaveExamSettings } from '../api';
 import { fieldErrors } from '../errors';
 
 // Module routes are registered at runtime, so their paths aren't in the router's literal types.
@@ -47,7 +48,7 @@ export default function ExamsPage() {
         <div className="flex max-w-2xl flex-col gap-1">
           <h1 className="text-[2rem] font-semibold">Exams</h1>
           <p className="text-muted">
-            The year&apos;s exams and each class&apos;s date sheet. Marks and results come next.
+            The year&apos;s exams, each class&apos;s date sheet and its marks. Results come next.
           </p>
         </div>
         <div className="flex flex-wrap items-end gap-3">
@@ -68,6 +69,7 @@ export default function ExamsPage() {
               </select>
             </label>
           ) : null}
+          {s?.canManage ? <HalfMarks /> : null}
           {s?.canManage && s.year ? (
             <Button variant="primary" onClick={() => setEditing('new')}>
               <Plus /> Add exam
@@ -328,5 +330,36 @@ function ExamEditor({
         </form>
       </DialogContent>
     </Dialog>
+  );
+}
+
+/** The school's half-marks rule (exams.md §13): managers only. */
+function HalfMarks() {
+  const q = useExamSettings();
+  const save = useSaveExamSettings();
+  if (!q.data) return null;
+  return (
+    <label className="flex h-9 items-center gap-2 text-sm">
+      <Switch
+        checked={q.data.halfMarks}
+        disabled={save.isPending}
+        onCheckedChange={(halfMarks) =>
+          save.mutate(
+            { halfMarks },
+            {
+              onSuccess: () => toast.success(halfMarks ? 'Half marks allowed' : 'Whole marks only'),
+              onError: (err) => toast.error(err.message),
+            },
+          )
+        }
+        aria-describedby="half-marks-hint"
+      />
+      <span>
+        Half marks
+        <span id="half-marks-hint" className="sr-only">
+          Allow marks like 32.5 on every mark sheet
+        </span>
+      </span>
+    </label>
   );
 }

@@ -43,7 +43,7 @@ User ──< UserRole >── Role ──< RolePermission(permission, scope) >�
 | Attendance: view                   | ✓   | ✓         | ✓     | —    | own     | own | own    | own     |
 | Exams: date sheets view            | ✓   | ✓         | ✓     | —    | ✓       | ✓   | —      | —       |
 | Exams: add exams, date sheets      | ✓   | ✓         | ✓     | —    | —       | —   | —      | —       |
-| Exams: enter marks                 | ✓   | —         | —     | —    | own     | own | —      | —       |
+| Exams: enter marks²                | ✓   | ✓         | ✓     | —    | own     | own | —      | —       |
 | Exams: approve/publish             | ✓   | ✓         | ✓     | —    | —       | —   | —      | —       |
 | Results: view                      | ✓   | ✓         | ✓     | —    | own     | own | own    | own     |
 | Fees: structure view               | ✓   | ✓         | ✓     | ✓    | —       | —   | —      | —       |
@@ -69,7 +69,7 @@ User ──< UserRole >── Role ──< RolePermission(permission, scope) >�
 | Reports: finance                   | ✓   | ✓         | —     | ✓    | —       | —   | —      | —       |
 | Data import/export                 | ✓   | —         | ✓     | —    | —       | —   | —      | —       |
 
-\* needs reason + second-person approval above a threshold (configurable). ¹ events for everyone only (not staff-only ones).
+\* needs reason + second-person approval above a threshold (configurable). ¹ events for everyone only (not staff-only ones). ² `exams:marks:enter`: own = subjects a teacher teaches in a section, plus every subject of a class teacher's own section (decided 2026-12-02, `exams.md §13`).
 
 ## 4. Enforcement
 

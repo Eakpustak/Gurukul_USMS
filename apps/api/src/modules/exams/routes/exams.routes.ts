@@ -13,10 +13,17 @@ import {
   ExamPapersPutSchema,
   ExamPatchSchema,
   ExamSchema,
+  ExamSettingsPutSchema,
+  ExamSettingsSchema,
+  MarkSheetListSchema,
+  MarkSheetParamsSchema,
+  MarkSheetPutSchema,
+  MarkSheetSchema,
 } from '@usms/shared';
 import type { PlatformContext } from '../../../platform/context.js';
 import { auditMeta } from '../../../platform/http/meta.js';
 import { examsService } from '../services/exams.service.js';
+import { marksService } from '../services/marks.service.js';
 
 const P = EXAMS_PERMISSIONS;
 const tags = ['exams'];
@@ -24,6 +31,7 @@ const tags = ['exams'];
 export async function examsRoutes(app: FastifyInstance, ctx: PlatformContext) {
   const r = app.withTypeProvider<ZodTypeProvider>();
   const svc = examsService(ctx);
+  const marks = marksService(ctx);
   const read = {
     onRequest: [ctx.guards.authenticate],
     preValidation: [ctx.guards.requirePermission(P.examRead)],
@@ -32,6 +40,82 @@ export async function examsRoutes(app: FastifyInstance, ctx: PlatformContext) {
     onRequest: [ctx.guards.authenticate],
     preValidation: [ctx.guards.requirePermission(P.examManage)],
   };
+
+  const enter = {
+    onRequest: [ctx.guards.authenticate],
+    preValidation: [ctx.guards.requirePermission(P.marksEnter)],
+  };
+
+  r.get(
+    '/settings',
+    {
+      ...read,
+      schema: {
+        tags,
+        summary: "The school's exam rules (half marks allowed?)",
+        response: { 200: ExamSettingsSchema },
+      },
+    },
+    (req) => marks.settings(req.principal!),
+  );
+
+  r.put(
+    '/settings',
+    {
+      ...manage,
+      schema: {
+        tags,
+        summary: 'Change the exam rules (half marks off: 409 while any mark has a half)',
+        body: ExamSettingsPutSchema,
+        response: { 200: ExamSettingsSchema },
+      },
+    },
+    (req) => marks.putSettings(req.principal!, req.body, auditMeta(req)),
+  );
+
+  r.get(
+    '/:id/mark-sheets',
+    {
+      ...enter,
+      schema: {
+        tags,
+        summary: "An exam's mark sheets (paper × section) the caller may enter",
+        params: ExamIdParamsSchema,
+        response: { 200: MarkSheetListSchema },
+      },
+    },
+    (req) => marks.list(req.principal!, req.params.id),
+  );
+
+  r.get(
+    '/papers/:paperId/sections/:sectionId/marks',
+    {
+      ...enter,
+      schema: {
+        tags,
+        summary: "One section's marks for a paper",
+        params: MarkSheetParamsSchema,
+        response: { 200: MarkSheetSchema },
+      },
+    },
+    (req) => marks.get(req.principal!, req.params.paperId, req.params.sectionId),
+  );
+
+  r.put(
+    '/papers/:paperId/sections/:sectionId/marks',
+    {
+      ...enter,
+      schema: {
+        tags,
+        summary: 'Save changed marks of a section (marks or AB / ML / EX; both null clears)',
+        params: MarkSheetParamsSchema,
+        body: MarkSheetPutSchema,
+        response: { 200: MarkSheetSchema },
+      },
+    },
+    (req) =>
+      marks.put(req.principal!, req.params.paperId, req.params.sectionId, req.body, auditMeta(req)),
+  );
 
   r.get(
     '',

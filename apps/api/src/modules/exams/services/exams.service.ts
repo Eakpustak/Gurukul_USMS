@@ -123,6 +123,11 @@ export function examsService(ctx: PlatformContext) {
   const nameTaken = () => invalid('name', 'This year already has an exam with this name.');
 
   return {
+    /** One exam's summary (no date sheets). */
+    async summary(id: string): Promise<Exam> {
+      return one(await load(id));
+    },
+
     async list(who: Principal, yearId?: string): Promise<ExamList> {
       const years = await listAcademicYears(ctx.db);
       const year = yearId ? years.find((y) => y.id === yearId) : years.find((y) => y.isCurrent);
@@ -237,6 +242,11 @@ export function examsService(ctx: PlatformContext) {
     async remove(id: string, meta: AuditRequestMeta) {
       const before = await load(id);
       const papers = await examsRepo.papers(ctx.db, [id]);
+      const marks = await examsRepo.countExamMarks(ctx.db, id);
+      if (marks)
+        throw errors.conflict(
+          `${before.name} has ${marks} ${marks === 1 ? 'mark' : 'marks'} entered. Clear them before removing it.`,
+        );
       await ctx.db.$transaction(async (tx) => {
         await examsRepo.remove(tx, id);
         await ctx.audit.record(tx, meta, {
@@ -285,8 +295,25 @@ export function examsService(ctx: PlatformContext) {
       const next = sheetKey(body.papers);
       const result = await ctx.db.$transaction(async (tx) => {
         await examsRepo.lockExam(tx, id);
-        const before = sheetKey((await examsRepo.papers(tx, [id], classId)).map(paper));
+        const current = await examsRepo.papers(tx, [id], classId);
+        const before = sheetKey(current.map(paper));
         if (JSON.stringify(before) === JSON.stringify(next)) return false;
+        // Marks entered on a paper keep it: it can't go, and its max can't drop below them.
+        const stats = await examsRepo.markStats(tx, id, classId);
+        for (const p of current) {
+          const s = stats.get(p.id);
+          if (!s) continue;
+          const i = body.papers.findIndex((x) => x.subjectId === p.subjectId);
+          if (i < 0)
+            throw errors.conflict(
+              `${s.count} ${s.count === 1 ? 'mark is' : 'marks are'} entered for a paper you left out. Clear them first.`,
+            );
+          if (s.max !== null && body.papers[i]!.maxMarks < s.max)
+            throw invalid(
+              `papers.${i}.maxMarks`,
+              `A student already has ${s.max}; max marks can't be less.`,
+            );
+        }
         await examsRepo.replacePapers(
           tx,
           id,

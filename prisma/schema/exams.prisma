@@ -52,8 +52,53 @@ model ExamPaper {
   createdAt   DateTime    @default(now()) @map("created_at") @db.Timestamptz
   updatedAt   DateTime    @updatedAt @map("updated_at") @db.Timestamptz
 
+  marks ExamMark[]
+
   @@unique([examId, classId, subjectId])
   @@index([classId, date])
   @@index([subjectId])
   @@map("exam_papers")
+}
+
+/// One student's result on one paper (slice 2): marks, or a code AB / ML / EX — exactly one.
+/// A paper with marks can't be removed (FK restrict; the service says so first).
+model ExamMark {
+  id        String    @id @default(uuid(7)) @db.Uuid
+  schoolId  String    @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school    School    @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  paperId   String    @map("paper_id") @db.Uuid
+  paper     ExamPaper @relation(fields: [paperId], references: [id], onDelete: Restrict)
+  studentId String    @map("student_id") @db.Uuid
+  student   Student   @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  /// The section the student was in when marked (the mark sheet it belongs to).
+  sectionId String    @map("section_id") @db.Uuid
+  section   Section   @relation(fields: [sectionId], references: [id], onDelete: Restrict)
+  /// 0 … the paper's max, in steps of 0.5 (DB check); null when a code is set.
+  marks     Decimal?  @db.Decimal(5, 1)
+  /// AB (absent, counts 0) | ML (medical, left out) | EX (exempt, left out); null when marks set.
+  code      String?
+  createdBy String?   @map("created_by") @db.Uuid
+  updatedBy String?   @map("updated_by") @db.Uuid
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt DateTime  @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@unique([paperId, studentId])
+  @@index([paperId, sectionId])
+  @@index([studentId])
+  @@index([sectionId])
+  @@map("exam_marks")
+}
+
+/// The school's exam rules (one row per school; missing = defaults: whole marks).
+model ExamSettings {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  schoolId  String   @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school    School   @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  /// Allow half marks (32.5) on the marks grid.
+  halfMarks Boolean  @default(false) @map("half_marks")
+  updatedBy String?  @map("updated_by") @db.Uuid
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@unique([schoolId])
+  @@map("exam_settings")
 }

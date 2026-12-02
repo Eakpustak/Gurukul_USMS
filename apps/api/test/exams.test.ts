@@ -135,8 +135,9 @@ describe('exams: the year’s exams', () => {
     const dup = await api('POST', '/exams', principal, { ...halfYearly(), name: 'HALF-YEARLY' });
     expect(dup.statusCode).toBe(400);
     expect(dup.json().errors[0].path).toBe('name');
-    const audit = await t.db.auditLog.findFirstOrThrow({ where: { action: 'exams.exam.create' } });
-    expect(audit.entityId).toBe(id);
+    expect(
+      await t.db.auditLog.count({ where: { action: 'exams.exam.create', entityId: id } }),
+    ).toBe(1);
   });
 
   it('days must sit in the year, in order, up to 62 days', async () => {

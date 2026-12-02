@@ -6,6 +6,8 @@ export const EXAMS_PERMISSIONS = {
   examRead: 'exams:exam:read',
   /** Add, change and remove exams and date sheets. */
   examManage: 'exams:exam:manage',
+  /** Enter marks: own-class = the subjects and sections the teacher teaches (exams.md §13). */
+  marksEnter: 'exams:marks:enter',
 } as const;
 
 export const EXAM_KINDS = ['unit_test', 'term', 'final', 'other'] as const;
@@ -176,3 +178,122 @@ export function overlappingPapers(
   });
   return [...hit].sort((x, y) => x - y);
 }
+
+// ── Marks (slice 2) ──────────────────────────────────────────────────────────
+
+/** AB absent (counts 0, fails) · ML medical (left out) · EX exempt (left out). exams.md §13. */
+export const MARK_CODES = ['AB', 'ML', 'EX'] as const;
+export type MarkCode = (typeof MARK_CODES)[number];
+export const MARK_CODE_LABEL: Record<MarkCode, string> = {
+  AB: 'Absent',
+  ML: 'Medical',
+  EX: 'Exempt',
+};
+
+export type MarkCell = { marks: number | null; code: MarkCode | null };
+
+/**
+ * What a typed or pasted grid cell means: empty → nothing, a code (any case) or a number
+ * 0 … max, whole or (with half marks on) in steps of 0.5. A comma decimal ("32,5") is read too.
+ */
+export function parseMarkCell(
+  text: string,
+  maxMarks: number,
+  halfMarks: boolean,
+): { ok: true; value: MarkCell } | { ok: false; message: string } {
+  const t = text.trim().toUpperCase();
+  if (!t) return { ok: true, value: { marks: null, code: null } };
+  if ((MARK_CODES as readonly string[]).includes(t))
+    return { ok: true, value: { marks: null, code: t as MarkCode } };
+  if (!/^\d+([.,]\d+)?$/.test(t)) return { ok: false, message: 'A number, or AB / ML / EX' };
+  const n = Number(t.replace(',', '.'));
+  if (n > maxMarks) return { ok: false, message: `More than ${maxMarks}` };
+  if (!Number.isInteger(n * 2) || (!halfMarks && !Number.isInteger(n)))
+    return { ok: false, message: halfMarks ? 'Whole or half marks only' : 'Whole marks only' };
+  return { ok: true, value: { marks: n, code: null } };
+}
+
+/** A grid cell's text for a saved mark. */
+export const markText = (m: MarkCell) => m.code ?? (m.marks === null ? '' : String(m.marks));
+
+export const ExamSettingsSchema = z.object({
+  halfMarks: z.boolean(),
+  canManage: z.boolean(),
+});
+export type ExamSettings = z.infer<typeof ExamSettingsSchema>;
+export const ExamSettingsPutSchema = z.object({ halfMarks: z.boolean() });
+export type ExamSettingsPut = z.input<typeof ExamSettingsPutSchema>;
+
+export const MarkSheetParamsSchema = z.object({ paperId: z.uuid(), sectionId: z.uuid() });
+
+export const MarkEntrySchema = z
+  .object({
+    studentId: z.uuid(),
+    marks: z
+      .number()
+      .min(0, '0 or more')
+      .max(EXAM_MAX_MARKS)
+      .refine((n) => Number.isInteger(n * 2), 'Whole or half marks only')
+      .nullable(),
+    code: z.enum(MARK_CODES).nullable(),
+  })
+  .refine((m) => m.marks === null || m.code === null, {
+    path: ['code'],
+    message: 'Marks or a code, not both',
+  });
+export type MarkEntry = z.input<typeof MarkEntrySchema>;
+
+/** Changed rows only; marks and code both null clears the student's mark. */
+export const MarkSheetPutSchema = z.object({
+  marks: z.array(MarkEntrySchema).min(1).max(200),
+});
+export type MarkSheetPut = z.input<typeof MarkSheetPutSchema>;
+
+const SubjectRef = z.object({ id: z.uuid(), code: z.string(), name: z.string() });
+
+/** One mark sheet: a paper for one section of its class. */
+export const MarkSheetSummarySchema = z.object({
+  paperId: z.uuid(),
+  subject: SubjectRef,
+  classId: z.uuid(),
+  classLabel: z.string(),
+  sectionId: z.uuid(),
+  sectionName: z.string(),
+  date: IsoDateSchema,
+  maxMarks: z.number().int(),
+  /** Students on the sheet now. */
+  students: z.number().int(),
+  /** Of them, with marks or a code. */
+  entered: z.number().int(),
+});
+export type MarkSheetSummary = z.infer<typeof MarkSheetSummarySchema>;
+
+export const MarkSheetListSchema = z.object({
+  exam: ExamSchema,
+  /** Sheets the caller may enter, by class, section, then date. */
+  data: z.array(MarkSheetSummarySchema),
+});
+export type MarkSheetList = z.infer<typeof MarkSheetListSchema>;
+
+export const MarkSheetSchema = z.object({
+  exam: ExamSchema,
+  sheet: MarkSheetSummarySchema,
+  passMarks: z.number().int().nullable(),
+  halfMarks: z.boolean(),
+  /** Marks can't be entered before the paper's day. */
+  open: z.boolean(),
+  /** By roll no.; students marked here who have since left the section come last. */
+  rows: z.array(
+    z.object({
+      studentId: z.uuid(),
+      name: z.string(),
+      admissionNo: z.string(),
+      rollNo: z.number().int().nullable(),
+      /** False: no longer in this section (their mark is kept, read-only). */
+      inSection: z.boolean(),
+      marks: z.number().nullable(),
+      code: z.enum(MARK_CODES).nullable(),
+    }),
+  ),
+});
+export type MarkSheet = z.infer<typeof MarkSheetSchema>;

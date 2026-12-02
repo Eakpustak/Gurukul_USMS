@@ -24,6 +24,12 @@ export default defineClientModule({
       permission: EXAMS_PERMISSIONS.examRead,
       component: () => import('./routes/DateSheetPage'),
     },
+    {
+      path: '/exams/$id/marks',
+      title: 'Marks',
+      permission: EXAMS_PERMISSIONS.marksEnter,
+      component: () => import('./routes/MarksPage'),
+    },
   ],
   widgets: {},
   commands: [

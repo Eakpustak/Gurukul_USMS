@@ -1,7 +1,8 @@
 import { Link, useParams } from '@tanstack/react-router';
-import { ArrowLeft, ClipboardList, Save } from 'lucide-react';
+import { ArrowLeft, ClipboardList, PenLine, Save } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import {
+  EXAMS_PERMISSIONS,
   EXAM_KIND_LABEL,
   ExamPapersPutSchema,
   overlappingPapers,
@@ -20,12 +21,14 @@ import {
   toast,
 } from '@usms/ui';
 import { ApiError } from '../../../lib/api';
+import { useCan } from '../../../lib/bootstrap';
 import { formatDate } from '../../../lib/format';
 import { useExam, useSavePapers } from '../api';
 import { fieldErrors } from '../errors';
 import { examDays } from './ExamsPage';
 
 const LIST: string = '/exams';
+const MARKS: string = '/exams/$id/marks';
 
 interface Row {
   date: string;
@@ -58,6 +61,7 @@ const num = (s: string) => (s.trim() === '' ? null : Number(s));
 export default function DateSheetPage() {
   const { id } = useParams({ strict: false }) as { id?: string };
   const q = useExam(id);
+  const canEnterMarks = useCan(EXAMS_PERMISSIONS.marksEnter);
   const [classId, setClassId] = useState<string | null>(null);
   const d = q.data;
   const cls = d?.classes.find((c) => c.id === classId) ?? d?.classes[0];
@@ -93,25 +97,34 @@ export default function DateSheetPage() {
                 {examDays(d.exam)} · {d.year.label}
               </p>
             </div>
-            {d.classes.length ? (
-              <label className="flex flex-col gap-1 text-sm">
-                <span className="text-muted">Class</span>
-                <select
-                  value={cls?.id ?? ''}
-                  onChange={(e) => setClassId(e.target.value)}
-                  className={cn(inputClass, 'h-9 min-w-48')}
-                >
-                  {d.classes.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.label}
-                      {c.papers.length
-                        ? ` · ${c.papers.length} ${c.papers.length === 1 ? 'paper' : 'papers'}`
-                        : ''}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            ) : null}
+            <div className="flex flex-wrap items-end gap-3">
+              {canEnterMarks && d.exam.papers ? (
+                <Button asChild variant="outline">
+                  <Link to={MARKS} params={{ id: d.exam.id } as never}>
+                    <PenLine /> Enter marks
+                  </Link>
+                </Button>
+              ) : null}
+              {d.classes.length ? (
+                <label className="flex flex-col gap-1 text-sm">
+                  <span className="text-muted">Class</span>
+                  <select
+                    value={cls?.id ?? ''}
+                    onChange={(e) => setClassId(e.target.value)}
+                    className={cn(inputClass, 'h-9 min-w-48')}
+                  >
+                    {d.classes.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.label}
+                        {c.papers.length
+                          ? ` · ${c.papers.length} ${c.papers.length === 1 ? 'paper' : 'papers'}`
+                          : ''}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              ) : null}
+            </div>
           </header>
           {!cls ? (
             <EmptyState icon={<ClipboardList />} title={`No classes in ${d.year.label}`}>

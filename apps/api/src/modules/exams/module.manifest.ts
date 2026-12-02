@@ -8,17 +8,21 @@ export default defineModule<PlatformContext>({
   name: 'Exams & Results',
   description:
     "The year's exams and each class's date sheet; marks, results and report cards follow.",
-  version: '0.1.0',
+  version: '0.2.0',
   group: 'academics',
   icon: 'clipboard-list',
   defaultEnabled: false,
-  dependsOn: ['academics', 'core.settings'],
-  pages: 2,
+  dependsOn: ['academics', 'students', 'core.settings'],
+  pages: 3,
   permissions: [
     { key: EXAMS_PERMISSIONS.examRead, description: 'See exams and date sheets' },
     {
       key: EXAMS_PERMISSIONS.examManage,
       description: 'Add, change and remove exams and date sheets',
+    },
+    {
+      key: EXAMS_PERMISSIONS.marksEnter,
+      description: 'Enter marks (own-class: subjects and sections taught)',
     },
   ],
   flags: [],
