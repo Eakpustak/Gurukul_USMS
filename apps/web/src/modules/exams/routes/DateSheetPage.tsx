@@ -1,0 +1,391 @@
+import { Link, useParams } from '@tanstack/react-router';
+import { ArrowLeft, ClipboardList, Save } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import {
+  EXAM_KIND_LABEL,
+  ExamPapersPutSchema,
+  overlappingPapers,
+  type ExamClassSheet,
+  type ExamPaperInput,
+} from '@usms/shared';
+import {
+  Badge,
+  Button,
+  EmptyState,
+  ErrorState,
+  Input,
+  Skeleton,
+  cn,
+  inputClass,
+  toast,
+} from '@usms/ui';
+import { ApiError } from '../../../lib/api';
+import { formatDate } from '../../../lib/format';
+import { useExam, useSavePapers } from '../api';
+import { fieldErrors } from '../errors';
+import { examDays } from './ExamsPage';
+
+const LIST: string = '/exams';
+
+interface Row {
+  date: string;
+  startTime: string;
+  durationMin: string;
+  maxMarks: string;
+  passMarks: string;
+}
+const empty: Row = { date: '', startTime: '', durationMin: '', maxMarks: '', passMarks: '' };
+const rowsOf = (c: ExamClassSheet): Record<string, Row> =>
+  Object.fromEntries(
+    c.subjects.map((s) => {
+      const p = c.papers.find((x) => x.subjectId === s.id);
+      return [
+        s.id,
+        p
+          ? {
+              date: p.date,
+              startTime: p.startTime ?? '',
+              durationMin: p.durationMin?.toString() ?? '',
+              maxMarks: String(p.maxMarks),
+              passMarks: p.passMarks?.toString() ?? '',
+            }
+          : empty,
+      ];
+    }),
+  );
+const num = (s: string) => (s.trim() === '' ? null : Number(s));
+
+export default function DateSheetPage() {
+  const { id } = useParams({ strict: false }) as { id?: string };
+  const q = useExam(id);
+  const [classId, setClassId] = useState<string | null>(null);
+  const d = q.data;
+  const cls = d?.classes.find((c) => c.id === classId) ?? d?.classes[0];
+
+  return (
+    <div className="flex flex-col gap-5">
+      <div>
+        <Button asChild variant="ghost" size="sm">
+          <Link to={LIST}>
+            <ArrowLeft /> Exams
+          </Link>
+        </Button>
+      </div>
+      {q.isPending ? (
+        <div className="flex flex-col gap-3" aria-busy="true">
+          <Skeleton className="h-10 w-72" />
+          <Skeleton className="h-64 w-full rounded-[10px]" />
+        </div>
+      ) : q.isError ? (
+        <ErrorState
+          detail={q.error.message}
+          requestId={q.error instanceof ApiError ? q.error.requestId : undefined}
+          onRetry={() => void q.refetch()}
+        />
+      ) : !d ? null : (
+        <>
+          <header className="flex flex-wrap items-end justify-between gap-3">
+            <div className="flex flex-col gap-1">
+              <h1 className="flex flex-wrap items-center gap-2 text-[2rem] font-semibold">
+                {d.exam.name} <Badge tone="brand">{EXAM_KIND_LABEL[d.exam.kind]}</Badge>
+              </h1>
+              <p className="text-muted">
+                {examDays(d.exam)} · {d.year.label}
+              </p>
+            </div>
+            {d.classes.length ? (
+              <label className="flex flex-col gap-1 text-sm">
+                <span className="text-muted">Class</span>
+                <select
+                  value={cls?.id ?? ''}
+                  onChange={(e) => setClassId(e.target.value)}
+                  className={cn(inputClass, 'h-9 min-w-48')}
+                >
+                  {d.classes.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.label}
+                      {c.papers.length
+                        ? ` · ${c.papers.length} ${c.papers.length === 1 ? 'paper' : 'papers'}`
+                        : ''}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            ) : null}
+          </header>
+          {!cls ? (
+            <EmptyState icon={<ClipboardList />} title={`No classes in ${d.year.label}`}>
+              Add classes under Academics first.
+            </EmptyState>
+          ) : !cls.subjects.length ? (
+            <EmptyState icon={<ClipboardList />} title={`${cls.label} has no subjects`}>
+              Choose the subjects it takes under Academics, then set its date sheet here.
+            </EmptyState>
+          ) : (
+            <Sheet
+              key={`${cls.id}:${d.exam.updatedAt}`}
+              examId={d.exam.id}
+              cls={cls}
+              startsOn={d.exam.startsOn}
+              endsOn={d.exam.endsOn}
+              canManage={d.canManage}
+            />
+          )}
+        </>
+      )}
+    </div>
+  );
+}
+
+function Sheet({
+  examId,
+  cls,
+  startsOn,
+  endsOn,
+  canManage,
+}: {
+  examId: string;
+  cls: ExamClassSheet;
+  startsOn: string;
+  endsOn: string;
+  canManage: boolean;
+}) {
+  const save = useSavePapers(examId);
+  const [rows, setRows] = useState(() => rowsOf(cls));
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [formError, setFormError] = useState<string | null>(null);
+  const [fill, setFill] = useState({ maxMarks: '', passMarks: '' });
+  const saved = useMemo(() => JSON.stringify(rowsOf(cls)), [cls]);
+  const dirty = JSON.stringify(rows) !== saved;
+
+  // Someone else saved meanwhile (live refresh): take theirs when there's nothing unsaved here.
+  useEffect(() => {
+    if (!dirty) setRows(rowsOf(cls));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [saved]);
+
+  const set = (subjectId: string, k: keyof Row, v: string) =>
+    setRows((r) => ({ ...r, [subjectId]: { ...r[subjectId]!, [k]: v } }));
+
+  const chosen = cls.subjects.filter((s) => rows[s.id]!.date);
+  const payload = (): ExamPaperInput[] =>
+    chosen.map((s) => {
+      const r = rows[s.id]!;
+      return {
+        subjectId: s.id,
+        date: r.date,
+        startTime: r.startTime || null,
+        durationMin: num(r.durationMin),
+        maxMarks: num(r.maxMarks) ?? Number.NaN,
+        passMarks: num(r.passMarks),
+      };
+    });
+  /** "papers.2.date" → "<subjectId>.date" */
+  const bySubject = (path: string, message: string): [string, string] => {
+    const m = path.match(/^papers\.(\d+)\.(\w+)/);
+    const s = m ? chosen[Number(m[1])] : undefined;
+    return [s ? `${s.id}.${m![2]}` : path, message];
+  };
+
+  const submit = () => {
+    setFormError(null);
+    const papers = payload();
+    const check = ExamPapersPutSchema.safeParse({ papers });
+    const local: Array<[string, string]> = check.success
+      ? overlappingPapers(papers).map((i) =>
+          bySubject(`papers.${i}.startTime`, 'Overlaps another paper that day'),
+        )
+      : check.error.issues.map((i) => bySubject(i.path.join('.'), i.message));
+    if (local.length) {
+      setErrors(Object.fromEntries(local));
+      return;
+    }
+    setErrors({});
+    save.mutate(
+      { classId: cls.id, body: { papers } },
+      {
+        onSuccess: () =>
+          toast.success('Date sheet saved', {
+            description: `${cls.label} · ${papers.length} ${papers.length === 1 ? 'paper' : 'papers'}`,
+          }),
+        onError: (err) => {
+          const fe = Object.entries(fieldErrors(err)).map(([p, m]) => bySubject(p, m));
+          setErrors(Object.fromEntries(fe));
+          setFormError(fe.length ? 'Check the highlighted rows.' : err.message);
+        },
+      },
+    );
+  };
+
+  const fillAll = () =>
+    setRows((r) =>
+      Object.fromEntries(
+        Object.entries(r).map(([k, v]) => [
+          k,
+          {
+            ...v,
+            ...(fill.maxMarks ? { maxMarks: fill.maxMarks } : {}),
+            ...(fill.passMarks ? { passMarks: fill.passMarks } : {}),
+          },
+        ]),
+      ),
+    );
+
+  const cell = 'h-9 w-full min-w-0';
+  const err = (sid: string, k: string) => errors[`${sid}.${k}`];
+
+  return (
+    <section className="flex flex-col gap-4" aria-label={`${cls.label} date sheet`}>
+      {canManage ? (
+        <div className="flex flex-wrap items-end gap-2 rounded-[10px] border border-border bg-surface-1 px-4 py-3">
+          <p className="w-full text-sm text-muted sm:w-auto sm:flex-1">
+            Leave a subject&apos;s date empty for no paper. Dates: {formatDate(startsOn)} –{' '}
+            {formatDate(endsOn)}.
+          </p>
+          <label className="flex flex-col gap-1 text-sm">
+            <span className="text-muted">Max marks</span>
+            <Input
+              inputMode="numeric"
+              className="h-9 w-24"
+              value={fill.maxMarks}
+              onChange={(e) => setFill((f) => ({ ...f, maxMarks: e.target.value }))}
+            />
+          </label>
+          <label className="flex flex-col gap-1 text-sm">
+            <span className="text-muted">Pass marks</span>
+            <Input
+              inputMode="numeric"
+              className="h-9 w-24"
+              value={fill.passMarks}
+              onChange={(e) => setFill((f) => ({ ...f, passMarks: e.target.value }))}
+            />
+          </label>
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={!fill.maxMarks && !fill.passMarks}
+            onClick={fillAll}
+          >
+            Set for every subject
+          </Button>
+        </div>
+      ) : null}
+
+      <div className="overflow-x-auto rounded-[10px] border border-border">
+        <table className="w-full min-w-[44rem] text-sm">
+          <thead className="bg-surface-2 text-left text-muted">
+            <tr>
+              <th scope="col" className="px-3 py-2 font-medium">
+                Subject
+              </th>
+              <th scope="col" className="px-3 py-2 font-medium">
+                Date
+              </th>
+              <th scope="col" className="px-3 py-2 font-medium">
+                Starts
+              </th>
+              <th scope="col" className="px-3 py-2 font-medium">
+                Minutes
+              </th>
+              <th scope="col" className="px-3 py-2 font-medium">
+                Max
+              </th>
+              <th scope="col" className="px-3 py-2 font-medium">
+                Pass
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {cls.subjects.map((s) => {
+              const r = rows[s.id]!;
+              const rowErrors = (
+                ['subjectId', 'date', 'startTime', 'durationMin', 'maxMarks', 'passMarks'] as const
+              )
+                .map((k) => err(s.id, k))
+                .filter(Boolean);
+              return (
+                <tr key={s.id} className="border-t border-border align-top">
+                  <th scope="row" className="px-3 py-2 text-left font-normal">
+                    <span className="font-medium">{s.name}</span>
+                    <span className="block text-[0.857rem] text-muted">
+                      {s.code}
+                      {s.isOptional ? ' · optional' : ''}
+                    </span>
+                    {rowErrors.length ? (
+                      <span role="alert" className="mt-1 block text-[0.857rem] text-danger">
+                        {rowErrors.join(' · ')}
+                      </span>
+                    ) : null}
+                  </th>
+                  {canManage ? (
+                    <>
+                      <td className="px-2 py-2">
+                        <Input
+                          type="date"
+                          aria-label={`${s.name}: date`}
+                          aria-invalid={Boolean(err(s.id, 'date')) || undefined}
+                          className={cell}
+                          min={startsOn}
+                          max={endsOn}
+                          value={r.date}
+                          onChange={(e) => set(s.id, 'date', e.target.value)}
+                        />
+                      </td>
+                      <td className="px-2 py-2">
+                        <Input
+                          type="time"
+                          aria-label={`${s.name}: start time`}
+                          aria-invalid={Boolean(err(s.id, 'startTime')) || undefined}
+                          className={cell}
+                          disabled={!r.date}
+                          value={r.startTime}
+                          onChange={(e) => set(s.id, 'startTime', e.target.value)}
+                        />
+                      </td>
+                      {(['durationMin', 'maxMarks', 'passMarks'] as const).map((k) => (
+                        <td key={k} className="px-2 py-2">
+                          <Input
+                            inputMode="numeric"
+                            aria-label={`${s.name}: ${k === 'durationMin' ? 'minutes' : k === 'maxMarks' ? 'max marks' : 'pass marks'}`}
+                            aria-invalid={Boolean(err(s.id, k)) || undefined}
+                            className={cn(cell, 'w-20')}
+                            disabled={!r.date}
+                            value={r[k]}
+                            onChange={(e) => set(s.id, k, e.target.value)}
+                          />
+                        </td>
+                      ))}
+                    </>
+                  ) : (
+                    <>
+                      <td className="px-3 py-2">{r.date ? formatDate(r.date) : '—'}</td>
+                      <td className="px-3 py-2">{r.startTime || '—'}</td>
+                      <td className="px-3 py-2">{r.durationMin || '—'}</td>
+                      <td className="px-3 py-2">{r.maxMarks || '—'}</td>
+                      <td className="px-3 py-2">{r.passMarks || '—'}</td>
+                    </>
+                  )}
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+
+      {canManage ? (
+        <div className="flex flex-wrap items-center justify-end gap-3">
+          {formError ? (
+            <p role="alert" className="text-sm text-danger">
+              {formError}
+            </p>
+          ) : dirty ? (
+            <p className="text-sm text-muted">Unsaved changes</p>
+          ) : null}
+          <Button variant="primary" loading={save.isPending} disabled={!dirty} onClick={submit}>
+            <Save /> Save date sheet
+          </Button>
+        </div>
+      ) : null}
+    </section>
+  );
+}

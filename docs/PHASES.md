@@ -72,7 +72,7 @@ Legend: ✅ exit criteria · 📦 deliverables
 
 📦
 
-- `exams`: types, schedule, grade scales, weightage, co-scholastic
+- `exams`: types, schedule, grade scales, weightage, co-scholastic (slice 1: exams per year and class date sheets)
 - Marks entry grid (paste from Excel), lock/approve, publish toggle
 - Report card PDF templates (school-branded), bulk print, hall tickets
 - Parent result view (after publish)
