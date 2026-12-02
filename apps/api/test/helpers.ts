@@ -148,6 +148,7 @@ export async function resetSchoolData(db: Db) {
   await db.examSheet.deleteMany();
   await db.examMark.deleteMany();
   await db.examSettings.deleteMany();
+  await db.examGradeScale.deleteMany();
   await db.examPaper.deleteMany();
   await db.exam.deleteMany();
   await db.feeRefund.deleteMany();

@@ -92,13 +92,17 @@ model ExamMark {
 
 /// The school's exam rules (one row per school; missing = defaults: whole marks).
 model ExamSettings {
-  id        String   @id @default(uuid(7)) @db.Uuid
-  schoolId  String   @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
-  school    School   @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  id                   String   @id @default(uuid(7)) @db.Uuid
+  schoolId             String   @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school               School   @relation(fields: [schoolId], references: [id], onDelete: Restrict)
   /// Allow half marks (32.5) on the marks grid.
-  halfMarks Boolean  @default(false) @map("half_marks")
-  updatedBy String?  @map("updated_by") @db.Uuid
-  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz
+  halfMarks            Boolean  @default(false) @map("half_marks")
+  /// Overall % a student needs to pass (0–100, DB check). exams.md §13 (6).
+  overallPassPercent   Int      @default(33) @map("overall_pass_percent")
+  /// Failed papers that still count as compartment, not fail (0–5, DB check).
+  compartmentMaxPapers Int      @default(2) @map("compartment_max_papers")
+  updatedBy            String?  @map("updated_by") @db.Uuid
+  updatedAt            DateTime @updatedAt @map("updated_at") @db.Timestamptz
 
   @@unique([schoolId])
   @@map("exam_settings")
@@ -131,4 +135,27 @@ model ExamSheet {
   @@unique([paperId, sectionId])
   @@index([sectionId])
   @@map("exam_sheets")
+}
+
+/// A school-defined grade scale (slice 4, exams.md §13 (5)): bands of "from x %" → grade, used by
+/// the classes named (by class name, so it carries over years); one is the school default.
+model ExamGradeScale {
+  id         String   @id @default(uuid(7)) @db.Uuid
+  schoolId   String   @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school     School   @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  /// 2–40; unique per school in any case (functional index in the migration).
+  name       String
+  /// [{ minPercent, grade, point, remark }] highest first; lowest band from 0 %.
+  bands      Json
+  /// Class names (e.g. "1", "6", "Nursery") that use this scale; a name in one scale only.
+  classNames String[] @map("class_names")
+  /// The scale for classes no scale names. At most one per school (partial unique index).
+  isDefault  Boolean  @default(false) @map("is_default")
+  createdBy  String?  @map("created_by") @db.Uuid
+  updatedBy  String?  @map("updated_by") @db.Uuid
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt  DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@index([schoolId])
+  @@map("exam_grade_scales")
 }

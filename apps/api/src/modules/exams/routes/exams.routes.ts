@@ -15,6 +15,11 @@ import {
   ExamSchema,
   ExamSettingsPutSchema,
   ExamSettingsSchema,
+  GradeScaleIdParamsSchema,
+  GradeScaleInputSchema,
+  GradeScaleSchema,
+  GradingRulesSchema,
+  GradingSchema,
   MarkSheetListSchema,
   MarkSheetParamsSchema,
   MarkSheetPutSchema,
@@ -24,6 +29,7 @@ import {
 import type { PlatformContext } from '../../../platform/context.js';
 import { auditMeta } from '../../../platform/http/meta.js';
 import { examsService } from '../services/exams.service.js';
+import { gradingService } from '../services/grading.service.js';
 import { marksService } from '../services/marks.service.js';
 
 const P = EXAMS_PERMISSIONS;
@@ -33,6 +39,7 @@ export async function examsRoutes(app: FastifyInstance, ctx: PlatformContext) {
   const r = app.withTypeProvider<ZodTypeProvider>();
   const svc = examsService(ctx);
   const marks = marksService(ctx);
+  const grading = gradingService(ctx);
   const read = {
     onRequest: [ctx.guards.authenticate],
     preValidation: [ctx.guards.requirePermission(P.examRead)],
@@ -72,6 +79,79 @@ export async function examsRoutes(app: FastifyInstance, ctx: PlatformContext) {
       },
     },
     (req) => marks.putSettings(req.principal!, req.body, auditMeta(req)),
+  );
+
+  r.get(
+    '/grading',
+    {
+      ...read,
+      schema: {
+        tags,
+        summary: "The school's grade scales, pass rule and the class names to assign",
+        response: { 200: GradingSchema },
+      },
+    },
+    (req) => grading.get(req.principal!),
+  );
+
+  r.put(
+    '/grading/rules',
+    {
+      ...manage,
+      schema: {
+        tags,
+        summary: 'Set the pass rule: overall % and how many failed papers are compartment',
+        body: GradingRulesSchema,
+        response: { 200: GradingRulesSchema },
+      },
+    },
+    (req) => grading.putRules(req.body, auditMeta(req)),
+  );
+
+  r.post(
+    '/grade-scales',
+    {
+      ...manage,
+      schema: {
+        tags,
+        summary: 'Add a grade scale (the first one becomes the default)',
+        body: GradeScaleInputSchema,
+        response: { 201: GradeScaleSchema },
+      },
+    },
+    async (req, reply) => {
+      reply.code(201);
+      return grading.create(req.body, auditMeta(req));
+    },
+  );
+
+  r.put(
+    '/grade-scales/:scaleId',
+    {
+      ...manage,
+      schema: {
+        tags,
+        summary: 'Change a grade scale: name, bands, classes, default',
+        params: GradeScaleIdParamsSchema,
+        body: GradeScaleInputSchema,
+        response: { 200: GradeScaleSchema },
+      },
+    },
+    (req) => grading.update(req.params.scaleId, req.body, auditMeta(req)),
+  );
+
+  r.delete(
+    '/grade-scales/:scaleId',
+    {
+      ...manage,
+      schema: {
+        tags,
+        summary: 'Remove a grade scale (not the default while others exist)',
+        params: GradeScaleIdParamsSchema,
+        response: { 200: z.object({ ok: z.literal(true) }) },
+      },
+    },
+    (req) => grading.remove(req.params.scaleId, auditMeta(req)),
   );
 
   r.get(

@@ -4,6 +4,8 @@ import type {
   ExamPapersPut,
   ExamPatch,
   ExamSettingsPut,
+  GradeScaleInput,
+  GradingRules,
   MarkSheetPut,
   SheetActionInput,
 } from '@usms/shared';
@@ -140,5 +142,47 @@ export function useSheetAction(paperId: string, sectionId: string) {
       qc.setQueryData([...examsKey, 'marks', paperId, sectionId], data);
       void qc.invalidateQueries({ queryKey: [...examsKey, 'mark-sheets'] });
     },
+  });
+}
+
+/** Grade scales, the pass rule and the class names to assign (slice 4). */
+export function useGrading() {
+  return useQuery({
+    queryKey: [...examsKey, 'grading'],
+    queryFn: () => unwrap(api.GET('/api/v1/exams/grading')),
+  });
+}
+
+export function useSaveScale() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (v: { id?: string; body: GradeScaleInput }) =>
+      v.id
+        ? unwrap(
+            api.PUT('/api/v1/exams/grade-scales/{scaleId}', {
+              params: { path: { scaleId: v.id } },
+              body: v.body as never,
+            }),
+          )
+        : unwrap(api.POST('/api/v1/exams/grade-scales', { body: v.body as never })),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: [...examsKey, 'grading'] }),
+  });
+}
+
+export function useDeleteScale() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (scaleId: string) =>
+      unwrap(api.DELETE('/api/v1/exams/grade-scales/{scaleId}', { params: { path: { scaleId } } })),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: [...examsKey, 'grading'] }),
+  });
+}
+
+export function useSaveGradingRules() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: GradingRules) =>
+      unwrap(api.PUT('/api/v1/exams/grading/rules', { body: body as never })),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: [...examsKey, 'grading'] }),
   });
 }

@@ -19,6 +19,12 @@ export default defineClientModule({
       component: () => import('./routes/ExamsPage'),
     },
     {
+      path: '/exams/grading',
+      title: 'Grading',
+      permission: EXAMS_PERMISSIONS.examRead,
+      component: () => import('./routes/GradingPage'),
+    },
+    {
       path: '/exams/$id',
       title: 'Date sheet',
       permission: EXAMS_PERMISSIONS.examRead,

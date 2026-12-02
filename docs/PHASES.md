@@ -72,7 +72,7 @@ Legend: ✅ exit criteria · 📦 deliverables
 
 📦
 
-- `exams`: types, schedule, grade scales, weightage, co-scholastic (slice 1: exams per year and class date sheets; slice 2: marks entry grid with AB / ML / EX, half marks setting, paste from Excel; slice 3: submit → class teacher check → principal lock)
+- `exams`: types, schedule, grade scales, weightage, co-scholastic (slice 1: exams per year and class date sheets; slice 2: marks entry grid with AB / ML / EX, half marks setting, paste from Excel; slice 3: submit → class teacher check → principal lock; slice 4: grade scales and pass rule)
 - Marks entry grid (paste from Excel), lock/approve, publish toggle
 - Report card PDF templates (school-branded), bulk print, hall tickets
 - Parent result view (after publish)

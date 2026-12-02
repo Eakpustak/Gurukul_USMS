@@ -342,3 +342,129 @@ export const MarkSheetSchema = z.object({
   ),
 });
 export type MarkSheet = z.infer<typeof MarkSheetSchema>;
+
+// ── Grading (slice 4) ────────────────────────────────────────────────────────
+
+/** One band: from `minPercent` % (inclusive) up to the next band → `grade`. */
+export const GradeBandSchema = z.object({
+  minPercent: z.number().int('Whole %').min(0, '0 or more').max(100, 'Up to 100'),
+  grade: z.string().trim().min(1, 'Required').max(4, 'Up to 4 characters'),
+  point: z
+    .number()
+    .min(0)
+    .max(10, 'Up to 10')
+    .refine((n) => Number.isInteger(n * 10), 'One decimal at most')
+    .nullish()
+    .transform((v) => v ?? null),
+  remark: z
+    .string()
+    .trim()
+    .max(30, 'Up to 30 characters')
+    .nullish()
+    .transform((v) => v || null),
+});
+export type GradeBand = z.output<typeof GradeBandSchema>;
+
+export const GradeScaleInputSchema = z
+  .object({
+    name: z.string().trim().min(2, 'At least 2 characters').max(40, 'Up to 40 characters'),
+    bands: z.array(GradeBandSchema).min(2, 'At least 2 bands').max(15, 'Up to 15 bands'),
+    classNames: z.array(z.string().trim().min(1).max(30)).max(30).default([]),
+    isDefault: z.boolean().default(false),
+  })
+  .superRefine((s, c) => {
+    const mins = new Set<number>();
+    const grades = new Set<string>();
+    s.bands.forEach((b, i) => {
+      if (mins.has(b.minPercent))
+        c.addIssue({ code: 'custom', path: ['bands', i, 'minPercent'], message: 'Used twice' });
+      mins.add(b.minPercent);
+      const g = b.grade.toUpperCase();
+      if (grades.has(g))
+        c.addIssue({ code: 'custom', path: ['bands', i, 'grade'], message: 'Used twice' });
+      grades.add(g);
+    });
+    if (!mins.has(0))
+      c.addIssue({
+        code: 'custom',
+        path: ['bands'],
+        message: 'The lowest band must start at 0 %',
+      });
+    if (new Set(s.classNames.map((n) => n.toLowerCase())).size !== s.classNames.length)
+      c.addIssue({ code: 'custom', path: ['classNames'], message: 'A class is listed twice' });
+  });
+export type GradeScaleInput = z.input<typeof GradeScaleInputSchema>;
+
+export const GradeScaleSchema = z.object({
+  id: z.uuid(),
+  name: z.string(),
+  /** Highest first. */
+  bands: z.array(
+    z.object({
+      minPercent: z.number().int(),
+      grade: z.string(),
+      point: z.number().nullable(),
+      remark: z.string().nullable(),
+    }),
+  ),
+  classNames: z.array(z.string()),
+  isDefault: z.boolean(),
+  updatedAt: z.string(),
+});
+export type GradeScale = z.infer<typeof GradeScaleSchema>;
+
+export const GradingRulesSchema = z.object({
+  /** Overall % needed to pass (§13 (6)). */
+  overallPassPercent: z.number().int().min(0, '0 or more').max(100, 'Up to 100'),
+  /** Failed papers that still count as compartment (0 = none). */
+  compartmentMaxPapers: z.number().int().min(0, '0 or more').max(5, 'Up to 5'),
+});
+export type GradingRules = z.infer<typeof GradingRulesSchema>;
+
+export const GradingSchema = z.object({
+  scales: z.array(GradeScaleSchema),
+  /** Class names of the current year in ladder order (to choose from). */
+  classNames: z.array(z.string()),
+  rules: GradingRulesSchema,
+  canManage: z.boolean(),
+});
+export type Grading = z.infer<typeof GradingSchema>;
+
+export const GradeScaleIdParamsSchema = z.object({ scaleId: z.uuid() });
+
+/** The band a percentage falls in (bands in any order; highest `minPercent` ≤ percent wins). */
+export function gradeFor<B extends { minPercent: number }>(percent: number, bands: B[]): B | null {
+  let best: B | null = null;
+  for (const b of bands)
+    if (percent >= b.minPercent && (!best || b.minPercent > best.minPercent)) best = b;
+  return best;
+}
+
+/** Ready-made scales the office can start from (§13 (5)). */
+export const GRADE_PRESETS: ReadonlyArray<{ key: string; name: string; bands: GradeBand[] }> = [
+  {
+    key: 'eight-point',
+    name: '8-point (A1–E)',
+    bands: [
+      { minPercent: 91, grade: 'A1', point: 10, remark: 'Outstanding' },
+      { minPercent: 81, grade: 'A2', point: 9, remark: 'Excellent' },
+      { minPercent: 71, grade: 'B1', point: 8, remark: 'Very good' },
+      { minPercent: 61, grade: 'B2', point: 7, remark: 'Good' },
+      { minPercent: 51, grade: 'C1', point: 6, remark: 'Above average' },
+      { minPercent: 41, grade: 'C2', point: 5, remark: 'Average' },
+      { minPercent: 33, grade: 'D', point: 4, remark: 'Pass' },
+      { minPercent: 0, grade: 'E', point: null, remark: 'Needs improvement' },
+    ],
+  },
+  {
+    key: 'five-letter',
+    name: 'Simple A–E',
+    bands: [
+      { minPercent: 80, grade: 'A', point: null, remark: 'Excellent' },
+      { minPercent: 60, grade: 'B', point: null, remark: 'Very good' },
+      { minPercent: 45, grade: 'C', point: null, remark: 'Good' },
+      { minPercent: 33, grade: 'D', point: null, remark: 'Pass' },
+      { minPercent: 0, grade: 'E', point: null, remark: 'Needs improvement' },
+    ],
+  },
+];

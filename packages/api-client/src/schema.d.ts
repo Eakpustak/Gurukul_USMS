@@ -14938,6 +14938,266 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/exams/grading": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The school's grade scales, pass rule and the class names to assign */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            scales: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                bands: {
+                                    minPercent: number;
+                                    grade: string;
+                                    point: number | null;
+                                    remark: string | null;
+                                }[];
+                                classNames: string[];
+                                isDefault: boolean;
+                                updatedAt: string;
+                            }[];
+                            classNames: string[];
+                            rules: {
+                                overallPassPercent: number;
+                                compartmentMaxPapers: number;
+                            };
+                            canManage: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/exams/grading/rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set the pass rule: overall % and how many failed papers are compartment */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        overallPassPercent: number;
+                        compartmentMaxPapers: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            overallPassPercent: number;
+                            compartmentMaxPapers: number;
+                        };
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/exams/grade-scales": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add a grade scale (the first one becomes the default) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        name: string;
+                        bands: {
+                            minPercent: number;
+                            grade: string;
+                            point?: number | null;
+                            remark?: string | null;
+                        }[];
+                        /** @default [] */
+                        classNames?: string[];
+                        /** @default false */
+                        isDefault?: boolean;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            name: string;
+                            bands: {
+                                minPercent: number;
+                                grade: string;
+                                point: number | null;
+                                remark: string | null;
+                            }[];
+                            classNames: string[];
+                            isDefault: boolean;
+                            updatedAt: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/exams/grade-scales/{scaleId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Change a grade scale: name, bands, classes, default */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    scaleId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        name: string;
+                        bands: {
+                            minPercent: number;
+                            grade: string;
+                            point?: number | null;
+                            remark?: string | null;
+                        }[];
+                        /** @default [] */
+                        classNames?: string[];
+                        /** @default false */
+                        isDefault?: boolean;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            name: string;
+                            bands: {
+                                minPercent: number;
+                                grade: string;
+                                point: number | null;
+                                remark: string | null;
+                            }[];
+                            classNames: string[];
+                            isDefault: boolean;
+                            updatedAt: string;
+                        };
+                    };
+                };
+            };
+        };
+        post?: never;
+        /** Remove a grade scale (not the default while others exist) */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    scaleId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            ok: true;
+                        };
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/exams/{id}/mark-sheets": {
         parameters: {
             query?: never;

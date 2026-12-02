@@ -1,5 +1,5 @@
 import { Link } from '@tanstack/react-router';
-import { ChevronRight, ClipboardList, Pencil, Plus } from 'lucide-react';
+import { ChevronRight, ClipboardList, Gauge, Pencil, Plus } from 'lucide-react';
 import { useEffect, useState, type FormEvent } from 'react';
 import {
   EXAM_KINDS,
@@ -30,6 +30,7 @@ import { fieldErrors } from '../errors';
 
 // Module routes are registered at runtime, so their paths aren't in the router's literal types.
 const SHEET: string = '/exams/$id';
+const GRADING: string = '/exams/grading';
 
 export const examDays = (e: Pick<Exam, 'startsOn' | 'endsOn'>) =>
   e.startsOn === e.endsOn
@@ -70,6 +71,11 @@ export default function ExamsPage() {
             </label>
           ) : null}
           {s?.canManage ? <HalfMarks /> : null}
+          <Button asChild variant="outline">
+            <Link to={GRADING}>
+              <Gauge /> Grading
+            </Link>
+          </Button>
           {s?.canManage && s.year ? (
             <Button variant="primary" onClick={() => setEditing('new')}>
               <Plus /> Add exam
