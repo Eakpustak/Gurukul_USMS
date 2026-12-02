@@ -1,0 +1,104 @@
+// exams — tables owned by this module. Prefix: exam_*
+// FKs only to shared-kernel tables (MODULES.md §5) and to its own tables.
+// Every table belongs to a school (ADR-020): school_id + RLS, unique keys per school.
+
+/// One exam of an academic year (Unit Test 1, Half-yearly…). Name unique per year, any case
+/// (functional index in the migration).
+model Exam {
+  id             String       @id @default(uuid(7)) @db.Uuid
+  /// Owning school (ADR-020). Filled from the tenant context; RLS enforces it.
+  schoolId       String       @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school         School       @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  academicYearId String       @map("academic_year_id") @db.Uuid
+  academicYear   AcademicYear @relation(fields: [academicYearId], references: [id], onDelete: Restrict)
+  name           String
+  /// unit_test | term | final | other (DB check)
+  kind           String
+  startsOn       DateTime     @map("starts_on") @db.Date
+  endsOn         DateTime     @map("ends_on") @db.Date
+  createdBy      String?      @map("created_by") @db.Uuid
+  updatedBy      String?      @map("updated_by") @db.Uuid
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt      DateTime     @updatedAt @map("updated_at") @db.Timestamptz
+
+  papers ExamPaper[]
+
+  @@index([schoolId, academicYearId, startsOn])
+  @@map("exam_exams")
+}
+
+/// One subject's paper for one class in an exam (the date sheet). Removed with the exam or class.
+model ExamPaper {
+  id          String      @id @default(uuid(7)) @db.Uuid
+  schoolId    String      @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school      School      @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  examId      String      @map("exam_id") @db.Uuid
+  exam        Exam        @relation(fields: [examId], references: [id], onDelete: Cascade)
+  classId     String      @map("class_id") @db.Uuid
+  schoolClass SchoolClass @relation(fields: [classId], references: [id], onDelete: Cascade)
+  subjectId   String      @map("subject_id") @db.Uuid
+  subject     Subject     @relation(fields: [subjectId], references: [id], onDelete: Restrict)
+  date        DateTime    @db.Date
+  /// HH:MM, school local time; null = time not set.
+  startTime   String?     @map("start_time")
+  /// 15–480 (DB check).
+  durationMin Int?        @map("duration_min")
+  /// 1–1000 (DB check).
+  maxMarks    Int         @map("max_marks")
+  /// 0 … max_marks (DB check); null = no pass mark.
+  passMarks   Int?        @map("pass_marks")
+  createdBy   String?     @map("created_by") @db.Uuid
+  updatedBy   String?     @map("updated_by") @db.Uuid
+  createdAt   DateTime    @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt   DateTime    @updatedAt @map("updated_at") @db.Timestamptz
+
+  marks ExamMark[]
+
+  @@unique([examId, classId, subjectId])
+  @@index([classId, date])
+  @@index([subjectId])
+  @@map("exam_papers")
+}
+
+/// One student's result on one paper (slice 2): marks, or a code AB / ML / EX — exactly one.
+/// A paper with marks can't be removed (FK restrict; the service says so first).
+model ExamMark {
+  id        String    @id @default(uuid(7)) @db.Uuid
+  schoolId  String    @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school    School    @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  paperId   String    @map("paper_id") @db.Uuid
+  paper     ExamPaper @relation(fields: [paperId], references: [id], onDelete: Restrict)
+  studentId String    @map("student_id") @db.Uuid
+  student   Student   @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  /// The section the student was in when marked (the mark sheet it belongs to).
+  sectionId String    @map("section_id") @db.Uuid
+  section   Section   @relation(fields: [sectionId], references: [id], onDelete: Restrict)
+  /// 0 … the paper's max, in steps of 0.5 (DB check); null when a code is set.
+  marks     Decimal?  @db.Decimal(5, 1)
+  /// AB (absent, counts 0) | ML (medical, left out) | EX (exempt, left out); null when marks set.
+  code      String?
+  createdBy String?   @map("created_by") @db.Uuid
+  updatedBy String?   @map("updated_by") @db.Uuid
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt DateTime  @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@unique([paperId, studentId])
+  @@index([paperId, sectionId])
+  @@index([studentId])
+  @@index([sectionId])
+  @@map("exam_marks")
+}
+
+/// The school's exam rules (one row per school; missing = defaults: whole marks).
+model ExamSettings {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  schoolId  String   @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school    School   @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  /// Allow half marks (32.5) on the marks grid.
+  halfMarks Boolean  @default(false) @map("half_marks")
+  updatedBy String?  @map("updated_by") @db.Uuid
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@unique([schoolId])
+  @@map("exam_settings")
+}

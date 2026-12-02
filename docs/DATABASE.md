@@ -93,6 +93,8 @@ erDiagram
 
 ### exams (`exam_*`)
 
+**Implemented (slice 1, migration `exam_datesheet`):** `exam_exams(id, school_id, academic_year_id → academic_years restrict, name 2–60 unique per school + year on lower(name), kind check unit_test|term|final|other, starts_on, ends_on (check ends ≥ starts, < 62 days apart), created_by, updated_by, …; index (school_id, academic_year_id, starts_on))` · `exam_papers(id, school_id, exam_id → cascade, class_id → classes cascade, subject_id → subjects restrict, date, start_time HH:MM check, duration_min 15–480, max_marks 1–1000, pass_marks 0…max_marks, created_by, updated_by, …; unique (exam_id, class_id, subject_id), index (class_id, date))`. No `exam_types` table (kind is a column) and no `term_id` / `status` yet. RLS on both. **Slice 2 (migration `exam_marks`):** `exam_marks(id, school_id, paper_id → exam_papers restrict, student_id → students restrict, section_id → sections restrict, marks numeric(5,1) null (0–1000, steps of 0.5), code text null check AB|ML|EX, exactly one of marks/code, created_by, updated_by, …; unique (paper_id, student_id), index (paper_id, section_id), student_id, section_id)` · `exam_settings(id, school_id unique, half_marks bool default false, updated_by, updated_at)`. RLS on both. See `docs/modules/exams.md`. Planned for later slices:
+
 `exam_types` · `exams(id, academic_year_id, term_id, type_id, name, status, published_at)` · `exam_papers(exam_id, class_id, subject_id, date, max_marks, pass_marks)` · `exam_marks(paper_id, student_id, marks, grade, absent, locked_at)` · `exam_grade_scales(id, name, bands jsonb)` · `exam_results(exam_id, student_id, total, percent, grade, rank, remarks)` · `exam_cocurricular(...)`
 
 ### fees (`fees_*`)

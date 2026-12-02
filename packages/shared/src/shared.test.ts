@@ -9,6 +9,7 @@ import { ATTENDANCE_PERMISSIONS, attendancePercent, emptyCounts } from './schema
 import { COMMUNICATION_PERMISSIONS } from './schemas/communication.js';
 import { EVENTS_PERMISSIONS } from './schemas/events.js';
 import { FEES_PERMISSIONS } from './schemas/fees.js';
+import { EXAMS_PERMISSIONS } from './schemas/exams.js';
 import { FlagKeySchema, ModuleKeySchema } from './schemas/modules.js';
 
 describe('permissions', () => {
@@ -27,6 +28,7 @@ describe('permissions', () => {
       ...Object.values(COMMUNICATION_PERMISSIONS),
       ...Object.values(EVENTS_PERMISSIONS),
       ...Object.values(FEES_PERMISSIONS),
+      ...Object.values(EXAMS_PERMISSIONS),
     ]);
     for (const r of SYSTEM_ROLES) {
       if (r.grants === '*') continue;

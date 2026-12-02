@@ -13,29 +13,29 @@
 
 /// A school event (PTM, sports day, exam week…). Holidays stay in core.settings.
 model SchoolEvent {
-  id          String   @id @default(uuid(7)) @db.Uuid
+  id               String   @id @default(uuid(7)) @db.Uuid
   /// Owning school (ADR-020). Filled from the tenant context; RLS enforces it.
-  schoolId    String   @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
-  school      School   @relation(fields: [schoolId], references: [id], onDelete: Restrict)
-  title       String
+  schoolId         String   @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school           School   @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  title            String
   /// Free text; may mention people. Never copied into audit or logs.
-  description String?
-  location    String?
+  description      String?
+  location         String?
   /// ptm | exam | sports | cultural | trip | meeting | celebration | other (DB check)
-  category    String   @default("other")
+  category         String   @default("other")
   /// everyone | staff | sections (DB check)
   audience         String   @default("everyone")
   /// Section ids when audience = sections (current year at the time of saving).
   audienceSections String[] @default([]) @map("audience_sections") @db.Uuid
-  startDate   DateTime @map("start_date") @db.Date
-  endDate     DateTime @map("end_date") @db.Date
+  startDate        DateTime @map("start_date") @db.Date
+  endDate          DateTime @map("end_date") @db.Date
   /// HH:MM, school local time; null = all day.
-  startTime   String?  @map("start_time")
-  endTime     String?  @map("end_time")
-  createdBy   String?  @map("created_by") @db.Uuid
-  updatedBy   String?  @map("updated_by") @db.Uuid
-  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz
-  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz
+  startTime        String?  @map("start_time")
+  endTime          String?  @map("end_time")
+  createdBy        String?  @map("created_by") @db.Uuid
+  updatedBy        String?  @map("updated_by") @db.Uuid
+  createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt        DateTime @updatedAt @map("updated_at") @db.Timestamptz
 
   @@index([schoolId, startDate])
   @@map("evt_events")

@@ -62,7 +62,7 @@ The class ladder for each academic year — Nursery, LKG, UKG, Classes 1–12, w
 
 Existing installations keep their role grants: add `academics:class:read` to roles from **Roles**.
 
-**Public API** (`academics/index.ts`): `getSectionPlacement`, `listYearClasses`, `sectionSubjects`, `getClass(db, classId)` → `{ id, label, sortOrder, yearId }` (fees).
+**Public API** (`academics/index.ts`): `getSectionPlacement`, `listYearClasses`, `sectionSubjects`, `getClass(db, classId)` → `{ id, label, sortOrder, yearId }` (fees). `listYearClasses` also returns each class's `subjects` (`{ id, code, name, isOptional }`, by code) for exam date sheets.
 
 ## 8. Events
 

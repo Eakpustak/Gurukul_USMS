@@ -59,6 +59,7 @@ import { ATTENDANCE_PERMISSIONS } from './schemas/attendance.js';
 import { COMMUNICATION_PERMISSIONS } from './schemas/communication.js';
 import { EVENTS_PERMISSIONS } from './schemas/events.js';
 import { FEES_PERMISSIONS } from './schemas/fees.js';
+import { EXAMS_PERMISSIONS } from './schemas/exams.js';
 
 const all = (permission: string) => ({ permission, scope: 'all' as const });
 const ownClass = (permission: string) => ({ permission, scope: 'own-class' as const });
@@ -97,6 +98,9 @@ export const SYSTEM_ROLES: readonly SystemRoleSeed[] = [
       all(COMMUNICATION_PERMISSIONS.noticeManage),
       all(EVENTS_PERMISSIONS.read),
       all(EVENTS_PERMISSIONS.manage),
+      all(EXAMS_PERMISSIONS.examRead),
+      all(EXAMS_PERMISSIONS.examManage),
+      all(EXAMS_PERMISSIONS.marksEnter),
       all(FEES_PERMISSIONS.structureRead),
       all(FEES_PERMISSIONS.concessionRead),
       all(FEES_PERMISSIONS.concessionApprove),
@@ -140,6 +144,9 @@ export const SYSTEM_ROLES: readonly SystemRoleSeed[] = [
       all(COMMUNICATION_PERMISSIONS.noticeManage),
       all(EVENTS_PERMISSIONS.read),
       all(EVENTS_PERMISSIONS.manage),
+      all(EXAMS_PERMISSIONS.examRead),
+      all(EXAMS_PERMISSIONS.examManage),
+      all(EXAMS_PERMISSIONS.marksEnter),
       all(FEES_PERMISSIONS.structureRead),
       all(FEES_PERMISSIONS.concessionRead),
       all(FEES_PERMISSIONS.duesRead),
@@ -191,6 +198,8 @@ export const SYSTEM_ROLES: readonly SystemRoleSeed[] = [
       ownClass(ATTENDANCE_PERMISSIONS.correctionRequest),
       all(COMMUNICATION_PERMISSIONS.noticeRead),
       all(EVENTS_PERMISSIONS.read),
+      all(EXAMS_PERMISSIONS.examRead),
+      ownClass(EXAMS_PERMISSIONS.marksEnter),
     ],
   },
   {
@@ -208,6 +217,8 @@ export const SYSTEM_ROLES: readonly SystemRoleSeed[] = [
       ownClass(ATTENDANCE_PERMISSIONS.leaveReview),
       all(COMMUNICATION_PERMISSIONS.noticeRead),
       all(EVENTS_PERMISSIONS.read),
+      all(EXAMS_PERMISSIONS.examRead),
+      ownClass(EXAMS_PERMISSIONS.marksEnter),
     ],
   },
   {
