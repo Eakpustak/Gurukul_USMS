@@ -191,6 +191,7 @@ model ExamResult {
   exams   ExamResultExam[]
   classes ExamResultClass[]
   remarks ExamResultRemark[]
+  coschGrades ExamCoschGrade[]
 
   @@index([schoolId, academicYearId])
   @@map("exam_results")
@@ -276,4 +277,46 @@ model ExamResultRemark {
   @@unique([resultId, studentId])
   @@index([studentId])
   @@map("exam_result_remarks")
+}
+
+/// A co-scholastic area (slice 8): Art, Discipline… with its own grades, best first.
+model ExamCoschArea {
+  id         String           @id @default(uuid(7)) @db.Uuid
+  schoolId   String           @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school     School           @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  /// 2–60, unique per school (case-insensitive index in SQL).
+  name       String
+  /// [{ grade, meaning }], 2–10, best first.
+  grades     Json
+  /// Classes it applies to, by class name (carries over years).
+  classNames String[]         @map("class_names")
+  sortOrder  Int              @default(0) @map("sort_order")
+  updatedBy  String?          @map("updated_by") @db.Uuid
+  createdAt  DateTime         @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt  DateTime         @updatedAt @map("updated_at") @db.Timestamptz
+  marks      ExamCoschGrade[]
+
+  @@map("exam_cosch_areas")
+}
+
+/// A student's co-scholastic grade in an area for a result (class teacher, slice 8).
+model ExamCoschGrade {
+  id        String        @id @default(uuid(7)) @db.Uuid
+  schoolId  String        @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school    School        @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  resultId  String        @map("result_id") @db.Uuid
+  result    ExamResult    @relation(fields: [resultId], references: [id], onDelete: Restrict)
+  studentId String        @map("student_id") @db.Uuid
+  student   Student       @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  areaId    String        @map("area_id") @db.Uuid
+  area      ExamCoschArea @relation(fields: [areaId], references: [id], onDelete: Restrict)
+  /// One of the area's grades (checked by the service; 1–4 characters).
+  grade     String
+  writtenBy String?       @map("written_by") @db.Uuid
+  updatedAt DateTime      @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@unique([resultId, studentId, areaId])
+  @@index([areaId])
+  @@index([studentId])
+  @@map("exam_cosch_grades")
 }

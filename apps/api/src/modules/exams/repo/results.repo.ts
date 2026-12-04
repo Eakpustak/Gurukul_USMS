@@ -78,6 +78,7 @@ export const resultsRepo = {
   async remove(tx: Tx, id: string) {
     await tx.examResultClass.deleteMany({ where: { resultId: id } });
     await tx.examResultRemark.deleteMany({ where: { resultId: id } });
+    await tx.examCoschGrade.deleteMany({ where: { resultId: id } });
     return tx.examResult.delete({ where: { id } });
   },
 

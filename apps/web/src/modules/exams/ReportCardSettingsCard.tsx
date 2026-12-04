@@ -98,7 +98,9 @@ function Settings({ s }: { s: ReportCardSettings }) {
               }
               className={cn(
                 'rounded-[var(--radius-input)] border px-3 py-2 text-sm disabled:opacity-50',
-                s.signature === value ? 'border-accent bg-accent/10' : 'border-border',
+                s.signature === value
+                  ? 'border-brand bg-brand/10 text-brand-text'
+                  : 'border-border',
               )}
             >
               {label}

@@ -16781,6 +16781,356 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/exams/co-scholastic": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The school's co-scholastic areas, each with its own grades and classes */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                grades: {
+                                    grade: string;
+                                    meaning: string | null;
+                                }[];
+                                classNames: string[];
+                                graded: number;
+                            }[];
+                            canManage: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Add an area (name unique, 2–10 grades best first, classes by name) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        name: string;
+                        grades: {
+                            grade: string;
+                            meaning?: string | null;
+                        }[];
+                        /** @default [] */
+                        classNames?: string[];
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            name: string;
+                            grades: {
+                                grade: string;
+                                meaning: string | null;
+                            }[];
+                            classNames: string[];
+                            graded: number;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/exams/co-scholastic/starters": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add the starter areas the school does not have yet (A / B / C) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                grades: {
+                                    grade: string;
+                                    meaning: string | null;
+                                }[];
+                                classNames: string[];
+                                graded: number;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/exams/co-scholastic/{areaId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Change an area (a grade students have can’t be dropped: 409) */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    areaId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        name: string;
+                        grades: {
+                            grade: string;
+                            meaning?: string | null;
+                        }[];
+                        /** @default [] */
+                        classNames?: string[];
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            name: string;
+                            grades: {
+                                grade: string;
+                                meaning: string | null;
+                            }[];
+                            classNames: string[];
+                            graded: number;
+                        };
+                    };
+                };
+            };
+        };
+        post?: never;
+        /** Remove an area nobody is graded in (else 409) */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    areaId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            ok: true;
+                        };
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/exams/results/{resultId}/sections/{sectionId}/co-scholastic": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A section's co-scholastic grades for a result (exams:remarks:write or exams:reportcard:print, own-class) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    resultId: string;
+                    sectionId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            section: {
+                                /** Format: uuid */
+                                id: string;
+                                classLabel: string;
+                                sectionName: string;
+                            };
+                            canWrite: boolean;
+                            areas: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                grades: {
+                                    grade: string;
+                                    meaning: string | null;
+                                }[];
+                            }[];
+                            rows: {
+                                /** Format: uuid */
+                                studentId: string;
+                                name: string;
+                                rollNo: number | null;
+                                grades: {
+                                    [key: string]: string;
+                                };
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        /** Grade students (null = not graded); refused while the class is published (409) */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    resultId: string;
+                    sectionId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        grades: {
+                            /** Format: uuid */
+                            studentId: string;
+                            /** Format: uuid */
+                            areaId: string;
+                            grade: string | null;
+                        }[];
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            section: {
+                                /** Format: uuid */
+                                id: string;
+                                classLabel: string;
+                                sectionName: string;
+                            };
+                            canWrite: boolean;
+                            areas: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                grades: {
+                                    grade: string;
+                                    meaning: string | null;
+                                }[];
+                            }[];
+                            rows: {
+                                /** Format: uuid */
+                                studentId: string;
+                                name: string;
+                                rollNo: number | null;
+                                grades: {
+                                    [key: string]: string;
+                                };
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {

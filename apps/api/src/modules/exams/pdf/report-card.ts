@@ -26,6 +26,8 @@ export interface ReportCard {
   outcome: 'pass' | 'compartment' | 'fail' | 'pending' | null;
   failedSubjects: number;
   scaleName: string | null;
+  /** Co-scholastic grades (slice 8); null = the class has no areas. Grade null = not graded. */
+  cosch: Array<{ area: string; grade: string | null }> | null;
   /** Null = the school doesn't print rank (or the student has none). */
   rank: { rank: number; of: number } | null;
   /** Null = the school doesn't print attendance. */
@@ -255,6 +257,36 @@ function page(doc: PDFKit.PDFDocument, c: ReportCard) {
   if (notes.length) {
     doc.font('Helvetica').fontSize(8.5).fillColor(MUTED).text(notes.join(' '), left, y, { width });
     y = doc.y + 10;
+  }
+
+  // Co-scholastic areas: two columns of Area | Grade.
+  if (c.cosch?.length) {
+    doc.font('Helvetica-Bold').fontSize(10).fillColor(INK).text('Co-scholastic areas', left, y);
+    y = doc.y + 4;
+    const half = Math.ceil(c.cosch.length / 2);
+    const colW2 = (width - 12) / 2;
+    const h = 18;
+    c.cosch.forEach((x, i) => {
+      const col = i < half ? 0 : 1;
+      const row = col ? i - half : i;
+      const cx = left + col * (colW2 + 12);
+      const cy = y + row * h;
+      doc
+        .moveTo(cx, cy + h)
+        .lineTo(cx + colW2, cy + h)
+        .lineWidth(0.5)
+        .strokeColor(RULE)
+        .stroke();
+      doc
+        .font('Helvetica')
+        .fontSize(10)
+        .fillColor(INK)
+        .text(x.area, cx + 4, cy + 4, { width: colW2 - 50, lineBreak: false, ellipsis: true });
+      doc
+        .font('Helvetica-Bold')
+        .text(x.grade ?? '-', cx + colW2 - 44, cy + 4, { width: 40, align: 'center' });
+    });
+    y += half * h + 12;
   }
 
   // Attendance.

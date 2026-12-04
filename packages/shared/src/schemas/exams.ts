@@ -23,7 +23,10 @@ export const EXAMS_PERMISSIONS = {
   reportCardPrint: 'exams:reportcard:print',
   /** What goes on the school's report card (attendance, remarks, rank, signature, logo). */
   reportCardManage: 'exams:reportcard:manage',
-  /** Class teacher remarks for the card: own-class = sections the user is class teacher of. */
+  /**
+   * Class teacher remarks and co-scholastic grades for the card: own-class = sections the user
+   * is class teacher of.
+   */
   remarksWrite: 'exams:remarks:write',
 } as const;
 
@@ -928,3 +931,102 @@ export function sectionRanks(rows: Array<{ studentId: string; percent: number | 
   });
   return out;
 }
+
+/* ---------- Co-scholastic areas (slice 8, exams.md §13 (18)–(20)) ---------- */
+
+/** One grade of an area's own scale, best first (e.g. A "Outstanding"). */
+export const CoschGradeSchema = z.object({
+  grade: z.string().trim().min(1, 'Enter a grade').max(4, 'Up to 4 characters'),
+  /** What the grade means, printed nowhere for now (shown to teachers when grading). */
+  meaning: z
+    .string()
+    .trim()
+    .max(40, 'Up to 40 characters')
+    .nullish()
+    .transform((v) => v || null),
+});
+
+export const CoschAreaInputSchema = z
+  .object({
+    name: z.string().trim().min(2, 'At least 2 characters').max(60, 'Up to 60 characters'),
+    grades: z.array(CoschGradeSchema).min(2, 'At least 2 grades').max(10, 'Up to 10 grades'),
+    /** Classes it applies to, by class name (carries over to next year). Empty = none yet. */
+    classNames: z.array(z.string().trim().min(1).max(30)).max(30).default([]),
+  })
+  .superRefine((a, c) => {
+    const seen = new Set<string>();
+    a.grades.forEach((g, i) => {
+      const k = g.grade.toUpperCase();
+      if (seen.has(k))
+        c.addIssue({ code: 'custom', path: ['grades', i, 'grade'], message: 'Used twice' });
+      seen.add(k);
+    });
+    if (new Set(a.classNames.map((n) => n.toLowerCase())).size !== a.classNames.length)
+      c.addIssue({ code: 'custom', path: ['classNames'], message: 'A class is listed twice' });
+  });
+export type CoschAreaInput = z.input<typeof CoschAreaInputSchema>;
+
+export const CoschAreaSchema = z.object({
+  id: z.uuid(),
+  name: z.string(),
+  grades: z.array(z.object({ grade: z.string(), meaning: z.string().nullable() })),
+  classNames: z.array(z.string()),
+  /** Students graded in it (any result): its grades can't drop a used one, it can't be removed. */
+  graded: z.number().int(),
+});
+export type CoschArea = z.infer<typeof CoschAreaSchema>;
+export const CoschAreaListSchema = z.object({
+  data: z.array(CoschAreaSchema),
+  canManage: z.boolean(),
+});
+export type CoschAreaList = z.infer<typeof CoschAreaListSchema>;
+export const CoschAreaIdParamsSchema = z.object({ areaId: z.uuid() });
+
+const ABC = [
+  { grade: 'A', meaning: 'Outstanding' },
+  { grade: 'B', meaning: 'Very good' },
+  { grade: 'C', meaning: 'Fair' },
+];
+/** Ready-made areas a school starts from (CBSE-style), each with its own grades. */
+export const COSCH_STARTERS: Array<{ name: string; grades: typeof ABC }> = [
+  { name: 'Work education', grades: ABC },
+  { name: 'Art education', grades: ABC },
+  { name: 'Health & physical education', grades: ABC },
+  { name: 'Discipline', grades: ABC },
+];
+
+/** A section's co-scholastic grades for a result: areas of the class × students. */
+export const CoschSheetSchema = z.object({
+  section: z.object({ id: z.uuid(), classLabel: z.string(), sectionName: z.string() }),
+  canWrite: z.boolean(),
+  areas: z.array(
+    z.object({
+      id: z.uuid(),
+      name: z.string(),
+      grades: z.array(z.object({ grade: z.string(), meaning: z.string().nullable() })),
+    }),
+  ),
+  rows: z.array(
+    z.object({
+      studentId: z.uuid(),
+      name: z.string(),
+      rollNo: z.number().int().nullable(),
+      /** areaId → grade */
+      grades: z.record(z.string(), z.string()),
+    }),
+  ),
+});
+export type CoschSheet = z.infer<typeof CoschSheetSchema>;
+export const CoschSheetPutSchema = z.object({
+  grades: z
+    .array(
+      z.object({
+        studentId: z.uuid(),
+        areaId: z.uuid(),
+        /** Null = not graded. */
+        grade: z.string().trim().min(1).max(4).nullable(),
+      }),
+    )
+    .max(2000),
+});
+export type CoschSheetPut = z.input<typeof CoschSheetPutSchema>;

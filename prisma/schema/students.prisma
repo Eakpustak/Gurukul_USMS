@@ -62,6 +62,7 @@ model Student {
   feeOpeningBalances FeeOpeningBalance[]
   examMarks          ExamMark[]
   examResultRemarks  ExamResultRemark[]
+  examCoschGrades    ExamCoschGrade[]
 
   @@unique([schoolId, admissionNo])
   @@unique([schoolId, apaarId])

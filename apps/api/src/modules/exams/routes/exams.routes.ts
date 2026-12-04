@@ -25,6 +25,12 @@ import {
   MarkSheetPutSchema,
   MarkSheetSchema,
   ChildReportCardParamsSchema,
+  CoschAreaIdParamsSchema,
+  CoschAreaInputSchema,
+  CoschAreaListSchema,
+  CoschAreaSchema,
+  CoschSheetPutSchema,
+  CoschSheetSchema,
   ChildResultsParamsSchema,
   ReportCardImageParamsSchema,
   ReportCardImageSchema,
@@ -48,6 +54,7 @@ import {
 } from '@usms/shared';
 import type { PlatformContext } from '../../../platform/context.js';
 import { auditMeta } from '../../../platform/http/meta.js';
+import { coschService } from '../services/cosch.service.js';
 import { examsService } from '../services/exams.service.js';
 import { gradingService } from '../services/grading.service.js';
 import { marksService } from '../services/marks.service.js';
@@ -64,6 +71,7 @@ export async function examsRoutes(app: FastifyInstance, ctx: PlatformContext) {
   const grading = gradingService(ctx);
   const results = resultsService(ctx);
   const cards = reportCardsService(ctx);
+  const cosch = coschService(ctx);
   const read = {
     onRequest: [ctx.guards.authenticate],
     preValidation: [ctx.guards.requirePermission(P.examRead)],
@@ -583,5 +591,116 @@ export async function examsRoutes(app: FastifyInstance, ctx: PlatformContext) {
     },
     async (req, reply) =>
       pdf(reply, await cards.childPdf(req.principal!, req.params.studentId, req.params.resultId)),
+  );
+
+  /* ---------- Co-scholastic (slice 8) ---------- */
+
+  r.get(
+    '/co-scholastic',
+    {
+      ...read,
+      schema: {
+        tags,
+        summary: "The school's co-scholastic areas, each with its own grades and classes",
+        response: { 200: CoschAreaListSchema },
+      },
+    },
+    (req) => cosch.list(req.principal!),
+  );
+
+  r.post(
+    '/co-scholastic',
+    {
+      ...manage,
+      schema: {
+        tags,
+        summary: 'Add an area (name unique, 2–10 grades best first, classes by name)',
+        body: CoschAreaInputSchema,
+        response: { 201: CoschAreaSchema },
+      },
+    },
+    async (req, reply) => {
+      reply.code(201);
+      return cosch.create(req.body, auditMeta(req));
+    },
+  );
+
+  r.post(
+    '/co-scholastic/starters',
+    {
+      ...manage,
+      schema: {
+        tags,
+        summary: 'Add the starter areas the school does not have yet (A / B / C)',
+        response: { 200: z.object({ data: z.array(CoschAreaSchema) }) },
+      },
+    },
+    async (req) => ({ data: await cosch.starters(auditMeta(req)) }),
+  );
+
+  r.put(
+    '/co-scholastic/:areaId',
+    {
+      ...manage,
+      schema: {
+        tags,
+        summary: 'Change an area (a grade students have can’t be dropped: 409)',
+        params: CoschAreaIdParamsSchema,
+        body: CoschAreaInputSchema,
+        response: { 200: CoschAreaSchema },
+      },
+    },
+    (req) => cosch.update(req.params.areaId, req.body, auditMeta(req)),
+  );
+
+  r.delete(
+    '/co-scholastic/:areaId',
+    {
+      ...manage,
+      schema: {
+        tags,
+        summary: 'Remove an area nobody is graded in (else 409)',
+        params: CoschAreaIdParamsSchema,
+        response: { 200: z.object({ ok: z.literal(true) }) },
+      },
+    },
+    (req) => cosch.remove(req.params.areaId, auditMeta(req)),
+  );
+
+  r.get(
+    '/results/:resultId/sections/:sectionId/co-scholastic',
+    {
+      ...signedIn,
+      schema: {
+        tags,
+        summary:
+          "A section's co-scholastic grades for a result (exams:remarks:write or exams:reportcard:print, own-class)",
+        params: ResultSectionParamsSchema,
+        response: { 200: CoschSheetSchema },
+      },
+    },
+    (req) => cosch.sheet(req.principal!, req.params.resultId, req.params.sectionId),
+  );
+
+  r.put(
+    '/results/:resultId/sections/:sectionId/co-scholastic',
+    {
+      ...signedIn,
+      schema: {
+        tags,
+        summary: 'Grade students (null = not graded); refused while the class is published (409)',
+        params: ResultSectionParamsSchema,
+        body: CoschSheetPutSchema,
+        response: { 200: CoschSheetSchema },
+      },
+    },
+    (req) =>
+      cosch.put(
+        req.principal!,
+        req.params.resultId,
+        req.params.sectionId,
+        req.body,
+        auditMeta(req),
+      ),
   );
 }

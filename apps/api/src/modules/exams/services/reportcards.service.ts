@@ -18,6 +18,7 @@ import { getAcademicYear, getSchoolContact } from '../../core-settings/index.js'
 import { isGuardianOf, placements } from '../../students/index.js';
 import { renderReportCards, type ReportCard } from '../pdf/report-card.js';
 import { reportCardsRepo } from '../repo/reportcards.repo.js';
+import { coschService } from './cosch.service.js';
 import { resultsService } from './results.service.js';
 
 type SettingsPut = z.output<typeof ReportCardSettingsPutSchema>;
@@ -40,6 +41,7 @@ const embeddable = (b: Buffer) =>
  */
 export function reportCardsService(ctx: PlatformContext) {
   const results = resultsService(ctx);
+  const cosch = coschService(ctx);
   const changed = () => ctx.sse.broadcast('exams.changed', { id: null });
 
   async function own(who: Principal, perm: string, yearId: string) {
@@ -78,7 +80,7 @@ export function reportCardsService(ctx: PlatformContext) {
     const rows = studentId ? s.rows.filter((r) => r.studentId === studentId) : s.rows;
     if (studentId && !rows.length) throw errors.notFound('Student');
     const cfg = await config();
-    const [school, year, logo, signature, remarks] = await Promise.all([
+    const [school, year, logo, signature, remarks, coschOf] = await Promise.all([
       getSchoolContact(ctx.db, ctx.config.SCHOOL_NAME),
       getAcademicYear(ctx.db, s.yearId),
       imageBytes(cfg.logoFileId),
@@ -90,6 +92,11 @@ export function reportCardsService(ctx: PlatformContext) {
             rows.map((r) => r.studentId),
           )
         : Promise.resolve([]),
+      cosch.forCards(
+        resultId,
+        s.section.className,
+        rows.map((r) => r.studentId),
+      ),
     ]);
     const today = todayIst();
     const from = year?.startDate ?? today;
@@ -121,6 +128,7 @@ export function reportCardsService(ctx: PlatformContext) {
       outcome: r.outcome,
       failedSubjects: r.failedSubjects,
       scaleName: s.scale?.name ?? null,
+      cosch: coschOf ? coschOf(r.studentId) : null,
       rank:
         ranks && ranks.has(r.studentId) ? { rank: ranks.get(r.studentId)!, of: ranks.size } : null,
       attendance: attendance ? { ...attendance.get(r.studentId)!, to } : null,

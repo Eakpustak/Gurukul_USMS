@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
+  COSCH_STARTERS,
+  CoschAreaInputSchema,
   GRADE_PRESETS,
   GradeScaleInputSchema,
   MarkEntrySchema,
@@ -254,5 +256,19 @@ describe('sectionRanks (report cards, slice 7)', () => {
     ]);
     expect(Object.fromEntries(r)).toEqual({ e: 1, a: 2, c: 2, b: 4 });
     expect(r.has('d')).toBe(false);
+  });
+});
+
+describe('co-scholastic areas (slice 8)', () => {
+  it('starters are valid; grades are unique per area in any case', () => {
+    for (const a of COSCH_STARTERS) expect(CoschAreaInputSchema.safeParse(a).success).toBe(true);
+    const r = CoschAreaInputSchema.safeParse({
+      name: 'Sports',
+      grades: [{ grade: 'A' }, { grade: 'a' }],
+    });
+    expect(r.error?.issues.map((i) => i.message)).toContain('Used twice');
+    expect(
+      CoschAreaInputSchema.safeParse({ name: 'Sports', grades: [{ grade: 'A' }] }).success,
+    ).toBe(false);
   });
 });

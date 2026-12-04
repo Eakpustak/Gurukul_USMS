@@ -147,6 +147,8 @@ export async function allowParentPasswords(t: TestApp) {
 export async function resetSchoolData(db: Db) {
   await db.examResultClass.deleteMany();
   await db.examResultRemark.deleteMany();
+  await db.examCoschGrade.deleteMany();
+  await db.examCoschArea.deleteMany();
   await db.examResult.deleteMany();
   await db.examSheet.deleteMany();
   await db.examMark.deleteMany();

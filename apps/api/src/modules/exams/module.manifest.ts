@@ -8,7 +8,7 @@ export default defineModule<PlatformContext>({
   name: 'Exams & Results',
   description:
     "The year's exams and each class's date sheet; marks, results and report cards follow.",
-  version: '0.7.0',
+  version: '0.8.0',
   group: 'academics',
   icon: 'clipboard-list',
   defaultEnabled: false,
@@ -59,7 +59,8 @@ export default defineModule<PlatformContext>({
     },
     {
       key: EXAMS_PERMISSIONS.remarksWrite,
-      description: 'Write class teacher remarks for report cards (own-class: your sections)',
+      description:
+        'Write class teacher remarks and co-scholastic grades for report cards (own-class: your sections)',
     },
     {
       key: EXAMS_PERMISSIONS.childRead,

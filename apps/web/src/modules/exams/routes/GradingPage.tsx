@@ -27,6 +27,7 @@ import {
 import { ApiError } from '../../../lib/api';
 import { useDeleteScale, useGrading, useSaveGradingRules, useSaveScale } from '../api';
 import { fieldErrors } from '../errors';
+import CoschAreasCard from '../CoschAreasCard';
 import ReportCardSettingsCard from '../ReportCardSettingsCard';
 
 const LIST: string = '/exams';
@@ -78,6 +79,7 @@ export default function GradingPage() {
         <>
           <Rules key={JSON.stringify(q.data.rules)} grading={q.data} />
           <ReportCardSettingsCard />
+          <CoschAreasCard classNames={q.data.classNames} />
           {!q.data.scales.length ? (
             <EmptyState icon={<Gauge />} title="No grade scales yet">
               <span className="flex flex-col items-center gap-3">
