@@ -46423,6 +46423,27 @@
                         }
                       ]
                     },
+                    "parts": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "name": {
+                            "type": "string"
+                          },
+                          "maxMarks": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          }
+                        },
+                        "required": [
+                          "name",
+                          "maxMarks"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
                     "halfMarks": {
                       "type": "boolean"
                     },
@@ -46571,6 +46592,47 @@
                                 "type": "null"
                               }
                             ]
+                          },
+                          "parts": {
+                            "anyOf": [
+                              {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "marks": {
+                                      "type": [
+                                        "number",
+                                        "null"
+                                      ]
+                                    },
+                                    "code": {
+                                      "anyOf": [
+                                        {
+                                          "type": "string",
+                                          "enum": [
+                                            "AB",
+                                            "ML",
+                                            "EX"
+                                          ]
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ]
+                                    }
+                                  },
+                                  "required": [
+                                    "marks",
+                                    "code"
+                                  ],
+                                  "additionalProperties": false
+                                }
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
                           }
                         },
                         "required": [
@@ -46580,7 +46642,8 @@
                           "rollNo",
                           "inSection",
                           "marks",
-                          "code"
+                          "code",
+                          "parts"
                         ],
                         "additionalProperties": false
                       }
@@ -46590,6 +46653,7 @@
                     "exam",
                     "sheet",
                     "passMarks",
+                    "parts",
                     "halfMarks",
                     "open",
                     "canEdit",
@@ -46657,6 +46721,52 @@
                               "type": "null"
                             }
                           ]
+                        },
+                        "parts": {
+                          "maxItems": 4,
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "part": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 3
+                              },
+                              "marks": {
+                                "anyOf": [
+                                  {
+                                    "type": "number",
+                                    "minimum": 0,
+                                    "maximum": 1000
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "code": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "AB",
+                                      "ML",
+                                      "EX"
+                                    ]
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              }
+                            },
+                            "required": [
+                              "part",
+                              "marks",
+                              "code"
+                            ]
+                          }
                         }
                       },
                       "required": [
@@ -46869,6 +46979,27 @@
                         }
                       ]
                     },
+                    "parts": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "name": {
+                            "type": "string"
+                          },
+                          "maxMarks": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          }
+                        },
+                        "required": [
+                          "name",
+                          "maxMarks"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
                     "halfMarks": {
                       "type": "boolean"
                     },
@@ -47017,6 +47148,47 @@
                                 "type": "null"
                               }
                             ]
+                          },
+                          "parts": {
+                            "anyOf": [
+                              {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "marks": {
+                                      "type": [
+                                        "number",
+                                        "null"
+                                      ]
+                                    },
+                                    "code": {
+                                      "anyOf": [
+                                        {
+                                          "type": "string",
+                                          "enum": [
+                                            "AB",
+                                            "ML",
+                                            "EX"
+                                          ]
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ]
+                                    }
+                                  },
+                                  "required": [
+                                    "marks",
+                                    "code"
+                                  ],
+                                  "additionalProperties": false
+                                }
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
                           }
                         },
                         "required": [
@@ -47026,7 +47198,8 @@
                           "rollNo",
                           "inSection",
                           "marks",
-                          "code"
+                          "code",
+                          "parts"
                         ],
                         "additionalProperties": false
                       }
@@ -47036,6 +47209,7 @@
                     "exam",
                     "sheet",
                     "passMarks",
+                    "parts",
                     "halfMarks",
                     "open",
                     "canEdit",
@@ -47291,6 +47465,27 @@
                         }
                       ]
                     },
+                    "parts": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "name": {
+                            "type": "string"
+                          },
+                          "maxMarks": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          }
+                        },
+                        "required": [
+                          "name",
+                          "maxMarks"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
                     "halfMarks": {
                       "type": "boolean"
                     },
@@ -47439,6 +47634,47 @@
                                 "type": "null"
                               }
                             ]
+                          },
+                          "parts": {
+                            "anyOf": [
+                              {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "marks": {
+                                      "type": [
+                                        "number",
+                                        "null"
+                                      ]
+                                    },
+                                    "code": {
+                                      "anyOf": [
+                                        {
+                                          "type": "string",
+                                          "enum": [
+                                            "AB",
+                                            "ML",
+                                            "EX"
+                                          ]
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ]
+                                    }
+                                  },
+                                  "required": [
+                                    "marks",
+                                    "code"
+                                  ],
+                                  "additionalProperties": false
+                                }
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
                           }
                         },
                         "required": [
@@ -47448,7 +47684,8 @@
                           "rollNo",
                           "inSection",
                           "marks",
-                          "code"
+                          "code",
+                          "parts"
                         ],
                         "additionalProperties": false
                       }
@@ -47458,6 +47695,7 @@
                     "exam",
                     "sheet",
                     "passMarks",
+                    "parts",
                     "halfMarks",
                     "open",
                     "canEdit",
@@ -47983,6 +48221,27 @@
                                       "type": "null"
                                     }
                                   ]
+                                },
+                                "parts": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "name": {
+                                        "type": "string"
+                                      },
+                                      "maxMarks": {
+                                        "type": "integer",
+                                        "minimum": -9007199254740991,
+                                        "maximum": 9007199254740991
+                                      }
+                                    },
+                                    "required": [
+                                      "name",
+                                      "maxMarks"
+                                    ],
+                                    "additionalProperties": false
+                                  }
                                 }
                               },
                               "required": [
@@ -47992,7 +48251,8 @@
                                 "startTime",
                                 "durationMin",
                                 "maxMarks",
-                                "passMarks"
+                                "passMarks",
+                                "parts"
                               ],
                               "additionalProperties": false
                             }
@@ -48261,6 +48521,30 @@
                               "type": "null"
                             }
                           ]
+                        },
+                        "parts": {
+                          "default": [],
+                          "maxItems": 4,
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "name": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 30
+                              },
+                              "maxMarks": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 1000
+                              }
+                            },
+                            "required": [
+                              "name",
+                              "maxMarks"
+                            ]
+                          }
                         }
                       },
                       "required": [
@@ -48420,6 +48704,27 @@
                                 "type": "null"
                               }
                             ]
+                          },
+                          "parts": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "name": {
+                                  "type": "string"
+                                },
+                                "maxMarks": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                }
+                              },
+                              "required": [
+                                "name",
+                                "maxMarks"
+                              ],
+                              "additionalProperties": false
+                            }
                           }
                         },
                         "required": [
@@ -48429,7 +48734,8 @@
                           "startTime",
                           "durationMin",
                           "maxMarks",
-                          "passMarks"
+                          "passMarks",
+                          "parts"
                         ],
                         "additionalProperties": false
                       }

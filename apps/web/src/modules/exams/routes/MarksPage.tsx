@@ -12,6 +12,7 @@ import {
   MARK_CODE_LABEL,
   SHEET_STATUS_LABEL,
   markText,
+  paperFromParts,
   parseMarkCell,
   type MarkCell,
   type MarkEntry,
@@ -148,21 +149,41 @@ function SheetLoader({ summary }: { summary: MarkSheetSummary }) {
   return <Grid sheet={q.data} />;
 }
 
-const textsOf = (s: MarkSheet) => Object.fromEntries(s.rows.map((r) => [r.studentId, markText(r)]));
+/** One grid column: the paper (`part` -1) or one of its parts. */
+type Col = { part: number; label: string; max: number };
+const colsOf = (s: MarkSheet): Col[] =>
+  s.parts.length
+    ? s.parts.map((x, k) => ({ part: k, label: x.name, max: x.maxMarks }))
+    : [{ part: -1, label: 'Marks', max: s.sheet.maxMarks }];
+const key = (sid: string, part: number) => `${sid}:${part}`;
+const textsOf = (s: MarkSheet) =>
+  Object.fromEntries(
+    s.rows.flatMap((r) =>
+      r.parts
+        ? r.parts.map((c, k) => [key(r.studentId, k), markText(c)] as const)
+        : [[key(r.studentId, -1), markText(r)] as const],
+    ),
+  );
 
 function Grid({ sheet }: { sheet: MarkSheet }) {
   const { paperId, sectionId, maxMarks } = sheet.sheet;
   const save = useSaveMarks(paperId, sectionId);
+  const cols = useMemo(() => colsOf(sheet), [sheet]);
+  const split = sheet.parts.length > 0;
   const saved = useMemo(() => textsOf(sheet), [sheet]);
   const [texts, setTexts] = useState(saved);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
   const inputs = useRef<Array<HTMLInputElement | null>>([]);
   const editable = sheet.rows.filter((r) => r.inSection);
-  const changedIds = editable
-    .map((r) => r.studentId)
-    .filter((sid) => (texts[sid] ?? '').trim().toUpperCase() !== saved[sid]);
-  const dirty = changedIds.length > 0;
+  const norm = (t: string | undefined) => (t ?? '').trim().toUpperCase();
+  const changedCells = editable.flatMap((r) =>
+    cols
+      .filter((c) => norm(texts[key(r.studentId, c.part)]) !== saved[key(r.studentId, c.part)])
+      .map((c) => ({ sid: r.studentId, part: c.part })),
+  );
+  const changedIds = [...new Set(changedCells.map((c) => c.sid))];
+  const dirty = changedCells.length > 0;
   const readOnly = !sheet.canEdit;
 
   // Someone else saved meanwhile (live refresh): take theirs when there's nothing unsaved here.
@@ -171,40 +192,48 @@ function Grid({ sheet }: { sheet: MarkSheet }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [saved]);
 
-  const parse = (t: string) => parseMarkCell(t, maxMarks, sheet.halfMarks);
-  const set = (sid: string, v: string) => {
-    setTexts((x) => ({ ...x, [sid]: v }));
-    if (errors[sid]) setErrors(({ [sid]: _gone, ...rest }) => rest);
+  const parse = (t: string, max: number) => parseMarkCell(t, max, sheet.halfMarks);
+  const set = (k: string, v: string) => {
+    setTexts((x) => ({ ...x, [k]: v }));
+    if (errors[k]) setErrors(({ [k]: _gone, ...rest }) => rest);
   };
-  const focus = (i: number) => inputs.current[i]?.focus();
+  const focus = (n: number) => inputs.current[n]?.focus();
+  const at = (row: number, col: number) => row * cols.length + col;
 
-  const onKey = (i: number) => (e: KeyboardEvent<HTMLInputElement>) => {
+  const onKey = (row: number, col: number) => (e: KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'Enter' || e.key === 'ArrowDown') {
       e.preventDefault();
-      focus(i + 1);
+      focus(at(row + 1, col));
     } else if (e.key === 'ArrowUp') {
       e.preventDefault();
-      focus(i - 1);
+      focus(at(row - 1, col));
     }
   };
-  // A column pasted from a spreadsheet fills down from this row.
-  const onPaste = (i: number) => (e: ClipboardEvent<HTMLInputElement>) => {
+  // Cells pasted from a spreadsheet fill down (and across, for parts) from this one.
+  const onPaste = (row: number, col: number) => (e: ClipboardEvent<HTMLInputElement>) => {
     const lines = e.clipboardData
       .getData('text')
       .replace(/\r/g, '')
       .split('\n')
-      .map((l) => l.split('\t')[0] ?? '');
-    if (lines.at(-1) === '') lines.pop();
-    if (lines.length < 2) return;
+      .map((l) => l.split('\t'));
+    if (lines.at(-1)?.join('') === '') lines.pop();
+    if (lines.length < 2 && (lines[0]?.length ?? 0) < 2) return;
     e.preventDefault();
     const next = { ...texts };
-    lines.forEach((v, k) => {
-      const r = editable[i + k];
-      if (r) next[r.studentId] = v.trim();
+    let n = 0;
+    lines.forEach((cells, k) => {
+      const r = editable[row + k];
+      if (!r) return;
+      cells.forEach((v, j) => {
+        const c = cols[col + j];
+        if (!c) return;
+        next[key(r.studentId, c.part)] = v.trim();
+        n++;
+      });
     });
     setTexts(next);
     setErrors({});
-    toast.info(`Pasted ${Math.min(lines.length, editable.length - i)} marks`);
+    toast.info(`Pasted ${n} ${n === 1 ? 'mark' : 'marks'}`);
   };
 
   const submit = () => {
@@ -212,13 +241,23 @@ function Grid({ sheet }: { sheet: MarkSheet }) {
     const local: Record<string, string> = {};
     const marks: MarkEntry[] = [];
     for (const sid of changedIds) {
-      const p = parse(texts[sid] ?? '');
-      if (!p.ok) local[sid] = p.message;
-      else marks.push({ studentId: sid, ...p.value });
+      if (split) {
+        const parts: NonNullable<MarkEntry['parts']> = [];
+        for (const c of changedCells.filter((x) => x.sid === sid)) {
+          const p = parse(texts[key(sid, c.part)] ?? '', cols[c.part]!.max);
+          if (!p.ok) local[key(sid, c.part)] = p.message;
+          else parts.push({ part: c.part, ...p.value });
+        }
+        marks.push({ studentId: sid, marks: null, code: null, parts });
+      } else {
+        const p = parse(texts[key(sid, -1)] ?? '', maxMarks);
+        if (!p.ok) local[key(sid, -1)] = p.message;
+        else marks.push({ studentId: sid, ...p.value });
+      }
     }
     if (Object.keys(local).length) {
       setErrors(local);
-      setFormError('Check the highlighted rows.');
+      setFormError('Check the highlighted cells.');
       return;
     }
     setErrors({});
@@ -233,18 +272,36 @@ function Grid({ sheet }: { sheet: MarkSheet }) {
         },
         onError: (err) => {
           const fe = Object.entries(fieldErrors(err)).flatMap(([path, msg]) => {
-            const m = path.match(/^marks\.(\d+)\./);
-            const sid = m ? marks[Number(m[1])]?.studentId : undefined;
-            return sid ? [[sid, msg] as const] : [];
+            const m = path.match(/^marks\.(\d+)(?:\.parts(?:\.(\d+))?)?/);
+            const entry = m ? marks[Number(m[1])] : undefined;
+            if (!entry) return [];
+            const part =
+              m![2] !== undefined ? (entry.parts?.[Number(m![2])]?.part ?? 0) : split ? 0 : -1;
+            return [[key(entry.studentId, part), msg] as const];
           });
           setErrors(Object.fromEntries(fe));
-          setFormError(fe.length ? 'Check the highlighted rows.' : err.message);
+          setFormError(fe.length ? 'Check the highlighted cells.' : err.message);
         },
       },
     );
   };
 
-  const filled = editable.filter((r) => (texts[r.studentId] ?? '').trim() !== '').length;
+  /** A row's cells as typed, and (with parts) the paper's mark from them; null = pending. */
+  const rowState = (sid: string) => {
+    const parsed = cols.map((c) => parse(texts[key(sid, c.part)] ?? '', c.max));
+    const ok = parsed.every((p) => p.ok);
+    const total = !ok
+      ? null
+      : split
+        ? paperFromParts(parsed.map((p) => (p.ok ? p.value : null)))
+        : parsed[0]!.ok && (parsed[0]!.value.marks !== null || parsed[0]!.value.code !== null)
+          ? parsed[0]!.value
+          : null;
+    const started = parsed.some((p) => !p.ok || p.value.marks !== null || p.value.code !== null);
+    return { parsed, total, started };
+  };
+
+  const filled = editable.filter((r) => rowState(r.studentId).total !== null).length;
   const pass = sheet.passMarks;
 
   return (
@@ -256,12 +313,14 @@ function Grid({ sheet }: { sheet: MarkSheet }) {
         </span>
         <span className="text-muted">
           Max {maxMarks}
+          {split ? ` (${sheet.parts.map((x) => `${x.name} ${x.maxMarks}`).join(' + ')})` : ''}
           {pass !== null ? ` · pass ${pass}` : ''}
           {sheet.halfMarks ? ' · halves allowed' : ''}
         </span>
         <span className="w-full text-muted">
-          Type marks, or AB (absent, counts 0), ML (medical) or EX (exempt). Enter moves down; a
-          column pasted from Excel fills down.
+          Type marks, or AB (absent, counts 0), ML (medical) or EX (exempt).
+          {split ? ' Each part gets marks or a code; ML / EX go on every part or none.' : ''} Enter
+          moves down; cells pasted from Excel fill down{split ? ' and across' : ''}.
         </span>
       </div>
       <FlowBar sheet={sheet} dirty={dirty} />
@@ -285,9 +344,17 @@ function Grid({ sheet }: { sheet: MarkSheet }) {
                 <th scope="col" className="px-3 py-2 font-medium">
                   Student
                 </th>
-                <th scope="col" className="w-32 px-3 py-2 font-medium">
-                  Marks
-                </th>
+                {cols.map((c) => (
+                  <th key={c.part} scope="col" className="w-28 px-3 py-2 font-medium">
+                    {c.label}
+                    {split ? <span className="font-normal"> / {c.max}</span> : null}
+                  </th>
+                ))}
+                {split ? (
+                  <th scope="col" className="w-24 px-3 py-2 font-medium">
+                    Total / {maxMarks}
+                  </th>
+                ) : null}
                 <th scope="col" className="px-3 py-2 font-medium">
                   <span className="sr-only">Note</span>
                 </th>
@@ -296,9 +363,14 @@ function Grid({ sheet }: { sheet: MarkSheet }) {
             <tbody>
               {sheet.rows.map((r) => {
                 const i = editable.findIndex((x) => x.studentId === r.studentId);
-                const text = texts[r.studentId] ?? '';
-                const p = parse(text);
-                const err = errors[r.studentId] ?? (p.ok ? undefined : p.message);
+                const st = rowState(r.studentId);
+                const errs = cols
+                  .map((c, j) => {
+                    const p = st.parsed[j]!;
+                    return errors[key(r.studentId, c.part)] ?? (p.ok ? undefined : p.message);
+                  })
+                  .filter(Boolean);
+                const err = errs[0];
                 return (
                   <tr key={r.studentId} className="border-t border-border align-middle">
                     <td className="px-3 py-1.5 tabular-nums text-muted">{r.rollNo ?? '—'}</td>
@@ -306,27 +378,39 @@ function Grid({ sheet }: { sheet: MarkSheet }) {
                       <span className="font-medium">{r.name}</span>
                       <span className="block text-[0.857rem] text-muted">{r.admissionNo}</span>
                     </th>
-                    <td className="px-2 py-1.5">
-                      {r.inSection && !readOnly ? (
-                        <Input
-                          ref={(el) => {
-                            inputs.current[i] = el;
-                          }}
-                          inputMode="decimal"
-                          autoComplete="off"
-                          aria-label={`${r.name}: marks out of ${maxMarks}`}
-                          aria-invalid={Boolean(err) || undefined}
-                          aria-describedby={err ? `err-${r.studentId}` : undefined}
-                          className="h-9 w-24 text-right tabular-nums uppercase"
-                          value={text}
-                          onChange={(e) => set(r.studentId, e.target.value)}
-                          onKeyDown={onKey(i)}
-                          onPaste={onPaste(i)}
-                        />
-                      ) : (
-                        <span className="tabular-nums">{text || '—'}</span>
-                      )}
-                    </td>
+                    {cols.map((c, j) => {
+                      const k = key(r.studentId, c.part);
+                      const text = texts[k] ?? '';
+                      const bad = Boolean(errors[k]) || !st.parsed[j]!.ok;
+                      return (
+                        <td key={c.part} className="px-2 py-1.5">
+                          {r.inSection && !readOnly ? (
+                            <Input
+                              ref={(el) => {
+                                inputs.current[at(i, j)] = el;
+                              }}
+                              inputMode="decimal"
+                              autoComplete="off"
+                              aria-label={`${r.name}: ${split ? `${c.label}, ` : ''}marks out of ${c.max}`}
+                              aria-invalid={bad || undefined}
+                              aria-describedby={err ? `err-${r.studentId}` : undefined}
+                              className="h-9 w-24 text-right tabular-nums uppercase"
+                              value={text}
+                              onChange={(e) => set(k, e.target.value)}
+                              onKeyDown={onKey(i, j)}
+                              onPaste={onPaste(i, j)}
+                            />
+                          ) : (
+                            <span className="tabular-nums">{text || '—'}</span>
+                          )}
+                        </td>
+                      );
+                    })}
+                    {split ? (
+                      <td className="px-3 py-1.5 text-right tabular-nums font-medium">
+                        {st.total ? markText(st.total) : '—'}
+                      </td>
+                    ) : null}
                     <td className="px-3 py-1.5">
                       {err ? (
                         <span
@@ -338,11 +422,13 @@ function Grid({ sheet }: { sheet: MarkSheet }) {
                         </span>
                       ) : !r.inSection ? (
                         <Badge>Left section</Badge>
-                      ) : p.ok && p.value.code ? (
-                        <Badge tone={p.value.code === 'AB' ? 'danger' : 'neutral'}>
-                          {MARK_CODE_LABEL[p.value.code]}
+                      ) : split && st.started && !st.total ? (
+                        <Badge tone="warning">Not complete</Badge>
+                      ) : st.total?.code ? (
+                        <Badge tone={st.total.code === 'AB' ? 'danger' : 'neutral'}>
+                          {MARK_CODE_LABEL[st.total.code]}
                         </Badge>
-                      ) : p.ok && belowPass(p.value, pass) ? (
+                      ) : st.total && belowPass(st.total, pass) ? (
                         <Badge tone="warning">Below pass</Badge>
                       ) : null}
                     </td>

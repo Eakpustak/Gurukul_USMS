@@ -125,6 +125,13 @@ const Marks = z
   .min(0, '0 or more')
   .max(EXAM_MAX_MARKS, `Up to ${EXAM_MAX_MARKS}`);
 
+export const PAPER_PARTS_MAX = 4;
+export const PaperPartSchema = z.object({
+  name: z.string().trim().min(1, 'Name the part').max(30, 'Up to 30 characters'),
+  maxMarks: Marks.min(1, 'At least 1'),
+});
+export type PaperPart = z.infer<typeof PaperPartSchema>;
+
 export const ExamPaperInputSchema = z
   .object({
     subjectId: z.uuid(),
@@ -139,10 +146,36 @@ export const ExamPaperInputSchema = z
       .transform((v) => v ?? null),
     maxMarks: Marks.min(1, 'At least 1'),
     passMarks: Marks.nullish().transform((v) => v ?? null),
+    /**
+     * Parts (theory, practical, internal…, slice 10): none, or 2–4 whose max marks add up to the
+     * paper's. Marks are entered part by part; the paper's marks are the parts added up.
+     */
+    parts: z
+      .array(PaperPartSchema)
+      .max(PAPER_PARTS_MAX, `Up to ${PAPER_PARTS_MAX} parts`)
+      .default([]),
   })
   .superRefine((p, c) => {
     if (p.passMarks !== null && p.passMarks > p.maxMarks)
       c.addIssue({ code: 'custom', path: ['passMarks'], message: 'More than the max marks' });
+    if (p.parts.length === 1)
+      c.addIssue({ code: 'custom', path: ['parts'], message: 'At least 2 parts, or none' });
+    if (p.parts.length > 1) {
+      const sum = p.parts.reduce((n, x) => n + x.maxMarks, 0);
+      if (sum !== p.maxMarks)
+        c.addIssue({
+          code: 'custom',
+          path: ['parts'],
+          message: `The parts add up to ${sum}, not ${p.maxMarks}`,
+        });
+      const seen = new Set<string>();
+      p.parts.forEach((x, i) => {
+        const k = x.name.toLowerCase();
+        if (seen.has(k))
+          c.addIssue({ code: 'custom', path: ['parts', i, 'name'], message: 'Used twice' });
+        seen.add(k);
+      });
+    }
   });
 export type ExamPaperInput = z.input<typeof ExamPaperInputSchema>;
 
@@ -159,6 +192,8 @@ export const ExamPaperSchema = z.object({
   durationMin: z.number().int().nullable(),
   maxMarks: z.number().int(),
   passMarks: z.number().int().nullable(),
+  /** Empty = marks entered for the whole paper. */
+  parts: z.array(z.object({ name: z.string(), maxMarks: z.number().int() })),
 });
 export type ExamPaper = z.infer<typeof ExamPaperSchema>;
 
@@ -257,6 +292,43 @@ export type ExamSettingsPut = z.input<typeof ExamSettingsPutSchema>;
 
 export const MarkSheetParamsSchema = z.object({ paperId: z.uuid(), sectionId: z.uuid() });
 
+const MarkValue = z
+  .number()
+  .min(0, '0 or more')
+  .max(EXAM_MAX_MARKS)
+  .refine((n) => Number.isInteger(n * 2), 'Whole or half marks only')
+  .nullable();
+export const PartMarkSchema = z
+  .object({
+    part: z
+      .number()
+      .int()
+      .min(0)
+      .max(PAPER_PARTS_MAX - 1),
+    marks: MarkValue,
+    code: z.enum(MARK_CODES).nullable(),
+  })
+  .refine((m) => m.marks === null || m.code === null, {
+    path: ['code'],
+    message: 'Marks or a code, not both',
+  });
+
+/**
+ * A paper's mark from its parts (exams.md §13 (25)–(28)): null (pending) until every part has
+ * marks or a code. AB counts 0; every part AB → AB. ML / EX on every part → ML (or EX when none
+ * is ML); ML / EX on some parts only → pending, so it's fixed before submitting.
+ */
+export function paperFromParts(cells: Array<MarkCell | null | undefined>): MarkCell | null {
+  if (!cells.length || cells.some((c) => !c || (c.marks === null && c.code === null))) return null;
+  const all = cells as MarkCell[];
+  const leftOut = all.filter((c) => c.code === 'ML' || c.code === 'EX');
+  if (leftOut.length === all.length)
+    return { marks: null, code: leftOut.some((c) => c.code === 'ML') ? 'ML' : 'EX' };
+  if (leftOut.length) return null;
+  if (all.every((c) => c.code === 'AB')) return { marks: null, code: 'AB' };
+  return { marks: all.reduce((n, c) => n + (c.marks ?? 0), 0), code: null };
+}
+
 export const MarkEntrySchema = z
   .object({
     studentId: z.uuid(),
@@ -267,10 +339,19 @@ export const MarkEntrySchema = z
       .refine((n) => Number.isInteger(n * 2), 'Whole or half marks only')
       .nullable(),
     code: z.enum(MARK_CODES).nullable(),
+    /**
+     * Papers with parts (slice 10): the changed parts, by position; marks and code above stay
+     * null. A part with both null is cleared.
+     */
+    parts: z.array(PartMarkSchema).max(PAPER_PARTS_MAX).optional(),
   })
   .refine((m) => m.marks === null || m.code === null, {
     path: ['code'],
     message: 'Marks or a code, not both',
+  })
+  .refine((m) => !m.parts || (m.marks === null && m.code === null), {
+    path: ['parts'],
+    message: 'Enter the parts, not the paper',
   });
 export type MarkEntry = z.input<typeof MarkEntrySchema>;
 
@@ -342,6 +423,8 @@ export const MarkSheetSchema = z.object({
   exam: ExamSchema,
   sheet: MarkSheetSummarySchema,
   passMarks: z.number().int().nullable(),
+  /** The paper's parts (slice 10); empty = one mark per student. */
+  parts: z.array(z.object({ name: z.string(), maxMarks: z.number().int() })),
   halfMarks: z.boolean(),
   /** Marks can't be entered before the paper's day. */
   open: z.boolean(),
@@ -363,8 +446,13 @@ export const MarkSheetSchema = z.object({
       rollNo: z.number().int().nullable(),
       /** False: no longer in this section (their mark is kept, read-only). */
       inSection: z.boolean(),
+      /** The paper's mark (with parts: worked out from them; null both = pending). */
       marks: z.number().nullable(),
       code: z.enum(MARK_CODES).nullable(),
+      /** Papers with parts: each part's mark, by position (null both = not entered). */
+      parts: z
+        .array(z.object({ marks: z.number().nullable(), code: z.enum(MARK_CODES).nullable() }))
+        .nullable(),
     }),
   ),
 });

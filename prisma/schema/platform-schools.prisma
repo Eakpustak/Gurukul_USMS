@@ -68,6 +68,7 @@ model School {
   examResultRemarkRows ExamResultRemark[]
   examCoschAreaRows ExamCoschArea[]
   examCoschGradeRows ExamCoschGrade[]
+  examPartMarkRows ExamPartMark[]
   examSettings        ExamSettings[]
 
   feeHeadRows            FeeHead[]

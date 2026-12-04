@@ -51,6 +51,7 @@ model Section {
 
   attendanceSessions AttendanceSession[]
   examMarks          ExamMark[]
+  examPartMarks      ExamPartMark[]
   examSheets         ExamSheet[]
 
   @@unique([classId, name])

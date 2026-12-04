@@ -63,6 +63,7 @@ model Student {
   examMarks          ExamMark[]
   examResultRemarks  ExamResultRemark[]
   examCoschGrades    ExamCoschGrade[]
+  examPartMarks      ExamPartMark[]
 
   @@unique([schoolId, admissionNo])
   @@unique([schoolId, apaarId])

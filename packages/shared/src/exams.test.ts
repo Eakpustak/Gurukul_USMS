@@ -2,11 +2,13 @@ import { describe, expect, it } from 'vitest';
 import {
   COSCH_STARTERS,
   CoschAreaInputSchema,
+  ExamPaperInputSchema,
   GRADE_PRESETS,
   GradeScaleInputSchema,
   MarkEntrySchema,
   gradeFor,
   markText,
+  paperFromParts,
   parseMarkCell,
   sectionRanks,
   studentResult,
@@ -270,5 +272,55 @@ describe('co-scholastic areas (slice 8)', () => {
     expect(
       CoschAreaInputSchema.safeParse({ name: 'Sports', grades: [{ grade: 'A' }] }).success,
     ).toBe(false);
+  });
+});
+
+describe('paper parts (slice 10, §13 (25)–(28))', () => {
+  const m = (marks: number) => ({ marks, code: null });
+  const c = (code: 'AB' | 'ML' | 'EX') => ({ marks: null, code });
+  it('adds parts up; AB counts 0; pending until every part is entered', () => {
+    expect(paperFromParts([m(52), m(25.5)])).toEqual({ marks: 77.5, code: null });
+    expect(paperFromParts([m(52), c('AB')])).toEqual({ marks: 52, code: null });
+    expect(paperFromParts([c('AB'), c('AB')])).toEqual({ marks: null, code: 'AB' });
+    expect(paperFromParts([m(52), null])).toBeNull();
+    expect(paperFromParts([m(52), { marks: null, code: null }])).toBeNull();
+  });
+
+  it('ML / EX on every part leaves the paper out; on some parts it stays pending', () => {
+    expect(paperFromParts([c('ML'), c('EX')])).toEqual({ marks: null, code: 'ML' });
+    expect(paperFromParts([c('EX'), c('EX')])).toEqual({ marks: null, code: 'EX' });
+    expect(paperFromParts([m(40), c('ML')])).toBeNull();
+    expect(paperFromParts([c('AB'), c('EX')])).toBeNull();
+  });
+
+  it('a paper has no parts or 2–4 adding up to its max, names unique', () => {
+    const paper = (parts: object[]) =>
+      ExamPaperInputSchema.safeParse({
+        subjectId: '0190a0a0-0000-7000-8000-000000000001',
+        date: '2027-03-02',
+        maxMarks: 100,
+        parts,
+      });
+    expect(paper([]).success).toBe(true);
+    expect(
+      paper([
+        { name: 'Theory', maxMarks: 70 },
+        { name: 'Practical', maxMarks: 30 },
+      ]).success,
+    ).toBe(true);
+    const msgs = (parts: object[]) => paper(parts).error?.issues.map((i) => i.message);
+    expect(msgs([{ name: 'Theory', maxMarks: 100 }])).toContain('At least 2 parts, or none');
+    expect(
+      msgs([
+        { name: 'Theory', maxMarks: 70 },
+        { name: 'Practical', maxMarks: 20 },
+      ]),
+    ).toContain('The parts add up to 90, not 100');
+    expect(
+      msgs([
+        { name: 'Theory', maxMarks: 50 },
+        { name: 'theory', maxMarks: 50 },
+      ]),
+    ).toContain('Used twice');
   });
 });

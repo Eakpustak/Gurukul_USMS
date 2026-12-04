@@ -8,7 +8,7 @@ export default defineModule<PlatformContext>({
   name: 'Exams & Results',
   description:
     "The year's exams and each class's date sheet; marks, results and report cards follow.",
-  version: '0.9.0',
+  version: '0.10.0',
   group: 'academics',
   icon: 'clipboard-list',
   defaultEnabled: false,

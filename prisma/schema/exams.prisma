@@ -48,6 +48,9 @@ model ExamPaper {
   maxMarks    Int         @map("max_marks")
   /// 0 … max_marks (DB check); null = no pass mark.
   passMarks   Int?        @map("pass_marks")
+  /// Slice 10: [] or 2–4 parts [{ name, maxMarks }] adding up to max_marks (service; DB check on length).
+  parts       Json        @default("[]")
+  partMarks   ExamPartMark[]
   createdBy   String?     @map("created_by") @db.Uuid
   updatedBy   String?     @map("updated_by") @db.Uuid
   createdAt   DateTime    @default(now()) @map("created_at") @db.Timestamptz
@@ -321,4 +324,33 @@ model ExamCoschGrade {
   @@index([areaId])
   @@index([studentId])
   @@map("exam_cosch_grades")
+}
+
+/// A student's mark in one part of a paper (slice 10); the paper's mark in exam_marks is worked out from these.
+model ExamPartMark {
+  id        String    @id @default(uuid(7)) @db.Uuid
+  schoolId  String    @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school    School    @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  paperId   String    @map("paper_id") @db.Uuid
+  paper     ExamPaper @relation(fields: [paperId], references: [id], onDelete: Restrict)
+  studentId String    @map("student_id") @db.Uuid
+  student   Student   @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  /// The section the student was in when marked.
+  sectionId String    @map("section_id") @db.Uuid
+  section   Section   @relation(fields: [sectionId], references: [id], onDelete: Restrict)
+  /// Position of the part in the paper's parts (0–3, DB check).
+  part      Int       @db.SmallInt
+  /// 0 … the part's max, steps of 0.5 (DB check ≥ 0; max: service); null when a code is set.
+  marks     Decimal?  @db.Decimal(5, 1)
+  /// AB | ML | EX; null when marks set.
+  code      String?
+  createdBy String?   @map("created_by") @db.Uuid
+  updatedBy String?   @map("updated_by") @db.Uuid
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt DateTime  @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@unique([paperId, studentId, part])
+  @@index([studentId])
+  @@index([sectionId])
+  @@map("exam_part_marks")
 }

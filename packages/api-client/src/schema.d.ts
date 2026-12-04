@@ -15822,6 +15822,10 @@ export interface paths {
                                 status: "draft" | "submitted" | "checked" | "locked";
                             };
                             passMarks: number | null;
+                            parts: {
+                                name: string;
+                                maxMarks: number;
+                            }[];
                             halfMarks: boolean;
                             open: boolean;
                             canEdit: boolean;
@@ -15848,6 +15852,10 @@ export interface paths {
                                 inSection: boolean;
                                 marks: number | null;
                                 code: ("AB" | "ML" | "EX") | null;
+                                parts: {
+                                    marks: number | null;
+                                    code: ("AB" | "ML" | "EX") | null;
+                                }[] | null;
                             }[];
                         };
                     };
@@ -15873,6 +15881,11 @@ export interface paths {
                             studentId: string;
                             marks: number | null;
                             code: ("AB" | "ML" | "EX") | null;
+                            parts?: {
+                                part: number;
+                                marks: number | null;
+                                code: ("AB" | "ML" | "EX") | null;
+                            }[];
                         }[];
                     };
                 };
@@ -15925,6 +15938,10 @@ export interface paths {
                                 status: "draft" | "submitted" | "checked" | "locked";
                             };
                             passMarks: number | null;
+                            parts: {
+                                name: string;
+                                maxMarks: number;
+                            }[];
                             halfMarks: boolean;
                             open: boolean;
                             canEdit: boolean;
@@ -15951,6 +15968,10 @@ export interface paths {
                                 inSection: boolean;
                                 marks: number | null;
                                 code: ("AB" | "ML" | "EX") | null;
+                                parts: {
+                                    marks: number | null;
+                                    code: ("AB" | "ML" | "EX") | null;
+                                }[] | null;
                             }[];
                         };
                     };
@@ -16041,6 +16062,10 @@ export interface paths {
                                 status: "draft" | "submitted" | "checked" | "locked";
                             };
                             passMarks: number | null;
+                            parts: {
+                                name: string;
+                                maxMarks: number;
+                            }[];
                             halfMarks: boolean;
                             open: boolean;
                             canEdit: boolean;
@@ -16067,6 +16092,10 @@ export interface paths {
                                 inSection: boolean;
                                 marks: number | null;
                                 code: ("AB" | "ML" | "EX") | null;
+                                parts: {
+                                    marks: number | null;
+                                    code: ("AB" | "ML" | "EX") | null;
+                                }[] | null;
                             }[];
                         };
                     };
@@ -16269,6 +16298,10 @@ export interface paths {
                                     durationMin: number | null;
                                     maxMarks: number;
                                     passMarks: number | null;
+                                    parts: {
+                                        name: string;
+                                        maxMarks: number;
+                                    }[];
                                 }[];
                             }[];
                             canManage: boolean;
@@ -16390,6 +16423,11 @@ export interface paths {
                             durationMin?: number | null;
                             maxMarks: number;
                             passMarks?: number | null;
+                            /** @default [] */
+                            parts?: {
+                                name: string;
+                                maxMarks: number;
+                            }[];
                         }[];
                     };
                 };
@@ -16428,6 +16466,10 @@ export interface paths {
                                 durationMin: number | null;
                                 maxMarks: number;
                                 passMarks: number | null;
+                                parts: {
+                                    name: string;
+                                    maxMarks: number;
+                                }[];
                             }[];
                         };
                     };
