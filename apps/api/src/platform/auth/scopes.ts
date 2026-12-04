@@ -12,8 +12,15 @@ export type OwnSectionsProvider = (userId: string, academicYearId: string) => Pr
 /** Login ids of a section's class teachers. Supplied by the staff module; none → nobody. */
 export type ClassTeachersProvider = (sectionId: string) => Promise<string[]>;
 
+/** Which subjects a user teaches in which sections in a year. Supplied by the staff module. */
+export type SubjectSectionsProvider = (
+  userId: string,
+  academicYearId: string,
+) => Promise<Array<{ sectionId: string; subjectId: string }>>;
+
 export class Scopes {
   private ownSectionsProvider: OwnSectionsProvider | null = null;
+  private subjectSectionsProvider: SubjectSectionsProvider | null = null;
   private classTeachersProvider: ClassTeachersProvider | null = null;
   private classSectionsProvider: OwnSectionsProvider | null = null;
 
@@ -27,6 +34,18 @@ export class Scopes {
 
   provideClassSections(fn: OwnSectionsProvider) {
     this.classSectionsProvider = fn;
+  }
+
+  provideSubjectSections(fn: SubjectSectionsProvider) {
+    this.subjectSectionsProvider = fn;
+  }
+
+  /** (section, subject) pairs a user is *subject teacher* of in a year (e.g. for marks entry). */
+  async subjectSections(
+    userId: string,
+    academicYearId: string,
+  ): Promise<Array<{ sectionId: string; subjectId: string }>> {
+    return this.subjectSectionsProvider ? this.subjectSectionsProvider(userId, academicYearId) : [];
   }
 
   /** Sections a user is *class teacher* of in a year (not subject-teacher sections). */

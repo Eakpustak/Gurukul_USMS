@@ -19,7 +19,7 @@ export async function getSectionPlacement(db: Db, sectionId: string) {
   };
 }
 
-/** All classes of a year with their sections — for bulk lookups (imports). */
+/** All classes of a year (ladder order) with their sections and subjects (by code). */
 export async function listYearClasses(db: Db, academicYearId: string) {
   const rows = await academicsRepo.listClasses(db, academicYearId);
   return rows.map((c) => ({
@@ -29,6 +29,14 @@ export async function listYearClasses(db: Db, academicYearId: string) {
     sortOrder: c.sortOrder,
     label: classLabel(c.name, c.stream),
     sections: c.sections.map((s) => ({ id: s.id, name: s.name })),
+    subjects: c.subjects
+      .map((x) => ({
+        id: x.subject.id,
+        code: x.subject.code,
+        name: x.subject.name,
+        isOptional: x.isOptional,
+      }))
+      .sort((a, b) => a.code.localeCompare(b.code)),
   }));
 }
 

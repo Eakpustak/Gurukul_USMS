@@ -66,13 +66,15 @@ Legend: ✅ exit criteria · 📦 deliverables
 - Reports: collection by day/head/class/mode/cashier; Accountant dashboard (Fees today tile, fees slice 12)
   ✅ Exit: a full month's fees collected on staging with reconciliation matching to the paisa; parent can pay via UPI in sandbox.
 
+> **Exit check 2026-12-01 — passed in the API run; staging and real sandbox confirmation by hand still to do.** A 30-day month for Class 7-A (12 children, Term 1 + Term 2 of ₹5,000.50 tuition + ₹1,234.57 lab each), run through the same endpoints the counter, parent app and accountant use, with the clock moved one day at a time: two collectors took cash, UPI, card, cheque (cleared 2 days later) and bank transfer (cleared next day), part payments, an advance and a receipt cancelled the same day; two parents paid by UPI online through the Razorpay adapter (one by checkout callback, one by webhook only, with a 1.5 % convenience fee). Cash was banked every third day and on the last; all 60 day books closed with no difference and empty drawers at month end. The month's bank statement (27 credits: UPI and transfers by UTR, the cheque, 10 cash slips, 2 card batches and 2 Razorpay payouts less 2 % charges, bank interest) reconciled with nothing unmatched or missing: 22 auto-matched, 4 batches by hand, interest explained. **Collection report (every breakdown) = student ledgers (paid + credit) = cash banked + non-cash; money in the bank + charges kept = dues collected + convenience fees, to the paisa.** Repeatable as an API test: `apps/api/test/phase3-exit.test.ts`. No bugs found. Still to do by hand: the same month on staging with the school's real data, and `razorpay.sandbox.test.ts` plus one Checkout UPI payment with the school's Razorpay test keys (`RAZORPAY_TEST_KEY_ID` / `RAZORPAY_TEST_KEY_SECRET`). Carried: Cashfree and PhonePe PG adapters (deferred by the product owner), receipt PDF (printable receipt page, print-to-PDF, so far).
+
 ## Phase 4 — Exams & Report Cards (week 13–16)
 
 📦
 
-- `exams`: types, schedule, grade scales, weightage, co-scholastic
+- `exams`: types, schedule, grade scales, weightage, co-scholastic (slice 1: exams per year and class date sheets; slice 2: marks entry grid with AB / ML / EX, half marks setting, paste from Excel; slice 3: submit → class teacher check → principal lock; slice 4: grade scales and pass rule; slice 5: results of weighted exams with best of N, result sheet per section; slice 6: publish / unpublish per class, parent Results card behind `exams.parent_results`)
 - Marks entry grid (paste from Excel), lock/approve, publish toggle
-- Report card PDF templates (school-branded), bulk print, hall tickets
+- Report card PDF templates (school-branded), bulk print (exams slice 7 done: pdfkit, ADR-024; school chooses attendance / remarks / rank / signature), hall tickets
 - Parent result view (after publish)
 - `timetable` v1 (grid, clash detection) _(can slide into Phase 5)_
   ✅ Exit: one class's term results entered, approved, published and printed as PDFs.

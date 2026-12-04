@@ -19,5 +19,6 @@ export * from './schemas/communication.js';
 export * from './schemas/events.js';
 export * from './schemas/money.js';
 export * from './schemas/fees.js';
+export * from './schemas/exams.js';
 export * from './schemas/notifications.js';
 export * from './schemas/numbering.js';

@@ -18,10 +18,12 @@ model SchoolClass {
   createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz
   updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz
 
-  academicYear  AcademicYear   @relation(fields: [academicYearId], references: [id], onDelete: Restrict)
-  sections      Section[]
-  subjects      ClassSubject[]
-  feeStructures FeeStructure[]
+  academicYear      AcademicYear      @relation(fields: [academicYearId], references: [id], onDelete: Restrict)
+  sections          Section[]
+  subjects          ClassSubject[]
+  feeStructures     FeeStructure[]
+  examPapers        ExamPaper[]
+  examResultClasses ExamResultClass[]
 
   // (academic_year_id, name, stream) is unique with NULLS NOT DISTINCT — see the migration SQL.
   @@index([academicYearId, sortOrder])
@@ -48,6 +50,8 @@ model Section {
   staff       StaffAssignment[]
 
   attendanceSessions AttendanceSession[]
+  examMarks          ExamMark[]
+  examSheets         ExamSheet[]
 
   @@unique([classId, name])
   @@map("sections")
@@ -69,8 +73,9 @@ model Subject {
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
   updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz
 
-  classes  ClassSubject[]
-  teachers StaffAssignment[]
+  classes    ClassSubject[]
+  teachers   StaffAssignment[]
+  examPapers ExamPaper[]
 
   // Lower-case name is unique per school too — see the migration SQL.
   @@unique([schoolId, code])

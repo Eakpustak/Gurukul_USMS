@@ -56,6 +56,18 @@ model School {
 
   schoolEventRows SchoolEvent[]
 
+  examRows            Exam[]
+  examPaperRows       ExamPaper[]
+  examMarkRows        ExamMark[]
+  examSheetRows       ExamSheet[]
+  examGradeScales     ExamGradeScale[]
+  examResultRows      ExamResult[]
+  examResultPartRows  ExamResultPart[]
+  examResultExamRows  ExamResultExam[]
+  examResultClassRows ExamResultClass[]
+  examResultRemarkRows ExamResultRemark[]
+  examSettings        ExamSettings[]
+
   feeHeadRows            FeeHead[]
   feeStructureRows       FeeStructure[]
   feeStructureItemRows   FeeStructureItem[]
