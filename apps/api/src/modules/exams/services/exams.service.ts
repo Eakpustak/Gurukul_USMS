@@ -154,6 +154,7 @@ export function examsService(ctx: PlatformContext) {
         classes: classes.map((c) => ({
           id: c.id,
           label: c.label,
+          sections: c.sections,
           subjects: c.subjects,
           papers: papers.filter((p) => p.classId === c.id).map(paper),
         })),
@@ -358,11 +359,12 @@ export function examsService(ctx: PlatformContext) {
         return true;
       });
       if (result) changed(id);
+      const yc = (await listYearClasses(ctx.db, e.academicYearId)).find((c) => c.id === classId)!;
       return {
         id: cls.id,
         label: cls.label,
-        subjects: (await listYearClasses(ctx.db, e.academicYearId)).find((c) => c.id === classId)!
-          .subjects,
+        sections: yc.sections,
+        subjects: yc.subjects,
         papers: (await examsRepo.papers(ctx.db, [id], classId)).map(paper),
       };
     },

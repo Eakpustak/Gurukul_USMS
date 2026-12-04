@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type {
+  HallTicketSettingsPut,
   CoschAreaInput,
   CoschSheetPut,
   ReportCardSettingsPut,
@@ -442,5 +443,40 @@ export function useSaveCoschSheet(resultId: string, sectionId: string) {
       qc.setQueryData([...examsKey, 'cosch', 'sheet', resultId, sectionId], d);
       void qc.invalidateQueries({ queryKey: [...examsKey, 'cosch'], exact: true });
     },
+  });
+}
+
+/* ---------- Hall tickets (slice 9) ---------- */
+
+export const ticketsUrl = (examId: string, sectionId: string) =>
+  `/exams/${examId}/sections/${sectionId}/hall-tickets.pdf`;
+export const childTicketUrl = (studentId: string, examId: string) =>
+  `/exams/children/${studentId}/exams/${examId}/hall-ticket.pdf`;
+
+export function useHallTicketSettings() {
+  return useQuery({
+    queryKey: [...examsKey, 'hall-tickets', 'settings'],
+    queryFn: () => unwrap(api.GET('/api/v1/exams/hall-tickets/settings')),
+  });
+}
+
+export function useSaveHallTicketSettings() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: HallTicketSettingsPut) =>
+      unwrap(api.PUT('/api/v1/exams/hall-tickets/settings', { body })),
+    onSuccess: (d) => qc.setQueryData([...examsKey, 'hall-tickets', 'settings'], d),
+  });
+}
+
+export function useChildHallTickets(studentId: string) {
+  return useQuery({
+    queryKey: [...examsKey, 'child', studentId, 'hall-tickets'],
+    queryFn: () =>
+      unwrap(
+        api.GET('/api/v1/exams/children/{studentId}/hall-tickets', {
+          params: { path: { studentId } },
+        }),
+      ),
   });
 }

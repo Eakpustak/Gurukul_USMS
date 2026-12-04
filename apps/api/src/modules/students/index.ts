@@ -232,3 +232,10 @@ export async function primaryGuardians(
     rows.map((r) => [r.studentId, { name: r.guardian.name, phone: r.guardian.phone }]),
   );
 }
+
+/** core.files id of each student's photo (missing or no photo = left out). */
+export async function studentPhotos(db: Db, studentIds: string[]): Promise<Map<string, string>> {
+  if (!studentIds.length) return new Map();
+  const rows = await studentsRepo.photos(db, [...new Set(studentIds)]);
+  return new Map(rows.flatMap((r) => (r.photoFileId ? [[r.id, r.photoFileId] as const] : [])));
+}

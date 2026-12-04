@@ -46,14 +46,14 @@ const OUTCOME = {
   pending: 'Marks pending',
 } as const;
 const CODE: Record<MarkCode, string> = { AB: 'Absent', ML: 'Medical', EX: 'Exempt' };
-const INK = '#1f2937';
-const MUTED = '#6b7280';
-const RULE = '#d1d5db';
-const SHADE = '#f3f4f6';
+export const INK = '#1f2937';
+export const MUTED = '#6b7280';
+export const RULE = '#d1d5db';
+export const SHADE = '#f3f4f6';
 
 const num = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(2).replace(/0$/, ''));
 const pct = (n: number | null) => (n === null ? '-' : `${num(n)} %`);
-const fmtDate = (iso: string) =>
+export const fmtDate = (iso: string) =>
   new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-IN', {
     day: 'numeric',
     month: 'short',
@@ -134,7 +134,7 @@ function page(doc: PDFKit.PDFDocument, c: ReportCard) {
   const facts: Array<[string, string]> = [
     ['Name', c.student.name],
     ['Admission no.', c.student.admissionNo],
-    ['Class', `${c.classLabel} - ${c.sectionName}`],
+    ['Class', `${c.classLabel.replace(/^Class /, '')} - ${c.sectionName}`],
     ['Roll no.', c.student.rollNo === null ? '-' : String(c.student.rollNo)],
   ];
   if (c.rank) facts.push(['Rank in section', `${c.rank.rank} of ${c.rank.of}`]);

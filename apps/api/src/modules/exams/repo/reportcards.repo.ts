@@ -28,6 +28,11 @@ export const reportCardsRepo = {
     return tx.examSettings.upsert({ where: { schoolId }, create: row, update: row });
   },
 
+  saveTicketInstructions(tx: Tx, schoolId: string, instructions: string | null, by: string | null) {
+    const data = { ticketInstructions: instructions, updatedBy: by };
+    return tx.examSettings.upsert({ where: { schoolId }, create: data, update: data });
+  },
+
   setImage(
     tx: Tx,
     schoolId: string,

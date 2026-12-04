@@ -1,5 +1,5 @@
 import { Link, useParams } from '@tanstack/react-router';
-import { ArrowLeft, ClipboardList, PenLine, Save } from 'lucide-react';
+import { ArrowLeft, ClipboardList, PenLine, Save, Ticket } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import {
   EXAMS_PERMISSIONS,
@@ -23,7 +23,7 @@ import {
 import { ApiError } from '../../../lib/api';
 import { useCan } from '../../../lib/bootstrap';
 import { formatDate } from '../../../lib/format';
-import { useExam, useSavePapers } from '../api';
+import { openPdf, ticketsUrl, useExam, useSavePapers } from '../api';
 import { fieldErrors } from '../errors';
 import { examDays } from './ExamsPage';
 
@@ -62,6 +62,7 @@ export default function DateSheetPage() {
   const { id } = useParams({ strict: false }) as { id?: string };
   const q = useExam(id);
   const canEnterMarks = useCan(EXAMS_PERMISSIONS.marksEnter);
+  const canTickets = useCan(EXAMS_PERMISSIONS.hallTicketPrint);
   const [classId, setClassId] = useState<string | null>(null);
   const d = q.data;
   const cls = d?.classes.find((c) => c.id === classId) ?? d?.classes[0];
@@ -123,6 +124,14 @@ export default function DateSheetPage() {
                     ))}
                   </select>
                 </label>
+              ) : null}
+              {canTickets && cls?.papers.length && cls.sections.length ? (
+                <HallTickets
+                  key={cls.id}
+                  examId={d.exam.id}
+                  sections={cls.sections}
+                  classLabel={cls.label}
+                />
               ) : null}
             </div>
           </header>
@@ -400,5 +409,49 @@ function Sheet({
         </div>
       ) : null}
     </section>
+  );
+}
+
+/** Print a section's hall tickets (two to a page) once the class has papers (exams slice 9). */
+function HallTickets({
+  examId,
+  sections,
+  classLabel,
+}: {
+  examId: string;
+  sections: Array<{ id: string; name: string }>;
+  classLabel: string;
+}) {
+  const [sectionId, setSectionId] = useState(sections[0]!.id);
+  const [busy, setBusy] = useState(false);
+  const print = () => {
+    setBusy(true);
+    openPdf(ticketsUrl(examId, sectionId))
+      .catch((e: Error) => toast.error('Hall tickets not opened', { description: e.message }))
+      .finally(() => setBusy(false));
+  };
+  return (
+    <div className="flex items-end gap-2">
+      {sections.length > 1 ? (
+        <label className="flex flex-col gap-1 text-sm">
+          <span className="text-muted">Section</span>
+          <select
+            value={sectionId}
+            onChange={(e) => setSectionId(e.target.value)}
+            className={cn(inputClass, 'h-9 min-w-24')}
+            aria-label={`Section of ${classLabel} for hall tickets`}
+          >
+            {sections.map((x) => (
+              <option key={x.id} value={x.id}>
+                {x.name}
+              </option>
+            ))}
+          </select>
+        </label>
+      ) : null}
+      <Button variant="outline" loading={busy} onClick={print}>
+        <Ticket /> Hall tickets
+      </Button>
+    </div>
   );
 }

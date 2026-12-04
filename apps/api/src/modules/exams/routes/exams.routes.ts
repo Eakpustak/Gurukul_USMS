@@ -24,7 +24,13 @@ import {
   MarkSheetParamsSchema,
   MarkSheetPutSchema,
   MarkSheetSchema,
+  ChildHallTicketParamsSchema,
+  ChildHallTicketsSchema,
   ChildReportCardParamsSchema,
+  HallTicketParamsSchema,
+  HallTicketQuerySchema,
+  HallTicketSettingsPutSchema,
+  HallTicketSettingsSchema,
   CoschAreaIdParamsSchema,
   CoschAreaInputSchema,
   CoschAreaListSchema,
@@ -56,6 +62,7 @@ import type { PlatformContext } from '../../../platform/context.js';
 import { auditMeta } from '../../../platform/http/meta.js';
 import { coschService } from '../services/cosch.service.js';
 import { examsService } from '../services/exams.service.js';
+import { hallTicketsService } from '../services/halltickets.service.js';
 import { gradingService } from '../services/grading.service.js';
 import { marksService } from '../services/marks.service.js';
 import { reportCardsService } from '../services/reportcards.service.js';
@@ -72,6 +79,7 @@ export async function examsRoutes(app: FastifyInstance, ctx: PlatformContext) {
   const results = resultsService(ctx);
   const cards = reportCardsService(ctx);
   const cosch = coschService(ctx);
+  const tickets = hallTicketsService(ctx);
   const read = {
     onRequest: [ctx.guards.authenticate],
     preValidation: [ctx.guards.requirePermission(P.examRead)],
@@ -702,5 +710,89 @@ export async function examsRoutes(app: FastifyInstance, ctx: PlatformContext) {
         req.body,
         auditMeta(req),
       ),
+  );
+
+  /* ---------- Hall tickets (slice 9) ---------- */
+
+  r.get(
+    '/hall-tickets/settings',
+    {
+      ...read,
+      schema: {
+        tags,
+        summary: 'What every hall ticket prints: the school’s instructions',
+        response: { 200: HallTicketSettingsSchema },
+      },
+    },
+    (req) => tickets.settings(req.principal!),
+  );
+
+  r.put(
+    '/hall-tickets/settings',
+    {
+      ...manage,
+      schema: {
+        tags,
+        summary: 'Set the hall ticket instructions (≤ 1500 characters; empty = none)',
+        body: HallTicketSettingsPutSchema,
+        response: { 200: HallTicketSettingsSchema },
+      },
+    },
+    (req) => tickets.putSettings(req.principal!, req.body, auditMeta(req)),
+  );
+
+  r.get(
+    '/:id/sections/:sectionId/hall-tickets.pdf',
+    {
+      ...signedIn,
+      schema: {
+        tags,
+        summary:
+          "Hall tickets as a PDF, two to a page: one student (?studentId) or the section; the class needs papers in the exam (else 409). exams:hallticket:print, own-class = class teacher's sections",
+        params: HallTicketParamsSchema,
+        querystring: HallTicketQuerySchema,
+      },
+    },
+    async (req, reply) =>
+      pdf(
+        reply,
+        await tickets.staffPdf(
+          req.principal!,
+          req.params.id,
+          req.params.sectionId,
+          req.query.studentId,
+        ),
+      ),
+  );
+
+  r.get(
+    '/children/:studentId/hall-tickets',
+    {
+      onRequest: [ctx.guards.authenticate],
+      preValidation: [ctx.guards.requirePermission(P.childRead)],
+      schema: {
+        tags,
+        summary:
+          "Parent: the child's exams with a hall ticket, not over yet (flag exams.parent_hall_tickets)",
+        params: z.object({ studentId: z.uuid() }),
+        response: { 200: ChildHallTicketsSchema },
+      },
+    },
+    (req) => tickets.childList(req.principal!, req.params.studentId),
+  );
+
+  r.get(
+    '/children/:studentId/exams/:examId/hall-ticket.pdf',
+    {
+      onRequest: [ctx.guards.authenticate],
+      preValidation: [ctx.guards.requirePermission(P.childRead)],
+      schema: {
+        tags,
+        summary: "Parent: the child's hall ticket (flag exams.parent_hall_tickets)",
+        params: ChildHallTicketParamsSchema,
+      },
+    },
+    async (req, reply) =>
+      pdf(reply, await tickets.childPdf(req.principal!, req.params.studentId, req.params.examId)),
   );
 }

@@ -110,6 +110,8 @@ model ExamSettings {
   cardRank             Boolean  @default(false) @map("card_rank")
   /// Report card signature: lines | image (DB check).
   cardSignature        String   @default("lines") @map("card_signature")
+  /// Hall tickets (slice 9): school-written instructions, ≤ 1500 characters (DB check).
+  ticketInstructions   String?  @map("ticket_instructions")
   /// core.files: the school logo (PNG / JPG) printed on the card.
   logoFileId           String?  @map("logo_file_id") @db.Uuid
   /// core.files: the principal's signature (PNG / JPG) for `image`.

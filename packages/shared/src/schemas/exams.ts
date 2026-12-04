@@ -21,6 +21,8 @@ export const EXAMS_PERMISSIONS = {
   childRead: 'exams:child:read',
   /** Report card PDFs of published classes: own-class = sections the user is class teacher of. */
   reportCardPrint: 'exams:reportcard:print',
+  /** Print hall tickets for an exam (own-class = sections the user is class teacher of). */
+  hallTicketPrint: 'exams:hallticket:print',
   /** What goes on the school's report card (attendance, remarks, rank, signature, logo). */
   reportCardManage: 'exams:reportcard:manage',
   /**
@@ -33,6 +35,8 @@ export const EXAMS_PERMISSIONS = {
 export const EXAMS_FLAGS = {
   /** Parents see published results in the app and are told when they come out. */
   parentResults: 'exams.parent_results',
+  /** Parents download their child's hall tickets for upcoming exams. */
+  parentHallTickets: 'exams.parent_hall_tickets',
 } as const;
 
 export const EXAM_KINDS = ['unit_test', 'term', 'final', 'other'] as const;
@@ -161,6 +165,8 @@ export type ExamPaper = z.infer<typeof ExamPaperSchema>;
 export const ExamClassSheetSchema = z.object({
   id: z.uuid(),
   label: z.string(),
+  /** Its sections (for hall tickets per section). */
+  sections: z.array(z.object({ id: z.uuid(), name: z.string() })),
   /** The subjects the class takes (catalog order: code). */
   subjects: z.array(
     z.object({ id: z.uuid(), code: z.string(), name: z.string(), isOptional: z.boolean() }),
@@ -1030,3 +1036,42 @@ export const CoschSheetPutSchema = z.object({
     .max(2000),
 });
 export type CoschSheetPut = z.input<typeof CoschSheetPutSchema>;
+
+/* ---------- Hall tickets (slice 9, exams.md §13 (21)–(24)) ---------- */
+
+export const HALL_TICKET_INSTRUCTIONS_MAX = 1500;
+
+/** What the school prints on every hall ticket (photo and signature come from elsewhere). */
+export const HallTicketSettingsSchema = z.object({
+  /** School-written exam rules printed on every ticket; null = none. */
+  instructions: z.string().nullable(),
+  canManage: z.boolean(),
+});
+export type HallTicketSettings = z.infer<typeof HallTicketSettingsSchema>;
+export const HallTicketSettingsPutSchema = z.object({
+  instructions: z
+    .string()
+    .trim()
+    .max(HALL_TICKET_INSTRUCTIONS_MAX, `Up to ${HALL_TICKET_INSTRUCTIONS_MAX} characters`)
+    .nullish()
+    .transform((v) => v || null),
+});
+export type HallTicketSettingsPut = z.input<typeof HallTicketSettingsPutSchema>;
+
+export const HallTicketParamsSchema = z.object({ id: z.uuid(), sectionId: z.uuid() });
+export const HallTicketQuerySchema = z.object({ studentId: z.uuid().optional() });
+export const ChildHallTicketParamsSchema = z.object({ studentId: z.uuid(), examId: z.uuid() });
+
+/** A child's exams with a hall ticket: their class has papers, the last one is today or later. */
+export const ChildHallTicketsSchema = z.object({
+  data: z.array(
+    z.object({
+      examId: z.uuid(),
+      name: z.string(),
+      /** First and last paper of the child's class (YYYY-MM-DD). */
+      firstPaperOn: z.string(),
+      lastPaperOn: z.string(),
+    }),
+  ),
+});
+export type ChildHallTickets = z.infer<typeof ChildHallTicketsSchema>;

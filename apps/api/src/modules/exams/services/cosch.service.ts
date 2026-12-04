@@ -225,7 +225,7 @@ export function coschService(ctx: PlatformContext) {
         throw errors.forbidden(P.remarksWrite);
       if (s.published)
         throw errors.conflict(
-          `${s.result.name} is published for Class ${s.section.classLabel}. Unpublish it to change grades.`,
+          `${s.result.name} is published for ${s.section.classLabel}. Unpublish it to change grades.`,
         );
       const areas = new Map(
         areasFor(await coschRepo.list(ctx.db), s.section.className).map((a) => [a.id, a]),

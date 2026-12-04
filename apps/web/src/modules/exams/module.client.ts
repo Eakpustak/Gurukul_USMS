@@ -56,6 +56,11 @@ export default defineClientModule({
       permission: EXAMS_PERMISSIONS.childRead,
       component: () => import('./ChildResultsCard'),
     },
+    'exams.hall-tickets': {
+      order: 39,
+      permission: EXAMS_PERMISSIONS.childRead,
+      component: () => import('./ChildHallTicketsCard'),
+    },
   },
   commands: [
     {

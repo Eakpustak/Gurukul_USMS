@@ -74,7 +74,7 @@ Legend: ✅ exit criteria · 📦 deliverables
 
 - `exams`: types, schedule, grade scales, weightage, co-scholastic (slice 1: exams per year and class date sheets; slice 2: marks entry grid with AB / ML / EX, half marks setting, paste from Excel; slice 3: submit → class teacher check → principal lock; slice 4: grade scales and pass rule; slice 5: results of weighted exams with best of N, result sheet per section; slice 6: publish / unpublish per class, parent Results card behind `exams.parent_results`)
 - Marks entry grid (paste from Excel), lock/approve, publish toggle
-- Report card PDF templates (school-branded), bulk print (exams slice 7 done: pdfkit, ADR-024; school chooses attendance / remarks / rank / signature; slice 8: co-scholastic areas and grades), hall tickets
+- Report card PDF templates (school-branded), bulk print (exams slice 7 done: pdfkit, ADR-024; school chooses attendance / remarks / rank / signature; slice 8: co-scholastic areas and grades), hall tickets (slice 9 done: two to a page, photo, instructions, signature; parent download behind a flag)
 - Parent result view (after publish)
 - `timetable` v1 (grid, clash detection) _(can slide into Phase 5)_
   ✅ Exit: one class's term results entered, approved, published and printed as PDFs.

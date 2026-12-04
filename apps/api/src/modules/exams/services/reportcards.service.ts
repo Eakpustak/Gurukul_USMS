@@ -28,7 +28,7 @@ type Image = 'logo' | 'signature';
 const P = EXAMS_PERMISSIONS;
 const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 /** PDFs embed PNG and JPG only. */
-const embeddable = (b: Buffer) =>
+export const embeddable = (b: Buffer) =>
   (b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) || b.subarray(0, 8).equals(PNG);
 
 /**
@@ -75,7 +75,7 @@ export function reportCardsService(ctx: PlatformContext) {
     const s = await results.forSection(resultId, sectionId);
     if (!s.published)
       throw errors.conflict(
-        `${s.result.name} isn't published for Class ${s.section.classLabel}. Publish it first.`,
+        `${s.result.name} isn't published for ${s.section.classLabel}. Publish it first.`,
       );
     const rows = studentId ? s.rows.filter((r) => r.studentId === studentId) : s.rows;
     if (studentId && !rows.length) throw errors.notFound('Student');
@@ -291,7 +291,7 @@ export function reportCardsService(ctx: PlatformContext) {
       if (!(write === 'all' || write?.has(sectionId))) throw errors.forbidden(P.remarksWrite);
       if (s.published)
         throw errors.conflict(
-          `${s.result.name} is published for Class ${s.section.classLabel}. Unpublish it to change remarks.`,
+          `${s.result.name} is published for ${s.section.classLabel}. Unpublish it to change remarks.`,
         );
       const inSection = new Set(s.rows.map((r) => r.studentId));
       const bad = body.remarks.findIndex((r) => !inSection.has(r.studentId));

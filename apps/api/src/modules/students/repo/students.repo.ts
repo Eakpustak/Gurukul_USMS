@@ -293,6 +293,14 @@ export const studentsRepo = {
     });
   },
 
+  /** Photo file id of each student (null = none). */
+  photos(db: Q, studentIds: string[]) {
+    return db.student.findMany({
+      where: { id: { in: studentIds } },
+      select: { id: true, photoFileId: true },
+    });
+  },
+
   /** Sections the login's active children are currently enrolled in. */
   async childSections(db: Q, userId: string) {
     const rows = await db.enrollment.findMany({
