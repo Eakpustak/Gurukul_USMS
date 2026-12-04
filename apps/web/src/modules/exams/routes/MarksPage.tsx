@@ -1,5 +1,5 @@
 import { Link, useNavigate, useParams, useSearch } from '@tanstack/react-router';
-import { ArrowLeft, ClipboardList, Save } from 'lucide-react';
+import { ArrowLeft, Check, ClipboardList, Lock, Save, Send, Undo2, Unlock } from 'lucide-react';
 import {
   useEffect,
   useMemo,
@@ -10,18 +10,24 @@ import {
 } from 'react';
 import {
   MARK_CODE_LABEL,
+  SHEET_STATUS_LABEL,
   markText,
   parseMarkCell,
   type MarkCell,
   type MarkEntry,
   type MarkSheet,
   type MarkSheetSummary,
+  type SheetAction,
+  type SheetStatus,
 } from '@usms/shared';
 import {
   Badge,
   Button,
+  Dialog,
+  DialogContent,
   EmptyState,
   ErrorState,
+  Field,
   Input,
   Skeleton,
   cn,
@@ -29,8 +35,8 @@ import {
   toast,
 } from '@usms/ui';
 import { ApiError } from '../../../lib/api';
-import { formatDate } from '../../../lib/format';
-import { useMarkSheet, useMarkSheets, useSaveMarks } from '../api';
+import { formatDate, formatIst } from '../../../lib/format';
+import { useMarkSheet, useMarkSheets, useSaveMarks, useSheetAction } from '../api';
 import { fieldErrors } from '../errors';
 import { examDays } from './ExamsPage';
 
@@ -105,6 +111,7 @@ export default function MarksPage() {
                       {list.map((s) => (
                         <option key={sheetKey(s)} value={sheetKey(s)}>
                           {label} · {s.subject.name} ({s.entered}/{s.students})
+                          {s.status !== 'draft' ? ` · ${SHEET_STATUS_LABEL[s.status]}` : ''}
                         </option>
                       ))}
                     </optgroup>
@@ -156,7 +163,7 @@ function Grid({ sheet }: { sheet: MarkSheet }) {
     .map((r) => r.studentId)
     .filter((sid) => (texts[sid] ?? '').trim().toUpperCase() !== saved[sid]);
   const dirty = changedIds.length > 0;
-  const readOnly = !sheet.open;
+  const readOnly = !sheet.canEdit;
 
   // Someone else saved meanwhile (live refresh): take theirs when there's nothing unsaved here.
   useEffect(() => {
@@ -257,7 +264,8 @@ function Grid({ sheet }: { sheet: MarkSheet }) {
           column pasted from Excel fills down.
         </span>
       </div>
-      {readOnly ? (
+      <FlowBar sheet={sheet} dirty={dirty} />
+      {!sheet.open ? (
         <p role="status" className="rounded-[10px] border border-border px-4 py-3 text-sm">
           Marks open on {formatDate(sheet.sheet.date)}, the day of the paper.
         </p>
@@ -370,3 +378,130 @@ function Grid({ sheet }: { sheet: MarkSheet }) {
 
 const belowPass = (m: MarkCell, pass: number | null) =>
   pass !== null && m.marks !== null && m.marks < pass;
+
+const STATUS_TONE: Record<SheetStatus, 'neutral' | 'info' | 'brand' | 'success'> = {
+  draft: 'neutral',
+  submitted: 'info',
+  checked: 'brand',
+  locked: 'success',
+};
+const ACTION: Record<SheetAction, { label: string; icon: typeof Send; done: string }> = {
+  submit: { label: 'Submit to class teacher', icon: Send, done: 'Marks submitted' },
+  check: { label: 'Mark as checked', icon: Check, done: 'Marks checked' },
+  return: { label: 'Send back', icon: Undo2, done: 'Marks sent back' },
+  lock: { label: 'Lock marks', icon: Lock, done: 'Marks locked' },
+  unlock: { label: 'Unlock', icon: Unlock, done: 'Marks unlocked' },
+};
+
+/** Where the sheet is in submit → check → lock, and what the user can do next (slice 3). */
+function FlowBar({ sheet, dirty }: { sheet: MarkSheet; dirty: boolean }) {
+  const { paperId, sectionId, status } = sheet.sheet;
+  const act = useSheetAction(paperId, sectionId);
+  const [asking, setAsking] = useState<'return' | 'unlock' | null>(null);
+  const [reason, setReason] = useState('');
+  const [reasonError, setReasonError] = useState<string | null>(null);
+
+  const run = (action: SheetAction, why?: string) =>
+    act.mutate(
+      { action, reason: why },
+      {
+        onSuccess: () => {
+          toast.success(ACTION[action].done);
+          setAsking(null);
+          setReason('');
+        },
+        onError: (err) => {
+          const fe = fieldErrors(err);
+          if (fe.reason) setReasonError(fe.reason);
+          else toast.error(err.message);
+        },
+      },
+    );
+  const stamps = (
+    [
+      ['Submitted', sheet.submitted],
+      ['Checked', sheet.checked],
+      ['Locked', sheet.locked],
+    ] as const
+  ).filter(([, s]) => s);
+
+  return (
+    <div className="flex flex-col gap-2 rounded-[10px] border border-border px-4 py-3">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <Badge tone={STATUS_TONE[status]}>{SHEET_STATUS_LABEL[status]}</Badge>
+        <p className="text-sm text-muted">
+          {stamps.length
+            ? stamps.map(([k, s]) => `${k} by ${s!.by}, ${formatIst(s!.at)}`).join(' · ')
+            : 'Enter every student, then submit to the class teacher.'}
+        </p>
+        <div className="ml-auto flex flex-wrap gap-2">
+          {sheet.actions.map((a) => {
+            const Icon = ACTION[a].icon;
+            const needsReason = a === 'return' || a === 'unlock';
+            return (
+              <Button
+                key={a}
+                size="sm"
+                variant={needsReason ? 'outline' : 'primary'}
+                disabled={act.isPending || (a === 'submit' && dirty)}
+                title={a === 'submit' && dirty ? 'Save the marks first' : undefined}
+                onClick={() => {
+                  setReasonError(null);
+                  if (needsReason) setAsking(a);
+                  else run(a);
+                }}
+              >
+                <Icon /> {ACTION[a].label}
+              </Button>
+            );
+          })}
+        </div>
+      </div>
+      {status === 'draft' && sheet.note ? (
+        <p role="status" className="text-sm">
+          <span className="font-medium text-warning">Sent back:</span> {sheet.note}
+        </p>
+      ) : null}
+
+      <Dialog open={asking !== null} onOpenChange={(o) => (o ? undefined : setAsking(null))}>
+        <DialogContent
+          title={asking === 'unlock' ? 'Unlock these marks' : 'Send these marks back'}
+          description={`${sheet.sheet.subject.name} · ${sheet.sheet.classLabel} ${sheet.sheet.sectionName}. They go back to draft so the subject teacher can fix them; the reason is shown to them.`}
+        >
+          <form
+            className="flex flex-col gap-4"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (reason.trim().length < 3) {
+                setReasonError('Say what needs fixing');
+                return;
+              }
+              run(asking!, reason.trim());
+            }}
+          >
+            <Field label="Reason" error={reasonError ?? undefined}>
+              {(p) => (
+                <textarea
+                  {...p}
+                  rows={3}
+                  maxLength={300}
+                  value={reason}
+                  onChange={(e) => setReason(e.target.value)}
+                  className={`${inputClass} min-h-20 py-2`}
+                />
+              )}
+            </Field>
+            <div className="flex justify-end gap-2">
+              <Button type="button" variant="ghost" onClick={() => setAsking(null)}>
+                Cancel
+              </Button>
+              <Button type="submit" variant="primary" loading={act.isPending}>
+                {asking ? ACTION[asking].label : null}
+              </Button>
+            </div>
+          </form>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}

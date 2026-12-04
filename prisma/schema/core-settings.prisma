@@ -55,6 +55,7 @@ model AcademicYear {
   feeInstallments    FeeInstallment[]
   feeConcessions     FeeConcession[]
   exams              Exam[]
+  examResults        ExamResult[]
   feeLedger          FeeLedgerEntry[]
   feePayments        FeePayment[]
   feeOnlineOrders    FeeOnlineOrder[]

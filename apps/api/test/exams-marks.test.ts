@@ -18,6 +18,9 @@ let acc: string;
 let mathsTeacher: string;
 let classTeacherB: string;
 let otherTeacher: string;
+let principal: string;
+let classTeacherA: string;
+const ids = {} as Record<'maths' | 'ctA', string>;
 let examId: string;
 let class6: string;
 let secA: string;
@@ -72,6 +75,11 @@ beforeAll(async () => {
   const ctb = await createUser(t.db, 'class_teacher');
   classTeacherB = (await login(t.app, ctb.email)).token;
   otherTeacher = (await login(t.app, (await createUser(t.db, 'teacher')).email)).token;
+  principal = (await login(t.app, (await createUser(t.db, 'principal')).email)).token;
+  const cta = await createUser(t.db, 'teacher');
+  classTeacherA = (await login(t.app, cta.email)).token;
+  ids.maths = mt.id;
+  ids.ctA = cta.id;
 
   const start = addDays(TODAY, -60);
   const y = Number(start.slice(0, 4));
@@ -119,6 +127,10 @@ beforeAll(async () => {
     sectionIds: [secB],
   });
   expect(ct.statusCode, ct.body).toBe(200);
+  const ctA = await api('PUT', `/staff/${await staffFor(cta.id, 'Kavya')}/class-teacher`, admin, {
+    sectionIds: [secA],
+  });
+  expect(ctA.statusCode, ctA.body).toBe(200);
 
   const exam = await api('POST', '/exams', office, {
     yearId: year.json().id,
@@ -285,5 +297,139 @@ describe('exams: marks keep their paper', () => {
     const res = await api('DELETE', `/exams/${examId}`, office);
     expect(res.statusCode).toBe(409);
     expect(res.json().detail).toMatch(/3 marks entered/);
+  });
+});
+
+describe('exams: submit → check → lock (exams.md §13 (3))', () => {
+  const act = (token: string, action: string, reason?: string) =>
+    api('POST', `/exams/papers/${paper.MATH}/sections/${secA}/status`, token, { action, reason });
+  const notes = (userId: string, type: string) =>
+    t.db.notification.count({ where: { userId, type } });
+
+  it('a sheet can be submitted only once its day has come and everyone has a mark', async () => {
+    let res = await api('POST', `/exams/papers/${paper.ENG}/sections/${secA}/status`, office, {
+      action: 'submit',
+    });
+    expect(res.statusCode).toBe(409);
+    expect(res.json().detail).toMatch(/Marks open on/);
+    await api('PUT', sheetUrl('MATH', secA), mathsTeacher, {
+      marks: [{ studentId: kids.Chitra, marks: null, code: null }],
+    });
+    res = await act(mathsTeacher, 'submit');
+    expect(res.statusCode).toBe(409);
+    expect(res.json().detail).toMatch(/1 student has no mark yet/);
+    await api('PUT', sheetUrl('MATH', secA), mathsTeacher, {
+      marks: [{ studentId: kids.Chitra, marks: null, code: 'ML' }],
+    });
+  });
+
+  it('the subject teacher submits; marks freeze; the class teacher is told', async () => {
+    const res = await act(mathsTeacher, 'submit');
+    expect(res.statusCode, res.body).toBe(200);
+    expect(res.json()).toMatchObject({
+      sheet: { status: 'submitted' },
+      canEdit: false,
+      actions: [],
+      submitted: { by: expect.any(String) },
+      checked: null,
+    });
+    const put = await api('PUT', sheetUrl('MATH', secA), mathsTeacher, {
+      marks: [{ studentId: kids.Asha, marks: 36, code: null }],
+    });
+    expect(put.statusCode).toBe(409);
+    expect(put.json().detail).toMatch(/submitted/);
+    expect(await notes(ids.ctA, 'exams.sheet.submitted')).toBe(1);
+    expect((await act(mathsTeacher, 'submit')).statusCode).toBe(409);
+    const list = (await api('GET', `/exams/${examId}/mark-sheets`, office)).json().data;
+    expect(list[0]).toMatchObject({
+      subject: { code: 'MATH' },
+      sectionName: 'A',
+      status: 'submitted',
+    });
+  });
+
+  it('the class teacher sends it back with a reason; the subject teacher fixes and resubmits', async () => {
+    expect((await api('GET', sheetUrl('MATH', secA), classTeacherA)).json().actions).toEqual([
+      'check',
+      'return',
+    ]);
+    let res = await act(classTeacherA, 'return');
+    expect(res.statusCode).toBe(400);
+    expect(res.json().errors[0].path).toBe('reason');
+    res = await act(classTeacherA, 'return', 'Chitra was present; please recheck');
+    expect(res.statusCode, res.body).toBe(200);
+    expect(res.json()).toMatchObject({
+      sheet: { status: 'draft' },
+      note: 'Chitra was present; please recheck',
+      submitted: null,
+    });
+    expect(await notes(ids.maths, 'exams.sheet.return')).toBe(1);
+    const fix = await api('PUT', sheetUrl('MATH', secA), mathsTeacher, {
+      marks: [{ studentId: kids.Chitra, marks: 31, code: null }],
+    });
+    expect(fix.statusCode, fix.body).toBe(200);
+    res = await act(mathsTeacher, 'submit');
+    expect(res.json()).toMatchObject({ sheet: { status: 'submitted' }, note: null });
+    expect(await notes(ids.ctA, 'exams.sheet.submitted')).toBe(2);
+  });
+
+  it('the class teacher checks; only the principal locks; max and pass marks are frozen', async () => {
+    expect((await act(otherTeacher, 'check')).statusCode).toBe(403);
+    let res = await act(classTeacherA, 'check');
+    expect(res.statusCode, res.body).toBe(200);
+    expect(res.json()).toMatchObject({ sheet: { status: 'checked' }, actions: [] });
+    expect((await act(classTeacherA, 'lock')).statusCode).toBe(403);
+    expect((await act(office, 'lock')).statusCode).toBe(403);
+    const ds = await api(
+      'PUT',
+      `/exams/${examId}/classes/${class6}/papers`,
+      office,
+      dateSheet({ MATH: { startTime: '10:00', maxMarks: 60 } }),
+    );
+    expect(ds.statusCode).toBe(400);
+    expect(ds.json().errors[0].message).toMatch(/submitted/);
+    expect((await api('GET', sheetUrl('MATH', secA), principal)).json().actions).toEqual([
+      'lock',
+      'return',
+    ]);
+    res = await act(principal, 'lock');
+    expect(res.statusCode, res.body).toBe(200);
+    expect(res.json()).toMatchObject({
+      sheet: { status: 'locked' },
+      actions: ['unlock'],
+      submitted: { by: expect.any(String) },
+      checked: { by: expect.any(String) },
+      locked: { by: expect.any(String) },
+    });
+    const put = await api('PUT', sheetUrl('MATH', secA), principal, {
+      marks: [{ studentId: kids.Asha, marks: 36, code: null }],
+    });
+    expect(put.statusCode).toBe(409);
+    expect(put.json().detail).toMatch(/locked/);
+  });
+
+  it('the principal unlocks with a reason, audited; marks open again', async () => {
+    expect((await act(principal, 'unlock')).statusCode).toBe(400);
+    const res = await act(principal, 'unlock', 'Re-totalling asked by a parent');
+    expect(res.statusCode, res.body).toBe(200);
+    expect(res.json()).toMatchObject({ sheet: { status: 'draft' }, locked: null, checked: null });
+    expect(await notes(ids.maths, 'exams.sheet.unlock')).toBe(1);
+    const put = await api('PUT', sheetUrl('MATH', secA), mathsTeacher, {
+      marks: [{ studentId: kids.Asha, marks: 36, code: null }],
+    });
+    expect(put.statusCode, put.body).toBe(200);
+    const audit = await t.db.auditLog.findMany({
+      where: { action: { startsWith: 'exams.sheet.' }, entityId: paper.MATH },
+      orderBy: { at: 'asc' },
+    });
+    expect(audit.map((a) => a.action)).toEqual([
+      'exams.sheet.submit',
+      'exams.sheet.return',
+      'exams.sheet.submit',
+      'exams.sheet.check',
+      'exams.sheet.lock',
+      'exams.sheet.unlock',
+    ]);
+    expect(audit.at(-1)!.after).toMatchObject({ reason: 'Re-totalling asked by a parent' });
   });
 });

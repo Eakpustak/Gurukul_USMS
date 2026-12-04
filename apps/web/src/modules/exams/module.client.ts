@@ -19,6 +19,24 @@ export default defineClientModule({
       component: () => import('./routes/ExamsPage'),
     },
     {
+      path: '/exams/grading',
+      title: 'Grading',
+      permission: EXAMS_PERMISSIONS.examRead,
+      component: () => import('./routes/GradingPage'),
+    },
+    {
+      path: '/exams/results',
+      title: 'Results',
+      permission: EXAMS_PERMISSIONS.examRead,
+      component: () => import('./routes/ResultsPage'),
+    },
+    {
+      path: '/exams/results/$resultId',
+      title: 'Result sheet',
+      permission: EXAMS_PERMISSIONS.resultsRead,
+      component: () => import('./routes/ResultSheetPage'),
+    },
+    {
       path: '/exams/$id',
       title: 'Date sheet',
       permission: EXAMS_PERMISSIONS.examRead,
@@ -37,6 +55,12 @@ export default defineClientModule({
       id: 'exams.list',
       label: 'Exams and date sheets',
       to: '/exams',
+      permission: EXAMS_PERMISSIONS.examRead,
+    },
+    {
+      id: 'exams.results',
+      label: 'Exam results',
+      to: '/exams/results',
       permission: EXAMS_PERMISSIONS.examRead,
     },
   ],

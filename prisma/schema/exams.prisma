@@ -21,7 +21,8 @@ model Exam {
   createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz
   updatedAt      DateTime     @updatedAt @map("updated_at") @db.Timestamptz
 
-  papers ExamPaper[]
+  papers  ExamPaper[]
+  results ExamResultExam[]
 
   @@index([schoolId, academicYearId, startsOn])
   @@map("exam_exams")
@@ -52,7 +53,8 @@ model ExamPaper {
   createdAt   DateTime    @default(now()) @map("created_at") @db.Timestamptz
   updatedAt   DateTime    @updatedAt @map("updated_at") @db.Timestamptz
 
-  marks ExamMark[]
+  marks  ExamMark[]
+  sheets ExamSheet[]
 
   @@unique([examId, classId, subjectId])
   @@index([classId, date])
@@ -91,14 +93,129 @@ model ExamMark {
 
 /// The school's exam rules (one row per school; missing = defaults: whole marks).
 model ExamSettings {
-  id        String   @id @default(uuid(7)) @db.Uuid
-  schoolId  String   @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
-  school    School   @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  id                   String   @id @default(uuid(7)) @db.Uuid
+  schoolId             String   @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school               School   @relation(fields: [schoolId], references: [id], onDelete: Restrict)
   /// Allow half marks (32.5) on the marks grid.
-  halfMarks Boolean  @default(false) @map("half_marks")
-  updatedBy String?  @map("updated_by") @db.Uuid
-  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz
+  halfMarks            Boolean  @default(false) @map("half_marks")
+  /// Overall % a student needs to pass (0–100, DB check). exams.md §13 (6).
+  overallPassPercent   Int      @default(33) @map("overall_pass_percent")
+  /// Failed papers that still count as compartment, not fail (0–5, DB check).
+  compartmentMaxPapers Int      @default(2) @map("compartment_max_papers")
+  updatedBy            String?  @map("updated_by") @db.Uuid
+  updatedAt            DateTime @updatedAt @map("updated_at") @db.Timestamptz
 
   @@unique([schoolId])
   @@map("exam_settings")
+}
+
+/// Where one mark sheet (paper × section) is in the approval flow (slice 3, exams.md §13):
+/// draft → submitted (subject teacher) → checked (class teacher) → locked (principal).
+/// Missing row = draft. Sent back / unlocked → draft with a note.
+model ExamSheet {
+  id          String    @id @default(uuid(7)) @db.Uuid
+  schoolId    String    @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school      School    @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  paperId     String    @map("paper_id") @db.Uuid
+  paper       ExamPaper @relation(fields: [paperId], references: [id], onDelete: Restrict)
+  sectionId   String    @map("section_id") @db.Uuid
+  section     Section   @relation(fields: [sectionId], references: [id], onDelete: Restrict)
+  /// draft | submitted | checked | locked (DB check)
+  status      String    @default("draft")
+  submittedBy String?   @map("submitted_by") @db.Uuid
+  submittedAt DateTime? @map("submitted_at") @db.Timestamptz
+  checkedBy   String?   @map("checked_by") @db.Uuid
+  checkedAt   DateTime? @map("checked_at") @db.Timestamptz
+  lockedBy    String?   @map("locked_by") @db.Uuid
+  lockedAt    DateTime? @map("locked_at") @db.Timestamptz
+  /// Why it was last sent back or unlocked (shown to whoever fixes it).
+  note        String?
+  updatedBy   String?   @map("updated_by") @db.Uuid
+  updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@unique([paperId, sectionId])
+  @@index([sectionId])
+  @@map("exam_sheets")
+}
+
+/// A school-defined grade scale (slice 4, exams.md §13 (5)): bands of "from x %" → grade, used by
+/// the classes named (by class name, so it carries over years); one is the school default.
+model ExamGradeScale {
+  id         String   @id @default(uuid(7)) @db.Uuid
+  schoolId   String   @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school     School   @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  /// 2–40; unique per school in any case (functional index in the migration).
+  name       String
+  /// [{ minPercent, grade, point, remark }] highest first; lowest band from 0 %.
+  bands      Json
+  /// Class names (e.g. "1", "6", "Nursery") that use this scale; a name in one scale only.
+  classNames String[] @map("class_names")
+  /// The scale for classes no scale names. At most one per school (partial unique index).
+  isDefault  Boolean  @default(false) @map("is_default")
+  createdBy  String?  @map("created_by") @db.Uuid
+  updatedBy  String?  @map("updated_by") @db.Uuid
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt  DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@index([schoolId])
+  @@map("exam_grade_scales")
+}
+
+/// A result of the year (slice 5, exams.md §13 (7)): chosen exams with weights adding up to 100 %,
+/// e.g. "Term 1" = UT 1 10 % + Half-yearly 90 %. Name unique per year, any case (migration index).
+model ExamResult {
+  id             String       @id @default(uuid(7)) @db.Uuid
+  schoolId       String       @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school         School       @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  academicYearId String       @map("academic_year_id") @db.Uuid
+  academicYear   AcademicYear @relation(fields: [academicYearId], references: [id], onDelete: Restrict)
+  name           String
+  createdBy      String?      @map("created_by") @db.Uuid
+  updatedBy      String?      @map("updated_by") @db.Uuid
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt      DateTime     @updatedAt @map("updated_at") @db.Timestamptz
+
+  parts ExamResultPart[]
+  exams ExamResultExam[]
+
+  @@index([schoolId, academicYearId])
+  @@map("exam_results")
+}
+
+/// One part of a result: its weight and, for several exams, the best N per subject (null = all).
+model ExamResultPart {
+  id       String     @id @default(uuid(7)) @db.Uuid
+  schoolId String     @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school   School     @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  resultId String     @map("result_id") @db.Uuid
+  result   ExamResult @relation(fields: [resultId], references: [id], onDelete: Cascade)
+  /// Order shown (0-based).
+  position Int
+  /// 1–100 %; a result's parts add up to 100 (service).
+  weight   Int
+  /// 1 … exams − 1 (service); null = every exam averaged.
+  bestOf   Int?       @map("best_of")
+
+  exams ExamResultExam[]
+
+  @@unique([resultId, position])
+  @@map("exam_result_parts")
+}
+
+/// An exam in a result part. An exam sits once per result; an exam in a result can't be removed.
+model ExamResultExam {
+  id       String         @id @default(uuid(7)) @db.Uuid
+  schoolId String         @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school   School         @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  resultId String         @map("result_id") @db.Uuid
+  result   ExamResult     @relation(fields: [resultId], references: [id], onDelete: Cascade)
+  partId   String         @map("part_id") @db.Uuid
+  part     ExamResultPart @relation(fields: [partId], references: [id], onDelete: Cascade)
+  examId   String         @map("exam_id") @db.Uuid
+  exam     Exam           @relation(fields: [examId], references: [id], onDelete: Restrict)
+
+  @@unique([resultId, examId])
+  @@index([partId])
+  @@index([examId])
+  @@map("exam_result_exams")
 }

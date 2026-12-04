@@ -15,15 +15,30 @@ import {
   ExamSchema,
   ExamSettingsPutSchema,
   ExamSettingsSchema,
+  GradeScaleIdParamsSchema,
+  GradeScaleInputSchema,
+  GradeScaleSchema,
+  GradingRulesSchema,
+  GradingSchema,
   MarkSheetListSchema,
   MarkSheetParamsSchema,
   MarkSheetPutSchema,
   MarkSheetSchema,
+  ResultIdParamsSchema,
+  ResultInputSchema,
+  ResultListSchema,
+  ResultPutSchema,
+  ResultSchema,
+  ResultSheetQuerySchema,
+  ResultSheetSchema,
+  SheetActionSchema,
 } from '@usms/shared';
 import type { PlatformContext } from '../../../platform/context.js';
 import { auditMeta } from '../../../platform/http/meta.js';
 import { examsService } from '../services/exams.service.js';
+import { gradingService } from '../services/grading.service.js';
 import { marksService } from '../services/marks.service.js';
+import { resultsService } from '../services/results.service.js';
 
 const P = EXAMS_PERMISSIONS;
 const tags = ['exams'];
@@ -32,6 +47,8 @@ export async function examsRoutes(app: FastifyInstance, ctx: PlatformContext) {
   const r = app.withTypeProvider<ZodTypeProvider>();
   const svc = examsService(ctx);
   const marks = marksService(ctx);
+  const grading = gradingService(ctx);
+  const results = resultsService(ctx);
   const read = {
     onRequest: [ctx.guards.authenticate],
     preValidation: [ctx.guards.requirePermission(P.examRead)],
@@ -71,6 +88,156 @@ export async function examsRoutes(app: FastifyInstance, ctx: PlatformContext) {
       },
     },
     (req) => marks.putSettings(req.principal!, req.body, auditMeta(req)),
+  );
+
+  r.get(
+    '/grading',
+    {
+      ...read,
+      schema: {
+        tags,
+        summary: "The school's grade scales, pass rule and the class names to assign",
+        response: { 200: GradingSchema },
+      },
+    },
+    (req) => grading.get(req.principal!),
+  );
+
+  r.put(
+    '/grading/rules',
+    {
+      ...manage,
+      schema: {
+        tags,
+        summary: 'Set the pass rule: overall % and how many failed papers are compartment',
+        body: GradingRulesSchema,
+        response: { 200: GradingRulesSchema },
+      },
+    },
+    (req) => grading.putRules(req.body, auditMeta(req)),
+  );
+
+  r.post(
+    '/grade-scales',
+    {
+      ...manage,
+      schema: {
+        tags,
+        summary: 'Add a grade scale (the first one becomes the default)',
+        body: GradeScaleInputSchema,
+        response: { 201: GradeScaleSchema },
+      },
+    },
+    async (req, reply) => {
+      reply.code(201);
+      return grading.create(req.body, auditMeta(req));
+    },
+  );
+
+  r.put(
+    '/grade-scales/:scaleId',
+    {
+      ...manage,
+      schema: {
+        tags,
+        summary: 'Change a grade scale: name, bands, classes, default',
+        params: GradeScaleIdParamsSchema,
+        body: GradeScaleInputSchema,
+        response: { 200: GradeScaleSchema },
+      },
+    },
+    (req) => grading.update(req.params.scaleId, req.body, auditMeta(req)),
+  );
+
+  r.delete(
+    '/grade-scales/:scaleId',
+    {
+      ...manage,
+      schema: {
+        tags,
+        summary: 'Remove a grade scale (not the default while others exist)',
+        params: GradeScaleIdParamsSchema,
+        response: { 200: z.object({ ok: z.literal(true) }) },
+      },
+    },
+    (req) => grading.remove(req.params.scaleId, auditMeta(req)),
+  );
+
+  r.get(
+    '/results',
+    {
+      ...read,
+      schema: {
+        tags,
+        summary: "A year's results (weighted exams) and its exams to build them from",
+        querystring: ExamListQuerySchema,
+        response: { 200: ResultListSchema },
+      },
+    },
+    (req) => results.list(req.principal!, req.query.yearId),
+  );
+
+  r.post(
+    '/results',
+    {
+      ...manage,
+      schema: {
+        tags,
+        summary: 'Define a result: exams of the year with weights adding up to 100 %',
+        body: ResultInputSchema,
+        response: { 201: ResultSchema },
+      },
+    },
+    async (req, reply) => {
+      reply.code(201);
+      return results.create(req.body, auditMeta(req));
+    },
+  );
+
+  r.put(
+    '/results/:resultId',
+    {
+      ...manage,
+      schema: {
+        tags,
+        summary: "Change a result's name, exams and weights",
+        params: ResultIdParamsSchema,
+        body: ResultPutSchema,
+        response: { 200: ResultSchema },
+      },
+    },
+    (req) => results.update(req.params.resultId, req.body, auditMeta(req)),
+  );
+
+  r.delete(
+    '/results/:resultId',
+    {
+      ...manage,
+      schema: {
+        tags,
+        summary: 'Remove a result (marks stay)',
+        params: ResultIdParamsSchema,
+        response: { 200: z.object({ ok: z.literal(true) }) },
+      },
+    },
+    (req) => results.remove(req.params.resultId, auditMeta(req)),
+  );
+
+  r.get(
+    '/results/:resultId/sheet',
+    {
+      onRequest: [ctx.guards.authenticate],
+      preValidation: [ctx.guards.requirePermission(P.resultsRead)],
+      schema: {
+        tags,
+        summary:
+          "One section's result worked out from the marks: subject %, grades, pass / compartment / fail",
+        params: ResultIdParamsSchema,
+        querystring: ResultSheetQuerySchema,
+        response: { 200: ResultSheetSchema },
+      },
+    },
+    (req) => results.sheet(req.principal!, req.params.resultId, req.query.sectionId),
   );
 
   r.get(
@@ -115,6 +282,23 @@ export async function examsRoutes(app: FastifyInstance, ctx: PlatformContext) {
     },
     (req) =>
       marks.put(req.principal!, req.params.paperId, req.params.sectionId, req.body, auditMeta(req)),
+  );
+
+  r.post(
+    '/papers/:paperId/sections/:sectionId/status',
+    {
+      ...enter,
+      schema: {
+        tags,
+        summary:
+          'Move a mark sheet along: submit → check (class teacher) → lock (principal); return / unlock need a reason',
+        params: MarkSheetParamsSchema,
+        body: SheetActionSchema,
+        response: { 200: MarkSheetSchema },
+      },
+    },
+    (req) =>
+      marks.act(req.principal!, req.params.paperId, req.params.sectionId, req.body, auditMeta(req)),
   );
 
   r.get(

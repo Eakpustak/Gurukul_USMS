@@ -14938,6 +14938,594 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/exams/grading": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The school's grade scales, pass rule and the class names to assign */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            scales: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                bands: {
+                                    minPercent: number;
+                                    grade: string;
+                                    point: number | null;
+                                    remark: string | null;
+                                }[];
+                                classNames: string[];
+                                isDefault: boolean;
+                                updatedAt: string;
+                            }[];
+                            classNames: string[];
+                            rules: {
+                                overallPassPercent: number;
+                                compartmentMaxPapers: number;
+                            };
+                            canManage: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/exams/grading/rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set the pass rule: overall % and how many failed papers are compartment */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        overallPassPercent: number;
+                        compartmentMaxPapers: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            overallPassPercent: number;
+                            compartmentMaxPapers: number;
+                        };
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/exams/grade-scales": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add a grade scale (the first one becomes the default) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        name: string;
+                        bands: {
+                            minPercent: number;
+                            grade: string;
+                            point?: number | null;
+                            remark?: string | null;
+                        }[];
+                        /** @default [] */
+                        classNames?: string[];
+                        /** @default false */
+                        isDefault?: boolean;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            name: string;
+                            bands: {
+                                minPercent: number;
+                                grade: string;
+                                point: number | null;
+                                remark: string | null;
+                            }[];
+                            classNames: string[];
+                            isDefault: boolean;
+                            updatedAt: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/exams/grade-scales/{scaleId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Change a grade scale: name, bands, classes, default */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    scaleId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        name: string;
+                        bands: {
+                            minPercent: number;
+                            grade: string;
+                            point?: number | null;
+                            remark?: string | null;
+                        }[];
+                        /** @default [] */
+                        classNames?: string[];
+                        /** @default false */
+                        isDefault?: boolean;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            name: string;
+                            bands: {
+                                minPercent: number;
+                                grade: string;
+                                point: number | null;
+                                remark: string | null;
+                            }[];
+                            classNames: string[];
+                            isDefault: boolean;
+                            updatedAt: string;
+                        };
+                    };
+                };
+            };
+        };
+        post?: never;
+        /** Remove a grade scale (not the default while others exist) */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    scaleId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            ok: true;
+                        };
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/exams/results": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A year's results (weighted exams) and its exams to build them from */
+        get: {
+            parameters: {
+                query?: {
+                    yearId?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            year: {
+                                /** Format: uuid */
+                                id: string;
+                                label: string;
+                            } | null;
+                            years: {
+                                /** Format: uuid */
+                                id: string;
+                                label: string;
+                                isCurrent: boolean;
+                            }[];
+                            data: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                yearId: string;
+                                name: string;
+                                parts: {
+                                    weight: number;
+                                    bestOf: number | null;
+                                    exams: {
+                                        /** Format: uuid */
+                                        id: string;
+                                        name: string;
+                                    }[];
+                                }[];
+                                updatedAt: string;
+                            }[];
+                            exams: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                /** @enum {string} */
+                                kind: "unit_test" | "term" | "final" | "other";
+                            }[];
+                            canManage: boolean;
+                            canView: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Define a result: exams of the year with weights adding up to 100 % */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        name: string;
+                        parts: {
+                            examIds: string[];
+                            weight: number;
+                            bestOf?: number | null;
+                        }[];
+                        /** Format: uuid */
+                        yearId: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            /** Format: uuid */
+                            yearId: string;
+                            name: string;
+                            parts: {
+                                weight: number;
+                                bestOf: number | null;
+                                exams: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                }[];
+                            }[];
+                            updatedAt: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/exams/results/{resultId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Change a result's name, exams and weights */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    resultId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        name: string;
+                        parts: {
+                            examIds: string[];
+                            weight: number;
+                            bestOf?: number | null;
+                        }[];
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            /** Format: uuid */
+                            yearId: string;
+                            name: string;
+                            parts: {
+                                weight: number;
+                                bestOf: number | null;
+                                exams: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                }[];
+                            }[];
+                            updatedAt: string;
+                        };
+                    };
+                };
+            };
+        };
+        post?: never;
+        /** Remove a result (marks stay) */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    resultId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            ok: true;
+                        };
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/exams/results/{resultId}/sheet": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One section's result worked out from the marks: subject %, grades, pass / compartment / fail */
+        get: {
+            parameters: {
+                query?: {
+                    sectionId?: string;
+                };
+                header?: never;
+                path: {
+                    resultId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            result: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                yearId: string;
+                                name: string;
+                                parts: {
+                                    weight: number;
+                                    bestOf: number | null;
+                                    exams: {
+                                        /** Format: uuid */
+                                        id: string;
+                                        name: string;
+                                    }[];
+                                }[];
+                                updatedAt: string;
+                            };
+                            sections: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                classId: string;
+                                classLabel: string;
+                                sectionName: string;
+                            }[];
+                            section: {
+                                /** Format: uuid */
+                                id: string;
+                                classLabel: string;
+                                sectionName: string;
+                            } | null;
+                            subjects: {
+                                /** Format: uuid */
+                                id: string;
+                                code: string;
+                                name: string;
+                            }[];
+                            scale: {
+                                name: string;
+                            } | null;
+                            rules: {
+                                overallPassPercent: number;
+                                compartmentMaxPapers: number;
+                            };
+                            sheets: {
+                                total: number;
+                                locked: number;
+                            };
+                            singleExam: boolean;
+                            rows: {
+                                /** Format: uuid */
+                                studentId: string;
+                                name: string;
+                                admissionNo: string;
+                                rollNo: number | null;
+                                cells: {
+                                    /** Format: uuid */
+                                    subjectId: string;
+                                    percent: number | null;
+                                    grade: string | null;
+                                    passPercent: number | null;
+                                    failed: boolean;
+                                    pending: boolean;
+                                    marks: number | null;
+                                    maxMarks: number | null;
+                                    code: ("AB" | "ML" | "EX") | null;
+                                }[];
+                                percent: number | null;
+                                grade: string | null;
+                                failedSubjects: number;
+                                outcome: ("pass" | "compartment" | "fail" | "pending") | null;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/exams/{id}/mark-sheets": {
         parameters: {
             query?: never;
@@ -15000,6 +15588,8 @@ export interface paths {
                                 maxMarks: number;
                                 students: number;
                                 entered: number;
+                                /** @enum {string} */
+                                status: "draft" | "submitted" | "checked" | "locked";
                             }[];
                         };
                     };
@@ -15077,10 +15667,27 @@ export interface paths {
                                 maxMarks: number;
                                 students: number;
                                 entered: number;
+                                /** @enum {string} */
+                                status: "draft" | "submitted" | "checked" | "locked";
                             };
                             passMarks: number | null;
                             halfMarks: boolean;
                             open: boolean;
+                            canEdit: boolean;
+                            actions: ("submit" | "check" | "return" | "lock" | "unlock")[];
+                            submitted: {
+                                by: string;
+                                at: string;
+                            } | null;
+                            checked: {
+                                by: string;
+                                at: string;
+                            } | null;
+                            locked: {
+                                by: string;
+                                at: string;
+                            } | null;
+                            note: string | null;
                             rows: {
                                 /** Format: uuid */
                                 studentId: string;
@@ -15163,10 +15770,27 @@ export interface paths {
                                 maxMarks: number;
                                 students: number;
                                 entered: number;
+                                /** @enum {string} */
+                                status: "draft" | "submitted" | "checked" | "locked";
                             };
                             passMarks: number | null;
                             halfMarks: boolean;
                             open: boolean;
+                            canEdit: boolean;
+                            actions: ("submit" | "check" | "return" | "lock" | "unlock")[];
+                            submitted: {
+                                by: string;
+                                at: string;
+                            } | null;
+                            checked: {
+                                by: string;
+                                at: string;
+                            } | null;
+                            locked: {
+                                by: string;
+                                at: string;
+                            } | null;
+                            note: string | null;
                             rows: {
                                 /** Format: uuid */
                                 studentId: string;
@@ -15183,6 +15807,121 @@ export interface paths {
             };
         };
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/exams/papers/{paperId}/sections/{sectionId}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Move a mark sheet along: submit → check (class teacher) → lock (principal); return / unlock need a reason */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    paperId: string;
+                    sectionId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        action: "submit" | "check" | "return" | "lock" | "unlock";
+                        reason?: string | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            exam: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                yearId: string;
+                                name: string;
+                                /** @enum {string} */
+                                kind: "unit_test" | "term" | "final" | "other";
+                                /** Format: date */
+                                startsOn: string;
+                                /** Format: date */
+                                endsOn: string;
+                                classes: number;
+                                papers: number;
+                                updatedAt: string;
+                            };
+                            sheet: {
+                                /** Format: uuid */
+                                paperId: string;
+                                subject: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    code: string;
+                                    name: string;
+                                };
+                                /** Format: uuid */
+                                classId: string;
+                                classLabel: string;
+                                /** Format: uuid */
+                                sectionId: string;
+                                sectionName: string;
+                                /** Format: date */
+                                date: string;
+                                maxMarks: number;
+                                students: number;
+                                entered: number;
+                                /** @enum {string} */
+                                status: "draft" | "submitted" | "checked" | "locked";
+                            };
+                            passMarks: number | null;
+                            halfMarks: boolean;
+                            open: boolean;
+                            canEdit: boolean;
+                            actions: ("submit" | "check" | "return" | "lock" | "unlock")[];
+                            submitted: {
+                                by: string;
+                                at: string;
+                            } | null;
+                            checked: {
+                                by: string;
+                                at: string;
+                            } | null;
+                            locked: {
+                                by: string;
+                                at: string;
+                            } | null;
+                            note: string | null;
+                            rows: {
+                                /** Format: uuid */
+                                studentId: string;
+                                name: string;
+                                admissionNo: string;
+                                rollNo: number | null;
+                                inSection: boolean;
+                                marks: number | null;
+                                code: ("AB" | "ML" | "EX") | null;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;

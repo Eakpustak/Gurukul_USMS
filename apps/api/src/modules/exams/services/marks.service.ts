@@ -7,6 +7,9 @@ import {
   type MarkSheetList,
   type MarkSheetPutSchema,
   type MarkSheetSummary,
+  type SheetAction,
+  type SheetActionSchema,
+  type SheetStatus,
 } from '@usms/shared';
 import type { z } from 'zod';
 import type { AuditRequestMeta, PlatformContext, Principal } from '../../../platform/context.js';
@@ -14,11 +17,34 @@ import { scopeFor } from '../../../platform/auth/scopes.js';
 import { AppError, errors } from '../../../platform/errors/index.js';
 import { tenant } from '../../../platform/tenant.js';
 import { getSectionPlacement, listYearClasses } from '../../academics/index.js';
+import { notify } from '../../core-notifications/index.js';
 import { rosterCounts, sectionRoster, studentsInYear } from '../../students/index.js';
 import { examsRepo, fromDbDate, type MarkRow } from '../repo/exams.repo.js';
 import { examsService } from './exams.service.js';
 
 type PutBody = z.output<typeof MarkSheetPutSchema>;
+type ActionBody = z.output<typeof SheetActionSchema>;
+
+/** The status each action starts from and goes to (exams.md §13 (3)). */
+const FLOW: Record<SheetAction, { from: SheetStatus[]; to: SheetStatus }> = {
+  submit: { from: ['draft'], to: 'submitted' },
+  check: { from: ['submitted'], to: 'checked' },
+  return: { from: ['submitted', 'checked'], to: 'draft' },
+  lock: { from: ['checked'], to: 'locked' },
+  unlock: { from: ['locked'], to: 'draft' },
+};
+const VERB: Record<SheetAction, string> = {
+  submit: 'submitted',
+  check: 'checked',
+  return: 'sent back',
+  lock: 'locked',
+  unlock: 'unlocked',
+};
+const NOT_DRAFT: Record<Exclude<SheetStatus, 'draft'>, string> = {
+  submitted: 'These marks are submitted. Ask the class teacher to send them back to change them.',
+  checked: 'These marks are checked. Ask the principal to send them back to change them.',
+  locked: 'These marks are locked. Only the principal can unlock them.',
+};
 
 const P = EXAMS_PERMISSIONS;
 const invalid = (path: string, message: string) =>
@@ -39,7 +65,9 @@ const cell = (m: Pick<MarkRow, 'marks' | 'code'> | undefined) => ({
  * Marks entry (exams slice 2, rules in exams.md §13): one mark sheet = one paper × one section of
  * its class. A student gets marks (0 … max, halves when the school allows) or a code AB / ML / EX.
  * Who may enter: `exams:marks:enter` with scope all, or own-class = subject teacher of that
- * subject in that section, or class teacher of the section. Submit / check / lock come next.
+ * subject in that section, or class teacher of the section. Slice 3: a sheet goes draft →
+ * submitted → checked (class teacher, `exams:marks:check`) → locked (principal,
+ * `exams:marks:lock`); only draft sheets take marks; send back / unlock need a reason.
  */
 export function marksService(ctx: PlatformContext) {
   const exams = examsService(ctx);
@@ -61,6 +89,22 @@ export function marksService(ctx: PlatformContext) {
     const pairs = new Set(subj.map((x) => `${x.sectionId}:${x.subjectId}`));
     return (sectionId: string, subjectId: string) =>
       cls.has(sectionId) || pairs.has(`${sectionId}:${subjectId}`);
+  }
+
+  /** Which flow actions the caller may take on a sheet in `status`, ignoring dates. */
+  async function mayDo(who: Principal, yearId: string, sectionId: string, status: SheetStatus) {
+    const check = scopeFor(who, P.marksCheck);
+    const canCheck =
+      check === 'all' ||
+      (check === 'own-class' &&
+        (await ctx.scopes.classSections(who.userId, yearId)).includes(sectionId));
+    const canLock = scopeFor(who, P.marksLock) !== null;
+    const out: SheetAction[] = [];
+    if (status === 'draft') out.push('submit');
+    if (status === 'submitted' && (canCheck || canLock)) out.push('check', 'return');
+    if (status === 'checked' && canLock) out.push('lock', 'return');
+    if (status === 'locked' && canLock) out.push('unlock');
+    return out;
   }
 
   /** The paper, its exam and the section, checked to belong together and to the caller. */
@@ -89,6 +133,19 @@ export function marksService(ctx: PlatformContext) {
     const leftIds = marks.filter((m) => !onRoster.has(m.studentId)).map((m) => m.studentId);
     const left = await studentsInYear(ctx.db, leftIds, exam.academicYearId);
     const date = fromDbDate(paper.date);
+    const flow = await examsRepo.sheet(ctx.db, paperId, sectionId);
+    const status = (flow?.status ?? 'draft') as SheetStatus;
+    const open = todayIst() >= date;
+    const actions = (await mayDo(who, exam.academicYearId, sectionId, status)).filter(
+      (a) => a !== 'submit' || open,
+    );
+    const names = await examsRepo.names(ctx.db, [
+      flow?.submittedBy ?? null,
+      flow?.checkedBy ?? null,
+      flow?.lockedBy ?? null,
+    ]);
+    const stamp = (by: string | null | undefined, at: Date | null | undefined) =>
+      by && at ? { by: names.get(by) ?? 'Someone', at: at.toISOString() } : null;
     const rows: MarkSheet['rows'] = [
       ...roster.map((r) => ({
         studentId: r.studentId,
@@ -124,10 +181,21 @@ export function marksService(ctx: PlatformContext) {
         maxMarks: paper.maxMarks,
         students: roster.length,
         entered: roster.filter((r) => byStudent.has(r.studentId)).length,
+        status,
       },
       passMarks: paper.passMarks,
       halfMarks: await halfMarks(),
-      open: todayIst() >= date,
+      open,
+      canEdit: open && status === 'draft',
+      actions,
+      // A stamp from an earlier round shows only while the sheet is at or past that step.
+      submitted: status === 'draft' ? null : stamp(flow?.submittedBy, flow?.submittedAt),
+      checked:
+        status === 'checked' || status === 'locked'
+          ? stamp(flow?.checkedBy, flow?.checkedAt)
+          : null,
+      locked: status === 'locked' ? stamp(flow?.lockedBy, flow?.lockedAt) : null,
+      note: flow?.note ?? null,
       rows,
     };
   }
@@ -138,7 +206,9 @@ export function marksService(ctx: PlatformContext) {
       const detail = await exams.get(who, examId);
       const allowed = await allowedFor(who, detail.year.id);
       const classes = await listYearClasses(ctx.db, detail.year.id);
-      const sheets: Array<Omit<MarkSheetSummary, 'students' | 'entered'> & { order: number }> = [];
+      const sheets: Array<
+        Omit<MarkSheetSummary, 'students' | 'entered' | 'status'> & { order: number }
+      > = [];
       classes.forEach((c, order) => {
         const papers = detail.classes.find((x) => x.id === c.id)?.papers ?? [];
         for (const s of c.sections)
@@ -158,9 +228,11 @@ export function marksService(ctx: PlatformContext) {
             });
           }
       });
-      const [roster, entered] = await Promise.all([
+      const paperIds = [...new Set(sheets.map((s) => s.paperId))];
+      const [roster, entered, statuses] = await Promise.all([
         rosterCounts(ctx.db, [...new Set(sheets.map((s) => s.sectionId))]),
-        examsRepo.enteredCounts(ctx.db, [...new Set(sheets.map((s) => s.paperId))]),
+        examsRepo.enteredCounts(ctx.db, paperIds),
+        examsRepo.sheetStatuses(ctx.db, paperIds),
       ]);
       return {
         exam: detail.exam,
@@ -176,6 +248,7 @@ export function marksService(ctx: PlatformContext) {
             ...s,
             students: roster.get(s.sectionId) ?? 0,
             entered: entered.get(`${s.paperId}:${s.sectionId}`) ?? 0,
+            status: (statuses.get(`${s.paperId}:${s.sectionId}`) ?? 'draft') as SheetStatus,
           })),
       };
     },
@@ -212,6 +285,9 @@ export function marksService(ctx: PlatformContext) {
 
       const changed = await ctx.db.$transaction(async (tx) => {
         await examsRepo.lockPaper(tx, paperId);
+        const status = ((await examsRepo.sheet(tx, paperId, sectionId))?.status ??
+          'draft') as SheetStatus;
+        if (status !== 'draft') throw errors.conflict(NOT_DRAFT[status]);
         const before = new Map(
           (await examsRepo.marks(tx, paperId, sectionId, [...seen])).map((m) => [m.studentId, m]),
         );
@@ -259,6 +335,99 @@ export function marksService(ctx: PlatformContext) {
         return true;
       });
       if (changed) ctx.sse.broadcast('exams.changed', { id: exam.id });
+      return build(who, paperId, sectionId);
+    },
+
+    /** Move a sheet along the flow: submit, check, return (send back), lock, unlock. */
+    async act(
+      who: Principal,
+      paperId: string,
+      sectionId: string,
+      body: ActionBody,
+      meta: AuditRequestMeta,
+    ): Promise<MarkSheet> {
+      const { paper, place, exam } = await sheetOf(who, paperId, sectionId);
+      const { action, reason } = body;
+      const date = fromDbDate(paper.date);
+      const label = `${paper.subject.name} marks of ${place.classLabel} ${place.sectionName}`;
+      const link = `/exams/${exam.id}/marks?sheet=${paperId}.${sectionId}`;
+      await ctx.db.$transaction(async (tx) => {
+        await examsRepo.lockPaper(tx, paperId);
+        const flow = await examsRepo.sheet(tx, paperId, sectionId);
+        const status = (flow?.status ?? 'draft') as SheetStatus;
+        if (!FLOW[action].from.includes(status))
+          throw errors.conflict(`These marks are ${status}; they can't be ${VERB[action]} now.`);
+        if (!(await mayDo(who, exam.academicYearId, sectionId, status)).includes(action))
+          throw errors.forbidden(action === 'check' ? P.marksCheck : P.marksLock);
+        if (action === 'submit') {
+          if (todayIst() < date)
+            throw errors.conflict(`Marks open on ${showDay(date)}, the day of the paper.`);
+          const roster = await sectionRoster(ctx.db, sectionId);
+          if (!roster.length) throw errors.conflict('No students in this section.');
+          const marked = new Set(
+            (
+              await examsRepo.marks(
+                tx,
+                paperId,
+                sectionId,
+                roster.map((r) => r.studentId),
+              )
+            ).map((m) => m.studentId),
+          );
+          const missing = roster.filter((r) => !marked.has(r.studentId)).length;
+          if (missing)
+            throw errors.conflict(
+              `${missing} ${missing === 1 ? 'student has' : 'students have'} no mark yet. Enter marks or AB / ML / EX for everyone first.`,
+            );
+        }
+        const now = new Date();
+        const to = FLOW[action].to;
+        await examsRepo.saveSheet(tx, paperId, sectionId, {
+          status: to,
+          updatedBy: meta.actorId,
+          ...(action === 'submit'
+            ? { submittedBy: meta.actorId, submittedAt: now, note: null }
+            : action === 'check'
+              ? { checkedBy: meta.actorId, checkedAt: now }
+              : action === 'lock'
+                ? { lockedBy: meta.actorId, lockedAt: now }
+                : { note: reason }),
+        });
+        await ctx.audit.record(tx, meta, {
+          action: `exams.sheet.${action}`,
+          entity: 'exam_paper',
+          entityId: paperId,
+          before: { sheet: label, exam: exam.name, sectionId, status },
+          after: { sheet: label, exam: exam.name, sectionId, status: to, reason },
+        });
+        // Tell the next person in the flow (never the actor).
+        const tell = (ids: Array<string | null | undefined>) =>
+          [...new Set(ids)].filter((x): x is string => Boolean(x) && x !== meta.actorId);
+        if (action === 'submit') {
+          const teachers = tell(await ctx.scopes.classTeachersOf(sectionId));
+          if (teachers.length)
+            await notify(tx, {
+              userIds: teachers,
+              type: 'exams.sheet.submitted',
+              title: `${label} submitted`,
+              body: `${exam.name}: ready for you to check.`,
+              link,
+              dedupeKey: `exams.sheet.submitted:${paperId}:${sectionId}:${now.getTime()}`,
+            });
+        } else if (action === 'return' || action === 'unlock') {
+          const back = tell([flow?.submittedBy]);
+          if (back.length)
+            await notify(tx, {
+              userIds: back,
+              type: `exams.sheet.${action}`,
+              title: `${label} ${VERB[action]}`,
+              body: `${exam.name}: ${reason}`,
+              link,
+              dedupeKey: `exams.sheet.${action}:${paperId}:${sectionId}:${now.getTime()}`,
+            });
+        }
+      });
+      ctx.sse.broadcast('exams.changed', { id: exam.id });
       return build(who, paperId, sectionId);
     },
 

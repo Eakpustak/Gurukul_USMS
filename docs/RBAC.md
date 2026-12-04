@@ -44,8 +44,10 @@ User ──< UserRole >── Role ──< RolePermission(permission, scope) >�
 | Exams: date sheets view            | ✓   | ✓         | ✓     | —    | ✓       | ✓   | —      | —       |
 | Exams: add exams, date sheets      | ✓   | ✓         | ✓     | —    | —       | —   | —      | —       |
 | Exams: enter marks²                | ✓   | ✓         | ✓     | —    | own     | own | —      | —       |
-| Exams: approve/publish             | ✓   | ✓         | ✓     | —    | —       | —   | —      | —       |
-| Results: view                      | ✓   | ✓         | ✓     | —    | own     | own | own    | own     |
+| Exams: check marks³                | ✓   | ✓         | —     | —    | own     | own | —      | —       |
+| Exams: lock / unlock marks         | ✓   | ✓         | —     | —    | —       | —   | —      | —       |
+| Exams: publish results             | ✓   | ✓         | ✓     | —    | —       | —   | —      | —       |
+| Results: view⁴                     | ✓   | ✓         | ✓     | —    | own     | own | own    | own     |
 | Fees: structure view               | ✓   | ✓         | ✓     | ✓    | —       | —   | —      | —       |
 | Fees: structure edit               | ✓   | —         | —     | ✓    | —       | —   | —      | —       |
 | Fees: concessions view             | ✓   | ✓         | ✓     | ✓    | —       | —   | —      | —       |
@@ -69,7 +71,7 @@ User ──< UserRole >── Role ──< RolePermission(permission, scope) >�
 | Reports: finance                   | ✓   | ✓         | —     | ✓    | —       | —   | —      | —       |
 | Data import/export                 | ✓   | —         | ✓     | —    | —       | —   | —      | —       |
 
-\* needs reason + second-person approval above a threshold (configurable). ¹ events for everyone only (not staff-only ones). ² `exams:marks:enter`: own = subjects a teacher teaches in a section, plus every subject of a class teacher's own section (decided 2026-12-02, `exams.md §13`).
+\* needs reason + second-person approval above a threshold (configurable). ¹ events for everyone only (not staff-only ones). ² `exams:marks:enter`: own = subjects a teacher teaches in a section, plus every subject of a class teacher's own section (decided 2026-12-02, `exams.md §13`). ³ `exams:marks:check`: own = sections the user is class teacher of. ⁴ `exams:results:read` (result sheets, slice 5): own = sections the user is class teacher of; parents' own-children view comes with publishing.
 
 ## 4. Enforcement
 
