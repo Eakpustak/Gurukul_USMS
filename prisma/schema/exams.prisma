@@ -102,6 +102,18 @@ model ExamSettings {
   overallPassPercent   Int      @default(33) @map("overall_pass_percent")
   /// Failed papers that still count as compartment, not fail (0–5, DB check).
   compartmentMaxPapers Int      @default(2) @map("compartment_max_papers")
+  /// Report card (slice 7): days attended on the card.
+  cardAttendance       Boolean  @default(true) @map("card_attendance")
+  /// Report card: the class teacher's remark.
+  cardRemarks          Boolean  @default(true) @map("card_remarks")
+  /// Report card: rank in the section.
+  cardRank             Boolean  @default(false) @map("card_rank")
+  /// Report card signature: lines | image (DB check).
+  cardSignature        String   @default("lines") @map("card_signature")
+  /// core.files: the school logo (PNG / JPG) printed on the card.
+  logoFileId           String?  @map("logo_file_id") @db.Uuid
+  /// core.files: the principal's signature (PNG / JPG) for `image`.
+  signatureFileId      String?  @map("signature_file_id") @db.Uuid
   updatedBy            String?  @map("updated_by") @db.Uuid
   updatedAt            DateTime @updatedAt @map("updated_at") @db.Timestamptz
 
@@ -178,6 +190,7 @@ model ExamResult {
   parts   ExamResultPart[]
   exams   ExamResultExam[]
   classes ExamResultClass[]
+  remarks ExamResultRemark[]
 
   @@index([schoolId, academicYearId])
   @@map("exam_results")
@@ -244,4 +257,23 @@ model ExamResultClass {
   @@unique([resultId, classId])
   @@index([classId])
   @@map("exam_result_classes")
+}
+
+/// The class teacher's remark on a student's report card for a result (slice 7).
+model ExamResultRemark {
+  id        String     @id @default(uuid(7)) @db.Uuid
+  schoolId  String     @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school    School     @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  resultId  String     @map("result_id") @db.Uuid
+  result    ExamResult @relation(fields: [resultId], references: [id], onDelete: Restrict)
+  studentId String     @map("student_id") @db.Uuid
+  student   Student    @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  /// 1–300 characters (DB check).
+  remark    String
+  writtenBy String?    @map("written_by") @db.Uuid
+  updatedAt DateTime   @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@unique([resultId, studentId])
+  @@index([studentId])
+  @@map("exam_result_remarks")
 }

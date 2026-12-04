@@ -445,6 +445,39 @@ export function resultsService(ctx: PlatformContext) {
     },
 
     /** A parent's view: the child's results published for their class (flag on). */
+    /**
+     * A section's result worked out for report cards (no permission check: callers check).
+     * `lastPaperOn` = the result's last paper for the class (attendance runs up to it).
+     */
+    async forSection(id: string, sectionId: string) {
+      const r = await load(id);
+      const place = await getSectionPlacement(ctx.db, sectionId);
+      if (!place || place.yearId !== r.academicYearId) throw errors.notFound('Section');
+      const cls = (await listYearClasses(ctx.db, r.academicYearId)).find(
+        (c) => c.id === place.classId,
+      )!;
+      const roster = await sectionRoster(ctx.db, sectionId);
+      const w = await workOut(
+        r,
+        cls,
+        roster.map((s) => s.studentId),
+      );
+      const pub = r.classes.find((c) => c.classId === cls.id);
+      const dates = w.papers.map((p) => p.date.toISOString().slice(0, 10)).sort();
+      return {
+        result: result(r),
+        yearId: r.academicYearId,
+        section: place,
+        published: pub?.status === 'published',
+        subjects: w.subjects,
+        scale: w.scale,
+        rules: w.rules,
+        singleExam: w.singleExam,
+        lastPaperOn: dates.at(-1) ?? null,
+        rows: roster.map((s) => ({ ...s, ...w.of(s.studentId) })),
+      };
+    },
+
     async child(who: Principal, studentId: string): Promise<ChildResults> {
       if (!ctx.registry.flag(EXAMS_FLAGS.parentResults))
         throw new AppError('FORBIDDEN', 403, "The school hasn't shared results in the app yet.");

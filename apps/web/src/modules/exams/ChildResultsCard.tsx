@@ -1,15 +1,15 @@
-import { ChevronDown } from 'lucide-react';
+import { ChevronDown, FileText } from 'lucide-react';
 import {
   EXAMS_FLAGS,
   RESULT_OUTCOME_LABEL,
   type ChildResults,
   type ResultOutcome,
 } from '@usms/shared';
-import { Badge, Card, ErrorState, Skeleton } from '@usms/ui';
+import { Badge, Button, Card, ErrorState, Skeleton, toast } from '@usms/ui';
 import type { ChildCardProps } from '../../app/module-kit';
 import { useFlag } from '../../lib/bootstrap';
 import { formatDate } from '../../lib/format';
-import { useChildResults } from './api';
+import { openPdf, useChildResults } from './api';
 
 const OUTCOME_TONE: Record<ResultOutcome, 'success' | 'warning' | 'danger' | 'neutral'> = {
   pass: 'success',
@@ -53,7 +53,7 @@ function ResultsCard({ studentId, firstName }: ChildCardProps) {
         <ul className="flex flex-col gap-2">
           {d.results.map((r) => (
             <li key={r.id}>
-              <ResultItem result={r} />
+              <ResultItem result={r} studentId={studentId} />
             </li>
           ))}
         </ul>
@@ -62,7 +62,13 @@ function ResultsCard({ studentId, firstName }: ChildCardProps) {
   );
 }
 
-function ResultItem({ result: r }: { result: ChildResults['results'][number] }) {
+function ResultItem({
+  result: r,
+  studentId,
+}: {
+  result: ChildResults['results'][number];
+  studentId: string;
+}) {
   return (
     <details className="group rounded-[10px] border border-border">
       <summary className="flex cursor-pointer list-none items-center justify-between gap-3 p-3 [&::-webkit-details-marker]:hidden">
@@ -124,6 +130,20 @@ function ResultItem({ result: r }: { result: ChildResults['results'][number] }) 
           school will share the next steps.
         </p>
       ) : null}
+      <div className="border-t border-border p-3">
+        <Button
+          size="sm"
+          variant="outline"
+          className="w-full sm:w-auto"
+          onClick={() =>
+            void openPdf(`/exams/children/${studentId}/results/${r.id}/report-card.pdf`).catch(
+              (e: Error) => toast.error('Report card not opened', { description: e.message }),
+            )
+          }
+        >
+          <FileText aria-hidden /> Report card (PDF)
+        </Button>
+      </div>
     </details>
   );
 }

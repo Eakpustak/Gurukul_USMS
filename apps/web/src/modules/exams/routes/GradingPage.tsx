@@ -27,10 +27,14 @@ import {
 import { ApiError } from '../../../lib/api';
 import { useDeleteScale, useGrading, useSaveGradingRules, useSaveScale } from '../api';
 import { fieldErrors } from '../errors';
+import ReportCardSettingsCard from '../ReportCardSettingsCard';
 
 const LIST: string = '/exams';
 
-/** Grading (exams slice 4, rules in exams.md §13 (5)–(6)): grade scales and the pass rule. */
+/**
+ * Grading (exams slice 4, rules in exams.md §13 (5)–(6)): grade scales and the pass rule; what the
+ * report card shows (slice 7).
+ */
 export default function GradingPage() {
   const q = useGrading();
   const [editing, setEditing] = useState<{ scale?: GradeScale; preset?: string } | null>(null);
@@ -73,6 +77,7 @@ export default function GradingPage() {
       ) : (
         <>
           <Rules key={JSON.stringify(q.data.rules)} grading={q.data} />
+          <ReportCardSettingsCard />
           {!q.data.scales.length ? (
             <EmptyState icon={<Gauge />} title="No grade scales yet">
               <span className="flex flex-col items-center gap-3">

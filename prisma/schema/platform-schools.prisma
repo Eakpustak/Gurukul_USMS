@@ -65,6 +65,7 @@ model School {
   examResultPartRows  ExamResultPart[]
   examResultExamRows  ExamResultExam[]
   examResultClassRows ExamResultClass[]
+  examResultRemarkRows ExamResultRemark[]
   examSettings        ExamSettings[]
 
   feeHeadRows            FeeHead[]

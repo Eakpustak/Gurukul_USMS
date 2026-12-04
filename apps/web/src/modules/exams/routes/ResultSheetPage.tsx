@@ -1,7 +1,8 @@
 import { Link, useNavigate, useParams, useSearch } from '@tanstack/react-router';
-import { ArrowLeft, EyeOff, Lock, Send, Trophy } from 'lucide-react';
+import { ArrowLeft, EyeOff, FileText, Lock, Send, Trophy } from 'lucide-react';
 import { useState } from 'react';
 import {
+  EXAMS_PERMISSIONS,
   RESULT_OUTCOME_LABEL,
   type ResultCell,
   type ResultOutcome,
@@ -22,9 +23,11 @@ import {
   toast,
 } from '@usms/ui';
 import { ApiError } from '../../../lib/api';
+import { useCan } from '../../../lib/bootstrap';
 import { formatIst } from '../../../lib/format';
 import { usePublishResult, useResultSheet } from '../api';
 import { fieldErrors } from '../errors';
+import ReportCardsBar, { cardUrl, printCards } from '../ReportCardsBar';
 import { partText } from './ResultsPage';
 
 const LIST: string = '/exams/results';
@@ -120,6 +123,8 @@ function Sheet({ sheet }: { sheet: ResultSheet }) {
   const final = sheets.total > 0 && sheets.locked === sheets.total;
   const counts = new Map<ResultOutcome, number>();
   for (const r of rows) if (r.outcome) counts.set(r.outcome, (counts.get(r.outcome) ?? 0) + 1);
+  const canPrint = useCan(EXAMS_PERMISSIONS.reportCardPrint);
+  const printable = canPrint && sheet.publication?.status === 'published' && sheet.section;
 
   return (
     <div className="flex flex-col gap-4">
@@ -162,6 +167,7 @@ function Sheet({ sheet }: { sheet: ResultSheet }) {
       </Card>
 
       {sheet.publication ? <PublishBar sheet={sheet} /> : null}
+      <ReportCardsBar sheet={sheet} />
 
       {!rows.length ? (
         <EmptyState icon={<Trophy />} title="No students in this section" />
@@ -189,6 +195,11 @@ function Sheet({ sheet }: { sheet: ResultSheet }) {
                 <th scope="col" className="px-3 py-2 font-medium">
                   Result
                 </th>
+                {printable ? (
+                  <th scope="col" className="px-3 py-2 font-medium">
+                    <span className="sr-only">Report card</span>
+                  </th>
+                ) : null}
               </tr>
             </thead>
             <tbody>
@@ -230,6 +241,21 @@ function Sheet({ sheet }: { sheet: ResultSheet }) {
                       <span className="text-muted">—</span>
                     )}
                   </td>
+                  {printable ? (
+                    <td className="px-2 py-1">
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        aria-label={`Report card of ${r.name}`}
+                        title="Report card (PDF)"
+                        onClick={() =>
+                          printCards(cardUrl(sheet.result.id, sheet.section!.id, r.studentId))
+                        }
+                      >
+                        <FileText />
+                      </Button>
+                    </td>
+                  ) : null}
                 </tr>
               ))}
             </tbody>

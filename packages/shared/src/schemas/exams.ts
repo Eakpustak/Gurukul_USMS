@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { IsoDateSchema } from './settings.js';
+import { PhotoUploadSchema } from './students.js';
 
 export const EXAMS_PERMISSIONS = {
   /** See exams and date sheets. */
@@ -18,6 +19,12 @@ export const EXAMS_PERMISSIONS = {
   resultsPublish: 'exams:results:publish',
   /** Parents: their own children's published results (scope own-children). */
   childRead: 'exams:child:read',
+  /** Report card PDFs of published classes: own-class = sections the user is class teacher of. */
+  reportCardPrint: 'exams:reportcard:print',
+  /** What goes on the school's report card (attendance, remarks, rank, signature, logo). */
+  reportCardManage: 'exams:reportcard:manage',
+  /** Class teacher remarks for the card: own-class = sections the user is class teacher of. */
+  remarksWrite: 'exams:remarks:write',
 } as const;
 
 export const EXAMS_FLAGS = {
@@ -841,3 +848,83 @@ export const ChildResultsSchema = z.object({
   ),
 });
 export type ChildResults = z.infer<typeof ChildResultsSchema>;
+
+/* ---------- Report cards (slice 7, exams.md §13 (14)–(17)) ---------- */
+
+export const REPORT_CARD_SIGNATURES = ['lines', 'image'] as const;
+export type ReportCardSignature = (typeof REPORT_CARD_SIGNATURES)[number];
+/** Longest class teacher remark that fits the card. */
+export const REMARK_MAX = 300;
+
+/** What the school puts on its report card. */
+export const ReportCardSettingsSchema = z.object({
+  showAttendance: z.boolean(),
+  showRemarks: z.boolean(),
+  showRank: z.boolean(),
+  /** `lines`: blank lines to sign by hand; `image`: the uploaded principal signature. */
+  signature: z.enum(REPORT_CARD_SIGNATURES),
+  /** Short-lived links to the uploaded images (null = none). */
+  logoUrl: z.string().nullable(),
+  signatureUrl: z.string().nullable(),
+  canManage: z.boolean(),
+});
+export type ReportCardSettings = z.infer<typeof ReportCardSettingsSchema>;
+export const ReportCardSettingsPutSchema = z.object({
+  showAttendance: z.boolean(),
+  showRemarks: z.boolean(),
+  showRank: z.boolean(),
+  signature: z.enum(REPORT_CARD_SIGNATURES),
+});
+export type ReportCardSettingsPut = z.input<typeof ReportCardSettingsPutSchema>;
+/** School logo or principal signature: PNG or JPG (what PDFs can embed), ≤ 2 MB. */
+export const ReportCardImageSchema = PhotoUploadSchema;
+export const ReportCardImageParamsSchema = z.object({ image: z.enum(['logo', 'signature']) });
+
+/** Class teacher remarks of a section for a result. */
+export const ResultRemarksSchema = z.object({
+  section: z.object({ id: z.uuid(), classLabel: z.string(), sectionName: z.string() }),
+  canWrite: z.boolean(),
+  /** The school prints remarks on the card. */
+  shown: z.boolean(),
+  rows: z.array(
+    z.object({
+      studentId: z.uuid(),
+      name: z.string(),
+      rollNo: z.number().int().nullable(),
+      remark: z.string().nullable(),
+    }),
+  ),
+});
+export type ResultRemarks = z.infer<typeof ResultRemarksSchema>;
+export const ResultRemarksPutSchema = z.object({
+  remarks: z
+    .array(
+      z.object({
+        studentId: z.uuid(),
+        /** Blank = no remark. */
+        remark: z.string().trim().max(REMARK_MAX, `Up to ${REMARK_MAX} characters`),
+      }),
+    )
+    .max(200),
+});
+export type ResultRemarksPut = z.input<typeof ResultRemarksPutSchema>;
+export const ResultSectionParamsSchema = z.object({ resultId: z.uuid(), sectionId: z.uuid() });
+/** One student's card, or the whole section's (bulk print) when studentId is left out. */
+export const ReportCardQuerySchema = z.object({ studentId: z.uuid().optional() });
+export const ChildReportCardParamsSchema = z.object({ studentId: z.uuid(), resultId: z.uuid() });
+
+/**
+ * Rank in the section by overall % (ties share a rank: 1, 1, 3). Students without an overall %
+ * (marks pending, everything left out) get none.
+ */
+export function sectionRanks(rows: Array<{ studentId: string; percent: number | null }>) {
+  const ranked = rows
+    .filter((r): r is { studentId: string; percent: number } => r.percent !== null)
+    .sort((a, b) => b.percent - a.percent);
+  const out = new Map<string, number>();
+  ranked.forEach((r, i) => {
+    const prev = ranked[i - 1];
+    out.set(r.studentId, prev && prev.percent === r.percent ? out.get(prev.studentId)! : i + 1);
+  });
+  return out;
+}

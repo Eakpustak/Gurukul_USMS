@@ -1,5 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type {
+  ReportCardSettingsPut,
+  ResultRemarksPut,
   ExamInput,
   ExamPapersPut,
   ExamPatch,
@@ -12,7 +14,7 @@ import type {
   ResultPut,
   SheetActionInput,
 } from '@usms/shared';
-import { api, unwrap } from '../../lib/api';
+import { api, getAccessToken, refreshSession, unwrap } from '../../lib/api';
 
 export const examsKey = ['exams'] as const;
 
@@ -262,4 +264,107 @@ export function useChildResults(studentId: string) {
         api.GET('/api/v1/exams/children/{studentId}/results', { params: { path: { studentId } } }),
       ),
   });
+}
+
+/* ---------- Report cards (slice 7) ---------- */
+
+export function useReportCardSettings() {
+  return useQuery({
+    queryKey: [...examsKey, 'report-cards', 'settings'],
+    queryFn: () => unwrap(api.GET('/api/v1/exams/report-cards/settings')),
+  });
+}
+
+export function useSaveReportCardSettings() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: ReportCardSettingsPut) =>
+      unwrap(api.PUT('/api/v1/exams/report-cards/settings', { body })),
+    onSuccess: (d) => qc.setQueryData([...examsKey, 'report-cards', 'settings'], d),
+  });
+}
+
+/** The school logo or the principal signature: upload (file) or remove (null). */
+export function useReportCardImage(image: 'logo' | 'signature') {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (file: File | null) =>
+      file
+        ? unwrap(
+            api.PUT('/api/v1/exams/report-cards/images/{image}', {
+              params: { path: { image } },
+              body: { fileName: file.name, file: await fileBase64(file) },
+            }),
+          )
+        : unwrap(
+            api.DELETE('/api/v1/exams/report-cards/images/{image}', {
+              params: { path: { image } },
+            }),
+          ),
+    onSuccess: (d) => qc.setQueryData([...examsKey, 'report-cards', 'settings'], d),
+  });
+}
+
+export function useRemarks(resultId: string, sectionId: string | undefined, enabled: boolean) {
+  return useQuery({
+    queryKey: [...examsKey, 'remarks', resultId, sectionId],
+    enabled: enabled && Boolean(sectionId),
+    queryFn: () =>
+      unwrap(
+        api.GET('/api/v1/exams/results/{resultId}/sections/{sectionId}/remarks', {
+          params: { path: { resultId, sectionId: sectionId! } },
+        }),
+      ),
+  });
+}
+
+export function useSaveRemarks(resultId: string, sectionId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: ResultRemarksPut) =>
+      unwrap(
+        api.PUT('/api/v1/exams/results/{resultId}/sections/{sectionId}/remarks', {
+          params: { path: { resultId, sectionId } },
+          body,
+        }),
+      ),
+    onSuccess: (d) => qc.setQueryData([...examsKey, 'remarks', resultId, sectionId], d),
+  });
+}
+
+/** File → base64 (without the data: prefix). */
+const fileBase64 = (file: File) =>
+  new Promise<string>((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve(String(r.result).split(',')[1] ?? '');
+    r.onerror = () => reject(new Error("The file couldn't be read."));
+    r.readAsDataURL(file);
+  });
+
+/**
+ * Opens a report card PDF in a new tab (the token lives in memory, so a plain link can't send
+ * it). The tab is opened first, inside the click, so pop-up blockers allow it.
+ */
+export async function openPdf(path: string) {
+  const tab = window.open('', '_blank');
+  const get = () =>
+    fetch(`/api/v1${path}`, { headers: { Authorization: `Bearer ${getAccessToken() ?? ''}` } });
+  try {
+    let res = await get();
+    if (res.status === 401) {
+      await refreshSession();
+      res = await get();
+    }
+    if (!res.ok) {
+      const problem = (await res.json().catch(() => null)) as { detail?: string } | null;
+      throw new Error(problem?.detail ?? `The report card didn't open (${res.status}).`);
+    }
+    const url = URL.createObjectURL(await res.blob());
+    if (tab) tab.location.href = url;
+    else window.location.assign(url);
+    setTimeout(() => URL.revokeObjectURL(url), 60_000);
+  } catch (e) {
+    tab?.close();
+    throw e;
+  }
 }

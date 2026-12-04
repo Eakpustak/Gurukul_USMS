@@ -6,6 +6,7 @@ import {
   gradeFor,
   markText,
   parseMarkCell,
+  sectionRanks,
   studentResult,
 } from './schemas/exams.js';
 
@@ -239,5 +240,19 @@ describe('results (exams slice 5, rules §13 (2), (5)–(7))', () => {
     );
     expect(r.cells.map((c) => c.percent)).toEqual([58, 80]);
     expect(r.cells[1]!.passPercent).toBeNull();
+  });
+});
+
+describe('sectionRanks (report cards, slice 7)', () => {
+  it('ranks by overall %, ties share a rank, students without a % get none', () => {
+    const r = sectionRanks([
+      { studentId: 'a', percent: 75 },
+      { studentId: 'b', percent: 25 },
+      { studentId: 'c', percent: 75 },
+      { studentId: 'd', percent: null },
+      { studentId: 'e', percent: 80.5 },
+    ]);
+    expect(Object.fromEntries(r)).toEqual({ e: 1, a: 2, c: 2, b: 4 });
+    expect(r.has('d')).toBe(false);
   });
 });

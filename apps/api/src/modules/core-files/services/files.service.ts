@@ -81,6 +81,13 @@ export function createFiles(ctx: PlatformContext, driver?: StorageDriver, scan: 
       return signer.url(tenant.requireSchoolId(), id, { download });
     },
 
+    /** The current school's file and its bytes (server-side use, e.g. images in a PDF). */
+    async read(id: string) {
+      const row = await filesRepo.find(ctx.db, id);
+      if (!row) return null;
+      return { row, data: await storage.get(row.key) };
+    },
+
     /** Called without a session: the verified signature names the school to read from. */
     async open(school: string, id: string, exp: number, sig: string, dl: boolean) {
       if (!signer.verify(school, id, exp, sig, dl)) throw errors.notFound('File');
