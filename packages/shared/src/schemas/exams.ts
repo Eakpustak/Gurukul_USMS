@@ -12,6 +12,8 @@ export const EXAMS_PERMISSIONS = {
   marksCheck: 'exams:marks:check',
   /** Lock checked marks, send them back, unlock locked ones (principal). */
   marksLock: 'exams:marks:lock',
+  /** See computed results: own-class = sections the user is class teacher of. */
+  resultsRead: 'exams:results:read',
 } as const;
 
 export const EXAM_KINDS = ['unit_test', 'term', 'final', 'other'] as const;
@@ -468,3 +470,305 @@ export const GRADE_PRESETS: ReadonlyArray<{ key: string; name: string; bands: Gr
     ],
   },
 ];
+
+// ── Results (slice 5) ────────────────────────────────────────────────────────
+
+/** Most parts a result can have, and exams in one part (exams.md §13 (7)). */
+export const RESULT_MAX_PARTS = 10;
+export const RESULT_MAX_PART_EXAMS = 6;
+
+/** One part of a result: one exam, or several (all averaged, or the best N per subject). */
+export const ResultPartInputSchema = z
+  .object({
+    examIds: z
+      .array(z.uuid())
+      .min(1, 'Pick an exam')
+      .max(RESULT_MAX_PART_EXAMS, `Up to ${RESULT_MAX_PART_EXAMS} exams`),
+    weight: z.number().int('Whole %').min(1, 'At least 1 %').max(100, 'Up to 100 %'),
+    /** Count only the best N exams of this part, per subject; null = every exam (averaged). */
+    bestOf: z
+      .number()
+      .int()
+      .min(1, 'At least 1')
+      .nullish()
+      .transform((v) => v ?? null),
+  })
+  .superRefine((p, c) => {
+    if (p.bestOf !== null && p.bestOf >= p.examIds.length)
+      c.addIssue({
+        code: 'custom',
+        path: ['bestOf'],
+        message:
+          p.examIds.length < 2 ? 'Pick two or more exams first' : `Fewer than ${p.examIds.length}`,
+      });
+  });
+export type ResultPartInput = z.input<typeof ResultPartInputSchema>;
+
+const ResultBody = z.object({
+  name: z.string().trim().min(2, 'At least 2 characters').max(60, 'Up to 60 characters'),
+  parts: z
+    .array(ResultPartInputSchema)
+    .min(1, 'Add an exam')
+    .max(RESULT_MAX_PARTS, `Up to ${RESULT_MAX_PARTS} parts`),
+});
+const checkParts = (
+  r: { parts: Array<{ examIds: string[]; weight: number }> },
+  c: z.RefinementCtx,
+) => {
+  const total = r.parts.reduce((n, p) => n + p.weight, 0);
+  if (total !== 100)
+    c.addIssue({
+      code: 'custom',
+      path: ['parts'],
+      message: `Weights add up to ${total} %, not 100 %`,
+    });
+  const seen = new Set<string>();
+  r.parts.forEach((p, i) =>
+    p.examIds.forEach((id) => {
+      if (seen.has(id))
+        c.addIssue({
+          code: 'custom',
+          path: ['parts', i, 'examIds'],
+          message: 'An exam is used twice',
+        });
+      seen.add(id);
+    }),
+  );
+};
+
+export const ResultInputSchema = ResultBody.extend({ yearId: z.uuid() }).superRefine(checkParts);
+export type ResultInput = z.input<typeof ResultInputSchema>;
+export const ResultPutSchema = ResultBody.superRefine(checkParts);
+export type ResultPut = z.input<typeof ResultPutSchema>;
+
+export const ResultIdParamsSchema = z.object({ resultId: z.uuid() });
+export const ResultSheetQuerySchema = z.object({ sectionId: z.uuid().optional() });
+
+export const ResultSchema = z.object({
+  id: z.uuid(),
+  yearId: z.uuid(),
+  name: z.string(),
+  /** In the order given. */
+  parts: z.array(
+    z.object({
+      weight: z.number().int(),
+      bestOf: z.number().int().nullable(),
+      exams: z.array(z.object({ id: z.uuid(), name: z.string() })),
+    }),
+  ),
+  updatedAt: z.string(),
+});
+export type Result = z.infer<typeof ResultSchema>;
+
+export const ResultListSchema = z.object({
+  year: YearRef.nullable(),
+  years: z.array(YearRef.extend({ isCurrent: z.boolean() })),
+  /** By name. */
+  data: z.array(ResultSchema),
+  /** The year's exams, by first day (to build results from). */
+  exams: z.array(z.object({ id: z.uuid(), name: z.string(), kind: z.enum(EXAM_KINDS) })),
+  canManage: z.boolean(),
+  /** May open result sheets (`exams:results:read`). */
+  canView: z.boolean(),
+});
+export type ResultList = z.infer<typeof ResultListSchema>;
+
+export const RESULT_OUTCOMES = ['pass', 'compartment', 'fail', 'pending'] as const;
+export type ResultOutcome = (typeof RESULT_OUTCOMES)[number];
+export const RESULT_OUTCOME_LABEL: Record<ResultOutcome, string> = {
+  pass: 'Pass',
+  compartment: 'Compartment',
+  fail: 'Fail',
+  pending: 'Marks missing',
+};
+
+const ResultCellSchema = z.object({
+  subjectId: z.uuid(),
+  /** Weighted %, 2 decimals; null when left out (ML / EX), not written, or marks missing. */
+  percent: z.number().nullable(),
+  grade: z.string().nullable(),
+  /** Pass % the subject needs (weighted from its papers' pass marks); null = none set. */
+  passPercent: z.number().nullable(),
+  failed: z.boolean(),
+  /** A mark is missing on one of its papers. */
+  pending: z.boolean(),
+  /** One-exam results only: the marks or code as entered. */
+  marks: z.number().nullable(),
+  maxMarks: z.number().nullable(),
+  code: z.enum(MARK_CODES).nullable(),
+});
+export type ResultCell = z.infer<typeof ResultCellSchema>;
+
+export const ResultSheetSchema = z.object({
+  result: ResultSchema,
+  /** Sections the caller may see, in ladder order (classes with papers in the result). */
+  sections: z.array(
+    z.object({ id: z.uuid(), classId: z.uuid(), classLabel: z.string(), sectionName: z.string() }),
+  ),
+  /** The section shown (null when the caller may see none). */
+  section: z.object({ id: z.uuid(), classLabel: z.string(), sectionName: z.string() }).nullable(),
+  /** Subjects with a paper in the result (by code). */
+  subjects: z.array(SubjectRef),
+  scale: z.object({ name: z.string() }).nullable(),
+  rules: GradingRulesSchema,
+  /** Mark sheets of the section in the result and how many are locked: final once all are. */
+  sheets: z.object({ total: z.number().int(), locked: z.number().int() }),
+  /** One exam at 100 %: cells carry marks. */
+  singleExam: z.boolean(),
+  /** By roll no. */
+  rows: z.array(
+    z.object({
+      studentId: z.uuid(),
+      name: z.string(),
+      admissionNo: z.string(),
+      rollNo: z.number().int().nullable(),
+      cells: z.array(ResultCellSchema),
+      percent: z.number().nullable(),
+      grade: z.string().nullable(),
+      failedSubjects: z.number().int(),
+      outcome: z.enum(RESULT_OUTCOMES).nullable(),
+    }),
+  ),
+});
+export type ResultSheet = z.infer<typeof ResultSheetSchema>;
+
+/** Rounds a percentage to 2 decimals (what results show and compare). */
+export const round2 = (n: number) => Math.round(n * 100 + Number.EPSILON * 100) / 100;
+
+export interface ResultPartDef {
+  weight: number;
+  bestOf: number | null;
+  examIds: string[];
+}
+export interface ResultPaper {
+  maxMarks: number;
+  passMarks: number | null;
+}
+
+/**
+ * One student's result (exams.md §13 (2), (5)–(7); decided 2026-12-04 for weighted results):
+ * per subject, each part takes its exams' % (AB = 0; ML / EX left out), the best N when set,
+ * averaged; parts are weighted, re-spread over the parts the student wrote. The subject fails when
+ * its % is below its pass % (its papers' pass marks ÷ max, weighted the same way) or when every
+ * paper counted was AB. Overall % = subject % weighted by the subject's (weighted) max marks, so
+ * one exam gives total ÷ total max. Pass needs no failed subject and the overall pass %; up to
+ * N failed subjects with the overall % met is compartment; any missing mark is pending.
+ */
+export function studentResult(input: {
+  parts: ResultPartDef[];
+  subjectIds: string[];
+  paper: (examId: string, subjectId: string) => ResultPaper | undefined;
+  mark: (examId: string, subjectId: string) => MarkCell | undefined;
+  bands: Array<{ minPercent: number; grade: string }>;
+  rules: GradingRules;
+}) {
+  const { parts, rules } = input;
+  const single = parts.length === 1 && parts[0]!.examIds.length === 1;
+  const grade = (p: number | null) =>
+    p === null || !input.bands.length ? null : (gradeFor(p, input.bands)?.grade ?? null);
+
+  const cells: ResultCell[] = input.subjectIds.map((subjectId) => {
+    let pending = false;
+    let codes: MarkCode[] = [];
+    let allAbsent = true;
+    const counted: Array<{ w: number; pct: number; pass: number | null; max: number }> = [];
+    for (const part of parts) {
+      const taken: Array<{ pct: number; pass: number | null; max: number }> = [];
+      for (const examId of part.examIds) {
+        const paper = input.paper(examId, subjectId);
+        if (!paper) continue;
+        const m = input.mark(examId, subjectId);
+        if (!m || (m.marks === null && m.code === null)) {
+          pending = true;
+          continue;
+        }
+        if (m.code === 'ML' || m.code === 'EX') {
+          codes.push(m.code);
+          continue;
+        }
+        const marks = m.code === 'AB' ? 0 : m.marks!;
+        if (m.code !== 'AB') allAbsent = false;
+        taken.push({
+          pct: (marks / paper.maxMarks) * 100,
+          pass: paper.passMarks === null ? null : (paper.passMarks / paper.maxMarks) * 100,
+          max: paper.maxMarks,
+        });
+      }
+      if (!taken.length) continue;
+      const chosen = [...taken].sort((a, b) => b.pct - a.pct).slice(0, part.bestOf ?? taken.length);
+      const mean = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
+      const passes = chosen.map((x) => x.pass).filter((x): x is number => x !== null);
+      counted.push({
+        w: part.weight,
+        pct: mean(chosen.map((x) => x.pct)),
+        pass: passes.length ? mean(passes) : null,
+        max: mean(chosen.map((x) => x.max)),
+      });
+    }
+    const only = single ? input.mark(parts[0]!.examIds[0]!, subjectId) : undefined;
+    const paper = single ? input.paper(parts[0]!.examIds[0]!, subjectId) : undefined;
+    const base = {
+      subjectId,
+      marks: only?.marks ?? null,
+      maxMarks: paper?.maxMarks ?? null,
+    };
+    if (pending || !counted.length) {
+      codes = [...new Set(codes)];
+      return {
+        ...base,
+        percent: null,
+        grade: null,
+        passPercent: null,
+        failed: false,
+        pending,
+        code: only?.code ?? (codes.length ? (codes.includes('ML') ? 'ML' : 'EX') : null),
+      };
+    }
+    const W = counted.reduce((n, x) => n + x.w, 0);
+    const pct = round2(counted.reduce((n, x) => n + x.w * x.pct, 0) / W);
+    const withPass = counted.filter((x) => x.pass !== null);
+    const passW = withPass.reduce((n, x) => n + x.w, 0);
+    const passPercent = withPass.length
+      ? round2(withPass.reduce((n, x) => n + x.w * x.pass!, 0) / passW)
+      : null;
+    return {
+      ...base,
+      percent: pct,
+      grade: grade(pct),
+      passPercent,
+      failed: allAbsent || (passPercent !== null && pct < passPercent),
+      pending: false,
+      code: only?.code ?? null,
+      // Weighted max marks: how much the subject counts in the overall %.
+      _max: counted.reduce((n, x) => n + x.w * x.max, 0) / W,
+    } as ResultCell & { _max: number };
+  });
+
+  const failedSubjects = cells.filter((c) => c.failed).length;
+  if (cells.some((c) => c.pending))
+    return {
+      cells: cells.map(strip),
+      percent: null,
+      grade: null,
+      failedSubjects,
+      outcome: 'pending' as const,
+    };
+  const scored = cells.filter((c) => c.percent !== null) as Array<ResultCell & { _max: number }>;
+  if (!scored.length)
+    return { cells: cells.map(strip), percent: null, grade: null, failedSubjects, outcome: null };
+  const maxSum = scored.reduce((n, c) => n + c._max, 0);
+  const percent = round2(scored.reduce((n, c) => n + c.percent! * c._max, 0) / maxSum);
+  const outcome: ResultOutcome =
+    percent < rules.overallPassPercent
+      ? 'fail'
+      : failedSubjects === 0
+        ? 'pass'
+        : failedSubjects <= rules.compartmentMaxPapers
+          ? 'compartment'
+          : 'fail';
+  return { cells: cells.map(strip), percent, grade: grade(percent), failedSubjects, outcome };
+}
+const strip = (c: ResultCell & { _max?: number }): ResultCell => {
+  const { _max: _m, ...rest } = c;
+  return rest;
+};

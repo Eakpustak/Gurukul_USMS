@@ -24,6 +24,13 @@ import {
   MarkSheetParamsSchema,
   MarkSheetPutSchema,
   MarkSheetSchema,
+  ResultIdParamsSchema,
+  ResultInputSchema,
+  ResultListSchema,
+  ResultPutSchema,
+  ResultSchema,
+  ResultSheetQuerySchema,
+  ResultSheetSchema,
   SheetActionSchema,
 } from '@usms/shared';
 import type { PlatformContext } from '../../../platform/context.js';
@@ -31,6 +38,7 @@ import { auditMeta } from '../../../platform/http/meta.js';
 import { examsService } from '../services/exams.service.js';
 import { gradingService } from '../services/grading.service.js';
 import { marksService } from '../services/marks.service.js';
+import { resultsService } from '../services/results.service.js';
 
 const P = EXAMS_PERMISSIONS;
 const tags = ['exams'];
@@ -40,6 +48,7 @@ export async function examsRoutes(app: FastifyInstance, ctx: PlatformContext) {
   const svc = examsService(ctx);
   const marks = marksService(ctx);
   const grading = gradingService(ctx);
+  const results = resultsService(ctx);
   const read = {
     onRequest: [ctx.guards.authenticate],
     preValidation: [ctx.guards.requirePermission(P.examRead)],
@@ -152,6 +161,83 @@ export async function examsRoutes(app: FastifyInstance, ctx: PlatformContext) {
       },
     },
     (req) => grading.remove(req.params.scaleId, auditMeta(req)),
+  );
+
+  r.get(
+    '/results',
+    {
+      ...read,
+      schema: {
+        tags,
+        summary: "A year's results (weighted exams) and its exams to build them from",
+        querystring: ExamListQuerySchema,
+        response: { 200: ResultListSchema },
+      },
+    },
+    (req) => results.list(req.principal!, req.query.yearId),
+  );
+
+  r.post(
+    '/results',
+    {
+      ...manage,
+      schema: {
+        tags,
+        summary: 'Define a result: exams of the year with weights adding up to 100 %',
+        body: ResultInputSchema,
+        response: { 201: ResultSchema },
+      },
+    },
+    async (req, reply) => {
+      reply.code(201);
+      return results.create(req.body, auditMeta(req));
+    },
+  );
+
+  r.put(
+    '/results/:resultId',
+    {
+      ...manage,
+      schema: {
+        tags,
+        summary: "Change a result's name, exams and weights",
+        params: ResultIdParamsSchema,
+        body: ResultPutSchema,
+        response: { 200: ResultSchema },
+      },
+    },
+    (req) => results.update(req.params.resultId, req.body, auditMeta(req)),
+  );
+
+  r.delete(
+    '/results/:resultId',
+    {
+      ...manage,
+      schema: {
+        tags,
+        summary: 'Remove a result (marks stay)',
+        params: ResultIdParamsSchema,
+        response: { 200: z.object({ ok: z.literal(true) }) },
+      },
+    },
+    (req) => results.remove(req.params.resultId, auditMeta(req)),
+  );
+
+  r.get(
+    '/results/:resultId/sheet',
+    {
+      onRequest: [ctx.guards.authenticate],
+      preValidation: [ctx.guards.requirePermission(P.resultsRead)],
+      schema: {
+        tags,
+        summary:
+          "One section's result worked out from the marks: subject %, grades, pass / compartment / fail",
+        params: ResultIdParamsSchema,
+        querystring: ResultSheetQuerySchema,
+        response: { 200: ResultSheetSchema },
+      },
+    },
+    (req) => results.sheet(req.principal!, req.params.resultId, req.query.sectionId),
   );
 
   r.get(

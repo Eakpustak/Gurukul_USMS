@@ -23,6 +23,7 @@ import {
   type ExamRow,
   type PaperRow,
 } from '../repo/exams.repo.js';
+import { resultsRepo } from '../repo/results.repo.js';
 
 type ExamBody = z.output<typeof ExamInputSchema>;
 type ExamPatch = z.output<typeof ExamPatchSchema>;
@@ -241,6 +242,11 @@ export function examsService(ctx: PlatformContext) {
 
     async remove(id: string, meta: AuditRequestMeta) {
       const before = await load(id);
+      const inResults = await resultsRepo.namesWithExam(ctx.db, id);
+      if (inResults.length)
+        throw errors.conflict(
+          `${before.name} is part of ${inResults.join(', ')}. Take it out of ${inResults.length === 1 ? 'that result' : 'those results'} first.`,
+        );
       const papers = await examsRepo.papers(ctx.db, [id]);
       const marks = await examsRepo.countExamMarks(ctx.db, id);
       if (marks)

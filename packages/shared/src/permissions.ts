@@ -103,6 +103,7 @@ export const SYSTEM_ROLES: readonly SystemRoleSeed[] = [
       all(EXAMS_PERMISSIONS.marksEnter),
       all(EXAMS_PERMISSIONS.marksCheck),
       all(EXAMS_PERMISSIONS.marksLock),
+      all(EXAMS_PERMISSIONS.resultsRead),
       all(FEES_PERMISSIONS.structureRead),
       all(FEES_PERMISSIONS.concessionRead),
       all(FEES_PERMISSIONS.concessionApprove),
@@ -149,6 +150,7 @@ export const SYSTEM_ROLES: readonly SystemRoleSeed[] = [
       all(EXAMS_PERMISSIONS.examRead),
       all(EXAMS_PERMISSIONS.examManage),
       all(EXAMS_PERMISSIONS.marksEnter),
+      all(EXAMS_PERMISSIONS.resultsRead),
       all(FEES_PERMISSIONS.structureRead),
       all(FEES_PERMISSIONS.concessionRead),
       all(FEES_PERMISSIONS.duesRead),
@@ -203,6 +205,7 @@ export const SYSTEM_ROLES: readonly SystemRoleSeed[] = [
       all(EXAMS_PERMISSIONS.examRead),
       ownClass(EXAMS_PERMISSIONS.marksEnter),
       ownClass(EXAMS_PERMISSIONS.marksCheck),
+      ownClass(EXAMS_PERMISSIONS.resultsRead),
     ],
   },
   {
@@ -223,6 +226,7 @@ export const SYSTEM_ROLES: readonly SystemRoleSeed[] = [
       all(EXAMS_PERMISSIONS.examRead),
       ownClass(EXAMS_PERMISSIONS.marksEnter),
       ownClass(EXAMS_PERMISSIONS.marksCheck),
+      ownClass(EXAMS_PERMISSIONS.resultsRead),
     ],
   },
   {

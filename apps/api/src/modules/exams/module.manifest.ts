@@ -8,12 +8,12 @@ export default defineModule<PlatformContext>({
   name: 'Exams & Results',
   description:
     "The year's exams and each class's date sheet; marks, results and report cards follow.",
-  version: '0.4.0',
+  version: '0.5.0',
   group: 'academics',
   icon: 'clipboard-list',
   defaultEnabled: false,
   dependsOn: ['academics', 'students', 'core.settings', 'core.notifications'],
-  pages: 4,
+  pages: 6,
   permissions: [
     { key: EXAMS_PERMISSIONS.examRead, description: 'See exams and date sheets' },
     {
@@ -31,6 +31,11 @@ export default defineModule<PlatformContext>({
     {
       key: EXAMS_PERMISSIONS.marksLock,
       description: 'Lock checked marks, send them back, unlock locked ones',
+    },
+    {
+      key: EXAMS_PERMISSIONS.resultsRead,
+      description:
+        "See results worked out from marks (own-class: sections you're class teacher of)",
     },
   ],
   flags: [],

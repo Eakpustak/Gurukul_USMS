@@ -7,6 +7,8 @@ import type {
   GradeScaleInput,
   GradingRules,
   MarkSheetPut,
+  ResultInput,
+  ResultPut,
   SheetActionInput,
 } from '@usms/shared';
 import { api, unwrap } from '../../lib/api';
@@ -184,5 +186,53 @@ export function useSaveGradingRules() {
     mutationFn: (body: GradingRules) =>
       unwrap(api.PUT('/api/v1/exams/grading/rules', { body: body as never })),
     onSuccess: () => void qc.invalidateQueries({ queryKey: [...examsKey, 'grading'] }),
+  });
+}
+
+/** A year's results and its exams (slice 5). */
+export function useResults(yearId?: string) {
+  return useQuery({
+    queryKey: [...examsKey, 'results', yearId ?? 'current'],
+    queryFn: () =>
+      unwrap(api.GET('/api/v1/exams/results', { params: { query: yearId ? { yearId } : {} } })),
+  });
+}
+
+export function useSaveResult() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (v: { id: string; body: ResultPut } | { id?: undefined; body: ResultInput }) =>
+      v.id
+        ? unwrap(
+            api.PUT('/api/v1/exams/results/{resultId}', {
+              params: { path: { resultId: v.id } },
+              body: v.body as never,
+            }),
+          )
+        : unwrap(api.POST('/api/v1/exams/results', { body: v.body as never })),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: [...examsKey, 'results'] }),
+  });
+}
+
+export function useDeleteResult() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (resultId: string) =>
+      unwrap(api.DELETE('/api/v1/exams/results/{resultId}', { params: { path: { resultId } } })),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: [...examsKey, 'results'] }),
+  });
+}
+
+/** One section's result sheet, worked out from the marks now. */
+export function useResultSheet(resultId: string | undefined, sectionId?: string) {
+  return useQuery({
+    queryKey: [...examsKey, 'result-sheet', resultId, sectionId ?? 'first'],
+    enabled: Boolean(resultId),
+    queryFn: () =>
+      unwrap(
+        api.GET('/api/v1/exams/results/{resultId}/sheet', {
+          params: { path: { resultId: resultId! }, query: sectionId ? { sectionId } : {} },
+        }),
+      ),
   });
 }
