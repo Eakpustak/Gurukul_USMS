@@ -1,3 +1,4 @@
 # Test fixtures only — not real credentials (reviewed 2026-12-01).
 49cd44136cd518bc160010b33ece7c20cd5c2c88:apps/api/src/platform/secrets.test.ts:generic-api-key:7
 49cd44136cd518bc160010b33ece7c20cd5c2c88:apps/api/test/fees-online.test.ts:generic-api-key:30
+2c9a6e7a65ecfa799c9d6992459b8348f4b0ad79:apps/api/test/fees-online-gateways.test.ts:generic-api-key:28

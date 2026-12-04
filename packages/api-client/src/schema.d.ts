@@ -14397,6 +14397,7 @@ export interface paths {
                             hasKeySecret: boolean;
                             hasWebhookSecret: boolean;
                             testMode: boolean;
+                            clientVersion: number | null;
                             onlineFee: ({
                                 /** @enum {string} */
                                 kind: "percent";
@@ -14429,10 +14430,13 @@ export interface paths {
                 content: {
                     "application/json": {
                         /** @enum {string} */
-                        provider: "razorpay";
+                        provider: "razorpay" | "cashfree" | "phonepe";
                         keyId: string;
                         keySecret?: string | null;
                         webhookSecret?: string | null;
+                        /** @default false */
+                        sandbox?: boolean;
+                        clientVersion?: number | null;
                         onlineFee: ({
                             /** @enum {string} */
                             kind: "percent";
@@ -14458,6 +14462,7 @@ export interface paths {
                             hasKeySecret: boolean;
                             hasWebhookSecret: boolean;
                             testMode: boolean;
+                            clientVersion: number | null;
                             onlineFee: ({
                                 /** @enum {string} */
                                 kind: "percent";
@@ -14704,6 +14709,8 @@ export interface paths {
                             installments: string[];
                             checkout: {
                                 keyId: string;
+                                token: string | null;
+                                sandbox: boolean;
                                 providerOrderId: string;
                                 amountPaise: number;
                                 /** @enum {string} */
@@ -14745,8 +14752,8 @@ export interface paths {
             requestBody: {
                 content: {
                     "application/json": {
-                        providerPaymentId: string;
-                        signature: string;
+                        providerPaymentId?: string;
+                        signature?: string;
                     };
                 };
             };

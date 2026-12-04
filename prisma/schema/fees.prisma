@@ -460,9 +460,14 @@ model FeeGatewayAccount {
   id               String   @id @default(uuid(7)) @db.Uuid
   schoolId         String   @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
   school           School   @relation(fields: [schoolId], references: [id], onDelete: Restrict)
-  /// razorpay (cashfree | phonepe in later slices) (DB check)
+  /// razorpay | cashfree | phonepe (DB check)
   provider         String
+  /// Razorpay key id, Cashfree app id, PhonePe client id.
   keyId            String   @map("key_id")
+  /// Sandbox account (Cashfree, PhonePe PG; Razorpay tells by its key id). Slice 18.
+  sandbox          Boolean  @default(false)
+  /// PhonePe PG client version (1–999). Slice 18.
+  clientVersion    Int?     @map("client_version")
   keySecretEnc     String?  @map("key_secret_enc")
   webhookSecretEnc String?  @map("webhook_secret_enc")
   /// Convenience fee rule { kind: percent, basisPoints } | { kind: flat, amountPaise }; null = school pays.
@@ -489,6 +494,8 @@ model FeeOnlineOrder {
   idempotencyKey    String       @map("idempotency_key") @db.Uuid
   provider          String
   providerOrderId   String       @map("provider_order_id")
+  /// What the browser checkout opens with (Cashfree session id, PhonePe pay URL). Slice 18.
+  checkoutToken     String?      @map("checkout_token")
   /// Installment names it covers, oldest first (for display).
   installments      Json
   duesPaise         Int          @map("dues_paise")

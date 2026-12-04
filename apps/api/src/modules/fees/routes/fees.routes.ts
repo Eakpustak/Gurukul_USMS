@@ -1257,7 +1257,12 @@ export async function feesRoutes(app: FastifyInstance, ctx: PlatformContext) {
     },
     async (req, reply) => {
       reply.code(201);
-      return online.start(req.principal!, req.params.studentId, req.body);
+      // The parent's browser comes back to the web app it paid from (an allowed origin only).
+      const api = `${req.protocol}://${req.host}`;
+      const origin = typeof req.headers.origin === 'string' ? req.headers.origin : null;
+      const web =
+        origin && (origin === api || ctx.config.CORS_ORIGINS.includes(origin)) ? origin : api;
+      return online.start(req.principal!, req.params.studentId, req.body, { web, api });
     },
   );
 

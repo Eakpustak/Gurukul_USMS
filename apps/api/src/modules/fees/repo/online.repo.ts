@@ -16,6 +16,8 @@ export const onlineRepo = {
     data: {
       provider: string;
       keyId: string;
+      sandbox: boolean;
+      clientVersion: number | null;
       keySecretEnc?: string | null;
       webhookSecretEnc?: string | null;
       onlineFee: object | null;
@@ -63,6 +65,7 @@ export const onlineRepo = {
       idempotencyKey: string;
       provider: string;
       providerOrderId: string;
+      checkoutToken: string | null;
       installments: string[];
       duesPaise: number;
       feePaise: number;
@@ -112,6 +115,11 @@ export const onlineRepo = {
     data: { paymentId: string; provider: string; amountPaise: number; requestedBy: string | null },
   ) {
     return tx.feeRefund.create({ data });
+  },
+
+  /** The online order a receipt came from (refunds need the gateway's order id). */
+  orderOfPayment(db: Q, paymentId: string) {
+    return db.feeOnlineOrder.findUnique({ where: { paymentId } });
   },
 
   refundOf(db: Q, paymentId: string) {
