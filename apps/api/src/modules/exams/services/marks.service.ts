@@ -20,6 +20,7 @@ import { getSectionPlacement, listYearClasses } from '../../academics/index.js';
 import { notify } from '../../core-notifications/index.js';
 import { rosterCounts, sectionRoster, studentsInYear } from '../../students/index.js';
 import { examsRepo, fromDbDate, type MarkRow } from '../repo/exams.repo.js';
+import { resultsRepo } from '../repo/results.repo.js';
 import { examsService } from './exams.service.js';
 
 type PutBody = z.output<typeof MarkSheetPutSchema>;
@@ -359,6 +360,14 @@ export function marksService(ctx: PlatformContext) {
           throw errors.conflict(`These marks are ${status}; they can't be ${VERB[action]} now.`);
         if (!(await mayDo(who, exam.academicYearId, sectionId, status)).includes(action))
           throw errors.forbidden(action === 'check' ? P.marksCheck : P.marksLock);
+        if (action === 'unlock') {
+          // Published marks stay put: unpublish first (exams.md §13 (8)).
+          const out = await resultsRepo.publishedWithExam(tx, exam.id, paper.classId);
+          if (out.length)
+            throw errors.conflict(
+              `${out.join(', ')} ${out.length === 1 ? 'is' : 'are'} published for ${place.classLabel}. Unpublish ${out.length === 1 ? 'it' : 'them'} first.`,
+            );
+        }
         if (action === 'submit') {
           if (todayIst() < date)
             throw errors.conflict(`Marks open on ${showDay(date)}, the day of the paper.`);

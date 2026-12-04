@@ -50,6 +50,13 @@ export default defineClientModule({
     },
   ],
   widgets: {},
+  childCards: {
+    'exams.results': {
+      order: 40,
+      permission: EXAMS_PERMISSIONS.childRead,
+      component: () => import('./ChildResultsCard'),
+    },
+  },
   commands: [
     {
       id: 'exams.list',

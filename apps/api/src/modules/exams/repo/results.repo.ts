@@ -4,6 +4,7 @@ import type { Tx } from '../../../platform/context.js';
 type Q = Db | Tx;
 
 const withParts = {
+  classes: true,
   parts: {
     orderBy: { position: 'asc' as const },
     include: {
@@ -74,8 +75,57 @@ export const resultsRepo = {
     }
   },
 
-  remove(tx: Tx, id: string) {
+  async remove(tx: Tx, id: string) {
+    await tx.examResultClass.deleteMany({ where: { resultId: id } });
+    await tx.examResultRemark.deleteMany({ where: { resultId: id } });
     return tx.examResult.delete({ where: { id } });
+  },
+
+  publication(db: Q, resultId: string, classId: string) {
+    return db.examResultClass.findUnique({ where: { resultId_classId: { resultId, classId } } });
+  },
+
+  savePublication(
+    tx: Tx,
+    resultId: string,
+    classId: string,
+    data: {
+      status: 'published' | 'unpublished';
+      publishedBy?: string | null;
+      publishedAt?: Date;
+      unpublishedBy?: string | null;
+      unpublishedAt?: Date;
+      note?: string | null;
+    },
+  ) {
+    return tx.examResultClass.upsert({
+      where: { resultId_classId: { resultId, classId } },
+      create: { ...data, resultId, classId },
+      update: data,
+    });
+  },
+
+  /** Names of results with this exam that are published for this class. */
+  async publishedWithExam(db: Q, examId: string, classId: string) {
+    const rows = await db.examResultClass.findMany({
+      where: { classId, status: 'published', result: { exams: { some: { examId } } } },
+      select: { result: { select: { name: true } } },
+    });
+    return rows.map((r) => r.result.name).sort();
+  },
+
+  /** Results published for a class, newest first. */
+  publishedForClass(db: Q, classId: string) {
+    return db.examResultClass.findMany({
+      where: { classId, status: 'published' },
+      orderBy: { publishedAt: 'desc' },
+      select: { resultId: true, publishedAt: true },
+    });
+  },
+
+  /** Serialises publishing of one result. */
+  async lockResult(tx: Tx, resultId: string) {
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`exam-result:${resultId}`}))`;
   },
 
   /** Names of the results an exam is part of. */

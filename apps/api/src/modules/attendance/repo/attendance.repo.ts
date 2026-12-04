@@ -76,6 +76,20 @@ export const attendanceRepo = {
   },
 
   /** Per-student status counts over these sessions. */
+  /** Each student's marks by status over days in a range, whichever section they were in. */
+  async studentRangeCounts(db: Q, studentIds: string[], from: string, to: string) {
+    if (!studentIds.length) return [];
+    const rows = await db.attendanceRecord.groupBy({
+      by: ['studentId', 'status'],
+      where: {
+        studentId: { in: studentIds },
+        session: { date: { gte: toDbDate(from), lte: toDbDate(to) } },
+      },
+      _count: { _all: true },
+    });
+    return rows.map((r) => ({ studentId: r.studentId, status: r.status, n: r._count._all }));
+  },
+
   async studentCounts(db: Q, sessionIds: string[]) {
     if (!sessionIds.length) return [];
     const rows = await db.attendanceRecord.groupBy({

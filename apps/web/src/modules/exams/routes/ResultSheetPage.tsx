@@ -1,14 +1,33 @@
 import { Link, useNavigate, useParams, useSearch } from '@tanstack/react-router';
-import { ArrowLeft, Lock, Trophy } from 'lucide-react';
+import { ArrowLeft, EyeOff, FileText, Lock, Send, Trophy } from 'lucide-react';
+import { useState } from 'react';
 import {
+  EXAMS_PERMISSIONS,
   RESULT_OUTCOME_LABEL,
   type ResultCell,
   type ResultOutcome,
   type ResultSheet,
 } from '@usms/shared';
-import { Badge, Card, EmptyState, ErrorState, Skeleton, Button, cn, inputClass } from '@usms/ui';
+import {
+  Badge,
+  Button,
+  Card,
+  Dialog,
+  DialogContent,
+  EmptyState,
+  ErrorState,
+  Field,
+  Skeleton,
+  cn,
+  inputClass,
+  toast,
+} from '@usms/ui';
 import { ApiError } from '../../../lib/api';
-import { useResultSheet } from '../api';
+import { useCan } from '../../../lib/bootstrap';
+import { formatIst } from '../../../lib/format';
+import { usePublishResult, useResultSheet } from '../api';
+import { fieldErrors } from '../errors';
+import ReportCardsBar, { cardUrl, printCards } from '../ReportCardsBar';
 import { partText } from './ResultsPage';
 
 const LIST: string = '/exams/results';
@@ -104,6 +123,8 @@ function Sheet({ sheet }: { sheet: ResultSheet }) {
   const final = sheets.total > 0 && sheets.locked === sheets.total;
   const counts = new Map<ResultOutcome, number>();
   for (const r of rows) if (r.outcome) counts.set(r.outcome, (counts.get(r.outcome) ?? 0) + 1);
+  const canPrint = useCan(EXAMS_PERMISSIONS.reportCardPrint);
+  const printable = canPrint && sheet.publication?.status === 'published' && sheet.section;
 
   return (
     <div className="flex flex-col gap-4">
@@ -145,6 +166,9 @@ function Sheet({ sheet }: { sheet: ResultSheet }) {
         </div>
       </Card>
 
+      {sheet.publication ? <PublishBar sheet={sheet} /> : null}
+      <ReportCardsBar sheet={sheet} />
+
       {!rows.length ? (
         <EmptyState icon={<Trophy />} title="No students in this section" />
       ) : (
@@ -171,6 +195,11 @@ function Sheet({ sheet }: { sheet: ResultSheet }) {
                 <th scope="col" className="px-3 py-2 font-medium">
                   Result
                 </th>
+                {printable ? (
+                  <th scope="col" className="px-3 py-2 font-medium">
+                    <span className="sr-only">Report card</span>
+                  </th>
+                ) : null}
               </tr>
             </thead>
             <tbody>
@@ -212,6 +241,21 @@ function Sheet({ sheet }: { sheet: ResultSheet }) {
                       <span className="text-muted">—</span>
                     )}
                   </td>
+                  {printable ? (
+                    <td className="px-2 py-1">
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        aria-label={`Report card of ${r.name}`}
+                        title="Report card (PDF)"
+                        onClick={() =>
+                          printCards(cardUrl(sheet.result.id, sheet.section!.id, r.studentId))
+                        }
+                      >
+                        <FileText />
+                      </Button>
+                    </td>
+                  ) : null}
                 </tr>
               ))}
             </tbody>
@@ -242,5 +286,122 @@ function CellView({ cell: c, single }: { cell: ResultCell; single: boolean }) {
       </span>
       {c.grade ? <span className="text-xs text-muted">{c.grade}</span> : null}
     </span>
+  );
+}
+
+/** Slice 6: is the result out for this class; publish / unpublish (principal). */
+function PublishBar({ sheet }: { sheet: ResultSheet }) {
+  const pub = sheet.publication!;
+  const classId = sheet.sections.find((s) => s.id === sheet.section?.id)?.classId ?? '';
+  const classLabel = sheet.section?.classLabel ?? '';
+  const act = usePublishResult(sheet.result.id, classId);
+  const [asking, setAsking] = useState(false);
+  const [reason, setReason] = useState('');
+  const [reasonError, setReasonError] = useState<string | null>(null);
+  const open = pub.classSheets.total - pub.classSheets.locked;
+
+  const publish = () =>
+    act.mutate(
+      { action: 'publish' },
+      {
+        onSuccess: () => toast.success(`${sheet.result.name} published for ${classLabel}`),
+        onError: (err) => toast.error(err.message),
+      },
+    );
+  const unpublish = (why: string) =>
+    act.mutate(
+      { action: 'unpublish', reason: why },
+      {
+        onSuccess: () => {
+          toast.success(`${sheet.result.name} unpublished for ${classLabel}`);
+          setAsking(false);
+          setReason('');
+        },
+        onError: (err) => {
+          const fe = fieldErrors(err);
+          if (fe.reason) setReasonError(fe.reason);
+          else toast.error(err.message);
+        },
+      },
+    );
+
+  return (
+    <Card className="flex flex-wrap items-center justify-between gap-3 p-4">
+      <div className="flex flex-col gap-1">
+        <p className="flex flex-wrap items-center gap-2 font-medium">
+          {pub.status === 'published' ? (
+            <>
+              <Badge tone="success">Published</Badge> for {classLabel}
+            </>
+          ) : (
+            <>
+              <Badge tone="outline">Not published</Badge> for {classLabel}
+            </>
+          )}
+        </p>
+        <p className="text-sm text-muted">
+          {pub.published
+            ? `By ${pub.published.by} on ${formatIst(pub.published.at)}. Marks stay locked until it is unpublished.`
+            : open > 0
+              ? `${open} of ${pub.classSheets.total} mark sheets of ${classLabel} still to lock before it can be published.`
+              : pub.classSheets.total
+                ? 'Every mark sheet of the class is locked: ready to publish.'
+                : 'No mark sheets yet.'}
+          {pub.status === 'unpublished' && pub.note ? ` Last unpublished: ${pub.note}` : ''}
+        </p>
+      </div>
+      <div className="flex gap-2">
+        {pub.canPublish ? (
+          <Button variant="primary" loading={act.isPending} onClick={publish}>
+            <Send /> {pub.status === 'unpublished' ? 'Publish again' : 'Publish'}
+          </Button>
+        ) : null}
+        {pub.canUnpublish ? (
+          <Button variant="outline" onClick={() => setAsking(true)}>
+            <EyeOff /> Unpublish
+          </Button>
+        ) : null}
+      </div>
+      <Dialog open={asking} onOpenChange={setAsking}>
+        <DialogContent
+          title="Unpublish this result"
+          description={`${sheet.result.name} · ${classLabel}. Parents stop seeing it; the marks can then be unlocked and fixed. Publish again when they are locked.`}
+        >
+          <form
+            className="flex flex-col gap-4"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (reason.trim().length < 3) {
+                setReasonError('Say why (at least 3 characters)');
+                return;
+              }
+              setReasonError(null);
+              unpublish(reason.trim());
+            }}
+          >
+            <Field label="Reason" error={reasonError ?? undefined}>
+              {(p) => (
+                <textarea
+                  {...p}
+                  rows={3}
+                  maxLength={300}
+                  value={reason}
+                  onChange={(e) => setReason(e.target.value)}
+                  className={`${inputClass} min-h-20 py-2`}
+                />
+              )}
+            </Field>
+            <div className="flex justify-end gap-2">
+              <Button type="button" variant="ghost" onClick={() => setAsking(false)}>
+                Cancel
+              </Button>
+              <Button type="submit" variant="primary" loading={act.isPending}>
+                Unpublish
+              </Button>
+            </div>
+          </form>
+        </DialogContent>
+      </Dialog>
+    </Card>
   );
 }

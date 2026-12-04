@@ -1,4 +1,4 @@
-import type { FastifyInstance } from 'fastify';
+import type { FastifyInstance, FastifyReply } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import {
@@ -24,7 +24,20 @@ import {
   MarkSheetParamsSchema,
   MarkSheetPutSchema,
   MarkSheetSchema,
+  ChildReportCardParamsSchema,
+  ChildResultsParamsSchema,
+  ReportCardImageParamsSchema,
+  ReportCardImageSchema,
+  ReportCardQuerySchema,
+  ReportCardSettingsPutSchema,
+  ReportCardSettingsSchema,
+  ResultRemarksPutSchema,
+  ResultRemarksSchema,
+  ResultSectionParamsSchema,
+  ChildResultsSchema,
+  ResultClassParamsSchema,
   ResultIdParamsSchema,
+  ResultPublishSchema,
   ResultInputSchema,
   ResultListSchema,
   ResultPutSchema,
@@ -38,6 +51,7 @@ import { auditMeta } from '../../../platform/http/meta.js';
 import { examsService } from '../services/exams.service.js';
 import { gradingService } from '../services/grading.service.js';
 import { marksService } from '../services/marks.service.js';
+import { reportCardsService } from '../services/reportcards.service.js';
 import { resultsService } from '../services/results.service.js';
 
 const P = EXAMS_PERMISSIONS;
@@ -49,6 +63,7 @@ export async function examsRoutes(app: FastifyInstance, ctx: PlatformContext) {
   const marks = marksService(ctx);
   const grading = gradingService(ctx);
   const results = resultsService(ctx);
+  const cards = reportCardsService(ctx);
   const read = {
     onRequest: [ctx.guards.authenticate],
     preValidation: [ctx.guards.requirePermission(P.examRead)],
@@ -240,6 +255,38 @@ export async function examsRoutes(app: FastifyInstance, ctx: PlatformContext) {
     (req) => results.sheet(req.principal!, req.params.resultId, req.query.sectionId),
   );
 
+  r.post(
+    '/results/:resultId/classes/:classId/publish',
+    {
+      onRequest: [ctx.guards.authenticate],
+      preValidation: [ctx.guards.requirePermission(P.resultsPublish)],
+      schema: {
+        tags,
+        summary:
+          'Publish a result for a class (every mark sheet locked) or unpublish it with a reason',
+        params: ResultClassParamsSchema,
+        body: ResultPublishSchema,
+        response: { 200: z.object({ ok: z.literal(true) }) },
+      },
+    },
+    (req) => results.publish(req.params.resultId, req.params.classId, req.body, auditMeta(req)),
+  );
+
+  r.get(
+    '/children/:studentId/results',
+    {
+      onRequest: [ctx.guards.authenticate],
+      preValidation: [ctx.guards.requirePermission(P.childRead)],
+      schema: {
+        tags,
+        summary: "A parent's view of a child's published results (flag exams.parent_results)",
+        params: ChildResultsParamsSchema,
+        response: { 200: ChildResultsSchema },
+      },
+    },
+    (req) => results.child(req.principal!, req.params.studentId),
+  );
+
   r.get(
     '/:id/mark-sheets',
     {
@@ -388,5 +435,153 @@ export async function examsRoutes(app: FastifyInstance, ctx: PlatformContext) {
       },
     },
     (req) => svc.putPapers(req.params.id, req.params.classId, req.body, auditMeta(req)),
+  );
+
+  /* ---------- Report cards (slice 7) ---------- */
+
+  const signedIn = { onRequest: [ctx.guards.authenticate] };
+  const cardManage = {
+    onRequest: [ctx.guards.authenticate],
+    preValidation: [ctx.guards.requirePermission(P.reportCardManage)],
+  };
+  const pdf = (reply: FastifyReply, f: { pdf: Buffer; fileName: string }) =>
+    reply
+      .header('content-type', 'application/pdf')
+      .header('content-disposition', `inline; filename="${f.fileName.replace(/[^\w.-]/g, '_')}"`)
+      .header('cache-control', 'no-store')
+      .send(f.pdf);
+
+  r.get(
+    '/report-cards/settings',
+    {
+      ...read,
+      schema: {
+        tags,
+        summary: "What the school's report card shows",
+        response: { 200: ReportCardSettingsSchema },
+      },
+    },
+    (req) => cards.settings(req.principal!),
+  );
+
+  r.put(
+    '/report-cards/settings',
+    {
+      ...cardManage,
+      schema: {
+        tags,
+        summary: 'Choose what the report card shows (signature image needs an upload: 409)',
+        body: ReportCardSettingsPutSchema,
+        response: { 200: ReportCardSettingsSchema },
+      },
+    },
+    (req) => cards.putSettings(req.principal!, req.body, auditMeta(req)),
+  );
+
+  r.put(
+    '/report-cards/images/:image',
+    {
+      ...cardManage,
+      bodyLimit: Math.ceil(2 * 1024 * 1024 * 1.4) + 16 * 1024,
+      schema: {
+        tags,
+        summary: 'Set the school logo or the principal signature (PNG / JPG ≤ 2 MB)',
+        params: ReportCardImageParamsSchema,
+        body: ReportCardImageSchema,
+        response: { 200: ReportCardSettingsSchema },
+      },
+    },
+    (req) => cards.setImage(req.principal!, req.params.image, req.body, auditMeta(req)),
+  );
+
+  r.delete(
+    '/report-cards/images/:image',
+    {
+      ...cardManage,
+      schema: {
+        tags,
+        summary: 'Remove the logo or signature (signature in use: 409)',
+        params: ReportCardImageParamsSchema,
+        response: { 200: ReportCardSettingsSchema },
+      },
+    },
+    (req) => cards.removeImage(req.principal!, req.params.image, auditMeta(req)),
+  );
+
+  r.get(
+    '/results/:resultId/sections/:sectionId/remarks',
+    {
+      ...signedIn,
+      schema: {
+        tags,
+        summary:
+          "Class teacher remarks of a section (exams:remarks:write or exams:reportcard:print, own-class = class teacher's sections)",
+        params: ResultSectionParamsSchema,
+        response: { 200: ResultRemarksSchema },
+      },
+    },
+    (req) => cards.remarks(req.principal!, req.params.resultId, req.params.sectionId),
+  );
+
+  r.put(
+    '/results/:resultId/sections/:sectionId/remarks',
+    {
+      ...signedIn,
+      schema: {
+        tags,
+        summary: 'Write remarks (blank = none); refused while the class is published (409)',
+        params: ResultSectionParamsSchema,
+        body: ResultRemarksPutSchema,
+        response: { 200: ResultRemarksSchema },
+      },
+    },
+    (req) =>
+      cards.putRemarks(
+        req.principal!,
+        req.params.resultId,
+        req.params.sectionId,
+        req.body,
+        auditMeta(req),
+      ),
+  );
+
+  r.get(
+    '/results/:resultId/sections/:sectionId/report-cards.pdf',
+    {
+      ...signedIn,
+      schema: {
+        tags,
+        summary:
+          "Report cards as a PDF: one student (?studentId) or the whole section; class published (else 409). exams:reportcard:print, own-class = class teacher's sections",
+        params: ResultSectionParamsSchema,
+        querystring: ReportCardQuerySchema,
+      },
+    },
+    async (req, reply) =>
+      pdf(
+        reply,
+        await cards.staffPdf(
+          req.principal!,
+          req.params.resultId,
+          req.params.sectionId,
+          req.query.studentId,
+        ),
+      ),
+  );
+
+  r.get(
+    '/children/:studentId/results/:resultId/report-card.pdf',
+    {
+      onRequest: [ctx.guards.authenticate],
+      preValidation: [ctx.guards.requirePermission(P.childRead)],
+      schema: {
+        tags,
+        summary:
+          "Parent: the child's report card for a published result (flag exams.parent_results)",
+        params: ChildReportCardParamsSchema,
+      },
+    },
+    async (req, reply) =>
+      pdf(reply, await cards.childPdf(req.principal!, req.params.studentId, req.params.resultId)),
   );
 }

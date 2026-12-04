@@ -61,6 +61,7 @@ model Student {
   feeCreditRefunds   FeeCreditRefund[]
   feeOpeningBalances FeeOpeningBalance[]
   examMarks          ExamMark[]
+  examResultRemarks  ExamResultRemark[]
 
   @@unique([schoolId, admissionNo])
   @@unique([schoolId, apaarId])

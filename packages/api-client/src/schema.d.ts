@@ -15250,6 +15250,7 @@ export interface paths {
                                         name: string;
                                     }[];
                                 }[];
+                                publishedClasses: number;
                                 updatedAt: string;
                             }[];
                             exams: {
@@ -15311,6 +15312,7 @@ export interface paths {
                                     name: string;
                                 }[];
                             }[];
+                            publishedClasses: number;
                             updatedAt: string;
                         };
                     };
@@ -15375,6 +15377,7 @@ export interface paths {
                                     name: string;
                                 }[];
                             }[];
+                            publishedClasses: number;
                             updatedAt: string;
                         };
                     };
@@ -15456,6 +15459,7 @@ export interface paths {
                                         name: string;
                                     }[];
                                 }[];
+                                publishedClasses: number;
                                 updatedAt: string;
                             };
                             sections: {
@@ -15490,12 +15494,159 @@ export interface paths {
                                 locked: number;
                             };
                             singleExam: boolean;
+                            publication: {
+                                /** @enum {string} */
+                                status: "draft" | "published" | "unpublished";
+                                published: {
+                                    by: string;
+                                    at: string;
+                                } | null;
+                                note: string | null;
+                                classSheets: {
+                                    total: number;
+                                    locked: number;
+                                };
+                                canPublish: boolean;
+                                canUnpublish: boolean;
+                            } | null;
                             rows: {
                                 /** Format: uuid */
                                 studentId: string;
                                 name: string;
                                 admissionNo: string;
                                 rollNo: number | null;
+                                cells: {
+                                    /** Format: uuid */
+                                    subjectId: string;
+                                    percent: number | null;
+                                    grade: string | null;
+                                    passPercent: number | null;
+                                    failed: boolean;
+                                    pending: boolean;
+                                    marks: number | null;
+                                    maxMarks: number | null;
+                                    code: ("AB" | "ML" | "EX") | null;
+                                }[];
+                                percent: number | null;
+                                grade: string | null;
+                                failedSubjects: number;
+                                outcome: ("pass" | "compartment" | "fail" | "pending") | null;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/exams/results/{resultId}/classes/{classId}/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Publish a result for a class (every mark sheet locked) or unpublish it with a reason */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    resultId: string;
+                    classId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        action: "publish" | "unpublish";
+                        reason?: string | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            ok: true;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/exams/children/{studentId}/results": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A parent's view of a child's published results (flag exams.parent_results) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    studentId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            student: {
+                                /** Format: uuid */
+                                id: string;
+                                firstName: string;
+                            };
+                            year: {
+                                /** Format: uuid */
+                                id: string;
+                                label: string;
+                            } | null;
+                            results: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                classLabel: string;
+                                publishedAt: string;
+                                singleExam: boolean;
+                                scale: {
+                                    name: string;
+                                } | null;
+                                subjects: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    code: string;
+                                    name: string;
+                                }[];
                                 cells: {
                                     /** Format: uuid */
                                     subjectId: string;
@@ -16273,6 +16424,356 @@ export interface paths {
                 };
             };
         };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/exams/report-cards/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What the school's report card shows */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            showAttendance: boolean;
+                            showRemarks: boolean;
+                            showRank: boolean;
+                            /** @enum {string} */
+                            signature: "lines" | "image";
+                            logoUrl: string | null;
+                            signatureUrl: string | null;
+                            canManage: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        /** Choose what the report card shows (signature image needs an upload: 409) */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        showAttendance: boolean;
+                        showRemarks: boolean;
+                        showRank: boolean;
+                        /** @enum {string} */
+                        signature: "lines" | "image";
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            showAttendance: boolean;
+                            showRemarks: boolean;
+                            showRank: boolean;
+                            /** @enum {string} */
+                            signature: "lines" | "image";
+                            logoUrl: string | null;
+                            signatureUrl: string | null;
+                            canManage: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/exams/report-cards/images/{image}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set the school logo or the principal signature (PNG / JPG ≤ 2 MB) */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    image: "logo" | "signature";
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        fileName: string;
+                        /** Format: byte */
+                        file: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            showAttendance: boolean;
+                            showRemarks: boolean;
+                            showRank: boolean;
+                            /** @enum {string} */
+                            signature: "lines" | "image";
+                            logoUrl: string | null;
+                            signatureUrl: string | null;
+                            canManage: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        post?: never;
+        /** Remove the logo or signature (signature in use: 409) */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    image: "logo" | "signature";
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            showAttendance: boolean;
+                            showRemarks: boolean;
+                            showRank: boolean;
+                            /** @enum {string} */
+                            signature: "lines" | "image";
+                            logoUrl: string | null;
+                            signatureUrl: string | null;
+                            canManage: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/exams/results/{resultId}/sections/{sectionId}/remarks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Class teacher remarks of a section (exams:remarks:write or exams:reportcard:print, own-class = class teacher's sections) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    resultId: string;
+                    sectionId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            section: {
+                                /** Format: uuid */
+                                id: string;
+                                classLabel: string;
+                                sectionName: string;
+                            };
+                            canWrite: boolean;
+                            shown: boolean;
+                            rows: {
+                                /** Format: uuid */
+                                studentId: string;
+                                name: string;
+                                rollNo: number | null;
+                                remark: string | null;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        /** Write remarks (blank = none); refused while the class is published (409) */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    resultId: string;
+                    sectionId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        remarks: {
+                            /** Format: uuid */
+                            studentId: string;
+                            remark: string;
+                        }[];
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            section: {
+                                /** Format: uuid */
+                                id: string;
+                                classLabel: string;
+                                sectionName: string;
+                            };
+                            canWrite: boolean;
+                            shown: boolean;
+                            rows: {
+                                /** Format: uuid */
+                                studentId: string;
+                                name: string;
+                                rollNo: number | null;
+                                remark: string | null;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/exams/results/{resultId}/sections/{sectionId}/report-cards.pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Report cards as a PDF: one student (?studentId) or the whole section; class published (else 409). exams:reportcard:print, own-class = class teacher's sections */
+        get: {
+            parameters: {
+                query?: {
+                    studentId?: string;
+                };
+                header?: never;
+                path: {
+                    resultId: string;
+                    sectionId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/exams/children/{studentId}/results/{resultId}/report-card.pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Parent: the child's report card for a published result (flag exams.parent_results) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    studentId: string;
+                    resultId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;

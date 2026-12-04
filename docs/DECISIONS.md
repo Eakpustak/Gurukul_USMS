@@ -185,3 +185,13 @@ Consequences:
 - Rotating `SECRETS_KEY` needs keys re-entered (no re-encryption tool yet).
 - Tests run the real adapter against a fake gateway behind `fetch`; a sandbox test runs when test keys are in the environment.
 - CSP allows `checkout.razorpay.com` (script, frame) and `api.razorpay.com` (frame, connect).
+
+### ADR-024 — Report card PDFs rendered in the API with pdfkit (Accepted)
+
+**Context:** Exams slice 7 prints report cards. The product owner chose **server-generated PDF files** (2026-12-04): one student or a whole section in one file, downloadable by parents. Until now printing was browser HTML (receipts, ID cards). The production server is small (2 GB RAM, `DEPLOY-OCI.md`), so the engine must be light. Report cards may become bilingual (English + Hindi / Odia, PRD §12 Q4, still open).
+
+**Options:** (a) **pdfkit** in the API: pure JS (~2 MB), no browser, tens of ms per card, little memory; standard fonts are WinAnsi only, so Indic scripts need a later change. (b) A Chromium sidecar (Gotenberg): perfect Indic shaping and HTML templates, but one more service, ~1 GB image and 300–500 MB RAM under load. (c) Headless Chromium inside the API: same rendering, but a ~400 MB larger API image and bulk prints compete with requests for memory.
+
+**Decision:** (a) pdfkit, chosen by the product owner. The renderer (`exams/pdf/report-card.ts`) takes plain card data and draws A4 pages with the built-in Helvetica; a section's cards are one PDF, a page each. Images (school logo, principal signature) are PNG / JPG only, read through `core.files`. PDFs are streamed with `cache-control: no-store` and never stored.
+
+**Consequences:** Cards are English-only, and names in non-Latin script would not print correctly, until bilingual cards are decided; then either embed a Unicode font with shaping in pdfkit (fontkit) or move rendering to option (b) behind the same card data. Layout changes are code, not templates a school edits.

@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { IsoDateSchema } from './settings.js';
+import { PhotoUploadSchema } from './students.js';
 
 export const EXAMS_PERMISSIONS = {
   /** See exams and date sheets. */
@@ -14,6 +15,21 @@ export const EXAMS_PERMISSIONS = {
   marksLock: 'exams:marks:lock',
   /** See computed results: own-class = sections the user is class teacher of. */
   resultsRead: 'exams:results:read',
+  /** Publish a result for a class once its marks are locked, unpublish with a reason. */
+  resultsPublish: 'exams:results:publish',
+  /** Parents: their own children's published results (scope own-children). */
+  childRead: 'exams:child:read',
+  /** Report card PDFs of published classes: own-class = sections the user is class teacher of. */
+  reportCardPrint: 'exams:reportcard:print',
+  /** What goes on the school's report card (attendance, remarks, rank, signature, logo). */
+  reportCardManage: 'exams:reportcard:manage',
+  /** Class teacher remarks for the card: own-class = sections the user is class teacher of. */
+  remarksWrite: 'exams:remarks:write',
+} as const;
+
+export const EXAMS_FLAGS = {
+  /** Parents see published results in the app and are told when they come out. */
+  parentResults: 'exams.parent_results',
 } as const;
 
 export const EXAM_KINDS = ['unit_test', 'term', 'final', 'other'] as const;
@@ -556,6 +572,8 @@ export const ResultSchema = z.object({
       exams: z.array(z.object({ id: z.uuid(), name: z.string() })),
     }),
   ),
+  /** Classes it is published for now (slice 6). */
+  publishedClasses: z.number().int(),
   updatedAt: z.string(),
 });
 export type Result = z.infer<typeof ResultSchema>;
@@ -615,6 +633,19 @@ export const ResultSheetSchema = z.object({
   sheets: z.object({ total: z.number().int(), locked: z.number().int() }),
   /** One exam at 100 %: cells carry marks. */
   singleExam: z.boolean(),
+  /** Slice 6: is the result out for the section's class, and what the caller may do. */
+  publication: z
+    .object({
+      status: z.enum(['draft', 'published', 'unpublished']),
+      published: z.object({ by: z.string(), at: z.string() }).nullable(),
+      /** Why it was last unpublished. */
+      note: z.string().nullable(),
+      /** Mark sheets of the whole class (sections with students) and how many are locked. */
+      classSheets: z.object({ total: z.number().int(), locked: z.number().int() }),
+      canPublish: z.boolean(),
+      canUnpublish: z.boolean(),
+    })
+    .nullable(),
   /** By roll no. */
   rows: z.array(
     z.object({
@@ -772,3 +803,128 @@ const strip = (c: ResultCell & { _max?: number }): ResultCell => {
   const { _max: _m, ...rest } = c;
   return rest;
 };
+
+// ── Publishing (slice 6) ─────────────────────────────────────────────────────
+
+export const ResultClassParamsSchema = z.object({ resultId: z.uuid(), classId: z.uuid() });
+export const ResultPublishSchema = z
+  .object({
+    action: z.enum(['publish', 'unpublish']),
+    reason: z
+      .string()
+      .trim()
+      .max(300, 'Up to 300 characters')
+      .nullish()
+      .transform((v) => v || null),
+  })
+  .superRefine((b, c) => {
+    if (b.action === 'unpublish' && (!b.reason || b.reason.length < 3))
+      c.addIssue({ code: 'custom', path: ['reason'], message: 'Say why (at least 3 characters)' });
+  });
+export type ResultPublishInput = z.input<typeof ResultPublishSchema>;
+
+export const ChildResultsParamsSchema = z.object({ studentId: z.uuid() });
+
+/** A parent's view of a child's published results (flag `exams.parent_results`). */
+export const ChildResultsSchema = z.object({
+  student: z.object({ id: z.uuid(), firstName: z.string() }),
+  year: YearRef.nullable(),
+  /** Newest published first. */
+  results: z.array(
+    z.object({
+      id: z.uuid(),
+      name: z.string(),
+      classLabel: z.string(),
+      publishedAt: z.string(),
+      singleExam: z.boolean(),
+      scale: z.object({ name: z.string() }).nullable(),
+      subjects: z.array(SubjectRef),
+      cells: z.array(ResultCellSchema),
+      percent: z.number().nullable(),
+      grade: z.string().nullable(),
+      failedSubjects: z.number().int(),
+      outcome: z.enum(RESULT_OUTCOMES).nullable(),
+    }),
+  ),
+});
+export type ChildResults = z.infer<typeof ChildResultsSchema>;
+
+/* ---------- Report cards (slice 7, exams.md §13 (14)–(17)) ---------- */
+
+export const REPORT_CARD_SIGNATURES = ['lines', 'image'] as const;
+export type ReportCardSignature = (typeof REPORT_CARD_SIGNATURES)[number];
+/** Longest class teacher remark that fits the card. */
+export const REMARK_MAX = 300;
+
+/** What the school puts on its report card. */
+export const ReportCardSettingsSchema = z.object({
+  showAttendance: z.boolean(),
+  showRemarks: z.boolean(),
+  showRank: z.boolean(),
+  /** `lines`: blank lines to sign by hand; `image`: the uploaded principal signature. */
+  signature: z.enum(REPORT_CARD_SIGNATURES),
+  /** Short-lived links to the uploaded images (null = none). */
+  logoUrl: z.string().nullable(),
+  signatureUrl: z.string().nullable(),
+  canManage: z.boolean(),
+});
+export type ReportCardSettings = z.infer<typeof ReportCardSettingsSchema>;
+export const ReportCardSettingsPutSchema = z.object({
+  showAttendance: z.boolean(),
+  showRemarks: z.boolean(),
+  showRank: z.boolean(),
+  signature: z.enum(REPORT_CARD_SIGNATURES),
+});
+export type ReportCardSettingsPut = z.input<typeof ReportCardSettingsPutSchema>;
+/** School logo or principal signature: PNG or JPG (what PDFs can embed), ≤ 2 MB. */
+export const ReportCardImageSchema = PhotoUploadSchema;
+export const ReportCardImageParamsSchema = z.object({ image: z.enum(['logo', 'signature']) });
+
+/** Class teacher remarks of a section for a result. */
+export const ResultRemarksSchema = z.object({
+  section: z.object({ id: z.uuid(), classLabel: z.string(), sectionName: z.string() }),
+  canWrite: z.boolean(),
+  /** The school prints remarks on the card. */
+  shown: z.boolean(),
+  rows: z.array(
+    z.object({
+      studentId: z.uuid(),
+      name: z.string(),
+      rollNo: z.number().int().nullable(),
+      remark: z.string().nullable(),
+    }),
+  ),
+});
+export type ResultRemarks = z.infer<typeof ResultRemarksSchema>;
+export const ResultRemarksPutSchema = z.object({
+  remarks: z
+    .array(
+      z.object({
+        studentId: z.uuid(),
+        /** Blank = no remark. */
+        remark: z.string().trim().max(REMARK_MAX, `Up to ${REMARK_MAX} characters`),
+      }),
+    )
+    .max(200),
+});
+export type ResultRemarksPut = z.input<typeof ResultRemarksPutSchema>;
+export const ResultSectionParamsSchema = z.object({ resultId: z.uuid(), sectionId: z.uuid() });
+/** One student's card, or the whole section's (bulk print) when studentId is left out. */
+export const ReportCardQuerySchema = z.object({ studentId: z.uuid().optional() });
+export const ChildReportCardParamsSchema = z.object({ studentId: z.uuid(), resultId: z.uuid() });
+
+/**
+ * Rank in the section by overall % (ties share a rank: 1, 1, 3). Students without an overall %
+ * (marks pending, everything left out) get none.
+ */
+export function sectionRanks(rows: Array<{ studentId: string; percent: number | null }>) {
+  const ranked = rows
+    .filter((r): r is { studentId: string; percent: number } => r.percent !== null)
+    .sort((a, b) => b.percent - a.percent);
+  const out = new Map<string, number>();
+  ranked.forEach((r, i) => {
+    const prev = ranked[i - 1];
+    out.set(r.studentId, prev && prev.percent === r.percent ? out.get(prev.studentId)! : i + 1);
+  });
+  return out;
+}
