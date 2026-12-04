@@ -8,6 +8,7 @@ import type {
   GradingRules,
   MarkSheetPut,
   ResultInput,
+  ResultPublishInput,
   ResultPut,
   SheetActionInput,
 } from '@usms/shared';
@@ -233,6 +234,32 @@ export function useResultSheet(resultId: string | undefined, sectionId?: string)
         api.GET('/api/v1/exams/results/{resultId}/sheet', {
           params: { path: { resultId: resultId! }, query: sectionId ? { sectionId } : {} },
         }),
+      ),
+  });
+}
+
+/** Publish a result for a class, or unpublish it with a reason (slice 6). */
+export function usePublishResult(resultId: string, classId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: ResultPublishInput) =>
+      unwrap(
+        api.POST('/api/v1/exams/results/{resultId}/classes/{classId}/publish', {
+          params: { path: { resultId, classId } },
+          body: body as never,
+        }),
+      ),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: examsKey }),
+  });
+}
+
+/** A parent's view of a child's published results. */
+export function useChildResults(studentId: string) {
+  return useQuery({
+    queryKey: [...examsKey, 'child', studentId],
+    queryFn: () =>
+      unwrap(
+        api.GET('/api/v1/exams/children/{studentId}/results', { params: { path: { studentId } } }),
       ),
   });
 }

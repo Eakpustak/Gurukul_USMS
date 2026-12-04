@@ -18,11 +18,12 @@ model SchoolClass {
   createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz
   updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz
 
-  academicYear  AcademicYear   @relation(fields: [academicYearId], references: [id], onDelete: Restrict)
-  sections      Section[]
-  subjects      ClassSubject[]
-  feeStructures FeeStructure[]
-  examPapers    ExamPaper[]
+  academicYear      AcademicYear      @relation(fields: [academicYearId], references: [id], onDelete: Restrict)
+  sections          Section[]
+  subjects          ClassSubject[]
+  feeStructures     FeeStructure[]
+  examPapers        ExamPaper[]
+  examResultClasses ExamResultClass[]
 
   // (academic_year_id, name, stream) is unique with NULLS NOT DISTINCT — see the migration SQL.
   @@index([academicYearId, sortOrder])

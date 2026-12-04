@@ -24,7 +24,11 @@ import {
   MarkSheetParamsSchema,
   MarkSheetPutSchema,
   MarkSheetSchema,
+  ChildResultsParamsSchema,
+  ChildResultsSchema,
+  ResultClassParamsSchema,
   ResultIdParamsSchema,
+  ResultPublishSchema,
   ResultInputSchema,
   ResultListSchema,
   ResultPutSchema,
@@ -238,6 +242,38 @@ export async function examsRoutes(app: FastifyInstance, ctx: PlatformContext) {
       },
     },
     (req) => results.sheet(req.principal!, req.params.resultId, req.query.sectionId),
+  );
+
+  r.post(
+    '/results/:resultId/classes/:classId/publish',
+    {
+      onRequest: [ctx.guards.authenticate],
+      preValidation: [ctx.guards.requirePermission(P.resultsPublish)],
+      schema: {
+        tags,
+        summary:
+          'Publish a result for a class (every mark sheet locked) or unpublish it with a reason',
+        params: ResultClassParamsSchema,
+        body: ResultPublishSchema,
+        response: { 200: z.object({ ok: z.literal(true) }) },
+      },
+    },
+    (req) => results.publish(req.params.resultId, req.params.classId, req.body, auditMeta(req)),
+  );
+
+  r.get(
+    '/children/:studentId/results',
+    {
+      onRequest: [ctx.guards.authenticate],
+      preValidation: [ctx.guards.requirePermission(P.childRead)],
+      schema: {
+        tags,
+        summary: "A parent's view of a child's published results (flag exams.parent_results)",
+        params: ChildResultsParamsSchema,
+        response: { 200: ChildResultsSchema },
+      },
+    },
+    (req) => results.child(req.principal!, req.params.studentId),
   );
 
   r.get(

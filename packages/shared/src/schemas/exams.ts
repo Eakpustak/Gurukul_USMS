@@ -14,6 +14,15 @@ export const EXAMS_PERMISSIONS = {
   marksLock: 'exams:marks:lock',
   /** See computed results: own-class = sections the user is class teacher of. */
   resultsRead: 'exams:results:read',
+  /** Publish a result for a class once its marks are locked, unpublish with a reason. */
+  resultsPublish: 'exams:results:publish',
+  /** Parents: their own children's published results (scope own-children). */
+  childRead: 'exams:child:read',
+} as const;
+
+export const EXAMS_FLAGS = {
+  /** Parents see published results in the app and are told when they come out. */
+  parentResults: 'exams.parent_results',
 } as const;
 
 export const EXAM_KINDS = ['unit_test', 'term', 'final', 'other'] as const;
@@ -556,6 +565,8 @@ export const ResultSchema = z.object({
       exams: z.array(z.object({ id: z.uuid(), name: z.string() })),
     }),
   ),
+  /** Classes it is published for now (slice 6). */
+  publishedClasses: z.number().int(),
   updatedAt: z.string(),
 });
 export type Result = z.infer<typeof ResultSchema>;
@@ -615,6 +626,19 @@ export const ResultSheetSchema = z.object({
   sheets: z.object({ total: z.number().int(), locked: z.number().int() }),
   /** One exam at 100 %: cells carry marks. */
   singleExam: z.boolean(),
+  /** Slice 6: is the result out for the section's class, and what the caller may do. */
+  publication: z
+    .object({
+      status: z.enum(['draft', 'published', 'unpublished']),
+      published: z.object({ by: z.string(), at: z.string() }).nullable(),
+      /** Why it was last unpublished. */
+      note: z.string().nullable(),
+      /** Mark sheets of the whole class (sections with students) and how many are locked. */
+      classSheets: z.object({ total: z.number().int(), locked: z.number().int() }),
+      canPublish: z.boolean(),
+      canUnpublish: z.boolean(),
+    })
+    .nullable(),
   /** By roll no. */
   rows: z.array(
     z.object({
@@ -772,3 +796,48 @@ const strip = (c: ResultCell & { _max?: number }): ResultCell => {
   const { _max: _m, ...rest } = c;
   return rest;
 };
+
+// ── Publishing (slice 6) ─────────────────────────────────────────────────────
+
+export const ResultClassParamsSchema = z.object({ resultId: z.uuid(), classId: z.uuid() });
+export const ResultPublishSchema = z
+  .object({
+    action: z.enum(['publish', 'unpublish']),
+    reason: z
+      .string()
+      .trim()
+      .max(300, 'Up to 300 characters')
+      .nullish()
+      .transform((v) => v || null),
+  })
+  .superRefine((b, c) => {
+    if (b.action === 'unpublish' && (!b.reason || b.reason.length < 3))
+      c.addIssue({ code: 'custom', path: ['reason'], message: 'Say why (at least 3 characters)' });
+  });
+export type ResultPublishInput = z.input<typeof ResultPublishSchema>;
+
+export const ChildResultsParamsSchema = z.object({ studentId: z.uuid() });
+
+/** A parent's view of a child's published results (flag `exams.parent_results`). */
+export const ChildResultsSchema = z.object({
+  student: z.object({ id: z.uuid(), firstName: z.string() }),
+  year: YearRef.nullable(),
+  /** Newest published first. */
+  results: z.array(
+    z.object({
+      id: z.uuid(),
+      name: z.string(),
+      classLabel: z.string(),
+      publishedAt: z.string(),
+      singleExam: z.boolean(),
+      scale: z.object({ name: z.string() }).nullable(),
+      subjects: z.array(SubjectRef),
+      cells: z.array(ResultCellSchema),
+      percent: z.number().nullable(),
+      grade: z.string().nullable(),
+      failedSubjects: z.number().int(),
+      outcome: z.enum(RESULT_OUTCOMES).nullable(),
+    }),
+  ),
+});
+export type ChildResults = z.infer<typeof ChildResultsSchema>;

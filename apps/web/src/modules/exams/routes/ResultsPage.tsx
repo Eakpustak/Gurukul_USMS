@@ -137,7 +137,15 @@ function ResultRow({
     <li>
       <Card className="flex flex-wrap items-center justify-between gap-3 p-4">
         <div className="flex min-w-0 flex-col gap-1">
-          <h2 className="font-semibold">{result.name}</h2>
+          <h2 className="flex flex-wrap items-center gap-2 font-semibold">
+            {result.name}
+            {result.publishedClasses ? (
+              <Badge tone="success">
+                Published · {result.publishedClasses}{' '}
+                {result.publishedClasses === 1 ? 'class' : 'classes'}
+              </Badge>
+            ) : null}
+          </h2>
           <p className="flex flex-wrap gap-1.5 text-sm text-muted">
             {result.parts.map((p, i) => (
               <Badge key={i} tone="outline">

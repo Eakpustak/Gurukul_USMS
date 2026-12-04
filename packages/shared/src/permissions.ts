@@ -104,6 +104,7 @@ export const SYSTEM_ROLES: readonly SystemRoleSeed[] = [
       all(EXAMS_PERMISSIONS.marksCheck),
       all(EXAMS_PERMISSIONS.marksLock),
       all(EXAMS_PERMISSIONS.resultsRead),
+      all(EXAMS_PERMISSIONS.resultsPublish),
       all(FEES_PERMISSIONS.structureRead),
       all(FEES_PERMISSIONS.concessionRead),
       all(FEES_PERMISSIONS.concessionApprove),
@@ -241,6 +242,7 @@ export const SYSTEM_ROLES: readonly SystemRoleSeed[] = [
       { permission: ATTENDANCE_PERMISSIONS.leaveRequest, scope: 'own-children' },
       { permission: COMMUNICATION_PERMISSIONS.noticeRead, scope: 'own-children' },
       { permission: EVENTS_PERMISSIONS.read, scope: 'own-children' },
+      { permission: EXAMS_PERMISSIONS.childRead, scope: 'own-children' },
     ],
   },
   {

@@ -1,5 +1,5 @@
 import { defineModule } from '@usms/module-kit';
-import { EXAMS_PERMISSIONS } from '@usms/shared';
+import { EXAMS_FLAGS, EXAMS_PERMISSIONS } from '@usms/shared';
 import type { PlatformContext } from '../../platform/context.js';
 import { examsRoutes } from './routes/exams.routes.js';
 
@@ -8,7 +8,7 @@ export default defineModule<PlatformContext>({
   name: 'Exams & Results',
   description:
     "The year's exams and each class's date sheet; marks, results and report cards follow.",
-  version: '0.5.0',
+  version: '0.6.0',
   group: 'academics',
   icon: 'clipboard-list',
   defaultEnabled: false,
@@ -37,8 +37,22 @@ export default defineModule<PlatformContext>({
       description:
         "See results worked out from marks (own-class: sections you're class teacher of)",
     },
+    {
+      key: EXAMS_PERMISSIONS.resultsPublish,
+      description: 'Publish results for a class once its marks are locked, unpublish them',
+    },
+    {
+      key: EXAMS_PERMISSIONS.childRead,
+      description: "Parents: their own children's published results",
+    },
   ],
-  flags: [],
+  flags: [
+    {
+      key: EXAMS_FLAGS.parentResults,
+      default: false,
+      description: 'Parents see published results in the app and are told when they come out',
+    },
+  ],
   widgets: [],
   events: { publishes: [], subscribes: [] },
   contract: { probe: { method: 'GET', url: '/api/v1/exams' } },

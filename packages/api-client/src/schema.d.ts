@@ -15250,6 +15250,7 @@ export interface paths {
                                         name: string;
                                     }[];
                                 }[];
+                                publishedClasses: number;
                                 updatedAt: string;
                             }[];
                             exams: {
@@ -15311,6 +15312,7 @@ export interface paths {
                                     name: string;
                                 }[];
                             }[];
+                            publishedClasses: number;
                             updatedAt: string;
                         };
                     };
@@ -15375,6 +15377,7 @@ export interface paths {
                                     name: string;
                                 }[];
                             }[];
+                            publishedClasses: number;
                             updatedAt: string;
                         };
                     };
@@ -15456,6 +15459,7 @@ export interface paths {
                                         name: string;
                                     }[];
                                 }[];
+                                publishedClasses: number;
                                 updatedAt: string;
                             };
                             sections: {
@@ -15490,12 +15494,159 @@ export interface paths {
                                 locked: number;
                             };
                             singleExam: boolean;
+                            publication: {
+                                /** @enum {string} */
+                                status: "draft" | "published" | "unpublished";
+                                published: {
+                                    by: string;
+                                    at: string;
+                                } | null;
+                                note: string | null;
+                                classSheets: {
+                                    total: number;
+                                    locked: number;
+                                };
+                                canPublish: boolean;
+                                canUnpublish: boolean;
+                            } | null;
                             rows: {
                                 /** Format: uuid */
                                 studentId: string;
                                 name: string;
                                 admissionNo: string;
                                 rollNo: number | null;
+                                cells: {
+                                    /** Format: uuid */
+                                    subjectId: string;
+                                    percent: number | null;
+                                    grade: string | null;
+                                    passPercent: number | null;
+                                    failed: boolean;
+                                    pending: boolean;
+                                    marks: number | null;
+                                    maxMarks: number | null;
+                                    code: ("AB" | "ML" | "EX") | null;
+                                }[];
+                                percent: number | null;
+                                grade: string | null;
+                                failedSubjects: number;
+                                outcome: ("pass" | "compartment" | "fail" | "pending") | null;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/exams/results/{resultId}/classes/{classId}/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Publish a result for a class (every mark sheet locked) or unpublish it with a reason */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    resultId: string;
+                    classId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        action: "publish" | "unpublish";
+                        reason?: string | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            ok: true;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/exams/children/{studentId}/results": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A parent's view of a child's published results (flag exams.parent_results) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    studentId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            student: {
+                                /** Format: uuid */
+                                id: string;
+                                firstName: string;
+                            };
+                            year: {
+                                /** Format: uuid */
+                                id: string;
+                                label: string;
+                            } | null;
+                            results: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                classLabel: string;
+                                publishedAt: string;
+                                singleExam: boolean;
+                                scale: {
+                                    name: string;
+                                } | null;
+                                subjects: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    code: string;
+                                    name: string;
+                                }[];
                                 cells: {
                                     /** Format: uuid */
                                     subjectId: string;

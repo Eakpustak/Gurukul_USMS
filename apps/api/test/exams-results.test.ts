@@ -241,7 +241,8 @@ describe('exams: defining results', () => {
     expect(dup.statusCode).toBe(400);
     expect(dup.json().errors[0].path).toMatch(/name/);
 
-    const audits = () => t.db.auditLog.count({ where: { action: 'exams.result.update' } });
+    const audits = () =>
+      t.db.auditLog.count({ where: { action: 'exams.result.update', entityId: term } });
     const n = await audits();
     const same = await api('PUT', `/exams/results/${term}`, office, {
       name: 'Term 1',
@@ -252,7 +253,11 @@ describe('exams: defining results', () => {
     });
     expect(same.statusCode, same.body).toBe(200);
     expect(await audits()).toBe(n);
-    expect(await t.db.auditLog.count({ where: { action: 'exams.result.create' } })).toBe(2);
+    expect(
+      await t.db.auditLog.count({
+        where: { action: 'exams.result.create', entityId: { in: [hy, term] } },
+      }),
+    ).toBe(2);
   });
 
   it('an exam in a result can’t be removed', async () => {
@@ -345,7 +350,9 @@ describe('exams: defining results', () => {
     it('a result is removed (marks stay), audited', async () => {
       const res = await api('DELETE', `/exams/results/${term}`, office);
       expect(res.statusCode, res.body).toBe(200);
-      expect(await t.db.auditLog.count({ where: { action: 'exams.result.delete' } })).toBe(1);
+      expect(
+        await t.db.auditLog.count({ where: { action: 'exams.result.delete', entityId: term } }),
+      ).toBe(1);
       expect((await api('GET', `/exams/results/${term}/sheet`, office)).statusCode).toBe(404);
       expect(await t.db.examMark.count()).toBeGreaterThan(0);
     });
