@@ -25,11 +25,13 @@ let yearId: string;
 let studentId: string;
 let dues: { t1: string; t2: string };
 
-const CF = { keyId: 'TEST10123cashfree', keySecret: 'cfsk_ma_test_0123456789' };
+// Made-up values with no entropy, so secret scanners don't take them for real keys.
+const HOOK_PASSWORD = 'p'.repeat(16);
+const CF = { keyId: 'TEST10123cashfree', keySecret: 'c'.repeat(24) };
 const PP = {
   keyId: 'TESTPPCLIENT01',
-  keySecret: 'pp-client-secret-0123456789',
-  webhookSecret: 'schoolhook:Hook-pass-42',
+  keySecret: 'q'.repeat(24),
+  webhookSecret: `schoolhook:${HOOK_PASSWORD}`,
 };
 const cf = fakeCashfree(CF);
 const pp = fakePhonepe(PP);
@@ -339,13 +341,13 @@ describe('fees online: PhonePe PG', () => {
       ready: true,
       hasWebhookSecret: true,
     });
-    expect(res.body).not.toContain('Hook-pass-42');
+    expect(res.body).not.toContain(HOOK_PASSWORD);
     const audit = await t.db.auditLog.findFirstOrThrow({
       where: { action: 'fees.gateway.update' },
       orderBy: { at: 'desc' },
     });
     expect(JSON.stringify(audit)).not.toContain(PP.keySecret);
-    expect(JSON.stringify(audit)).not.toContain('Hook-pass-42');
+    expect(JSON.stringify(audit)).not.toContain(HOOK_PASSWORD);
     expect((await api('POST', '/fees/online/settings/check', principal)).json().ok).toBe(true);
   });
 
