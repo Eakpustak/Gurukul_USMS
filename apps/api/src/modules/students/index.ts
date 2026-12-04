@@ -35,6 +35,15 @@ export function isGuardianOf(db: Db, userId: string, studentId: string): Promise
   return studentsRepo.isGuardianOf(db, userId, studentId);
 }
 
+/** The signed-in parent's own guardian details for a child (for a payment gateway's payer). */
+export function guardianContact(
+  db: Db,
+  userId: string,
+  studentId: string,
+): Promise<{ name: string; phone: string } | null> {
+  return studentsRepo.guardianContact(db, userId, studentId);
+}
+
 /** For parent alerts: each active student's first name and their guardians' login ids. */
 export async function parentLogins(
   db: Db,

@@ -128,7 +128,7 @@ PATCH /api/v1/system/modules/library   { "enabled": true }
 
 ## 5. Webhooks & integrations (adapters)
 
-Provider-agnostic interfaces so vendors are swappable: `PaymentGateway`, `SmsProvider`, `WhatsAppProvider`, `EmailProvider`, `PushProvider`, `StorageDriver`, `BiometricDevice`. Each adapter lives in its module's `integrations/` folder, configured via module settings + env secrets. `PaymentGateway` is built (fees slice 11, ADR-023): Razorpay; per-school keys sealed at rest; webhooks at `/api/v1/fees/online/webhooks/:provider/:school`. Webhooks: verify signature → store raw event → process async → idempotent.
+Provider-agnostic interfaces so vendors are swappable: `PaymentGateway`, `SmsProvider`, `WhatsAppProvider`, `EmailProvider`, `PushProvider`, `StorageDriver`, `BiometricDevice`. Each adapter lives in its module's `integrations/` folder, configured via module settings + env secrets. `PaymentGateway` is built (fees slice 11, ADR-023): Razorpay, Cashfree and PhonePe PG (slice 18); per-school keys sealed at rest; webhooks at `/api/v1/fees/online/webhooks/:provider/:school`. Webhooks: verify signature → store raw event → process async → idempotent.
 
 ## 6. Contract workflow
 

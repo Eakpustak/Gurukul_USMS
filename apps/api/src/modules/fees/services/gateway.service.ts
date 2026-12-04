@@ -27,8 +27,14 @@ export function gatewayService(ctx: PlatformContext) {
     return onlineRepo.account(ctx.db);
   }
 
+  // Cashfree signs webhooks with the secret key: it needs no webhook secret of its own.
   const ready = (a: Awaited<ReturnType<typeof account>>) =>
-    Boolean(a?.keyId && a.keySecretEnc && a.webhookSecretEnc);
+    Boolean(
+      a?.keyId &&
+      a.keySecretEnc &&
+      (a.provider === 'cashfree' || a.webhookSecretEnc) &&
+      (a.provider !== 'phonepe' || a.clientVersion),
+    );
 
   return {
     account,
@@ -39,10 +45,10 @@ export function gatewayService(ctx: PlatformContext) {
       const a = await account();
       if (!a || !ready(a)) throw notReady();
       let keySecret: string;
-      let webhookSecret: string;
+      let webhookSecret: string | null;
       try {
         keySecret = open(a.keySecretEnc!);
-        webhookSecret = open(a.webhookSecretEnc!);
+        webhookSecret = a.webhookSecretEnc ? open(a.webhookSecretEnc) : null;
       } catch {
         // SECRETS_KEY changed or missing: the keys have to be entered again.
         throw notReady();
@@ -52,6 +58,8 @@ export function gatewayService(ctx: PlatformContext) {
           keyId: a.keyId,
           keySecret,
           webhookSecret,
+          sandbox: a.sandbox,
+          clientVersion: a.clientVersion,
         }),
         onlineFee: (a.onlineFee as OnlineFeeRule | null) ?? null,
       };
@@ -75,7 +83,12 @@ export function gatewayService(ctx: PlatformContext) {
         keyId: a?.keyId ?? null,
         hasKeySecret: Boolean(a?.keySecretEnc),
         hasWebhookSecret: Boolean(a?.webhookSecretEnc),
-        testMode: a?.keyId.startsWith('rzp_test_') ?? false,
+        testMode: a
+          ? a.provider === 'razorpay'
+            ? a.keyId.startsWith('rzp_test_')
+            : a.sandbox
+          : false,
+        clientVersion: a?.clientVersion ?? null,
         onlineFee: (a?.onlineFee as OnlineFeeRule | null | undefined) ?? null,
         webhookPath: a && slug ? `/api/v1/fees/online/webhooks/${a.provider}/${slug}` : null,
         flagOn: ctx.registry.flag(FEES_FLAGS.onlinePayments),
@@ -102,6 +115,8 @@ export function gatewayService(ctx: PlatformContext) {
         await onlineRepo.saveAccount(tx, {
           provider: body.provider,
           keyId: body.keyId,
+          sandbox: body.provider === 'razorpay' ? body.keyId.startsWith('rzp_test_') : body.sandbox,
+          clientVersion: body.provider === 'phonepe' ? body.clientVersion : null,
           ...(body.keySecret ? { keySecretEnc: ctx.secrets.seal(body.keySecret, schoolId) } : {}),
           ...(body.webhookSecret
             ? { webhookSecretEnc: ctx.secrets.seal(body.webhookSecret, schoolId) }
@@ -116,11 +131,20 @@ export function gatewayService(ctx: PlatformContext) {
           action: 'fees.gateway.update',
           entity: 'fee_gateway_account',
           before: before
-            ? { provider: before.provider, keyId: before.keyId, onlineFee: before.onlineFee }
+            ? {
+                provider: before.provider,
+                keyId: before.keyId,
+                sandbox: before.sandbox,
+                clientVersion: before.clientVersion,
+                onlineFee: before.onlineFee,
+              }
             : null,
           after: {
             provider: body.provider,
             keyId: body.keyId,
+            sandbox:
+              body.provider === 'razorpay' ? body.keyId.startsWith('rzp_test_') : body.sandbox,
+            clientVersion: body.provider === 'phonepe' ? body.clientVersion : null,
             onlineFee: body.onlineFee,
             keySecretChanged: Boolean(body.keySecret),
             webhookSecretChanged: Boolean(body.webhookSecret),

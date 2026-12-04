@@ -62,7 +62,7 @@ Legend: ✅ exit criteria · 📦 deliverables
 - `fees`: heads, structures, concessions, installments, late fine, student ledger, daily cashbook and counter closing
 - Counter collection + **receipt PDF**, cancel/refund with audit, day-end reconciliation and UPI/bank settlement exception queue (bank statement reconciliation: fees slice 17)
 - Dues dashboard, defaulter list, reminders (via communication)
-- **Online payments** (gateway adapter + webhooks + idempotency) behind `fees.online_payments`: Razorpay done (fees slice 11); Cashfree, PhonePe PG next
+- **Online payments** (gateway adapter + webhooks + idempotency) behind `fees.online_payments`: Razorpay (fees slice 11), Cashfree and PhonePe PG (fees slice 18) done; sandbox confirmation of the new two before going live
 - Reports: collection by day/head/class/mode/cashier; Accountant dashboard (Fees today tile, fees slice 12)
   ✅ Exit: a full month's fees collected on staging with reconciliation matching to the paisa; parent can pay via UPI in sandbox.
 
