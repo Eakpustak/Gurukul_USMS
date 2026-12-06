@@ -1,0 +1,833 @@
+/**
+ * A made-up school for the user manual's screenshots (tools/manual/shots.ts): a year with its
+ * calendar, classes and subjects, ~150 students with parents, staff with logins, a month of
+ * attendance, notices, events, fees (structure, installments, concessions, dues, today's
+ * collection) and Term 1 results for Class 8-A, published. Everything goes through the API's own
+ * endpoints, in process (like the tests), into a database schema made for the purpose.
+ *
+ * Every name is invented. Logins all use DEMO_PASSWORD.
+ */
+import { randomUUID } from 'node:crypto';
+import { loadConfig } from '../../apps/api/src/platform/config/index.js';
+import { createPrisma, type Db } from '../../apps/api/src/platform/db/index.js';
+import { buildApp } from '../../apps/api/src/app.js';
+import { provisionSchools } from '../../apps/api/src/provision.js';
+import { tenant } from '../../apps/api/src/platform/tenant.js';
+import { hashPassword } from '../../apps/api/src/modules/core-auth/index.js';
+import { GRADE_PRESETS, todayIst } from '../../packages/shared/src/index.js';
+
+export const DEMO_PASSWORD = 'Demo-school-2026';
+export const DEMO_SCHOOL = 'Green Valley Demo School';
+export const DEMO_USERS = {
+  admin: 'admin@demo.school',
+  principal: 'principal@demo.school',
+  office: 'office@demo.school',
+  accountant: 'accounts@demo.school',
+  kavya: 'kavya@demo.school',
+  meena: 'meena@demo.school',
+  ravi: 'ravi@demo.school',
+  sunil: 'sunil@demo.school',
+  parent: 'parent@demo.school',
+} as const;
+type Who = keyof typeof DEMO_USERS;
+
+const FIRST = {
+  f: [
+    'Aditi',
+    'Ananya',
+    'Bhavya',
+    'Diya',
+    'Ishita',
+    'Kavya',
+    'Meera',
+    'Navya',
+    'Pooja',
+    'Riya',
+    'Sanvi',
+    'Tanvi',
+    'Avni',
+    'Esha',
+    'Gauri',
+    'Jiya',
+    'Khushi',
+    'Lavanya',
+    'Nidhi',
+    'Prachi',
+    'Sneha',
+    'Trisha',
+    'Vaani',
+    'Zoya',
+    'Anika',
+  ],
+  m: [
+    'Aarav',
+    'Arjun',
+    'Dev',
+    'Ishaan',
+    'Kabir',
+    'Krish',
+    'Manav',
+    'Nikhil',
+    'Om',
+    'Pranav',
+    'Rohan',
+    'Sai',
+    'Tanmay',
+    'Vihaan',
+    'Yash',
+    'Aditya',
+    'Ayaan',
+    'Dhruv',
+    'Harsh',
+    'Laksh',
+    'Neel',
+    'Rudra',
+    'Shaurya',
+    'Vivaan',
+    'Atharv',
+  ],
+};
+const LAST = [
+  'Sharma',
+  'Patnaik',
+  'Das',
+  'Mohanty',
+  'Verma',
+  'Nayak',
+  'Iyer',
+  'Gupta',
+  'Sahu',
+  'Mishra',
+  'Rao',
+  'Panda',
+  'Singh',
+  'Behera',
+  'Reddy',
+  'Jena',
+  'Kumar',
+  'Pradhan',
+];
+const BLOOD = ['O+', 'B+', 'A+', 'AB+', 'O-', 'B-'] as const;
+
+const addDays = (iso: string, n: number) => {
+  const d = new Date(`${iso}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+};
+const weekday = (iso: string) => new Date(`${iso}T00:00:00Z`).getUTCDay();
+/** Deterministic "random" so the screenshots don't change from run to run. */
+let seed = 7;
+const rnd = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
+
+export async function seedDemoSchool(databaseUrl: string, filesDir: string) {
+  const config = loadConfig({
+    ...process.env,
+    NODE_ENV: 'development',
+    DATABASE_URL: databaseUrl,
+    FILES_DIR: filesDir,
+    SMS_DRIVER: 'memory',
+    EMAIL_DRIVER: 'memory',
+    DEFAULT_SCHOOL: 'default',
+    SCHOOL_NAME: DEMO_SCHOOL,
+    AUTH_RATE_LIMIT_PER_MIN: '100000',
+    LOG_LEVEL: 'warn',
+  });
+  const db: Db = createPrisma(config.DATABASE_URL);
+  const { app, ctx } = await buildApp({ config, db });
+  await provisionSchools(db, ctx.registry, { defaultSchool: 'default', schoolName: DEMO_SCHOOL });
+  await app.ready();
+  const school = await db.school.findUniqueOrThrow({ where: { slug: 'default' } });
+
+  const tok = {} as Record<Who, string>;
+  const api = async (who: Who | null, method: string, url: string, payload?: object) => {
+    const res = await app.inject({
+      method: method as 'GET',
+      url: `/api/v1${url}`,
+      headers: who ? { authorization: `Bearer ${tok[who]}` } : {},
+      payload,
+    });
+    if (res.statusCode >= 300)
+      throw new Error(`${method} ${url} → ${res.statusCode}: ${res.body.slice(0, 300)}`);
+    return res.body ? res.json() : null;
+  };
+  /** A step that only adds polish: report and go on if it fails. */
+  const soft = async (what: string, fn: () => Promise<unknown>) => {
+    try {
+      await fn();
+    } catch (e) {
+      console.warn(`  ! ${what}: ${(e as Error).message}`);
+    }
+  };
+
+  try {
+    // ---------- Every module on; parent extras on ----------
+    await db.moduleState.updateMany({ where: { schoolId: school.id }, data: { enabled: true } });
+    // The manual shows finished features only: no developer demo, no timetable yet.
+    await db.moduleState.updateMany({
+      where: { schoolId: school.id, key: { in: ['demo', 'timetable'] } },
+      data: { enabled: false },
+    });
+    await db.featureFlag.updateMany({
+      where: {
+        schoolId: school.id,
+        key: {
+          in: [
+            'attendance.absence-alerts',
+            'fees.parent_view',
+            'fees.late_fine',
+            'exams.parent_results',
+            'exams.parent_hall_tickets',
+          ],
+        },
+      },
+      data: { enabled: true },
+    });
+    await ctx.registry.reload();
+
+    // ---------- People with logins ----------
+    const hash = await hashPassword(DEMO_PASSWORD);
+    const userIds = {} as Record<Who, string>;
+    const people: Array<[Who, string, string]> = [
+      ['admin', 'Super Admin', 'super_admin'],
+      ['principal', 'Ananya Rao', 'principal'],
+      ['office', 'Suresh Patnaik', 'admin_staff'],
+      ['accountant', 'Meera Das', 'accountant'],
+      ['kavya', 'Kavya Mishra', 'class_teacher'],
+      ['meena', 'Meena Iyer', 'teacher'],
+      ['ravi', 'Ravi Nayak', 'teacher'],
+      ['sunil', 'Sunil Behera', 'teacher'],
+    ];
+    await tenant.run(school.id, async () => {
+      for (const [k, name, role] of people) {
+        const r = await db.role.findFirstOrThrow({ where: { key: role } });
+        const u = await db.user.create({
+          data: {
+            email: DEMO_USERS[k],
+            name,
+            passwordHash: hash,
+            theme: 'light',
+            roles: { create: { roleId: r.id } },
+          },
+        });
+        userIds[k] = u.id;
+      }
+    });
+    const signIn = async (k: Who) => {
+      tok[k] = (
+        await api(null, 'POST', '/auth/login', { email: DEMO_USERS[k], password: DEMO_PASSWORD })
+      ).accessToken;
+    };
+    for (const [k] of people) await signIn(k);
+
+    // ---------- School profile, year, calendar ----------
+    const today = todayIst();
+    const y = Number(today.slice(0, 4)) - (Number(today.slice(5, 7)) < 4 ? 1 : 0);
+    await soft('profile', () =>
+      api('admin', 'PATCH', '/settings/school', {
+        name: DEMO_SCHOOL,
+        address: 'Plot 12, Saheed Nagar, Bhubaneswar, Odisha 751007',
+        phone: '0674 2540000',
+        email: 'office@demo.school',
+        board: 'cbse',
+        affiliationNo: '1530000',
+      }),
+    );
+    const year = await api('admin', 'POST', '/academic-years', {
+      label: `${y}-${String((y + 1) % 100).padStart(2, '0')}`,
+      startDate: `${y}-04-01`,
+      endDate: `${y + 1}-03-31`,
+      makeCurrent: true,
+    });
+    const yearId = year.id as string;
+    await soft('week', () =>
+      api('admin', 'PUT', `/academic-years/${yearId}/week`, {
+        weeklyOff: [0],
+        offSaturdays: [2, 4],
+      }),
+    );
+    await soft('terms', () =>
+      api('office', 'PUT', `/academic-years/${yearId}/terms`, {
+        terms: [
+          { name: 'Term 1', startDate: `${y}-04-01`, endDate: `${y}-09-30` },
+          { name: 'Term 2', startDate: `${y}-10-01`, endDate: `${y + 1}-03-31` },
+        ],
+      }),
+    );
+    await soft('national holidays', () =>
+      api('office', 'POST', `/academic-years/${yearId}/holidays/national`),
+    );
+    for (const h of [
+      {
+        title: 'Summer vacation',
+        startDate: `${y}-05-15`,
+        endDate: `${y}-06-15`,
+        type: 'vacation',
+      },
+      { title: 'Durga Puja', startDate: `${y}-10-19`, endDate: `${y}-10-24`, type: 'festival' },
+      {
+        title: 'Winter break',
+        startDate: `${y}-12-25`,
+        endDate: `${y + 1}-01-01`,
+        type: 'vacation',
+      },
+    ])
+      await soft(`holiday ${h.title}`, () =>
+        api('office', 'POST', `/academic-years/${yearId}/holidays`, h),
+      );
+
+    // ---------- Classes and subjects ----------
+    await api('admin', 'POST', '/academics/classes/quick-setup', {
+      classes: ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10'].map((name) => ({
+        name,
+        sections: ['6', '8'].includes(name) ? ['A', 'B'] : ['A'],
+      })),
+    });
+    const classes = (await api('admin', 'GET', '/academics/classes')).data as Array<{
+      id: string;
+      name: string;
+      sections: Array<{ id: string; name: string }>;
+    }>;
+    const cls = (n: string) => classes.find((c) => c.name === n)!;
+    const SUBJ = [
+      ['ENG', 'English'],
+      ['HIN', 'Hindi'],
+      ['MATH', 'Mathematics'],
+      ['SCI', 'Science'],
+      ['SST', 'Social Science'],
+      ['ODI', 'Odia'],
+      ['CS', 'Computer Science'],
+    ] as const;
+    const sub = {} as Record<(typeof SUBJ)[number][0], string>;
+    for (const [code, name] of SUBJ)
+      sub[code] = (await api('admin', 'POST', '/academics/subjects', { code, name })).id;
+    for (const c of classes)
+      await api('admin', 'PUT', `/academics/classes/${c.id}/subjects`, {
+        subjects: SUBJ.map(([code]) => ({ subjectId: sub[code], optional: code === 'CS' })),
+      });
+
+    // ---------- Staff ----------
+    const staffIds = {} as Record<string, string>;
+    const STAFF: Array<[string, string, string, 'female' | 'male', Who | null]> = [
+      ['Ananya', 'Rao', 'Principal', 'female', 'principal'],
+      ['Suresh', 'Patnaik', 'Office Superintendent', 'male', 'office'],
+      ['Meera', 'Das', 'Accountant', 'female', 'accountant'],
+      ['Kavya', 'Mishra', 'TGT English', 'female', 'kavya'],
+      ['Meena', 'Iyer', 'TGT Mathematics', 'female', 'meena'],
+      ['Ravi', 'Nayak', 'TGT Science', 'male', 'ravi'],
+      ['Sunil', 'Behera', 'TGT Social Science', 'male', 'sunil'],
+      ['Priya', 'Sahu', 'PRT', 'female', null],
+      ['Amit', 'Jena', 'PGT Computer Science', 'male', null],
+      ['Rekha', 'Pradhan', 'TGT Hindi', 'female', null],
+      ['Bikash', 'Panda', 'PET', 'male', null],
+    ];
+    for (const [first, last, designation, gender, login] of STAFF) {
+      const s = await api('admin', 'POST', '/staff', {
+        firstName: first,
+        lastName: last,
+        gender,
+        designation,
+        phone: `98610${String(10000 + Object.keys(staffIds).length * 37)}`,
+      });
+      staffIds[first] = s.id;
+      if (login) await db.staff.update({ where: { id: s.id }, data: { userId: userIds[login] } });
+    }
+    const s8A = cls('8').sections.find((s) => s.name === 'A')!.id;
+    const s6A = cls('6').sections.find((s) => s.name === 'A')!.id;
+    const s6B = cls('6').sections.find((s) => s.name === 'B')!.id;
+    const s8B = cls('8').sections.find((s) => s.name === 'B')!.id;
+    await api('admin', 'PUT', `/staff/${staffIds.Kavya}/class-teacher`, { sectionIds: [s8A, s8B] });
+    await api('admin', 'PUT', `/staff/${staffIds.Priya}/class-teacher`, { sectionIds: [s6A] });
+    await api('admin', 'PUT', `/staff/${staffIds.Rekha}/class-teacher`, { sectionIds: [s6B] });
+    const TEACHES: Record<string, Array<(typeof SUBJ)[number][0]>> = {
+      Kavya: ['ENG'],
+      Meena: ['MATH'],
+      Ravi: ['SCI'],
+      Sunil: ['SST'],
+    };
+    for (const [name, subs] of Object.entries(TEACHES))
+      await api('admin', 'PUT', `/staff/${staffIds[name]}/subjects`, {
+        assignments: [s8A, s8B, s6A, s6B].flatMap((sectionId) =>
+          subs.map((s) => ({ sectionId, subjectId: sub[s] })),
+        ),
+      });
+
+    // ---------- Students ----------
+    const roster: Record<string, string[]> = {};
+    const names = new Map<string, string>();
+    let n = 0;
+    let parentGuardian = '';
+    const sizes: Array<[string, number]> = [
+      [s8A, 26],
+      [s6A, 24],
+      [s6B, 22],
+      ...classes
+        .filter((c) => !['6', '8'].includes(c.name))
+        .map((c) => [c.sections[0]!.id, 8] as [string, number]),
+      [s8B, 10],
+    ];
+    for (const [sectionId, size] of sizes) {
+      const birthYear =
+        2026 - 6 - Number(classes.find((c) => c.sections.some((s) => s.id === sectionId))!.name);
+      roster[sectionId] = [];
+      for (let i = 0; i < size; i++) {
+        n++;
+        const female = (n * 7) % 2 === 0;
+        const first = female ? FIRST.f[n % 25]! : FIRST.m[(n * 3) % 25]!;
+        const last = LAST[(n * 5) % LAST.length]!;
+        const isAarav = sectionId === s8A && i === 0;
+        const res = await api('office', 'POST', '/students', {
+          admittedOn: `${y}-04-01`,
+          student: {
+            firstName: isAarav ? 'Aarav' : first,
+            lastName: isAarav ? 'Sharma' : last,
+            gender: isAarav ? 'male' : female ? 'female' : 'male',
+            dob: `${birthYear}-${String(1 + (n % 12)).padStart(2, '0')}-${String(1 + (n % 27)).padStart(2, '0')}`,
+            bloodGroup: BLOOD[n % BLOOD.length],
+            address: `${10 + (n % 90)}, Sector ${1 + (n % 9)}, Bhubaneswar`,
+          },
+          guardians: [
+            {
+              name: isAarav ? 'Neha Sharma' : `${FIRST.f[(n + 11) % 25]} ${last}`,
+              phone: `9${String(800000000 + n * 7919).slice(0, 9)}`,
+              relation: 'mother',
+              ...(isAarav ? { email: DEMO_USERS.parent } : {}),
+            },
+          ],
+          enrollment: { sectionId, rollNo: i + 1 },
+        });
+        roster[sectionId]!.push(res.id);
+        names.set(res.id, isAarav ? 'Aarav' : first);
+        if (isAarav) parentGuardian = res.guardians[0].id;
+      }
+    }
+    const aarav = roster[s8A]![0]!;
+
+    // Aarav's mother has the parent app, signing in with email + password for the screenshots.
+    await soft('parent sign-in methods', () =>
+      api('admin', 'PUT', '/settings/sign-in', { parentMethods: ['phone_otp', 'email_password'] }),
+    );
+    await api('office', 'POST', `/students/guardians/${parentGuardian}/access`);
+    await tenant.run(school.id, async () => {
+      const u = await db.user.findFirstOrThrow({ where: { email: DEMO_USERS.parent } });
+      await db.user.update({
+        where: { id: u.id },
+        data: { passwordHash: hash, mustChangePassword: false, theme: 'light' },
+      });
+      userIds.parent = u.id;
+    });
+    await signIn('parent');
+
+    // ---------- Attendance: the last 4 weeks for 6-A, 6-B, 8-A; today for two of them ----------
+    const nthSat = (d: string) => (weekday(d) === 6 ? Math.ceil(Number(d.slice(8)) / 7) : 0);
+    const schoolDay = (d: string) =>
+      weekday(d) !== 0 &&
+      ![2, 4].includes(nthSat(d)) &&
+      !(d >= `${y}-12-25` && d <= `${y + 1}-01-01`);
+    for (let back = 28; back >= 0; back--) {
+      const d = addDays(today, -back);
+      if (!schoolDay(d)) continue;
+      for (const sectionId of [s8A, s6A, s6B]) {
+        if (back === 0 && sectionId === s6B) continue; // still to mark today
+        const records = roster[sectionId]!.map((studentId, i) => {
+          const r = rnd();
+          const status =
+            i === 3 && back > 20 ? 'absent' : r < 0.05 ? 'absent' : r < 0.07 ? 'late' : 'present';
+          return { studentId, status };
+        });
+        await soft(`attendance ${d}`, () =>
+          back === 0
+            ? api(
+                sectionId === s8A ? 'kavya' : 'office',
+                'PUT',
+                `/attendance/sections/${sectionId}/${d}`,
+                { records },
+              )
+            : api('office', 'PUT', `/attendance/sections/${sectionId}/${d}`, {
+                records,
+                reason: 'Entered from the paper register',
+              }),
+        );
+      }
+    }
+
+    // ---------- Notices and events ----------
+    const notices = [
+      {
+        title: 'Half-yearly results and PTM',
+        body: 'Report cards will be handed over at the parent–teacher meeting on Saturday, 9:30 am to 12:30 pm. Please meet the class teacher.',
+        audience: 'parents',
+        pinned: true,
+      },
+      {
+        title: 'Winter uniform from Monday',
+        body: 'Students will wear the winter uniform (navy blazer and sweater) from Monday.',
+        audience: 'parents',
+      },
+      {
+        title: 'Staff meeting on Friday at 2 pm',
+        body: 'Agenda: annual day planning, Term 2 syllabus split, invigilation duties.',
+        audience: 'all',
+      },
+      {
+        title: 'Class 8: science exhibition models',
+        body: 'Bring your working model by 9 am on the day of the exhibition.',
+        audience: 'sections',
+        audienceSections: [s8A, cls('8').sections.find((s) => s.name === 'B')!.id],
+      },
+    ];
+    for (const nt of notices)
+      await soft(`notice ${nt.title}`, () =>
+        api('office', 'POST', '/notices', { ...nt, publish: true }),
+      );
+    await soft('draft notice', () =>
+      api('office', 'POST', '/notices', {
+        title: 'Annual day: volunteers needed',
+        body: 'Parents who would like to help on annual day, please tell the class teacher.',
+        audience: 'parents',
+        publish: false,
+      }),
+    );
+    // A few parents have read the first notice.
+    const events = [
+      {
+        title: 'Parent–teacher meeting',
+        category: 'ptm',
+        startDate: addDays(today, 6),
+        startTime: '09:30',
+        endTime: '12:30',
+        location: 'Classrooms',
+      },
+      {
+        title: 'Inter-house sports day',
+        category: 'sports',
+        startDate: addDays(today, 12),
+        location: 'School ground',
+      },
+      {
+        title: 'Science exhibition',
+        category: 'cultural',
+        startDate: addDays(today, 9),
+        startTime: '10:00',
+        endTime: '13:00',
+        location: 'Main hall',
+      },
+      {
+        title: 'Staff meeting',
+        category: 'meeting',
+        audience: 'staff',
+        startDate: addDays(today, 4),
+        startTime: '14:00',
+        endTime: '15:00',
+        location: 'Staff room',
+      },
+      {
+        title: 'Annual day',
+        category: 'celebration',
+        startDate: addDays(today, 20),
+        startTime: '17:00',
+        endTime: '20:00',
+        location: 'Auditorium',
+      },
+    ];
+    for (const e of events)
+      await soft(`event ${e.title}`, () => api('office', 'POST', '/events', e));
+
+    // ---------- Fees ----------
+    const head = async (name: string, frequency: string) =>
+      (await api('accountant', 'POST', '/fees/heads', { name, frequency })).id as string;
+    const tuition = await head('Tuition fee', 'monthly');
+    const computer = await head('Computer fee', 'quarterly');
+    const exam = await head('Exam fee', 'half_yearly');
+    const annual = await head('Annual charges', 'annual');
+    for (const c of classes) {
+      const k = Number(c.name);
+      await api('accountant', 'PUT', `/fees/structures/${c.id}`, {
+        items: [
+          { headId: tuition, amountPaise: (1800 + k * 150) * 100 },
+          { headId: computer, amountPaise: 900 * 100 },
+          { headId: exam, amountPaise: (600 + k * 25) * 100 },
+          { headId: annual, amountPaise: 4500 * 100 },
+        ],
+      });
+    }
+    const inst: string[] = [];
+    for (const [name, due] of [
+      ['Quarter 1', `${y}-04-10`],
+      ['Quarter 2', `${y}-07-10`],
+      ['Quarter 3', `${y}-10-10`],
+      ['Quarter 4', `${y + 1}-01-10`],
+    ] as const)
+      inst.push(
+        (await api('accountant', 'POST', '/fees/installments', { yearId, name, dueOn: due })).id,
+      );
+    const plan = (counts: number[]) =>
+      counts.flatMap((periods, i) => (periods ? [{ installmentId: inst[i]!, periods }] : []));
+    await api('accountant', 'PUT', `/fees/plan/${tuition}`, {
+      yearId,
+      installments: plan([3, 3, 3, 3]),
+    });
+    await api('accountant', 'PUT', `/fees/plan/${computer}`, {
+      yearId,
+      installments: plan([1, 1, 1, 1]),
+    });
+    await api('accountant', 'PUT', `/fees/plan/${exam}`, {
+      yearId,
+      installments: plan([0, 1, 0, 1]),
+    });
+    await api('accountant', 'PUT', `/fees/plan/${annual}`, {
+      yearId,
+      installments: plan([1, 0, 0, 0]),
+    });
+    await soft('late fine', () =>
+      api('principal', 'PUT', '/fees/settings', {
+        concessionApproval: true,
+        concessionStacking: 'stack',
+        lateFine: {
+          kind: 'per_day',
+          amountPaise: 1000,
+          graceDays: 10,
+          capPaise: 50000,
+          exemptKinds: ['rte'],
+        },
+      }),
+    );
+
+    // Concessions: two approved, one waiting.
+    const conc = async (
+      studentId: string,
+      kind: string,
+      value: number,
+      reason: string,
+      approve: boolean,
+    ) => {
+      const c = await api('accountant', 'POST', '/fees/concessions', {
+        studentId,
+        yearId,
+        kind,
+        mode: 'percent',
+        value,
+        headIds: [tuition],
+        reason,
+      });
+      if (approve)
+        await api('principal', 'POST', `/fees/concessions/${c.id}/decide`, {
+          decision: 'approve',
+          note: 'Verified',
+        });
+    };
+    await soft('concessions', async () => {
+      await conc(roster[s8A]![4]!, 'sibling', 1000, 'Elder brother in Class 10', true);
+      await conc(roster[s6A]![2]!, 'staff_ward', 5000, 'Child of a teacher', true);
+      await conc(roster[s6B]![5]!, 'merit', 2500, 'First in Class 5 last year', false);
+    });
+
+    for (const id of inst.slice(0, 3))
+      await api('accountant', 'POST', `/fees/installments/${id}/raise`);
+
+    // Most families have paid; some are behind. Today's counter takes every mode.
+    const all = Object.values(roster).flat();
+    const MODES = [
+      'cash',
+      'upi',
+      'cash',
+      'card',
+      'cash',
+      'upi',
+      'cheque',
+      'bank_transfer',
+    ] as const;
+    let p = 0;
+    let receiptId = '';
+    let dueStudent = '';
+    for (const studentId of all) {
+      const fees = await api(
+        'accountant',
+        'GET',
+        `/fees/students/${studentId}/dues?yearId=${yearId}`,
+      ).catch(() => null);
+      const owed = (fees?.balancePaise ?? 0) as number;
+      if (owed <= 0) continue;
+      const r = rnd();
+      const share = r < 0.12 ? 0 : r < 0.3 ? 0.66 : 1; // ~12 % pay nothing yet
+      if (share < 1 && !dueStudent) dueStudent = studentId;
+      if (!share) continue;
+      const amount = Math.round((owed * share) / 100) * 100;
+      const mode = MODES[p++ % MODES.length]!;
+      await soft('payment', async () => {
+        const paid = await api(p % 3 ? 'accountant' : 'office', 'POST', '/fees/payments', {
+          studentId,
+          yearId,
+          amountPaise: amount,
+          mode,
+          idempotencyKey: randomUUID(),
+          ...(mode === 'upi' ? { reference: `5120${String(10000000 + p)}` } : {}),
+          ...(mode === 'card' ? { reference: `CARD-${1000 + p}` } : {}),
+          ...(mode === 'bank_transfer' ? { reference: `NEFT${String(900000 + p)}` } : {}),
+          ...(mode === 'cheque'
+            ? { reference: String(700100 + p), bankName: 'SBI', instrumentDate: today }
+            : {}),
+        });
+        if (!receiptId && mode === 'cash') receiptId = paid.id;
+      });
+    }
+
+    // ---------- Exams: Term 1 for Class 8-A, published ----------
+    let hyId = '';
+    let resultId = '';
+    await soft('exams', async () => {
+      await api('office', 'POST', '/exams/grade-scales', {
+        name: GRADE_PRESETS[0]!.name,
+        bands: GRADE_PRESETS[0]!.bands,
+        isDefault: true,
+      }).catch(() =>
+        api('office', 'POST', '/exams/grade-scales', {
+          name: GRADE_PRESETS[0]!.name,
+          bands: GRADE_PRESETS[0]!.bands,
+        }),
+      );
+      const areas = (await api('office', 'POST', '/exams/co-scholastic/starters')).data as Array<{
+        id: string;
+        name: string;
+        grades: object[];
+      }>;
+      for (const a of areas)
+        await api('office', 'PUT', `/exams/co-scholastic/${a.id}`, {
+          name: a.name,
+          grades: a.grades,
+          classNames: ['8'],
+        });
+      await api('principal', 'PUT', '/exams/report-cards/settings', {
+        showAttendance: true,
+        showRemarks: true,
+        showRank: true,
+        signature: 'lines',
+      });
+      const SUBS = ['ENG', 'MATH', 'SCI', 'SST'] as const;
+      const TEACHER: Record<(typeof SUBS)[number], Who> = {
+        ENG: 'kavya',
+        MATH: 'meena',
+        SCI: 'ravi',
+        SST: 'sunil',
+      };
+      const exams: Record<string, string> = {};
+      const papers: Record<string, string> = {};
+      for (const [key, name, kind, from, max, pass] of [
+        ['UT1', 'Unit Test 1', 'unit_test', -70, 20, 7],
+        ['HY', 'Half-yearly', 'term', -30, 80, 27],
+        ['UT3', 'Unit Test 3', 'unit_test', 10, 20, 7],
+      ] as const) {
+        exams[key] = (
+          await api('office', 'POST', '/exams', {
+            yearId,
+            name,
+            kind,
+            startsOn: addDays(today, from),
+            endsOn: addDays(today, from + 6),
+          })
+        ).id;
+        for (const c of [cls('8'), cls('6')]) {
+          const ds = await api('office', 'PUT', `/exams/${exams[key]}/classes/${c.id}/papers`, {
+            papers: SUBS.map((s, i) => ({
+              subjectId: sub[s],
+              date: addDays(today, from + (i < 2 ? i : i + 1)),
+              startTime: '09:30',
+              durationMinutes: key === 'HY' ? 180 : 60,
+              maxMarks: max,
+              passMarks: pass,
+              ...(key === 'HY' && s === 'SCI'
+                ? {
+                    parts: [
+                      { name: 'Theory', maxMarks: 56 },
+                      { name: 'Practical', maxMarks: 24 },
+                    ],
+                  }
+                : {}),
+            })),
+          });
+          if (c.name === '8')
+            for (const pp of ds.papers as Array<{ id: string; subjectId: string }>)
+              papers[`${key}:${SUBS.find((s) => sub[s] === pp.subjectId)}`] = pp.id;
+        }
+      }
+      // Marks: steady, a few weak, one absent; each teacher enters and submits, Kavya checks, the principal locks.
+      for (const sec of [s8A, s8B]) {
+        const kids = roster[sec]!;
+        const ability = kids.map((_, i) => 0.45 + ((i * 37) % 50) / 100);
+        for (const e of ['UT1', 'HY'] as const)
+          for (const s of SUBS) {
+            const max = e === 'UT1' ? 20 : 80;
+            const marks = kids.map((studentId, i) => {
+              const a = Math.min(0.98, ability[i]! + (rnd() - 0.5) * 0.15);
+              if (e === 'UT1' && s === 'MATH' && i === 7)
+                return { studentId, marks: null, code: 'AB' };
+              if (e === 'HY' && s === 'SCI')
+                return {
+                  studentId,
+                  marks: null,
+                  code: null,
+                  parts: [
+                    { part: 0, marks: Math.round(a * 56), code: null },
+                    { part: 1, marks: Math.round(Math.min(1, a + 0.1) * 24), code: null },
+                  ],
+                };
+              return { studentId, marks: Math.round(a * max), code: null };
+            });
+            const url = `/exams/papers/${papers[`${e}:${s}`]}/sections/${sec}`;
+            await api(TEACHER[s], 'PUT', `${url}/marks`, { marks });
+            await api(TEACHER[s], 'POST', `${url}/status`, { action: 'submit' });
+            await api('kavya', 'POST', `${url}/status`, { action: 'check' });
+            await api('principal', 'POST', `${url}/status`, { action: 'lock' });
+          }
+      }
+      const kids = roster[s8A]!;
+      hyId = exams.HY!;
+      const result = await api('office', 'POST', '/exams/results', {
+        yearId,
+        name: 'Term 1',
+        parts: [
+          { examIds: [exams.UT1], weight: 20 },
+          { examIds: [exams.HY], weight: 80 },
+        ],
+      });
+      const REMARKS = [
+        'Works steadily and takes part in class.',
+        'A careful worker. Keep reading every day.',
+        'Good effort; practise maths a little more.',
+        'Bright and curious, helps classmates.',
+      ];
+      resultId = result.id;
+      await api('kavya', 'PUT', `/exams/results/${result.id}/sections/${s8A}/remarks`, {
+        remarks: kids.map((studentId, i) => ({ studentId, remark: REMARKS[i % REMARKS.length] })),
+      });
+      const cosch = await api(
+        'kavya',
+        'GET',
+        `/exams/results/${result.id}/sections/${s8A}/co-scholastic`,
+      );
+      await api('kavya', 'PUT', `/exams/results/${result.id}/sections/${s8A}/co-scholastic`, {
+        grades: kids.flatMap((studentId, i) =>
+          (cosch.areas as Array<{ id: string }>).map((a, j) => ({
+            studentId,
+            areaId: a.id,
+            grade: ['A', 'A', 'B', 'C'][(i + j) % 4],
+          })),
+        ),
+      });
+      await api('principal', 'POST', `/exams/results/${result.id}/classes/${cls('8').id}/publish`, {
+        action: 'publish',
+      });
+    });
+
+    // Let after-commit work (notifications) finish.
+    while ((await ctx.events.dispatchOnce()) > 0);
+
+    return {
+      yearId,
+      ids: { s8A, s6A, s6B, aarav, kavya: staffIds.Kavya!, receiptId, hyId, resultId },
+      dueStudent: names.get(dueStudent) ?? 'Aarav',
+    };
+  } finally {
+    await app.close();
+    await db.$disconnect();
+  }
+}

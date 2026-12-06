@@ -11,13 +11,13 @@ Project: **EakPustak Gurukul USMS** — modular school ERP. Read `docs/README.md
 5. **Money = integer paise.** Dates ISO. IDs UUIDv7.
 6. **Security by default:** permission + scope on every route, audit on writes, no PII in logs, never store full Aadhaar.
 7. **UI:** follow `docs/DESIGN.md` tokens, dark-first, mobile-first for portals, empty/loading/error states, a11y, honour reduced-motion. Original look — don't clone other products.
-8. **Update docs in the same change** (module doc, API, DATABASE, CHANGELOG, ADR if needed).
+8. **Update docs in the same change** (module doc, API, DATABASE, CHANGELOG, ADR if needed). When a school-visible feature ships (flag on by default or switchable by the school), also update the **user manual** for schools (`docs/user-manual/README.md`: chapter text, `SHOTS` + demo data for new screens, `pnpm manual:shots <names>`, `pnpm manual:build`).
 9. **Tests with the change**; bug fix = failing test first.
 10. If requirements are unclear, check `docs/PRD.md §12 Open questions` and ask — don't guess on money/privacy rules.
 
 ## Commands
 
-`pnpm dev` · `pnpm check` · `pnpm boundaries` · `pnpm gen:module <key>` · `pnpm db:migrate:dev` · `pnpm openapi && pnpm gen:client` · `docker compose up --build`
+`pnpm dev` · `pnpm check` · `pnpm manual:shots` · `pnpm manual:build` · `pnpm boundaries` · `pnpm gen:module <key>` · `pnpm db:migrate:dev` · `pnpm openapi && pnpm gen:client` · `docker compose up --build`
 
 ## Current phase
 

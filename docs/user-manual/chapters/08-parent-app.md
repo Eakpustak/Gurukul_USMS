@@ -1,0 +1,25 @@
+# The parent app
+
+Parents use the same address on their phone. It shows only their own children, and switches between them when they have more than one.
+
+## Giving a parent the app
+
+On the student's profile, the office turns on the **parent app** for a guardian. This is where the school vouches for who the parent is. The parent then signs in with their mobile or email, the way your school chose in Settings.
+
+## What parents see
+
+The home screen has a card for each part of school life:
+
+- **Attendance**: today's mark and the month's calendar.
+- **Leave**: ask for leave for a day or a few days, and see the teacher's answer.
+- **Notices**: the latest notices for them.
+- **Coming up**: events and holidays in the next 30 days.
+- **Fees**: what to pay today, each installment, late fines and receipts. Parents can **pay online** when the school has set up online payments.
+- **Results**: published results and the **report card** to download.
+- **Hall tickets**: to download before an exam.
+
+![The parent's home screen on a phone](images/parent-home.png)
+
+> **Note:** Fees, results and hall tickets in the parent app each have their own switch. The school turns them on when it's ready, for example results only once they're published.
+
+![Fees in the parent app](images/parent-fees.png)
