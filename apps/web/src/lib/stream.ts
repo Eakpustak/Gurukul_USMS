@@ -43,6 +43,10 @@ export function useLiveUpdates(): LiveStatus {
         void qc.invalidateQueries({ queryKey: ['exams'] });
         void qc.invalidateQueries({ queryKey: ['audit'] });
       }
+      if (event === 'timetable.changed') {
+        void qc.invalidateQueries({ queryKey: ['timetable'] });
+        void qc.invalidateQueries({ queryKey: ['audit'] });
+      }
       if (event === 'events.changed') {
         void qc.invalidateQueries({ queryKey: ['events'] });
         void qc.invalidateQueries({ queryKey: ['audit'] });

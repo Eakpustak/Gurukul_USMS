@@ -17373,6 +17373,249 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/timetable/bell-schedules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The school's bell schedules with their day plans and periods */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                classNames: string[];
+                                isDefault: boolean;
+                                days: number[];
+                                plans: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    weekdays: number[];
+                                    periods: {
+                                        /** Format: uuid */
+                                        id: string;
+                                        name: string;
+                                        /** @enum {string} */
+                                        kind: "period" | "break";
+                                        start: string;
+                                        end: string;
+                                    }[];
+                                }[];
+                                updatedAt: string;
+                            }[];
+                            classNames: string[];
+                            canManage: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Add a bell schedule (the first one becomes the default) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        name: string;
+                        /** @default [] */
+                        classNames?: string[];
+                        /** @default false */
+                        isDefault?: boolean;
+                        plans: {
+                            /** Format: uuid */
+                            id?: string;
+                            weekdays: number[];
+                            periods: {
+                                /** Format: uuid */
+                                id?: string;
+                                name: string;
+                                /**
+                                 * @default period
+                                 * @enum {string}
+                                 */
+                                kind?: "period" | "break";
+                                start: string;
+                                end: string;
+                            }[];
+                        }[];
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            name: string;
+                            classNames: string[];
+                            isDefault: boolean;
+                            days: number[];
+                            plans: {
+                                /** Format: uuid */
+                                id: string;
+                                weekdays: number[];
+                                periods: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                    /** @enum {string} */
+                                    kind: "period" | "break";
+                                    start: string;
+                                    end: string;
+                                }[];
+                            }[];
+                            updatedAt: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/timetable/bell-schedules/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Change a bell schedule: name, classes, default, day plans and periods */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        name: string;
+                        /** @default [] */
+                        classNames?: string[];
+                        /** @default false */
+                        isDefault?: boolean;
+                        plans: {
+                            /** Format: uuid */
+                            id?: string;
+                            weekdays: number[];
+                            periods: {
+                                /** Format: uuid */
+                                id?: string;
+                                name: string;
+                                /**
+                                 * @default period
+                                 * @enum {string}
+                                 */
+                                kind?: "period" | "break";
+                                start: string;
+                                end: string;
+                            }[];
+                        }[];
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            name: string;
+                            classNames: string[];
+                            isDefault: boolean;
+                            days: number[];
+                            plans: {
+                                /** Format: uuid */
+                                id: string;
+                                weekdays: number[];
+                                periods: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                    /** @enum {string} */
+                                    kind: "period" | "break";
+                                    start: string;
+                                    end: string;
+                                }[];
+                            }[];
+                            updatedAt: string;
+                        };
+                    };
+                };
+            };
+        };
+        post?: never;
+        /** Remove a bell schedule (not the default while others exist) */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            ok: true;
+                        };
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {

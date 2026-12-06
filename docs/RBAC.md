@@ -48,6 +48,8 @@ User ──< UserRole >── Role ──< RolePermission(permission, scope) >�
 | Exams: lock / unlock marks         | ✓   | ✓         | —     | —    | —       | —   | —      | —       |
 | Exams: publish results             | ✓   | ✓         | —     | —    | —       | —   | —      | —       |
 | Results: view⁴                     | ✓   | ✓         | ✓     | —    | own     | own | own    | own     |
+| Timetable: bell schedules view     | ✓   | ✓         | ✓     | —    | ✓       | ✓   | —      | —       |
+| Timetable: bell schedules edit     | ✓   | ✓         | ✓     | —    | —       | —   | —      | —       |
 | Fees: structure view               | ✓   | ✓         | ✓     | ✓    | —       | —   | —      | —       |
 | Fees: structure edit               | ✓   | —         | —     | ✓    | —       | —   | —      | —       |
 | Fees: concessions view             | ✓   | ✓         | ✓     | ✓    | —       | —   | —      | —       |

@@ -1,0 +1,205 @@
+import { z } from 'zod';
+
+export const TIMETABLE_PERMISSIONS = {
+  /** See the bell schedules. */
+  bellRead: 'timetable:bell:read',
+  /** Add, change and remove bell schedules. */
+  bellManage: 'timetable:bell:manage',
+} as const;
+
+/** 1 = Monday … 7 = Sunday (ISO). */
+export const WEEKDAYS = [1, 2, 3, 4, 5, 6, 7] as const;
+export const WEEKDAY_SHORT = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] as const;
+export const PERIOD_KINDS = ['period', 'break'] as const;
+export type PeriodKind = (typeof PERIOD_KINDS)[number];
+export const MAX_DAY_PLANS = 7;
+export const MAX_PERIODS = 16;
+
+const TimeSchema = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Use HH:MM (24-hour)');
+
+/** "08:40" → 520. */
+export const toMinutes = (hhmm: string) => {
+  const [h, m] = hhmm.split(':').map(Number);
+  return h! * 60 + m!;
+};
+/** 520 → "08:40". */
+export const fromMinutes = (min: number) =>
+  `${String(Math.floor(min / 60)).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`;
+
+/** Weekdays as a short label: [1,2,3,4,5] → "Mon–Fri", [1,3,6] → "Mon, Wed, Sat". */
+export function weekdaysLabel(days: readonly number[]): string {
+  const d = [...new Set(days)].sort((a, b) => a - b);
+  const runs: string[] = [];
+  for (let i = 0; i < d.length;) {
+    let j = i;
+    while (j + 1 < d.length && d[j + 1] === d[j]! + 1) j++;
+    const a = WEEKDAY_SHORT[d[i]! - 1]!;
+    const b = WEEKDAY_SHORT[d[j]! - 1]!;
+    runs.push(j - i >= 2 ? `${a}–${b}` : j > i ? `${a}, ${b}` : a);
+    i = j + 1;
+  }
+  return runs.join(', ');
+}
+
+export const BellPeriodInputSchema = z.object({
+  id: z.uuid().optional(),
+  name: z.string().trim().min(1, 'Give it a name').max(30, 'Up to 30 characters'),
+  kind: z.enum(PERIOD_KINDS).default('period'),
+  start: TimeSchema,
+  end: TimeSchema,
+});
+
+export const DayPlanInputSchema = z.object({
+  id: z.uuid().optional(),
+  weekdays: z
+    .array(z.number().int().min(1).max(7))
+    .min(1, 'Pick at least one day')
+    .max(7)
+    .refine((d) => new Set(d).size === d.length, 'A day is listed twice'),
+  periods: z
+    .array(BellPeriodInputSchema)
+    .min(1, 'Add at least one period')
+    .max(MAX_PERIODS, `Up to ${MAX_PERIODS} periods and breaks`),
+});
+
+export const BellScheduleInputSchema = z
+  .object({
+    name: z.string().trim().min(2, 'At least 2 characters').max(40, 'Up to 40 characters'),
+    classNames: z.array(z.string().trim().min(1).max(30)).max(30).default([]),
+    isDefault: z.boolean().default(false),
+    plans: z
+      .array(DayPlanInputSchema)
+      .min(1, 'Add at least one day plan')
+      .max(MAX_DAY_PLANS, `Up to ${MAX_DAY_PLANS} day plans`),
+  })
+  .superRefine((s, c) => {
+    if (new Set(s.classNames.map((n) => n.toLowerCase())).size !== s.classNames.length)
+      c.addIssue({ code: 'custom', path: ['classNames'], message: 'A class is listed twice' });
+    const seenDays = new Map<number, number>();
+    const ids = new Set<string>();
+    s.plans.forEach((p, i) => {
+      if (p.id) {
+        if (ids.has(p.id))
+          c.addIssue({ code: 'custom', path: ['plans', i, 'id'], message: 'Listed twice' });
+        ids.add(p.id);
+      }
+      for (const d of p.weekdays) {
+        const other = seenDays.get(d);
+        if (other !== undefined && other !== i) {
+          c.addIssue({
+            code: 'custom',
+            path: ['plans', i, 'weekdays'],
+            message: `${WEEKDAY_SHORT[d - 1]} is already in day plan ${other + 1}`,
+          });
+          break;
+        }
+        seenDays.set(d, i);
+      }
+      if (!p.periods.some((x) => x.kind === 'period'))
+        c.addIssue({
+          code: 'custom',
+          path: ['plans', i, 'periods'],
+          message: 'A day needs at least one period (not only breaks)',
+        });
+      const names = new Set<string>();
+      let lastEnd = -1;
+      p.periods.forEach((x, j) => {
+        const at = ['plans', i, 'periods', j];
+        if (x.id) {
+          if (ids.has(x.id))
+            c.addIssue({ code: 'custom', path: [...at, 'id'], message: 'Listed twice' });
+          ids.add(x.id);
+        }
+        const n = x.name.toLowerCase();
+        if (names.has(n))
+          c.addIssue({ code: 'custom', path: [...at, 'name'], message: 'Used twice on this day' });
+        names.add(n);
+        const start = toMinutes(x.start);
+        const end = toMinutes(x.end);
+        if (end <= start)
+          c.addIssue({ code: 'custom', path: [...at, 'end'], message: 'Must be after the start' });
+        if (start < lastEnd)
+          c.addIssue({
+            code: 'custom',
+            path: [...at, 'start'],
+            message: 'Starts before the one above ends',
+          });
+        lastEnd = Math.max(lastEnd, end);
+      });
+    });
+  });
+export type BellScheduleInput = z.input<typeof BellScheduleInputSchema>;
+
+export const BellPeriodSchema = z.object({
+  id: z.uuid(),
+  name: z.string(),
+  kind: z.enum(PERIOD_KINDS),
+  start: z.string(),
+  end: z.string(),
+});
+export type BellPeriod = z.infer<typeof BellPeriodSchema>;
+
+export const BellScheduleSchema = z.object({
+  id: z.uuid(),
+  name: z.string(),
+  classNames: z.array(z.string()),
+  isDefault: z.boolean(),
+  /** Working days of the schedule's classes (the plans' weekdays), sorted. */
+  days: z.array(z.number().int()),
+  plans: z.array(
+    z.object({
+      id: z.uuid(),
+      weekdays: z.array(z.number().int()),
+      periods: z.array(BellPeriodSchema),
+    }),
+  ),
+  updatedAt: z.string(),
+});
+export type BellSchedule = z.infer<typeof BellScheduleSchema>;
+
+export const BellSchedulesSchema = z.object({
+  data: z.array(BellScheduleSchema),
+  /** Class names of the current year in ladder order (to choose from). */
+  classNames: z.array(z.string()),
+  canManage: z.boolean(),
+});
+export type BellSchedules = z.infer<typeof BellSchedulesSchema>;
+
+export const BellScheduleIdParamsSchema = z.object({ id: z.uuid() });
+
+/** A sample to start from: Monday–Friday 8 periods with two breaks, Saturday 5 periods. */
+export const SAMPLE_BELL_SCHEDULE: z.input<typeof BellScheduleInputSchema> = {
+  name: 'Regular',
+  classNames: [],
+  isDefault: true,
+  plans: [
+    {
+      weekdays: [1, 2, 3, 4, 5],
+      periods: [
+        { name: 'Assembly', kind: 'break', start: '07:50', end: '08:05' },
+        { name: 'Period 1', kind: 'period', start: '08:05', end: '08:45' },
+        { name: 'Period 2', kind: 'period', start: '08:45', end: '09:25' },
+        { name: 'Period 3', kind: 'period', start: '09:25', end: '10:05' },
+        { name: 'Short break', kind: 'break', start: '10:05', end: '10:20' },
+        { name: 'Period 4', kind: 'period', start: '10:20', end: '11:00' },
+        { name: 'Period 5', kind: 'period', start: '11:00', end: '11:40' },
+        { name: 'Lunch', kind: 'break', start: '11:40', end: '12:10' },
+        { name: 'Period 6', kind: 'period', start: '12:10', end: '12:50' },
+        { name: 'Period 7', kind: 'period', start: '12:50', end: '13:30' },
+        { name: 'Period 8', kind: 'period', start: '13:30', end: '14:10' },
+      ],
+    },
+    {
+      weekdays: [6],
+      periods: [
+        { name: 'Assembly', kind: 'break', start: '07:50', end: '08:05' },
+        { name: 'Period 1', kind: 'period', start: '08:05', end: '08:45' },
+        { name: 'Period 2', kind: 'period', start: '08:45', end: '09:25' },
+        { name: 'Period 3', kind: 'period', start: '09:25', end: '10:05' },
+        { name: 'Short break', kind: 'break', start: '10:05', end: '10:20' },
+        { name: 'Period 4', kind: 'period', start: '10:20', end: '11:00' },
+        { name: 'Period 5', kind: 'period', start: '11:00', end: '11:40' },
+      ],
+    },
+  ],
+};

@@ -60,6 +60,7 @@ import { COMMUNICATION_PERMISSIONS } from './schemas/communication.js';
 import { EVENTS_PERMISSIONS } from './schemas/events.js';
 import { FEES_PERMISSIONS } from './schemas/fees.js';
 import { EXAMS_PERMISSIONS } from './schemas/exams.js';
+import { TIMETABLE_PERMISSIONS } from './schemas/timetable.js';
 
 const all = (permission: string) => ({ permission, scope: 'all' as const });
 const ownClass = (permission: string) => ({ permission, scope: 'own-class' as const });
@@ -100,6 +101,8 @@ export const SYSTEM_ROLES: readonly SystemRoleSeed[] = [
       all(EVENTS_PERMISSIONS.manage),
       all(EXAMS_PERMISSIONS.examRead),
       all(EXAMS_PERMISSIONS.examManage),
+      all(TIMETABLE_PERMISSIONS.bellRead),
+      all(TIMETABLE_PERMISSIONS.bellManage),
       all(EXAMS_PERMISSIONS.marksEnter),
       all(EXAMS_PERMISSIONS.marksCheck),
       all(EXAMS_PERMISSIONS.marksLock),
@@ -154,6 +157,8 @@ export const SYSTEM_ROLES: readonly SystemRoleSeed[] = [
       all(EVENTS_PERMISSIONS.manage),
       all(EXAMS_PERMISSIONS.examRead),
       all(EXAMS_PERMISSIONS.examManage),
+      all(TIMETABLE_PERMISSIONS.bellRead),
+      all(TIMETABLE_PERMISSIONS.bellManage),
       all(EXAMS_PERMISSIONS.marksEnter),
       all(EXAMS_PERMISSIONS.resultsRead),
       all(EXAMS_PERMISSIONS.reportCardPrint),
@@ -210,6 +215,7 @@ export const SYSTEM_ROLES: readonly SystemRoleSeed[] = [
       all(COMMUNICATION_PERMISSIONS.noticeRead),
       all(EVENTS_PERMISSIONS.read),
       all(EXAMS_PERMISSIONS.examRead),
+      all(TIMETABLE_PERMISSIONS.bellRead),
       ownClass(EXAMS_PERMISSIONS.marksEnter),
       ownClass(EXAMS_PERMISSIONS.marksCheck),
       ownClass(EXAMS_PERMISSIONS.resultsRead),
@@ -234,6 +240,7 @@ export const SYSTEM_ROLES: readonly SystemRoleSeed[] = [
       all(COMMUNICATION_PERMISSIONS.noticeRead),
       all(EVENTS_PERMISSIONS.read),
       all(EXAMS_PERMISSIONS.examRead),
+      all(TIMETABLE_PERMISSIONS.bellRead),
       ownClass(EXAMS_PERMISSIONS.marksEnter),
       ownClass(EXAMS_PERMISSIONS.marksCheck),
       ownClass(EXAMS_PERMISSIONS.resultsRead),

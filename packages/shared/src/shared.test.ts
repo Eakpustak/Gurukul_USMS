@@ -10,6 +10,7 @@ import { COMMUNICATION_PERMISSIONS } from './schemas/communication.js';
 import { EVENTS_PERMISSIONS } from './schemas/events.js';
 import { FEES_PERMISSIONS } from './schemas/fees.js';
 import { EXAMS_PERMISSIONS } from './schemas/exams.js';
+import { TIMETABLE_PERMISSIONS } from './schemas/timetable.js';
 import { FlagKeySchema, ModuleKeySchema } from './schemas/modules.js';
 
 describe('permissions', () => {
@@ -29,6 +30,7 @@ describe('permissions', () => {
       ...Object.values(EVENTS_PERMISSIONS),
       ...Object.values(FEES_PERMISSIONS),
       ...Object.values(EXAMS_PERMISSIONS),
+      ...Object.values(TIMETABLE_PERMISSIONS),
     ]);
     for (const r of SYSTEM_ROLES) {
       if (r.grants === '*') continue;

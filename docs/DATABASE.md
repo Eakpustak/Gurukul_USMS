@@ -85,7 +85,9 @@ erDiagram
 
 ### timetable (`tt_*`)
 
-`tt_periods(id, name, start, end, order)` · `tt_slots(id, section_id, day_of_week, period_id, subject_id, teacher_id, room?)` · `tt_substitutions(id, date, slot_id, substitute_teacher_id, reason)`
+**Implemented (slice 1, migration `tt_bell_schedules`):** `tt_bell_schedules(id, school_id, name 2–40 unique per school on lower(name), class_names text[], is_default bool (partial unique per school where true), created_by, updated_by, …)` · `tt_day_plans(id, school_id, schedule_id → cascade, weekdays smallint[] (1–7, 1–7 values, check), position)` · `tt_periods(id, school_id, plan_id → cascade, position, name 1–30, kind check period|break, start_min, end_min (minutes after midnight, 0–1439, end > start, check))`. RLS on all three. Weekdays disjoint per schedule, class names in one schedule, periods in order without overlaps: service. See `docs/modules/timetable.md`.
+
+**Planned:** `tt_slots(id, section_id, day_of_week, period_id → tt_periods restrict, subject_id, teacher_id, room?)` with versions (slice 2–3) · `tt_substitutions(id, date, slot_id, substitute_teacher_id, reason)`
 
 ### homework (`hw_*`)
 

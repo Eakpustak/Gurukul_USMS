@@ -1,0 +1,68 @@
+// timetable — tables owned by this module. Prefix: tim_*
+// FKs only to shared-kernel tables (MODULES.md §5). Run `pnpm db:migrate:dev` after adding models.
+//
+// Every table belongs to a school (ADR-020). Add to each model:
+//   schoolId String @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+//   school   School @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+// (+ the back-relation on School), make unique keys per school (@@unique([schoolId, …])), and
+// append to the migration:
+//   ALTER TABLE "<t>" ENABLE ROW LEVEL SECURITY;
+//   CREATE POLICY "school_isolation" ON "<t>" USING ("school_id" = app_school_id())
+//     WITH CHECK ("school_id" = app_school_id());
+// test/tenancy.test.ts fails for any table without them.
+
+/// A bell schedule (slice 1, timetable.md §13 (1)): used by the classes named (by class name, so it
+/// carries over years); one is the school default for the rest.
+model TtBellSchedule {
+  id         String      @id @default(uuid(7)) @db.Uuid
+  schoolId   String      @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school     School      @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  /// 2–40; unique per school in any case (functional index in the migration).
+  name       String
+  /// Class names that use this schedule; a name in one schedule only (service).
+  classNames String[]    @map("class_names")
+  /// The schedule for classes no schedule names. At most one per school (partial unique index).
+  isDefault  Boolean     @default(false) @map("is_default")
+  plans      TtDayPlan[]
+  createdBy  String?     @map("created_by") @db.Uuid
+  updatedBy  String?     @map("updated_by") @db.Uuid
+  createdAt  DateTime    @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt  DateTime    @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@index([schoolId])
+  @@map("tt_bell_schedules")
+}
+
+/// The periods of a schedule on chosen weekdays (1 = Monday … 7 = Sunday, disjoint per schedule).
+model TtDayPlan {
+  id         String         @id @default(uuid(7)) @db.Uuid
+  schoolId   String         @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school     School         @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  scheduleId String         @map("schedule_id") @db.Uuid
+  schedule   TtBellSchedule @relation(fields: [scheduleId], references: [id], onDelete: Cascade)
+  weekdays   Int[]          @db.SmallInt
+  position   Int            @db.SmallInt
+  periods    TtPeriod[]
+
+  @@index([scheduleId])
+  @@map("tt_day_plans")
+}
+
+/// A period or break of a day plan, in time order. Keeps its id when edited (the grid points at it).
+model TtPeriod {
+  id       String    @id @default(uuid(7)) @db.Uuid
+  schoolId String    @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school   School    @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  planId   String    @map("plan_id") @db.Uuid
+  plan     TtDayPlan @relation(fields: [planId], references: [id], onDelete: Cascade)
+  position Int       @db.SmallInt
+  name     String
+  /// period | break
+  kind     String
+  /// Minutes after midnight.
+  startMin Int       @map("start_min") @db.SmallInt
+  endMin   Int       @map("end_min") @db.SmallInt
+
+  @@index([planId])
+  @@map("tt_periods")
+}
