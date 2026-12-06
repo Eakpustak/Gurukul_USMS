@@ -14,8 +14,10 @@ export type ScheduleRow = NonNullable<Awaited<ReturnType<typeof bellRepo.find>>>
 
 /** Bell schedules (`tt_bell_schedules`) with their day plans and periods. */
 export const bellRepo = {
-  list(db: Q) {
+  /** A version's schedules, default first. */
+  list(db: Q, versionId: string) {
     return db.ttBellSchedule.findMany({
+      where: { versionId },
       orderBy: [{ isDefault: 'desc' }, { name: 'asc' }],
       include: withPlans,
     });
@@ -37,9 +39,9 @@ export const bellRepo = {
     return tx.ttBellSchedule.delete({ where: { id } });
   },
 
-  clearDefault(tx: Tx, keepId?: string) {
+  clearDefault(tx: Tx, versionId: string, keepId?: string) {
     return tx.ttBellSchedule.updateMany({
-      where: { isDefault: true, ...(keepId ? { id: { not: keepId } } : {}) },
+      where: { versionId, isDefault: true, ...(keepId ? { id: { not: keepId } } : {}) },
       data: { isDefault: false },
     });
   },
@@ -75,7 +77,7 @@ export const bellRepo = {
     return ids.length ? tx.ttPeriod.deleteMany({ where: { id: { in: ids } } }) : null;
   },
 
-  /** Serialises schedule edits of the school (default and class names are school-wide). */
+  /** Serialises timetable edits of the school (bells, then the grid: `gridRepo.lock`). */
   async lock(tx: Tx) {
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${'tt-bell-schedules'}), hashtext(app_school_id()::text))`;
   },

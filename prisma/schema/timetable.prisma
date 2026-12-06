@@ -11,17 +11,47 @@
 //     WITH CHECK ("school_id" = app_school_id());
 // test/tenancy.test.ts fails for any table without them.
 
-/// A bell schedule (slice 1, timetable.md §13 (1)): used by the classes named (by class name, so it
-/// carries over years); one is the school default for the rest.
+/// A timetable version (slice 3, timetable.md §13 (4)): the whole school's bells and weekly grid
+/// for a year, in effect from `startsOn` until the next published version of the year starts.
+model TtVersion {
+  id             String           @id @default(uuid(7)) @db.Uuid
+  schoolId       String           @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school         School           @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  academicYearId String           @map("academic_year_id") @db.Uuid
+  academicYear   AcademicYear     @relation(fields: [academicYearId], references: [id], onDelete: Restrict)
+  /// 2–40; unique per year in any case (functional index in the migration).
+  name           String
+  /// draft | published (DB check). A published version has a start date (DB check); at most one
+  /// published version of a year starts on a date (partial unique index).
+  status         String           @default("draft")
+  /// Planned on a draft, required once published; within the year (service).
+  startsOn       DateTime?        @map("starts_on") @db.Date
+  publishedAt    DateTime?        @map("published_at") @db.Timestamptz
+  publishedBy    String?          @map("published_by") @db.Uuid
+  schedules      TtBellSchedule[]
+  lessons        TtLesson[]
+  createdBy      String?          @map("created_by") @db.Uuid
+  updatedBy      String?          @map("updated_by") @db.Uuid
+  createdAt      DateTime         @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt      DateTime         @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@index([academicYearId])
+  @@map("tt_versions")
+}
+
+/// A bell schedule (slice 1, timetable.md §13 (1)) of a version (slice 3): used by the classes
+/// named (by class name); one is the version's default for the rest.
 model TtBellSchedule {
   id         String      @id @default(uuid(7)) @db.Uuid
   schoolId   String      @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
   school     School      @relation(fields: [schoolId], references: [id], onDelete: Restrict)
-  /// 2–40; unique per school in any case (functional index in the migration).
+  versionId  String      @map("version_id") @db.Uuid
+  version    TtVersion   @relation(fields: [versionId], references: [id], onDelete: Cascade)
+  /// 2–40; unique per version in any case (functional index in the migration).
   name       String
   /// Class names that use this schedule; a name in one schedule only (service).
   classNames String[]    @map("class_names")
-  /// The schedule for classes no schedule names. At most one per school (partial unique index).
+  /// The schedule for classes no schedule names. At most one per version (partial unique index).
   isDefault  Boolean     @default(false) @map("is_default")
   plans      TtDayPlan[]
   createdBy  String?     @map("created_by") @db.Uuid
@@ -29,7 +59,7 @@ model TtBellSchedule {
   createdAt  DateTime    @default(now()) @map("created_at") @db.Timestamptz
   updatedAt  DateTime    @updatedAt @map("updated_at") @db.Timestamptz
 
-  @@index([schoolId])
+  @@index([versionId])
   @@map("tt_bell_schedules")
 }
 
@@ -75,8 +105,8 @@ model TtLesson {
   id             String            @id @default(uuid(7)) @db.Uuid
   schoolId       String            @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
   school         School            @relation(fields: [schoolId], references: [id], onDelete: Restrict)
-  academicYearId String            @map("academic_year_id") @db.Uuid
-  academicYear   AcademicYear      @relation(fields: [academicYearId], references: [id], onDelete: Restrict)
+  versionId      String            @map("version_id") @db.Uuid
+  version        TtVersion         @relation(fields: [versionId], references: [id], onDelete: Cascade)
   /// 1 = Monday … 7 = Sunday.
   weekday        Int               @db.SmallInt
   periodId       String            @map("period_id") @db.Uuid
@@ -94,7 +124,7 @@ model TtLesson {
   createdAt      DateTime          @default(now()) @map("created_at") @db.Timestamptz
   updatedAt      DateTime          @updatedAt @map("updated_at") @db.Timestamptz
 
-  @@index([academicYearId, weekday])
+  @@index([versionId, weekday])
   @@index([periodId])
   @@index([staffId])
   @@map("tt_lessons")

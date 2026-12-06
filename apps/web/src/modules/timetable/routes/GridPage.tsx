@@ -22,7 +22,8 @@ import {
   toast,
 } from '@usms/ui';
 import { ApiError } from '../../../lib/api';
-import { useClassOptions, useGrid, useSaveCell } from '../api';
+import { useClassOptions, useGrid, usePickedVersion, useSaveCell, useVersions } from '../api';
+import { VersionBar } from '../components/VersionBar';
 import { fieldErrors } from '../errors';
 
 const BELLS: string = '/timetable';
@@ -57,7 +58,9 @@ export default function GridPage() {
     if (sectionId) localStorage.setItem(LAST, sectionId);
   }, [sectionId]);
 
-  const q = useGrid(sectionId);
+  const versions = useVersions();
+  const { versionId, ready, pick } = usePickedVersion(versions.data);
+  const q = useGrid(sectionId, versionId, ready || versions.isError);
   const [cell, setCell] = useState<{ weekday: number; period: Period } | null>(null);
   const [day, setDay] = useState<number | null>(null);
 
@@ -97,6 +100,10 @@ export default function GridPage() {
           </label>
         ) : null}
       </header>
+
+      {versions.data ? (
+        <VersionBar versions={versions.data} versionId={versionId} onPick={pick} />
+      ) : null}
 
       {classes.isPending || (sectionId && q.isPending) ? (
         <Skeleton className="h-96 w-full rounded-[10px]" aria-busy="true" />
@@ -166,6 +173,7 @@ export default function GridPage() {
       {cell && q.data ? (
         <CellEditor
           grid={q.data}
+          versionId={versionId}
           weekday={cell.weekday}
           period={cell.period}
           onClose={() => setCell(null)}
@@ -350,16 +358,18 @@ interface Row {
 
 function CellEditor({
   grid,
+  versionId,
   weekday,
   period,
   onClose,
 }: {
   grid: Grid;
+  versionId: string | undefined;
   weekday: number;
   period: Period;
   onClose: () => void;
 }) {
-  const save = useSaveCell(grid.section.id);
+  const save = useSaveCell(grid.section.id, versionId);
   const self = grid.section.id;
   const [rows, setRows] = useState<Row[]>(
     lessonsAt(grid, weekday, period.id).map((l) => ({

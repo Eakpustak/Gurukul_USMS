@@ -7,8 +7,8 @@ export default defineModule<PlatformContext>({
   key: 'timetable',
   name: 'Timetable',
   description:
-    "The school's bell schedules and each section's weekly timetable, with clash checks.",
-  version: '0.2.0',
+    "The school's bell schedules and each section's weekly timetable, with clash checks and dated versions.",
+  version: '0.3.0',
   group: 'academics',
   icon: 'calendar-clock',
   defaultEnabled: false,
@@ -21,7 +21,10 @@ export default defineModule<PlatformContext>({
       description: 'Add, change and remove bell schedules',
     },
     { key: TIMETABLE_PERMISSIONS.gridRead, description: "See any section's weekly timetable" },
-    { key: TIMETABLE_PERMISSIONS.gridManage, description: 'Build the weekly timetable' },
+    {
+      key: TIMETABLE_PERMISSIONS.gridManage,
+      description: 'Build the weekly timetable and its dated versions',
+    },
   ],
   flags: [],
   widgets: [],

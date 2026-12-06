@@ -8,7 +8,7 @@ From the date sheet to the printed report card: plan exams, enter marks, approve
 
 A paper can be **split into parts**, for example Theory 70 + Practical 30. Teachers then enter marks for each part.
 
-![A class's date sheet](images/datesheet.png)
+![A class's date sheet](../images/datesheet.png)
 
 ## 2. Hall tickets
 
@@ -20,7 +20,7 @@ From the date sheet, print a section's **hall tickets**, two to an A4 page, with
 
 A subject teacher sees only their subjects and sections. The class teacher can fill in any subject of their section.
 
-![The marks grid for a paper](images/marks.png)
+![The marks grid for a paper](../images/marks.png)
 
 ## 4. Checking and locking marks
 
@@ -36,13 +36,13 @@ Everyone involved gets a message at each step. A locked sheet can only be reopen
 
 **Grading** keeps the school's grade scales, for example the 8-point A1–E scale or a simple A–E, each used by chosen classes. It also sets the pass rule: the overall pass % and how many failed subjects still count as compartment.
 
-![Grade scales and the pass rule](images/grading.png)
+![Grade scales and the pass rule](../images/grading.png)
 
 ## 6. Results
 
 **Results** turns exams into a result: one exam (Half-yearly), or several with weights (for example Term 1 = Unit Test 1 20 % + Half-yearly 80 %), optionally counting the best of a few unit tests. The **result sheet** for a section shows every child's marks or %, grades, overall % and **Pass / Compartment / Fail**. It's marked provisional until all the mark sheets are locked.
 
-![A section's result sheet](images/result-sheet.png)
+![A section's result sheet](../images/result-sheet.png)
 
 ## 7. Remarks and co-scholastic grades
 

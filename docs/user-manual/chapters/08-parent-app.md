@@ -18,8 +18,8 @@ The home screen has a card for each part of school life:
 - **Results**: published results and the **report card** to download.
 - **Hall tickets**: to download before an exam.
 
-![The parent's home screen on a phone](images/parent-home.png)
+![The parent's home screen on a phone](../images/parent-home.png)
 
 > **Note:** Fees, results and hall tickets in the parent app each have their own switch. The school turns them on when it's ready, for example results only once they're published.
 
-![Fees in the parent app](images/parent-fees.png)
+![Fees in the parent app](../images/parent-fees.png)

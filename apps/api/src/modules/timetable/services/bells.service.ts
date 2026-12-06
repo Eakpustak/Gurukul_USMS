@@ -17,6 +17,8 @@ import { getSectionPlacement, listYearClasses } from '../../academics/index.js';
 import { listAcademicYears } from '../../core-settings/index.js';
 import { bellRepo, type ScheduleRow } from '../repo/timetable.repo.js';
 import { gridRepo } from '../repo/grid.repo.js';
+import { versionRepo } from '../repo/version.repo.js';
+import { assertEditable, pickVersion, versionForNewBell } from './versions.service.js';
 
 type Body = z.output<typeof BellScheduleInputSchema>;
 
@@ -67,7 +69,7 @@ const asBody = (s: ScheduleRow) => {
 
 /**
  * Bell schedules (timetable slice 1, timetable.md §13 (1)): periods and breaks per day plan,
- * used by named classes, one school default.
+ * used by named classes, one default; each version has its own (slice 3).
  */
 export function bellsService(ctx: PlatformContext) {
   const changed = () => ctx.sse.broadcast('timetable.changed', { id: null });
@@ -149,12 +151,35 @@ export function bellsService(ctx: PlatformContext) {
       }
   }
 
-  async function save(body: Body, meta: AuditRequestMeta, id?: string) {
+  /** The schedule's version (or the one a new schedule goes to), if it may still change. */
+  async function versionOf(
+    tx: Tx,
+    meta: AuditRequestMeta,
+    opts: { id?: string; versionId?: string },
+  ) {
+    let versionId = opts.versionId;
+    if (opts.id) {
+      const row = await bellRepo.find(tx, opts.id);
+      if (!row) throw errors.notFound('Bell schedule');
+      versionId = row.versionId;
+    }
+    const version = opts.id
+      ? await pickVersion(tx, null, {
+          versionId,
+          yearId: (await versionRepo.find(tx, versionId!))!.academicYearId,
+        })
+      : await versionForNewBell(ctx, tx, versionId, meta);
+    assertEditable(version!);
+    return version!;
+  }
+
+  async function save(body: Body, meta: AuditRequestMeta, id?: string, versionId?: string) {
     try {
       const row = await ctx.db.$transaction(async (tx) => {
         await bellRepo.lock(tx);
         await gridRepo.lock(tx);
-        const all = await bellRepo.list(tx);
+        const version = await versionOf(tx, meta, { id, versionId });
+        const all = await bellRepo.list(tx, version.id);
         const before = id ? all.find((s) => s.id === id) : undefined;
         if (id && !before) throw errors.notFound('Bell schedule');
 
@@ -185,7 +210,7 @@ export function bellsService(ctx: PlatformContext) {
         if (before && JSON.stringify(asBody(before)) === JSON.stringify(next)) return null;
         await guardLessons(tx, all, before, body, isDefault);
 
-        if (isDefault) await bellRepo.clearDefault(tx, id);
+        if (isDefault) await bellRepo.clearDefault(tx, version.id, id);
         const head = {
           name: body.name,
           classNames: body.classNames,
@@ -194,7 +219,7 @@ export function bellsService(ctx: PlatformContext) {
         };
         const sched = before
           ? await bellRepo.update(tx, before.id, head)
-          : await bellRepo.create(tx, { ...head, createdBy: meta.actorId });
+          : await bellRepo.create(tx, { ...head, versionId: version.id, createdBy: meta.actorId });
 
         // Plans and periods: keep the ones sent back by id, add new ones, drop the rest.
         const keptPlans = new Set(body.plans.flatMap((p) => (p.id ? [p.id] : [])));
@@ -225,8 +250,8 @@ export function bellsService(ctx: PlatformContext) {
           action: before ? 'timetable.bell.update' : 'timetable.bell.create',
           entity: 'tt_bell_schedule',
           entityId: sched.id,
-          ...(before ? { before: asBody(before) } : {}),
-          after: next,
+          ...(before ? { before: { ...asBody(before), version: version.name } } : {}),
+          after: { ...next, version: version.name },
         });
         return (await bellRepo.find(tx, sched.id))!;
       });
@@ -240,27 +265,33 @@ export function bellsService(ctx: PlatformContext) {
   }
 
   return {
-    async list(who: Principal): Promise<BellSchedules> {
-      const years = await listAcademicYears(ctx.db);
-      const current = years.find((y) => y.isCurrent);
-      const classes = current ? await listYearClasses(ctx.db, current.id) : [];
+    async list(who: Principal, versionId?: string): Promise<BellSchedules> {
+      let yearId = (await listAcademicYears(ctx.db)).find((y) => y.isCurrent)?.id;
+      if (versionId) yearId = (await versionRepo.find(ctx.db, versionId))?.academicYearId;
+      if (versionId && !yearId) throw errors.notFound('Timetable version');
+      const version = yearId ? await pickVersion(ctx.db, who, { versionId, yearId }) : null;
+      const classes = yearId ? await listYearClasses(ctx.db, yearId) : [];
       return {
-        data: (await bellRepo.list(ctx.db)).map(bellView),
+        version,
+        data: version ? (await bellRepo.list(ctx.db, version.id)).map(bellView) : [],
         classNames: [...new Set(classes.map((c) => c.name))],
-        canManage: scopeFor(who, TIMETABLE_PERMISSIONS.bellManage) !== null,
+        // An ended version stays as it was (slice 3).
+        canManage:
+          scopeFor(who, TIMETABLE_PERMISSIONS.bellManage) !== null && version?.state !== 'past',
       };
     },
 
-    create: (body: Body, meta: AuditRequestMeta) => save(body, meta),
+    create: (body: Body, meta: AuditRequestMeta, versionId?: string) =>
+      save(body, meta, undefined, versionId),
     update: (id: string, body: Body, meta: AuditRequestMeta) => save(body, meta, id),
 
     async remove(id: string, meta: AuditRequestMeta) {
       await ctx.db.$transaction(async (tx) => {
         await bellRepo.lock(tx);
         await gridRepo.lock(tx);
-        const all = await bellRepo.list(tx);
-        const before = all.find((s) => s.id === id);
-        if (!before) throw errors.notFound('Bell schedule');
+        const version = await versionOf(tx, meta, { id });
+        const all = await bellRepo.list(tx, version.id);
+        const before = all.find((s) => s.id === id)!;
         if (
           (
             await gridRepo.onPeriods(
@@ -279,7 +310,7 @@ export function bellsService(ctx: PlatformContext) {
           action: 'timetable.bell.delete',
           entity: 'tt_bell_schedule',
           entityId: id,
-          before: asBody(before),
+          before: { ...asBody(before), version: version.name },
         });
       });
       changed();

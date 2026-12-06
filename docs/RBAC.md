@@ -31,49 +31,49 @@ User ──< UserRole >── Role ──< RolePermission(permission, scope) >�
 
 ## 3. Starter matrix (✓ = yes · own = scoped · — = no) — _seed defaults; editable_
 
-| Capability                         | SA  | Principal | Admin | Acct | Teacher | CT  | Parent | Student |
-| ---------------------------------- | --- | --------- | ----- | ---- | ------- | --- | ------ | ------- |
-| Manage modules/flags               | ✓   | —         | —     | —    | —       | —   | —      | —       |
-| Manage roles/users                 | ✓   | —         | —     | —    | —       | —   | —      | —       |
-| View audit log                     | ✓   | ✓         | —     | —    | —       | —   | —      | —       |
-| Students: read                     | ✓   | ✓         | ✓     | ✓    | own     | own | own    | own     |
-| Students: create/edit              | ✓   | —         | ✓     | —    | —       | —   | —      | —       |
-| Students: promote                  | ✓   | ✓         | ✓     | —    | —       | —   | —      | —       |
-| Attendance: mark                   | ✓   | —         | ✓     | —    | own     | own | —      | —       |
-| Attendance: view                   | ✓   | ✓         | ✓     | —    | own     | own | own    | own     |
-| Exams: date sheets view            | ✓   | ✓         | ✓     | —    | ✓       | ✓   | —      | —       |
-| Exams: add exams, date sheets      | ✓   | ✓         | ✓     | —    | —       | —   | —      | —       |
-| Exams: enter marks²                | ✓   | ✓         | ✓     | —    | own     | own | —      | —       |
-| Exams: check marks³                | ✓   | ✓         | —     | —    | own     | own | —      | —       |
-| Exams: lock / unlock marks         | ✓   | ✓         | —     | —    | —       | —   | —      | —       |
-| Exams: publish results             | ✓   | ✓         | —     | —    | —       | —   | —      | —       |
-| Results: view⁴                     | ✓   | ✓         | ✓     | —    | own     | own | own    | own     |
-| Timetable: bell schedules view     | ✓   | ✓         | ✓     | —    | ✓       | ✓   | —      | —       |
-| Timetable: bell schedules edit     | ✓   | ✓         | ✓     | —    | —       | —   | —      | —       |
-| Timetable: weekly grid view        | ✓   | ✓         | ✓     | —    | ✓       | ✓   | —      | —       |
-| Timetable: weekly grid edit        | ✓   | ✓         | ✓     | —    | —       | —   | —      | —       |
-| Fees: structure view               | ✓   | ✓         | ✓     | ✓    | —       | —   | —      | —       |
-| Fees: structure edit               | ✓   | —         | —     | ✓    | —       | —   | —      | —       |
-| Fees: concessions view             | ✓   | ✓         | ✓     | ✓    | —       | —   | —      | —       |
-| Fees: concession add               | ✓   | —         | —     | ✓    | —       | —   | —      | —       |
-| Fees: concession approve, rules    | ✓   | ✓         | —     | —    | —       | —   | —      | —       |
-| Fees: dues view                    | ✓   | ✓         | ✓     | ✓    | —       | —   | —      | —       |
-| Fees: raise dues                   | ✓   | —         | —     | ✓    | —       | —   | —      | —       |
-| Fees: collect                      | ✓   | —         | ✓     | ✓    | —       | —   | pay    | —       |
-| Fees: close own day                | ✓   | —         | ✓     | ✓    | —       | —   | —      | —       |
-| Fees: all counters, reopen/approve | ✓   | ✓         | —     | view | —       | —   | —      | —       |
-| Fees: late fine rule, waive fines  | ✓   | ✓         | —     | —    | —       | —   | —      | —       |
-| Fees: reports, defaulters          | ✓   | ✓         | —     | ✓    | —       | —   | —      | —       |
-| Fees: send reminders               | ✓   | —         | —     | ✓    | —       | —   | —      | —       |
-| Fees: cancel receipt               | ✓   | ✓         | —     | —    | —       | —   | —      | —       |
-| Fees: view dues                    | ✓   | ✓         | ✓     | ✓    | —       | own | own    | —       |
-| Notices: publish                   | ✓   | ✓         | ✓     | —    | own     | own | —      | —       |
-| Notices: read                      | ✓   | ✓         | ✓     | ✓    | ✓       | ✓   | ✓      | ✓       |
-| Events: add/change                 | ✓   | ✓         | ✓     | —    | —       | —   | —      | —       |
-| Events: view                       | ✓   | ✓         | ✓     | ✓    | ✓       | ✓   | own¹   | —       |
-| Certificates: issue                | ✓   | approve   | ✓     | —    | —       | —   | —      | —       |
-| Reports: finance                   | ✓   | ✓         | —     | ✓    | —       | —   | —      | —       |
-| Data import/export                 | ✓   | —         | ✓     | —    | —       | —   | —      | —       |
+| Capability                               | SA  | Principal | Admin | Acct | Teacher | CT  | Parent | Student |
+| ---------------------------------------- | --- | --------- | ----- | ---- | ------- | --- | ------ | ------- |
+| Manage modules/flags                     | ✓   | —         | —     | —    | —       | —   | —      | —       |
+| Manage roles/users                       | ✓   | —         | —     | —    | —       | —   | —      | —       |
+| View audit log                           | ✓   | ✓         | —     | —    | —       | —   | —      | —       |
+| Students: read                           | ✓   | ✓         | ✓     | ✓    | own     | own | own    | own     |
+| Students: create/edit                    | ✓   | —         | ✓     | —    | —       | —   | —      | —       |
+| Students: promote                        | ✓   | ✓         | ✓     | —    | —       | —   | —      | —       |
+| Attendance: mark                         | ✓   | —         | ✓     | —    | own     | own | —      | —       |
+| Attendance: view                         | ✓   | ✓         | ✓     | —    | own     | own | own    | own     |
+| Exams: date sheets view                  | ✓   | ✓         | ✓     | —    | ✓       | ✓   | —      | —       |
+| Exams: add exams, date sheets            | ✓   | ✓         | ✓     | —    | —       | —   | —      | —       |
+| Exams: enter marks²                      | ✓   | ✓         | ✓     | —    | own     | own | —      | —       |
+| Exams: check marks³                      | ✓   | ✓         | —     | —    | own     | own | —      | —       |
+| Exams: lock / unlock marks               | ✓   | ✓         | —     | —    | —       | —   | —      | —       |
+| Exams: publish results                   | ✓   | ✓         | —     | —    | —       | —   | —      | —       |
+| Results: view⁴                           | ✓   | ✓         | ✓     | —    | own     | own | own    | own     |
+| Timetable: bell schedules view           | ✓   | ✓         | ✓     | —    | ✓       | ✓   | —      | —       |
+| Timetable: bell schedules edit           | ✓   | ✓         | ✓     | —    | —       | —   | —      | —       |
+| Timetable: weekly grid view              | ✓   | ✓         | ✓     | —    | ✓       | ✓   | —      | —       |
+| Timetable: weekly grid and versions edit | ✓   | ✓         | ✓     | —    | —       | —   | —      | —       |
+| Fees: structure view                     | ✓   | ✓         | ✓     | ✓    | —       | —   | —      | —       |
+| Fees: structure edit                     | ✓   | —         | —     | ✓    | —       | —   | —      | —       |
+| Fees: concessions view                   | ✓   | ✓         | ✓     | ✓    | —       | —   | —      | —       |
+| Fees: concession add                     | ✓   | —         | —     | ✓    | —       | —   | —      | —       |
+| Fees: concession approve, rules          | ✓   | ✓         | —     | —    | —       | —   | —      | —       |
+| Fees: dues view                          | ✓   | ✓         | ✓     | ✓    | —       | —   | —      | —       |
+| Fees: raise dues                         | ✓   | —         | —     | ✓    | —       | —   | —      | —       |
+| Fees: collect                            | ✓   | —         | ✓     | ✓    | —       | —   | pay    | —       |
+| Fees: close own day                      | ✓   | —         | ✓     | ✓    | —       | —   | —      | —       |
+| Fees: all counters, reopen/approve       | ✓   | ✓         | —     | view | —       | —   | —      | —       |
+| Fees: late fine rule, waive fines        | ✓   | ✓         | —     | —    | —       | —   | —      | —       |
+| Fees: reports, defaulters                | ✓   | ✓         | —     | ✓    | —       | —   | —      | —       |
+| Fees: send reminders                     | ✓   | —         | —     | ✓    | —       | —   | —      | —       |
+| Fees: cancel receipt                     | ✓   | ✓         | —     | —    | —       | —   | —      | —       |
+| Fees: view dues                          | ✓   | ✓         | ✓     | ✓    | —       | own | own    | —       |
+| Notices: publish                         | ✓   | ✓         | ✓     | —    | own     | own | —      | —       |
+| Notices: read                            | ✓   | ✓         | ✓     | ✓    | ✓       | ✓   | ✓      | ✓       |
+| Events: add/change                       | ✓   | ✓         | ✓     | —    | —       | —   | —      | —       |
+| Events: view                             | ✓   | ✓         | ✓     | ✓    | ✓       | ✓   | own¹   | —       |
+| Certificates: issue                      | ✓   | approve   | ✓     | —    | —       | —   | —      | —       |
+| Reports: finance                         | ✓   | ✓         | —     | ✓    | —       | —   | —      | —       |
+| Data import/export                       | ✓   | —         | ✓     | —    | —       | —   | —      | —       |
 
 \* needs reason + second-person approval above a threshold (configurable). ¹ events for everyone only (not staff-only ones). ² `exams:marks:enter`: own = subjects a teacher teaches in a section, plus every subject of a class teacher's own section (decided 2026-12-02, `exams.md §13`). ³ `exams:marks:check`: own = sections the user is class teacher of. ⁴ `exams:results:read` (result sheets, slice 5): own = sections the user is class teacher of; parents (`exams:child:read`, own children) see published results only, behind flag `exams.parent_results`. `exams:reportcard:print` (slice 7): principal and office all, teachers own-class (class teacher's sections); `exams:remarks:write` (remarks and co-scholastic grades, slices 7–8): principal all, teachers own-class; `exams:hallticket:print` (slice 9): principal and office all, teachers own-class (class teacher's sections); `exams:reportcard:manage`: principal. `exams:results:publish`: principal (`exams.md §13` (8)).
 
