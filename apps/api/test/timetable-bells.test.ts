@@ -243,6 +243,9 @@ describe('timetable: bell schedules', () => {
     expect(await audits('timetable.bell.update')).toBe(n);
   });
 
+  /** An id that surely isn't `id`: its last digit changed (setting it to '0' was a no-op 1 time in 16). */
+  const otherId = (id: string) => id.slice(0, -1) + (id.endsWith('0') ? '1' : '0');
+
   it('ids of another schedule are refused', async () => {
     const reg = (await api('GET', '/bell-schedules', office)).json().data[0];
     const prim = (await api('GET', '/bell-schedules', office)).json().data[1];
@@ -253,8 +256,7 @@ describe('timetable: bell schedules', () => {
     expect(res.statusCode).toBe(400);
     expect(res.json().errors[0].path).toBe('plans.0.periods.0.id');
     expect(
-      (await api('PUT', `/bell-schedules/${regular.replace(/.$/, '0')}`, office, primary()))
-        .statusCode,
+      (await api('PUT', `/bell-schedules/${otherId(regular)}`, office, primary())).statusCode,
     ).toBe(404);
   });
 
