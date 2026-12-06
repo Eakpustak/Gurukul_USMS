@@ -20,6 +20,9 @@ model SchoolProfile {
   /// Free text, e.g. "BSE Odisha" for a state board.
   boardName     String?  @map("board_name")
   updatedBy     String?  @map("updated_by") @db.Uuid
+  /// Setup guide (core.settings): hidden from the dashboard, and steps marked done by hand.
+  setupHiddenAt DateTime? @map("setup_hidden_at") @db.Timestamptz
+  setupMarked   String[]  @default([]) @map("setup_marked")
   createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz
   updatedAt     DateTime @updatedAt @map("updated_at") @db.Timestamptz
 

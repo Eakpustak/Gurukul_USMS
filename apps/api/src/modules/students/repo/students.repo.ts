@@ -72,6 +72,10 @@ function whereOf(f: StudentFilter): Prisma.StudentWhereInput {
 }
 
 export const studentsRepo = {
+  /** Setup guide: a student is on the register. */
+  async hasStudents(db: Q) {
+    return (await db.student.count({ where: { status: 'active' } })) > 0;
+  },
   async list(db: Db, f: StudentFilter, page: number, pageSize: number) {
     const where = whereOf(f);
     const [total, rows] = await Promise.all([

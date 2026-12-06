@@ -13,9 +13,21 @@ import {
 import type { PlatformContext } from '../../../platform/context.js';
 import { auditMeta } from '../../../platform/http/meta.js';
 import { createModulesService } from '../services/modules.service.js';
+import { modulesRepo } from '../repo/modules.repo.js';
 
 export async function modulesRoutes(app: FastifyInstance, ctx: PlatformContext) {
   const r = app.withTypeProvider<ZodTypeProvider>();
+
+  ctx.setup.step({
+    key: 'modules',
+    moduleKey: 'core.modules',
+    order: 80,
+    title: 'Turn on what you use',
+    body: 'Attendance, fees, exams, timetable… switch on the modules your school needs.',
+    path: '/modules',
+    permission: CORE_PERMISSIONS.moduleManage,
+    done: (db) => modulesRepo.anyTurnedOn(db),
+  });
   const svc = createModulesService(ctx, ctx.instanceId);
   const { authenticate, requirePermission } = ctx.guards;
 

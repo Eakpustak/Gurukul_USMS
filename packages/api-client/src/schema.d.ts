@@ -564,6 +564,10 @@ export interface paths {
                                 logins: number;
                                 modulesOn: number;
                                 lastSignInAt: string | null;
+                                setup: {
+                                    done: number;
+                                    total: number;
+                                };
                             }[];
                             baseDomain: string | null;
                         };
@@ -612,6 +616,10 @@ export interface paths {
                                 logins: number;
                                 modulesOn: number;
                                 lastSignInAt: string | null;
+                                setup: {
+                                    done: number;
+                                    total: number;
+                                };
                             };
                             admin: {
                                 email: string;
@@ -680,6 +688,10 @@ export interface paths {
                             logins: number;
                             modulesOn: number;
                             lastSignInAt: string | null;
+                            setup: {
+                                done: number;
+                                total: number;
+                            };
                         };
                     };
                 };
@@ -1676,6 +1688,100 @@ export interface paths {
                                 /** @enum {string} */
                                 scope: "all" | "own-class" | "own-children" | "own-record";
                             }[];
+                        };
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/setup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Setup guide: the steps to get the school going and which are done */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            steps: {
+                                key: string;
+                                title: string;
+                                body: string;
+                                path: string;
+                                hash: string | null;
+                                done: boolean;
+                                marked: boolean;
+                                canDo: boolean;
+                            }[];
+                            done: number;
+                            total: number;
+                            hidden: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        /** Hide or show the setup guide, or mark a step done by hand */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        hidden?: boolean;
+                        mark?: {
+                            key: string;
+                            done: boolean;
+                        };
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            steps: {
+                                key: string;
+                                title: string;
+                                body: string;
+                                path: string;
+                                hash: string | null;
+                                done: boolean;
+                                marked: boolean;
+                                canDo: boolean;
+                            }[];
+                            done: number;
+                            total: number;
+                            hidden: boolean;
                         };
                     };
                 };

@@ -22,6 +22,21 @@ export const settingsRepo = {
     });
   },
 
+  setupState(db: Q) {
+    return db.schoolProfile.findFirst({ select: { setupHiddenAt: true, setupMarked: true } });
+  },
+  setSetup(tx: Tx, data: { setupHiddenAt?: Date | null; setupMarked?: string[] }) {
+    return tx.schoolProfile.update({ where: { schoolId: tenant.requireSchoolId() }, data });
+  },
+  /** Setup guide: the profile has the contact details parents and receipts use. */
+  async profileFilled(db: Q) {
+    const p = await db.schoolProfile.findFirst({ select: { address: true, phone: true } });
+    return Boolean(p?.address?.trim() && p.phone?.trim());
+  },
+  async hasCurrentYear(db: Q) {
+    return (await db.academicYear.count({ where: { isCurrent: true } })) > 0;
+  },
+
   listYears(db: Q) {
     return db.academicYear.findMany({ orderBy: { startDate: 'desc' } });
   },

@@ -430,11 +430,12 @@ function Schools() {
         </Card>
       ) : (
         <Card className="overflow-x-auto p-0">
-          <table className="w-full min-w-[760px] text-sm">
+          <table className="w-full min-w-[860px] text-sm">
             <thead className="border-b border-border text-left text-xs uppercase tracking-wide text-muted">
               <tr>
                 <th className="px-4 py-2.5 font-medium">School</th>
                 <th className="px-3 py-2.5 font-medium">Status</th>
+                <th className="px-3 py-2.5 font-medium">Setup</th>
                 <th className="px-3 py-2.5 text-right font-medium">Students</th>
                 <th className="px-3 py-2.5 text-right font-medium">Staff</th>
                 <th className="px-3 py-2.5 text-right font-medium">Logins</th>
@@ -456,6 +457,9 @@ function Schools() {
                     <Badge tone={s.status === 'active' ? 'success' : 'danger'}>
                       {s.status === 'active' ? 'Active' : 'Suspended'}
                     </Badge>
+                  </td>
+                  <td className="px-3 py-3">
+                    <SetupProgress done={s.setup.done} total={s.setup.total} />
                   </td>
                   <td className="px-3 py-3 text-right tabular-nums">{s.students}</td>
                   <td className="px-3 py-3 text-right tabular-nums">{s.staff}</td>
@@ -963,5 +967,23 @@ function ActivityList() {
         </Card>
       )}
     </section>
+  );
+}
+
+/** "5/8" with a thin bar: how far the school's own setup guide has got. */
+function SetupProgress({ done, total }: { done: number; total: number }) {
+  const pct = total ? Math.round((done / total) * 100) : 0;
+  return (
+    <div className="flex items-center gap-2" title={`${done} of ${total} setup steps done`}>
+      <div className="h-1.5 w-14 overflow-hidden rounded-full bg-surface-2">
+        <div
+          className={cn('h-full', done === total ? 'bg-success' : 'bg-brand')}
+          style={{ width: `${pct}%` }}
+        />
+      </div>
+      <span className="text-xs tabular-nums text-muted">
+        {done}/{total}
+      </span>
+    </div>
   );
 }

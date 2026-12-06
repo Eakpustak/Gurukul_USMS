@@ -163,6 +163,7 @@ describe('platform console — schools', () => {
         'logins',
         'modulesOn',
         'name',
+        'setup',
         'slug',
         'staff',
         'status',
@@ -185,6 +186,9 @@ describe('platform console — schools', () => {
     expect(body.school).toMatchObject({ slug, name: 'Sunrise Public School', status: 'active' });
     expect(body.school.logins).toBe(1);
     expect(body.school.modulesOn).toBeGreaterThan(0);
+    // A new school starts its setup guide at zero.
+    expect(body.school.setup.done).toBe(0);
+    expect(body.school.setup.total).toBeGreaterThanOrEqual(5);
     schoolId = body.school.id;
     adminPassword = body.admin.temporaryPassword;
 

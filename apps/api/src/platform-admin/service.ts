@@ -20,6 +20,7 @@ import {
   verifyPassword,
 } from '../modules/core-auth/index.js';
 import { grantSchoolOwner } from '../modules/core-rbac/index.js';
+import { setupProgress } from '../modules/core-settings/index.js';
 import { platformRepo } from './repo/platform.repo.js';
 import { newTotpSecret, totpUri, verifyTotp } from './totp.js';
 
@@ -138,6 +139,14 @@ export function platformService(ctx: PlatformContext) {
 
   async function schoolsView(): Promise<PlatformSchool[]> {
     const [rows, counts] = await Promise.all([platformRepo.schools(db), platformRepo.counts(db)]);
+    // Setup guide progress: each school's steps answered yes/no inside that school.
+    const setup = new Map(
+      await Promise.all(
+        rows.map(
+          async (s) => [s.id, await tenant.run(s.id, () => setupProgress(ctx, db))] as const,
+        ),
+      ),
+    );
     return rows.map((s) => {
       const c = counts.get(s.id);
       return {
@@ -151,6 +160,7 @@ export function platformService(ctx: PlatformContext) {
         logins: c?.logins ?? 0,
         modulesOn: c?.modulesOn ?? 0,
         lastSignInAt: c?.lastSignInAt?.toISOString() ?? null,
+        setup: setup.get(s.id) ?? { done: 0, total: 0 },
       };
     });
   }

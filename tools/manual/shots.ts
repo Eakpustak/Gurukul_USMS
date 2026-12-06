@@ -45,6 +45,11 @@ interface Shot {
   /** Runs in the page after it has loaded (helpers: pick, type, click, scrollTo). */
   act?: (c: Ctx) => string;
   height?: number;
+  /**
+   * Rewrites one API answer for this shot only, e.g. to show the setup guide as a brand-new
+   * school sees it while the demo school is fully set up. The page itself is the real app.
+   */
+  respond?: { path: string; edit: (body: any) => unknown }; // eslint-disable-line @typescript-eslint/no-explicit-any
 }
 
 const SHOTS: Shot[] = [
@@ -55,6 +60,19 @@ const SHOTS: Shot[] = [
     who: 'office',
     path: () => '/',
     act: () => `await key('k', true); await type('input', 'Aarav'); await wait(900);`,
+  },
+  {
+    name: 'setup-guide',
+    who: 'admin',
+    path: () => '/',
+    respond: {
+      path: '/api/v1/setup',
+      // A school two steps in: profile and year done, the rest to do.
+      edit: (g: { steps: Array<{ key: string; done: boolean; marked: boolean }> }) => {
+        const steps = g.steps.map((x, i) => ({ ...x, done: i < 2, marked: false }));
+        return { ...g, steps, done: 2, hidden: false };
+      },
+    },
   },
   { name: 'settings', who: 'admin', path: () => '/settings' },
   { name: 'calendar', who: 'office', path: () => '/calendar' },
@@ -205,6 +223,8 @@ function stopAll() {
 class Page {
   private n = 0;
   console: string[] = [];
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  onPaused?: (p: Record<string, any>) => Promise<void>;
   private waits = new Map<number, (v: { result?: unknown; error?: { message: string } }) => void>();
   private constructor(private ws: WebSocket) {
     ws.addEventListener('message', (e) => {
@@ -228,6 +248,7 @@ class Page {
             )
             .join(' '),
         );
+      else if (msg.method === 'Fetch.requestPaused') void this.onPaused?.(msg.params!);
       else if (msg.method === 'Runtime.exceptionThrown')
         this.console.push(msg.params!.exceptionDetails?.exception?.description ?? 'exception');
       else if (msg.method === 'Network.loadingFailed')
@@ -494,6 +515,25 @@ async function main() {
         }
         signedIn = s.who;
       }
+      if (s.respond) {
+        const { edit } = s.respond;
+        page.onPaused = async (p) => {
+          const r = await page.send<{ body: string; base64Encoded: boolean }>(
+            'Fetch.getResponseBody',
+            { requestId: p.requestId },
+          );
+          const text = r.base64Encoded ? Buffer.from(r.body, 'base64').toString('utf8') : r.body;
+          await page.send('Fetch.fulfillRequest', {
+            requestId: p.requestId,
+            responseCode: p.responseStatusCode ?? 200,
+            responseHeaders: [{ name: 'content-type', value: 'application/json' }],
+            body: Buffer.from(JSON.stringify(edit(JSON.parse(text)))).toString('base64'),
+          });
+        };
+        await page.send('Fetch.enable', {
+          patterns: [{ urlPattern: `*${s.respond.path}`, requestStage: 'Response' }],
+        });
+      }
       await page.goto(`${WEB}${s.path(c)}`);
       if (s.who && (await page.eval<string>('location.pathname')).startsWith('/login'))
         throw new Error(`not signed in as ${s.who} (sent back to the sign-in page)`);
@@ -516,6 +556,11 @@ async function main() {
         /* best effort */
       }
       console.error(`  ✗ ${s.name}: ${(e as Error).message}`);
+    } finally {
+      if (s.respond) {
+        page.onPaused = undefined;
+        await page.send('Fetch.disable').catch(() => undefined);
+      }
     }
   }
   stopAll();

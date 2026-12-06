@@ -14,6 +14,21 @@ const withSections = {
 };
 
 export const academicsRepo = {
+  /** Setup guide: the current year has a class with a section. */
+  async hasSections(db: Q) {
+    return (
+      (await db.section.count({ where: { schoolClass: { academicYear: { isCurrent: true } } } })) >
+      0
+    );
+  },
+  /** Setup guide: a class of the current year has its subjects. */
+  async hasClassSubjects(db: Q) {
+    return (
+      (await db.classSubject.count({
+        where: { schoolClass: { academicYear: { isCurrent: true } } },
+      })) > 0
+    );
+  },
   listClasses(db: Q, academicYearId: string) {
     return db.schoolClass.findMany({
       where: { academicYearId },

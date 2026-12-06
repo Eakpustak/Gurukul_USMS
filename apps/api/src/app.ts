@@ -34,6 +34,7 @@ import { createPrincipalLoader } from './modules/core-rbac/index.js';
 import { schoolHint, Schools } from './platform/schools.js';
 import { tenant } from './platform/tenant.js';
 import { createSecrets } from './platform/secrets.js';
+import { SetupGuide } from './platform/setup.js';
 import { platformAdminRoutes } from './platform-admin/routes.js';
 
 export interface BuildOptions {
@@ -130,6 +131,7 @@ export async function buildApp({
     imports: new Imports(),
     schools,
     secrets: createSecrets(config),
+    setup: new SetupGuide(registry),
   };
   ctx.files = createFiles(ctx);
 

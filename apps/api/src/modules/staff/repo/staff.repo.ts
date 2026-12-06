@@ -49,6 +49,14 @@ function whereOf(f: StaffFilter): Prisma.StaffWhereInput {
 }
 
 export const staffRepo = {
+  /** Setup guide: someone is on the staff register. */
+  async hasStaff(db: Q) {
+    return (await db.staff.count({ where: { status: 'active' } })) > 0;
+  },
+  /** Setup guide: a staff member can sign in. */
+  async hasStaffLogin(db: Q) {
+    return (await db.staff.count({ where: { status: 'active', userId: { not: null } } })) > 0;
+  },
   async list(db: Db, f: StaffFilter, yearId: string | null, page: number, pageSize: number) {
     const where = whereOf(f);
     const [total, rows] = await Promise.all([

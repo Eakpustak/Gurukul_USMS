@@ -2,6 +2,25 @@
 
 A few things are set once, at the start: the school's details, the academic year and its calendar, how parents sign in, and which parts of the app you use.
 
+## The setup guide
+
+A new school's home screen opens with **Get your school ready**, a short list of the steps that get you going, in order:
+
+1. Fill in the school profile (address and phone).
+2. Set up the academic year.
+3. Add classes and sections.
+4. Choose subjects for each class.
+5. Add your staff.
+6. Give teachers app access.
+7. Add your students.
+8. Turn on the parts of the app you use.
+
+Each step has a button that opens the right page. It ticks itself as soon as it's done, for example when the first student is added, so there is nothing to mark. A step that doesn't apply to you (say, you don't give teachers logins yet) can be **skipped**; **Undo** brings it back. Steps for parts of the app that are switched off don't appear.
+
+The guide disappears when every step is done. **Hide** takes it off the home screen sooner; **Settings → Setup guide** shows it again. Only the Super Admin sees it, along with anyone whose role can edit the school profile.
+
+![The setup guide on a new school's home screen](../images/setup-guide.png)
+
 ## School profile
 
 **Settings → School profile** holds the school's name, address, phone, board and affiliation number. They appear on receipts, ID cards, report cards and hall tickets, so check them before printing anything.
@@ -12,7 +31,7 @@ A few things are set once, at the start: the school's details, the academic year
 
 Add the year (for example 2026-27) with its first and last day in **Settings → Academic years**, and make it the current year. Most pages work on the current year; reports let you look back at earlier ones.
 
-> **Tip:** Until a year is set, the home screen shows a reminder to set one up.
+> **Tip:** Until a year is set, the setup guide on the home screen keeps it as the next step.
 
 ## School calendar
 

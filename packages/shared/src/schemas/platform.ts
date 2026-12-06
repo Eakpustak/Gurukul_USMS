@@ -83,6 +83,8 @@ export const PlatformSchoolSchema = z.object({
   logins: z.number().int(),
   modulesOn: z.number().int(),
   lastSignInAt: z.string().nullable(),
+  /** Setup guide progress: steps done of the steps for its modules. */
+  setup: z.object({ done: z.number().int(), total: z.number().int() }),
 });
 export type PlatformSchool = z.infer<typeof PlatformSchoolSchema>;
 

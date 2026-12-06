@@ -26,12 +26,34 @@ import {
 import type { PlatformContext } from '../../../platform/context.js';
 import { auditMeta } from '../../../platform/http/meta.js';
 import { academicsService } from '../services/academics.service.js';
+import { academicsRepo } from '../repo/academics.repo.js';
 
 const Id = z.object({ id: z.uuid() });
 
 /** Mounted at /api/v1/academics (module prefix). */
 export async function academicsRoutes(app: FastifyInstance, ctx: PlatformContext) {
   const r = app.withTypeProvider<ZodTypeProvider>();
+
+  ctx.setup.step({
+    key: 'classes',
+    moduleKey: 'academics',
+    order: 30,
+    title: 'Add classes and sections',
+    body: 'Quick setup makes Nursery to 12 in one go; then add sections such as A and B.',
+    path: '/classes',
+    permission: P.classManage,
+    done: (db) => academicsRepo.hasSections(db),
+  });
+  ctx.setup.step({
+    key: 'subjects',
+    moduleKey: 'academics',
+    order: 40,
+    title: 'Choose subjects for each class',
+    body: 'Start from the common list, then tick what each class studies.',
+    path: '/subjects',
+    permission: P.classManage,
+    done: (db) => academicsRepo.hasClassSubjects(db),
+  });
   const svc = academicsService(ctx);
   const { authenticate, requirePermission } = ctx.guards;
   const read = { onRequest: [authenticate], preValidation: [requirePermission(P.classRead)] };

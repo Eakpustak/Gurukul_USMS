@@ -8,7 +8,7 @@ export default defineModule<PlatformContext>({
   name: 'School settings',
   description:
     'School profile and academic years. Everything else reads the current year from here.',
-  version: '0.1.0',
+  version: '0.4.0',
   group: 'core',
   icon: 'settings',
   locked: true,

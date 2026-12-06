@@ -225,6 +225,11 @@ export async function seedDemoSchool(databaseUrl: string, filesDir: string) {
       ).accessToken;
     };
     for (const [k] of people) await signIn(k);
+    // As if the Super Admin had switched the modules on (the setup guide counts that step done).
+    await db.moduleState.updateMany({
+      where: { schoolId: school.id, enabled: true },
+      data: { enabledAt: new Date(), enabledBy: userIds.admin },
+    });
 
     // ---------- School profile, year, calendar ----------
     const today = todayIst();

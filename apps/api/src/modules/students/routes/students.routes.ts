@@ -39,6 +39,7 @@ import { studentsService } from '../services/students.service.js';
 import { correctionsService } from '../services/corrections.service.js';
 import { listYearClasses } from '../../academics/index.js';
 import { resolveAcademicYear } from '../../core-settings/index.js';
+import { studentsRepo } from '../repo/students.repo.js';
 
 const Id = z.object({ id: z.uuid() });
 const StudentGuardianParams = z.object({ id: z.uuid(), guardianId: z.uuid() });
@@ -46,6 +47,17 @@ const StudentGuardianParams = z.object({ id: z.uuid(), guardianId: z.uuid() });
 /** Mounted at /api/v1/students (module prefix). */
 export async function studentsRoutes(app: FastifyInstance, ctx: PlatformContext) {
   const r = app.withTypeProvider<ZodTypeProvider>();
+
+  ctx.setup.step({
+    key: 'students',
+    moduleKey: 'students',
+    order: 70,
+    title: 'Add your students',
+    body: 'Admit them one by one, or bring the whole school in from Excel with Import students.',
+    path: '/students',
+    permission: P.studentManage,
+    done: (db) => studentsRepo.hasStudents(db),
+  });
   const svc = studentsService(ctx);
 
   // Bulk import (data-tools): row rules stay here, shared with the admission wizard.

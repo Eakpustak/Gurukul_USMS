@@ -1,7 +1,7 @@
 # Module: `core.settings` — School settings
 
 - **Status:** In progress (slice 1 of Phase 1)
-- **Phase:** 1 · **Version:** 0.3.0
+- **Phase:** 1 · **Version:** 0.4.0
 - **Group:** core (locked, always on)
 - **Depends on:** `core.rbac`, `core.audit` · **Used by:** `core.modules` (bootstrap), and every module that needs the current year
 
@@ -18,7 +18,7 @@ The school's master settings: its profile (name, address, affiliation, UDISE+, c
 ## 3. Scope
 
 **In (0.1.0):** school profile, academic years (create, edit, make current), current year in bootstrap, live refresh over SSE.
-**Done since:** numbering formats (0.2.0), school calendar — terms, working week, holidays (0.3.0).
+**Done since:** numbering formats (0.2.0), school calendar — terms, working week, holidays (0.3.0), setup guide for new schools (0.4.0).
 **Done since:** fee receipt numbering (series `receipt`, default `{AY}/{SEQ:6}` restarting yearly; shown when the fees module is on).
 **Next slices:** roll numbering, logo upload (needs `core.files`), events calendar (FR-C-03) — now its own module `events` (`docs/modules/events.md`).
 **Out:** multi-campus.
@@ -29,11 +29,13 @@ The school's master settings: its profile (name, address, affiliation, UDISE+, c
 | ----------------------------- | ------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Settings (`/settings`, `g s`) | Super Admin edits; Principal, Admin Staff read                     | Academic years list + add/edit dialog, school profile form.                                                                                                                                                                                                           |
 | Calendar (`/calendar`, `g c`) | Admin Staff/Super Admin edit; Principal, Accountant, Teachers read | Summary (school days, holiday days, current term), working week (tap a day; 1st–5th Saturdays), terms, holidays by month with add/edit/remove and "Add national holidays", year-at-a-glance grid. Reached from the sidebar and from each year in Settings (`?year=`). |
-| Dashboard nudge               | Anyone with `settings:year:manage`                                 | "Set up your academic year" while no year is current.                                                                                                                                                                                                                 |
+| Setup guide (dashboard)       | Anyone with `settings:profile:manage` (Super Admin)                | "Get your school ready": the setup steps of the enabled modules in order, each with Start/Open to its page and Skip / Undo; progress bar; Hide. Gone when every step is done or hidden. Replaces the old "Set up your academic year" nudge.                           |
+| Settings → Setup guide        | Same                                                               | Progress and Show on / Hide from dashboard.                                                                                                                                                                                                                           |
 
 ## 5. Data
 
 - `school_profile` — single row (`singleton` unique). Created from `SCHOOL_NAME` on boot/seed; never overwritten afterwards.
+- `school_profile.setup_hidden_at`, `setup_marked text[]` — setup guide hidden from the dashboard, and the steps marked done by hand.
 - `academic_years` — `label` unique, `start_date`/`end_date` (`date`), `is_current`. DB guarantees: at most one current year (partial unique index), `end_date > start_date` (check constraint). Service guarantees: no overlapping years, length ≤ 18 months.
 
 ## 5a. School calendar (0.3.0)
@@ -68,6 +70,9 @@ All return the whole calendar. Audit: `settings.calendar.week|terms`, `settings.
 | POST   | `/api/v1/academic-years`             | `settings:year:manage`    | `{label, startDate, endDate, makeCurrent?}`. The first year becomes current. 409 on overlap/duplicate label. |
 | PATCH  | `/api/v1/academic-years/:id`         | `settings:year:manage`    | Overlap-checked against other years.                                                                         |
 | POST   | `/api/v1/academic-years/:id/current` | `settings:year:manage`    | Switches the current year atomically.                                                                        |
+
+| GET | `/api/v1/setup` | `settings:profile:manage` | Setup guide: `{ steps: [{key,title,body,path,hash,done,marked,canDo}], done, total, hidden }`. |
+| PUT | `/api/v1/setup` | `settings:profile:manage` | `{ hidden? , mark?: {key, done} }`; audited `settings.setup.update`; unknown step 404. |
 
 `GET /system/bootstrap` now returns `settings.school.name` from the profile and `settings.academicYear` (`{id,label}` or `null`).
 
@@ -109,6 +114,21 @@ Literal text: letters, digits, `-`, `/`. Max 30 characters. **Restart:** never, 
 
 None.
 
+## 10a. Setup guide (0.4.0)
+
+Modules register steps with `ctx.setup.step({ key, moduleKey, order, title, body, path, hash?, permission?, done(db) })` in their routes, like search providers. Only steps of enabled modules show. `done` answers yes/no from the module's own repo inside the school. The platform console also uses it (as `done/total`) through `setupProgress`. A step is done when its data says so or when it was marked done by hand. Steps today:
+
+| Order | Key          | Module        | Done when                                 |
+| ----- | ------------ | ------------- | ----------------------------------------- |
+| 10    | profile      | core.settings | profile has an address and a phone        |
+| 20    | year         | core.settings | a current academic year exists            |
+| 30    | classes      | academics     | a class of the current year has a section |
+| 40    | subjects     | academics     | a class of the current year has subjects  |
+| 50    | staff        | staff         | an active staff member exists             |
+| 60    | staff-access | staff         | an active staff member has a login        |
+| 70    | students     | students      | an active student exists                  |
+| 80    | modules      | core.modules  | someone at the school turned a module on  |
+
 ## 11. Dashboard widgets & ⌘K commands
 
 Settings appears in ⌘K and the admin nav (`g s`).
@@ -130,3 +150,4 @@ Settings appears in ⌘K and the admin nav (`g s`).
 
 - 0.1.0 — school profile and academic years.
 - 0.2.0 — admission number formats with auto-increment (numbering).
+- 0.4.0 — setup guide for new schools (steps from modules, dashboard card, Settings row, console progress).
