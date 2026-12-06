@@ -1,6 +1,6 @@
-import { FileText, MessageSquareText, Printer } from 'lucide-react';
+import { FileText, MessageSquareText, Palette, Printer } from 'lucide-react';
 import { useEffect, useState, type FormEvent } from 'react';
-import { EXAMS_PERMISSIONS, REMARK_MAX, type ResultSheet } from '@usms/shared';
+import { EXAMS_PERMISSIONS, REMARK_MAX, type CoschSheet, type ResultSheet } from '@usms/shared';
 import {
   Badge,
   Button,
@@ -13,7 +13,7 @@ import {
   toast,
 } from '@usms/ui';
 import { useCan } from '../../lib/bootstrap';
-import { openPdf, useRemarks, useSaveRemarks } from './api';
+import { openPdf, useCoschSheet, useRemarks, useSaveCoschSheet, useSaveRemarks } from './api';
 import { fieldErrors } from './errors';
 
 export const cardUrl = (resultId: string, sectionId: string, studentId?: string) =>
@@ -26,7 +26,8 @@ export const printCards = (path: string) =>
   );
 
 /**
- * Report cards for the section on the result sheet (exams slice 7): class teacher remarks while
+ * Report cards for the section on the result sheet (exams slices 7–8): class teacher remarks and
+ * co-scholastic grades while
  * the class isn't published, then one PDF of every card (a page each).
  */
 export default function ReportCardsBar({ sheet }: { sheet: ResultSheet }) {
@@ -36,12 +37,16 @@ export default function ReportCardsBar({ sheet }: { sheet: ResultSheet }) {
   const published = sheet.publication?.status === 'published';
   const q = useRemarks(sheet.result.id, section?.id, canPrint || canWrite);
   const [editing, setEditing] = useState(false);
+  const cosch = useCoschSheet(sheet.result.id, section?.id, canPrint || canWrite);
+  const [grading, setGrading] = useState(false);
   if (!section || (!canPrint && !canWrite)) return null;
   // Own-class staff of another section: the server says no; show nothing.
   if (q.isError) return null;
   if (q.isPending) return <Skeleton className="h-20 w-full rounded-[10px]" />;
   const r = q.data;
   const written = r.rows.filter((x) => x.remark).length;
+  const c = cosch.data?.areas.length ? cosch.data : null;
+  const graded = c ? c.rows.filter((x) => c.areas.every((a) => x.grades[a.id])).length : 0;
 
   return (
     <Card className="flex flex-wrap items-center justify-between gap-3 p-4">
@@ -51,6 +56,11 @@ export default function ReportCardsBar({ sheet }: { sheet: ResultSheet }) {
           {r.shown ? (
             <Badge tone={written === r.rows.length ? 'success' : 'outline'}>
               Remarks {written} of {r.rows.length}
+            </Badge>
+          ) : null}
+          {c ? (
+            <Badge tone={graded === c.rows.length ? 'success' : 'outline'}>
+              Co-scholastic {graded} of {c.rows.length}
             </Badge>
           ) : null}
         </p>
@@ -63,6 +73,11 @@ export default function ReportCardsBar({ sheet }: { sheet: ResultSheet }) {
         </p>
       </div>
       <div className="flex flex-wrap gap-2">
+        {c && (c.canWrite || graded) ? (
+          <Button variant="outline" onClick={() => setGrading(true)}>
+            <Palette /> {c.canWrite ? 'Grade co-scholastic' : 'Co-scholastic'}
+          </Button>
+        ) : null}
         {r.shown && (r.canWrite || written) ? (
           <Button variant="outline" onClick={() => setEditing(true)}>
             <MessageSquareText /> {r.canWrite ? 'Write remarks' : 'Remarks'}
@@ -87,7 +102,138 @@ export default function ReportCardsBar({ sheet }: { sheet: ResultSheet }) {
           onClose={() => setEditing(false)}
         />
       ) : null}
+      {grading && c ? (
+        <CoschDialog
+          resultId={sheet.result.id}
+          title={`${sheet.result.name} · ${section.classLabel} ${section.sectionName}`}
+          sheet={c}
+          onClose={() => setGrading(false)}
+        />
+      ) : null}
     </Card>
+  );
+}
+
+/** Class teacher grades each student in each of the class's areas, from the area's own grades. */
+function CoschDialog({
+  resultId,
+  title,
+  sheet,
+  onClose,
+}: {
+  resultId: string;
+  title: string;
+  sheet: CoschSheet;
+  onClose: () => void;
+}) {
+  const save = useSaveCoschSheet(resultId, sheet.section.id);
+  const readOnly = !sheet.canWrite;
+  const key = (s: string, a: string) => `${s}:${a}`;
+  const [val, setVal] = useState<Record<string, string>>({});
+  useEffect(() => {
+    setVal(
+      Object.fromEntries(
+        sheet.rows.flatMap((r) =>
+          sheet.areas.map((a) => [key(r.studentId, a.id), r.grades[a.id] ?? '']),
+        ),
+      ),
+    );
+    // Only when the dialog opens.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    const grades = sheet.rows.flatMap((r) =>
+      sheet.areas
+        .filter((a) => (val[key(r.studentId, a.id)] ?? '') !== (r.grades[a.id] ?? ''))
+        .map((a) => ({
+          studentId: r.studentId,
+          areaId: a.id,
+          grade: val[key(r.studentId, a.id)] || null,
+        })),
+    );
+    if (!grades.length) return onClose();
+    save.mutate(
+      { grades },
+      {
+        onSuccess: () => {
+          toast.success(`Co-scholastic grades saved (${grades.length})`);
+          onClose();
+        },
+        onError: (err) => toast.error('Not saved', { description: err.message }),
+      },
+    );
+  };
+
+  return (
+    <Dialog open onOpenChange={(o) => (o ? undefined : onClose())}>
+      <DialogContent
+        title="Co-scholastic grades"
+        description={`${title}. Printed on each student's report card. Each area has its own grades.`}
+        className="max-w-3xl"
+      >
+        <form onSubmit={submit} className="flex flex-col gap-4">
+          <div className="max-h-[60vh] overflow-auto">
+            <table className="w-full text-sm">
+              <thead className="sticky top-0 bg-surface-1">
+                <tr className="text-left text-muted">
+                  <th scope="col" className="p-2 font-medium">
+                    Student
+                  </th>
+                  {sheet.areas.map((a) => (
+                    <th key={a.id} scope="col" className="p-2 font-medium">
+                      {a.name}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {sheet.rows.map((r) => (
+                  <tr key={r.studentId} className="border-t border-border">
+                    <th scope="row" className="p-2 text-left font-medium">
+                      <span className="mr-2 text-muted tabular-nums">{r.rollNo ?? '—'}</span>
+                      {r.name}
+                    </th>
+                    {sheet.areas.map((a) => {
+                      const k = key(r.studentId, a.id);
+                      return (
+                        <td key={a.id} className="p-2">
+                          <select
+                            aria-label={`${a.name}: ${r.name}`}
+                            disabled={readOnly}
+                            value={val[k] ?? ''}
+                            onChange={(e) => setVal((v) => ({ ...v, [k]: e.target.value }))}
+                            className={cn(inputClass, 'h-9 w-24')}
+                          >
+                            <option value="">—</option>
+                            {a.grades.map((g) => (
+                              <option key={g.grade} value={g.grade}>
+                                {g.meaning ? `${g.grade} · ${g.meaning}` : g.grade}
+                              </option>
+                            ))}
+                          </select>
+                        </td>
+                      );
+                    })}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <div className="flex justify-end gap-2">
+            <Button type="button" variant="outline" onClick={onClose}>
+              {readOnly ? 'Close' : 'Cancel'}
+            </Button>
+            {!readOnly ? (
+              <Button type="submit" variant="primary" loading={save.isPending}>
+                Save grades
+              </Button>
+            ) : null}
+          </div>
+        </form>
+      </DialogContent>
+    </Dialog>
   );
 }
 

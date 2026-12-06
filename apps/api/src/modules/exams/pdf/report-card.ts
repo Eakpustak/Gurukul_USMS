@@ -26,6 +26,8 @@ export interface ReportCard {
   outcome: 'pass' | 'compartment' | 'fail' | 'pending' | null;
   failedSubjects: number;
   scaleName: string | null;
+  /** Co-scholastic grades (slice 8); null = the class has no areas. Grade null = not graded. */
+  cosch: Array<{ area: string; grade: string | null }> | null;
   /** Null = the school doesn't print rank (or the student has none). */
   rank: { rank: number; of: number } | null;
   /** Null = the school doesn't print attendance. */
@@ -44,14 +46,14 @@ const OUTCOME = {
   pending: 'Marks pending',
 } as const;
 const CODE: Record<MarkCode, string> = { AB: 'Absent', ML: 'Medical', EX: 'Exempt' };
-const INK = '#1f2937';
-const MUTED = '#6b7280';
-const RULE = '#d1d5db';
-const SHADE = '#f3f4f6';
+export const INK = '#1f2937';
+export const MUTED = '#6b7280';
+export const RULE = '#d1d5db';
+export const SHADE = '#f3f4f6';
 
 const num = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(2).replace(/0$/, ''));
 const pct = (n: number | null) => (n === null ? '-' : `${num(n)} %`);
-const fmtDate = (iso: string) =>
+export const fmtDate = (iso: string) =>
   new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-IN', {
     day: 'numeric',
     month: 'short',
@@ -132,7 +134,7 @@ function page(doc: PDFKit.PDFDocument, c: ReportCard) {
   const facts: Array<[string, string]> = [
     ['Name', c.student.name],
     ['Admission no.', c.student.admissionNo],
-    ['Class', `${c.classLabel} - ${c.sectionName}`],
+    ['Class', `${c.classLabel.replace(/^Class /, '')} - ${c.sectionName}`],
     ['Roll no.', c.student.rollNo === null ? '-' : String(c.student.rollNo)],
   ];
   if (c.rank) facts.push(['Rank in section', `${c.rank.rank} of ${c.rank.of}`]);
@@ -255,6 +257,36 @@ function page(doc: PDFKit.PDFDocument, c: ReportCard) {
   if (notes.length) {
     doc.font('Helvetica').fontSize(8.5).fillColor(MUTED).text(notes.join(' '), left, y, { width });
     y = doc.y + 10;
+  }
+
+  // Co-scholastic areas: two columns of Area | Grade.
+  if (c.cosch?.length) {
+    doc.font('Helvetica-Bold').fontSize(10).fillColor(INK).text('Co-scholastic areas', left, y);
+    y = doc.y + 4;
+    const half = Math.ceil(c.cosch.length / 2);
+    const colW2 = (width - 12) / 2;
+    const h = 18;
+    c.cosch.forEach((x, i) => {
+      const col = i < half ? 0 : 1;
+      const row = col ? i - half : i;
+      const cx = left + col * (colW2 + 12);
+      const cy = y + row * h;
+      doc
+        .moveTo(cx, cy + h)
+        .lineTo(cx + colW2, cy + h)
+        .lineWidth(0.5)
+        .strokeColor(RULE)
+        .stroke();
+      doc
+        .font('Helvetica')
+        .fontSize(10)
+        .fillColor(INK)
+        .text(x.area, cx + 4, cy + 4, { width: colW2 - 50, lineBreak: false, ellipsis: true });
+      doc
+        .font('Helvetica-Bold')
+        .text(x.grade ?? '-', cx + colW2 - 44, cy + 4, { width: 40, align: 'center' });
+    });
+    y += half * h + 12;
   }
 
   // Attendance.

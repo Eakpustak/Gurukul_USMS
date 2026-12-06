@@ -10,6 +10,7 @@ import communication from './communication/module.client';
 import events from './events/module.client';
 import fees from './fees/module.client';
 import exams from './exams/module.client';
+import timetable from './timetable/module.client';
 
 export const clientModules: ClientModule[] = [
   demo,
@@ -22,5 +23,6 @@ export const clientModules: ClientModule[] = [
   events,
   fees,
   exams,
+  timetable,
   // @gen:module-insert
 ];

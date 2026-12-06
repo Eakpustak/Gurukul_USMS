@@ -16,6 +16,8 @@
     "format": "prettier --write .",
     "check": "pnpm lint && pnpm typecheck && pnpm boundaries && pnpm test",
     "gen:module": "tsx tools/gen-module.ts",
+    "manual:build": "tsx tools/manual/build.ts",
+    "manual:shots": "tsx tools/manual/shots.ts",
     "db:generate": "prisma generate",
     "db:migrate:dev": "prisma migrate dev",
     "db:migrate": "prisma migrate deploy",

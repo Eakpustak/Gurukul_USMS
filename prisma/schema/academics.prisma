@@ -51,7 +51,9 @@ model Section {
 
   attendanceSessions AttendanceSession[]
   examMarks          ExamMark[]
+  examPartMarks      ExamPartMark[]
   examSheets         ExamSheet[]
+  ttLessonSections   TtLessonSection[]
 
   @@unique([classId, name])
   @@map("sections")
@@ -76,6 +78,7 @@ model Subject {
   classes    ClassSubject[]
   teachers   StaffAssignment[]
   examPapers ExamPaper[]
+  ttLessons  TtLesson[]
 
   // Lower-case name is unique per school too — see the migration SQL.
   @@unique([schoolId, code])

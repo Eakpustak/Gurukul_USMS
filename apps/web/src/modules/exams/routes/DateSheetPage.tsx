@@ -1,10 +1,11 @@
 import { Link, useParams } from '@tanstack/react-router';
-import { ArrowLeft, ClipboardList, PenLine, Save } from 'lucide-react';
+import { ArrowLeft, ClipboardList, PenLine, Plus, Save, Split, Ticket, X } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import {
   EXAMS_PERMISSIONS,
   EXAM_KIND_LABEL,
   ExamPapersPutSchema,
+  PAPER_PARTS_MAX,
   overlappingPapers,
   type ExamClassSheet,
   type ExamPaperInput,
@@ -12,6 +13,8 @@ import {
 import {
   Badge,
   Button,
+  Dialog,
+  DialogContent,
   EmptyState,
   ErrorState,
   Input,
@@ -23,7 +26,7 @@ import {
 import { ApiError } from '../../../lib/api';
 import { useCan } from '../../../lib/bootstrap';
 import { formatDate } from '../../../lib/format';
-import { useExam, useSavePapers } from '../api';
+import { openPdf, ticketsUrl, useExam, useSavePapers } from '../api';
 import { fieldErrors } from '../errors';
 import { examDays } from './ExamsPage';
 
@@ -36,8 +39,17 @@ interface Row {
   durationMin: string;
   maxMarks: string;
   passMarks: string;
+  /** Slice 10: none, or 2–4 parts whose max marks make the paper's. */
+  parts: Array<{ name: string; maxMarks: string }>;
 }
-const empty: Row = { date: '', startTime: '', durationMin: '', maxMarks: '', passMarks: '' };
+const empty: Row = {
+  date: '',
+  startTime: '',
+  durationMin: '',
+  maxMarks: '',
+  passMarks: '',
+  parts: [],
+};
 const rowsOf = (c: ExamClassSheet): Record<string, Row> =>
   Object.fromEntries(
     c.subjects.map((s) => {
@@ -51,6 +63,7 @@ const rowsOf = (c: ExamClassSheet): Record<string, Row> =>
               durationMin: p.durationMin?.toString() ?? '',
               maxMarks: String(p.maxMarks),
               passMarks: p.passMarks?.toString() ?? '',
+              parts: p.parts.map((x) => ({ name: x.name, maxMarks: String(x.maxMarks) })),
             }
           : empty,
       ];
@@ -62,6 +75,7 @@ export default function DateSheetPage() {
   const { id } = useParams({ strict: false }) as { id?: string };
   const q = useExam(id);
   const canEnterMarks = useCan(EXAMS_PERMISSIONS.marksEnter);
+  const canTickets = useCan(EXAMS_PERMISSIONS.hallTicketPrint);
   const [classId, setClassId] = useState<string | null>(null);
   const d = q.data;
   const cls = d?.classes.find((c) => c.id === classId) ?? d?.classes[0];
@@ -124,6 +138,14 @@ export default function DateSheetPage() {
                   </select>
                 </label>
               ) : null}
+              {canTickets && cls?.papers.length && cls.sections.length ? (
+                <HallTickets
+                  key={cls.id}
+                  examId={d.exam.id}
+                  sections={cls.sections}
+                  classLabel={cls.label}
+                />
+              ) : null}
             </div>
           </header>
           {!cls ? (
@@ -177,8 +199,9 @@ function Sheet({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [saved]);
 
-  const set = (subjectId: string, k: keyof Row, v: string) =>
+  const set = (subjectId: string, k: Exclude<keyof Row, 'parts'>, v: string) =>
     setRows((r) => ({ ...r, [subjectId]: { ...r[subjectId]!, [k]: v } }));
+  const [splitting, setSplitting] = useState<string | null>(null);
 
   const chosen = cls.subjects.filter((s) => rows[s.id]!.date);
   const payload = (): ExamPaperInput[] =>
@@ -191,6 +214,7 @@ function Sheet({
         durationMin: num(r.durationMin),
         maxMarks: num(r.maxMarks) ?? Number.NaN,
         passMarks: num(r.passMarks),
+        parts: r.parts.map((x) => ({ name: x.name, maxMarks: num(x.maxMarks) ?? Number.NaN })),
       };
     });
   /** "papers.2.date" → "<subjectId>.date" */
@@ -237,7 +261,8 @@ function Sheet({
           k,
           {
             ...v,
-            ...(fill.maxMarks ? { maxMarks: fill.maxMarks } : {}),
+            // A split paper's max is its parts' sum.
+            ...(fill.maxMarks && !v.parts.length ? { maxMarks: fill.maxMarks } : {}),
             ...(fill.passMarks ? { passMarks: fill.passMarks } : {}),
           },
         ]),
@@ -312,7 +337,15 @@ function Sheet({
             {cls.subjects.map((s) => {
               const r = rows[s.id]!;
               const rowErrors = (
-                ['subjectId', 'date', 'startTime', 'durationMin', 'maxMarks', 'passMarks'] as const
+                [
+                  'subjectId',
+                  'date',
+                  'startTime',
+                  'durationMin',
+                  'maxMarks',
+                  'passMarks',
+                  'parts',
+                ] as const
               )
                 .map((k) => err(s.id, k))
                 .filter(Boolean);
@@ -324,6 +357,21 @@ function Sheet({
                       {s.code}
                       {s.isOptional ? ' · optional' : ''}
                     </span>
+                    {r.parts.length ? (
+                      <span className="block text-[0.857rem] text-muted">
+                        {r.parts.map((x) => `${x.name} ${x.maxMarks}`).join(' + ')}
+                      </span>
+                    ) : null}
+                    {canManage && r.date ? (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="-ml-2 mt-1"
+                        onClick={() => setSplitting(s.id)}
+                      >
+                        <Split /> {r.parts.length ? 'Change parts' : 'Split into parts'}
+                      </Button>
+                    ) : null}
                     {rowErrors.length ? (
                       <span role="alert" className="mt-1 block text-[0.857rem] text-danger">
                         {rowErrors.join(' · ')}
@@ -362,7 +410,12 @@ function Sheet({
                             aria-label={`${s.name}: ${k === 'durationMin' ? 'minutes' : k === 'maxMarks' ? 'max marks' : 'pass marks'}`}
                             aria-invalid={Boolean(err(s.id, k)) || undefined}
                             className={cn(cell, 'w-20')}
-                            disabled={!r.date}
+                            disabled={!r.date || (k === 'maxMarks' && r.parts.length > 0)}
+                            title={
+                              k === 'maxMarks' && r.parts.length
+                                ? 'The parts add up to this'
+                                : undefined
+                            }
                             value={r[k]}
                             onChange={(e) => set(s.id, k, e.target.value)}
                           />
@@ -385,6 +438,26 @@ function Sheet({
         </table>
       </div>
 
+      {splitting ? (
+        <PartsDialog
+          subject={cls.subjects.find((x) => x.id === splitting)!.name}
+          parts={rows[splitting]!.parts}
+          maxMarks={rows[splitting]!.maxMarks}
+          onSave={(parts) => {
+            setRows((r) => {
+              const row = r[splitting]!;
+              const sum = parts.reduce((n, x) => n + (num(x.maxMarks) ?? 0), 0);
+              return {
+                ...r,
+                [splitting]: { ...row, parts, maxMarks: parts.length ? String(sum) : row.maxMarks },
+              };
+            });
+            setSplitting(null);
+          }}
+          onClose={() => setSplitting(null)}
+        />
+      ) : null}
+
       {canManage ? (
         <div className="flex flex-wrap items-center justify-end gap-3">
           {formError ? (
@@ -400,5 +473,159 @@ function Sheet({
         </div>
       ) : null}
     </section>
+  );
+}
+
+/** Print a section's hall tickets (two to a page) once the class has papers (exams slice 9). */
+function HallTickets({
+  examId,
+  sections,
+  classLabel,
+}: {
+  examId: string;
+  sections: Array<{ id: string; name: string }>;
+  classLabel: string;
+}) {
+  const [sectionId, setSectionId] = useState(sections[0]!.id);
+  const [busy, setBusy] = useState(false);
+  const print = () => {
+    setBusy(true);
+    openPdf(ticketsUrl(examId, sectionId))
+      .catch((e: Error) => toast.error('Hall tickets not opened', { description: e.message }))
+      .finally(() => setBusy(false));
+  };
+  return (
+    <div className="flex items-end gap-2">
+      {sections.length > 1 ? (
+        <label className="flex flex-col gap-1 text-sm">
+          <span className="text-muted">Section</span>
+          <select
+            value={sectionId}
+            onChange={(e) => setSectionId(e.target.value)}
+            className={cn(inputClass, 'h-9 min-w-24')}
+            aria-label={`Section of ${classLabel} for hall tickets`}
+          >
+            {sections.map((x) => (
+              <option key={x.id} value={x.id}>
+                {x.name}
+              </option>
+            ))}
+          </select>
+        </label>
+      ) : null}
+      <Button variant="outline" loading={busy} onClick={print}>
+        <Ticket /> Hall tickets
+      </Button>
+    </div>
+  );
+}
+
+/** Split a paper into 2–4 parts (theory, practical…) whose max marks add up (exams slice 10). */
+function PartsDialog({
+  subject,
+  parts,
+  maxMarks,
+  onSave,
+  onClose,
+}: {
+  subject: string;
+  parts: Row['parts'];
+  maxMarks: string;
+  onSave: (parts: Row['parts']) => void;
+  onClose: () => void;
+}) {
+  const [list, setList] = useState<Row['parts']>(() =>
+    parts.length
+      ? parts
+      : [
+          { name: 'Theory', maxMarks: '' },
+          { name: 'Practical', maxMarks: '' },
+        ],
+  );
+  const [error, setError] = useState<string | null>(null);
+  const sum = list.reduce((n, x) => n + (num(x.maxMarks) ?? 0), 0);
+  const setAt = (i: number, k: 'name' | 'maxMarks', v: string) =>
+    setList((l) => l.map((x, j) => (j === i ? { ...x, [k]: v } : x)));
+  const save = () => {
+    const names = list.map((x) => x.name.trim());
+    if (names.some((n) => !n)) return setError('Name every part.');
+    if (new Set(names.map((n) => n.toLowerCase())).size !== names.length)
+      return setError('Two parts have the same name.');
+    if (list.some((x) => !(num(x.maxMarks)! >= 1))) return setError('Give every part max marks.');
+    onSave(list.map((x, i) => ({ name: names[i]!, maxMarks: x.maxMarks.trim() })));
+  };
+  return (
+    <Dialog open onOpenChange={(o) => (o ? undefined : onClose())}>
+      <DialogContent
+        title={`${subject}: parts`}
+        description="Marks are entered part by part and added up. The paper's max marks become the sum; pass marks stay on the total."
+      >
+        <div className="flex flex-col gap-3">
+          {list.map((x, i) => (
+            <div key={i} className="flex items-center gap-2">
+              <Input
+                aria-label={`Part ${i + 1} name`}
+                maxLength={30}
+                value={x.name}
+                onChange={(e) => setAt(i, 'name', e.target.value)}
+              />
+              <Input
+                aria-label={`Part ${i + 1} max marks`}
+                inputMode="numeric"
+                placeholder="Max"
+                className="w-24"
+                value={x.maxMarks}
+                onChange={(e) => setAt(i, 'maxMarks', e.target.value)}
+              />
+              <Button
+                variant="ghost"
+                size="sm"
+                aria-label={`Remove part ${i + 1}`}
+                disabled={list.length <= 2}
+                onClick={() => setList((l) => l.filter((_, j) => j !== i))}
+              >
+                <X />
+              </Button>
+            </div>
+          ))}
+          <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+            <Button
+              variant="ghost"
+              size="sm"
+              disabled={list.length >= PAPER_PARTS_MAX}
+              onClick={() => setList((l) => [...l, { name: '', maxMarks: '' }])}
+            >
+              <Plus /> Add part
+            </Button>
+            <span className="text-muted">
+              Total {sum}
+              {maxMarks && num(maxMarks) !== sum ? ` (was ${maxMarks})` : ''}
+            </span>
+          </div>
+          {error ? (
+            <p role="alert" className="text-sm text-danger">
+              {error}
+            </p>
+          ) : null}
+          <div className="flex flex-wrap justify-between gap-2">
+            {parts.length ? (
+              <Button variant="ghost" onClick={() => onSave([])}>
+                No parts
+              </Button>
+            ) : (
+              <span />
+            )}
+            <div className="flex gap-2">
+              <Button variant="outline" onClick={onClose}>
+                Cancel
+              </Button>
+              <Button variant="primary" onClick={save}>
+                Use these parts
+              </Button>
+            </div>
+          </div>
+        </div>
+      </DialogContent>
+    </Dialog>
   );
 }

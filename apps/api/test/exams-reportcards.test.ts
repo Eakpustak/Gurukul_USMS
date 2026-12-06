@@ -26,6 +26,8 @@ let examId: string;
 let class6: string;
 let secA: string;
 let paperEng: string;
+/** Audit rows of this file only (other suites leave theirs behind). */
+const startedAt = new Date();
 const kids: Record<string, string> = {};
 const FLAG = 'exams.parent_results';
 const PARENT_PHONE = '9876509843';
@@ -254,7 +256,7 @@ describe('exams: report card settings', () => {
       (await api('DELETE', '/exams/report-cards/images/signature', principal)).statusCode,
     ).toBe(409);
     const audit = await t.db.auditLog.findMany({
-      where: { action: { startsWith: 'exams.reportcard.' } },
+      where: { action: { startsWith: 'exams.reportcard.' }, at: { gte: startedAt } },
     });
     expect(audit.map((a) => a.action).sort()).toEqual([
       'exams.reportcard.logo.set',

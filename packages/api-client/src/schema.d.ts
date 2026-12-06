@@ -15829,6 +15829,10 @@ export interface paths {
                                 status: "draft" | "submitted" | "checked" | "locked";
                             };
                             passMarks: number | null;
+                            parts: {
+                                name: string;
+                                maxMarks: number;
+                            }[];
                             halfMarks: boolean;
                             open: boolean;
                             canEdit: boolean;
@@ -15855,6 +15859,10 @@ export interface paths {
                                 inSection: boolean;
                                 marks: number | null;
                                 code: ("AB" | "ML" | "EX") | null;
+                                parts: {
+                                    marks: number | null;
+                                    code: ("AB" | "ML" | "EX") | null;
+                                }[] | null;
                             }[];
                         };
                     };
@@ -15880,6 +15888,11 @@ export interface paths {
                             studentId: string;
                             marks: number | null;
                             code: ("AB" | "ML" | "EX") | null;
+                            parts?: {
+                                part: number;
+                                marks: number | null;
+                                code: ("AB" | "ML" | "EX") | null;
+                            }[];
                         }[];
                     };
                 };
@@ -15932,6 +15945,10 @@ export interface paths {
                                 status: "draft" | "submitted" | "checked" | "locked";
                             };
                             passMarks: number | null;
+                            parts: {
+                                name: string;
+                                maxMarks: number;
+                            }[];
                             halfMarks: boolean;
                             open: boolean;
                             canEdit: boolean;
@@ -15958,6 +15975,10 @@ export interface paths {
                                 inSection: boolean;
                                 marks: number | null;
                                 code: ("AB" | "ML" | "EX") | null;
+                                parts: {
+                                    marks: number | null;
+                                    code: ("AB" | "ML" | "EX") | null;
+                                }[] | null;
                             }[];
                         };
                     };
@@ -16048,6 +16069,10 @@ export interface paths {
                                 status: "draft" | "submitted" | "checked" | "locked";
                             };
                             passMarks: number | null;
+                            parts: {
+                                name: string;
+                                maxMarks: number;
+                            }[];
                             halfMarks: boolean;
                             open: boolean;
                             canEdit: boolean;
@@ -16074,6 +16099,10 @@ export interface paths {
                                 inSection: boolean;
                                 marks: number | null;
                                 code: ("AB" | "ML" | "EX") | null;
+                                parts: {
+                                    marks: number | null;
+                                    code: ("AB" | "ML" | "EX") | null;
+                                }[] | null;
                             }[];
                         };
                     };
@@ -16253,6 +16282,11 @@ export interface paths {
                                 /** Format: uuid */
                                 id: string;
                                 label: string;
+                                sections: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                }[];
                                 subjects: {
                                     /** Format: uuid */
                                     id: string;
@@ -16271,6 +16305,10 @@ export interface paths {
                                     durationMin: number | null;
                                     maxMarks: number;
                                     passMarks: number | null;
+                                    parts: {
+                                        name: string;
+                                        maxMarks: number;
+                                    }[];
                                 }[];
                             }[];
                             canManage: boolean;
@@ -16392,6 +16430,11 @@ export interface paths {
                             durationMin?: number | null;
                             maxMarks: number;
                             passMarks?: number | null;
+                            /** @default [] */
+                            parts?: {
+                                name: string;
+                                maxMarks: number;
+                            }[];
                         }[];
                     };
                 };
@@ -16407,6 +16450,11 @@ export interface paths {
                             /** Format: uuid */
                             id: string;
                             label: string;
+                            sections: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                            }[];
                             subjects: {
                                 /** Format: uuid */
                                 id: string;
@@ -16425,6 +16473,10 @@ export interface paths {
                                 durationMin: number | null;
                                 maxMarks: number;
                                 passMarks: number | null;
+                                parts: {
+                                    name: string;
+                                    maxMarks: number;
+                                }[];
                             }[];
                         };
                     };
@@ -16781,6 +16833,1048 @@ export interface paths {
             };
         };
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/exams/co-scholastic": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The school's co-scholastic areas, each with its own grades and classes */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                grades: {
+                                    grade: string;
+                                    meaning: string | null;
+                                }[];
+                                classNames: string[];
+                                graded: number;
+                            }[];
+                            canManage: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Add an area (name unique, 2–10 grades best first, classes by name) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        name: string;
+                        grades: {
+                            grade: string;
+                            meaning?: string | null;
+                        }[];
+                        /** @default [] */
+                        classNames?: string[];
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            name: string;
+                            grades: {
+                                grade: string;
+                                meaning: string | null;
+                            }[];
+                            classNames: string[];
+                            graded: number;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/exams/co-scholastic/starters": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add the starter areas the school does not have yet (A / B / C) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                grades: {
+                                    grade: string;
+                                    meaning: string | null;
+                                }[];
+                                classNames: string[];
+                                graded: number;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/exams/co-scholastic/{areaId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Change an area (a grade students have can’t be dropped: 409) */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    areaId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        name: string;
+                        grades: {
+                            grade: string;
+                            meaning?: string | null;
+                        }[];
+                        /** @default [] */
+                        classNames?: string[];
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            name: string;
+                            grades: {
+                                grade: string;
+                                meaning: string | null;
+                            }[];
+                            classNames: string[];
+                            graded: number;
+                        };
+                    };
+                };
+            };
+        };
+        post?: never;
+        /** Remove an area nobody is graded in (else 409) */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    areaId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            ok: true;
+                        };
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/exams/results/{resultId}/sections/{sectionId}/co-scholastic": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A section's co-scholastic grades for a result (exams:remarks:write or exams:reportcard:print, own-class) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    resultId: string;
+                    sectionId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            section: {
+                                /** Format: uuid */
+                                id: string;
+                                classLabel: string;
+                                sectionName: string;
+                            };
+                            canWrite: boolean;
+                            areas: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                grades: {
+                                    grade: string;
+                                    meaning: string | null;
+                                }[];
+                            }[];
+                            rows: {
+                                /** Format: uuid */
+                                studentId: string;
+                                name: string;
+                                rollNo: number | null;
+                                grades: {
+                                    [key: string]: string;
+                                };
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        /** Grade students (null = not graded); refused while the class is published (409) */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    resultId: string;
+                    sectionId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        grades: {
+                            /** Format: uuid */
+                            studentId: string;
+                            /** Format: uuid */
+                            areaId: string;
+                            grade: string | null;
+                        }[];
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            section: {
+                                /** Format: uuid */
+                                id: string;
+                                classLabel: string;
+                                sectionName: string;
+                            };
+                            canWrite: boolean;
+                            areas: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                grades: {
+                                    grade: string;
+                                    meaning: string | null;
+                                }[];
+                            }[];
+                            rows: {
+                                /** Format: uuid */
+                                studentId: string;
+                                name: string;
+                                rollNo: number | null;
+                                grades: {
+                                    [key: string]: string;
+                                };
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/exams/hall-tickets/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What every hall ticket prints: the school’s instructions */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            instructions: string | null;
+                            canManage: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        /** Set the hall ticket instructions (≤ 1500 characters; empty = none) */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        instructions?: string | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            instructions: string | null;
+                            canManage: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/exams/{id}/sections/{sectionId}/hall-tickets.pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Hall tickets as a PDF, two to a page: one student (?studentId) or the section; the class needs papers in the exam (else 409). exams:hallticket:print, own-class = class teacher's sections */
+        get: {
+            parameters: {
+                query?: {
+                    studentId?: string;
+                };
+                header?: never;
+                path: {
+                    id: string;
+                    sectionId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/exams/children/{studentId}/hall-tickets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Parent: the child's exams with a hall ticket, not over yet (flag exams.parent_hall_tickets) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    studentId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                /** Format: uuid */
+                                examId: string;
+                                name: string;
+                                firstPaperOn: string;
+                                lastPaperOn: string;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/exams/children/{studentId}/exams/{examId}/hall-ticket.pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Parent: the child's hall ticket (flag exams.parent_hall_tickets) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    studentId: string;
+                    examId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/timetable/bell-schedules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The school's bell schedules with their day plans and periods */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                classNames: string[];
+                                isDefault: boolean;
+                                days: number[];
+                                plans: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    weekdays: number[];
+                                    periods: {
+                                        /** Format: uuid */
+                                        id: string;
+                                        name: string;
+                                        /** @enum {string} */
+                                        kind: "period" | "break";
+                                        start: string;
+                                        end: string;
+                                    }[];
+                                }[];
+                                updatedAt: string;
+                            }[];
+                            classNames: string[];
+                            canManage: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Add a bell schedule (the first one becomes the default) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        name: string;
+                        /** @default [] */
+                        classNames?: string[];
+                        /** @default false */
+                        isDefault?: boolean;
+                        plans: {
+                            /** Format: uuid */
+                            id?: string;
+                            weekdays: number[];
+                            periods: {
+                                /** Format: uuid */
+                                id?: string;
+                                name: string;
+                                /**
+                                 * @default period
+                                 * @enum {string}
+                                 */
+                                kind?: "period" | "break";
+                                start: string;
+                                end: string;
+                            }[];
+                        }[];
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            name: string;
+                            classNames: string[];
+                            isDefault: boolean;
+                            days: number[];
+                            plans: {
+                                /** Format: uuid */
+                                id: string;
+                                weekdays: number[];
+                                periods: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                    /** @enum {string} */
+                                    kind: "period" | "break";
+                                    start: string;
+                                    end: string;
+                                }[];
+                            }[];
+                            updatedAt: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/timetable/bell-schedules/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Change a bell schedule: name, classes, default, day plans and periods */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        name: string;
+                        /** @default [] */
+                        classNames?: string[];
+                        /** @default false */
+                        isDefault?: boolean;
+                        plans: {
+                            /** Format: uuid */
+                            id?: string;
+                            weekdays: number[];
+                            periods: {
+                                /** Format: uuid */
+                                id?: string;
+                                name: string;
+                                /**
+                                 * @default period
+                                 * @enum {string}
+                                 */
+                                kind?: "period" | "break";
+                                start: string;
+                                end: string;
+                            }[];
+                        }[];
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            name: string;
+                            classNames: string[];
+                            isDefault: boolean;
+                            days: number[];
+                            plans: {
+                                /** Format: uuid */
+                                id: string;
+                                weekdays: number[];
+                                periods: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                    /** @enum {string} */
+                                    kind: "period" | "break";
+                                    start: string;
+                                    end: string;
+                                }[];
+                            }[];
+                            updatedAt: string;
+                        };
+                    };
+                };
+            };
+        };
+        post?: never;
+        /** Remove a bell schedule (not the default while others exist) */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            ok: true;
+                        };
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/timetable/sections/{sectionId}/grid": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A section's weekly grid: its bell, subjects, teachers and lessons */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    sectionId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            section: {
+                                /** Format: uuid */
+                                id: string;
+                                label: string;
+                                /** Format: uuid */
+                                classId: string;
+                                className: string;
+                                /** Format: uuid */
+                                yearId: string;
+                            };
+                            sections: {
+                                /** Format: uuid */
+                                id: string;
+                                label: string;
+                                scheduleId: string | null;
+                            }[];
+                            schedule: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                classNames: string[];
+                                isDefault: boolean;
+                                days: number[];
+                                plans: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    weekdays: number[];
+                                    periods: {
+                                        /** Format: uuid */
+                                        id: string;
+                                        name: string;
+                                        /** @enum {string} */
+                                        kind: "period" | "break";
+                                        start: string;
+                                        end: string;
+                                    }[];
+                                }[];
+                                updatedAt: string;
+                            } | null;
+                            subjects: {
+                                /** Format: uuid */
+                                id: string;
+                                code: string;
+                                name: string;
+                                teacher: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                } | null;
+                            }[];
+                            teachers: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                designation: string;
+                            }[];
+                            lessons: {
+                                /** Format: uuid */
+                                id: string;
+                                weekday: number;
+                                /** Format: uuid */
+                                periodId: string;
+                                subject: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    code: string;
+                                    name: string;
+                                };
+                                teacher: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                } | null;
+                                group: string | null;
+                                sections: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    label: string;
+                                }[];
+                            }[];
+                            canManage: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/timetable/sections/{sectionId}/cells": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set one period of a section's week (combined and split lessons, clash checks) */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    sectionId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        weekday: number;
+                        /** Format: uuid */
+                        periodId: string;
+                        lessons: {
+                            /** Format: uuid */
+                            id?: string;
+                            /** Format: uuid */
+                            subjectId: string;
+                            teacherId: string | null;
+                            group?: string | null;
+                            sectionIds: string[];
+                            /** @default false */
+                            makeSubjectTeacher?: boolean;
+                        }[];
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            section: {
+                                /** Format: uuid */
+                                id: string;
+                                label: string;
+                                /** Format: uuid */
+                                classId: string;
+                                className: string;
+                                /** Format: uuid */
+                                yearId: string;
+                            };
+                            sections: {
+                                /** Format: uuid */
+                                id: string;
+                                label: string;
+                                scheduleId: string | null;
+                            }[];
+                            schedule: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                classNames: string[];
+                                isDefault: boolean;
+                                days: number[];
+                                plans: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    weekdays: number[];
+                                    periods: {
+                                        /** Format: uuid */
+                                        id: string;
+                                        name: string;
+                                        /** @enum {string} */
+                                        kind: "period" | "break";
+                                        start: string;
+                                        end: string;
+                                    }[];
+                                }[];
+                                updatedAt: string;
+                            } | null;
+                            subjects: {
+                                /** Format: uuid */
+                                id: string;
+                                code: string;
+                                name: string;
+                                teacher: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                } | null;
+                            }[];
+                            teachers: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                designation: string;
+                            }[];
+                            lessons: {
+                                /** Format: uuid */
+                                id: string;
+                                weekday: number;
+                                /** Format: uuid */
+                                periodId: string;
+                                subject: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    code: string;
+                                    name: string;
+                                };
+                                teacher: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                } | null;
+                                group: string | null;
+                                sections: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    label: string;
+                                }[];
+                            }[];
+                            canManage: boolean;
+                        };
+                    };
+                };
+            };
+        };
         post?: never;
         delete?: never;
         options?: never;

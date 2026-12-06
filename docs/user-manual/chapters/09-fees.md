@@ -1,0 +1,68 @@
+# Fees
+
+Fees cover the whole money trail: what each class pays, when it's due, concessions, collection at the counter and online, receipts, the day book, reports and the bank statement. All amounts are exact to the paisa.
+
+## 1. Fee heads and class fees
+
+**Fee structure** lists the school's **fee heads** (tuition, transport, lab…), each with how often it's charged (monthly, quarterly, half-yearly, yearly or once) and whether it's refundable. Below, **class fees** sets the amount of each head for every class. **Copy from another class** saves typing.
+
+![The fee structure: heads and what each class pays](images/fee-structure.png)
+
+## 2. Installments and due dates
+
+**Installments** sets when fees are collected: every month, quarter or half-year, or once, with due dates. **Quick setup** makes them in one step. Then choose which charges fall in each installment; the page shows what each class pays per installment.
+
+![Installments with due dates and what each class pays](images/installments.png)
+
+## 3. Concessions
+
+**Concessions** gives a student a % or ₹ off chosen fee heads (sibling, staff ward, RTE, merit…). The school decides whether the principal approves each concession, and whether several concessions add up or only the biggest counts.
+
+![Concessions waiting for approval](images/concessions.png)
+
+## 4. Raising dues
+
+When an installment is due, **Raise dues** charges each student what they owe, after concessions. Students who joined after the due date, or left, are listed separately. Each student's dues and balance appear on their profile.
+
+## 5. The fee counter and receipts
+
+**Fee counter**: find the student, see what's owed now, and take the payment: **cash, UPI, card, cheque or bank transfer**. The oldest dues are paid first; anything extra is kept as credit. Each payment gets the next receipt number of the year, and the receipt prints on A4 with the amount in words.
+
+- Cheques and transfers wait as **Waiting to clear** until you mark them **Cleared** or **Bounced**.
+- Only the principal can **cancel a receipt**, with a reason. The receipt then prints as CANCELLED.
+
+![The fee counter](images/fee-counter.png)
+
+![A printed receipt](images/receipt.png)
+
+## 6. The day book
+
+**Cashbook** is each collector's day: cash at the start, cash taken, cash handed over or banked, and what should be in the drawer. At the end of the day, count the cash and **Close the day**. A difference needs a reason and the principal's approval. A closed day locks the counter until it's reopened.
+
+![The day book for a collector](images/cashbook.png)
+
+## 7. Late fines
+
+When the school turns on late fines, it sets the rule: per day, per month or once, with grace days and a cap. Fines show on the counter as they run, and the principal can waive them.
+
+## 8. Reports, defaulters and reminders
+
+**Fee reports** shows collection for any dates by day, mode, collector, class and fee head, with cancellations. **Defaulters** lists who is overdue, by how much and for how long, with the parent's phone. Both download as CSV.
+
+From the defaulters list, **Remind** sends families a message in the parent app. Reminders can also go out automatically before a due date and while overdue.
+
+![The defaulters list](images/defaulters.png)
+
+## 9. Online payments
+
+With a Razorpay account, parents can pay installments from the parent app by UPI, card or net banking. The receipt is issued automatically. The school can add a convenience fee. Refunds of cancelled online receipts go back through the gateway.
+
+## 10. Other money tasks
+
+- **Charges and reductions**: a one-off charge for a student (a lost book, a trip), or reducing a due. The accountant asks; the principal approves.
+- **Credit refunds**: pay back a student's credit in cash or by bank transfer, after the principal approves.
+- **Year end**: carry what's owed, and any credit, into the next year.
+- **Opening balances**: bring in each student's balance from the old system, from Excel, for the principal to approve.
+- **Bank reconciliation**: upload the bank statement. Payments are matched to receipts by reference and amount; you match the rest by hand or explain them.
+
+![Bank reconciliation: upload the bank statement to match it with receipts](images/reconciliation.png)

@@ -1,5 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type {
+  HallTicketSettingsPut,
+  CoschAreaInput,
+  CoschSheetPut,
   ReportCardSettingsPut,
   ResultRemarksPut,
   ExamInput,
@@ -367,4 +370,113 @@ export async function openPdf(path: string) {
     tab?.close();
     throw e;
   }
+}
+
+/* ---------- Co-scholastic (slice 8) ---------- */
+
+export function useCoschAreas() {
+  return useQuery({
+    queryKey: [...examsKey, 'cosch'],
+    queryFn: () => unwrap(api.GET('/api/v1/exams/co-scholastic')),
+  });
+}
+
+export function useSaveCoschArea() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, body }: { id?: string; body: CoschAreaInput }) =>
+      id
+        ? unwrap(
+            api.PUT('/api/v1/exams/co-scholastic/{areaId}', {
+              params: { path: { areaId: id } },
+              body: body as never,
+            }),
+          )
+        : unwrap(api.POST('/api/v1/exams/co-scholastic', { body: body as never })),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: [...examsKey, 'cosch'] }),
+  });
+}
+
+export function useDeleteCoschArea() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) =>
+      unwrap(
+        api.DELETE('/api/v1/exams/co-scholastic/{areaId}', { params: { path: { areaId: id } } }),
+      ),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: [...examsKey, 'cosch'] }),
+  });
+}
+
+export function useCoschStarters() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () => unwrap(api.POST('/api/v1/exams/co-scholastic/starters')),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: [...examsKey, 'cosch'] }),
+  });
+}
+
+export function useCoschSheet(resultId: string, sectionId: string | undefined, enabled: boolean) {
+  return useQuery({
+    queryKey: [...examsKey, 'cosch', 'sheet', resultId, sectionId],
+    enabled: enabled && Boolean(sectionId),
+    queryFn: () =>
+      unwrap(
+        api.GET('/api/v1/exams/results/{resultId}/sections/{sectionId}/co-scholastic', {
+          params: { path: { resultId, sectionId: sectionId! } },
+        }),
+      ),
+  });
+}
+
+export function useSaveCoschSheet(resultId: string, sectionId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: CoschSheetPut) =>
+      unwrap(
+        api.PUT('/api/v1/exams/results/{resultId}/sections/{sectionId}/co-scholastic', {
+          params: { path: { resultId, sectionId } },
+          body,
+        }),
+      ),
+    onSuccess: (d) => {
+      qc.setQueryData([...examsKey, 'cosch', 'sheet', resultId, sectionId], d);
+      void qc.invalidateQueries({ queryKey: [...examsKey, 'cosch'], exact: true });
+    },
+  });
+}
+
+/* ---------- Hall tickets (slice 9) ---------- */
+
+export const ticketsUrl = (examId: string, sectionId: string) =>
+  `/exams/${examId}/sections/${sectionId}/hall-tickets.pdf`;
+export const childTicketUrl = (studentId: string, examId: string) =>
+  `/exams/children/${studentId}/exams/${examId}/hall-ticket.pdf`;
+
+export function useHallTicketSettings() {
+  return useQuery({
+    queryKey: [...examsKey, 'hall-tickets', 'settings'],
+    queryFn: () => unwrap(api.GET('/api/v1/exams/hall-tickets/settings')),
+  });
+}
+
+export function useSaveHallTicketSettings() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: HallTicketSettingsPut) =>
+      unwrap(api.PUT('/api/v1/exams/hall-tickets/settings', { body })),
+    onSuccess: (d) => qc.setQueryData([...examsKey, 'hall-tickets', 'settings'], d),
+  });
+}
+
+export function useChildHallTickets(studentId: string) {
+  return useQuery({
+    queryKey: [...examsKey, 'child', studentId, 'hall-tickets'],
+    queryFn: () =>
+      unwrap(
+        api.GET('/api/v1/exams/children/{studentId}/hall-tickets', {
+          params: { path: { studentId } },
+        }),
+      ),
+  });
 }

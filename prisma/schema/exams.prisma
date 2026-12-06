@@ -30,28 +30,31 @@ model Exam {
 
 /// One subject's paper for one class in an exam (the date sheet). Removed with the exam or class.
 model ExamPaper {
-  id          String      @id @default(uuid(7)) @db.Uuid
-  schoolId    String      @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
-  school      School      @relation(fields: [schoolId], references: [id], onDelete: Restrict)
-  examId      String      @map("exam_id") @db.Uuid
-  exam        Exam        @relation(fields: [examId], references: [id], onDelete: Cascade)
-  classId     String      @map("class_id") @db.Uuid
-  schoolClass SchoolClass @relation(fields: [classId], references: [id], onDelete: Cascade)
-  subjectId   String      @map("subject_id") @db.Uuid
-  subject     Subject     @relation(fields: [subjectId], references: [id], onDelete: Restrict)
-  date        DateTime    @db.Date
+  id          String         @id @default(uuid(7)) @db.Uuid
+  schoolId    String         @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school      School         @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  examId      String         @map("exam_id") @db.Uuid
+  exam        Exam           @relation(fields: [examId], references: [id], onDelete: Cascade)
+  classId     String         @map("class_id") @db.Uuid
+  schoolClass SchoolClass    @relation(fields: [classId], references: [id], onDelete: Cascade)
+  subjectId   String         @map("subject_id") @db.Uuid
+  subject     Subject        @relation(fields: [subjectId], references: [id], onDelete: Restrict)
+  date        DateTime       @db.Date
   /// HH:MM, school local time; null = time not set.
-  startTime   String?     @map("start_time")
+  startTime   String?        @map("start_time")
   /// 15–480 (DB check).
-  durationMin Int?        @map("duration_min")
+  durationMin Int?           @map("duration_min")
   /// 1–1000 (DB check).
-  maxMarks    Int         @map("max_marks")
+  maxMarks    Int            @map("max_marks")
   /// 0 … max_marks (DB check); null = no pass mark.
-  passMarks   Int?        @map("pass_marks")
-  createdBy   String?     @map("created_by") @db.Uuid
-  updatedBy   String?     @map("updated_by") @db.Uuid
-  createdAt   DateTime    @default(now()) @map("created_at") @db.Timestamptz
-  updatedAt   DateTime    @updatedAt @map("updated_at") @db.Timestamptz
+  passMarks   Int?           @map("pass_marks")
+  /// Slice 10: [] or 2–4 parts [{ name, maxMarks }] adding up to max_marks (service; DB check on length).
+  parts       Json           @default("[]")
+  partMarks   ExamPartMark[]
+  createdBy   String?        @map("created_by") @db.Uuid
+  updatedBy   String?        @map("updated_by") @db.Uuid
+  createdAt   DateTime       @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt   DateTime       @updatedAt @map("updated_at") @db.Timestamptz
 
   marks  ExamMark[]
   sheets ExamSheet[]
@@ -110,6 +113,8 @@ model ExamSettings {
   cardRank             Boolean  @default(false) @map("card_rank")
   /// Report card signature: lines | image (DB check).
   cardSignature        String   @default("lines") @map("card_signature")
+  /// Hall tickets (slice 9): school-written instructions, ≤ 1500 characters (DB check).
+  ticketInstructions   String?  @map("ticket_instructions")
   /// core.files: the school logo (PNG / JPG) printed on the card.
   logoFileId           String?  @map("logo_file_id") @db.Uuid
   /// core.files: the principal's signature (PNG / JPG) for `image`.
@@ -187,10 +192,11 @@ model ExamResult {
   createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz
   updatedAt      DateTime     @updatedAt @map("updated_at") @db.Timestamptz
 
-  parts   ExamResultPart[]
-  exams   ExamResultExam[]
-  classes ExamResultClass[]
-  remarks ExamResultRemark[]
+  parts       ExamResultPart[]
+  exams       ExamResultExam[]
+  classes     ExamResultClass[]
+  remarks     ExamResultRemark[]
+  coschGrades ExamCoschGrade[]
 
   @@index([schoolId, academicYearId])
   @@map("exam_results")
@@ -276,4 +282,75 @@ model ExamResultRemark {
   @@unique([resultId, studentId])
   @@index([studentId])
   @@map("exam_result_remarks")
+}
+
+/// A co-scholastic area (slice 8): Art, Discipline… with its own grades, best first.
+model ExamCoschArea {
+  id         String           @id @default(uuid(7)) @db.Uuid
+  schoolId   String           @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school     School           @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  /// 2–60, unique per school (case-insensitive index in SQL).
+  name       String
+  /// [{ grade, meaning }], 2–10, best first.
+  grades     Json
+  /// Classes it applies to, by class name (carries over years).
+  classNames String[]         @map("class_names")
+  sortOrder  Int              @default(0) @map("sort_order")
+  updatedBy  String?          @map("updated_by") @db.Uuid
+  createdAt  DateTime         @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt  DateTime         @updatedAt @map("updated_at") @db.Timestamptz
+  marks      ExamCoschGrade[]
+
+  @@map("exam_cosch_areas")
+}
+
+/// A student's co-scholastic grade in an area for a result (class teacher, slice 8).
+model ExamCoschGrade {
+  id        String        @id @default(uuid(7)) @db.Uuid
+  schoolId  String        @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school    School        @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  resultId  String        @map("result_id") @db.Uuid
+  result    ExamResult    @relation(fields: [resultId], references: [id], onDelete: Restrict)
+  studentId String        @map("student_id") @db.Uuid
+  student   Student       @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  areaId    String        @map("area_id") @db.Uuid
+  area      ExamCoschArea @relation(fields: [areaId], references: [id], onDelete: Restrict)
+  /// One of the area's grades (checked by the service; 1–4 characters).
+  grade     String
+  writtenBy String?       @map("written_by") @db.Uuid
+  updatedAt DateTime      @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@unique([resultId, studentId, areaId])
+  @@index([areaId])
+  @@index([studentId])
+  @@map("exam_cosch_grades")
+}
+
+/// A student's mark in one part of a paper (slice 10); the paper's mark in exam_marks is worked out from these.
+model ExamPartMark {
+  id        String    @id @default(uuid(7)) @db.Uuid
+  schoolId  String    @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school    School    @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  paperId   String    @map("paper_id") @db.Uuid
+  paper     ExamPaper @relation(fields: [paperId], references: [id], onDelete: Restrict)
+  studentId String    @map("student_id") @db.Uuid
+  student   Student   @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  /// The section the student was in when marked.
+  sectionId String    @map("section_id") @db.Uuid
+  section   Section   @relation(fields: [sectionId], references: [id], onDelete: Restrict)
+  /// Position of the part in the paper's parts (0–3, DB check).
+  part      Int       @db.SmallInt
+  /// 0 … the part's max, steps of 0.5 (DB check ≥ 0; max: service); null when a code is set.
+  marks     Decimal?  @db.Decimal(5, 1)
+  /// AB | ML | EX; null when marks set.
+  code      String?
+  createdBy String?   @map("created_by") @db.Uuid
+  updatedBy String?   @map("updated_by") @db.Uuid
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt DateTime  @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@unique([paperId, studentId, part])
+  @@index([studentId])
+  @@index([sectionId])
+  @@map("exam_part_marks")
 }

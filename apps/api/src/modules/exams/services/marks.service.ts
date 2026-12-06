@@ -1,18 +1,26 @@
 import {
   EXAMS_PERMISSIONS,
+  paperFromParts,
   todayIst,
   type ExamSettings,
+  type MarkCell,
   type MarkCode,
   type MarkSheet,
   type MarkSheetList,
   type MarkSheetPutSchema,
   type MarkSheetSummary,
+  type PaperPart,
   type SheetAction,
   type SheetActionSchema,
   type SheetStatus,
 } from '@usms/shared';
 import type { z } from 'zod';
-import type { AuditRequestMeta, PlatformContext, Principal } from '../../../platform/context.js';
+import type {
+  AuditRequestMeta,
+  PlatformContext,
+  Principal,
+  Tx,
+} from '../../../platform/context.js';
 import { scopeFor } from '../../../platform/auth/scopes.js';
 import { AppError, errors } from '../../../platform/errors/index.js';
 import { tenant } from '../../../platform/tenant.js';
@@ -130,6 +138,23 @@ export function marksService(ctx: PlatformContext) {
       roster.map((r) => r.studentId),
     );
     const byStudent = new Map(marks.map((m) => [m.studentId, m]));
+    const parts = paper.parts as PaperPart[];
+    const partsBy = new Map<string, MarkCell[]>();
+    if (parts.length)
+      for (const m of await examsRepo.partMarks(
+        ctx.db,
+        paperId,
+        roster.map((r) => r.studentId),
+      )) {
+        if (!partsBy.has(m.studentId))
+          partsBy.set(
+            m.studentId,
+            parts.map(() => cell(undefined)),
+          );
+        partsBy.get(m.studentId)![m.part] = cell(m);
+      }
+    const partsOf = (sid: string) =>
+      parts.length ? (partsBy.get(sid) ?? parts.map(() => cell(undefined))) : null;
     const onRoster = new Set(roster.map((r) => r.studentId));
     const leftIds = marks.filter((m) => !onRoster.has(m.studentId)).map((m) => m.studentId);
     const left = await studentsInYear(ctx.db, leftIds, exam.academicYearId);
@@ -155,6 +180,7 @@ export function marksService(ctx: PlatformContext) {
         rollNo: r.rollNo,
         inSection: true,
         ...cell(byStudent.get(r.studentId)),
+        parts: partsOf(r.studentId),
       })),
       ...leftIds
         .map((id) => left.get(id))
@@ -167,6 +193,7 @@ export function marksService(ctx: PlatformContext) {
           rollNo: null,
           inSection: false,
           ...cell(byStudent.get(s.studentId)),
+          parts: parts.length ? parts.map(() => cell(undefined)) : null,
         })),
     ];
     return {
@@ -185,6 +212,7 @@ export function marksService(ctx: PlatformContext) {
         status,
       },
       passMarks: paper.passMarks,
+      parts: parts.map((x) => ({ name: x.name, maxMarks: x.maxMarks })),
       halfMarks: await halfMarks(),
       open,
       canEdit: open && status === 'draft',
@@ -269,6 +297,7 @@ export function marksService(ctx: PlatformContext) {
       if (todayIst() < date)
         throw errors.conflict(`Marks open on ${showDay(date)}, the day of the paper.`);
       const half = await halfMarks();
+      const parts = paper.parts as PaperPart[];
       const roster = new Set((await sectionRoster(ctx.db, sectionId)).map((r) => r.studentId));
       const seen = new Set<string>();
       body.marks.forEach((m, i) => {
@@ -277,6 +306,24 @@ export function marksService(ctx: PlatformContext) {
         if (seen.has(m.studentId))
           throw invalid(`marks.${i}.studentId`, 'This student is in the list twice.');
         seen.add(m.studentId);
+        if (parts.length) {
+          if (!m.parts) throw invalid(`marks.${i}.parts`, 'Enter this paper part by part.');
+          const done = new Set<number>();
+          m.parts.forEach((x, j) => {
+            const part = parts[x.part];
+            if (!part) throw invalid(`marks.${i}.parts.${j}.part`, 'This paper has no such part.');
+            if (done.has(x.part))
+              throw invalid(`marks.${i}.parts.${j}.part`, 'This part is in the list twice.');
+            done.add(x.part);
+            if (x.marks === null) return;
+            if (x.marks > part.maxMarks)
+              throw invalid(`marks.${i}.parts.${j}.marks`, `More than ${part.maxMarks}`);
+            if (!half && !Number.isInteger(x.marks))
+              throw invalid(`marks.${i}.parts.${j}.marks`, 'Whole marks only');
+          });
+          return;
+        }
+        if (m.parts) throw invalid(`marks.${i}.parts`, 'This paper has no parts.');
         if (m.marks === null) return;
         if (m.marks > paper.maxMarks)
           throw invalid(`marks.${i}.marks`, `More than ${paper.maxMarks}`);
@@ -284,11 +331,101 @@ export function marksService(ctx: PlatformContext) {
           throw invalid(`marks.${i}.marks`, 'Whole marks only');
       });
 
+      const sheetLabel = `${place.classLabel} ${place.sectionName} · ${paper.subject.code}`;
+      /** Papers with parts: save the changed parts and work the paper's mark out again. */
+      const saveParts = async (tx: Tx) => {
+        const ids = [...seen];
+        const [beforeParts, beforePaper] = await Promise.all([
+          examsRepo.partMarks(tx, paperId, ids),
+          examsRepo.marks(tx, paperId, sectionId, ids),
+        ]);
+        const was = new Map(beforePaper.map((m) => [m.studentId, m]));
+        const wasParts = new Map<string, Array<(MarkCell & { sectionId: string }) | null>>();
+        for (const m of beforeParts) {
+          if (!wasParts.has(m.studentId))
+            wasParts.set(
+              m.studentId,
+              parts.map(() => null),
+            );
+          wasParts.get(m.studentId)![m.part] = { ...cell(m), sectionId: m.sectionId };
+        }
+        const log: Array<{ studentId: string; before: unknown; after: unknown }> = [];
+        for (const m of body.marks) {
+          const old = wasParts.get(m.studentId) ?? parts.map(() => null);
+          const next: Array<MarkCell | null> = old.map((c) =>
+            c ? { marks: c.marks, code: c.code } : null,
+          );
+          let touched = false;
+          for (const x of m.parts!) {
+            const c = old[x.part] ?? null;
+            const empty = x.marks === null && x.code === null;
+            const same =
+              (c === null && empty) ||
+              (c !== null && c.marks === x.marks && c.code === x.code && c.sectionId === sectionId);
+            if (same) continue;
+            touched = true;
+            const k = { paperId, studentId: m.studentId, part: x.part };
+            if (empty) {
+              await examsRepo.deletePartMark(tx, k);
+              next[x.part] = null;
+            } else {
+              await examsRepo.upsertPartMark(tx, k, {
+                sectionId,
+                marks: x.marks,
+                code: x.code,
+                actorId: meta.actorId,
+              });
+              next[x.part] = { marks: x.marks, code: x.code };
+            }
+          }
+          if (!touched) continue;
+          const total = paperFromParts(next);
+          const b = was.get(m.studentId);
+          if (!total) {
+            if (b) await examsRepo.deleteMarks(tx, paperId, [m.studentId]);
+          } else if (
+            !b ||
+            cell(b).marks !== total.marks ||
+            cell(b).code !== total.code ||
+            b.sectionId !== sectionId
+          )
+            await examsRepo.upsertMark(tx, paperId, m.studentId, {
+              sectionId,
+              marks: total.marks,
+              code: total.code,
+              actorId: meta.actorId,
+            });
+          log.push({
+            studentId: m.studentId,
+            before: old.map((c) => (c ? { marks: c.marks, code: c.code } : null)),
+            after: next,
+          });
+        }
+        if (!log.length) return false;
+        await ctx.audit.record(tx, meta, {
+          action: 'exams.marks.update',
+          entity: 'exam_paper',
+          entityId: paperId,
+          before: {
+            exam: exam.name,
+            sheet: sheetLabel,
+            parts: log.map((l) => ({ studentId: l.studentId, parts: l.before })),
+          },
+          after: {
+            exam: exam.name,
+            sheet: sheetLabel,
+            parts: log.map((l) => ({ studentId: l.studentId, parts: l.after })),
+          },
+        });
+        return true;
+      };
+
       const changed = await ctx.db.$transaction(async (tx) => {
         await examsRepo.lockPaper(tx, paperId);
         const status = ((await examsRepo.sheet(tx, paperId, sectionId))?.status ??
           'draft') as SheetStatus;
         if (status !== 'draft') throw errors.conflict(NOT_DRAFT[status]);
+        if (parts.length) return saveParts(tx);
         const before = new Map(
           (await examsRepo.marks(tx, paperId, sectionId, [...seen])).map((m) => [m.studentId, m]),
         );
@@ -386,7 +523,9 @@ export function marksService(ctx: PlatformContext) {
           const missing = roster.filter((r) => !marked.has(r.studentId)).length;
           if (missing)
             throw errors.conflict(
-              `${missing} ${missing === 1 ? 'student has' : 'students have'} no mark yet. Enter marks or AB / ML / EX for everyone first.`,
+              (paper.parts as PaperPart[]).length
+                ? `${missing} ${missing === 1 ? 'student has' : 'students have'} no mark for the paper yet. Every part needs marks or AB, or ML / EX on all of its parts.`
+                : `${missing} ${missing === 1 ? 'student has' : 'students have'} no mark yet. Enter marks or AB / ML / EX for everyone first.`,
             );
         }
         const now = new Date();

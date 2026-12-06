@@ -18,6 +18,7 @@ import { getAcademicYear, getSchoolContact } from '../../core-settings/index.js'
 import { isGuardianOf, placements } from '../../students/index.js';
 import { renderReportCards, type ReportCard } from '../pdf/report-card.js';
 import { reportCardsRepo } from '../repo/reportcards.repo.js';
+import { coschService } from './cosch.service.js';
 import { resultsService } from './results.service.js';
 
 type SettingsPut = z.output<typeof ReportCardSettingsPutSchema>;
@@ -27,7 +28,7 @@ type Image = 'logo' | 'signature';
 const P = EXAMS_PERMISSIONS;
 const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 /** PDFs embed PNG and JPG only. */
-const embeddable = (b: Buffer) =>
+export const embeddable = (b: Buffer) =>
   (b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) || b.subarray(0, 8).equals(PNG);
 
 /**
@@ -40,6 +41,7 @@ const embeddable = (b: Buffer) =>
  */
 export function reportCardsService(ctx: PlatformContext) {
   const results = resultsService(ctx);
+  const cosch = coschService(ctx);
   const changed = () => ctx.sse.broadcast('exams.changed', { id: null });
 
   async function own(who: Principal, perm: string, yearId: string) {
@@ -73,12 +75,12 @@ export function reportCardsService(ctx: PlatformContext) {
     const s = await results.forSection(resultId, sectionId);
     if (!s.published)
       throw errors.conflict(
-        `${s.result.name} isn't published for Class ${s.section.classLabel}. Publish it first.`,
+        `${s.result.name} isn't published for ${s.section.classLabel}. Publish it first.`,
       );
     const rows = studentId ? s.rows.filter((r) => r.studentId === studentId) : s.rows;
     if (studentId && !rows.length) throw errors.notFound('Student');
     const cfg = await config();
-    const [school, year, logo, signature, remarks] = await Promise.all([
+    const [school, year, logo, signature, remarks, coschOf] = await Promise.all([
       getSchoolContact(ctx.db, ctx.config.SCHOOL_NAME),
       getAcademicYear(ctx.db, s.yearId),
       imageBytes(cfg.logoFileId),
@@ -90,6 +92,11 @@ export function reportCardsService(ctx: PlatformContext) {
             rows.map((r) => r.studentId),
           )
         : Promise.resolve([]),
+      cosch.forCards(
+        resultId,
+        s.section.className,
+        rows.map((r) => r.studentId),
+      ),
     ]);
     const today = todayIst();
     const from = year?.startDate ?? today;
@@ -121,6 +128,7 @@ export function reportCardsService(ctx: PlatformContext) {
       outcome: r.outcome,
       failedSubjects: r.failedSubjects,
       scaleName: s.scale?.name ?? null,
+      cosch: coschOf ? coschOf(r.studentId) : null,
       rank:
         ranks && ranks.has(r.studentId) ? { rank: ranks.get(r.studentId)!, of: ranks.size } : null,
       attendance: attendance ? { ...attendance.get(r.studentId)!, to } : null,
@@ -283,7 +291,7 @@ export function reportCardsService(ctx: PlatformContext) {
       if (!(write === 'all' || write?.has(sectionId))) throw errors.forbidden(P.remarksWrite);
       if (s.published)
         throw errors.conflict(
-          `${s.result.name} is published for Class ${s.section.classLabel}. Unpublish it to change remarks.`,
+          `${s.result.name} is published for ${s.section.classLabel}. Unpublish it to change remarks.`,
         );
       const inSection = new Set(s.rows.map((r) => r.studentId));
       const bad = body.remarks.findIndex((r) => !inSection.has(r.studentId));

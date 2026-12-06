@@ -17,6 +17,7 @@ import communication from './communication/module.manifest.js';
 import events from './events/module.manifest.js';
 import fees from './fees/module.manifest.js';
 import exams from './exams/module.manifest.js';
+import timetable from './timetable/module.manifest.js';
 
 export const manifests: Manifest[] = [
   coreAudit,
@@ -36,5 +37,6 @@ export const manifests: Manifest[] = [
   events,
   fees,
   exams,
+  timetable,
   // @gen:module-insert
 ];

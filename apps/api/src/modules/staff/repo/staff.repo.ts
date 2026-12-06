@@ -226,6 +226,34 @@ export const staffRepo = {
     }
   },
 
+  /** Active staff by first name (public API: timetable). */
+  activeStaff(db: Q) {
+    return db.staff.findMany({
+      where: { status: 'active' },
+      select: { id: true, designation: true, firstName: true, middleName: true, lastName: true },
+      orderBy: [{ firstName: 'asc' }, { lastName: 'asc' }],
+    });
+  },
+
+  /** Subject teachers of these sections (public API: timetable). */
+  subjectTeachersOfSections(db: Q, sectionIds: string[]) {
+    return db.staffAssignment.findMany({
+      where: { role: 'subject_teacher', sectionId: { in: sectionIds }, subjectId: { not: null } },
+      select: {
+        sectionId: true,
+        subjectId: true,
+        staff: { select: { id: true, firstName: true, middleName: true, lastName: true } },
+      },
+    });
+  },
+
+  addSubjectTeacher(
+    tx: Tx,
+    p: { staffId: string; sectionId: string; subjectId: string; createdBy: string | null },
+  ) {
+    return tx.staffAssignment.create({ data: { ...p, role: 'subject_teacher' } });
+  },
+
   async existingCodes(db: Q, codes: string[]) {
     const rows = await db.staff.findMany({
       where: { employeeCode: { in: codes } },

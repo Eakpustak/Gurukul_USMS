@@ -9,6 +9,7 @@ import {
   type ExamPaper,
   type ExamPapersPutSchema,
   type ExamPatchSchema,
+  type PaperPart,
 } from '@usms/shared';
 import type { z } from 'zod';
 import type { AuditRequestMeta, PlatformContext, Principal } from '../../../platform/context.js';
@@ -51,7 +52,10 @@ const paper = (p: PaperRow): ExamPaper => ({
   durationMin: p.durationMin,
   maxMarks: p.maxMarks,
   passMarks: p.passMarks,
+  parts: p.parts as PaperPart[],
 });
+/** The split of a paper that marks depend on: how many parts and their max (not names). */
+const split = (parts: PaperPart[]) => parts.map((x) => x.maxMarks).join('+');
 /** What the audit log and the no-op check compare: one line per paper, by subject. */
 const sheetKey = (rows: Array<Omit<ExamPaper, 'id'>>) =>
   rows
@@ -62,6 +66,7 @@ const sheetKey = (rows: Array<Omit<ExamPaper, 'id'>>) =>
       durationMin: p.durationMin,
       maxMarks: p.maxMarks,
       passMarks: p.passMarks,
+      parts: p.parts,
     }))
     .sort((a, b) => a.subjectId.localeCompare(b.subjectId));
 const auditShape = (e: ExamRow) => ({
@@ -154,6 +159,7 @@ export function examsService(ctx: PlatformContext) {
         classes: classes.map((c) => ({
           id: c.id,
           label: c.label,
+          sections: c.sections,
           subjects: c.subjects,
           papers: papers.filter((p) => p.classId === c.id).map(paper),
         })),
@@ -323,6 +329,11 @@ export function examsService(ctx: PlatformContext) {
               `papers.${i}.maxMarks`,
               'Marks of this paper are submitted. Send them back before changing max or pass marks.',
             );
+          if (next && split(next.parts) !== split(p.parts as PaperPart[]))
+            throw invalid(
+              `papers.${i}.parts`,
+              'Marks are entered for this paper, so its parts can’t change (renaming is fine). Clear the marks first.',
+            );
           if (i < 0)
             throw errors.conflict(
               `${s.count} ${s.count === 1 ? 'mark is' : 'marks are'} entered for a paper you left out. Clear them first.`,
@@ -344,6 +355,7 @@ export function examsService(ctx: PlatformContext) {
             durationMin: p.durationMin,
             maxMarks: p.maxMarks,
             passMarks: p.passMarks,
+            parts: p.parts,
             createdBy: meta.actorId,
             updatedBy: meta.actorId,
           })),
@@ -358,11 +370,12 @@ export function examsService(ctx: PlatformContext) {
         return true;
       });
       if (result) changed(id);
+      const yc = (await listYearClasses(ctx.db, e.academicYearId)).find((c) => c.id === classId)!;
       return {
         id: cls.id,
         label: cls.label,
-        subjects: (await listYearClasses(ctx.db, e.academicYearId)).find((c) => c.id === classId)!
-          .subjects,
+        sections: yc.sections,
+        subjects: yc.subjects,
         papers: (await examsRepo.papers(ctx.db, [id], classId)).map(paper),
       };
     },

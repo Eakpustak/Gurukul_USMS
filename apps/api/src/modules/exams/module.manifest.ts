@@ -8,7 +8,7 @@ export default defineModule<PlatformContext>({
   name: 'Exams & Results',
   description:
     "The year's exams and each class's date sheet; marks, results and report cards follow.",
-  version: '0.7.0',
+  version: '0.10.0',
   group: 'academics',
   icon: 'clipboard-list',
   defaultEnabled: false,
@@ -49,6 +49,10 @@ export default defineModule<PlatformContext>({
       description: 'Publish results for a class once its marks are locked, unpublish them',
     },
     {
+      key: EXAMS_PERMISSIONS.hallTicketPrint,
+      description: 'Print hall tickets for an exam (own-class: your sections)',
+    },
+    {
       key: EXAMS_PERMISSIONS.reportCardPrint,
       description:
         "Print report cards of published classes (own-class: sections you're class teacher of)",
@@ -59,7 +63,8 @@ export default defineModule<PlatformContext>({
     },
     {
       key: EXAMS_PERMISSIONS.remarksWrite,
-      description: 'Write class teacher remarks for report cards (own-class: your sections)',
+      description:
+        'Write class teacher remarks and co-scholastic grades for report cards (own-class: your sections)',
     },
     {
       key: EXAMS_PERMISSIONS.childRead,
@@ -71,6 +76,11 @@ export default defineModule<PlatformContext>({
       key: EXAMS_FLAGS.parentResults,
       default: false,
       description: 'Parents see published results in the app and are told when they come out',
+    },
+    {
+      key: EXAMS_FLAGS.parentHallTickets,
+      default: false,
+      description: "Parents download their child's hall tickets for exams not over yet",
     },
   ],
   widgets: [],

@@ -86,20 +86,39 @@ export const examsRepo = {
     }
   },
 
-  /** Per subject of an exam's class: how many marks and the highest one (for date sheet edits). */
+  /**
+   * Per paper of an exam's class: how many students have marks (whole or in parts), the highest
+   * paper mark, and whether any part marks exist (for date sheet edits).
+   */
   async markStats(db: Q, examId: string, classId?: string) {
-    const rows = await db.examMark.groupBy({
-      by: ['paperId'],
-      where: { paper: { examId, ...(classId ? { classId } : {}) } },
-      _count: { _all: true },
-      _max: { marks: true },
-    });
-    return new Map(
+    const where = { paper: { examId, ...(classId ? { classId } : {}) } };
+    const [rows, parts] = await Promise.all([
+      db.examMark.groupBy({
+        by: ['paperId'],
+        where,
+        _count: { _all: true },
+        _max: { marks: true },
+      }),
+      db.examPartMark.groupBy({ by: ['paperId', 'studentId'], where }),
+    ]);
+    const out = new Map<string, { count: number; max: number | null; partMarks: boolean }>(
       rows.map((r) => [
         r.paperId,
-        { count: r._count._all, max: r._max.marks === null ? null : Number(r._max.marks) },
+        {
+          count: r._count._all,
+          max: r._max.marks === null ? null : Number(r._max.marks),
+          partMarks: false,
+        },
       ]),
     );
+    // Students with part marks only (not every part yet) still count as marked.
+    const partStudents = new Map<string, number>();
+    for (const r of parts) partStudents.set(r.paperId, (partStudents.get(r.paperId) ?? 0) + 1);
+    for (const [paperId, n] of partStudents) {
+      const x = out.get(paperId);
+      out.set(paperId, { count: Math.max(x?.count ?? 0, n), max: x?.max ?? null, partMarks: true });
+    }
+    return out;
   },
 
   findPaper(db: Q, id: string) {
@@ -147,20 +166,47 @@ export const examsRepo = {
     });
   },
 
+  /** Part marks of a paper for these students. */
+  partMarks(db: Q, paperId: string, studentIds: string[]) {
+    if (!studentIds.length) return Promise.resolve([]);
+    return db.examPartMark.findMany({ where: { paperId, studentId: { in: studentIds } } });
+  },
+
+  upsertPartMark(
+    tx: Tx,
+    k: { paperId: string; studentId: string; part: number },
+    data: { sectionId: string; marks: number | null; code: string | null; actorId: string | null },
+  ) {
+    const row = { sectionId: data.sectionId, marks: data.marks, code: data.code };
+    return tx.examPartMark.upsert({
+      where: { paperId_studentId_part: k },
+      create: { ...row, ...k, createdBy: data.actorId, updatedBy: data.actorId },
+      update: { ...row, updatedBy: data.actorId },
+    });
+  },
+
+  deletePartMark(tx: Tx, k: { paperId: string; studentId: string; part: number }) {
+    return tx.examPartMark.deleteMany({ where: k });
+  },
+
   deleteMarks(tx: Tx, paperId: string, studentIds: string[]) {
     return tx.examMark.deleteMany({ where: { paperId, studentId: { in: studentIds } } });
   },
 
-  countExamMarks(db: Q, examId: string) {
-    return db.examMark.count({ where: { paper: { examId } } });
+  async countExamMarks(db: Q, examId: string) {
+    const [whole, parts] = await Promise.all([
+      db.examMark.count({ where: { paper: { examId } } }),
+      db.examPartMark.count({ where: { paper: { examId } } }),
+    ]);
+    return whole + parts;
   },
 
   /** Marks with a half (for turning half marks off). */
   countHalfMarks(db: Q) {
     return db.$queryRaw<Array<{ n: bigint }>>`
-      SELECT count(*)::bigint AS n FROM exam_marks WHERE marks IS NOT NULL AND marks <> trunc(marks)`.then(
-      (r) => Number(r[0]?.n ?? 0),
-    );
+      SELECT (SELECT count(*) FROM exam_marks WHERE marks IS NOT NULL AND marks <> trunc(marks))
+           + (SELECT count(*) FROM exam_part_marks WHERE marks IS NOT NULL AND marks <> trunc(marks))
+        AS n`.then((r) => Number(r[0]?.n ?? 0));
   },
 
   settings(db: Q) {

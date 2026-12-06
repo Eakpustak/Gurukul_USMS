@@ -21,15 +21,22 @@ export const EXAMS_PERMISSIONS = {
   childRead: 'exams:child:read',
   /** Report card PDFs of published classes: own-class = sections the user is class teacher of. */
   reportCardPrint: 'exams:reportcard:print',
+  /** Print hall tickets for an exam (own-class = sections the user is class teacher of). */
+  hallTicketPrint: 'exams:hallticket:print',
   /** What goes on the school's report card (attendance, remarks, rank, signature, logo). */
   reportCardManage: 'exams:reportcard:manage',
-  /** Class teacher remarks for the card: own-class = sections the user is class teacher of. */
+  /**
+   * Class teacher remarks and co-scholastic grades for the card: own-class = sections the user
+   * is class teacher of.
+   */
   remarksWrite: 'exams:remarks:write',
 } as const;
 
 export const EXAMS_FLAGS = {
   /** Parents see published results in the app and are told when they come out. */
   parentResults: 'exams.parent_results',
+  /** Parents download their child's hall tickets for upcoming exams. */
+  parentHallTickets: 'exams.parent_hall_tickets',
 } as const;
 
 export const EXAM_KINDS = ['unit_test', 'term', 'final', 'other'] as const;
@@ -118,6 +125,13 @@ const Marks = z
   .min(0, '0 or more')
   .max(EXAM_MAX_MARKS, `Up to ${EXAM_MAX_MARKS}`);
 
+export const PAPER_PARTS_MAX = 4;
+export const PaperPartSchema = z.object({
+  name: z.string().trim().min(1, 'Name the part').max(30, 'Up to 30 characters'),
+  maxMarks: Marks.min(1, 'At least 1'),
+});
+export type PaperPart = z.infer<typeof PaperPartSchema>;
+
 export const ExamPaperInputSchema = z
   .object({
     subjectId: z.uuid(),
@@ -132,10 +146,36 @@ export const ExamPaperInputSchema = z
       .transform((v) => v ?? null),
     maxMarks: Marks.min(1, 'At least 1'),
     passMarks: Marks.nullish().transform((v) => v ?? null),
+    /**
+     * Parts (theory, practical, internal…, slice 10): none, or 2–4 whose max marks add up to the
+     * paper's. Marks are entered part by part; the paper's marks are the parts added up.
+     */
+    parts: z
+      .array(PaperPartSchema)
+      .max(PAPER_PARTS_MAX, `Up to ${PAPER_PARTS_MAX} parts`)
+      .default([]),
   })
   .superRefine((p, c) => {
     if (p.passMarks !== null && p.passMarks > p.maxMarks)
       c.addIssue({ code: 'custom', path: ['passMarks'], message: 'More than the max marks' });
+    if (p.parts.length === 1)
+      c.addIssue({ code: 'custom', path: ['parts'], message: 'At least 2 parts, or none' });
+    if (p.parts.length > 1) {
+      const sum = p.parts.reduce((n, x) => n + x.maxMarks, 0);
+      if (sum !== p.maxMarks)
+        c.addIssue({
+          code: 'custom',
+          path: ['parts'],
+          message: `The parts add up to ${sum}, not ${p.maxMarks}`,
+        });
+      const seen = new Set<string>();
+      p.parts.forEach((x, i) => {
+        const k = x.name.toLowerCase();
+        if (seen.has(k))
+          c.addIssue({ code: 'custom', path: ['parts', i, 'name'], message: 'Used twice' });
+        seen.add(k);
+      });
+    }
   });
 export type ExamPaperInput = z.input<typeof ExamPaperInputSchema>;
 
@@ -152,12 +192,16 @@ export const ExamPaperSchema = z.object({
   durationMin: z.number().int().nullable(),
   maxMarks: z.number().int(),
   passMarks: z.number().int().nullable(),
+  /** Empty = marks entered for the whole paper. */
+  parts: z.array(z.object({ name: z.string(), maxMarks: z.number().int() })),
 });
 export type ExamPaper = z.infer<typeof ExamPaperSchema>;
 
 export const ExamClassSheetSchema = z.object({
   id: z.uuid(),
   label: z.string(),
+  /** Its sections (for hall tickets per section). */
+  sections: z.array(z.object({ id: z.uuid(), name: z.string() })),
   /** The subjects the class takes (catalog order: code). */
   subjects: z.array(
     z.object({ id: z.uuid(), code: z.string(), name: z.string(), isOptional: z.boolean() }),
@@ -248,6 +292,43 @@ export type ExamSettingsPut = z.input<typeof ExamSettingsPutSchema>;
 
 export const MarkSheetParamsSchema = z.object({ paperId: z.uuid(), sectionId: z.uuid() });
 
+const MarkValue = z
+  .number()
+  .min(0, '0 or more')
+  .max(EXAM_MAX_MARKS)
+  .refine((n) => Number.isInteger(n * 2), 'Whole or half marks only')
+  .nullable();
+export const PartMarkSchema = z
+  .object({
+    part: z
+      .number()
+      .int()
+      .min(0)
+      .max(PAPER_PARTS_MAX - 1),
+    marks: MarkValue,
+    code: z.enum(MARK_CODES).nullable(),
+  })
+  .refine((m) => m.marks === null || m.code === null, {
+    path: ['code'],
+    message: 'Marks or a code, not both',
+  });
+
+/**
+ * A paper's mark from its parts (exams.md §13 (25)–(28)): null (pending) until every part has
+ * marks or a code. AB counts 0; every part AB → AB. ML / EX on every part → ML (or EX when none
+ * is ML); ML / EX on some parts only → pending, so it's fixed before submitting.
+ */
+export function paperFromParts(cells: Array<MarkCell | null | undefined>): MarkCell | null {
+  if (!cells.length || cells.some((c) => !c || (c.marks === null && c.code === null))) return null;
+  const all = cells as MarkCell[];
+  const leftOut = all.filter((c) => c.code === 'ML' || c.code === 'EX');
+  if (leftOut.length === all.length)
+    return { marks: null, code: leftOut.some((c) => c.code === 'ML') ? 'ML' : 'EX' };
+  if (leftOut.length) return null;
+  if (all.every((c) => c.code === 'AB')) return { marks: null, code: 'AB' };
+  return { marks: all.reduce((n, c) => n + (c.marks ?? 0), 0), code: null };
+}
+
 export const MarkEntrySchema = z
   .object({
     studentId: z.uuid(),
@@ -258,10 +339,19 @@ export const MarkEntrySchema = z
       .refine((n) => Number.isInteger(n * 2), 'Whole or half marks only')
       .nullable(),
     code: z.enum(MARK_CODES).nullable(),
+    /**
+     * Papers with parts (slice 10): the changed parts, by position; marks and code above stay
+     * null. A part with both null is cleared.
+     */
+    parts: z.array(PartMarkSchema).max(PAPER_PARTS_MAX).optional(),
   })
   .refine((m) => m.marks === null || m.code === null, {
     path: ['code'],
     message: 'Marks or a code, not both',
+  })
+  .refine((m) => !m.parts || (m.marks === null && m.code === null), {
+    path: ['parts'],
+    message: 'Enter the parts, not the paper',
   });
 export type MarkEntry = z.input<typeof MarkEntrySchema>;
 
@@ -333,6 +423,8 @@ export const MarkSheetSchema = z.object({
   exam: ExamSchema,
   sheet: MarkSheetSummarySchema,
   passMarks: z.number().int().nullable(),
+  /** The paper's parts (slice 10); empty = one mark per student. */
+  parts: z.array(z.object({ name: z.string(), maxMarks: z.number().int() })),
   halfMarks: z.boolean(),
   /** Marks can't be entered before the paper's day. */
   open: z.boolean(),
@@ -354,8 +446,13 @@ export const MarkSheetSchema = z.object({
       rollNo: z.number().int().nullable(),
       /** False: no longer in this section (their mark is kept, read-only). */
       inSection: z.boolean(),
+      /** The paper's mark (with parts: worked out from them; null both = pending). */
       marks: z.number().nullable(),
       code: z.enum(MARK_CODES).nullable(),
+      /** Papers with parts: each part's mark, by position (null both = not entered). */
+      parts: z
+        .array(z.object({ marks: z.number().nullable(), code: z.enum(MARK_CODES).nullable() }))
+        .nullable(),
     }),
   ),
 });
@@ -928,3 +1025,141 @@ export function sectionRanks(rows: Array<{ studentId: string; percent: number | 
   });
   return out;
 }
+
+/* ---------- Co-scholastic areas (slice 8, exams.md §13 (18)–(20)) ---------- */
+
+/** One grade of an area's own scale, best first (e.g. A "Outstanding"). */
+export const CoschGradeSchema = z.object({
+  grade: z.string().trim().min(1, 'Enter a grade').max(4, 'Up to 4 characters'),
+  /** What the grade means, printed nowhere for now (shown to teachers when grading). */
+  meaning: z
+    .string()
+    .trim()
+    .max(40, 'Up to 40 characters')
+    .nullish()
+    .transform((v) => v || null),
+});
+
+export const CoschAreaInputSchema = z
+  .object({
+    name: z.string().trim().min(2, 'At least 2 characters').max(60, 'Up to 60 characters'),
+    grades: z.array(CoschGradeSchema).min(2, 'At least 2 grades').max(10, 'Up to 10 grades'),
+    /** Classes it applies to, by class name (carries over to next year). Empty = none yet. */
+    classNames: z.array(z.string().trim().min(1).max(30)).max(30).default([]),
+  })
+  .superRefine((a, c) => {
+    const seen = new Set<string>();
+    a.grades.forEach((g, i) => {
+      const k = g.grade.toUpperCase();
+      if (seen.has(k))
+        c.addIssue({ code: 'custom', path: ['grades', i, 'grade'], message: 'Used twice' });
+      seen.add(k);
+    });
+    if (new Set(a.classNames.map((n) => n.toLowerCase())).size !== a.classNames.length)
+      c.addIssue({ code: 'custom', path: ['classNames'], message: 'A class is listed twice' });
+  });
+export type CoschAreaInput = z.input<typeof CoschAreaInputSchema>;
+
+export const CoschAreaSchema = z.object({
+  id: z.uuid(),
+  name: z.string(),
+  grades: z.array(z.object({ grade: z.string(), meaning: z.string().nullable() })),
+  classNames: z.array(z.string()),
+  /** Students graded in it (any result): its grades can't drop a used one, it can't be removed. */
+  graded: z.number().int(),
+});
+export type CoschArea = z.infer<typeof CoschAreaSchema>;
+export const CoschAreaListSchema = z.object({
+  data: z.array(CoschAreaSchema),
+  canManage: z.boolean(),
+});
+export type CoschAreaList = z.infer<typeof CoschAreaListSchema>;
+export const CoschAreaIdParamsSchema = z.object({ areaId: z.uuid() });
+
+const ABC = [
+  { grade: 'A', meaning: 'Outstanding' },
+  { grade: 'B', meaning: 'Very good' },
+  { grade: 'C', meaning: 'Fair' },
+];
+/** Ready-made areas a school starts from (CBSE-style), each with its own grades. */
+export const COSCH_STARTERS: Array<{ name: string; grades: typeof ABC }> = [
+  { name: 'Work education', grades: ABC },
+  { name: 'Art education', grades: ABC },
+  { name: 'Health & physical education', grades: ABC },
+  { name: 'Discipline', grades: ABC },
+];
+
+/** A section's co-scholastic grades for a result: areas of the class × students. */
+export const CoschSheetSchema = z.object({
+  section: z.object({ id: z.uuid(), classLabel: z.string(), sectionName: z.string() }),
+  canWrite: z.boolean(),
+  areas: z.array(
+    z.object({
+      id: z.uuid(),
+      name: z.string(),
+      grades: z.array(z.object({ grade: z.string(), meaning: z.string().nullable() })),
+    }),
+  ),
+  rows: z.array(
+    z.object({
+      studentId: z.uuid(),
+      name: z.string(),
+      rollNo: z.number().int().nullable(),
+      /** areaId → grade */
+      grades: z.record(z.string(), z.string()),
+    }),
+  ),
+});
+export type CoschSheet = z.infer<typeof CoschSheetSchema>;
+export const CoschSheetPutSchema = z.object({
+  grades: z
+    .array(
+      z.object({
+        studentId: z.uuid(),
+        areaId: z.uuid(),
+        /** Null = not graded. */
+        grade: z.string().trim().min(1).max(4).nullable(),
+      }),
+    )
+    .max(2000),
+});
+export type CoschSheetPut = z.input<typeof CoschSheetPutSchema>;
+
+/* ---------- Hall tickets (slice 9, exams.md §13 (21)–(24)) ---------- */
+
+export const HALL_TICKET_INSTRUCTIONS_MAX = 1500;
+
+/** What the school prints on every hall ticket (photo and signature come from elsewhere). */
+export const HallTicketSettingsSchema = z.object({
+  /** School-written exam rules printed on every ticket; null = none. */
+  instructions: z.string().nullable(),
+  canManage: z.boolean(),
+});
+export type HallTicketSettings = z.infer<typeof HallTicketSettingsSchema>;
+export const HallTicketSettingsPutSchema = z.object({
+  instructions: z
+    .string()
+    .trim()
+    .max(HALL_TICKET_INSTRUCTIONS_MAX, `Up to ${HALL_TICKET_INSTRUCTIONS_MAX} characters`)
+    .nullish()
+    .transform((v) => v || null),
+});
+export type HallTicketSettingsPut = z.input<typeof HallTicketSettingsPutSchema>;
+
+export const HallTicketParamsSchema = z.object({ id: z.uuid(), sectionId: z.uuid() });
+export const HallTicketQuerySchema = z.object({ studentId: z.uuid().optional() });
+export const ChildHallTicketParamsSchema = z.object({ studentId: z.uuid(), examId: z.uuid() });
+
+/** A child's exams with a hall ticket: their class has papers, the last one is today or later. */
+export const ChildHallTicketsSchema = z.object({
+  data: z.array(
+    z.object({
+      examId: z.uuid(),
+      name: z.string(),
+      /** First and last paper of the child's class (YYYY-MM-DD). */
+      firstPaperOn: z.string(),
+      lastPaperOn: z.string(),
+    }),
+  ),
+});
+export type ChildHallTickets = z.infer<typeof ChildHallTicketsSchema>;
