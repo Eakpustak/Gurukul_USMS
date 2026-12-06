@@ -158,6 +158,7 @@ describe('platform console — schools', () => {
     expect(Object.keys(mine).sort()).toEqual(
       [
         'createdAt',
+        'deleteAfter',
         'id',
         'lastSignInAt',
         'logins',

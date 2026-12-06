@@ -76,6 +76,11 @@ export function createFiles(ctx: PlatformContext, driver?: StorageDriver, scan: 
       await filesRepo.softDelete(db, id);
     },
 
+    /** Erases stored bytes for good (a deleted school's purge, ADR-025). Missing keys are fine. */
+    async removeKeys(keys: string[]) {
+      for (const key of keys) await storage.remove(key);
+    },
+
     /** A short-lived link the browser can use directly. */
     link(id: string, download = false) {
       return signer.url(tenant.requireSchoolId(), id, { download });

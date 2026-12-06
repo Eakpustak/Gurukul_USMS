@@ -72,9 +72,14 @@ export function createAuthService(
   ctx: PlatformContext,
   jwt: Jwt,
   senders: Record<Channel, Sender>,
-  opts: { googleClientId?: string | null; log?: Pick<FastifyBaseLogger, 'error'> } = {},
+  opts: {
+    googleClientId?: string | null | (() => string | null);
+    log?: Pick<FastifyBaseLogger, 'error'>;
+  } = {},
 ) {
-  const googleClientId = opts.googleClientId || null;
+  const googleId = (): string | null =>
+    (typeof opts.googleClientId === 'function' ? opts.googleClientId() : opts.googleClientId) ||
+    null;
   const log = opts.log ?? { error: () => undefined };
   const refreshTtlMs = ctx.config.REFRESH_TOKEN_TTL_DAYS * 86_400_000;
   /** Keyed by the challenge id, so equal codes never share a hash. */
@@ -91,7 +96,8 @@ export function createAuthService(
 
   /** Google sign-in is on when the deployment has a client ID and the school switched it on. */
   async function googleOn(): Promise<boolean> {
-    if (!googleClientId || !tenant.schoolId()) return false;
+    await ctx.services.refresh();
+    if (!googleId() || !tenant.schoolId()) return false;
     return (await authRepo.getSettings(ctx.db))?.googleEnabled ?? false;
   }
 
@@ -126,11 +132,12 @@ export function createAuthService(
 
   /** Super Admin view of the school's sign-in choices. */
   async function signInSettings() {
+    await ctx.services.refresh();
     const row = tenant.schoolId() ? await authRepo.getSettings(ctx.db) : null;
     return {
       parentMethods: await parentMethods(),
       google: row?.googleEnabled ?? false,
-      googleAvailable: Boolean(googleClientId),
+      googleAvailable: Boolean(googleId()),
     };
   }
 
@@ -155,6 +162,7 @@ export function createAuthService(
           : 'Sign-in with an email code is off for this school.',
       );
     }
+    await ctx.services.refresh();
     if (!senders[c].enabled) {
       throw new AppError(
         'SERVICE_UNAVAILABLE',
@@ -234,7 +242,7 @@ export function createAuthService(
       if (!(await googleOn())) {
         throw new AppError('SERVICE_UNAVAILABLE', 503, 'Google sign-in is off for this school.');
       }
-      const identity = await verifyGoogleCredential(credential, googleClientId!);
+      const identity = await verifyGoogleCredential(credential, googleId()!);
       if (!identity) throw errors.unauthenticated('Google sign-in didn’t go through. Try again.');
       const user = await authRepo.findUserByEmail(ctx.db, identity.email);
       if (!user || user.status !== 'active') throw errors.unauthenticated(BAD_GOOGLE);
@@ -252,7 +260,7 @@ export function createAuthService(
     async methods() {
       return {
         parent: await parentMethods(),
-        google: (await googleOn()) ? { clientId: googleClientId! } : null,
+        google: (await googleOn()) ? { clientId: googleId()! } : null,
       };
     },
 
@@ -330,7 +338,7 @@ export function createAuthService(
     ) {
       const before = await signInSettings();
       const google = input.google ?? before.google;
-      if (google && !googleClientId && !before.google) {
+      if (google && !googleId() && !before.google) {
         throw new AppError(
           'SERVICE_UNAVAILABLE',
           503,

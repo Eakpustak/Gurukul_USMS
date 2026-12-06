@@ -76,6 +76,26 @@ export const platformRepo = {
     });
   },
 
+  services(db: Db, schoolId: string | null) {
+    return db.platformService.findMany({ where: { schoolId } });
+  },
+
+  async saveService(
+    db: Db,
+    schoolId: string | null,
+    kind: string,
+    data: { settings: Prisma.InputJsonValue; secret?: string | null; updatedBy: string },
+  ) {
+    const found = await db.platformService.findFirst({ where: { schoolId, kind } });
+    return found
+      ? db.platformService.update({ where: { id: found.id }, data })
+      : db.platformService.create({ data: { schoolId, kind, ...data } });
+  },
+
+  removeService(db: Db, schoolId: string | null, kind: string) {
+    return db.platformService.deleteMany({ where: { schoolId, kind } });
+  },
+
   schools(db: Db) {
     return db.school.findMany({ orderBy: { createdAt: 'asc' } });
   },
@@ -90,6 +110,81 @@ export const platformRepo = {
 
   updateSchool(db: Db, id: string, data: { name?: string; status?: 'active' | 'suspended' }) {
     return db.school.update({ where: { id }, data });
+  },
+
+  markForDelete(db: Db, id: string, deleteAfter: Date, by: string) {
+    return db.school.update({
+      where: { id },
+      data: { status: 'suspended', deleteAfter, deleteRequestedBy: by },
+    });
+  },
+
+  restore(db: Db, id: string) {
+    return db.school.update({
+      where: { id },
+      data: { status: 'active', deleteAfter: null, deleteRequestedBy: null },
+    });
+  },
+
+  dueForPurge(db: Db, now: Date) {
+    return db.school.findMany({
+      where: { deleteAfter: { lte: now } },
+      select: { id: true, slug: true, name: true },
+    });
+  },
+
+  /**
+   * Erases one school for good: every row of every table with a `school_id`, then the school.
+   * Tables are tried in passes (a savepoint each) until foreign keys let each one go, so new
+   * tables need no change here. Returns the stored file keys for the caller to erase after commit.
+   * Runs as the connection's own role (no RLS), only from the purge.
+   */
+  async purgeSchool(db: Db, schoolId: string): Promise<string[]> {
+    return db.$transaction(
+      async (tx) => {
+        // Locks the row: two instances never purge the same school twice.
+        const locked = await tx.$queryRaw<Array<{ id: string }>>`
+          SELECT id FROM schools WHERE id = ${schoolId}::uuid AND delete_after <= now()
+          FOR UPDATE SKIP LOCKED`;
+        if (!locked.length) return [];
+        // Lets this transaction erase the school's own audit rows (see migration school_delete).
+        await tx.$executeRaw`SELECT set_config('app.purge_school', ${schoolId}, true)`;
+        const keys = (
+          await tx.$queryRaw<
+            Array<{ key: string }>
+          >`SELECT key FROM files WHERE school_id = ${schoolId}::uuid`
+        ).map((r) => r.key);
+        let left = (
+          await tx.$queryRaw<Array<{ t: string }>>`
+            SELECT c.table_name AS t FROM information_schema.columns c
+            JOIN information_schema.tables x ON x.table_name = c.table_name AND x.table_schema = c.table_schema
+            WHERE c.table_schema = current_schema() AND c.column_name = 'school_id'
+              AND x.table_type = 'BASE TABLE' AND c.table_name NOT LIKE 'platform\_%'`
+        ).map((r) => r.t);
+        while (left.length) {
+          const blocked: string[] = [];
+          for (const t of left) {
+            await tx.$executeRawUnsafe('SAVEPOINT purge_t');
+            try {
+              await tx.$executeRawUnsafe(
+                `DELETE FROM "${t.replace(/"/g, '')}" WHERE school_id = $1::uuid`,
+                schoolId,
+              );
+              await tx.$executeRawUnsafe('RELEASE SAVEPOINT purge_t');
+            } catch {
+              await tx.$executeRawUnsafe('ROLLBACK TO SAVEPOINT purge_t');
+              blocked.push(t);
+            }
+          }
+          if (blocked.length === left.length)
+            throw new Error(`purge stuck on: ${blocked.join(', ')}`);
+          left = blocked;
+        }
+        await tx.$executeRaw`DELETE FROM schools WHERE id = ${schoolId}::uuid`;
+        return keys;
+      },
+      { timeout: 10 * 60_000, maxWait: 30_000 },
+    );
   },
 
   /** Per-school counts for the list: current students, current staff, active logins, modules on. */

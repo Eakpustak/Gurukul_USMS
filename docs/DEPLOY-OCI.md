@@ -70,7 +70,7 @@ Add a platform console operator (EakPustak staff who add and suspend schools at 
 docker compose -f docker-compose.prod.yml --env-file .env exec api ./node_modules/.bin/tsx apps/api/src/scripts/platform-operator.ts you@eakpustak.in "Your Name"
 ```
 
-The authenticator secret is sealed with `SECRETS_KEY`, so it must be set before an operator can turn on the authenticator app.
+The authenticator secret and the SMTP password / SMS token saved under **Services** are sealed with `SECRETS_KEY`, so set it before using either. Email, SMS and Google settings saved in the console replace the `.env` ones (`SMTP_*`, `SMS_*`, `GOOGLE_CLIENT_ID`), which stay as the fallback.
 
 ## If something breaks
 

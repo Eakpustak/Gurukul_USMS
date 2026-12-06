@@ -47,8 +47,22 @@ export class Scheduler {
     this.jobs.push({ name, moduleKey, hourIst, run });
   }
 
+  private platformJobs: Array<{ name: string; run: (now: Date) => Promise<unknown> }> = [];
+
+  /** Platform work on every tick, outside any school (e.g. erasing deleted schools). Must be idempotent. */
+  everyTick(name: string, run: (now: Date) => Promise<unknown>) {
+    if (!this.platformJobs.some((j) => j.name === name)) this.platformJobs.push({ name, run });
+  }
+
   /** One pass over every school. Exposed for tests (with a chosen `now`). */
   async tick(log?: FastifyBaseLogger, now = new Date()): Promise<void> {
+    for (const job of this.platformJobs) {
+      try {
+        await job.run(now);
+      } catch (err) {
+        log?.error({ err, job: job.name }, 'platform job failed');
+      }
+    }
     const { day, hour } = istParts(now);
     const due = this.jobs.filter((j) => hour >= j.hourIst);
     if (!due.length) return;

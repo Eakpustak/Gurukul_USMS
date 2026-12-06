@@ -8,8 +8,10 @@ import {
   KeyRound,
   LogOut,
   Pencil,
+  Plug,
   Plus,
   ShieldCheck,
+  Trash2,
 } from 'lucide-react';
 import type { PlatformSchool } from '@usms/shared';
 import {
@@ -30,10 +32,13 @@ import {
   toast,
 } from '@usms/ui';
 import { ApiError } from '../lib/api';
+import { ServicesPanel } from './ServicesPanel';
 import {
   useActivity,
   useChangePassword,
   useCreateSchool,
+  useDeleteSchool,
+  useRestoreSchool,
   useOperator,
   useSchools,
   useSignIn,
@@ -345,6 +350,7 @@ function FirstPassword({ name }: { name: string }) {
 
 const TABS = [
   { key: 'schools', label: 'Schools', Icon: Building2 },
+  { key: 'services', label: 'Services', Icon: Plug },
   { key: 'security', label: 'My security', Icon: ShieldCheck },
   { key: 'activity', label: 'Activity', Icon: Activity },
 ] as const;
@@ -384,11 +390,29 @@ function Console() {
           </button>
         ))}
       </nav>
-      {tab === 'schools' ? <Schools /> : tab === 'security' ? <Security /> : <ActivityList />}
+      {tab === 'schools' ? (
+        <Schools />
+      ) : tab === 'services' ? (
+        <section className="flex flex-col gap-4">
+          <div>
+            <h1 className="text-2xl font-semibold tracking-[-0.02em]">Services</h1>
+            <p className="text-sm text-muted">
+              The platform default every school uses. A school can have its own from its row on
+              Schools → Services.
+            </p>
+          </div>
+          <ServicesPanel />
+        </section>
+      ) : tab === 'security' ? (
+        <Security />
+      ) : (
+        <ActivityList />
+      )}
     </Frame>
   );
 }
 
+const date = new Intl.DateTimeFormat('en-IN', { dateStyle: 'medium', timeZone: 'Asia/Kolkata' });
 const dateTime = new Intl.DateTimeFormat('en-IN', {
   dateStyle: 'medium',
   timeStyle: 'short',
@@ -400,6 +424,9 @@ function Schools() {
   const [adding, setAdding] = useState(false);
   const [renaming, setRenaming] = useState<PlatformSchool | null>(null);
   const [pausing, setPausing] = useState<PlatformSchool | null>(null);
+  const [servicesOf, setServicesOf] = useState<PlatformSchool | null>(null);
+  const [deleting, setDeleting] = useState<PlatformSchool | null>(null);
+  const restore = useRestoreSchool();
   const update = useUpdateSchool();
   const address = (slug: string) =>
     q.data?.baseDomain ? `${slug}.${q.data.baseDomain}` : `X-School: ${slug}`;
@@ -454,9 +481,13 @@ function Schools() {
                     <p className="font-mono text-xs text-muted">{address(s.slug)}</p>
                   </td>
                   <td className="px-3 py-3">
-                    <Badge tone={s.status === 'active' ? 'success' : 'danger'}>
-                      {s.status === 'active' ? 'Active' : 'Suspended'}
-                    </Badge>
+                    {s.deleteAfter ? (
+                      <Badge tone="danger">Deleting {date.format(new Date(s.deleteAfter))}</Badge>
+                    ) : (
+                      <Badge tone={s.status === 'active' ? 'success' : 'danger'}>
+                        {s.status === 'active' ? 'Active' : 'Suspended'}
+                      </Badge>
+                    )}
                   </td>
                   <td className="px-3 py-3">
                     <SetupProgress done={s.setup.done} total={s.setup.total} />
@@ -478,27 +509,61 @@ function Schools() {
                       >
                         <Pencil aria-hidden />
                       </Button>
-                      {s.status === 'active' ? (
-                        <Button variant="ghost" size="sm" onClick={() => setPausing(s)}>
-                          Suspend
-                        </Button>
-                      ) : (
+                      <Button
+                        variant="ghost"
+                        size="icon-sm"
+                        aria-label={`Services for ${s.name}`}
+                        onClick={() => setServicesOf(s)}
+                      >
+                        <Plug aria-hidden />
+                      </Button>
+                      {s.deleteAfter ? (
                         <Button
                           variant="outline"
                           size="sm"
-                          loading={update.isPending && update.variables?.id === s.id}
+                          loading={restore.isPending && restore.variables === s.id}
                           onClick={() =>
-                            update.mutate(
-                              { id: s.id, status: 'active' },
-                              {
-                                onSuccess: () => toast.success(`${s.name} is active again`),
-                                onError: (e) => toast.error(problem(e).message),
-                              },
-                            )
+                            restore.mutate(s.id, {
+                              onSuccess: () => toast.success(`${s.name} is restored`),
+                              onError: (e) => toast.error(problem(e).message),
+                            })
                           }
                         >
-                          Reactivate
+                          Restore
                         </Button>
+                      ) : (
+                        <>
+                          {s.status === 'active' ? (
+                            <Button variant="ghost" size="sm" onClick={() => setPausing(s)}>
+                              Suspend
+                            </Button>
+                          ) : (
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              loading={update.isPending && update.variables?.id === s.id}
+                              onClick={() =>
+                                update.mutate(
+                                  { id: s.id, status: 'active' },
+                                  {
+                                    onSuccess: () => toast.success(`${s.name} is active again`),
+                                    onError: (e) => toast.error(problem(e).message),
+                                  },
+                                )
+                              }
+                            >
+                              Reactivate
+                            </Button>
+                          )}
+                          <Button
+                            variant="ghost"
+                            size="icon-sm"
+                            aria-label={`Delete ${s.name}`}
+                            onClick={() => setDeleting(s)}
+                          >
+                            <Trash2 aria-hidden />
+                          </Button>
+                        </>
                       )}
                     </div>
                   </td>
@@ -511,6 +576,18 @@ function Schools() {
 
       <AddSchool open={adding} onOpenChange={setAdding} address={address} />
       <RenameSchool school={renaming} onClose={() => setRenaming(null)} />
+      <Dialog open={!!servicesOf} onOpenChange={(o) => !o && setServicesOf(null)}>
+        {servicesOf ? (
+          <DialogContent
+            title={`Services for ${servicesOf.name}`}
+            description="The school's own setup replaces the platform default for this school only."
+            className="max-w-2xl"
+          >
+            <ServicesPanel schoolId={servicesOf.id} />
+          </DialogContent>
+        ) : null}
+      </Dialog>
+      <DeleteSchool school={deleting} onClose={() => setDeleting(null)} />
       <Dialog open={!!pausing} onOpenChange={(o) => !o && setPausing(null)}>
         {pausing ? (
           <DialogContent
@@ -985,5 +1062,109 @@ function SetupProgress({ done, total }: { done: number; total: number }) {
         {done}/{total}
       </span>
     </div>
+  );
+}
+
+/** Type the address + password (and code) to delete; the school closes now, erased in 30 days. */
+function DeleteSchool({ school, onClose }: { school: PlatformSchool | null; onClose: () => void }) {
+  const me = useOperator().data;
+  const del = useDeleteSchool();
+  const [confirm, setConfirm] = useState('');
+  const [password, setPassword] = useState('');
+  const [code, setCode] = useState('');
+  useEffect(() => {
+    setConfirm('');
+    setPassword('');
+    setCode('');
+    del.reset();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [school]);
+  return (
+    <Dialog open={!!school} onOpenChange={(o) => !o && onClose()}>
+      {school ? (
+        <DialogContent
+          title={`Delete ${school.name}?`}
+          description="Everyone at the school is signed out and nobody can sign in. You can restore it for 30 days; after that every student, staff member, mark, fee record and file of the school is erased for good."
+          footer={
+            <>
+              <Button variant="ghost" onClick={onClose}>
+                Cancel
+              </Button>
+              <Button
+                variant="destructive"
+                type="submit"
+                form="delete-school"
+                loading={del.isPending}
+                disabled={confirm.trim() !== school.slug || !password}
+              >
+                Delete school
+              </Button>
+            </>
+          }
+        >
+          <form
+            id="delete-school"
+            className="flex flex-col gap-4"
+            onSubmit={(e) => {
+              e.preventDefault();
+              del.mutate(
+                { id: school.id, confirm, password, ...(code ? { code } : {}) },
+                {
+                  onSuccess: (r) => {
+                    toast.success(
+                      `${school.name} is closed and will be erased on ${date.format(new Date(r.deleteAfter!))}`,
+                    );
+                    onClose();
+                  },
+                },
+              );
+            }}
+          >
+            <Field
+              label={`Type ${school.slug} to confirm`}
+              error={fieldError(del.error, 'confirm')}
+            >
+              {(p) => (
+                <Input
+                  {...p}
+                  autoComplete="off"
+                  className="font-mono"
+                  value={confirm}
+                  onChange={(e) => setConfirm(e.target.value)}
+                />
+              )}
+            </Field>
+            <Field label="Your password" error={fieldError(del.error, 'password')}>
+              {(p) => (
+                <Input
+                  {...p}
+                  type="password"
+                  autoComplete="current-password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                />
+              )}
+            </Field>
+            {me?.totpEnabled ? (
+              <Field label="Code from your authenticator app" error={fieldError(del.error, 'code')}>
+                {(p) => (
+                  <Input
+                    {...p}
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
+                    maxLength={6}
+                    value={code}
+                    onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
+                  />
+                )}
+              </Field>
+            ) : null}
+            {del.error && !['confirm', 'password', 'code'].some((k) => fieldError(del.error, k)) ? (
+              <ErrorBox error={problem(del.error)} />
+            ) : null}
+          </form>
+        </DialogContent>
+      ) : null}
+    </Dialog>
   );
 }

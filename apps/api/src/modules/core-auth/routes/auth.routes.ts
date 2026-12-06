@@ -21,22 +21,21 @@ import { createJwt } from '../../../platform/auth/jwt.js';
 import { AppError } from '../../../platform/errors/index.js';
 import { auditMeta } from '../../../platform/http/meta.js';
 import { createAuthService, REFRESH_COOKIE, type Issued } from '../services/auth.service.js';
-import { createSender } from '../services/senders/index.js';
+import { createSenders } from '../services/senders/index.js';
 
 const COOKIE_PATH = '/api/v1/auth';
 
 export async function authRoutes(app: FastifyInstance, ctx: PlatformContext) {
   const r = app.withTypeProvider<ZodTypeProvider>();
   const jwt = createJwt(ctx.config.JWT_SECRET, ctx.config.ACCESS_TOKEN_TTL_SEC);
-  const auth = createAuthService(
-    ctx,
-    jwt,
-    {
-      sms: createSender('sms', ctx.config, app.log),
-      email: createSender('email', ctx.config, app.log),
-    },
-    { googleClientId: ctx.config.GOOGLE_CLIENT_ID, log: app.log },
-  );
+  const auth = createAuthService(ctx, jwt, createSenders(ctx.services, ctx.config, app.log), {
+    // Console setting (school, then platform default), else GOOGLE_CLIENT_ID.
+    googleClientId: () =>
+      (ctx.services.get('google')?.settings.clientId as string | undefined) ||
+      ctx.config.GOOGLE_CLIENT_ID ||
+      null,
+    log: app.log,
+  });
   const rateLimit = { max: ctx.config.AUTH_RATE_LIMIT_PER_MIN, timeWindow: '1 minute' };
 
   /** Cookie-authenticated endpoints must come from an allowed origin (CSRF, SECURITY.md §5). */
