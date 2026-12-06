@@ -89,7 +89,9 @@ erDiagram
 
 **Slice 2 (migration `tt_lessons`):** `tt_lessons(id, school_id, academic_year_id → academic_years restrict, weekday 1–7 check, period_id → tt_periods restrict, subject_id → subjects restrict, staff_id → staff restrict null, group_name 1–30 null (check), created_by, updated_by, …; index (academic_year_id, weekday), period_id, staff_id)` · `tt_lesson_sections(id, school_id, lesson_id → cascade, section_id → sections cascade; unique (lesson_id, section_id), index section_id)`: 2+ rows = combined. RLS on both. Replaces the planned `tt_slots`; clashes by time and the bell rules are in the service.
 
-**Planned:** versions with a start date (slice 3) · `tt_substitutions(id, date, slot_id, substitute_teacher_id, reason)`
+**Slice 3 (migration `tt_versions`):** `tt_versions(id, school_id, academic_year_id → academic_years restrict, name 2–40 (check, unique per year on lower(name)), status draft|published (check), starts_on date null (required once published: check; partial unique (academic_year_id, starts_on) where published), published_at, published_by, created_by, updated_by, …)`. `tt_bell_schedules.version_id → tt_versions cascade` (name and default now unique per version) and `tt_lessons.version_id → tt_versions cascade` replaces `tt_lessons.academic_year_id`. The migration makes each school's existing bells and lessons a published version from its year's start. RLS on `tt_versions`.
+
+**Planned:** `tt_substitutions(id, date, slot_id, substitute_teacher_id, reason)`
 
 ### homework (`hw_*`)
 

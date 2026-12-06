@@ -4,7 +4,7 @@
 
 **Students** shows every student of the year. Search by name, admission number or a parent's phone number, and filter by class, section and status.
 
-![The student list with search and filters](images/students-list.png)
+![The student list with search and filters](../images/students-list.png)
 
 ## Admitting a student
 
@@ -14,7 +14,7 @@
 2. **Parents and guardians**: name, relation, mobile and email. If a parent's mobile is already on file, the app suggests the sibling, so families stay linked.
 3. **Class and admission**: class, section, roll number and admission number (the next number is suggested).
 
-![Admitting a student in three steps](images/student-admit.png)
+![Admitting a student in three steps](../images/student-admit.png)
 
 > **Note:** For privacy, the app keeps only the last 4 digits of an Aadhaar number, never the full number or a copy of the card.
 
@@ -26,13 +26,13 @@ The profile shows the student's details, their parents (tap to call or email), c
 - Add a **photo** and keep **documents** such as a birth certificate, transfer certificate or previous marksheet (PDF or picture, up to 5 MB).
 - Turn on the **parent app** for a guardian (see *The parent app*).
 
-![A student's profile with parents, attendance and fees](images/student-profile.png)
+![A student's profile with parents, attendance and fees](../images/student-profile.png)
 
 ## ID cards
 
 **Students → ID cards** prints a section's cards, 10 to an A4 sheet at the standard card size, with photo, admission number, class, blood group, parent's phone and the school's details. Use your browser's print dialog, or "Save as PDF" for a file. The QR code holds only the admission number.
 
-![ID cards ready to print](images/id-cards.png)
+![ID cards ready to print](../images/id-cards.png)
 
 ## Importing students from Excel
 
@@ -42,7 +42,7 @@ Moving from registers or another system? **Students → Import**:
 2. Fill it in and upload it. Choose what happens to students already in the app.
 3. Check the summary: every row says whether it will be added or why not, and you can download an error report. Nothing is saved until you confirm.
 
-![Importing students from a spreadsheet](images/import.png)
+![Importing students from a spreadsheet](../images/import.png)
 
 ## Correction requests
 

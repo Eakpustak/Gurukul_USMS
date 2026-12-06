@@ -17380,17 +17380,19 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/timetable/bell-schedules": {
+    "/api/v1/timetable/versions": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** The school's bell schedules with their day plans and periods */
+        /** A year's timetable versions with the days each is in effect */
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    yearId?: string;
+                };
                 header?: never;
                 path?: never;
                 cookie?: never;
@@ -17404,6 +17406,281 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            year: {
+                                /** Format: uuid */
+                                id: string;
+                                label: string;
+                                startDate: string;
+                                endDate: string;
+                            } | null;
+                            years: {
+                                /** Format: uuid */
+                                id: string;
+                                label: string;
+                                isCurrent: boolean;
+                            }[];
+                            data: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                yearId: string;
+                                name: string;
+                                /** @enum {string} */
+                                status: "draft" | "published";
+                                /** @enum {string} */
+                                state: "draft" | "upcoming" | "current" | "past";
+                                startsOn: string | null;
+                                endsOn: string | null;
+                                publishedAt: string | null;
+                                bells: number;
+                                lessons: number;
+                                updatedAt: string;
+                            }[];
+                            defaultId: string | null;
+                            today: string;
+                            canManage: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Draft a new timetable version, copied from another or empty */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        yearId?: string;
+                        name: string;
+                        startsOn?: string | null;
+                        copyFromId?: string | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            /** Format: uuid */
+                            yearId: string;
+                            name: string;
+                            /** @enum {string} */
+                            status: "draft" | "published";
+                            /** @enum {string} */
+                            state: "draft" | "upcoming" | "current" | "past";
+                            startsOn: string | null;
+                            endsOn: string | null;
+                            publishedAt: string | null;
+                            bells: number;
+                            lessons: number;
+                            updatedAt: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/timetable/versions/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Rename a version or change its start (only while it hasn't started) */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        name: string;
+                        startsOn: string | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            /** Format: uuid */
+                            yearId: string;
+                            name: string;
+                            /** @enum {string} */
+                            status: "draft" | "published";
+                            /** @enum {string} */
+                            state: "draft" | "upcoming" | "current" | "past";
+                            startsOn: string | null;
+                            endsOn: string | null;
+                            publishedAt: string | null;
+                            bells: number;
+                            lessons: number;
+                            updatedAt: string;
+                        };
+                    };
+                };
+            };
+        };
+        post?: never;
+        /** Remove a draft, or a published version that has not started */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            ok: true;
+                        };
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/timetable/versions/{id}/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Publish a draft version from its start date */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            /** Format: uuid */
+                            yearId: string;
+                            name: string;
+                            /** @enum {string} */
+                            status: "draft" | "published";
+                            /** @enum {string} */
+                            state: "draft" | "upcoming" | "current" | "past";
+                            startsOn: string | null;
+                            endsOn: string | null;
+                            publishedAt: string | null;
+                            bells: number;
+                            lessons: number;
+                            updatedAt: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/timetable/bell-schedules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A version's bell schedules with their day plans and periods */
+        get: {
+            parameters: {
+                query?: {
+                    versionId?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            version: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                yearId: string;
+                                name: string;
+                                /** @enum {string} */
+                                status: "draft" | "published";
+                                /** @enum {string} */
+                                state: "draft" | "upcoming" | "current" | "past";
+                                startsOn: string | null;
+                                endsOn: string | null;
+                                publishedAt: string | null;
+                                bells: number;
+                                lessons: number;
+                                updatedAt: string;
+                            } | null;
                             data: {
                                 /** Format: uuid */
                                 id: string;
@@ -17435,10 +17712,12 @@ export interface paths {
             };
         };
         put?: never;
-        /** Add a bell schedule (the first one becomes the default) */
+        /** Add a bell schedule to a version (the first one becomes the default) */
         post: {
             parameters: {
-                query?: never;
+                query?: {
+                    versionId?: string;
+                };
                 header?: never;
                 path?: never;
                 cookie?: never;
@@ -17630,10 +17909,12 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** A section's weekly grid: its bell, subjects, teachers and lessons */
+        /** A section's weekly grid in a version: its bell, subjects, teachers and lessons */
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    versionId?: string;
+                };
                 header?: never;
                 path: {
                     sectionId: string;
@@ -17649,6 +17930,23 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            version: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                yearId: string;
+                                name: string;
+                                /** @enum {string} */
+                                status: "draft" | "published";
+                                /** @enum {string} */
+                                state: "draft" | "upcoming" | "current" | "past";
+                                startsOn: string | null;
+                                endsOn: string | null;
+                                publishedAt: string | null;
+                                bells: number;
+                                lessons: number;
+                                updatedAt: string;
+                            } | null;
                             section: {
                                 /** Format: uuid */
                                 id: string;
@@ -17743,6 +18041,182 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/timetable/teacher-week": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A teacher's week in a version (default: the caller's own) */
+        get: {
+            parameters: {
+                query?: {
+                    staffId?: string;
+                    versionId?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            version: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                yearId: string;
+                                name: string;
+                                /** @enum {string} */
+                                status: "draft" | "published";
+                                /** @enum {string} */
+                                state: "draft" | "upcoming" | "current" | "past";
+                                startsOn: string | null;
+                                endsOn: string | null;
+                                publishedAt: string | null;
+                                bells: number;
+                                lessons: number;
+                                updatedAt: string;
+                            } | null;
+                            teacher: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                designation: string;
+                            } | null;
+                            meId: string | null;
+                            teachers: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                designation: string;
+                            }[];
+                            days: number[];
+                            lessons: {
+                                /** Format: uuid */
+                                id: string;
+                                weekday: number;
+                                /** Format: uuid */
+                                periodId: string;
+                                periodName: string;
+                                start: string;
+                                end: string;
+                                subject: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    code: string;
+                                    name: string;
+                                };
+                                group: string | null;
+                                sections: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    label: string;
+                                }[];
+                            }[];
+                            periodsPerWeek: number;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/timetable/today": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The caller's classes on a day (default today) from the version in effect */
+        get: {
+            parameters: {
+                query?: {
+                    date?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            date: string;
+                            isStaff: boolean;
+                            closed: ({
+                                /** @enum {string} */
+                                kind: "weekly";
+                            } | {
+                                /** @enum {string} */
+                                kind: "holiday";
+                                title: string;
+                            } | {
+                                /** @enum {string} */
+                                kind: "no-year";
+                            } | {
+                                /** @enum {string} */
+                                kind: "no-timetable";
+                            }) | null;
+                            version: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                            } | null;
+                            lessons: {
+                                /** Format: uuid */
+                                id: string;
+                                weekday: number;
+                                /** Format: uuid */
+                                periodId: string;
+                                periodName: string;
+                                start: string;
+                                end: string;
+                                subject: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    code: string;
+                                    name: string;
+                                };
+                                group: string | null;
+                                sections: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    label: string;
+                                }[];
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/timetable/sections/{sectionId}/cells": {
         parameters: {
             query?: never;
@@ -17764,6 +18238,8 @@ export interface paths {
             requestBody: {
                 content: {
                     "application/json": {
+                        /** Format: uuid */
+                        versionId?: string;
                         weekday: number;
                         /** Format: uuid */
                         periodId: string;
@@ -17789,6 +18265,23 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            version: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                yearId: string;
+                                name: string;
+                                /** @enum {string} */
+                                status: "draft" | "published";
+                                /** @enum {string} */
+                                state: "draft" | "upcoming" | "current" | "past";
+                                startsOn: string | null;
+                                endsOn: string | null;
+                                publishedAt: string | null;
+                                bells: number;
+                                lessons: number;
+                                updatedAt: string;
+                            } | null;
                             section: {
                                 /** Format: uuid */
                                 id: string;

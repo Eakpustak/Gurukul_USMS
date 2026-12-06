@@ -32,17 +32,25 @@ import {
   toast,
 } from '@usms/ui';
 import { ApiError } from '../../../lib/api';
-import { useBellSchedules, useDeleteBellSchedule, useSaveBellSchedule } from '../api';
+import {
+  useBellSchedules,
+  useDeleteBellSchedule,
+  usePickedVersion,
+  useSaveBellSchedule,
+  useVersions,
+} from '../api';
+import { VersionBar } from '../components/VersionBar';
 import { fieldErrors } from '../errors';
 
 const GRID: string = '/timetable/grid';
 
 /**
- * Timetable (slice 1, timetable.md §13 (1)): the school's bell schedules. The weekly grid comes
- * next.
+ * Timetable (slice 1, timetable.md §13 (1)): the bell schedules of the version picked (slice 3).
  */
 export default function TimetablePage() {
-  const q = useBellSchedules();
+  const versions = useVersions();
+  const { versionId, ready, pick } = usePickedVersion(versions.data);
+  const q = useBellSchedules(versionId, ready || versions.isError);
   const [editing, setEditing] = useState<{ schedule?: BellSchedule; sample?: true } | null>(null);
   const d = q.data;
 
@@ -71,6 +79,10 @@ export default function TimetablePage() {
           ) : null}
         </div>
       </header>
+
+      {versions.data ? (
+        <VersionBar versions={versions.data} versionId={versionId} onPick={pick} />
+      ) : null}
 
       {q.isPending ? (
         <div className="grid gap-4 lg:grid-cols-2" aria-busy="true">
@@ -115,6 +127,7 @@ export default function TimetablePage() {
       {editing && d ? (
         <ScheduleEditor
           all={d}
+          versionId={versionId}
           schedule={editing.schedule}
           sample={editing.sample}
           onClose={() => setEditing(null)}
@@ -275,16 +288,18 @@ function nextRow(periods: PeriodRow[], kind: PeriodKind): PeriodRow {
 
 function ScheduleEditor({
   all,
+  versionId,
   schedule,
   sample,
   onClose,
 }: {
   all: BellSchedules;
+  versionId: string | undefined;
   schedule?: BellSchedule;
   sample?: true;
   onClose: () => void;
 }) {
-  const save = useSaveBellSchedule();
+  const save = useSaveBellSchedule(versionId);
   const first = !all.data.length;
   const [name, setName] = useState(schedule?.name ?? (sample ? SAMPLE_BELL_SCHEDULE.name : ''));
   const [classes, setClasses] = useState<string[]>(schedule?.classNames ?? []);

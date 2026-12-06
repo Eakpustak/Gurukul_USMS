@@ -14,7 +14,14 @@ import { buildApp } from '../../apps/api/src/app.js';
 import { provisionSchools } from '../../apps/api/src/provision.js';
 import { tenant } from '../../apps/api/src/platform/tenant.js';
 import { hashPassword } from '../../apps/api/src/modules/core-auth/index.js';
-import { GRADE_PRESETS, todayIst } from '../../packages/shared/src/index.js';
+import {
+  GRADE_PRESETS,
+  SAMPLE_BELL_SCHEDULE,
+  fromMinutes,
+  toMinutes,
+  todayIst,
+  type BellSchedule,
+} from '../../packages/shared/src/index.js';
 
 export const DEMO_PASSWORD = 'Demo-school-2026';
 export const DEMO_SCHOOL = 'Green Valley Demo School';
@@ -162,9 +169,9 @@ export async function seedDemoSchool(databaseUrl: string, filesDir: string) {
   try {
     // ---------- Every module on; parent extras on ----------
     await db.moduleState.updateMany({ where: { schoolId: school.id }, data: { enabled: true } });
-    // The manual shows finished features only: no developer demo, no timetable yet.
+    // The manual shows finished features only: no developer demo.
     await db.moduleState.updateMany({
-      where: { schoolId: school.id, key: { in: ['demo', 'timetable'] } },
+      where: { schoolId: school.id, key: { in: ['demo'] } },
       data: { enabled: false },
     });
     await db.featureFlag.updateMany({
@@ -816,6 +823,117 @@ export async function seedDemoSchool(databaseUrl: string, filesDir: string) {
       await api('principal', 'POST', `/exams/results/${result.id}/classes/${cls('8').id}/publish`, {
         action: 'publish',
       });
+    });
+
+    // ---------- Timetable: bells, Class 8's week, a draft for winter timings ----------
+    await soft('timetable', async () => {
+      // The first bell makes the year's first version, in use from the start of the year.
+      await api('office', 'POST', '/timetable/bell-schedules', SAMPLE_BELL_SCHEDULE);
+      const p = (name: string, start: string, end: string, kind = 'period') => ({
+        name,
+        kind,
+        start,
+        end,
+      });
+      await api('office', 'POST', '/timetable/bell-schedules', {
+        name: 'Primary',
+        classNames: ['1', '2', '3', '4', '5'],
+        plans: [
+          {
+            weekdays: [1, 2, 3, 4, 5, 6],
+            periods: [
+              p('Assembly', '08:00', '08:15', 'break'),
+              p('Period 1', '08:15', '08:50'),
+              p('Period 2', '08:50', '09:25'),
+              p('Period 3', '09:25', '10:00'),
+              p('Tiffin', '10:00', '10:30', 'break'),
+              p('Period 4', '10:30', '11:05'),
+              p('Period 5', '11:05', '11:40'),
+            ],
+          },
+        ],
+      });
+      const list = await api('office', 'GET', '/timetable/versions');
+      const first = list.data[0] as { id: string; startsOn: string };
+      await api('office', 'PUT', `/timetable/versions/${first.id}`, {
+        name: 'Term 1',
+        startsOn: first.startsOn,
+      });
+
+      const bells = await api('office', 'GET', `/timetable/bell-schedules?versionId=${first.id}`);
+      const regular = (bells.data as BellSchedule[]).find((b) => b.name === 'Regular')!;
+      const TEACHER: Record<(typeof SUBJ)[number][0], string> = {
+        ENG: staffIds.Kavya!,
+        MATH: staffIds.Meena!,
+        SCI: staffIds.Ravi!,
+        SST: staffIds.Sunil!,
+        HIN: staffIds.Rekha!,
+        ODI: staffIds.Priya!,
+        CS: staffIds.Amit!,
+      };
+      // 8-B runs three subjects behind 8-A, so no teacher is in two rooms at once.
+      const ORDER = ['ENG', 'MATH', 'SCI', 'SST', 'HIN', 'ODI', 'CS', 'MATH'] as const;
+      const cell = (sectionId: string, weekday: number, periodId: string, lessons: object[]) =>
+        api('office', 'PUT', `/timetable/sections/${sectionId}/cells`, {
+          versionId: first.id,
+          weekday,
+          periodId,
+          lessons,
+        });
+      for (const plan of regular.plans) {
+        const periods = plan.periods.filter((x) => x.kind === 'period');
+        for (const weekday of plan.weekdays)
+          for (const [i, per] of periods.entries()) {
+            // Saturday's last period: Class 8 together, split into Hindi and Odia groups.
+            if (weekday === 6 && i === periods.length - 1) {
+              await cell(s8A, weekday, per.id, [
+                {
+                  subjectId: sub.HIN,
+                  teacherId: TEACHER.HIN,
+                  group: 'Hindi',
+                  sectionIds: [s8A, s8B],
+                },
+                {
+                  subjectId: sub.ODI,
+                  teacherId: TEACHER.ODI,
+                  group: 'Odia',
+                  sectionIds: [s8A, s8B],
+                },
+              ]);
+              continue;
+            }
+            for (const [sectionId, shift] of [
+              [s8A, 0],
+              [s8B, 3],
+            ] as const) {
+              const code = ORDER[(i + weekday + shift) % ORDER.length]!;
+              await cell(sectionId, weekday, per.id, [
+                { subjectId: sub[code], teacherId: TEACHER[code], sectionIds: [sectionId] },
+              ]);
+            }
+          }
+      }
+
+      // Winter timings: a draft copy of Term 1 with every period 15 minutes later.
+      const winter = await api('office', 'POST', '/timetable/versions', {
+        name: 'Winter timings',
+        copyFromId: first.id,
+      });
+      const wb = await api('office', 'GET', `/timetable/bell-schedules?versionId=${winter.id}`);
+      for (const b of wb.data as BellSchedule[])
+        await api('office', 'PUT', `/timetable/bell-schedules/${b.id}`, {
+          name: b.name,
+          classNames: b.classNames,
+          isDefault: b.isDefault,
+          plans: b.plans.map((pl) => ({
+            ...pl,
+            periods: pl.periods.map((x) => ({
+              ...x,
+              start: fromMinutes(toMinutes(x.start) + 15),
+              end: fromMinutes(toMinutes(x.end) + 15),
+            })),
+          })),
+        });
     });
 
     // Let after-commit work (notifications) finish.

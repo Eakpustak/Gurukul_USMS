@@ -6,7 +6,7 @@ A few things are set once, at the start: the school's details, the academic year
 
 **Settings → School profile** holds the school's name, address, phone, board and affiliation number. They appear on receipts, ID cards, report cards and hall tickets, so check them before printing anything.
 
-![Settings: the school profile and academic years](images/settings.png)
+![Settings: the school profile and academic years](../images/settings.png)
 
 ## Academic year
 
@@ -24,7 +24,7 @@ Add the year (for example 2026-27) with its first and last day in **Settings →
 
 Attendance and the month summaries use the calendar, so holidays are never counted as absences.
 
-![The school calendar with working week, terms and holidays](images/calendar.png)
+![The school calendar with working week, terms and holidays](../images/calendar.png)
 
 ## How parents sign in
 
@@ -38,4 +38,4 @@ In **Settings → Sign-in**, choose any mix of:
 
 The Super Admin switches each part of the app (attendance, fees, exams…) on or off in **Modules**. Some extras for parents, such as seeing fees or results in the parent app, are separate switches. Turn them on when your school is ready. Switching something off hides it but keeps its data.
 
-![Modules: turn parts of the app on or off for your school](images/modules.png)
+![Modules: turn parts of the app on or off for your school](../images/modules.png)

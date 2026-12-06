@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { IsoDateSchema } from './settings.js';
 
 export const TIMETABLE_PERMISSIONS = {
   /** See the bell schedules. */
@@ -7,7 +8,7 @@ export const TIMETABLE_PERMISSIONS = {
   bellManage: 'timetable:bell:manage',
   /** See any section's weekly grid. */
   gridRead: 'timetable:grid:read',
-  /** Build the weekly grid. */
+  /** Build the weekly grid; draft, publish and remove timetable versions. */
   gridManage: 'timetable:grid:manage',
 } as const;
 
@@ -161,7 +162,78 @@ export const BellScheduleSchema = z.object({
 });
 export type BellSchedule = z.infer<typeof BellScheduleSchema>;
 
+// ── Versions (slice 3) ───────────────────────────────────────────────────────
+
+export const VERSION_STATUSES = ['draft', 'published'] as const;
+/** draft; published and not started (upcoming), in effect today (current) or over (past). */
+export const VERSION_STATES = ['draft', 'upcoming', 'current', 'past'] as const;
+export type VersionState = (typeof VERSION_STATES)[number];
+
+const VersionName = z
+  .string()
+  .trim()
+  .min(2, 'At least 2 characters')
+  .max(40, 'Up to 40 characters');
+
+export const TtVersionSchema = z.object({
+  id: z.uuid(),
+  yearId: z.uuid(),
+  name: z.string(),
+  status: z.enum(VERSION_STATUSES),
+  state: z.enum(VERSION_STATES),
+  /** Planned on a draft (or null); the first day it is in effect once published. */
+  startsOn: z.string().nullable(),
+  /** Last day in effect: the day before the next published version starts, else the year end. */
+  endsOn: z.string().nullable(),
+  publishedAt: z.string().nullable(),
+  bells: z.number().int(),
+  lessons: z.number().int(),
+  updatedAt: z.string(),
+});
+export type TtVersion = z.infer<typeof TtVersionSchema>;
+
+export const TtVersionsSchema = z.object({
+  year: z
+    .object({ id: z.uuid(), label: z.string(), startDate: z.string(), endDate: z.string() })
+    .nullable(),
+  years: z.array(z.object({ id: z.uuid(), label: z.string(), isCurrent: z.boolean() })),
+  /** Newest start first, drafts on top; teachers see published versions only. */
+  data: z.array(TtVersionSchema),
+  /** The version shown by default: in effect today, else the next to start, else a draft. */
+  defaultId: z.uuid().nullable(),
+  today: z.string(),
+  canManage: z.boolean(),
+});
+export type TtVersions = z.infer<typeof TtVersionsSchema>;
+
+export const TtVersionsQuerySchema = z.object({ yearId: z.uuid().optional() });
+export const TtVersionIdParamsSchema = z.object({ id: z.uuid() });
+/** Which version a bells / grid call is about; the default version when left out. */
+export const VersionQuerySchema = z.object({ versionId: z.uuid().optional() });
+
+export const TtVersionCreateSchema = z.object({
+  /** Default: the current year. */
+  yearId: z.uuid().optional(),
+  name: VersionName,
+  startsOn: IsoDateSchema.nullish().transform((v) => v ?? null),
+  /**
+   * Copy bells and lessons from this version (lessons only within the same year); null starts
+   * empty. Default: the year's version in effect today, else its newest, else the latest
+   * version of an earlier year (bells only).
+   */
+  copyFromId: z.uuid().nullable().optional(),
+});
+export type TtVersionCreate = z.input<typeof TtVersionCreateSchema>;
+
+export const TtVersionUpdateSchema = z.object({
+  name: VersionName,
+  startsOn: IsoDateSchema.nullable(),
+});
+export type TtVersionUpdate = z.input<typeof TtVersionUpdateSchema>;
+
 export const BellSchedulesSchema = z.object({
+  /** The version shown (null: the year has none yet). */
+  version: TtVersionSchema.nullable(),
   data: z.array(BellScheduleSchema),
   /** Class names of the current year in ladder order (to choose from). */
   classNames: z.array(z.string()),
@@ -235,6 +307,8 @@ export const LessonInputSchema = z.object({
 
 export const CellPutSchema = z
   .object({
+    /** The version to change; its default when left out. */
+    versionId: z.uuid().optional(),
     weekday: z.number().int().min(1).max(7),
     periodId: z.uuid(),
     lessons: z.array(LessonInputSchema).max(MAX_CELL_LESSONS, `Up to ${MAX_CELL_LESSONS} groups`),
@@ -280,6 +354,8 @@ export const LessonSchema = z.object({
 export type Lesson = z.infer<typeof LessonSchema>;
 
 export const GridSchema = z.object({
+  /** The version shown (null: the section's year has none yet). */
+  version: TtVersionSchema.nullable(),
   section: z.object({
     id: z.uuid(),
     label: z.string(),
@@ -311,3 +387,62 @@ export function bellFor<S extends { classNames: string[]; isDefault: boolean }>(
     null
   );
 }
+
+// ── Teacher views (slice 4) ──────────────────────────────────────────────────
+
+/** One lesson as a teacher sees it: when, what and for whom. */
+export const TeacherLessonSchema = z.object({
+  id: z.uuid(),
+  weekday: z.number().int(),
+  periodId: z.uuid(),
+  periodName: z.string(),
+  start: z.string(),
+  end: z.string(),
+  subject: z.object({ id: z.uuid(), code: z.string(), name: z.string() }),
+  group: z.string().nullable(),
+  sections: z.array(z.object({ id: z.uuid(), label: z.string() })),
+});
+export type TeacherLesson = z.infer<typeof TeacherLessonSchema>;
+
+/** Whose week (default: the caller's own, else the first staff member) in which version. */
+export const TeacherWeekQuerySchema = z.object({
+  staffId: z.uuid().optional(),
+  versionId: z.uuid().optional(),
+});
+
+export const TeacherWeekSchema = z.object({
+  version: TtVersionSchema.nullable(),
+  /** null: the school has no staff yet. */
+  teacher: z.object({ id: z.uuid(), name: z.string(), designation: z.string() }).nullable(),
+  /** The caller's own staff record, if any (to offer "My timetable"). */
+  meId: z.uuid().nullable(),
+  /** Active staff, for the picker. */
+  teachers: z.array(z.object({ id: z.uuid(), name: z.string(), designation: z.string() })),
+  /** Weekdays with lessons or school days of the version's bells, sorted. */
+  days: z.array(z.number().int()),
+  /** In time order per weekday. */
+  lessons: z.array(TeacherLessonSchema),
+  /** Teaching periods in the week (a combined or split lesson counts once). */
+  periodsPerWeek: z.number().int(),
+});
+export type TeacherWeek = z.infer<typeof TeacherWeekSchema>;
+
+export const TodayQuerySchema = z.object({ date: IsoDateSchema.optional() });
+
+export const TodayClassesSchema = z.object({
+  date: z.string(),
+  /** Whether the caller has a staff record to show classes for. */
+  isStaff: z.boolean(),
+  /** null: a school day. */
+  closed: z
+    .discriminatedUnion('kind', [
+      z.object({ kind: z.literal('weekly') }),
+      z.object({ kind: z.literal('holiday'), title: z.string() }),
+      z.object({ kind: z.literal('no-year') }),
+      z.object({ kind: z.literal('no-timetable') }),
+    ])
+    .nullable(),
+  version: z.object({ id: z.uuid(), name: z.string() }).nullable(),
+  lessons: z.array(TeacherLessonSchema),
+});
+export type TodayClasses = z.infer<typeof TodayClassesSchema>;

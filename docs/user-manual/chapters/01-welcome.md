@@ -4,7 +4,7 @@ EakPustak Gurukul runs your school's day-to-day work in one place: classes and s
 
 It works in any modern browser on a computer, tablet or phone. Nothing to install. Teachers can take attendance from a phone in a few taps, and the office gets the full view on a bigger screen.
 
-![The home screen of the principal, with today's attendance, fees collected and upcoming events](images/home.png)
+![The home screen of the principal, with today's attendance, fees collected and upcoming events](../images/home.png)
 
 ## Who uses it
 
@@ -13,7 +13,7 @@ Everyone signs in with their own account, and sees only what their role allows.
 | Role | What they do |
 | --- | --- |
 | **Principal** | Sees everything, approves (concessions, fee changes, results), publishes results |
-| **Office staff** | Admissions, students, notices, events, exams and date sheets, fee counter |
+| **Office staff** | Admissions, students, notices, events, exams and date sheets, timetable, fee counter |
 | **Accountant** | Fee structure, dues, the fee counter, day book, reports |
 | **Class teacher** | Attendance and leave for their section, marks, remarks on report cards |
 | **Teacher** | Attendance and marks for the classes and subjects they teach |
@@ -26,7 +26,7 @@ Everyone signs in with their own account, and sees only what their role allows.
 
 Open your school's address in the browser and sign in with the email and password the office gave you. The first time, you'll be asked to choose your own password.
 
-![The sign-in page](images/login.png)
+![The sign-in page](../images/login.png)
 
 Parents sign in the way your school chooses: with a code sent to their mobile or email, or with a password. See *The parent app*.
 
@@ -38,7 +38,7 @@ Parents sign in the way your school chooses: with a code sent to their mobile or
 - **Dark or light**: switch the theme from your account menu. Your choice is remembered.
 - **Your account menu** also has **Change password** and **Sign out**.
 
-![Search finds students, staff and pages from anywhere](images/search.png)
+![Search finds students, staff and pages from anywhere](../images/search.png)
 
 ## Changes show up straight away
 

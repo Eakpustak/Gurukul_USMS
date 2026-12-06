@@ -94,6 +94,20 @@ const SHOTS: Shot[] = [
     act: () => `await click('New notice'); await wait(700);`,
   },
   { name: 'events', who: 'office', path: () => '/events' },
+  { name: 'timetable-bells', who: 'office', path: () => '/timetable', height: 1000 },
+  {
+    name: 'timetable-grid',
+    who: 'office',
+    path: (c) => `/timetable/grid?section=${c.ids.s8A}`,
+    height: 1700,
+  },
+  { name: 'timetable-teacher', who: 'meena', path: () => '/timetable/teachers' },
+  {
+    name: 'timetable-versions',
+    who: 'office',
+    path: () => '/timetable',
+    act: () => `await click('New version'); await wait(700);`,
+  },
   { name: 'parent-home', who: 'parent', phone: true, path: () => '/family' },
   {
     name: 'parent-fees',

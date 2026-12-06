@@ -23,6 +23,7 @@ import { addSubjectTeacher, listActiveStaff, subjectTeachersOf } from '../../sta
 import { bellRepo, type ScheduleRow } from '../repo/timetable.repo.js';
 import { gridRepo, type LessonRow } from '../repo/grid.repo.js';
 import { bellView } from './bells.service.js';
+import { assertEditable, pickVersion } from './versions.service.js';
 
 type CellBody = z.output<typeof CellPutSchema>;
 type Q = Db | Tx;
@@ -60,10 +61,13 @@ export function gridService(ctx: PlatformContext) {
   const changed = () => ctx.sse.broadcast('timetable.changed', { id: null });
 
   /** The section's year: its sections with labels, subjects and the bell each is on. */
-  async function yearContext(db: Q, sectionId: string) {
-    const place = await getSectionPlacement(db as Db, sectionId);
-    if (!place) throw errors.notFound('Section');
-    const schedules = await bellRepo.list(db);
+  async function yearContext(
+    db: Q,
+    place: NonNullable<Awaited<ReturnType<typeof getSectionPlacement>>>,
+    versionId: string | null,
+  ) {
+    const sectionId = place.sectionId;
+    const schedules = versionId ? await bellRepo.list(db, versionId) : [];
     const classes = await listYearClasses(db as Db, place.yearId);
     const sections = new Map<string, SectionInfo>();
     for (const c of classes)
@@ -91,11 +95,21 @@ export function gridService(ctx: PlatformContext) {
       .map((s) => ({ id: s.id, label: s.label })),
   });
 
-  async function grid(who: Principal, sectionId: string, db: Q = ctx.db): Promise<Grid> {
-    const { place, schedules, sections, self } = await yearContext(db, sectionId);
+  async function placement(db: Q, sectionId: string) {
+    const place = await getSectionPlacement(db as Db, sectionId);
+    if (!place) throw errors.notFound('Section');
+    return place;
+  }
+
+  async function grid(who: Principal, sectionId: string, versionId?: string): Promise<Grid> {
+    const db = ctx.db;
+    const place = await placement(db, sectionId);
+    const version = await pickVersion(db, who, { versionId, yearId: place.yearId });
+    const { schedules, sections, self } = await yearContext(db, place, version?.id ?? null);
     const schedule = schedules.find((s) => s.id === self.scheduleId) ?? null;
     const assigned = await subjectTeachersOf(db, [sectionId]);
     return {
+      version,
       section: {
         id: sectionId,
         label: self.label,
@@ -119,8 +133,11 @@ export function gridService(ctx: PlatformContext) {
         };
       }),
       teachers: await listActiveStaff(db),
-      lessons: (await gridRepo.ofSection(db, sectionId)).map((l) => lessonView(l, sections)),
-      canManage: scopeFor(who, TIMETABLE_PERMISSIONS.gridManage) !== null,
+      lessons: version
+        ? (await gridRepo.ofSection(db, version.id, sectionId)).map((l) => lessonView(l, sections))
+        : [],
+      canManage:
+        scopeFor(who, TIMETABLE_PERMISSIONS.gridManage) !== null && version?.state !== 'past',
     };
   }
 
@@ -162,7 +179,13 @@ export function gridService(ctx: PlatformContext) {
       // Same order as bell edits: bells, then the grid.
       await bellRepo.lock(tx);
       await gridRepo.lock(tx);
-      const { place, schedules, sections, self } = await yearContext(tx, sectionId);
+      const place = await placement(tx, sectionId);
+      const version = await pickVersion(tx, null, {
+        versionId: body.versionId,
+        yearId: place.yearId,
+      });
+      if (version) assertEditable(version);
+      const { schedules, sections, self } = await yearContext(tx, place, version?.id ?? null);
       const schedule = schedules.find((s) => s.id === self.scheduleId);
       if (!schedule) throw errors.conflict(`${self.label} has no bell schedule. Add one first.`);
       const period = findPeriod(schedule, body.periodId, body.weekday);
@@ -171,7 +194,7 @@ export function gridService(ctx: PlatformContext) {
 
       const staff = await listActiveStaff(tx);
       const staffNames = new Map(staff.map((s) => [s.id, s.name]));
-      const dayLessons = await gridRepo.onDay(tx, place.yearId, body.weekday);
+      const dayLessons = await gridRepo.onDay(tx, version!.id, body.weekday);
       const cell = dayLessons.filter(
         (l) => l.periodId === body.periodId && l.sections.some((s) => s.sectionId === sectionId),
       );
@@ -303,7 +326,7 @@ export function gridService(ctx: PlatformContext) {
             tx,
             {
               ...data,
-              academicYearId: place.yearId,
+              versionId: version!.id,
               weekday: body.weekday,
               periodId: body.periodId,
               createdBy: meta.actorId,
@@ -347,12 +370,14 @@ export function gridService(ctx: PlatformContext) {
         entity: 'tt_cell',
         entityId: sectionId,
         before: {
+          version: version!.name,
           section: self.label,
           day,
           period: period.name,
           lessons: beforeCell.map((x) => summary(x, self, sections, staffNames)),
         },
         after: {
+          version: version!.name,
           section: self.label,
           day,
           period: period.name,
@@ -365,7 +390,7 @@ export function gridService(ctx: PlatformContext) {
       changed();
       if (staffChanged) ctx.sse.broadcast('staff.changed', { id: null });
     }
-    return grid(who, sectionId);
+    return grid(who, sectionId, body.versionId);
   }
 
   return { grid, putCell };

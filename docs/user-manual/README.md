@@ -4,9 +4,10 @@ The manual we send to customer schools: what EakPustak Gurukul does and how to u
 
 | Path | What |
 | --- | --- |
-| `chapters/NN-*.md` | One chapter per area, in file-name order. Plain Markdown: `#` chapter title (once), `##` / `###` sections, lists, tables, `> **Tip:**` / `> **Note:**` boxes, `![caption](images/name.png)` screenshots on their own line. |
+| `chapters/NN-*.md` | One chapter per area, in file-name order. Plain Markdown: `#` chapter title (once), `##` / `###` sections, lists, tables, `> **Tip:**` / `> **Note:**` boxes, `![caption](../images/name.png)` screenshots on their own line (relative to the chapter, so they show on GitHub too). |
 | `images/*.png` | Screenshots from the real app with a made-up school, made by `pnpm manual:shots`. Committed. |
-| `dist/` | Built manual (not committed): `EakPustak-Gurukul-User-Manual.html` (one self-contained file) and `.pdf` (A4). |
+| `EakPustak-Gurukul-User-Manual.pdf` | The built A4 manual to send to schools. Committed: rebuild and commit it with every manual change. |
+| `dist/` | Built HTML (not committed): `EakPustak-Gurukul-User-Manual.html`, one self-contained file. |
 
 ## Commands
 

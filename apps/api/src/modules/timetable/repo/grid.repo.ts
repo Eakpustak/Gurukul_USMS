@@ -14,24 +14,33 @@ export type LessonRow = Awaited<ReturnType<typeof gridRepo.ofSection>>[number];
 
 /** Lessons of the weekly grid (`tt_lessons`, `tt_lesson_sections`). */
 export const gridRepo = {
-  /** Every lesson a section is in (any weekday). */
-  ofSection(db: Q, sectionId: string) {
+  /** Every lesson a section is in (any weekday) in a version. */
+  ofSection(db: Q, versionId: string, sectionId: string) {
     return db.ttLesson.findMany({
-      where: { sections: { some: { sectionId } } },
+      where: { versionId, sections: { some: { sectionId } } },
       include: lessonInclude,
       orderBy: [{ weekday: 'asc' }, { period: { startMin: 'asc' } }, { groupName: 'asc' }],
     });
   },
 
-  /** Every lesson of a year on a weekday (for clash checks). */
-  onDay(db: Q, academicYearId: string, weekday: number) {
-    return db.ttLesson.findMany({ where: { academicYearId, weekday }, include: lessonInclude });
+  /** A teacher's lessons in a version, optionally on one weekday. */
+  ofTeacher(db: Q, versionId: string, staffId: string, weekday?: number) {
+    return db.ttLesson.findMany({
+      where: { versionId, staffId, ...(weekday ? { weekday } : {}) },
+      include: lessonInclude,
+      orderBy: [{ weekday: 'asc' }, { period: { startMin: 'asc' } }, { groupName: 'asc' }],
+    });
+  },
+
+  /** Every lesson of a version on a weekday (for clash checks). */
+  onDay(db: Q, versionId: string, weekday: number) {
+    return db.ttLesson.findMany({ where: { versionId, weekday }, include: lessonInclude });
   },
 
   create(
     tx: Tx,
     data: {
-      academicYearId: string;
+      versionId: string;
       weekday: number;
       periodId: string;
       subjectId: string;
@@ -92,7 +101,6 @@ export const gridRepo = {
       select: {
         periodId: true,
         weekday: true,
-        academicYearId: true,
         sections: { select: { sectionId: true } },
       },
     });

@@ -10,11 +10,24 @@ import {
   GridParamsSchema,
   GridSchema,
   TIMETABLE_PERMISSIONS,
+  TeacherWeekQuerySchema,
+  TeacherWeekSchema,
+  TodayClassesSchema,
+  TodayQuerySchema,
+  TtVersionCreateSchema,
+  TtVersionIdParamsSchema,
+  TtVersionSchema,
+  TtVersionUpdateSchema,
+  TtVersionsQuerySchema,
+  TtVersionsSchema,
+  VersionQuerySchema,
 } from '@usms/shared';
 import type { PlatformContext } from '../../../platform/context.js';
 import { auditMeta } from '../../../platform/http/meta.js';
 import { bellsService } from '../services/bells.service.js';
 import { gridService } from '../services/grid.service.js';
+import { teachersService } from '../services/teachers.service.js';
+import { versionsService } from '../services/versions.service.js';
 
 const P = TIMETABLE_PERMISSIONS;
 const tags = ['timetable'];
@@ -23,6 +36,8 @@ export async function timetableRoutes(app: FastifyInstance, ctx: PlatformContext
   const r = app.withTypeProvider<ZodTypeProvider>();
   const bells = bellsService(ctx);
   const grid = gridService(ctx);
+  const versions = versionsService(ctx);
+  const teachers = teachersService(ctx);
   const read = {
     onRequest: [ctx.guards.authenticate],
     preValidation: [ctx.guards.requirePermission(P.bellRead)],
@@ -31,6 +46,85 @@ export async function timetableRoutes(app: FastifyInstance, ctx: PlatformContext
     onRequest: [ctx.guards.authenticate],
     preValidation: [ctx.guards.requirePermission(P.bellManage)],
   };
+  /** Versions hold the bells and the grid: building the grid is what manages them. */
+  const manageVersions = {
+    onRequest: [ctx.guards.authenticate],
+    preValidation: [ctx.guards.requirePermission(P.gridManage)],
+  };
+
+  r.get(
+    '/versions',
+    {
+      ...read,
+      schema: {
+        tags,
+        summary: "A year's timetable versions with the days each is in effect",
+        querystring: TtVersionsQuerySchema,
+        response: { 200: TtVersionsSchema },
+      },
+    },
+    (req) => versions.list(req.principal!, req.query.yearId),
+  );
+
+  r.post(
+    '/versions',
+    {
+      ...manageVersions,
+      schema: {
+        tags,
+        summary: 'Draft a new timetable version, copied from another or empty',
+        body: TtVersionCreateSchema,
+        response: { 201: TtVersionSchema },
+      },
+    },
+    async (req, reply) => {
+      reply.code(201);
+      return versions.create(req.body, auditMeta(req));
+    },
+  );
+
+  r.put(
+    '/versions/:id',
+    {
+      ...manageVersions,
+      schema: {
+        tags,
+        summary: "Rename a version or change its start (only while it hasn't started)",
+        params: TtVersionIdParamsSchema,
+        body: TtVersionUpdateSchema,
+        response: { 200: TtVersionSchema },
+      },
+    },
+    (req) => versions.update(req.params.id, req.body, auditMeta(req)),
+  );
+
+  r.post(
+    '/versions/:id/publish',
+    {
+      ...manageVersions,
+      schema: {
+        tags,
+        summary: 'Publish a draft version from its start date',
+        params: TtVersionIdParamsSchema,
+        response: { 200: TtVersionSchema },
+      },
+    },
+    (req) => versions.publish(req.params.id, auditMeta(req)),
+  );
+
+  r.delete(
+    '/versions/:id',
+    {
+      ...manageVersions,
+      schema: {
+        tags,
+        summary: 'Remove a draft, or a published version that has not started',
+        params: TtVersionIdParamsSchema,
+        response: { 200: z.object({ ok: z.literal(true) }) },
+      },
+    },
+    (req) => versions.remove(req.params.id, auditMeta(req)),
+  );
 
   r.get(
     '/bell-schedules',
@@ -38,11 +132,12 @@ export async function timetableRoutes(app: FastifyInstance, ctx: PlatformContext
       ...read,
       schema: {
         tags,
-        summary: "The school's bell schedules with their day plans and periods",
+        summary: "A version's bell schedules with their day plans and periods",
+        querystring: VersionQuerySchema,
         response: { 200: BellSchedulesSchema },
       },
     },
-    (req) => bells.list(req.principal!),
+    (req) => bells.list(req.principal!, req.query.versionId),
   );
 
   r.post(
@@ -51,14 +146,15 @@ export async function timetableRoutes(app: FastifyInstance, ctx: PlatformContext
       ...manage,
       schema: {
         tags,
-        summary: 'Add a bell schedule (the first one becomes the default)',
+        summary: 'Add a bell schedule to a version (the first one becomes the default)',
+        querystring: VersionQuerySchema,
         body: BellScheduleInputSchema,
         response: { 201: BellScheduleSchema },
       },
     },
     async (req, reply) => {
       reply.code(201);
-      return bells.create(req.body, auditMeta(req));
+      return bells.create(req.body, auditMeta(req), req.query.versionId);
     },
   );
 
@@ -98,12 +194,46 @@ export async function timetableRoutes(app: FastifyInstance, ctx: PlatformContext
       preValidation: [ctx.guards.requirePermission(P.gridRead)],
       schema: {
         tags,
-        summary: "A section's weekly grid: its bell, subjects, teachers and lessons",
+        summary: "A section's weekly grid in a version: its bell, subjects, teachers and lessons",
         params: GridParamsSchema,
+        querystring: VersionQuerySchema,
         response: { 200: GridSchema },
       },
     },
-    (req) => grid.grid(req.principal!, req.params.sectionId),
+    (req) => grid.grid(req.principal!, req.params.sectionId, req.query.versionId),
+  );
+
+  const gridRead = {
+    onRequest: [ctx.guards.authenticate],
+    preValidation: [ctx.guards.requirePermission(P.gridRead)],
+  };
+
+  r.get(
+    '/teacher-week',
+    {
+      ...gridRead,
+      schema: {
+        tags,
+        summary: "A teacher's week in a version (default: the caller's own)",
+        querystring: TeacherWeekQuerySchema,
+        response: { 200: TeacherWeekSchema },
+      },
+    },
+    (req) => teachers.week(req.principal!, req.query.staffId, req.query.versionId),
+  );
+
+  r.get(
+    '/today',
+    {
+      ...gridRead,
+      schema: {
+        tags,
+        summary: "The caller's classes on a day (default today) from the version in effect",
+        querystring: TodayQuerySchema,
+        response: { 200: TodayClassesSchema },
+      },
+    },
+    (req) => teachers.today(req.principal!, req.query.date),
   );
 
   r.put(
