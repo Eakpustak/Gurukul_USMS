@@ -387,3 +387,62 @@ export function bellFor<S extends { classNames: string[]; isDefault: boolean }>(
     null
   );
 }
+
+// ── Teacher views (slice 4) ──────────────────────────────────────────────────
+
+/** One lesson as a teacher sees it: when, what and for whom. */
+export const TeacherLessonSchema = z.object({
+  id: z.uuid(),
+  weekday: z.number().int(),
+  periodId: z.uuid(),
+  periodName: z.string(),
+  start: z.string(),
+  end: z.string(),
+  subject: z.object({ id: z.uuid(), code: z.string(), name: z.string() }),
+  group: z.string().nullable(),
+  sections: z.array(z.object({ id: z.uuid(), label: z.string() })),
+});
+export type TeacherLesson = z.infer<typeof TeacherLessonSchema>;
+
+/** Whose week (default: the caller's own, else the first staff member) in which version. */
+export const TeacherWeekQuerySchema = z.object({
+  staffId: z.uuid().optional(),
+  versionId: z.uuid().optional(),
+});
+
+export const TeacherWeekSchema = z.object({
+  version: TtVersionSchema.nullable(),
+  /** null: the school has no staff yet. */
+  teacher: z.object({ id: z.uuid(), name: z.string(), designation: z.string() }).nullable(),
+  /** The caller's own staff record, if any (to offer "My timetable"). */
+  meId: z.uuid().nullable(),
+  /** Active staff, for the picker. */
+  teachers: z.array(z.object({ id: z.uuid(), name: z.string(), designation: z.string() })),
+  /** Weekdays with lessons or school days of the version's bells, sorted. */
+  days: z.array(z.number().int()),
+  /** In time order per weekday. */
+  lessons: z.array(TeacherLessonSchema),
+  /** Teaching periods in the week (a combined or split lesson counts once). */
+  periodsPerWeek: z.number().int(),
+});
+export type TeacherWeek = z.infer<typeof TeacherWeekSchema>;
+
+export const TodayQuerySchema = z.object({ date: IsoDateSchema.optional() });
+
+export const TodayClassesSchema = z.object({
+  date: z.string(),
+  /** Whether the caller has a staff record to show classes for. */
+  isStaff: z.boolean(),
+  /** null: a school day. */
+  closed: z
+    .discriminatedUnion('kind', [
+      z.object({ kind: z.literal('weekly') }),
+      z.object({ kind: z.literal('holiday'), title: z.string() }),
+      z.object({ kind: z.literal('no-year') }),
+      z.object({ kind: z.literal('no-timetable') }),
+    ])
+    .nullable(),
+  version: z.object({ id: z.uuid(), name: z.string() }).nullable(),
+  lessons: z.array(TeacherLessonSchema),
+});
+export type TodayClasses = z.infer<typeof TodayClassesSchema>;

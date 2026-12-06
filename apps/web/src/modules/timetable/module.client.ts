@@ -24,9 +24,28 @@ export default defineClientModule({
       permission: TIMETABLE_PERMISSIONS.gridRead,
       component: () => import('./routes/GridPage'),
     },
+    {
+      path: '/timetable/teachers',
+      title: 'Teacher timetable',
+      permission: TIMETABLE_PERMISSIONS.gridRead,
+      component: () => import('./routes/TeachersPage'),
+    },
   ],
-  widgets: {},
+  widgets: {
+    'timetable.today': {
+      title: "Today's classes",
+      size: '2x2',
+      permission: TIMETABLE_PERMISSIONS.gridRead,
+      component: () => import('./TodayWidget'),
+    },
+  },
   commands: [
+    {
+      id: 'timetable.teachers',
+      label: 'My timetable',
+      to: '/timetable/teachers',
+      permission: TIMETABLE_PERMISSIONS.gridRead,
+    },
     {
       id: 'timetable.grid',
       label: 'Timetable grid',

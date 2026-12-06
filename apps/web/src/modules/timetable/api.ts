@@ -164,3 +164,32 @@ export function useSaveCell(sectionId: string, versionId: string | undefined) {
     },
   });
 }
+
+/** A teacher's week (default: the caller's own) in a version (default version when none). */
+export function useTeacherWeek(
+  staffId: string | undefined,
+  versionId: string | undefined,
+  enabled = true,
+) {
+  return useQuery({
+    queryKey: [...timetableKey, 'teacher-week', staffId ?? null, versionId ?? null],
+    enabled,
+    queryFn: () =>
+      unwrap(
+        api.GET('/api/v1/timetable/teacher-week', {
+          params: {
+            query: { ...(staffId ? { staffId } : {}), ...(versionId ? { versionId } : {}) },
+          },
+        }),
+      ),
+  });
+}
+
+/** The caller's classes today, from the version in effect today. */
+export function useTodayClasses() {
+  return useQuery({
+    queryKey: [...timetableKey, 'today'],
+    queryFn: () => unwrap(api.GET('/api/v1/timetable/today')),
+    refetchInterval: 5 * 60_000,
+  });
+}

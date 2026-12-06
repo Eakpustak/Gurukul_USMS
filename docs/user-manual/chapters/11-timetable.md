@@ -31,6 +31,16 @@ The app stops double-booking as you go. A teacher can't be in two classes at the
 
 Teachers can open any section's week to see who teaches what and when.
 
+## Teachers: my timetable and today's classes
+
+**My timetable** (from the weekly timetable, or search for "My timetable") shows a teacher's whole week: every class they take, across all sections and bells, in time order for each day, with how many periods a week they teach. It opens on your own week. Pick another teacher to see theirs, which helps the office spread the load fairly.
+
+![A teacher's week across all their sections](../images/timetable-teacher.png)
+
+Teachers also get a **Today's classes** card on their dashboard. It lists today's classes, marks the one going on **Now** (or the **Next** one), and greys out those that are over. On a holiday or weekly off it says so.
+
+> **Note:** My timetable and today's classes work for teachers who sign in through **App access** on their staff profile, so the app knows which teacher they are.
+
 ## Versions: a new term or winter timings
 
 The timetable comes in **versions**. The first one, made with your first bell schedule, is in use from the start of the year. When something changes for part of the year, such as a new term's timetable or winter timings, prepare it as a new version without disturbing the one in use:

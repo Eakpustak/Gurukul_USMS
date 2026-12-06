@@ -23,6 +23,15 @@ export const gridRepo = {
     });
   },
 
+  /** A teacher's lessons in a version, optionally on one weekday. */
+  ofTeacher(db: Q, versionId: string, staffId: string, weekday?: number) {
+    return db.ttLesson.findMany({
+      where: { versionId, staffId, ...(weekday ? { weekday } : {}) },
+      include: lessonInclude,
+      orderBy: [{ weekday: 'asc' }, { period: { startMin: 'asc' } }, { groupName: 'asc' }],
+    });
+  },
+
   /** Every lesson of a version on a weekday (for clash checks). */
   onDay(db: Q, versionId: string, weekday: number) {
     return db.ttLesson.findMany({ where: { versionId, weekday }, include: lessonInclude });

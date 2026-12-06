@@ -8,12 +8,12 @@ export default defineModule<PlatformContext>({
   name: 'Timetable',
   description:
     "The school's bell schedules and each section's weekly timetable, with clash checks and dated versions.",
-  version: '0.3.0',
+  version: '0.4.0',
   group: 'academics',
   icon: 'calendar-clock',
   defaultEnabled: false,
   dependsOn: ['academics', 'staff', 'core.settings'],
-  pages: 2,
+  pages: 3,
   permissions: [
     { key: TIMETABLE_PERMISSIONS.bellRead, description: 'See the bell schedules' },
     {
@@ -27,7 +27,7 @@ export default defineModule<PlatformContext>({
     },
   ],
   flags: [],
-  widgets: [],
+  widgets: ['timetable.today'],
   events: { publishes: [], subscribes: [] },
   contract: { probe: { method: 'GET', url: '/api/v1/timetable/bell-schedules' } },
   routes: timetableRoutes,

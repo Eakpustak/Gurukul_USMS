@@ -1,0 +1,165 @@
+import { Link, useNavigate, useSearch } from '@tanstack/react-router';
+import { ArrowLeft, CalendarRange, UserRound } from 'lucide-react';
+import { WEEKDAY_SHORT, type TeacherLesson, type TeacherWeek } from '@usms/shared';
+import { Button, Card, EmptyState, ErrorState, Skeleton, cn, inputClass } from '@usms/ui';
+import { ApiError } from '../../../lib/api';
+import { usePickedVersion, useTeacherWeek, useVersions } from '../api';
+import { VersionBar } from '../components/VersionBar';
+
+// Module routes are registered at runtime, so their paths aren't in the router's literal types.
+const GRID: string = '/timetable/grid';
+const HERE: string = '/timetable/teachers';
+const DAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+
+/**
+ * Teacher timetables (slice 4): one teacher's week across every section and bell, in time order
+ * per day. Opens on the caller's own week when they are on the staff list.
+ */
+export default function TeachersPage() {
+  const search = useSearch({ strict: false }) as { teacher?: string };
+  const navigate = useNavigate();
+  const versions = useVersions();
+  const { versionId, ready, pick } = usePickedVersion(versions.data);
+  const q = useTeacherWeek(search.teacher, versionId, ready || versions.isError);
+  const w = q.data;
+  const mine = w?.teacher && w.teacher.id === w.meId;
+
+  return (
+    <div className="flex flex-col gap-5">
+      <div>
+        <Button asChild variant="ghost" size="sm">
+          <Link to={GRID}>
+            <ArrowLeft /> Weekly timetable
+          </Link>
+        </Button>
+      </div>
+      <header className="flex flex-wrap items-end justify-between gap-3">
+        <div className="flex max-w-2xl flex-col gap-1">
+          <h1 className="text-[2rem] font-semibold">
+            {mine
+              ? 'My timetable'
+              : w?.teacher
+                ? `${w.teacher.name}'s timetable`
+                : 'Teacher timetable'}
+          </h1>
+          <p className="text-muted">
+            Every class a teacher has in the week, across sections and bells, in time order.
+          </p>
+        </div>
+        {w?.teachers.length ? (
+          <div className="flex flex-wrap items-end gap-2">
+            {w.meId && !mine ? (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => void navigate({ to: HERE, search: { teacher: w.meId } as never })}
+              >
+                <UserRound /> My timetable
+              </Button>
+            ) : null}
+            <label className="flex flex-col gap-1 text-sm">
+              <span className="text-muted">Teacher</span>
+              <select
+                value={w.teacher?.id ?? ''}
+                onChange={(e) =>
+                  void navigate({ to: HERE, search: { teacher: e.target.value } as never })
+                }
+                className={cn(inputClass, 'h-9 min-w-48')}
+              >
+                {w.teacher && !w.teachers.some((x) => x.id === w.teacher!.id) ? (
+                  <option value={w.teacher.id}>{w.teacher.name} (left)</option>
+                ) : null}
+                {w.teachers.map((x) => (
+                  <option key={x.id} value={x.id}>
+                    {x.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+        ) : null}
+      </header>
+
+      {versions.data ? (
+        <VersionBar versions={versions.data} versionId={versionId} onPick={pick} />
+      ) : null}
+
+      {q.isPending ? (
+        <Skeleton className="h-80 w-full rounded-[10px]" aria-busy="true" />
+      ) : q.isError ? (
+        <ErrorState
+          detail={q.error.message}
+          requestId={q.error instanceof ApiError ? q.error.requestId : undefined}
+          onRetry={() => void q.refetch()}
+        />
+      ) : !q.data.teacher ? (
+        <EmptyState icon={<UserRound />} title="No staff yet">
+          Add staff on the Staff page first.
+        </EmptyState>
+      ) : !q.data.lessons.length ? (
+        <EmptyState icon={<CalendarRange />} title={`No classes for ${q.data.teacher.name}`}>
+          <span className="flex flex-col items-center gap-3">
+            {q.data.version
+              ? `Nothing is set for them in ${q.data.version.name}. Lessons are set on each section's weekly timetable.`
+              : 'There is no timetable for this year yet.'}
+            <Button asChild variant="outline" size="sm">
+              <Link to={GRID}>Weekly timetable</Link>
+            </Button>
+          </span>
+        </EmptyState>
+      ) : (
+        <Week w={q.data} />
+      )}
+    </div>
+  );
+}
+
+function Week({ w }: { w: TeacherWeek }) {
+  const byDay = (d: number) => w.lessons.filter((l) => l.weekday === d);
+  return (
+    <div className="flex flex-col gap-3">
+      <p className="text-sm text-muted">
+        {w.periodsPerWeek} {w.periodsPerWeek === 1 ? 'period' : 'periods'} a week
+        {w.version ? ` in ${w.version.name}` : ''}.
+      </p>
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+        {w.days.map((d) => (
+          <Card key={d} className="flex flex-col gap-2 p-3">
+            <h2 className="flex items-baseline justify-between text-sm font-semibold">
+              <span>
+                <span className="xl:hidden">{DAY_NAMES[d - 1]}</span>
+                <span className="hidden xl:inline">{WEEKDAY_SHORT[d - 1]}</span>
+              </span>
+              <span className="font-normal text-muted">{byDay(d).length || 'Free'}</span>
+            </h2>
+            <ol className="flex flex-col gap-1.5">
+              {byDay(d).map((l) => (
+                <LessonRow key={l.id} l={l} />
+              ))}
+            </ol>
+          </Card>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function LessonRow({ l }: { l: TeacherLesson }) {
+  return (
+    <li className="flex flex-col rounded-[8px] bg-surface-2 px-2 py-1.5 text-sm">
+      <span className="flex flex-wrap items-baseline justify-between gap-x-2">
+        <span className="font-mono text-[0.786rem] tabular-nums text-muted">
+          {l.start}–{l.end}
+        </span>
+        <span className="text-[0.786rem] text-muted">{l.periodName}</span>
+      </span>
+      <span>
+        <span className="font-medium" title={l.subject.name}>
+          {l.subject.code}
+        </span>{' '}
+        {l.sections.map((s) => s.label.replace(/^Class /, '')).join(' + ')}
+      </span>
+      {l.group ? <span className="text-[0.857rem] text-muted">{l.group} group</span> : null}
+    </li>
+  );
+}

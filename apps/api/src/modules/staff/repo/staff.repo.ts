@@ -235,6 +235,14 @@ export const staffRepo = {
     });
   },
 
+  /** A staff member's name and designation, by id or by login (public API: timetable). */
+  nameCard(db: Q, where: { id: string } | { userId: string; status: 'active' }) {
+    return db.staff.findFirst({
+      where,
+      select: { id: true, designation: true, firstName: true, middleName: true, lastName: true },
+    });
+  },
+
   /** Subject teachers of these sections (public API: timetable). */
   subjectTeachersOfSections(db: Q, sectionIds: string[]) {
     return db.staffAssignment.findMany({

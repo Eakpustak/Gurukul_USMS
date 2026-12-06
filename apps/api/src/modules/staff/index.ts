@@ -13,6 +13,24 @@ export async function listActiveStaff(db: Q) {
   return rows.map((r) => ({ id: r.id, name: fullName(r), designation: r.designation }));
 }
 
+const card = (r: { id: string; designation: string } & Parameters<typeof fullName>[0]) => ({
+  id: r.id,
+  name: fullName(r),
+  designation: r.designation,
+});
+
+/** A staff member (current or former) by id, or null. */
+export async function getStaffCard(db: Q, staffId: string) {
+  const r = await staffRepo.nameCard(db, { id: staffId });
+  return r ? card(r) : null;
+}
+
+/** The active staff record a login belongs to, or null (not staff, or left). */
+export async function staffOfUser(db: Q, userId: string) {
+  const r = await staffRepo.nameCard(db, { userId, status: 'active' });
+  return r ? card(r) : null;
+}
+
 /** The subject teacher of each section + subject pair of these sections. */
 export async function subjectTeachersOf(db: Q, sectionIds: string[]) {
   if (!sectionIds.length) return [];

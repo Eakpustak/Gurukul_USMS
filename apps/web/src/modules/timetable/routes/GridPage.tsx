@@ -1,5 +1,5 @@
 import { Link, useNavigate, useSearch } from '@tanstack/react-router';
-import { ArrowLeft, BellRing, Coffee, Plus, Split, X } from 'lucide-react';
+import { ArrowLeft, BellRing, Coffee, Plus, Split, UserRound, X } from 'lucide-react';
 import { useEffect, useState, type FormEvent } from 'react';
 import {
   CellPutSchema,
@@ -28,6 +28,7 @@ import { fieldErrors } from '../errors';
 
 const BELLS: string = '/timetable';
 const HERE: string = '/timetable/grid';
+const TEACHERS: string = '/timetable/teachers';
 const LAST = 'usms.timetable.section';
 const DAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 
@@ -66,10 +67,15 @@ export default function GridPage() {
 
   return (
     <div className="flex flex-col gap-5">
-      <div>
+      <div className="flex flex-wrap justify-between gap-2">
         <Button asChild variant="ghost" size="sm">
           <Link to={BELLS}>
             <ArrowLeft /> Bell schedules
+          </Link>
+        </Button>
+        <Button asChild variant="ghost" size="sm">
+          <Link to={TEACHERS}>
+            <UserRound /> Teacher timetables
           </Link>
         </Button>
       </div>

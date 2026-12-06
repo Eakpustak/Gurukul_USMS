@@ -147,6 +147,16 @@ export async function pickVersion(
   throw errors.notFound('Timetable version');
 }
 
+/** The published version in effect on a day of a year (null: none covers it yet). */
+export async function versionOn(db: Q, yearId: string, date: string): Promise<TtVersion | null> {
+  const year = await yearOf(db, yearId);
+  return (
+    versionViews(await versionRepo.ofYear(db, year.id), year).find(
+      (v) => v.status === 'published' && v.startsOn! <= date && date <= v.endsOn!,
+    ) ?? null
+  );
+}
+
 /** The current year's version a bell is added to; the year's first, published from its start. */
 export async function versionForNewBell(
   ctx: PlatformContext,

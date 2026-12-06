@@ -10,6 +10,10 @@ import {
   GridParamsSchema,
   GridSchema,
   TIMETABLE_PERMISSIONS,
+  TeacherWeekQuerySchema,
+  TeacherWeekSchema,
+  TodayClassesSchema,
+  TodayQuerySchema,
   TtVersionCreateSchema,
   TtVersionIdParamsSchema,
   TtVersionSchema,
@@ -22,6 +26,7 @@ import type { PlatformContext } from '../../../platform/context.js';
 import { auditMeta } from '../../../platform/http/meta.js';
 import { bellsService } from '../services/bells.service.js';
 import { gridService } from '../services/grid.service.js';
+import { teachersService } from '../services/teachers.service.js';
 import { versionsService } from '../services/versions.service.js';
 
 const P = TIMETABLE_PERMISSIONS;
@@ -32,6 +37,7 @@ export async function timetableRoutes(app: FastifyInstance, ctx: PlatformContext
   const bells = bellsService(ctx);
   const grid = gridService(ctx);
   const versions = versionsService(ctx);
+  const teachers = teachersService(ctx);
   const read = {
     onRequest: [ctx.guards.authenticate],
     preValidation: [ctx.guards.requirePermission(P.bellRead)],
@@ -195,6 +201,39 @@ export async function timetableRoutes(app: FastifyInstance, ctx: PlatformContext
       },
     },
     (req) => grid.grid(req.principal!, req.params.sectionId, req.query.versionId),
+  );
+
+  const gridRead = {
+    onRequest: [ctx.guards.authenticate],
+    preValidation: [ctx.guards.requirePermission(P.gridRead)],
+  };
+
+  r.get(
+    '/teacher-week',
+    {
+      ...gridRead,
+      schema: {
+        tags,
+        summary: "A teacher's week in a version (default: the caller's own)",
+        querystring: TeacherWeekQuerySchema,
+        response: { 200: TeacherWeekSchema },
+      },
+    },
+    (req) => teachers.week(req.principal!, req.query.staffId, req.query.versionId),
+  );
+
+  r.get(
+    '/today',
+    {
+      ...gridRead,
+      schema: {
+        tags,
+        summary: "The caller's classes on a day (default today) from the version in effect",
+        querystring: TodayQuerySchema,
+        response: { 200: TodayClassesSchema },
+      },
+    },
+    (req) => teachers.today(req.principal!, req.query.date),
   );
 
   r.put(
