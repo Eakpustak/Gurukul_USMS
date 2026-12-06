@@ -1344,8 +1344,14 @@ export const GATEWAY_LABEL: Record<GatewayProvider, string> = {
   cashfree: 'Cashfree',
   phonepe: 'PhonePe PG',
 };
-/** Gateways with an adapter so far (Cashfree and PhonePe PG follow in later slices). */
-export const GATEWAYS_AVAILABLE = ['razorpay'] as const;
+/** Gateways with an adapter (Razorpay slice 11; Cashfree and PhonePe PG slice 18). */
+export const GATEWAYS_AVAILABLE = ['razorpay', 'cashfree', 'phonepe'] as const;
+/** What each gateway calls its key id. */
+export const GATEWAY_KEY_LABEL: Record<GatewayProvider, { id: string; secret: string }> = {
+  razorpay: { id: 'Key id', secret: 'Key secret' },
+  cashfree: { id: 'App id', secret: 'Secret key' },
+  phonepe: { id: 'Client id', secret: 'Client secret' },
+};
 
 /**
  * The convenience fee a parent pays on top of the fees when paying online (fees.md §13, slice
@@ -1383,6 +1389,8 @@ export const OnlineSettingsSchema = z.object({
   hasWebhookSecret: z.boolean(),
   /** Sandbox keys (no real money). */
   testMode: z.boolean(),
+  /** PhonePe PG client version (null for the others). */
+  clientVersion: z.number().int().nullable(),
   onlineFee: OnlineFeeRuleSchema.nullable(),
   /** Path to give the gateway as the webhook URL (after the API's origin). */
   webhookPath: z.string().nullable(),
@@ -1411,16 +1419,34 @@ export const OnlineSettingsPutSchema = z
     keyId: z.string().trim().min(1, 'Enter the key id').max(64, 'Up to 64 characters'),
     /** Left out or blank: the saved secret is kept. */
     keySecret: Secret,
+    /**
+     * Razorpay: the webhook secret. PhonePe PG: the webhook "username:password" set on its
+     * dashboard. Cashfree signs webhooks with the secret key (none needed).
+     */
     webhookSecret: Secret,
+    /** Cashfree and PhonePe PG: sandbox account (Razorpay tells by its key id). */
+    sandbox: z.boolean().default(false),
+    /** PhonePe PG client version. */
+    clientVersion: z
+      .number()
+      .int('Whole number')
+      .min(1, '1 or more')
+      .max(999, 'Up to 999')
+      .nullish()
+      .transform((v) => v ?? null),
     onlineFee: OnlineFeeRuleSchema.nullable(),
   })
   .superRefine((b, c) => {
+    const issue = (path: string, message: string) =>
+      c.addIssue({ code: 'custom', path: [path], message });
     if (b.provider === 'razorpay' && !/^rzp_(test|live)_[A-Za-z0-9]+$/.test(b.keyId))
-      c.addIssue({
-        code: 'custom',
-        path: ['keyId'],
-        message: 'A Razorpay key id starts with rzp_test_ or rzp_live_',
-      });
+      issue('keyId', 'A Razorpay key id starts with rzp_test_ or rzp_live_');
+    if (b.provider !== 'razorpay' && !/^[A-Za-z0-9_-]{3,64}$/.test(b.keyId))
+      issue('keyId', 'Letters, digits, _ and - only');
+    if (b.provider === 'phonepe' && b.clientVersion === null)
+      issue('clientVersion', 'Enter the client version PhonePe gave you');
+    if (b.provider === 'phonepe' && b.webhookSecret && !/^[^:]+:.+$/.test(b.webhookSecret))
+      issue('webhookSecret', 'Enter the webhook username and password');
   });
 export type OnlineSettingsPut = z.input<typeof OnlineSettingsPutSchema>;
 
@@ -1468,9 +1494,14 @@ export const OnlineCheckoutSchema = z.object({
   feePaise: z.number().int(),
   totalPaise: z.number().int(),
   installments: z.array(z.string()),
-  /** What the gateway's checkout needs (Razorpay Checkout options). */
+  /** What the gateway's checkout needs. */
   checkout: z.object({
+    /** Razorpay: the public key id for Checkout. */
     keyId: z.string(),
+    /** Cashfree: the payment session id; PhonePe PG: the pay page URL. Null for Razorpay. */
+    token: z.string().nullable(),
+    /** Sandbox account (Cashfree's SDK runs in sandbox mode). */
+    sandbox: z.boolean(),
     providerOrderId: z.string(),
     amountPaise: z.number().int(),
     currency: z.literal('INR'),
@@ -1480,9 +1511,13 @@ export const OnlineCheckoutSchema = z.object({
 });
 export type OnlineCheckout = z.infer<typeof OnlineCheckoutSchema>;
 
+/**
+ * After checkout. Razorpay hands back a signed payment id; Cashfree and PhonePe PG send nothing
+ * (the server asks the gateway for the order's payment).
+ */
 export const OnlineConfirmSchema = z.object({
-  providerPaymentId: z.string().trim().min(1).max(64),
-  signature: z.string().trim().min(1).max(256),
+  providerPaymentId: z.string().trim().min(1).max(64).optional(),
+  signature: z.string().trim().min(1).max(256).optional(),
 });
 export type OnlineConfirm = z.input<typeof OnlineConfirmSchema>;
 

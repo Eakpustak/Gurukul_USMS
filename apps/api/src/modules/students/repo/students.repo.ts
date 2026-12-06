@@ -341,6 +341,14 @@ export const studentsRepo = {
     return n > 0;
   },
 
+  /** The guardian record of this login for this student (name, phone). */
+  guardianContact(db: Q, userId: string, studentId: string) {
+    return db.guardian.findFirst({
+      where: { userId, students: { some: { studentId } } },
+      select: { name: true, phone: true },
+    });
+  },
+
   /** Active students' first names and their guardians' login ids (guardians with a login). */
   parentLogins(db: Q, studentIds: string[]) {
     return db.student.findMany({

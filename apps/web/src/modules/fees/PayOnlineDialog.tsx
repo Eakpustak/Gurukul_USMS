@@ -4,43 +4,9 @@ import { useEffect, useState } from 'react';
 import { formatPaise, type ChildOnline, type OnlineCheckout } from '@usms/shared';
 import { Button, cn, Dialog, DialogContent, Spinner } from '@usms/ui';
 import { useConfirmOnlinePayment, useOnlineOrderStatus, useStartOnlinePayment } from './api';
+import { openCheckout, type RzpSuccess } from './checkout';
 
 const RECEIPT: string = '/family/receipts/$studentId/$id';
-
-/* Razorpay Standard Checkout (https://checkout.razorpay.com/v1/checkout.js), the part we use. */
-interface RzpSuccess {
-  razorpay_payment_id: string;
-  razorpay_order_id: string;
-  razorpay_signature: string;
-}
-interface RzpInstance {
-  open(): void;
-  on(event: 'payment.failed', cb: (r: { error?: { description?: string } }) => void): void;
-}
-declare global {
-  interface Window {
-    Razorpay?: new (options: Record<string, unknown>) => RzpInstance;
-  }
-}
-
-const SRC = 'https://checkout.razorpay.com/v1/checkout.js';
-let loading: Promise<void> | null = null;
-function loadCheckout(): Promise<void> {
-  if (window.Razorpay) return Promise.resolve();
-  loading ??= new Promise<void>((resolve, reject) => {
-    const s = document.createElement('script');
-    s.src = SRC;
-    s.async = true;
-    s.onload = () => (window.Razorpay ? resolve() : reject(new Error('no checkout')));
-    s.onerror = () => {
-      loading = null;
-      s.remove();
-      reject(new Error('checkout failed to load'));
-    };
-    document.head.appendChild(s);
-  });
-  return loading;
-}
 
 type Step =
   | { kind: 'choose' }
@@ -50,7 +16,7 @@ type Step =
   | { kind: 'failed'; message: string };
 
 /**
- * Parent: pay whole installments online (fees slice 11). Options are cumulative, oldest first;
+ * Parent: pay whole installments online (fees slice 11; Cashfree and PhonePe PG slice 18). Options are cumulative, oldest first;
  * the default is everything due today. The receipt is issued only once the server has checked
  * the payment with the gateway.
  */
@@ -105,13 +71,27 @@ export default function PayOnlineDialog({
 
   const chosen = options.find((o) => o.dueId === pick) ?? null;
 
-  const verify = (c: OnlineCheckout, r: RzpSuccess) => {
+  // Cashfree / PhonePe: no webhook yet → ask the server to look again now and then.
+  useEffect(() => {
+    if (step.kind !== 'checking' || online.provider === 'razorpay') return;
+    let n = 0;
+    const id = window.setInterval(() => {
+      if (++n > 12) return window.clearInterval(id);
+      confirm.mutate({ studentId, orderId: step.orderId, body: {} });
+    }, 5000);
+    return () => window.clearInterval(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [step.kind, online.provider]);
+
+  const verify = (c: OnlineCheckout, r: RzpSuccess | null) => {
     setStep({ kind: 'checking', orderId: c.orderId });
     confirm.mutate(
       {
         studentId,
         orderId: c.orderId,
-        body: { providerPaymentId: r.razorpay_payment_id, signature: r.razorpay_signature },
+        body: r
+          ? { providerPaymentId: r.razorpay_payment_id, signature: r.razorpay_signature }
+          : {},
       },
       {
         onSuccess: (o) => {
@@ -138,32 +118,16 @@ export default function PayOnlineDialog({
     if (!chosen) return;
     setStep({ kind: 'paying' });
     try {
-      const [c] = await Promise.all([
-        start.mutateAsync({
-          studentId,
-          body: { yearId, upToDueId: chosen.dueId, idempotencyKey: attempt },
-        }),
-        loadCheckout(),
-      ]);
-      const accent = getComputedStyle(document.documentElement)
-        .getPropertyValue('--color-accent')
-        .trim();
-      const rzp = new window.Razorpay!({
-        key: c.checkout.keyId,
-        order_id: c.checkout.providerOrderId,
-        amount: c.checkout.amountPaise,
-        currency: c.checkout.currency,
-        name: c.checkout.name,
-        description: c.checkout.description,
-        theme: accent.startsWith('#') ? { color: accent } : undefined,
-        handler: (r: RzpSuccess) => verify(c, r),
-        modal: {
-          // Closed without paying: back to choosing, same attempt (same order) if they retry.
-          ondismiss: () => setStep((s) => (s.kind === 'paying' ? { kind: 'choose' } : s)),
-        },
+      const c = await start.mutateAsync({
+        studentId,
+        body: { yearId, upToDueId: chosen.dueId, idempotencyKey: attempt },
       });
-      rzp.on('payment.failed', () => undefined); // Checkout shows it and lets them retry.
-      rzp.open();
+      await openCheckout(online.provider, studentId, c, {
+        onSigned: (r) => verify(c, r),
+        onConcluded: () => verify(c, null),
+        // Closed without paying: back to choosing, same attempt (same order) if they retry.
+        onDismiss: () => setStep((s) => (s.kind === 'paying' ? { kind: 'choose' } : s)),
+      });
     } catch (e) {
       setStep({
         kind: 'failed',

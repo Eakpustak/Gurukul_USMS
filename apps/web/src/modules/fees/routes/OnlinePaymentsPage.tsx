@@ -4,12 +4,15 @@ import { useEffect, useState, type FormEvent } from 'react';
 import {
   FEES_FLAGS,
   FEES_PERMISSIONS,
+  GATEWAY_KEY_LABEL,
   GATEWAY_LABEL,
+  GATEWAYS_AVAILABLE,
   formatPaise,
   formatPercentBp,
   paiseToInput,
   parsePercent,
   parseRupees,
+  type GatewayProvider,
   type OnlineFeeRule,
   type OnlineOrderList,
   type OnlineOrderStatus,
@@ -59,6 +62,16 @@ export default function OnlinePaymentsPage() {
   );
 }
 
+/** What to set on each gateway's dashboard for the webhook URL. */
+const WEBHOOK_HELP: Record<GatewayProvider, string> = {
+  razorpay:
+    'Webhook URL for the Razorpay dashboard (events: payment.captured, order.paid, payment.failed, refund.processed, refund.failed)',
+  cashfree:
+    'Webhook URL for the Cashfree dashboard, Developers → Webhooks (payment success, failed, user dropped; refund status)',
+  phonepe:
+    'Webhook URL for the PhonePe dashboard, with the same username and password (events: checkout.order.completed, checkout.order.failed, pg.refund.completed, pg.refund.failed)',
+};
+
 function feeText(r: OnlineFeeRule | null) {
   if (!r) return 'The school pays the gateway charges; parents pay exactly the fees.';
   return r.kind === 'flat'
@@ -72,6 +85,9 @@ function GatewayCard() {
   const check = useCheckOnlineKeys();
   const canFlags = useCan('system:flag:manage');
   const [editing, setEditing] = useState(false);
+  const [provider, setProvider] = useState<GatewayProvider>('razorpay');
+  const [sandbox, setSandbox] = useState(true);
+  const [clientVersion, setClientVersion] = useState('1');
   const [keyId, setKeyId] = useState('');
   const [keySecret, setKeySecret] = useState('');
   const [webhookSecret, setWebhookSecret] = useState('');
@@ -82,6 +98,9 @@ function GatewayCard() {
 
   useEffect(() => {
     if (!editing || !s) return;
+    setProvider(s.provider ?? 'razorpay');
+    setSandbox(s.provider ? s.testMode : true);
+    setClientVersion(String(s.clientVersion ?? 1));
     setKeyId(s.keyId ?? '');
     setKeySecret('');
     setWebhookSecret('');
@@ -105,6 +124,11 @@ function GatewayCard() {
   if (!s) return <Skeleton className="h-40" />;
 
   const webhookUrl = s.webhookPath ? `${window.location.origin}${s.webhookPath}` : null;
+  // Changing gateway: the saved secrets belong to the old one.
+  const sameGateway = provider === s.provider;
+  const hasKeySecret = sameGateway && s.hasKeySecret;
+  const hasWebhookSecret = sameGateway && s.hasWebhookSecret;
+  const labels = GATEWAY_KEY_LABEL[provider];
   const live = s.ready && s.flagOn && s.parentViewOn;
 
   const submit = (e: FormEvent) => {
@@ -120,12 +144,25 @@ function GatewayCard() {
       if (!bp) local.onlineFee = 'Enter a percentage, like 1.5';
       else onlineFee = { kind: 'percent', basisPoints: bp };
     }
-    if (!s.hasKeySecret && !keySecret.trim()) local.keySecret = 'Enter the key secret';
-    if (!s.hasWebhookSecret && !webhookSecret.trim())
-      local.webhookSecret = 'Enter the webhook secret';
+    if (!hasKeySecret && !keySecret.trim())
+      local.keySecret = `Enter the ${labels.secret.toLowerCase()}`;
+    if (provider !== 'cashfree' && !hasWebhookSecret && !webhookSecret.trim())
+      local.webhookSecret =
+        provider === 'phonepe' ? 'Enter the webhook username:password' : 'Enter the webhook secret';
+    const version = Number(clientVersion);
+    if (provider === 'phonepe' && !(Number.isInteger(version) && version >= 1 && version <= 999))
+      local.clientVersion = 'A whole number, like 1';
     if (Object.keys(local).length) return setErrors(local);
     save.mutate(
-      { provider: 'razorpay', keyId: keyId.trim(), keySecret, webhookSecret, onlineFee },
+      {
+        provider,
+        keyId: keyId.trim(),
+        keySecret,
+        webhookSecret: provider === 'cashfree' ? '' : webhookSecret,
+        sandbox,
+        clientVersion: provider === 'phonepe' ? version : null,
+        onlineFee,
+      },
       {
         onSuccess: () => {
           toast.success('Gateway saved');
@@ -163,11 +200,12 @@ function GatewayCard() {
           <p className="text-sm text-muted">
             {s.keyId ? (
               <>
-                Key id <code className="font-mono text-xs">{s.keyId}</code>
+                {s.provider ? GATEWAY_KEY_LABEL[s.provider].id : 'Key id'}{' '}
+                <code className="font-mono text-xs">{s.keyId}</code>
                 {s.ready ? '' : ' · secrets missing'}
               </>
             ) : (
-              'Not set up. Razorpay is available now; Cashfree and PhonePe PG follow.'
+              'Not set up. Choose Razorpay, Cashfree or PhonePe PG.'
             )}
           </p>
           <p className="text-sm text-muted">{feeText(s.onlineFee)}</p>
@@ -223,7 +261,7 @@ function GatewayCard() {
               </Button>
             ) : null}
             <Button size="sm" variant="outline" onClick={() => setEditing(true)}>
-              {s.keyId ? 'Change' : 'Set up Razorpay'}
+              {s.keyId ? 'Change' : 'Set up a gateway'}
             </Button>
           </div>
         ) : null}
@@ -231,10 +269,7 @@ function GatewayCard() {
 
       {webhookUrl ? (
         <div className="flex flex-col gap-1 rounded-[var(--radius-input)] bg-surface-2 p-3 text-sm">
-          <span className="text-muted">
-            Webhook URL for the Razorpay dashboard (events: payment.captured, order.paid,
-            payment.failed, refund.processed, refund.failed)
-          </span>
+          <span className="text-muted">{s.provider ? WEBHOOK_HELP[s.provider] : null}</span>
           <span className="flex items-center gap-2">
             <code className="min-w-0 break-all font-mono text-xs">{webhookUrl}</code>
             <Button
@@ -258,7 +293,65 @@ function GatewayCard() {
           className="flex flex-col gap-4 border-t border-border pt-4"
         >
           <div className="grid gap-4 sm:grid-cols-3">
-            <Field label="Key id" error={errors.keyId} hint="rzp_test_… or rzp_live_…">
+            <Field label="Gateway" error={errors.provider}>
+              {(p) => (
+                <select
+                  {...p}
+                  value={provider}
+                  onChange={(e) => setProvider(e.target.value as GatewayProvider)}
+                  className={inputClass}
+                >
+                  {GATEWAYS_AVAILABLE.map((g) => (
+                    <option key={g} value={g}>
+                      {GATEWAY_LABEL[g]}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </Field>
+            {provider !== 'razorpay' ? (
+              <Field
+                label="Account"
+                error={errors.sandbox}
+                hint={sandbox ? 'Sandbox: test payments, no real money' : 'Live: real money'}
+              >
+                {(p) => (
+                  <select
+                    {...p}
+                    value={sandbox ? 'sandbox' : 'live'}
+                    onChange={(e) => setSandbox(e.target.value === 'sandbox')}
+                    className={inputClass}
+                  >
+                    <option value="sandbox">Sandbox (test)</option>
+                    <option value="live">Live</option>
+                  </select>
+                )}
+              </Field>
+            ) : null}
+            {provider === 'phonepe' ? (
+              <Field
+                label="Client version"
+                error={errors.clientVersion}
+                hint="From PhonePe's dashboard, with the client id"
+              >
+                {(p) => (
+                  <Input
+                    {...p}
+                    inputMode="numeric"
+                    className="text-right tabular"
+                    value={clientVersion}
+                    onChange={(e) => setClientVersion(e.target.value)}
+                  />
+                )}
+              </Field>
+            ) : null}
+          </div>
+          <div className="grid gap-4 sm:grid-cols-3">
+            <Field
+              label={labels.id}
+              error={errors.keyId}
+              hint={provider === 'razorpay' ? 'rzp_test_… or rzp_live_…' : undefined}
+            >
               {(p) => (
                 <Input
                   {...p}
@@ -270,9 +363,9 @@ function GatewayCard() {
               )}
             </Field>
             <Field
-              label="Key secret"
+              label={labels.secret}
               error={errors.keySecret}
-              hint={s.hasKeySecret ? 'Saved. Leave empty to keep it.' : undefined}
+              hint={hasKeySecret ? 'Saved. Leave empty to keep it.' : undefined}
             >
               {(p) => (
                 <Input
@@ -284,25 +377,33 @@ function GatewayCard() {
                 />
               )}
             </Field>
-            <Field
-              label="Webhook secret"
-              error={errors.webhookSecret}
-              hint={
-                s.hasWebhookSecret
-                  ? 'Saved. Leave empty to keep it.'
-                  : 'The secret you set on the webhook in Razorpay'
-              }
-            >
-              {(p) => (
-                <Input
-                  {...p}
-                  type="password"
-                  autoComplete="new-password"
-                  value={webhookSecret}
-                  onChange={(e) => setWebhookSecret(e.target.value)}
-                />
-              )}
-            </Field>
+            {provider !== 'cashfree' ? (
+              <Field
+                label={provider === 'phonepe' ? 'Webhook username:password' : 'Webhook secret'}
+                error={errors.webhookSecret}
+                hint={
+                  hasWebhookSecret
+                    ? 'Saved. Leave empty to keep it.'
+                    : provider === 'phonepe'
+                      ? 'As set on the webhook in PhonePe, joined by a colon'
+                      : 'The secret you set on the webhook in Razorpay'
+                }
+              >
+                {(p) => (
+                  <Input
+                    {...p}
+                    type="password"
+                    autoComplete="new-password"
+                    value={webhookSecret}
+                    onChange={(e) => setWebhookSecret(e.target.value)}
+                  />
+                )}
+              </Field>
+            ) : (
+              <p className="self-end pb-2 text-sm text-muted">
+                Cashfree signs webhooks with the secret key: no webhook secret needed.
+              </p>
+            )}
           </div>
           <div className="grid gap-4 sm:grid-cols-3">
             <Field label="Gateway charges" error={undefined}>

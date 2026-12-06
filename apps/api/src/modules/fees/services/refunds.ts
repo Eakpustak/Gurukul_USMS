@@ -15,8 +15,16 @@ export async function sendRefund(ctx: PlatformContext, paymentId: string) {
   if (!r || (r.status !== 'requested' && r.status !== 'failed')) return;
   try {
     const { gateway } = await gatewayService(ctx).gateway();
-    const out = await gateway.refund(r.payment.reference!, r.amountPaise, {
-      receipt: r.payment.receiptNo ?? '',
+    const order = await onlineRepo.orderOfPayment(ctx.db, paymentId);
+    if (!order)
+      throw new AppError('CONFLICT', 409, 'The online order for this receipt is missing.');
+    const out = await gateway.refund({
+      paymentId: r.payment.reference!,
+      orderId: order.providerOrderId,
+      amountPaise: r.amountPaise,
+      // Ours, unique per refund: the gateway refuses a second refund with the same id.
+      ref: `rf_${r.id.replace(/-/g, '')}`,
+      notes: { receipt: r.payment.receiptNo ?? '' },
     });
     await onlineRepo.updateRefund(ctx.db, r.id, {
       providerRefundId: out.refundId,
