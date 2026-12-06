@@ -85,6 +85,8 @@ export const PlatformSchoolSchema = z.object({
   lastSignInAt: z.string().nullable(),
   /** Setup guide progress: steps done of the steps for its modules. */
   setup: z.object({ done: z.number().int(), total: z.number().int() }),
+  /** Being deleted: closed now, erased for good at this time unless restored. */
+  deleteAfter: z.string().nullable(),
 });
 export type PlatformSchool = z.infer<typeof PlatformSchoolSchema>;
 
@@ -126,4 +128,80 @@ export const PlatformAuditSchema = z.object({
       ip: z.string().nullable(),
     }),
   ),
+});
+
+/* ── Outside services (email, SMS, Google sign-in): platform default + school override ── */
+
+export const SERVICE_KINDS = ['email', 'sms', 'google'] as const;
+export type ServiceKind = (typeof SERVICE_KINDS)[number];
+export const SERVICE_LABEL: Record<ServiceKind, string> = {
+  email: 'Email (SMTP)',
+  sms: 'SMS gateway',
+  google: 'Google sign-in',
+};
+
+export const EmailServiceSchema = z.object({
+  host: z.string().trim().min(3, 'Enter the SMTP server').max(200),
+  port: z.coerce.number().int().min(1).max(65535),
+  /** true = TLS from the start (465); false = STARTTLS (587). */
+  secure: z.boolean(),
+  user: z.string().trim().min(1, 'Enter the username').max(200),
+  from: z.string().trim().min(3, 'e.g. "EakPustak Gurukul" <no-reply@school.in>').max(200),
+});
+export const SmsServiceSchema = z.object({
+  url: z
+    .url('Enter the gateway URL (https://…)')
+    .refine((u) => u.startsWith('https://'), 'Use https'),
+});
+export const GoogleServiceSchema = z.object({
+  clientId: z
+    .string()
+    .trim()
+    .regex(
+      /^[\w-]+\.apps\.googleusercontent\.com$/,
+      'A Google OAuth client ID (…apps.googleusercontent.com)',
+    ),
+});
+export const SERVICE_SCHEMAS = {
+  email: EmailServiceSchema,
+  sms: SmsServiceSchema,
+  google: GoogleServiceSchema,
+} as const;
+
+const ServiceRowSchema = z.object({
+  settings: z.record(z.string(), z.unknown()),
+  /** A password / token is stored (never sent back). */
+  hasSecret: z.boolean(),
+  updatedAt: z.string(),
+});
+export const PlatformServiceSchema = z.object({
+  kind: z.enum(SERVICE_KINDS),
+  platform: ServiceRowSchema.nullable(),
+  /** The school's own (only when a school is asked about). */
+  school: ServiceRowSchema.nullable(),
+  /** What is used: the school's own, the platform default, the server's .env, or nothing. */
+  inUse: z.enum(['school', 'platform', 'env', 'off']),
+});
+export type PlatformService = z.infer<typeof PlatformServiceSchema>;
+export const PlatformServicesSchema = z.object({ data: z.array(PlatformServiceSchema) });
+export const PlatformServicesQuerySchema = z.object({ schoolId: z.uuid().optional() });
+export const PlatformServiceParamsSchema = z.object({ kind: z.enum(SERVICE_KINDS) });
+export const PlatformServicePutSchema = z.object({
+  /** Omit for the platform default. */
+  schoolId: z.uuid().optional(),
+  settings: z.record(z.string(), z.unknown()),
+  /** SMTP password / SMS token. Omit to keep the stored one; "" to clear it. */
+  secret: z.string().max(500).optional(),
+});
+export const PlatformServiceTestSchema = z.object({
+  schoolId: z.uuid().optional(),
+  /** Email address or 10-digit mobile number. */
+  to: z.string().trim().min(5).max(200),
+});
+
+export const PlatformSchoolDeleteSchema = z.object({
+  /** The school's address (slug), typed to confirm. */
+  confirm: z.string().min(1, 'Type the school’s address'),
+  password: z.string().min(1, 'Enter your password'),
+  code: z.string().trim().optional(),
 });

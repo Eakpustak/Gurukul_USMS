@@ -3,6 +3,7 @@ import type { Config } from '../../../../platform/config/index.js';
 import { httpSms } from './http-sms.js';
 import { maskEmail, maskPhone } from './mask.js';
 import { smtpEmail } from './smtp-email.js';
+import type { ServiceConfig, Services } from '../../../../platform/services.js';
 
 /**
  * Delivery of sign-in codes. One interface per channel; each provider is a driver chosen by
@@ -80,4 +81,92 @@ export function createSender(channel: Channel, config: Config, log: FastifyBaseL
     case 'none':
       return off;
   }
+}
+
+/** What the platform console stores for each channel (ADR-025). */
+export interface EmailSettings {
+  host: string;
+  port: number;
+  secure: boolean;
+  user: string;
+  from: string;
+}
+export interface SmsSettings {
+  url: string;
+}
+
+/** Builds a sender from console settings, or null when they're incomplete. */
+export function senderFromSettings(
+  channel: Channel,
+  cfg: ServiceConfig,
+  log: FastifyBaseLogger,
+): Sender | null {
+  if (channel === 'email') {
+    const s = cfg.settings as Partial<EmailSettings>;
+    if (!s.host || !s.user || !s.from || !cfg.secret) return null;
+    const port = s.port ?? 465;
+    return smtpEmail(
+      {
+        host: s.host,
+        port,
+        secure: s.secure ?? port === 465,
+        user: s.user,
+        pass: cfg.secret,
+        from: s.from,
+      },
+      log,
+    );
+  }
+  const s = cfg.settings as Partial<SmsSettings>;
+  if (!s.url) return null;
+  return httpSms({ url: s.url, token: cfg.secret ?? undefined }, log);
+}
+
+/**
+ * Per-school senders: the school's own setup from the platform console, else the platform
+ * default, else `.env` (SMS_DRIVER / EMAIL_DRIVER). Call `services.refresh()` before reading
+ * `enabled` so the cache is current. Built clients are reused until their settings change.
+ */
+export function createSenders(
+  services: Services,
+  config: Config,
+  log: FastifyBaseLogger,
+): Record<Channel, Sender> {
+  const fallback = {
+    sms: createSender('sms', config, log),
+    email: createSender('email', config, log),
+  };
+  const built = new Map<string, Sender | null>();
+  const pick = (channel: Channel): Sender => {
+    const cfg = services.get(channel);
+    if (!cfg) return fallback[channel];
+    const key = `${channel}:${cfg.version}`;
+    if (!built.has(key)) built.set(key, senderFromSettings(channel, cfg, log));
+    return built.get(key) ?? off;
+  };
+  const dynamic = (channel: Channel): Sender => ({
+    get enabled() {
+      return pick(channel).enabled;
+    },
+    send: (to, text) => pick(channel).send(to, text),
+  });
+  return { sms: dynamic('sms'), email: dynamic('email') };
+}
+
+/** Platform console "Send test": the given settings (or `.env` when null) send one message. */
+export async function sendTestMessage(
+  channel: Channel,
+  cfg: ServiceConfig | null,
+  config: Config,
+  log: FastifyBaseLogger,
+  to: string,
+) {
+  const sender = cfg ? senderFromSettings(channel, cfg, log) : createSender(channel, config, log);
+  if (!sender?.enabled) throw new Error('This service isn’t set up completely.');
+  await sender.send(
+    to,
+    channel === 'sms'
+      ? 'Test message from EakPustak Gurukul: text messages are working.'
+      : 'Test message from EakPustak Gurukul: email is working. Sign-in codes will arrive like this.',
+  );
 }

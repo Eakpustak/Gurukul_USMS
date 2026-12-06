@@ -1,4 +1,6 @@
 import { jwtVerify, SignJWT } from 'jose';
+import type { FastifyBaseLogger } from 'fastify';
+import { SERVICE_KINDS, SERVICE_SCHEMAS, type ServiceKind } from '@usms/shared';
 import type {
   PlatformLoginResult,
   PlatformOperator,
@@ -8,7 +10,8 @@ import type {
 } from '@usms/shared';
 import type { z } from 'zod';
 import type { PlatformContext } from '../platform/context.js';
-import type { Db } from '../platform/db/index.js';
+import type { Db, Prisma } from '../platform/db/index.js';
+import { Services } from '../platform/services.js';
 import { AppError, errors } from '../platform/errors/index.js';
 import { tenant } from '../platform/tenant.js';
 import { provisionSchool } from '../provision.js';
@@ -16,6 +19,7 @@ import {
   accounts,
   burnVerify,
   hashPassword,
+  sendTestMessage,
   temporaryPassword,
   verifyPassword,
 } from '../modules/core-auth/index.js';
@@ -27,6 +31,8 @@ import { newTotpSecret, totpUri, verifyTotp } from './totp.js';
 /** Console sessions last a working day; there is no refresh token. */
 export const PLATFORM_SESSION_HOURS = 8;
 const MAX_FAILS = 5;
+/** A deleted school can be restored for this long, then it is erased (ADR-025). */
+export const DELETE_GRACE_DAYS = 30;
 const LOCK_MINUTES = 15;
 /** Sealed-secret binding for operator secrets (school ids bind school secrets). */
 const AAD = 'platform';
@@ -161,8 +167,21 @@ export function platformService(ctx: PlatformContext) {
         modulesOn: c?.modulesOn ?? 0,
         lastSignInAt: c?.lastSignInAt?.toISOString() ?? null,
         setup: setup.get(s.id) ?? { done: 0, total: 0 },
+        deleteAfter: s.deleteAfter?.toISOString() ?? null,
       };
     });
+  }
+
+  async function svcView(kind: ServiceKind, schoolId: string | null) {
+    const rows = await platformRepo.services(db, schoolId);
+    const r = rows.find((x) => x.kind === kind);
+    return r
+      ? {
+          settings: r.settings as Record<string, unknown>,
+          hasSecret: Boolean(r.secret),
+          updatedAt: r.updatedAt.toISOString(),
+        }
+      : null;
   }
 
   return {
@@ -353,6 +372,8 @@ export function platformService(ctx: PlatformContext) {
       P(async () => {
         const before = await platformRepo.school(db, id);
         if (!before) throw errors.notFound('School');
+        if (before.deleteAfter && body.status === 'active')
+          throw errors.conflict('This school is being deleted. Restore it first.');
         const next = { name: body.name ?? before.name, status: body.status ?? before.status };
         if (next.name !== before.name || next.status !== before.status) {
           await platformRepo.updateSchool(db, id, next);
@@ -371,6 +392,202 @@ export function platformService(ctx: PlatformContext) {
           });
           ctx.schools.invalidate();
         }
+        return (await schoolsView()).find((s) => s.id === id)!;
+      }),
+
+    /** Each service: the platform default, the school's own (when asked), and what's in use. */
+    services: (schoolId: string | undefined) =>
+      P(async () => {
+        if (schoolId && !(await platformRepo.school(db, schoolId))) throw errors.notFound('School');
+        const [platform, own] = await Promise.all([
+          platformRepo.services(db, null),
+          schoolId ? platformRepo.services(db, schoolId) : Promise.resolve([]),
+        ]);
+        const row = (r: (typeof platform)[number] | undefined) =>
+          r
+            ? {
+                settings: r.settings as Record<string, unknown>,
+                hasSecret: Boolean(r.secret),
+                updatedAt: r.updatedAt.toISOString(),
+              }
+            : null;
+        const envOn: Record<ServiceKind, boolean> = {
+          email: ctx.config.emailDriver !== 'none',
+          sms: ctx.config.smsDriver !== 'none',
+          google: Boolean(ctx.config.GOOGLE_CLIENT_ID),
+        };
+        return {
+          data: SERVICE_KINDS.map((kind) => {
+            const p = platform.find((r) => r.kind === kind);
+            const o = own.find((r) => r.kind === kind);
+            return {
+              kind,
+              platform: row(p),
+              school: row(o),
+              inUse: o
+                ? ('school' as const)
+                : p
+                  ? ('platform' as const)
+                  : envOn[kind]
+                    ? ('env' as const)
+                    : ('off' as const),
+            };
+          }),
+        };
+      }),
+
+    saveService: (
+      who: OperatorPrincipal,
+      kind: ServiceKind,
+      body: { schoolId?: string; settings: Record<string, unknown>; secret?: string },
+      w: Where,
+    ) =>
+      P(async () => {
+        const schoolId = body.schoolId ?? null;
+        if (schoolId && !(await platformRepo.school(db, schoolId))) throw errors.notFound('School');
+        const parsed = SERVICE_SCHEMAS[kind].safeParse(body.settings);
+        if (!parsed.success)
+          throw new AppError('VALIDATION_ERROR', 400, 'Check the highlighted fields.', {
+            errors: parsed.error.issues.map((i) => ({
+              path: ['settings', ...i.path].join('.'),
+              message: i.message,
+            })),
+          });
+        const needsSecret = kind !== 'google';
+        const existing = (await platformRepo.services(db, schoolId)).find((r) => r.kind === kind);
+        if (needsSecret && body.secret === undefined && !existing?.secret && kind === 'email')
+          throw new AppError('VALIDATION_ERROR', 400, 'Enter the SMTP password.', {
+            errors: [{ path: 'secret', message: 'Enter the password' }],
+          });
+        let secret: string | null | undefined;
+        if (!needsSecret) secret = null;
+        else if (body.secret === undefined) secret = undefined;
+        else if (body.secret === '') secret = null;
+        else {
+          if (!ctx.secrets.available)
+            throw errors.conflict(
+              'SECRETS_KEY isn’t set on the server, so a password can’t be stored.',
+            );
+          secret = Services.seal(ctx.secrets, body.secret);
+        }
+        await platformRepo.saveService(db, schoolId, kind, {
+          settings: parsed.data as Prisma.InputJsonValue,
+          ...(secret !== undefined ? { secret } : {}),
+          updatedBy: who.operatorId,
+        });
+        // Settings in the trail, never the secret.
+        await audit(who.operatorId, 'platform.service.save', w, {
+          schoolId,
+          detail: { kind, settings: parsed.data, secretChanged: secret !== undefined },
+        });
+        await ctx.services.reload();
+        return svcView(kind, schoolId);
+      }),
+
+    removeService: (
+      who: OperatorPrincipal,
+      kind: ServiceKind,
+      schoolId: string | undefined,
+      w: Where,
+    ) =>
+      P(async () => {
+        const n = await platformRepo.removeService(db, schoolId ?? null, kind);
+        if (!n.count) throw errors.notFound('Service setup');
+        await audit(who.operatorId, 'platform.service.remove', w, {
+          schoolId: schoolId ?? null,
+          detail: { kind },
+        });
+        await ctx.services.reload();
+        return svcView(kind, schoolId ?? null);
+      }),
+
+    testService: (
+      who: OperatorPrincipal,
+      kind: 'email' | 'sms',
+      body: { schoolId?: string; to: string },
+      log: FastifyBaseLogger,
+      w: Where,
+    ) =>
+      P(async () => {
+        await ctx.services.reload();
+        const cfg = ctx.services.get(kind, body.schoolId ?? null);
+        try {
+          await sendTestMessage(kind, cfg, ctx.config, log, body.to);
+        } catch (e) {
+          throw errors.conflict(`The test didn’t go through: ${(e as Error).message}`);
+        }
+        await audit(who.operatorId, 'platform.service.test', w, {
+          schoolId: body.schoolId ?? null,
+          detail: { kind },
+        });
+        return { sent: true as const };
+      }),
+
+    /**
+     * Closes a school now and erases it after DELETE_GRACE_DAYS. The operator types the school's
+     * address and re-enters their password (and authenticator code when it's on).
+     */
+    deleteSchool: (
+      who: OperatorPrincipal,
+      id: string,
+      body: { confirm: string; password: string; code?: string },
+      w: Where,
+    ) =>
+      P(async () => {
+        const school = await platformRepo.school(db, id);
+        if (!school) throw errors.notFound('School');
+        if (school.deleteAfter) throw errors.conflict('This school is already being deleted.');
+        if (school.slug === ctx.config.DEFAULT_SCHOOL)
+          throw errors.conflict(
+            'This is the server’s default school (DEFAULT_SCHOOL). Point DEFAULT_SCHOOL at another school first.',
+          );
+        if (body.confirm.trim().toLowerCase() !== school.slug)
+          throw new AppError('VALIDATION_ERROR', 400, 'Type the school’s address to confirm.', {
+            errors: [{ path: 'confirm', message: `Type ${school.slug}` }],
+          });
+        const op = (await platformRepo.operator(db, who.operatorId))!;
+        if (!(await verifyPassword(op.passwordHash, body.password)))
+          throw new AppError('VALIDATION_ERROR', 400, 'Your password isn’t right.', {
+            errors: [{ path: 'password', message: 'Not your password' }],
+          });
+        if (op.totpEnabled && op.totpSecret) {
+          const step = verifyTotp(
+            ctx.secrets.open(op.totpSecret, AAD),
+            body.code ?? '',
+            op.totpLastStep,
+          );
+          if (step === null)
+            throw new AppError(
+              'VALIDATION_ERROR',
+              400,
+              'Enter the code from your authenticator app.',
+              {
+                errors: [{ path: 'code', message: 'Not the code the app shows now' }],
+              },
+            );
+          await platformRepo.updateOperator(db, op.id, { totpLastStep: step });
+        }
+        const deleteAfter = new Date(Date.now() + DELETE_GRACE_DAYS * 86_400_000);
+        await platformRepo.markForDelete(db, id, deleteAfter, who.operatorId);
+        await audit(who.operatorId, 'platform.school.delete', w, {
+          schoolId: id,
+          detail: { slug: school.slug, name: school.name, deleteAfter: deleteAfter.toISOString() },
+        });
+        ctx.schools.invalidate();
+        return (await schoolsView()).find((s) => s.id === id)!;
+      }),
+
+    restoreSchool: (who: OperatorPrincipal, id: string, w: Where) =>
+      P(async () => {
+        const school = await platformRepo.school(db, id);
+        if (!school) throw errors.notFound('School');
+        if (!school.deleteAfter) throw errors.conflict('This school isn’t being deleted.');
+        await platformRepo.restore(db, id);
+        await audit(who.operatorId, 'platform.school.restore', w, {
+          schoolId: id,
+          detail: { slug: school.slug, name: school.name },
+        });
+        ctx.schools.invalidate();
         return (await schoolsView()).find((s) => s.id === id)!;
       }),
 
@@ -423,5 +640,29 @@ export function upsertOperator(db: Db, email: string, name: string) {
       ip: null,
     });
     return { email, temporaryPassword: password, created: !found };
+  });
+}
+
+/**
+ * Erases schools whose deletion grace has run out: their rows, their stored files, then the
+ * school. Runs from the scheduler on every instance; a row lock stops double work.
+ */
+export async function purgeDeletedSchools(ctx: PlatformContext, now = new Date()) {
+  return tenant.platform(async () => {
+    const due = await platformRepo.dueForPurge(ctx.db, now);
+    for (const school of due) {
+      const keys = await platformRepo.purgeSchool(ctx.db, school.id);
+      if (!keys.length && (await platformRepo.school(ctx.db, school.id))) continue; // another instance has it
+      await ctx.files.removeKeys(keys);
+      await platformRepo.audit(ctx.db, {
+        operatorId: null,
+        action: 'platform.school.purge',
+        schoolId: school.id,
+        detail: { slug: school.slug, name: school.name, files: keys.length },
+        ip: null,
+      });
+    }
+    if (due.length) ctx.schools.invalidate();
+    return due.length;
   });
 }

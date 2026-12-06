@@ -56,3 +56,19 @@ model PlatformAuditLog {
   @@index([at])
   @@map("platform_audit_log")
 }
+
+/// Outside services (email, SMS, Google sign-in) set in the platform console (ADR-025):
+/// `schoolId` null = the platform default; a school's own row overrides it; `.env` is the last
+/// fallback. Secrets (SMTP password, SMS token) are sealed (ADR-023) and never sent back.
+model PlatformService {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  schoolId  String?  @map("school_id") @db.Uuid
+  /// email | sms | google (DB check).
+  kind      String
+  settings  Json     @default("{}")
+  secret    String?
+  updatedBy String?  @map("updated_by") @db.Uuid
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@map("platform_services")
+}

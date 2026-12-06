@@ -11,6 +11,9 @@ model School {
   slug      String       @unique
   name      String
   status    SchoolStatus @default(active)
+  /// Deletion asked for in the platform console: closed now, erased for good after this time.
+  deleteAfter     DateTime? @map("delete_after") @db.Timestamptz
+  deleteRequestedBy String? @map("delete_requested_by") @db.Uuid
   createdAt DateTime     @default(now()) @map("created_at") @db.Timestamptz
   updatedAt DateTime     @updatedAt @map("updated_at") @db.Timestamptz
 

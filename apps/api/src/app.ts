@@ -35,7 +35,9 @@ import { schoolHint, Schools } from './platform/schools.js';
 import { tenant } from './platform/tenant.js';
 import { createSecrets } from './platform/secrets.js';
 import { SetupGuide } from './platform/setup.js';
+import { Services } from './platform/services.js';
 import { platformAdminRoutes } from './platform-admin/routes.js';
+import { purgeDeletedSchools } from './platform-admin/service.js';
 
 export interface BuildOptions {
   config: Config;
@@ -115,6 +117,7 @@ export async function buildApp({
     schools,
     loadPrincipal: createPrincipalLoader(db, registry),
   });
+  const secrets = createSecrets(config);
   const ctx: PlatformContext = {
     instanceId: randomUUID(),
     config,
@@ -130,8 +133,9 @@ export async function buildApp({
     search: new Search(registry),
     imports: new Imports(),
     schools,
-    secrets: createSecrets(config),
+    secrets,
     setup: new SetupGuide(registry),
+    services: new Services(db, secrets),
   };
   ctx.files = createFiles(ctx);
 
@@ -139,6 +143,7 @@ export async function buildApp({
   await app.register(searchRoutes(ctx.search, guards));
   // Platform console (ADR-025): operators manage schools, never a school's data.
   await app.register(platformAdminRoutes(ctx));
+  ctx.scheduler.everyTick('platform.purge-deleted-schools', (now) => purgeDeletedSchools(ctx, now));
 
   // Every module's routes are always mounted; non-core ones are wrapped with requireModule
   // so a disabled module answers 403 MODULE_DISABLED (MODULES.md §3, defence in depth).

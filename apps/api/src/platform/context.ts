@@ -13,6 +13,7 @@ import type { Imports } from './imports.js';
 import type { Files } from '../modules/core-files/index.js';
 import type { SchoolHint, Schools } from './schools.js';
 import type { SetupGuide } from './setup.js';
+import type { Services } from './services.js';
 import type { Secrets } from './secrets.js';
 
 export type Tx = Prisma.TransactionClient;
@@ -80,6 +81,8 @@ export interface PlatformContext {
   secrets: Secrets;
   /** Setup guide steps for new schools; modules register in their routes. */
   setup: SetupGuide;
+  /** Email / SMS / Google settings from the platform console, per school (ADR-025). */
+  services: Services;
 }
 
 export type Manifest = ModuleManifest<PlatformContext>;

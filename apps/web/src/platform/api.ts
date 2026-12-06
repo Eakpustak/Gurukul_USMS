@@ -5,6 +5,7 @@ import type {
   PlatformOperator,
   PlatformSchool,
   PlatformSchoolCreate,
+  ServiceKind,
 } from '@usms/shared';
 import { ApiError, unwrap } from '../lib/api';
 
@@ -127,3 +128,97 @@ export const useActivity = () =>
     queryFn: () =>
       unwrap(client.GET('/api/v1/platform/audit', { params: { query: { limit: 100 } } })),
   });
+
+/* ── Services (email, SMS, Google) and deleting a school ── */
+
+const SERVICES = (schoolId?: string) => ['platform', 'services', schoolId ?? 'platform'] as const;
+
+export const useServices = (schoolId?: string) =>
+  useQuery({
+    queryKey: SERVICES(schoolId),
+    queryFn: () =>
+      unwrap(
+        client.GET('/api/v1/platform/services', {
+          params: { query: schoolId ? { schoolId } : {} },
+        }),
+      ),
+  });
+
+export function useSaveService(schoolId?: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      kind,
+      settings,
+      secret,
+    }: {
+      kind: ServiceKind;
+      settings: Record<string, unknown>;
+      secret?: string;
+    }) =>
+      unwrap(
+        client.PUT('/api/v1/platform/services/{kind}', {
+          params: { path: { kind } },
+          body: {
+            settings,
+            ...(schoolId ? { schoolId } : {}),
+            ...(secret !== undefined ? { secret } : {}),
+          },
+        }),
+      ),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['platform', 'services'] }),
+  });
+}
+
+export function useRemoveService(schoolId?: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (kind: ServiceKind) =>
+      unwrap(
+        client.DELETE('/api/v1/platform/services/{kind}', {
+          params: { path: { kind }, query: schoolId ? { schoolId } : {} },
+        }),
+      ),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['platform', 'services'] }),
+  });
+}
+
+export function useTestService(schoolId?: string) {
+  return useMutation({
+    mutationFn: ({ kind, to }: { kind: 'email' | 'sms'; to: string }) =>
+      unwrap(
+        client.POST('/api/v1/platform/services/{kind}/test', {
+          params: { path: { kind } },
+          body: { to, ...(schoolId ? { schoolId } : {}) },
+        }),
+      ),
+  });
+}
+
+export function useDeleteSchool() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      id,
+      ...body
+    }: {
+      id: string;
+      confirm: string;
+      password: string;
+      code?: string;
+    }) =>
+      unwrap(
+        client.POST('/api/v1/platform/schools/{id}/delete', { params: { path: { id } }, body }),
+      ),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['platform'] }),
+  });
+}
+
+export function useRestoreSchool() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) =>
+      unwrap(client.POST('/api/v1/platform/schools/{id}/restore', { params: { path: { id } } })),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['platform'] }),
+  });
+}

@@ -10,6 +10,7 @@ import {
   PlatformPasswordSchema,
   PlatformSchoolCreateSchema,
   PlatformSchoolCreatedSchema,
+  PlatformSchoolDeleteSchema,
   PlatformSchoolParamsSchema,
   PlatformSchoolSchema,
   PlatformSchoolUpdateSchema,
@@ -18,6 +19,11 @@ import {
   PlatformTotpLoginSchema,
   PlatformTotpOffSchema,
   PlatformTotpSetupSchema,
+  PlatformServiceParamsSchema,
+  PlatformServicePutSchema,
+  PlatformServicesQuerySchema,
+  PlatformServicesSchema,
+  PlatformServiceTestSchema,
 } from '@usms/shared';
 import type { PlatformContext } from '../platform/context.js';
 import { AppError, errors } from '../platform/errors/index.js';
@@ -242,6 +248,97 @@ export function platformAdminRoutes(ctx: PlatformContext) {
             },
           },
           (req) => svc.updateSchool(req.operator!, req.params.id, req.body, where(req)),
+        );
+
+        r.get(
+          '/services',
+          {
+            ...signedIn,
+            schema: {
+              tags,
+              summary:
+                'Email, SMS and Google sign-in: platform default, a school’s own, what’s in use',
+              querystring: PlatformServicesQuerySchema,
+              response: { 200: PlatformServicesSchema },
+            },
+          },
+          (req) => svc.services(req.query.schoolId),
+        );
+
+        r.put(
+          '/services/:kind',
+          {
+            ...signedIn,
+            schema: {
+              tags,
+              summary:
+                'Save the platform default or a school’s own setup (secret sealed, never returned)',
+              params: PlatformServiceParamsSchema,
+              body: PlatformServicePutSchema,
+            },
+          },
+          (req) => svc.saveService(req.operator!, req.params.kind, req.body, where(req)),
+        );
+
+        r.delete(
+          '/services/:kind',
+          {
+            ...signedIn,
+            schema: {
+              tags,
+              summary: 'Remove a setup (a school goes back to the platform default)',
+              params: PlatformServiceParamsSchema,
+              querystring: PlatformServicesQuerySchema,
+            },
+          },
+          (req) =>
+            svc.removeService(req.operator!, req.params.kind, req.query.schoolId, where(req)),
+        );
+
+        r.post(
+          '/services/:kind/test',
+          {
+            ...signedIn,
+            config: { rateLimit },
+            schema: {
+              tags,
+              summary: 'Send one test email / SMS with what a school (or the platform) would use',
+              params: z.object({ kind: z.enum(['email', 'sms']) }),
+              body: PlatformServiceTestSchema,
+              response: { 200: z.object({ sent: z.literal(true) }) },
+            },
+          },
+          (req) => svc.testService(req.operator!, req.params.kind, req.body, req.log, where(req)),
+        );
+
+        r.post(
+          '/schools/:id/delete',
+          {
+            ...signedIn,
+            config: { rateLimit },
+            schema: {
+              tags,
+              summary: 'Delete a school: closed now, erased after 30 days unless restored',
+              params: PlatformSchoolParamsSchema,
+              body: PlatformSchoolDeleteSchema,
+              response: { 200: PlatformSchoolSchema },
+            },
+          },
+          (req) => svc.deleteSchool(req.operator!, req.params.id, req.body, where(req)),
+        );
+
+        r.post(
+          '/schools/:id/restore',
+          {
+            ...signedIn,
+            schema: {
+              tags,
+              summary: 'Stop a deletion: the school opens again as it was',
+              params: PlatformSchoolParamsSchema,
+              response: { 200: PlatformSchoolSchema },
+            },
+          },
+          (req) => svc.restoreSchool(req.operator!, req.params.id, where(req)),
         );
 
         r.get(
