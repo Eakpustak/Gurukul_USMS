@@ -80,15 +80,19 @@ describe('setup guide', () => {
   });
 
   it('a step can be marked done by hand and taken back; unknown steps are refused', async () => {
-    let g = (
-      await call('PUT', '/setup', admin, { mark: { key: 'staff-access', done: true } })
-    ).json();
-    expect(g.steps.find((s: Step) => s.key === 'staff-access')).toMatchObject({
+    // A step the data surely says isn't done (other test files share this school's staff).
+    await t.db.schoolProfile.update({
+      where: { schoolId: t.schoolId },
+      data: { address: null },
+    });
+    expect((await step('profile'))!.done).toBe(false);
+    let g = (await call('PUT', '/setup', admin, { mark: { key: 'profile', done: true } })).json();
+    expect(g.steps.find((s: Step) => s.key === 'profile')).toMatchObject({
       done: true,
       marked: true,
     });
     const before = g.done;
-    g = (await call('PUT', '/setup', admin, { mark: { key: 'staff-access', done: false } })).json();
+    g = (await call('PUT', '/setup', admin, { mark: { key: 'profile', done: false } })).json();
     expect(g.done).toBe(before - 1);
     expect(
       (await call('PUT', '/setup', admin, { mark: { key: 'nope', done: true } })).statusCode,
@@ -97,14 +101,13 @@ describe('setup guide', () => {
   });
 
   it('hides and shows again, audited', async () => {
+    const audits = () =>
+      t.db.auditLog.count({ where: { schoolId: t.schoolId, action: 'settings.setup.update' } });
+    const start = await audits();
     expect((await call('PUT', '/setup', admin, { hidden: true })).json().hidden).toBe(true);
     expect((await guide()).hidden).toBe(true);
     expect((await call('PUT', '/setup', admin, { hidden: false })).json().hidden).toBe(false);
-    expect(
-      await t.db.auditLog.count({
-        where: { schoolId: t.schoolId, action: 'settings.setup.update' },
-      }),
-    ).toBeGreaterThanOrEqual(4);
+    expect(await audits()).toBe(start + 2);
   });
 
   it('a module switched off takes its steps with it', async () => {
