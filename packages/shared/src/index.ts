@@ -23,3 +23,4 @@ export * from './schemas/exams.js';
 export * from './schemas/timetable.js';
 export * from './schemas/notifications.js';
 export * from './schemas/numbering.js';
+export * from './schemas/platform.js';

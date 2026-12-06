@@ -9,7 +9,8 @@
     "start": "node dist/main.js",
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run",
-    "openapi": "tsx src/scripts/openapi.ts"
+    "openapi": "tsx src/scripts/openapi.ts",
+    "platform:operator": "tsx --env-file-if-exists=../../.env src/scripts/platform-operator.ts"
   },
   "dependencies": {
     "@fastify/cookie": "^11.1.5",

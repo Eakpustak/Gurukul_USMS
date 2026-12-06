@@ -64,6 +64,14 @@ docker compose -f docker-compose.prod.yml --env-file .env exec api ./node_module
 
 Then delete the `SEED_ADMIN_*` lines from `.env`.
 
+Add a platform console operator (EakPustak staff who add and suspend schools at `/platform`, ADR-025). Running it again for the same email gives a new temporary password and unlocks the account:
+
+```bash
+docker compose -f docker-compose.prod.yml --env-file .env exec api ./node_modules/.bin/tsx apps/api/src/scripts/platform-operator.ts you@eakpustak.in "Your Name"
+```
+
+The authenticator secret is sealed with `SECRETS_KEY`, so it must be set before an operator can turn on the authenticator app.
+
 ## If something breaks
 
 | What you need                   | Command, run in `/opt/usms`                                                     |

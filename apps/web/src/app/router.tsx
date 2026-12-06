@@ -37,6 +37,13 @@ const loginRoute = createRoute({
   component: LoginPage,
 });
 
+// Platform console (ADR-025): its own sign-in and session, outside the school app and its shell.
+const platformRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/platform',
+  component: lazyRouteComponent(() => import('../platform/PlatformPage'), 'PlatformPage'),
+});
+
 const appRoute = createRoute({
   getParentRoute: () => rootRoute,
   id: 'app',
@@ -98,6 +105,7 @@ const moduleRoutes = clientModules.flatMap((m) =>
 
 const routeTree = rootRoute.addChildren([
   loginRoute,
+  platformRoute,
   appRoute.addChildren([
     dashboardRoute,
     modulesRoute,

@@ -195,3 +195,21 @@ Consequences:
 **Decision:** (a) pdfkit, chosen by the product owner. The renderer (`exams/pdf/report-card.ts`) takes plain card data and draws A4 pages with the built-in Helvetica; a section's cards are one PDF, a page each. Images (school logo, principal signature) are PNG / JPG only, read through `core.files`. PDFs are streamed with `cache-control: no-store` and never stored.
 
 **Consequences:** Cards are English-only, and names in non-Latin script would not print correctly, until bilingual cards are decided; then either embed a Unicode font with shaping in pdfkit (fontkit) or move rendering to option (b) behind the same card data. Layout changes are code, not templates a school edits.
+
+### ADR-025 — Platform console for EakPustak operators: manage schools, never their data (Accepted)
+
+**Context:** All schools run on one deployment (ADR-020). Until now a new school meant a CLI seed and a suspended school meant an SQL update. EakPustak staff need a place to add, rename, suspend and reactivate schools and see whether each one is using the app. Operators can reach every school, so the console is the most valuable account in the system. The product owner decided (2026-12-06): **operators manage schools only and never see data inside a school**; sign-in is **a password, plus an authenticator app when the operator turns it on**; the console lives at **`/platform` in the same app**.
+
+**Decision:**
+
+1. **Own identity, own tables.** `platform_operators`, `platform_sessions` and `platform_audit_log` have no `school_id` and no RLS. The request role `usms_app` has every right on them revoked, so code running inside a school can't read operators even by mistake. Operators are added or reset only from the command line: `pnpm platform:operator <email> "<name>"` prints a temporary password, which must be changed at first sign-in.
+2. **Own session, never interchangeable with a school's.** Sign-in sets an httpOnly, `SameSite=Strict` cookie scoped to `/api/v1/platform`. It holds an 8-hour JWT with its own audience (`usms-platform`) and a session row that sign-out revokes. Every console request must also send `X-USMS-Platform: 1`. School bearer tokens are refused on console routes, and console tokens on school routes.
+3. **Password plus an optional authenticator (TOTP, RFC 6238).** After the password, an operator with the authenticator on gets a 5-minute challenge and must send a 6-digit code. ±1 step of clock drift is allowed, and a step can't be used twice. The secret is sealed with `SECRETS_KEY` (ADR-023, bound to `platform`). Turning it off needs the password. Five wrong passwords or codes lock the account for 15 minutes, with the same answer as a bad password. The code is built in with no new dependency.
+4. **Schools, counts only.** The list shows each school's status and counts (current students, current staff, active logins, modules on) and its last sign-in time. These come from `count(*)` per `school_id`, so no name, mark or rupee leaves a school. Adding a school runs the normal provisioning (modules, roles, profile) and creates its first Super Admin through the new `grantSchoolOwner`; the temporary password is shown once. Suspending a school ends every session there within the 30-second school cache. Nothing is deleted.
+5. **Everything audited** in `platform_audit_log`: operator, action, school and IP. The school's own audit log also records the first Super Admin, with actor role `platform`.
+
+**Consequences:**
+
+- Operators can't help with data problems inside a school. That goes through the school's Super Admin, or a later consent-based support session, which would need its own decision.
+- Operators can't be added from the console yet; that is the CLI's job. Making the authenticator compulsory is a later setting.
+- The console can move to `admin.<domain>` behind the proxy without code changes, since the cookie is path-scoped and same-origin.

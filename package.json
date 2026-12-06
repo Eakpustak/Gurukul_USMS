@@ -23,6 +23,7 @@
     "db:migrate": "prisma migrate deploy",
     "db:seed": "prisma db seed",
     "db:studio": "prisma studio",
+    "platform:operator": "pnpm --filter @usms/api platform:operator",
     "openapi": "pnpm --filter @usms/api openapi",
     "gen:client": "pnpm --filter @usms/api-client gen",
     "prepare": "husky"

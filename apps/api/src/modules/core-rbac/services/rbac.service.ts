@@ -199,6 +199,17 @@ export async function setUserRoles(tx: Tx, userId: string, roleKeys: string[]) {
   return roles.map((r) => r.key);
 }
 
+/**
+ * Makes a login the school's Super Admin. Only for a new school's first login, created by the
+ * platform console (ADR-025); the school's own screens can't hand out this role.
+ */
+export async function grantSchoolOwner(tx: Tx, userId: string) {
+  const [role] = await rbacRepo.rolesByKeys(tx, ['super_admin']);
+  if (!role)
+    throw errors.conflict('The Super Admin role is missing. Restart the API to restore it.');
+  await rbacRepo.addUserRole(tx, userId, role.id);
+}
+
 /** Adds a portal role (parent/student) to a user, keeping any others. Used by parent app access. */
 export async function grantPortalRole(tx: Tx, userId: string, roleKey: 'parent' | 'student') {
   const [role] = await rbacRepo.rolesByKeys(tx, [roleKey]);

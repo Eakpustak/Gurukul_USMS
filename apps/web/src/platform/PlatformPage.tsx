@@ -1,0 +1,967 @@
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import QRCode from 'qrcode';
+import {
+  Activity,
+  Building2,
+  Check,
+  Copy,
+  KeyRound,
+  LogOut,
+  Pencil,
+  Plus,
+  ShieldCheck,
+} from 'lucide-react';
+import type { PlatformSchool } from '@usms/shared';
+import {
+  Badge,
+  Button,
+  Card,
+  Dialog,
+  DialogContent,
+  EmptyState,
+  ErrorState,
+  Field,
+  Input,
+  Logo,
+  RequestIdChip,
+  Skeleton,
+  ThemeSwitch,
+  cn,
+  toast,
+} from '@usms/ui';
+import { ApiError } from '../lib/api';
+import {
+  useActivity,
+  useChangePassword,
+  useCreateSchool,
+  useOperator,
+  useSchools,
+  useSignIn,
+  useSignOut,
+  useTotp,
+  useUpdateSchool,
+} from './api';
+
+/**
+ * Platform console (ADR-025): EakPustak operators add, rename, suspend and reactivate schools
+ * and see how much each one uses the app. Never a school's students, staff, marks or money.
+ */
+export function PlatformPage() {
+  const me = useOperator();
+  useEffect(() => {
+    document.title = 'Platform console · EakPustak';
+  }, []);
+  if (me.isPending)
+    return (
+      <Frame>
+        <Skeleton className="mx-auto mt-24 h-72 w-full max-w-sm" />
+      </Frame>
+    );
+  if (me.isError)
+    return (
+      <Frame>
+        <ErrorState detail={problem(me.error).message} onRetry={() => void me.refetch()} />
+      </Frame>
+    );
+  if (!me.data) return <SignIn />;
+  if (me.data.mustChangePassword) return <FirstPassword name={me.data.name} />;
+  return <Console />;
+}
+
+type Failure = { message: string; requestId?: string };
+const problem = (err: unknown): Failure =>
+  err instanceof ApiError
+    ? {
+        message:
+          err.status === 429 ? 'Too many attempts. Wait a minute, then try again.' : err.message,
+        requestId: err.requestId,
+      }
+    : { message: "Can't reach the server. Check your connection and try again." };
+/** A field's message from a 400 with `errors: [{ path, message }]`. */
+const fieldError = (err: unknown, path: string) =>
+  err instanceof ApiError
+    ? (err.problem.errors as Array<{ path: string; message: string }> | undefined)?.find(
+        (e) => e.path === path,
+      )?.message
+    : undefined;
+
+function ErrorBox({ error }: { error: Failure | null }) {
+  return error ? (
+    <div
+      role="alert"
+      className="flex flex-col gap-2 rounded-[var(--radius-input)] border border-danger/30 bg-danger/10 p-3 text-sm"
+    >
+      <p>{error.message}</p>
+      {error.requestId ? <RequestIdChip id={error.requestId} /> : null}
+    </div>
+  ) : null;
+}
+
+function Brand() {
+  return (
+    <span className="flex items-center gap-2.5">
+      <Logo className="size-6" />
+      <span className="font-semibold tracking-[-0.01em]">EakPustak</span>
+      <Badge tone="warning">Platform</Badge>
+    </span>
+  );
+}
+
+function Frame({ children, top }: { children: ReactNode; top?: ReactNode }) {
+  return (
+    <div className="min-h-dvh bg-bg">
+      <header className="sticky top-0 z-20 border-b border-border bg-bg/85 backdrop-blur">
+        <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-3 px-4">
+          <Brand />
+          <div className="flex items-center gap-2">
+            {top}
+            <ThemeSwitch />
+          </div>
+        </div>
+      </header>
+      <main className="mx-auto max-w-6xl px-4 py-6">{children}</main>
+    </div>
+  );
+}
+
+/* ── Sign in ──────────────────────────────────────────────────────────────────────────── */
+
+function SignIn() {
+  const signIn = useSignIn();
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [challenge, setChallenge] = useState<string | null>(null);
+  const [code, setCode] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<Failure | null>(null);
+
+  const run = async (e: FormEvent, step: () => Promise<unknown>) => {
+    e.preventDefault();
+    setBusy(true);
+    setError(null);
+    try {
+      await step();
+    } catch (err) {
+      setError(problem(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Frame>
+      <Card className="mx-auto mt-16 flex w-full max-w-sm flex-col gap-5 p-6">
+        <div className="flex flex-col gap-1">
+          <h1 className="text-xl font-semibold tracking-[-0.02em]">Platform console</h1>
+          <p className="text-sm text-muted">
+            For EakPustak staff. Schools sign in at their own address.
+          </p>
+        </div>
+        {challenge ? (
+          <form
+            className="flex flex-col gap-4"
+            onSubmit={(e) =>
+              void run(e, async () => {
+                await signIn.code(challenge, code);
+              })
+            }
+          >
+            <Field
+              label="Code from your authenticator app"
+              hint="6 digits, changes every 30 seconds"
+            >
+              {(p) => (
+                <Input
+                  {...p}
+                  autoFocus
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  maxLength={6}
+                  value={code}
+                  onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
+                />
+              )}
+            </Field>
+            <ErrorBox error={error} />
+            <Button type="submit" variant="primary" loading={busy} disabled={code.length !== 6}>
+              Verify
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              onClick={() => {
+                setChallenge(null);
+                setCode('');
+                setError(null);
+              }}
+            >
+              Back
+            </Button>
+          </form>
+        ) : (
+          <form
+            className="flex flex-col gap-4"
+            onSubmit={(e) =>
+              void run(e, async () => {
+                const r = await signIn.password(email, password);
+                if (r.status === 'totp') setChallenge(r.challenge);
+              })
+            }
+          >
+            <Field label="Email">
+              {(p) => (
+                <Input
+                  {...p}
+                  autoFocus
+                  type="email"
+                  autoComplete="username"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                />
+              )}
+            </Field>
+            <Field label="Password">
+              {(p) => (
+                <Input
+                  {...p}
+                  type="password"
+                  autoComplete="current-password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                />
+              )}
+            </Field>
+            <ErrorBox error={error} />
+            <Button type="submit" variant="primary" loading={busy} disabled={!email || !password}>
+              Sign in
+            </Button>
+          </form>
+        )}
+      </Card>
+    </Frame>
+  );
+}
+
+function PasswordForm({ submitLabel, onDone }: { submitLabel: string; onDone?: () => void }) {
+  const change = useChangePassword();
+  const [current, setCurrent] = useState('');
+  const [next, setNext] = useState('');
+  const [again, setAgain] = useState('');
+  const mismatch = again.length > 0 && again !== next;
+  return (
+    <form
+      className="flex flex-col gap-4"
+      onSubmit={(e) => {
+        e.preventDefault();
+        change.mutate(
+          { current, next },
+          {
+            onSuccess: () => {
+              setCurrent('');
+              setNext('');
+              setAgain('');
+              onDone?.();
+            },
+          },
+        );
+      }}
+    >
+      <Field label="Current password" error={fieldError(change.error, 'current')}>
+        {(p) => (
+          <Input
+            {...p}
+            type="password"
+            autoComplete="current-password"
+            value={current}
+            onChange={(e) => setCurrent(e.target.value)}
+          />
+        )}
+      </Field>
+      <Field
+        label="New password"
+        hint="At least 12 characters, letters and numbers"
+        error={fieldError(change.error, 'next')}
+      >
+        {(p) => (
+          <Input
+            {...p}
+            type="password"
+            autoComplete="new-password"
+            value={next}
+            onChange={(e) => setNext(e.target.value)}
+          />
+        )}
+      </Field>
+      <Field label="New password again" error={mismatch ? 'Doesn’t match' : undefined}>
+        {(p) => (
+          <Input
+            {...p}
+            type="password"
+            autoComplete="new-password"
+            value={again}
+            onChange={(e) => setAgain(e.target.value)}
+          />
+        )}
+      </Field>
+      {change.error && !fieldError(change.error, 'current') && !fieldError(change.error, 'next') ? (
+        <ErrorBox error={problem(change.error)} />
+      ) : null}
+      <Button
+        type="submit"
+        variant="primary"
+        loading={change.isPending}
+        disabled={!current || next.length < 12 || next !== again}
+      >
+        {submitLabel}
+      </Button>
+    </form>
+  );
+}
+
+function FirstPassword({ name }: { name: string }) {
+  const out = useSignOut();
+  return (
+    <Frame
+      top={
+        <Button variant="ghost" size="sm" onClick={() => out.mutate()}>
+          Sign out
+        </Button>
+      }
+    >
+      <Card className="mx-auto mt-16 flex w-full max-w-sm flex-col gap-5 p-6">
+        <div className="flex flex-col gap-1">
+          <h1 className="text-xl font-semibold tracking-[-0.02em]">Welcome, {name}</h1>
+          <p className="text-sm text-muted">
+            Replace the temporary password with one only you know.
+          </p>
+        </div>
+        <PasswordForm submitLabel="Save and continue" />
+      </Card>
+    </Frame>
+  );
+}
+
+/* ── Console ──────────────────────────────────────────────────────────────────────────── */
+
+const TABS = [
+  { key: 'schools', label: 'Schools', Icon: Building2 },
+  { key: 'security', label: 'My security', Icon: ShieldCheck },
+  { key: 'activity', label: 'Activity', Icon: Activity },
+] as const;
+type Tab = (typeof TABS)[number]['key'];
+
+function Console() {
+  const me = useOperator().data!;
+  const out = useSignOut();
+  const [tab, setTab] = useState<Tab>('schools');
+  return (
+    <Frame
+      top={
+        <>
+          <span className="hidden text-sm text-muted sm:inline">{me.name}</span>
+          <Button variant="ghost" size="sm" onClick={() => out.mutate()}>
+            <LogOut aria-hidden /> Sign out
+          </Button>
+        </>
+      }
+    >
+      <nav aria-label="Console" className="mb-6 flex gap-1 border-b border-border">
+        {TABS.map(({ key, label, Icon }) => (
+          <button
+            key={key}
+            type="button"
+            aria-current={tab === key ? 'page' : undefined}
+            onClick={() => setTab(key)}
+            className={cn(
+              '-mb-px flex items-center gap-2 border-b-2 px-3 py-2 text-sm transition-colors',
+              tab === key
+                ? 'border-brand font-medium text-text'
+                : 'border-transparent text-muted hover:text-text',
+            )}
+          >
+            <Icon className="size-4" aria-hidden />
+            {label}
+          </button>
+        ))}
+      </nav>
+      {tab === 'schools' ? <Schools /> : tab === 'security' ? <Security /> : <ActivityList />}
+    </Frame>
+  );
+}
+
+const dateTime = new Intl.DateTimeFormat('en-IN', {
+  dateStyle: 'medium',
+  timeStyle: 'short',
+  timeZone: 'Asia/Kolkata',
+});
+
+function Schools() {
+  const q = useSchools();
+  const [adding, setAdding] = useState(false);
+  const [renaming, setRenaming] = useState<PlatformSchool | null>(null);
+  const [pausing, setPausing] = useState<PlatformSchool | null>(null);
+  const update = useUpdateSchool();
+  const address = (slug: string) =>
+    q.data?.baseDomain ? `${slug}.${q.data.baseDomain}` : `X-School: ${slug}`;
+
+  return (
+    <section className="flex flex-col gap-4">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-[-0.02em]">Schools</h1>
+          <p className="text-sm text-muted">
+            Counts only. What's inside a school stays with the school.
+          </p>
+        </div>
+        <Button variant="primary" onClick={() => setAdding(true)}>
+          <Plus aria-hidden /> Add school
+        </Button>
+      </div>
+
+      {q.isPending ? (
+        <Skeleton className="h-64" />
+      ) : q.isError ? (
+        <ErrorState detail={problem(q.error).message} onRetry={() => void q.refetch()} />
+      ) : q.data.data.length === 0 ? (
+        <Card>
+          <EmptyState icon={<Building2 />} title="No schools yet">
+            Add the first school and hand its Super Admin the temporary password.
+          </EmptyState>
+        </Card>
+      ) : (
+        <Card className="overflow-x-auto p-0">
+          <table className="w-full min-w-[760px] text-sm">
+            <thead className="border-b border-border text-left text-xs uppercase tracking-wide text-muted">
+              <tr>
+                <th className="px-4 py-2.5 font-medium">School</th>
+                <th className="px-3 py-2.5 font-medium">Status</th>
+                <th className="px-3 py-2.5 text-right font-medium">Students</th>
+                <th className="px-3 py-2.5 text-right font-medium">Staff</th>
+                <th className="px-3 py-2.5 text-right font-medium">Logins</th>
+                <th className="px-3 py-2.5 text-right font-medium">Modules on</th>
+                <th className="px-3 py-2.5 font-medium">Last sign-in</th>
+                <th className="px-4 py-2.5">
+                  <span className="sr-only">Actions</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {q.data.data.map((s) => (
+                <tr key={s.id} className="border-b border-border last:border-0">
+                  <td className="px-4 py-3">
+                    <p className="font-medium">{s.name}</p>
+                    <p className="font-mono text-xs text-muted">{address(s.slug)}</p>
+                  </td>
+                  <td className="px-3 py-3">
+                    <Badge tone={s.status === 'active' ? 'success' : 'danger'}>
+                      {s.status === 'active' ? 'Active' : 'Suspended'}
+                    </Badge>
+                  </td>
+                  <td className="px-3 py-3 text-right tabular-nums">{s.students}</td>
+                  <td className="px-3 py-3 text-right tabular-nums">{s.staff}</td>
+                  <td className="px-3 py-3 text-right tabular-nums">{s.logins}</td>
+                  <td className="px-3 py-3 text-right tabular-nums">{s.modulesOn}</td>
+                  <td className="px-3 py-3 text-muted">
+                    {s.lastSignInAt ? dateTime.format(new Date(s.lastSignInAt)) : 'Never'}
+                  </td>
+                  <td className="px-4 py-3">
+                    <div className="flex justify-end gap-1">
+                      <Button
+                        variant="ghost"
+                        size="icon-sm"
+                        aria-label={`Rename ${s.name}`}
+                        onClick={() => setRenaming(s)}
+                      >
+                        <Pencil aria-hidden />
+                      </Button>
+                      {s.status === 'active' ? (
+                        <Button variant="ghost" size="sm" onClick={() => setPausing(s)}>
+                          Suspend
+                        </Button>
+                      ) : (
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          loading={update.isPending && update.variables?.id === s.id}
+                          onClick={() =>
+                            update.mutate(
+                              { id: s.id, status: 'active' },
+                              {
+                                onSuccess: () => toast.success(`${s.name} is active again`),
+                                onError: (e) => toast.error(problem(e).message),
+                              },
+                            )
+                          }
+                        >
+                          Reactivate
+                        </Button>
+                      )}
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </Card>
+      )}
+
+      <AddSchool open={adding} onOpenChange={setAdding} address={address} />
+      <RenameSchool school={renaming} onClose={() => setRenaming(null)} />
+      <Dialog open={!!pausing} onOpenChange={(o) => !o && setPausing(null)}>
+        {pausing ? (
+          <DialogContent
+            title={`Suspend ${pausing.name}?`}
+            description="Everyone at the school is signed out within a minute and can't sign in until you reactivate it. Nothing is deleted."
+            footer={
+              <>
+                <Button variant="ghost" onClick={() => setPausing(null)}>
+                  Cancel
+                </Button>
+                <Button
+                  variant="destructive"
+                  loading={update.isPending}
+                  onClick={() =>
+                    update.mutate(
+                      { id: pausing.id, status: 'suspended' },
+                      {
+                        onSuccess: () => {
+                          toast.success(`${pausing.name} is suspended`);
+                          setPausing(null);
+                        },
+                        onError: (e) => toast.error(problem(e).message),
+                      },
+                    )
+                  }
+                >
+                  Suspend
+                </Button>
+              </>
+            }
+          />
+        ) : null}
+      </Dialog>
+    </section>
+  );
+}
+
+const slugify = (name: string) =>
+  name
+    .toLowerCase()
+    .normalize('NFKD')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 40)
+    .replace(/-+$/, '');
+
+function AddSchool({
+  open,
+  onOpenChange,
+  address,
+}: {
+  open: boolean;
+  onOpenChange: (o: boolean) => void;
+  address: (slug: string) => string;
+}) {
+  const create = useCreateSchool();
+  const [name, setName] = useState('');
+  const [slug, setSlug] = useState('');
+  const [slugTouched, setSlugTouched] = useState(false);
+  const [adminName, setAdminName] = useState('');
+  const [adminEmail, setAdminEmail] = useState('');
+  const [copied, setCopied] = useState(false);
+  const reset = () => {
+    create.reset();
+    setName('');
+    setSlug('');
+    setSlugTouched(false);
+    setAdminName('');
+    setAdminEmail('');
+    setCopied(false);
+  };
+  const close = (o: boolean) => {
+    onOpenChange(o);
+    if (!o) reset();
+  };
+  const done = create.data;
+
+  return (
+    <Dialog open={open} onOpenChange={close}>
+      {done ? (
+        <DialogContent
+          title={`${done.school.name} is ready`}
+          description="Give the Super Admin these details. The password is shown only now; they choose their own at first sign-in."
+          footer={
+            <Button variant="primary" onClick={() => close(false)}>
+              Done
+            </Button>
+          }
+        >
+          <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 rounded-[var(--radius-input)] border border-border bg-surface-2 p-4 text-sm">
+            <dt className="text-muted">Address</dt>
+            <dd className="font-mono">{address(done.school.slug)}</dd>
+            <dt className="text-muted">Email</dt>
+            <dd className="font-mono">{done.admin.email}</dd>
+            <dt className="text-muted">Password</dt>
+            <dd className="flex items-center gap-2 font-mono">
+              {done.admin.temporaryPassword}
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                aria-label="Copy password"
+                onClick={() => {
+                  void navigator.clipboard.writeText(done.admin.temporaryPassword).then(() => {
+                    setCopied(true);
+                    setTimeout(() => setCopied(false), 1500);
+                  });
+                }}
+              >
+                {copied ? <Check aria-hidden /> : <Copy aria-hidden />}
+              </Button>
+            </dd>
+          </dl>
+        </DialogContent>
+      ) : (
+        <DialogContent
+          title="Add a school"
+          description="Creates the school with every module's defaults, its roles and a first Super Admin login."
+          footer={
+            <>
+              <Button variant="ghost" onClick={() => close(false)}>
+                Cancel
+              </Button>
+              <Button
+                variant="primary"
+                type="submit"
+                form="add-school"
+                loading={create.isPending}
+                disabled={!name.trim() || !slug || !adminName.trim() || !adminEmail.trim()}
+              >
+                Add school
+              </Button>
+            </>
+          }
+        >
+          <form
+            id="add-school"
+            className="flex flex-col gap-4"
+            onSubmit={(e) => {
+              e.preventDefault();
+              create.mutate({ name, slug, adminName, adminEmail });
+            }}
+          >
+            <Field label="School name" error={fieldError(create.error, 'name')}>
+              {(p) => (
+                <Input
+                  {...p}
+                  autoFocus
+                  value={name}
+                  onChange={(e) => {
+                    setName(e.target.value);
+                    if (!slugTouched) setSlug(slugify(e.target.value));
+                  }}
+                />
+              )}
+            </Field>
+            <Field
+              label="Address"
+              hint={slug ? address(slug) : 'Lower-case letters, digits and hyphens'}
+              error={fieldError(create.error, 'slug')}
+            >
+              {(p) => (
+                <Input
+                  {...p}
+                  value={slug}
+                  className="font-mono"
+                  onChange={(e) => {
+                    setSlugTouched(true);
+                    setSlug(e.target.value.toLowerCase());
+                  }}
+                />
+              )}
+            </Field>
+            <Field label="Super Admin's name" error={fieldError(create.error, 'adminName')}>
+              {(p) => (
+                <Input {...p} value={adminName} onChange={(e) => setAdminName(e.target.value)} />
+              )}
+            </Field>
+            <Field label="Super Admin's email" error={fieldError(create.error, 'adminEmail')}>
+              {(p) => (
+                <Input
+                  {...p}
+                  type="email"
+                  value={adminEmail}
+                  onChange={(e) => setAdminEmail(e.target.value)}
+                />
+              )}
+            </Field>
+            {create.error &&
+            !['name', 'slug', 'adminName', 'adminEmail'].some((p) =>
+              fieldError(create.error, p),
+            ) ? (
+              <ErrorBox error={problem(create.error)} />
+            ) : null}
+          </form>
+        </DialogContent>
+      )}
+    </Dialog>
+  );
+}
+
+function RenameSchool({ school, onClose }: { school: PlatformSchool | null; onClose: () => void }) {
+  const update = useUpdateSchool();
+  const [name, setName] = useState('');
+  useEffect(() => {
+    if (school) {
+      setName(school.name);
+      update.reset();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [school]);
+  return (
+    <Dialog open={!!school} onOpenChange={(o) => !o && onClose()}>
+      {school ? (
+        <DialogContent
+          title="Rename school"
+          description="The address stays the same. The school's own profile name is set by the school."
+          footer={
+            <>
+              <Button variant="ghost" onClick={onClose}>
+                Cancel
+              </Button>
+              <Button
+                variant="primary"
+                type="submit"
+                form="rename-school"
+                loading={update.isPending}
+                disabled={name.trim().length < 3 || name.trim() === school.name}
+              >
+                Save
+              </Button>
+            </>
+          }
+        >
+          <form
+            id="rename-school"
+            onSubmit={(e) => {
+              e.preventDefault();
+              update.mutate(
+                { id: school.id, name: name.trim() },
+                {
+                  onSuccess: () => {
+                    toast.success('School renamed');
+                    onClose();
+                  },
+                },
+              );
+            }}
+          >
+            <Field
+              label="Name"
+              error={
+                fieldError(update.error, 'name') ??
+                (update.error ? problem(update.error).message : undefined)
+              }
+            >
+              {(p) => (
+                <Input {...p} autoFocus value={name} onChange={(e) => setName(e.target.value)} />
+              )}
+            </Field>
+          </form>
+        </DialogContent>
+      ) : null}
+    </Dialog>
+  );
+}
+
+/* ── Security ─────────────────────────────────────────────────────────────────────────── */
+
+function Security() {
+  const me = useOperator().data!;
+  return (
+    <section className="grid gap-4 md:grid-cols-2">
+      <Card className="flex flex-col gap-4 p-5">
+        <div className="flex items-center gap-2">
+          <KeyRound className="size-4 text-muted" aria-hidden />
+          <h2 className="font-semibold">Password</h2>
+        </div>
+        <p className="text-sm text-muted">Changing it signs you out everywhere else.</p>
+        <PasswordForm
+          submitLabel="Change password"
+          onDone={() => toast.success('Password changed')}
+        />
+      </Card>
+      <Card className="flex flex-col gap-4 p-5">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <ShieldCheck className="size-4 text-muted" aria-hidden />
+            <h2 className="font-semibold">Authenticator app</h2>
+          </div>
+          <Badge tone={me.totpEnabled ? 'success' : 'neutral'}>
+            {me.totpEnabled ? 'On' : 'Off'}
+          </Badge>
+        </div>
+        {me.totpEnabled ? <TotpOff /> : <TotpOn />}
+      </Card>
+    </section>
+  );
+}
+
+function TotpOn() {
+  const { setup, enable } = useTotp();
+  const [qr, setQr] = useState<string | null>(null);
+  const [code, setCode] = useState('');
+  useEffect(() => {
+    if (!setup.data) return;
+    void QRCode.toDataURL(setup.data.uri, { margin: 1, width: 200 }).then(setQr);
+  }, [setup.data]);
+
+  if (!setup.data)
+    return (
+      <>
+        <p className="text-sm text-muted">
+          Ask for a 6-digit code from an app such as Google Authenticator or Microsoft Authenticator
+          at every sign-in, so a password alone isn't enough.
+        </p>
+        {setup.error ? <ErrorBox error={problem(setup.error)} /> : null}
+        <Button variant="primary" loading={setup.isPending} onClick={() => setup.mutate()}>
+          Set up
+        </Button>
+      </>
+    );
+  return (
+    <form
+      className="flex flex-col gap-4"
+      onSubmit={(e) => {
+        e.preventDefault();
+        enable.mutate(code, { onSuccess: () => toast.success('Authenticator is on') });
+      }}
+    >
+      <p className="text-sm text-muted">
+        Scan this in the app, or type the key. Then enter the code it shows.
+      </p>
+      <div className="flex flex-wrap items-center gap-4">
+        {qr ? (
+          <img
+            src={qr}
+            alt="QR code for the authenticator app"
+            className="size-40 rounded-md bg-white p-1"
+          />
+        ) : (
+          <Skeleton className="size-40" />
+        )}
+        <code className="break-all rounded-md bg-surface-2 px-2 py-1 font-mono text-xs">
+          {setup.data.secret.replace(/(.{4})/g, '$1 ').trim()}
+        </code>
+      </div>
+      <Field label="Code from the app" error={fieldError(enable.error, 'code')}>
+        {(p) => (
+          <Input
+            {...p}
+            inputMode="numeric"
+            autoComplete="one-time-code"
+            maxLength={6}
+            value={code}
+            onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
+          />
+        )}
+      </Field>
+      <Button
+        type="submit"
+        variant="primary"
+        loading={enable.isPending}
+        disabled={code.length !== 6}
+      >
+        Turn on
+      </Button>
+    </form>
+  );
+}
+
+function TotpOff() {
+  const { disable } = useTotp();
+  const [password, setPassword] = useState('');
+  return (
+    <form
+      className="flex flex-col gap-4"
+      onSubmit={(e) => {
+        e.preventDefault();
+        disable.mutate(password, { onSuccess: () => toast.success('Authenticator is off') });
+      }}
+    >
+      <p className="text-sm text-muted">
+        Sign-in asks for a code from your app. To stop that (for a new phone, say), enter your
+        password.
+      </p>
+      <Field label="Password" error={fieldError(disable.error, 'password')}>
+        {(p) => (
+          <Input
+            {...p}
+            type="password"
+            autoComplete="current-password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+          />
+        )}
+      </Field>
+      <Button type="submit" variant="outline" loading={disable.isPending} disabled={!password}>
+        Turn off
+      </Button>
+    </form>
+  );
+}
+
+/* ── Activity ─────────────────────────────────────────────────────────────────────────── */
+
+const ACTION: Record<string, string> = {
+  'platform.signin': 'Signed in',
+  'platform.signin.failed': 'Wrong password or code',
+  'platform.signout': 'Signed out',
+  'platform.password.change': 'Changed password',
+  'platform.totp.setup': 'Started authenticator setup',
+  'platform.totp.enable': 'Turned the authenticator on',
+  'platform.totp.disable': 'Turned the authenticator off',
+  'platform.school.create': 'Added a school',
+  'platform.school.rename': 'Renamed a school',
+  'platform.school.suspend': 'Suspended a school',
+  'platform.school.reactivate': 'Reactivated a school',
+  'platform.operator.create': 'Operator added (command line)',
+  'platform.operator.reset': 'Operator password reset (command line)',
+};
+
+function ActivityList() {
+  const q = useActivity();
+  return (
+    <section className="flex flex-col gap-4">
+      <div>
+        <h1 className="text-2xl font-semibold tracking-[-0.02em]">Activity</h1>
+        <p className="text-sm text-muted">The last 100 things operators did.</p>
+      </div>
+      {q.isPending ? (
+        <Skeleton className="h-64" />
+      ) : q.isError ? (
+        <ErrorState detail={problem(q.error).message} onRetry={() => void q.refetch()} />
+      ) : (
+        <Card className="p-0">
+          <ul className="divide-y divide-border">
+            {q.data.data.map((e) => (
+              <li
+                key={e.id}
+                className="flex flex-wrap items-baseline justify-between gap-2 px-4 py-3 text-sm"
+              >
+                <span>
+                  <span className="font-medium">{e.operator ?? 'System'}</span>{' '}
+                  <span className="text-muted">·</span> {ACTION[e.action] ?? e.action}
+                  {e.school ? <span className="text-muted"> · {e.school}</span> : null}
+                </span>
+                <time className="text-xs text-muted" dateTime={e.at}>
+                  {dateTime.format(new Date(e.at))}
+                  {e.ip ? ` · ${e.ip}` : ''}
+                </time>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
+    </section>
+  );
+}

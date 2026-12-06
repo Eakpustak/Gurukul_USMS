@@ -1,0 +1,266 @@
+import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
+import type { ZodTypeProvider } from 'fastify-type-provider-zod';
+import { z } from 'zod';
+import {
+  PLATFORM_HEADER,
+  PlatformAuditSchema,
+  PlatformLoginResultSchema,
+  PlatformLoginSchema,
+  PlatformOperatorSchema,
+  PlatformPasswordSchema,
+  PlatformSchoolCreateSchema,
+  PlatformSchoolCreatedSchema,
+  PlatformSchoolParamsSchema,
+  PlatformSchoolSchema,
+  PlatformSchoolUpdateSchema,
+  PlatformSchoolsSchema,
+  PlatformTotpCodeSchema,
+  PlatformTotpLoginSchema,
+  PlatformTotpOffSchema,
+  PlatformTotpSetupSchema,
+} from '@usms/shared';
+import type { PlatformContext } from '../platform/context.js';
+import { AppError, errors } from '../platform/errors/index.js';
+import { PLATFORM_SESSION_HOURS, platformService, type OperatorPrincipal } from './service.js';
+
+export const PLATFORM_COOKIE = 'usms_platform';
+const PREFIX = '/api/v1/platform';
+
+declare module 'fastify' {
+  interface FastifyRequest {
+    operator?: OperatorPrincipal;
+  }
+}
+
+/** Console routes that still work while the temporary password hasn't been changed. */
+const BEFORE_PASSWORD = new Set([`${PREFIX}/me`, `${PREFIX}/me/password`, `${PREFIX}/logout`]);
+
+/**
+ * Platform console API (ADR-025), mounted at /api/v1/platform. Its own session cookie
+ * (httpOnly, SameSite=Strict, path-limited to the console API) plus a required header: school
+ * tokens don't work here and console sessions don't work on school routes.
+ */
+export function platformAdminRoutes(ctx: PlatformContext) {
+  const svc = platformService(ctx);
+  const rateLimit = { max: ctx.config.AUTH_RATE_LIMIT_PER_MIN, timeWindow: '1 minute' };
+  const where = (req: FastifyRequest) => ({ ip: req.ip ?? null });
+  const setSession = (reply: FastifyReply, token: string) =>
+    reply.setCookie(PLATFORM_COOKIE, token, {
+      httpOnly: true,
+      secure: ctx.config.COOKIE_SECURE,
+      sameSite: 'strict',
+      path: PREFIX,
+      maxAge: PLATFORM_SESSION_HOURS * 3600,
+    });
+
+  const authenticate = async (req: FastifyRequest) => {
+    const token = req.cookies[PLATFORM_COOKIE];
+    if (!token) throw errors.unauthenticated();
+    const who = await svc.authenticate(token);
+    if (!who) throw errors.unauthenticated('Your console session has ended. Sign in again.');
+    req.operator = who;
+    if (who.mustChangePassword && !BEFORE_PASSWORD.has(req.routeOptions.url ?? '')) {
+      throw new AppError('PASSWORD_CHANGE_REQUIRED', 403, 'Choose your own password to continue.');
+    }
+  };
+  const signedIn = { onRequest: authenticate };
+
+  return async (app: FastifyInstance) => {
+    await app.register(
+      async (scope) => {
+        // A cross-site form can't set a custom header, so this (with SameSite=Strict) stops CSRF.
+        scope.addHook('onRequest', async (req) => {
+          if (req.headers[PLATFORM_HEADER] !== '1')
+            throw new AppError('FORBIDDEN', 403, 'Use the platform console.');
+        });
+        const r = scope.withTypeProvider<ZodTypeProvider>();
+        const tags = ['platform'];
+
+        r.post(
+          '/login',
+          {
+            config: { rateLimit },
+            schema: {
+              tags,
+              summary: 'Operator sign-in: password, then an authenticator code if turned on',
+              body: PlatformLoginSchema,
+              response: { 200: PlatformLoginResultSchema },
+            },
+          },
+          async (req, reply) => {
+            const { token, ...result } = await svc.login(
+              req.body.email,
+              req.body.password,
+              where(req),
+            );
+            if (token) setSession(reply, token);
+            return result;
+          },
+        );
+
+        r.post(
+          '/login/totp',
+          {
+            config: { rateLimit },
+            schema: {
+              tags,
+              summary: 'Second step: the 6-digit authenticator code',
+              body: PlatformTotpLoginSchema,
+              response: { 200: PlatformLoginResultSchema },
+            },
+          },
+          async (req, reply) => {
+            const { token, operator } = await svc.loginTotp(
+              req.body.challenge,
+              req.body.code,
+              where(req),
+            );
+            setSession(reply, token);
+            return { status: 'signed-in' as const, operator };
+          },
+        );
+
+        r.post(
+          '/logout',
+          { ...signedIn, schema: { tags, summary: 'Sign out of the console' } },
+          async (req, reply) => {
+            await svc.logout(req.operator!, where(req));
+            reply.clearCookie(PLATFORM_COOKIE, { path: PREFIX });
+            return reply.code(204).send();
+          },
+        );
+
+        r.get(
+          '/me',
+          {
+            ...signedIn,
+            schema: {
+              tags,
+              summary: 'The signed-in operator',
+              response: { 200: PlatformOperatorSchema },
+            },
+          },
+          (req) => svc.me(req.operator!),
+        );
+
+        r.post(
+          '/me/password',
+          {
+            ...signedIn,
+            config: { rateLimit },
+            schema: {
+              tags,
+              summary: 'Change my password (ends my other sessions)',
+              body: PlatformPasswordSchema,
+              response: { 200: PlatformOperatorSchema },
+            },
+          },
+          (req) => svc.changePassword(req.operator!, req.body.current, req.body.next, where(req)),
+        );
+
+        r.post(
+          '/me/totp/setup',
+          {
+            ...signedIn,
+            schema: {
+              tags,
+              summary: 'New authenticator secret to add to the app (not on until confirmed)',
+              response: { 200: PlatformTotpSetupSchema },
+            },
+          },
+          (req) => svc.totpSetup(req.operator!, where(req)),
+        );
+
+        r.post(
+          '/me/totp/enable',
+          {
+            ...signedIn,
+            config: { rateLimit },
+            schema: {
+              tags,
+              summary: 'Turn the authenticator on with a code from the app',
+              body: PlatformTotpCodeSchema,
+              response: { 200: PlatformOperatorSchema },
+            },
+          },
+          (req) => svc.totpEnable(req.operator!, req.body.code, where(req)),
+        );
+
+        r.post(
+          '/me/totp/disable',
+          {
+            ...signedIn,
+            config: { rateLimit },
+            schema: {
+              tags,
+              summary: 'Turn the authenticator off (password needed)',
+              body: PlatformTotpOffSchema,
+              response: { 200: PlatformOperatorSchema },
+            },
+          },
+          (req) => svc.totpDisable(req.operator!, req.body.password, where(req)),
+        );
+
+        r.get(
+          '/schools',
+          {
+            ...signedIn,
+            schema: {
+              tags,
+              summary: 'Every school with counts and last sign-in (no personal data)',
+              response: { 200: PlatformSchoolsSchema },
+            },
+          },
+          () => svc.schools(),
+        );
+
+        r.post(
+          '/schools',
+          {
+            ...signedIn,
+            schema: {
+              tags,
+              summary: 'Add a school with its first Super Admin (temporary password shown once)',
+              body: PlatformSchoolCreateSchema,
+              response: { 201: PlatformSchoolCreatedSchema },
+            },
+          },
+          async (req, reply) =>
+            reply.code(201).send(await svc.createSchool(req.operator!, req.body, where(req))),
+        );
+
+        r.patch(
+          '/schools/:id',
+          {
+            ...signedIn,
+            schema: {
+              tags,
+              summary: 'Rename, suspend or reactivate a school',
+              params: PlatformSchoolParamsSchema,
+              body: PlatformSchoolUpdateSchema,
+              response: { 200: PlatformSchoolSchema },
+            },
+          },
+          (req) => svc.updateSchool(req.operator!, req.params.id, req.body, where(req)),
+        );
+
+        r.get(
+          '/audit',
+          {
+            ...signedIn,
+            schema: {
+              tags,
+              summary: 'What operators did, newest first',
+              querystring: z.object({
+                limit: z.coerce.number().int().min(1).max(500).default(100),
+              }),
+              response: { 200: PlatformAuditSchema },
+            },
+          },
+          (req) => svc.auditTrail(req.query.limit),
+        );
+      },
+      { prefix: PREFIX },
+    );
+  };
+}
