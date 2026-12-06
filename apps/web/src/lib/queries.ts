@@ -96,3 +96,21 @@ export function useMarkAllNotificationsRead() {
     onSuccess: () => void qc.invalidateQueries({ queryKey: notificationsKey }),
   });
 }
+
+/** Setup guide for new schools (only for those who can manage the school profile). */
+export function useSetupGuide(enabled = true) {
+  return useQuery({
+    queryKey: ['setup'],
+    enabled,
+    queryFn: () => unwrap(api.GET('/api/v1/setup')),
+  });
+}
+
+export function useUpdateSetup() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: { hidden?: boolean; mark?: { key: string; done: boolean } }) =>
+      unwrap(api.PUT('/api/v1/setup', { body })),
+    onSuccess: (data) => qc.setQueryData(['setup'], data),
+  });
+}

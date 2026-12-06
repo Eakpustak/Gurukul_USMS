@@ -84,6 +84,7 @@ Gurukul_USMS-main/
 │  │  │  ├─ platform/              # cross-cutting (NOT business modules)
 │  │  │  │  ├─ config/  logger/  errors/  http/  db/  events/  queue/  sse/
 │  │  │  │  └─ registry/           # module registry & guards
+│  │  │  ├─ platform-admin/        # EakPustak operator console API, /api/v1/platform (ADR-025)
 │  │  │  └─ modules/
 │  │  │     ├─ core-auth/ core-rbac/ core-settings/ core-modules/ core-audit/ core-files/ core-notifications/
 │  │  │     └─ students/ academics/ attendance/ fees/ exams/ ... (one folder each)

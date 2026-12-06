@@ -27,6 +27,27 @@ const Id = z.object({ id: z.uuid() });
 /** Mounted at /api/v1/staff. */
 export async function staffRoutes(app: FastifyInstance, ctx: PlatformContext) {
   const r = app.withTypeProvider<ZodTypeProvider>();
+
+  ctx.setup.step({
+    key: 'staff',
+    moduleKey: 'staff',
+    order: 50,
+    title: 'Add your staff',
+    body: 'One by one, or all at once from Excel with Import staff.',
+    path: '/staff',
+    permission: P.staffManage,
+    done: (db) => staffRepo.hasStaff(db),
+  });
+  ctx.setup.step({
+    key: 'staff-access',
+    moduleKey: 'staff',
+    order: 60,
+    title: 'Give teachers app access',
+    body: 'On a staff profile, App access creates their login and chooses their role.',
+    path: '/staff',
+    permission: P.accessManage,
+    done: (db) => staffRepo.hasStaffLogin(db),
+  });
   const svc = staffService(ctx);
 
   ctx.imports.provide({

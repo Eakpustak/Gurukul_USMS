@@ -25,11 +25,13 @@
 - Google sign-in (ADR-021): ID token checked on the API (JWKS, issuer, audience, expiry, `email_verified`); matches an existing login by email only, never creates one; per-school switch, off by default.
 - Break-glass Super Admin: offline-stored credentials, usage alerts.
 
+**Platform console (ADR-025).** EakPustak operators sign in at `/platform` with their own accounts, which are not school logins. They use a password of at least 12 characters, plus an authenticator app (TOTP) when they turn it on; turning it off needs the password. Five misses lock the account for 15 minutes. The session is an httpOnly `SameSite=Strict` cookie, path `/api/v1/platform`, lasting 8 hours, with its own JWT audience, and every call needs the `X-USMS-Platform` header. School and console sessions never work on each other's routes. Operators are created only by `pnpm platform:operator` on the server.
+
 ## 3. Authorization
 
 See `RBAC.md`. Deny by default. Every route declares permission or is explicitly `public`.
 
-**School isolation (ADR-020).** Many schools share one deployment and database, and Postgres enforces the boundary. Every request runs in a tenant scope. Its school comes from the access token's `sch` claim, or for sign-in from `X-School`, the subdomain or `DEFAULT_SCHOOL`. Each query runs as role `usms_app` with `app.school_id` set locally to that transaction, and row-level security hides every other school. An unknown school matches no rows. A token used at another school's address gets 401. Suspended schools can't sign in or use tokens. Signed file links include the school in their HMAC. SSE events reach only the school's own clients. Accounts are per school: the same email at two schools is two accounts. Foreign-key checks bypass RLS, so services must load a referenced row through the scoped client (404 if it isn't theirs) before linking to it.
+**School isolation (ADR-020).** Many schools share one deployment and database, and Postgres enforces the boundary. Every request runs in a tenant scope. Its school comes from the access token's `sch` claim, or for sign-in from `X-School`, the subdomain or `DEFAULT_SCHOOL`. Each query runs as role `usms_app` with `app.school_id` set locally to that transaction, and row-level security hides every other school. An unknown school matches no rows. A token used at another school's address gets 401. Suspended schools can't sign in or use tokens. Signed file links include the school in their HMAC. SSE events reach only the school's own clients. Accounts are per school: the same email at two schools is two accounts. Operators manage schools (add, rename, suspend) and see only per-school counts, never data inside a school; the request role has no access to the operator tables. Foreign-key checks bypass RLS, so services must load a referenced row through the scoped client (404 if it isn't theirs) before linking to it.
 
 ## 4. Data protection
 

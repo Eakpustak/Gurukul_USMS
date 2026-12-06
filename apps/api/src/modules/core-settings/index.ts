@@ -18,3 +18,6 @@ export {
   schoolDay,
   schoolDays,
 } from './services/calendar.service.js';
+
+/** Setup guide progress for one school (platform console); call inside the school. */
+export { setupProgress } from './services/setup.service.js';

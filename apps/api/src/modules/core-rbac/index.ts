@@ -3,6 +3,7 @@ export {
   assignableRoles,
   createPrincipalLoader,
   grantPortalRole,
+  grantSchoolOwner,
   permissionList,
   seedSystemRoles,
   setUserRoles,

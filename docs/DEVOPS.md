@@ -28,7 +28,7 @@ pnpm dev                         # api :4000 (tsx watch) + web :5173 (Vite proxy
 pnpm check                       # lint + typecheck + boundaries + tests (needs TEST_DATABASE_URL)
 ```
 
-Useful: `pnpm check` (lint+types+test+boundaries) · `pnpm gen:module <key>` · `pnpm openapi && pnpm gen:client` · `pnpm db:studio`.
+Useful: `pnpm check` (lint+types+test+boundaries) · `pnpm platform:operator <email> "<name>"` (platform console operator, prints a temporary password; console at `/platform`) · `pnpm gen:module <key>` · `pnpm openapi && pnpm gen:client` · `pnpm db:studio`.
 
 ## 3. Docker
 

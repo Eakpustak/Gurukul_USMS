@@ -1,0 +1,58 @@
+// Platform console (ADR-025): EakPustak operators who manage schools, not data inside them.
+// Platform tables: no school_id, no RLS; the request role usms_app has no access to them at all
+// (REVOKE in the migration). Only code in tenant.platform() — the console — touches them.
+
+/// An EakPustak operator. Signs in at /platform with a password, plus an authenticator code when
+/// they have turned it on.
+model PlatformOperator {
+  id                 String            @id @default(uuid(7)) @db.Uuid
+  /// Lower-case; unique (functional index not needed: stored lower-case).
+  email              String            @unique
+  name               String
+  passwordHash       String            @map("password_hash")
+  /// Temporary password from the CLI: must be changed at first sign-in.
+  mustChangePassword Boolean           @default(true) @map("must_change_password")
+  /// Authenticator (TOTP) secret, sealed with SECRETS_KEY (ADR-023). Set on setup, used once enabled.
+  totpSecret         String?           @map("totp_secret")
+  totpEnabled        Boolean           @default(false) @map("totp_enabled")
+  /// Last 30-second step accepted, so a code can't be used twice.
+  totpLastStep       Int?              @map("totp_last_step")
+  /// active | disabled (DB check).
+  status             String            @default("active")
+  failedLogins       Int               @default(0) @map("failed_logins")
+  lockedUntil        DateTime?         @map("locked_until") @db.Timestamptz
+  lastLoginAt        DateTime?         @map("last_login_at") @db.Timestamptz
+  sessions           PlatformSession[]
+  createdAt          DateTime          @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt          DateTime          @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@map("platform_operators")
+}
+
+/// A signed-in console session; the access token names it, sign-out revokes it.
+model PlatformSession {
+  id         String           @id @default(uuid(7)) @db.Uuid
+  operatorId String           @map("operator_id") @db.Uuid
+  operator   PlatformOperator @relation(fields: [operatorId], references: [id], onDelete: Cascade)
+  ip         String?
+  createdAt  DateTime         @default(now()) @map("created_at") @db.Timestamptz
+  expiresAt  DateTime         @map("expires_at") @db.Timestamptz
+  revokedAt  DateTime?        @map("revoked_at") @db.Timestamptz
+
+  @@index([operatorId])
+  @@map("platform_sessions")
+}
+
+/// What operators did (append-only). `schoolId` names the school acted on, if any.
+model PlatformAuditLog {
+  id         String   @id @default(uuid(7)) @db.Uuid
+  operatorId String?  @map("operator_id") @db.Uuid
+  action     String
+  schoolId   String?  @map("school_id") @db.Uuid
+  detail     Json?
+  ip         String?
+  at         DateTime @default(now()) @db.Timestamptz
+
+  @@index([at])
+  @@map("platform_audit_log")
+}

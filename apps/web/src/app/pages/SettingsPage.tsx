@@ -36,6 +36,7 @@ import {
 import { api, ApiError, unwrap } from '../../lib/api';
 import { bootstrapKey, useCan, useModuleEnabled } from '../../lib/bootstrap';
 import { formatDate } from '../../lib/format';
+import { SetupGuideSetting } from '../SetupGuide';
 import { useAcademicYears, useNumbering, useSchoolProfile } from '../../lib/queries';
 
 type FieldErrors = Record<string, string>;
@@ -70,6 +71,7 @@ export function SettingsPage() {
   const feesOn = useModuleEnabled('fees') === true;
   const canYears = useCan(CORE_PERMISSIONS.yearRead);
   const canSignIn = useCan(CORE_PERMISSIONS.signInManage);
+  const canSetup = useCan(CORE_PERMISSIONS.profileManage);
   return (
     <div className="flex flex-col gap-8">
       <header className="flex max-w-2xl flex-col gap-1">
@@ -78,6 +80,7 @@ export function SettingsPage() {
           Your school's details and academic years. Other modules read these, so set them first.
         </p>
       </header>
+      {canSetup ? <SetupGuideSetting /> : null}
       {canYears ? <YearsSection /> : null}
       {canProfile ? <NumberingSection seriesKey="admission" /> : null}
       {canProfile && feesOn ? <NumberingSection seriesKey="receipt" /> : null}

@@ -116,6 +116,7 @@ Each is independent — build in the order the school needs.
 
 ## Phase 9 — Hardening & Launch (parallel from Phase 3, formal in 2 weeks)
 
+- Platform console (ADR-025): slice 1 done 2026-12-06 (operators with password + optional authenticator, schools list with counts, add / rename / suspend / reactivate, operator activity). Next: making the authenticator compulsory, operators managed in the console, and consent-based support sessions (needs a decision).
 - Security review (ASVS L2 checklist), pen-test, rate limits, 2FA enforcement; consent register, privacy request handling and sensitive-access logs
 - Backups + **restore drill**, monitoring/alerts, load test to 500 concurrent
 - Accessibility audit, i18n pass (Hindi/Odia), training videos + in-app tours

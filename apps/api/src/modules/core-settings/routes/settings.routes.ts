@@ -16,11 +16,15 @@ import {
   HolidayCreateSchema,
   TermsPutSchema,
   WorkingWeekPutSchema,
+  SetupGuideSchema,
+  SetupUpdateSchema,
 } from '@usms/shared';
 import type { PlatformContext } from '../../../platform/context.js';
 import { auditMeta } from '../../../platform/http/meta.js';
 import { createSettingsService } from '../services/settings.service.js';
 import { calendarService } from '../services/calendar.service.js';
+import { setupService } from '../services/setup.service.js';
+import { settingsRepo } from '../repo/settings.repo.js';
 
 export async function settingsRoutes(app: FastifyInstance, ctx: PlatformContext) {
   const r = app.withTypeProvider<ZodTypeProvider>();
@@ -28,6 +32,59 @@ export async function settingsRoutes(app: FastifyInstance, ctx: PlatformContext)
   const { authenticate, requirePermission } = ctx.guards;
   const P = CORE_PERMISSIONS;
   const tags = ['settings'];
+  const setup = setupService(ctx);
+
+  ctx.setup.step({
+    key: 'profile',
+    moduleKey: 'core.settings',
+    order: 10,
+    title: 'Fill in the school profile',
+    body: 'Address and phone number, board and logo. They appear on receipts, report cards and ID cards.',
+    path: '/settings',
+    hash: 'profile-h',
+    permission: P.profileManage,
+    done: (db) => settingsRepo.profileFilled(db),
+  });
+  ctx.setup.step({
+    key: 'year',
+    moduleKey: 'core.settings',
+    order: 20,
+    title: 'Set up the academic year',
+    body: 'Its dates and weekly offs. Classes, attendance, fees and exams all belong to a year.',
+    path: '/settings',
+    hash: 'years-h',
+    permission: P.yearManage,
+    done: (db) => settingsRepo.hasCurrentYear(db),
+  });
+
+  r.get(
+    '/setup',
+    {
+      onRequest: [authenticate],
+      preValidation: [requirePermission(P.profileManage)],
+      schema: {
+        tags,
+        summary: 'Setup guide: the steps to get the school going and which are done',
+        response: { 200: SetupGuideSchema },
+      },
+    },
+    (req) => setup.view(req.principal!),
+  );
+
+  r.put(
+    '/setup',
+    {
+      onRequest: [authenticate],
+      preValidation: [requirePermission(P.profileManage)],
+      schema: {
+        tags,
+        summary: 'Hide or show the setup guide, or mark a step done by hand',
+        body: SetupUpdateSchema,
+        response: { 200: SetupGuideSchema },
+      },
+    },
+    (req) => setup.update(req.principal!, req.body, auditMeta(req)),
+  );
 
   r.get(
     '/settings/school',

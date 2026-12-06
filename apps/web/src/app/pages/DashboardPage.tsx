@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link, Navigate } from '@tanstack/react-router';
-import { Activity, ArrowUpRight, Blocks, CalendarRange, ShieldCheck, Zap } from 'lucide-react';
+import { Activity, ArrowUpRight, Blocks, ShieldCheck, Zap } from 'lucide-react';
 import { lazy, Suspense, useMemo, type ReactNode } from 'react';
 import { CORE_PERMISSIONS } from '@usms/shared';
 import { Avatar, Badge, Button, cn, Kbd, Ring, Skeleton, SpotlightCard } from '@usms/ui';
@@ -12,6 +12,7 @@ import { useAudit } from '../../lib/queries';
 import { clientModules } from '../../modules/_registry.gen';
 import type { ClientWidget } from '../module-kit';
 import { roleLabel } from '../shell/TopBar';
+import { SetupGuideCard } from '../SetupGuide';
 import { adminNav } from '../shell/nav';
 import { iconFor } from '../../lib/icons';
 
@@ -205,22 +206,7 @@ function StaffDashboard() {
         </h1>
       </header>
 
-      {!boot?.settings.academicYear && hasPermission(perms, CORE_PERMISSIONS.yearManage) ? (
-        <div className="flex flex-col gap-3 rounded-[var(--radius-card)] border border-border bg-surface-1 p-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-start gap-3">
-            <CalendarRange className="mt-0.5 size-5 shrink-0 text-brand-text" aria-hidden />
-            <div>
-              <p className="font-medium">Set up your academic year</p>
-              <p className="text-sm text-muted">
-                Classes, attendance and fees all hang off the current year. It takes a minute.
-              </p>
-            </div>
-          </div>
-          <Button asChild variant="primary" size="sm" className="self-start sm:self-auto">
-            <Link to="/settings">Open settings</Link>
-          </Button>
-        </div>
-      ) : null}
+      <SetupGuideCard />
 
       <section
         aria-label="Overview"

@@ -34,6 +34,8 @@ import { createPrincipalLoader } from './modules/core-rbac/index.js';
 import { schoolHint, Schools } from './platform/schools.js';
 import { tenant } from './platform/tenant.js';
 import { createSecrets } from './platform/secrets.js';
+import { SetupGuide } from './platform/setup.js';
+import { platformAdminRoutes } from './platform-admin/routes.js';
 
 export interface BuildOptions {
   config: Config;
@@ -129,11 +131,14 @@ export async function buildApp({
     imports: new Imports(),
     schools,
     secrets: createSecrets(config),
+    setup: new SetupGuide(registry),
   };
   ctx.files = createFiles(ctx);
 
   await app.register(healthRoutes(db));
   await app.register(searchRoutes(ctx.search, guards));
+  // Platform console (ADR-025): operators manage schools, never a school's data.
+  await app.register(platformAdminRoutes(ctx));
 
   // Every module's routes are always mounted; non-core ones are wrapped with requireModule
   // so a disabled module answers 403 MODULE_DISABLED (MODULES.md §3, defence in depth).

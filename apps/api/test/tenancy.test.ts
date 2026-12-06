@@ -246,7 +246,14 @@ describe('tenancy — database guarantees', () => {
 
 describe('tenancy — schema contract', () => {
   /** Platform tables: the only ones without a school. Everything else must be isolated. */
-  const PLATFORM = new Set(['schools', 'permissions', '_prisma_migrations']);
+  const PLATFORM = new Set([
+    'schools',
+    'permissions',
+    '_prisma_migrations',
+    'platform_operators',
+    'platform_sessions',
+    'platform_audit_log',
+  ]);
 
   it('every table has school_id, row-level security and the isolation policy', async () => {
     const rows = await t.db.$queryRaw<

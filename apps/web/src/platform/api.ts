@@ -1,0 +1,129 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { createApiClient } from '@usms/api-client';
+import type {
+  PlatformLoginResult,
+  PlatformOperator,
+  PlatformSchool,
+  PlatformSchoolCreate,
+} from '@usms/shared';
+import { ApiError, unwrap } from '../lib/api';
+
+/**
+ * Platform console client (ADR-025). The session is an httpOnly cookie scoped to
+ * /api/v1/platform, and every call carries the console header. It never sends the school's
+ * bearer token and never refreshes a school session.
+ */
+const client = createApiClient({
+  baseUrl: import.meta.env.VITE_API_URL ?? '',
+  headers: { 'x-usms-platform': '1' },
+});
+
+const ME = ['platform', 'me'] as const;
+const SCHOOLS = ['platform', 'schools'] as const;
+
+/** The signed-in operator, or null when signed out. */
+export const useOperator = () =>
+  useQuery({
+    queryKey: ME,
+    queryFn: async (): Promise<PlatformOperator | null> => {
+      try {
+        return await unwrap(client.GET('/api/v1/platform/me'));
+      } catch (e) {
+        if (e instanceof ApiError && e.status === 401) return null;
+        throw e;
+      }
+    },
+    retry: false,
+    staleTime: 60_000,
+  });
+
+export function useSignIn() {
+  const qc = useQueryClient();
+  const done = (r: PlatformLoginResult) => {
+    if (r.status === 'signed-in') qc.setQueryData(ME, r.operator);
+    return r;
+  };
+  return {
+    password: (email: string, password: string) =>
+      unwrap(client.POST('/api/v1/platform/login', { body: { email, password } })).then(done),
+    code: (challenge: string, code: string) =>
+      unwrap(client.POST('/api/v1/platform/login/totp', { body: { challenge, code } })).then(done),
+  };
+}
+
+export function useSignOut() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () => unwrap(client.POST('/api/v1/platform/logout')),
+    onSettled: () => {
+      qc.removeQueries({ queryKey: ['platform'] });
+      qc.setQueryData(ME, null);
+    },
+  });
+}
+
+export function useChangePassword() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: { current: string; next: string }) =>
+      unwrap(client.POST('/api/v1/platform/me/password', { body })),
+    onSuccess: (op) => qc.setQueryData(ME, op),
+  });
+}
+
+export function useTotp() {
+  const qc = useQueryClient();
+  const set = (op: PlatformOperator) => qc.setQueryData(ME, op);
+  return {
+    setup: useMutation({
+      mutationFn: () => unwrap(client.POST('/api/v1/platform/me/totp/setup')),
+    }),
+    enable: useMutation({
+      mutationFn: (code: string) =>
+        unwrap(client.POST('/api/v1/platform/me/totp/enable', { body: { code } })),
+      onSuccess: set,
+    }),
+    disable: useMutation({
+      mutationFn: (password: string) =>
+        unwrap(client.POST('/api/v1/platform/me/totp/disable', { body: { password } })),
+      onSuccess: set,
+    }),
+  };
+}
+
+export const useSchools = () =>
+  useQuery({
+    queryKey: SCHOOLS,
+    queryFn: () => unwrap(client.GET('/api/v1/platform/schools')),
+  });
+
+export function useCreateSchool() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: PlatformSchoolCreate) =>
+      unwrap(client.POST('/api/v1/platform/schools', { body })),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['platform'] }),
+  });
+}
+
+export function useUpdateSchool() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      id,
+      ...body
+    }: {
+      id: string;
+      name?: string;
+      status?: PlatformSchool['status'];
+    }) => unwrap(client.PATCH('/api/v1/platform/schools/{id}', { params: { path: { id } }, body })),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['platform'] }),
+  });
+}
+
+export const useActivity = () =>
+  useQuery({
+    queryKey: ['platform', 'audit'],
+    queryFn: () =>
+      unwrap(client.GET('/api/v1/platform/audit', { params: { query: { limit: 100 } } })),
+  });
