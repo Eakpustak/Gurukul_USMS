@@ -6,19 +6,22 @@ import { timetableRoutes } from './routes/timetable.routes.js';
 export default defineModule<PlatformContext>({
   key: 'timetable',
   name: 'Timetable',
-  description: "The school's bell schedules; each section's weekly grid with clash checks follows.",
-  version: '0.1.0',
+  description:
+    "The school's bell schedules and each section's weekly timetable, with clash checks.",
+  version: '0.2.0',
   group: 'academics',
   icon: 'calendar-clock',
   defaultEnabled: false,
   dependsOn: ['academics', 'staff', 'core.settings'],
-  pages: 1,
+  pages: 2,
   permissions: [
     { key: TIMETABLE_PERMISSIONS.bellRead, description: 'See the bell schedules' },
     {
       key: TIMETABLE_PERMISSIONS.bellManage,
       description: 'Add, change and remove bell schedules',
     },
+    { key: TIMETABLE_PERMISSIONS.gridRead, description: "See any section's weekly timetable" },
+    { key: TIMETABLE_PERMISSIONS.gridManage, description: 'Build the weekly timetable' },
   ],
   flags: [],
   widgets: [],

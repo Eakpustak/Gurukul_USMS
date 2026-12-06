@@ -5,6 +5,10 @@ export const TIMETABLE_PERMISSIONS = {
   bellRead: 'timetable:bell:read',
   /** Add, change and remove bell schedules. */
   bellManage: 'timetable:bell:manage',
+  /** See any section's weekly grid. */
+  gridRead: 'timetable:grid:read',
+  /** Build the weekly grid. */
+  gridManage: 'timetable:grid:manage',
 } as const;
 
 /** 1 = Monday … 7 = Sunday (ISO). */
@@ -203,3 +207,107 @@ export const SAMPLE_BELL_SCHEDULE: z.input<typeof BellScheduleInputSchema> = {
     },
   ],
 };
+
+// ── Weekly grid (slice 2) ────────────────────────────────────────────────────
+
+/** Most lessons in one cell (a split period). */
+export const MAX_CELL_LESSONS = 6;
+
+export const LessonInputSchema = z.object({
+  id: z.uuid().optional(),
+  subjectId: z.uuid({ message: 'Pick a subject' }),
+  teacherId: z.uuid().nullable(),
+  group: z
+    .string()
+    .trim()
+    .max(30, 'Up to 30 characters')
+    .nullish()
+    .transform((v) => v || null),
+  /** Every section the lesson is for, this one included; 2+ = combined. */
+  sectionIds: z
+    .array(z.uuid())
+    .min(1)
+    .max(12, 'Up to 12 sections together')
+    .refine((a) => new Set(a).size === a.length, 'A section is listed twice'),
+  /** Also make the teacher the section's subject teacher (only when nobody is). */
+  makeSubjectTeacher: z.boolean().default(false),
+});
+
+export const CellPutSchema = z
+  .object({
+    weekday: z.number().int().min(1).max(7),
+    periodId: z.uuid(),
+    lessons: z.array(LessonInputSchema).max(MAX_CELL_LESSONS, `Up to ${MAX_CELL_LESSONS} groups`),
+  })
+  .superRefine((b, c) => {
+    const ids = new Set<string>();
+    b.lessons.forEach((l, i) => {
+      if (l.id) {
+        if (ids.has(l.id))
+          c.addIssue({ code: 'custom', path: ['lessons', i, 'id'], message: 'Listed twice' });
+        ids.add(l.id);
+      }
+    });
+    if (b.lessons.length < 2) return;
+    const groups = new Set<string>();
+    b.lessons.forEach((l, i) => {
+      if (!l.group)
+        c.addIssue({
+          code: 'custom',
+          path: ['lessons', i, 'group'],
+          message: 'Name the group when a period is split',
+        });
+      else if (groups.has(l.group.toLowerCase()))
+        c.addIssue({ code: 'custom', path: ['lessons', i, 'group'], message: 'Used twice' });
+      else groups.add(l.group.toLowerCase());
+    });
+  });
+export type CellPut = z.input<typeof CellPutSchema>;
+
+export const GridParamsSchema = z.object({ sectionId: z.uuid() });
+
+const Ref = z.object({ id: z.uuid(), name: z.string() });
+
+export const LessonSchema = z.object({
+  id: z.uuid(),
+  weekday: z.number().int(),
+  periodId: z.uuid(),
+  subject: z.object({ id: z.uuid(), code: z.string(), name: z.string() }),
+  teacher: Ref.nullable(),
+  group: z.string().nullable(),
+  sections: z.array(z.object({ id: z.uuid(), label: z.string() })),
+});
+export type Lesson = z.infer<typeof LessonSchema>;
+
+export const GridSchema = z.object({
+  section: z.object({
+    id: z.uuid(),
+    label: z.string(),
+    classId: z.uuid(),
+    className: z.string(),
+    yearId: z.uuid(),
+  }),
+  /** The year's sections (ladder order) and the bell each is on. */
+  sections: z.array(z.object({ id: z.uuid(), label: z.string(), scheduleId: z.uuid().nullable() })),
+  schedule: BellScheduleSchema.nullable(),
+  subjects: z.array(
+    z.object({ id: z.uuid(), code: z.string(), name: z.string(), teacher: Ref.nullable() }),
+  ),
+  teachers: z.array(z.object({ id: z.uuid(), name: z.string(), designation: z.string() })),
+  lessons: z.array(LessonSchema),
+  canManage: z.boolean(),
+});
+export type Grid = z.infer<typeof GridSchema>;
+
+/** The bell a class uses: the schedule naming it, else the default (null when there is none). */
+export function bellFor<S extends { classNames: string[]; isDefault: boolean }>(
+  schedules: S[],
+  className: string,
+): S | null {
+  const n = className.toLowerCase();
+  return (
+    schedules.find((s) => s.classNames.some((x) => x.toLowerCase() === n)) ??
+    schedules.find((s) => s.isDefault) ??
+    null
+  );
+}

@@ -56,7 +56,10 @@ const primary = (over: object = {}) => ({
   ...over,
 });
 const errPath = (body: string) => JSON.stringify(JSON.parse(body).errors ?? []);
-const audits = (action: string) => t.db.auditLog.count({ where: { action } });
+/** Audit rows of this file only (other suites leave theirs behind). */
+const startedAt = new Date();
+const audits = (action: string) =>
+  t.db.auditLog.count({ where: { action, at: { gte: startedAt } } });
 
 beforeAll(async () => {
   t = await createTestApp();

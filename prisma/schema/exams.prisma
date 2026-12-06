@@ -30,31 +30,31 @@ model Exam {
 
 /// One subject's paper for one class in an exam (the date sheet). Removed with the exam or class.
 model ExamPaper {
-  id          String      @id @default(uuid(7)) @db.Uuid
-  schoolId    String      @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
-  school      School      @relation(fields: [schoolId], references: [id], onDelete: Restrict)
-  examId      String      @map("exam_id") @db.Uuid
-  exam        Exam        @relation(fields: [examId], references: [id], onDelete: Cascade)
-  classId     String      @map("class_id") @db.Uuid
-  schoolClass SchoolClass @relation(fields: [classId], references: [id], onDelete: Cascade)
-  subjectId   String      @map("subject_id") @db.Uuid
-  subject     Subject     @relation(fields: [subjectId], references: [id], onDelete: Restrict)
-  date        DateTime    @db.Date
+  id          String         @id @default(uuid(7)) @db.Uuid
+  schoolId    String         @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school      School         @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  examId      String         @map("exam_id") @db.Uuid
+  exam        Exam           @relation(fields: [examId], references: [id], onDelete: Cascade)
+  classId     String         @map("class_id") @db.Uuid
+  schoolClass SchoolClass    @relation(fields: [classId], references: [id], onDelete: Cascade)
+  subjectId   String         @map("subject_id") @db.Uuid
+  subject     Subject        @relation(fields: [subjectId], references: [id], onDelete: Restrict)
+  date        DateTime       @db.Date
   /// HH:MM, school local time; null = time not set.
-  startTime   String?     @map("start_time")
+  startTime   String?        @map("start_time")
   /// 15–480 (DB check).
-  durationMin Int?        @map("duration_min")
+  durationMin Int?           @map("duration_min")
   /// 1–1000 (DB check).
-  maxMarks    Int         @map("max_marks")
+  maxMarks    Int            @map("max_marks")
   /// 0 … max_marks (DB check); null = no pass mark.
-  passMarks   Int?        @map("pass_marks")
+  passMarks   Int?           @map("pass_marks")
   /// Slice 10: [] or 2–4 parts [{ name, maxMarks }] adding up to max_marks (service; DB check on length).
-  parts       Json        @default("[]")
+  parts       Json           @default("[]")
   partMarks   ExamPartMark[]
-  createdBy   String?     @map("created_by") @db.Uuid
-  updatedBy   String?     @map("updated_by") @db.Uuid
-  createdAt   DateTime    @default(now()) @map("created_at") @db.Timestamptz
-  updatedAt   DateTime    @updatedAt @map("updated_at") @db.Timestamptz
+  createdBy   String?        @map("created_by") @db.Uuid
+  updatedBy   String?        @map("updated_by") @db.Uuid
+  createdAt   DateTime       @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt   DateTime       @updatedAt @map("updated_at") @db.Timestamptz
 
   marks  ExamMark[]
   sheets ExamSheet[]
@@ -192,10 +192,10 @@ model ExamResult {
   createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz
   updatedAt      DateTime     @updatedAt @map("updated_at") @db.Timestamptz
 
-  parts   ExamResultPart[]
-  exams   ExamResultExam[]
-  classes ExamResultClass[]
-  remarks ExamResultRemark[]
+  parts       ExamResultPart[]
+  exams       ExamResultExam[]
+  classes     ExamResultClass[]
+  remarks     ExamResultRemark[]
   coschGrades ExamCoschGrade[]
 
   @@index([schoolId, academicYearId])

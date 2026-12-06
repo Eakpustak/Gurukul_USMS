@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { BellScheduleInput } from '@usms/shared';
+import type { BellScheduleInput, CellPut } from '@usms/shared';
 import { api, unwrap } from '../../lib/api';
 
 export const timetableKey = ['timetable'] as const;
@@ -34,5 +34,44 @@ export function useDeleteBellSchedule() {
     mutationFn: (id: string) =>
       unwrap(api.DELETE('/api/v1/timetable/bell-schedules/{id}', { params: { path: { id } } })),
     onSuccess: () => void qc.invalidateQueries({ queryKey: timetableKey }),
+  });
+}
+
+/** Classes and sections of the current year, from the academics HTTP API (for the picker). */
+export function useClassOptions() {
+  return useQuery({
+    queryKey: ['academics', 'classes'],
+    queryFn: () => unwrap(api.GET('/api/v1/academics/classes')),
+  });
+}
+
+/** A section's weekly grid. */
+export function useGrid(sectionId: string | undefined) {
+  return useQuery({
+    queryKey: [...timetableKey, 'grid', sectionId],
+    enabled: Boolean(sectionId),
+    queryFn: () =>
+      unwrap(
+        api.GET('/api/v1/timetable/sections/{sectionId}/grid', {
+          params: { path: { sectionId: sectionId! } },
+        }),
+      ),
+  });
+}
+
+export function useSaveCell(sectionId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: CellPut) =>
+      unwrap(
+        api.PUT('/api/v1/timetable/sections/{sectionId}/cells', {
+          params: { path: { sectionId } },
+          body: body as never,
+        }),
+      ),
+    onSuccess: (g) => {
+      qc.setQueryData([...timetableKey, 'grid', sectionId], g);
+      void qc.invalidateQueries({ queryKey: timetableKey });
+    },
   });
 }

@@ -6,11 +6,15 @@ import {
   BellScheduleInputSchema,
   BellScheduleSchema,
   BellSchedulesSchema,
+  CellPutSchema,
+  GridParamsSchema,
+  GridSchema,
   TIMETABLE_PERMISSIONS,
 } from '@usms/shared';
 import type { PlatformContext } from '../../../platform/context.js';
 import { auditMeta } from '../../../platform/http/meta.js';
 import { bellsService } from '../services/bells.service.js';
+import { gridService } from '../services/grid.service.js';
 
 const P = TIMETABLE_PERMISSIONS;
 const tags = ['timetable'];
@@ -18,6 +22,7 @@ const tags = ['timetable'];
 export async function timetableRoutes(app: FastifyInstance, ctx: PlatformContext) {
   const r = app.withTypeProvider<ZodTypeProvider>();
   const bells = bellsService(ctx);
+  const grid = gridService(ctx);
   const read = {
     onRequest: [ctx.guards.authenticate],
     preValidation: [ctx.guards.requirePermission(P.bellRead)],
@@ -84,5 +89,36 @@ export async function timetableRoutes(app: FastifyInstance, ctx: PlatformContext
       },
     },
     (req) => bells.remove(req.params.id, auditMeta(req)),
+  );
+
+  r.get(
+    '/sections/:sectionId/grid',
+    {
+      onRequest: [ctx.guards.authenticate],
+      preValidation: [ctx.guards.requirePermission(P.gridRead)],
+      schema: {
+        tags,
+        summary: "A section's weekly grid: its bell, subjects, teachers and lessons",
+        params: GridParamsSchema,
+        response: { 200: GridSchema },
+      },
+    },
+    (req) => grid.grid(req.principal!, req.params.sectionId),
+  );
+
+  r.put(
+    '/sections/:sectionId/cells',
+    {
+      onRequest: [ctx.guards.authenticate],
+      preValidation: [ctx.guards.requirePermission(P.gridManage)],
+      schema: {
+        tags,
+        summary: "Set one period of a section's week (combined and split lessons, clash checks)",
+        params: GridParamsSchema,
+        body: CellPutSchema,
+        response: { 200: GridSchema },
+      },
+    },
+    (req) => grid.putCell(req.principal!, req.params.sectionId, req.body, auditMeta(req)),
   );
 }

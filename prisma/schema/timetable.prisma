@@ -50,19 +50,67 @@ model TtDayPlan {
 
 /// A period or break of a day plan, in time order. Keeps its id when edited (the grid points at it).
 model TtPeriod {
-  id       String    @id @default(uuid(7)) @db.Uuid
-  schoolId String    @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
-  school   School    @relation(fields: [schoolId], references: [id], onDelete: Restrict)
-  planId   String    @map("plan_id") @db.Uuid
-  plan     TtDayPlan @relation(fields: [planId], references: [id], onDelete: Cascade)
-  position Int       @db.SmallInt
+  id       String     @id @default(uuid(7)) @db.Uuid
+  schoolId String     @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school   School     @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  planId   String     @map("plan_id") @db.Uuid
+  plan     TtDayPlan  @relation(fields: [planId], references: [id], onDelete: Cascade)
+  position Int        @db.SmallInt
   name     String
   /// period | break
   kind     String
   /// Minutes after midnight.
-  startMin Int       @map("start_min") @db.SmallInt
-  endMin   Int       @map("end_min") @db.SmallInt
+  startMin Int        @map("start_min") @db.SmallInt
+  endMin   Int        @map("end_min") @db.SmallInt
+  lessons  TtLesson[]
 
   @@index([planId])
   @@map("tt_periods")
+}
+
+/// A lesson of the weekly grid (slice 2, timetable.md §13 (2)): a subject and teacher in one period
+/// on one weekday, for one section or several together (combined); `groupName` marks one group of
+/// a split period.
+model TtLesson {
+  id             String            @id @default(uuid(7)) @db.Uuid
+  schoolId       String            @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school         School            @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  academicYearId String            @map("academic_year_id") @db.Uuid
+  academicYear   AcademicYear      @relation(fields: [academicYearId], references: [id], onDelete: Restrict)
+  /// 1 = Monday … 7 = Sunday.
+  weekday        Int               @db.SmallInt
+  periodId       String            @map("period_id") @db.Uuid
+  period         TtPeriod          @relation(fields: [periodId], references: [id], onDelete: Restrict)
+  subjectId      String            @map("subject_id") @db.Uuid
+  subject        Subject           @relation(fields: [subjectId], references: [id], onDelete: Restrict)
+  /// Null = no teacher yet.
+  staffId        String?           @map("staff_id") @db.Uuid
+  staff          Staff?            @relation(fields: [staffId], references: [id], onDelete: Restrict)
+  /// One group of a split period (e.g. "Sanskrit"); null = the whole section.
+  groupName      String?           @map("group_name")
+  sections       TtLessonSection[]
+  createdBy      String?           @map("created_by") @db.Uuid
+  updatedBy      String?           @map("updated_by") @db.Uuid
+  createdAt      DateTime          @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt      DateTime          @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@index([academicYearId, weekday])
+  @@index([periodId])
+  @@index([staffId])
+  @@map("tt_lessons")
+}
+
+/// The sections a lesson is for; two or more = a combined lesson.
+model TtLessonSection {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  schoolId  String   @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school    School   @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  lessonId  String   @map("lesson_id") @db.Uuid
+  lesson    TtLesson @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  sectionId String   @map("section_id") @db.Uuid
+  section   Section  @relation(fields: [sectionId], references: [id], onDelete: Cascade)
+
+  @@unique([lessonId, sectionId])
+  @@index([sectionId])
+  @@map("tt_lesson_sections")
 }

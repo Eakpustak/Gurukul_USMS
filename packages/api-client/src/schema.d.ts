@@ -17616,6 +17616,265 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/timetable/sections/{sectionId}/grid": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A section's weekly grid: its bell, subjects, teachers and lessons */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    sectionId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            section: {
+                                /** Format: uuid */
+                                id: string;
+                                label: string;
+                                /** Format: uuid */
+                                classId: string;
+                                className: string;
+                                /** Format: uuid */
+                                yearId: string;
+                            };
+                            sections: {
+                                /** Format: uuid */
+                                id: string;
+                                label: string;
+                                scheduleId: string | null;
+                            }[];
+                            schedule: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                classNames: string[];
+                                isDefault: boolean;
+                                days: number[];
+                                plans: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    weekdays: number[];
+                                    periods: {
+                                        /** Format: uuid */
+                                        id: string;
+                                        name: string;
+                                        /** @enum {string} */
+                                        kind: "period" | "break";
+                                        start: string;
+                                        end: string;
+                                    }[];
+                                }[];
+                                updatedAt: string;
+                            } | null;
+                            subjects: {
+                                /** Format: uuid */
+                                id: string;
+                                code: string;
+                                name: string;
+                                teacher: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                } | null;
+                            }[];
+                            teachers: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                designation: string;
+                            }[];
+                            lessons: {
+                                /** Format: uuid */
+                                id: string;
+                                weekday: number;
+                                /** Format: uuid */
+                                periodId: string;
+                                subject: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    code: string;
+                                    name: string;
+                                };
+                                teacher: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                } | null;
+                                group: string | null;
+                                sections: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    label: string;
+                                }[];
+                            }[];
+                            canManage: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/timetable/sections/{sectionId}/cells": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set one period of a section's week (combined and split lessons, clash checks) */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    sectionId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        weekday: number;
+                        /** Format: uuid */
+                        periodId: string;
+                        lessons: {
+                            /** Format: uuid */
+                            id?: string;
+                            /** Format: uuid */
+                            subjectId: string;
+                            teacherId: string | null;
+                            group?: string | null;
+                            sectionIds: string[];
+                            /** @default false */
+                            makeSubjectTeacher?: boolean;
+                        }[];
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            section: {
+                                /** Format: uuid */
+                                id: string;
+                                label: string;
+                                /** Format: uuid */
+                                classId: string;
+                                className: string;
+                                /** Format: uuid */
+                                yearId: string;
+                            };
+                            sections: {
+                                /** Format: uuid */
+                                id: string;
+                                label: string;
+                                scheduleId: string | null;
+                            }[];
+                            schedule: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                classNames: string[];
+                                isDefault: boolean;
+                                days: number[];
+                                plans: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    weekdays: number[];
+                                    periods: {
+                                        /** Format: uuid */
+                                        id: string;
+                                        name: string;
+                                        /** @enum {string} */
+                                        kind: "period" | "break";
+                                        start: string;
+                                        end: string;
+                                    }[];
+                                }[];
+                                updatedAt: string;
+                            } | null;
+                            subjects: {
+                                /** Format: uuid */
+                                id: string;
+                                code: string;
+                                name: string;
+                                teacher: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                } | null;
+                            }[];
+                            teachers: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                designation: string;
+                            }[];
+                            lessons: {
+                                /** Format: uuid */
+                                id: string;
+                                weekday: number;
+                                /** Format: uuid */
+                                periodId: string;
+                                subject: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    code: string;
+                                    name: string;
+                                };
+                                teacher: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                } | null;
+                                group: string | null;
+                                sections: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    label: string;
+                                }[];
+                            }[];
+                            canManage: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {

@@ -1,4 +1,5 @@
-import { BellRing, Coffee, Pencil, Plus, Star, Trash2, X } from 'lucide-react';
+import { Link } from '@tanstack/react-router';
+import { BellRing, CalendarRange, Coffee, Pencil, Plus, Star, Trash2, X } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import {
   BellScheduleInputSchema,
@@ -34,6 +35,8 @@ import { ApiError } from '../../../lib/api';
 import { useBellSchedules, useDeleteBellSchedule, useSaveBellSchedule } from '../api';
 import { fieldErrors } from '../errors';
 
+const GRID: string = '/timetable/grid';
+
 /**
  * Timetable (slice 1, timetable.md §13 (1)): the school's bell schedules. The weekly grid comes
  * next.
@@ -53,11 +56,20 @@ export default function TimetablePage() {
             Each section&apos;s weekly timetable is built on its class&apos;s bell.
           </p>
         </div>
-        {d?.canManage && d.data.length ? (
-          <Button variant="primary" onClick={() => setEditing({})}>
-            <Plus /> Add bell schedule
-          </Button>
-        ) : null}
+        <div className="flex flex-wrap gap-2">
+          {d?.data.length ? (
+            <Button asChild variant="outline">
+              <Link to={GRID}>
+                <CalendarRange /> Weekly timetable
+              </Link>
+            </Button>
+          ) : null}
+          {d?.canManage && d.data.length ? (
+            <Button variant="primary" onClick={() => setEditing({})}>
+              <Plus /> Add bell schedule
+            </Button>
+          ) : null}
+        </div>
       </header>
 
       {q.isPending ? (

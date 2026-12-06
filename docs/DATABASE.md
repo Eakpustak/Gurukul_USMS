@@ -87,7 +87,9 @@ erDiagram
 
 **Implemented (slice 1, migration `tt_bell_schedules`):** `tt_bell_schedules(id, school_id, name 2–40 unique per school on lower(name), class_names text[], is_default bool (partial unique per school where true), created_by, updated_by, …)` · `tt_day_plans(id, school_id, schedule_id → cascade, weekdays smallint[] (1–7, 1–7 values, check), position)` · `tt_periods(id, school_id, plan_id → cascade, position, name 1–30, kind check period|break, start_min, end_min (minutes after midnight, 0–1439, end > start, check))`. RLS on all three. Weekdays disjoint per schedule, class names in one schedule, periods in order without overlaps: service. See `docs/modules/timetable.md`.
 
-**Planned:** `tt_slots(id, section_id, day_of_week, period_id → tt_periods restrict, subject_id, teacher_id, room?)` with versions (slice 2–3) · `tt_substitutions(id, date, slot_id, substitute_teacher_id, reason)`
+**Slice 2 (migration `tt_lessons`):** `tt_lessons(id, school_id, academic_year_id → academic_years restrict, weekday 1–7 check, period_id → tt_periods restrict, subject_id → subjects restrict, staff_id → staff restrict null, group_name 1–30 null (check), created_by, updated_by, …; index (academic_year_id, weekday), period_id, staff_id)` · `tt_lesson_sections(id, school_id, lesson_id → cascade, section_id → sections cascade; unique (lesson_id, section_id), index section_id)`: 2+ rows = combined. RLS on both. Replaces the planned `tt_slots`; clashes by time and the bell rules are in the service.
+
+**Planned:** versions with a start date (slice 3) · `tt_substitutions(id, date, slot_id, substitute_teacher_id, reason)`
 
 ### homework (`hw_*`)
 

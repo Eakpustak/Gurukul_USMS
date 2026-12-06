@@ -41,6 +41,7 @@ model Staff {
 
   user        User?             @relation(fields: [userId], references: [id], onDelete: SetNull)
   assignments StaffAssignment[]
+  ttLessons   TtLesson[]
 
   @@unique([schoolId, employeeCode])
   @@index([status])

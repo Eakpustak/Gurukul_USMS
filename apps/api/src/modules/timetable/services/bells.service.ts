@@ -1,5 +1,7 @@
 import {
   TIMETABLE_PERMISSIONS,
+  WEEKDAY_SHORT,
+  bellFor,
   fromMinutes,
   toMinutes,
   type BellSchedule,
@@ -9,10 +11,12 @@ import {
 import type { z } from 'zod';
 import type { AuditRequestMeta, PlatformContext, Principal } from '../../../platform/context.js';
 import { scopeFor } from '../../../platform/auth/scopes.js';
+import type { Tx } from '../../../platform/context.js';
 import { AppError, errors } from '../../../platform/errors/index.js';
-import { listYearClasses } from '../../academics/index.js';
+import { getSectionPlacement, listYearClasses } from '../../academics/index.js';
 import { listAcademicYears } from '../../core-settings/index.js';
 import { bellRepo, type ScheduleRow } from '../repo/timetable.repo.js';
+import { gridRepo } from '../repo/grid.repo.js';
 
 type Body = z.output<typeof BellScheduleInputSchema>;
 
@@ -21,7 +25,7 @@ const invalid = (path: string, message: string) =>
 const isUniqueViolation = (e: unknown) =>
   typeof e === 'object' && e !== null && 'code' in e && e.code === 'P2002';
 
-const view = (s: ScheduleRow): BellSchedule => ({
+export const bellView = (s: ScheduleRow): BellSchedule => ({
   id: s.id,
   name: s.name,
   classNames: s.classNames,
@@ -57,7 +61,7 @@ const shape = (s: {
   })),
 });
 const asBody = (s: ScheduleRow) => {
-  const v = view(s);
+  const v = bellView(s);
   return shape({ ...v, plans: v.plans });
 };
 
@@ -78,10 +82,78 @@ export function bellsService(ctx: PlatformContext) {
     return null;
   }
 
+  /**
+   * Lessons on the grid pin their bell (slice 2): a period with lessons can't go or become a
+   * break, a weekday with lessons can't leave its plan, and no class with lessons may move to
+   * another bell.
+   */
+  async function guardLessons(
+    tx: Tx,
+    all: ScheduleRow[],
+    before: ScheduleRow | undefined,
+    body: Body,
+    isDefault: boolean,
+  ) {
+    const allPeriods = all.flatMap((s) =>
+      s.plans.flatMap((p) => p.periods.map((x) => ({ ...x, scheduleId: s.id, plan: p }))),
+    );
+    const lessons = await gridRepo.onPeriods(
+      tx,
+      allPeriods.map((x) => x.id),
+    );
+    if (!lessons.length) return;
+    if (before) {
+      const sent = new Map<string, { kind: string; weekdays: number[] }>();
+      for (const p of body.plans)
+        for (const x of p.periods) if (x.id) sent.set(x.id, { kind: x.kind, weekdays: p.weekdays });
+      for (const x of allPeriods.filter((y) => y.scheduleId === before.id)) {
+        const used = lessons.filter((l) => l.periodId === x.id);
+        if (!used.length) continue;
+        const now = sent.get(x.id);
+        const where = `${x.name} (${x.plan.weekdays.map((d) => WEEKDAY_SHORT[d - 1]).join(', ')})`;
+        if (!now) throw errors.conflict(`${where} has lessons on the timetable. Clear them first.`);
+        if (now.kind !== 'period')
+          throw errors.conflict(`${where} has lessons, so it can't become a break.`);
+        const lost = used.find((l) => !now.weekdays.includes(l.weekday));
+        if (lost)
+          throw errors.conflict(
+            `${x.name} has lessons on ${WEEKDAY_SHORT[lost.weekday - 1]}. Clear them before taking the day off.`,
+          );
+      }
+    }
+    // Which bell each class is on after the save.
+    const after = all
+      .filter((s) => s.id !== before?.id)
+      .map((s) => ({
+        id: s.id,
+        classNames: s.classNames,
+        isDefault: isDefault ? false : s.isDefault,
+      }));
+    after.push({ id: before?.id ?? 'new', classNames: body.classNames, isDefault });
+    const scheduleOf = new Map(allPeriods.map((x) => [x.id, x.scheduleId]));
+    const seen = new Set<string>();
+    for (const l of lessons)
+      for (const { sectionId } of l.sections) {
+        if (seen.has(sectionId)) continue;
+        seen.add(sectionId);
+        const place = await getSectionPlacement(tx as never, sectionId);
+        if (!place) continue;
+        const now = scheduleOf.get(l.periodId);
+        const next = bellFor(after, place.className)?.id;
+        if (now !== next) {
+          const from = all.find((s) => s.id === now)?.name ?? 'its bell';
+          throw errors.conflict(
+            `${place.classLabel} has lessons on ${from}, so it can't move to another bell. Clear its timetable first.`,
+          );
+        }
+      }
+  }
+
   async function save(body: Body, meta: AuditRequestMeta, id?: string) {
     try {
       const row = await ctx.db.$transaction(async (tx) => {
         await bellRepo.lock(tx);
+        await gridRepo.lock(tx);
         const all = await bellRepo.list(tx);
         const before = id ? all.find((s) => s.id === id) : undefined;
         if (id && !before) throw errors.notFound('Bell schedule');
@@ -111,6 +183,7 @@ export function bellsService(ctx: PlatformContext) {
 
         const next = shape({ ...body, isDefault });
         if (before && JSON.stringify(asBody(before)) === JSON.stringify(next)) return null;
+        await guardLessons(tx, all, before, body, isDefault);
 
         if (isDefault) await bellRepo.clearDefault(tx, id);
         const head = {
@@ -128,14 +201,6 @@ export function bellsService(ctx: PlatformContext) {
         const keptPeriods = new Set(
           body.plans.flatMap((p) => p.periods.flatMap((x) => (x.id ? [x.id] : []))),
         );
-        await bellRepo.removePeriods(
-          tx,
-          [...periodIds].filter((x) => !keptPeriods.has(x)),
-        );
-        await bellRepo.removePlans(
-          tx,
-          [...planIds].filter((x) => !keptPlans.has(x)),
-        );
         for (const [i, p] of body.plans.entries()) {
           const plan = await bellRepo.upsertPlan(tx, sched.id, p.id, p.weekdays, i);
           for (const [j, x] of p.periods.entries())
@@ -147,6 +212,15 @@ export function bellsService(ctx: PlatformContext) {
               endMin: toMinutes(x.end),
             });
         }
+        // Removed last, so a period moved to a new day plan isn't lost with its old plan.
+        await bellRepo.removePeriods(
+          tx,
+          [...periodIds].filter((x) => !keptPeriods.has(x)),
+        );
+        await bellRepo.removePlans(
+          tx,
+          [...planIds].filter((x) => !keptPlans.has(x)),
+        );
         await ctx.audit.record(tx, meta, {
           action: before ? 'timetable.bell.update' : 'timetable.bell.create',
           entity: 'tt_bell_schedule',
@@ -156,9 +230,9 @@ export function bellsService(ctx: PlatformContext) {
         });
         return (await bellRepo.find(tx, sched.id))!;
       });
-      if (!row) return view((await bellRepo.find(ctx.db, id!))!);
+      if (!row) return bellView((await bellRepo.find(ctx.db, id!))!);
       changed();
-      return view(row);
+      return bellView(row);
     } catch (err) {
       if (isUniqueViolation(err)) throw invalid('name', 'Another bell schedule has this name.');
       throw err;
@@ -171,7 +245,7 @@ export function bellsService(ctx: PlatformContext) {
       const current = years.find((y) => y.isCurrent);
       const classes = current ? await listYearClasses(ctx.db, current.id) : [];
       return {
-        data: (await bellRepo.list(ctx.db)).map(view),
+        data: (await bellRepo.list(ctx.db)).map(bellView),
         classNames: [...new Set(classes.map((c) => c.name))],
         canManage: scopeFor(who, TIMETABLE_PERMISSIONS.bellManage) !== null,
       };
@@ -183,9 +257,19 @@ export function bellsService(ctx: PlatformContext) {
     async remove(id: string, meta: AuditRequestMeta) {
       await ctx.db.$transaction(async (tx) => {
         await bellRepo.lock(tx);
+        await gridRepo.lock(tx);
         const all = await bellRepo.list(tx);
         const before = all.find((s) => s.id === id);
         if (!before) throw errors.notFound('Bell schedule');
+        if (
+          (
+            await gridRepo.onPeriods(
+              tx,
+              before.plans.flatMap((p) => p.periods.map((x) => x.id)),
+            )
+          ).length
+        )
+          throw errors.conflict(`${before.name} has lessons on the timetable. Clear them first.`);
         if (before.isDefault && all.length > 1)
           throw errors.conflict(
             'This is the default bell schedule. Make another schedule the default first.',

@@ -18,9 +18,21 @@ export default defineClientModule({
       permission: TIMETABLE_PERMISSIONS.bellRead,
       component: () => import('./routes/TimetablePage'),
     },
+    {
+      path: '/timetable/grid',
+      title: 'Weekly timetable',
+      permission: TIMETABLE_PERMISSIONS.gridRead,
+      component: () => import('./routes/GridPage'),
+    },
   ],
   widgets: {},
   commands: [
+    {
+      id: 'timetable.grid',
+      label: 'Timetable grid',
+      to: '/timetable/grid',
+      permission: TIMETABLE_PERMISSIONS.gridRead,
+    },
     {
       id: 'timetable.bells',
       label: 'Bell schedules',

@@ -50,6 +50,8 @@ User ──< UserRole >── Role ──< RolePermission(permission, scope) >�
 | Results: view⁴                     | ✓   | ✓         | ✓     | —    | own     | own | own    | own     |
 | Timetable: bell schedules view     | ✓   | ✓         | ✓     | —    | ✓       | ✓   | —      | —       |
 | Timetable: bell schedules edit     | ✓   | ✓         | ✓     | —    | —       | —   | —      | —       |
+| Timetable: weekly grid view        | ✓   | ✓         | ✓     | —    | ✓       | ✓   | —      | —       |
+| Timetable: weekly grid edit        | ✓   | ✓         | ✓     | —    | —       | —   | —      | —       |
 | Fees: structure view               | ✓   | ✓         | ✓     | ✓    | —       | —   | —      | —       |
 | Fees: structure edit               | ✓   | —         | —     | ✓    | —       | —   | —      | —       |
 | Fees: concessions view             | ✓   | ✓         | ✓     | ✓    | —       | —   | —      | —       |

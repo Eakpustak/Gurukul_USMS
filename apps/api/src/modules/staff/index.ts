@@ -1,2 +1,46 @@
 // Public API of staff — the ONLY file other modules may import (MODULES.md §5).
-export {};
+import { fullName } from '@usms/shared';
+import type { Tx } from '../../platform/context.js';
+import type { Db } from '../../platform/db/index.js';
+import { errors } from '../../platform/errors/index.js';
+import { staffRepo } from './repo/staff.repo.js';
+
+type Q = Db | Tx;
+
+/** Active staff by name: who can be put on a timetable. */
+export async function listActiveStaff(db: Q) {
+  const rows = await staffRepo.activeStaff(db);
+  return rows.map((r) => ({ id: r.id, name: fullName(r), designation: r.designation }));
+}
+
+/** The subject teacher of each section + subject pair of these sections. */
+export async function subjectTeachersOf(db: Q, sectionIds: string[]) {
+  if (!sectionIds.length) return [];
+  const rows = await staffRepo.subjectTeachersOfSections(db, sectionIds);
+  return rows.map((r) => ({
+    sectionId: r.sectionId,
+    subjectId: r.subjectId!,
+    staffId: r.staff.id,
+    name: fullName(r.staff),
+  }));
+}
+
+/**
+ * Makes `staffId` the subject teacher of a section + subject that has none (Staff keeps one per
+ * pair). The caller checks the section takes the subject and audits.
+ */
+export async function addSubjectTeacher(
+  tx: Tx,
+  p: { staffId: string; sectionId: string; subjectId: string; actorId: string | null },
+) {
+  const [taken] = await staffRepo
+    .subjectTeachersOfSections(tx, [p.sectionId])
+    .then((rows) => rows.filter((r) => r.subjectId === p.subjectId));
+  if (taken) throw errors.conflict(`That subject already has a teacher: ${fullName(taken.staff)}.`);
+  await staffRepo.addSubjectTeacher(tx, {
+    staffId: p.staffId,
+    sectionId: p.sectionId,
+    subjectId: p.subjectId,
+    createdBy: p.actorId,
+  });
+}
