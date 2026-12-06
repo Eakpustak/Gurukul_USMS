@@ -9,11 +9,11 @@
 
 Save it as a draft, or **Publish** it. You can pin important notices to the top and give a notice a last day, after which it drops off.
 
-![Writing a notice and choosing who gets it](images/notice-new.png)
+![Writing a notice and choosing who gets it](../images/notice-new.png)
 
 Everyone sees their notices under **For you**, newest first, with unread ones marked. For each published notice, the office sees **who has read it and who hasn't**.
 
-![Notices with unread marks](images/notices.png)
+![Notices with unread marks](../images/notices.png)
 
 ## School events
 
@@ -21,6 +21,6 @@ Everyone sees their notices under **For you**, newest first, with unread ones ma
 
 When adding an event, choose who sees it: **staff and parents**, **staff only**, or **chosen classes or sections**. Turn on **Tell them now** to send everyone concerned a message, or **Tell them about the change** when you change it later.
 
-![The school's events for the month](images/events.png)
+![The school's events for the month](../images/events.png)
 
 Parents see what's coming up in the next 30 days on their home screen.

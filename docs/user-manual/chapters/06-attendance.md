@@ -6,7 +6,7 @@ Teachers mark attendance once a day, class-wise. It's built for a phone: a class
 
 **Attendance** opens on today. Each section shows whether it's marked, with its counts. Holidays and closed days say why there's nothing to mark.
 
-![Today's attendance across sections](images/attendance-day.png)
+![Today's attendance across sections](../images/attendance-day.png)
 
 Open your section to get the list by roll number:
 
@@ -14,7 +14,7 @@ Open your section to get the list by roll number:
 2. Tap the children who are away to mark them absent. The menu on a name also offers **late**, **half day** and **leave**.
 3. Tap **Save**.
 
-![Marking a section: tap to switch present and absent](images/attendance-sheet.png)
+![Marking a section: tap to switch present and absent](../images/attendance-sheet.png)
 
 > **Tip:** When the school has turned on absence alerts, a parent gets a message in the parent app as soon as their child is marked absent.
 
@@ -30,13 +30,13 @@ Parents ask for leave in the parent app (dates and a reason). The class teacher 
 
 **Register** shows a section's month: every child's days, how many they attended and their percentage. Children below 75 % are marked **Low**. On a phone you get one row per child; on a bigger screen, the full day grid. **CSV** downloads it.
 
-![The monthly register for a section](images/attendance-register.png)
+![The monthly register for a section](../images/attendance-register.png)
 
 ## Month summary for the school
 
 **Summary** shows the whole school's month: attendance % for each section, which sections were marked on every school day, and the list of children below 75 %.
 
-![The school's month summary](images/attendance-summary.png)
+![The school's month summary](../images/attendance-summary.png)
 
 ## On the student profile
 

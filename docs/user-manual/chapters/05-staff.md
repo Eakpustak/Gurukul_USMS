@@ -4,7 +4,7 @@
 
 **Staff** lists everyone with their designation, status and the section they're class teacher of. **Add staff** takes their details; you can also **import** staff from Excel the same way as students.
 
-![The staff register](images/staff-list.png)
+![The staff register](../images/staff-list.png)
 
 ## Class teachers and subject teachers
 
@@ -19,4 +19,4 @@ Each section has one class teacher, and each subject in a section has one subjec
 
 On the profile, **App access** creates a sign-in for the staff member with the roles they need (teacher, accountant…). They get a one-time password to copy and hand over, and choose their own the first time. You can reset it or switch access off at any time. When someone leaves, mark them as left; they keep their history but can no longer sign in.
 
-![A staff profile with class teacher, subjects and app access](images/staff-profile.png)
+![A staff profile with class teacher, subjects and app access](../images/staff-profile.png)

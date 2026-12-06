@@ -2,9 +2,11 @@
  * pnpm manual:build [--html-only]
  *
  * Builds the user manual for schools (docs/user-manual) into one self-contained HTML file and a
- * PDF: docs/user-manual/dist/EakPustak-Gurukul-User-Manual.{html,pdf}. Chapters are the
+ * PDF: docs/user-manual/dist/EakPustak-Gurukul-User-Manual.html and, committed so it can be sent
+ * from the repo, docs/user-manual/EakPustak-Gurukul-User-Manual.pdf. Chapters are the
  * Markdown files in docs/user-manual/chapters, in file-name order; screenshots come from
- * docs/user-manual/images (made by `pnpm manual:shots`) and are embedded, so the HTML can be sent
+ * docs/user-manual/images (made by `pnpm manual:shots`; chapters link them as `../images/x.png`
+ * so they also show on GitHub) and are embedded, so the HTML can be sent
  * on its own. A screenshot not taken yet shows as a labelled box. The PDF is printed by headless
  * Chrome (CHROME_PATH, else google-chrome / chromium on the PATH). No extra dependencies.
  */
@@ -40,7 +42,8 @@ const slug = (s: string) =>
 
 const missing: string[] = [];
 function image(alt: string, src: string): string {
-  const file = join(dir, src);
+  // Relative to the chapter, as GitHub reads it.
+  const file = join(dir, 'chapters', src);
   if (!existsSync(file)) {
     missing.push(src);
     return `<figure class="shot missing"><div>Screenshot to come: ${esc(src)}</div><figcaption>${inline(alt)}</figcaption></figure>`;
@@ -265,7 +268,7 @@ if (!htmlOnly) {
     console.error('✗ No Chrome found for the PDF (set CHROME_PATH). The HTML is built.');
     process.exit(1);
   }
-  const pdfPath = join(out, `${NAME}.pdf`);
+  const pdfPath = join(dir, `${NAME}.pdf`);
   execFileSync(
     chrome,
     [
