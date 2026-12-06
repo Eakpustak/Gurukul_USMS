@@ -99,7 +99,7 @@ const SHOTS: Shot[] = [
     name: 'timetable-grid',
     who: 'office',
     path: (c) => `/timetable/grid?section=${c.ids.s8A}`,
-    height: 1150,
+    height: 1700,
   },
   {
     name: 'timetable-versions',
