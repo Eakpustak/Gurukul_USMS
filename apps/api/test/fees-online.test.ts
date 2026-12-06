@@ -293,7 +293,10 @@ describe('fees online: parents pay', () => {
     const f = await childFees();
     expect(f.installments[0].outstandingPaise).toBe(0);
     expect(f.online.options).toHaveLength(1);
-    const n = await t.db.notification.findFirst({ where: { type: 'fees.paid_online' } });
+    // Scoped to this parent: other test files leave their own notifications behind.
+    const n = await t.db.notification.findFirst({
+      where: { type: 'fees.paid_online', userId: order.userId },
+    });
     expect(n?.link).toBe(`/family/receipts/${studentId}/${p.id}`);
     const receipt = (await api('GET', `/fees/payments/${p.id}/receipt`, acc)).json();
     expect(receipt).toMatchObject({ mode: 'online', feePaise: 9_000, gateway: 'razorpay' });

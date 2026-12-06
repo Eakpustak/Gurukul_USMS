@@ -1,6 +1,6 @@
 import { Link } from '@tanstack/react-router';
 import { ChevronDown, CreditCard, ReceiptIndianRupee } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   FEES_FLAGS,
   PAYMENT_MODE_LABEL,
@@ -8,11 +8,12 @@ import {
   type ChildFees,
   type PaymentStatus,
 } from '@usms/shared';
-import { Badge, Button, Card, cn, ErrorState, Skeleton } from '@usms/ui';
+import { Badge, Button, Card, cn, ErrorState, Skeleton, toast } from '@usms/ui';
 import type { ChildCardProps } from '../../app/module-kit';
 import { useFlag } from '../../lib/bootstrap';
 import { formatDate } from '../../lib/format';
-import { useChildFees } from './api';
+import { useChildFees, useConfirmOnlinePayment } from './api';
+import { pendingOnline } from './checkout';
 import PayOnlineDialog from './PayOnlineDialog';
 
 const RECEIPT: string = '/family/receipts/$studentId/$id';
@@ -35,9 +36,45 @@ export default function ChildFeesCard({ studentId, firstName }: ChildCardProps) 
   return <FeesCard studentId={studentId} firstName={firstName} />;
 }
 
+/**
+ * Back from a gateway's pay page (redirect checkout, /family?paid=…): ask the server to check
+ * the payment with the gateway once, then tidy the address bar.
+ */
+function useResumeOnlinePayment(studentId: string) {
+  const confirm = useConfirmOnlinePayment();
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    if (!url.searchParams.has('paid')) return;
+    const p = pendingOnline.take(studentId);
+    if (!p) return;
+    url.searchParams.delete('paid');
+    window.history.replaceState(window.history.state, '', url);
+    confirm.mutate(
+      { studentId, orderId: p.orderId, body: {} },
+      {
+        onSuccess: (o) =>
+          o.status === 'paid'
+            ? toast.success('Paid. Thank you!', {
+                description: o.receipt ? `Receipt ${o.receipt.receiptNo} is ready.` : undefined,
+              })
+            : o.status === 'failed'
+              ? toast.error('The payment did not go through.', {
+                  description: o.failureReason ?? undefined,
+                })
+              : toast('Payment is being checked', {
+                  description: 'The receipt appears here once the bank confirms it.',
+                }),
+        onError: (e) => toast.error('Payment not checked yet', { description: e.message }),
+      },
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [studentId]);
+}
+
 function FeesCard({ studentId, firstName }: ChildCardProps) {
   const q = useChildFees(studentId);
   const [paying, setPaying] = useState(false);
+  useResumeOnlinePayment(studentId);
   if (q.isError)
     return (
       <Card className="p-5">

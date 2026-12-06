@@ -42702,6 +42702,18 @@
                     "testMode": {
                       "type": "boolean"
                     },
+                    "clientVersion": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "onlineFee": {
                       "anyOf": [
                         {
@@ -42786,6 +42798,7 @@
                     "hasKeySecret",
                     "hasWebhookSecret",
                     "testMode",
+                    "clientVersion",
                     "onlineFee",
                     "webhookPath",
                     "flagOn",
@@ -42816,7 +42829,9 @@
                   "provider": {
                     "type": "string",
                     "enum": [
-                      "razorpay"
+                      "razorpay",
+                      "cashfree",
+                      "phonepe"
                     ]
                   },
                   "keyId": {
@@ -42840,6 +42855,22 @@
                       {
                         "type": "string",
                         "maxLength": 256
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "sandbox": {
+                    "default": false,
+                    "type": "boolean"
+                  },
+                  "clientVersion": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 999
                       },
                       {
                         "type": "null"
@@ -42945,6 +42976,18 @@
                     "testMode": {
                       "type": "boolean"
                     },
+                    "clientVersion": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "onlineFee": {
                       "anyOf": [
                         {
@@ -43029,6 +43072,7 @@
                     "hasKeySecret",
                     "hasWebhookSecret",
                     "testMode",
+                    "clientVersion",
                     "onlineFee",
                     "webhookPath",
                     "flagOn",
@@ -43541,6 +43585,15 @@
                         "keyId": {
                           "type": "string"
                         },
+                        "token": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "sandbox": {
+                          "type": "boolean"
+                        },
                         "providerOrderId": {
                           "type": "string"
                         },
@@ -43564,6 +43617,8 @@
                       },
                       "required": [
                         "keyId",
+                        "token",
+                        "sandbox",
                         "providerOrderId",
                         "amountPaise",
                         "currency",
@@ -43613,11 +43668,7 @@
                     "minLength": 1,
                     "maxLength": 256
                   }
-                },
-                "required": [
-                  "providerPaymentId",
-                  "signature"
-                ]
+                }
               }
             }
           }

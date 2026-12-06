@@ -1,6 +1,9 @@
-import { createHmac, timingSafeEqual } from 'node:crypto';
+import { createHmac } from 'node:crypto';
 import {
   GatewayError,
+  header,
+  sameText as same,
+  stripPayer,
   type GatewayEvent,
   type GatewayPayment,
   type PaymentGateway,
@@ -11,15 +14,6 @@ const TIMEOUT_MS = 15_000;
 
 const hmac = (secret: string, data: string) =>
   createHmac('sha256', secret).update(data).digest('hex');
-const same = (a: string, b: string) => {
-  const x = Buffer.from(a);
-  const y = Buffer.from(b);
-  return x.length === y.length && timingSafeEqual(x, y);
-};
-const header = (h: Record<string, string | string[] | undefined>, name: string) => {
-  const v = h[name];
-  return Array.isArray(v) ? v[0] : v;
-};
 
 interface RzpPayment {
   id: string;
@@ -75,26 +69,37 @@ export function razorpay(
 
   return {
     provider: 'razorpay',
+    confirmBy: 'signature',
+    sandbox: keys.keyId.startsWith('rzp_test_'),
 
     async createOrder(o) {
       const r = await call<{ id: string }>('POST', '/orders', {
         amount: o.amountPaise,
         currency: 'INR',
-        receipt: o.receipt.slice(0, 40),
+        receipt: o.ref.slice(0, 40),
         notes: o.notes,
       });
-      return { orderId: r.id };
+      return { orderId: r.id, checkoutToken: null };
+    },
+
+    async orderPayment(orderId) {
+      const r = await call<{ items: RzpPayment[] }>(
+        'GET',
+        `/orders/${encodeURIComponent(orderId)}/payments`,
+      );
+      const best = r.items.find((p) => p.status === 'captured') ?? r.items[0];
+      return best ? payment(best) : null;
     },
 
     verifyCheckout(c) {
       return same(hmac(keys.keySecret, `${c.orderId}|${c.paymentId}`), c.signature);
     },
 
-    async fetchPayment(id) {
+    async fetchPayment(id, _orderId) {
       return payment(await call<RzpPayment>('GET', `/payments/${encodeURIComponent(id)}`));
     },
 
-    async capture(id, amountPaise) {
+    async capture(id, _orderId, amountPaise) {
       return payment(
         await call<RzpPayment>('POST', `/payments/${encodeURIComponent(id)}/capture`, {
           amount: amountPaise,
@@ -103,11 +108,11 @@ export function razorpay(
       );
     },
 
-    async refund(id, amountPaise, notes) {
+    async refund({ paymentId: id, amountPaise, ref, notes }) {
       const r = await call<{ id: string; status: 'pending' | 'processed' | 'failed' }>(
         'POST',
         `/payments/${encodeURIComponent(id)}/refund`,
-        { amount: amountPaise, notes },
+        { amount: amountPaise, notes, receipt: ref.slice(0, 40) },
       );
       return { refundId: r.id, status: r.status };
     },
@@ -166,25 +171,10 @@ export function razorpay(
       const eventId =
         header(headers, 'x-razorpay-event-id') ??
         `${type}:${p?.id ?? refund?.id ?? ''}:${body.created_at ?? ''}`;
-      return { eventId, type, payload: stripPayer(body), event };
+      return { eventId, type, payload: stripPayer(body, RZP_PII), event };
     },
   };
 }
 
 /** Payer contact details are not ours to keep (no PII beyond what we need). */
-function stripPayer(body: unknown): unknown {
-  const walk = (v: unknown): unknown => {
-    if (Array.isArray(v)) return v.map(walk);
-    if (v && typeof v === 'object')
-      return Object.fromEntries(
-        Object.entries(v)
-          .filter(
-            ([k]) =>
-              !['email', 'contact', 'vpa', 'card', 'bank_account', 'customer_details'].includes(k),
-          )
-          .map(([k, x]) => [k, walk(x)]),
-      );
-    return v;
-  };
-  return walk(body);
-}
+const RZP_PII = ['email', 'contact', 'vpa', 'card', 'bank_account', 'customer_details'];

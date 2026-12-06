@@ -18,9 +18,10 @@ import {
 import type { z } from 'zod';
 import type { AuditRequestMeta, PlatformContext, Principal } from '../../../platform/context.js';
 import { AppError, errors } from '../../../platform/errors/index.js';
+import { tenant } from '../../../platform/tenant.js';
 import { getSchoolContact, listAcademicYears } from '../../core-settings/index.js';
 import { notify } from '../../core-notifications/index.js';
-import { isGuardianOf, studentsInYear } from '../../students/index.js';
+import { guardianContact, isGuardianOf, studentsInYear } from '../../students/index.js';
 import { GatewayError, type GatewayEvent, type PaymentGateway } from '../integrations/index.js';
 import { finesRepo } from '../repo/fines.repo.js';
 import { onlineRepo, type OrderRow } from '../repo/online.repo.js';
@@ -32,6 +33,11 @@ import { dueOutstanding, fineExempt, fineOutstanding, fineRule, wouldBeFine } fr
 type Start = z.output<typeof OnlineOrderInputSchema>;
 type Confirm = z.output<typeof OnlineConfirmSchema>;
 type Query = z.output<typeof OnlineOrderQuerySchema>;
+/** Where the parent's browser and the gateway's events come back to (from the request). */
+export interface Origins {
+  web: string;
+  api: string;
+}
 
 const LIST_LIMIT = 200;
 const ymd = (d: Date) => d.toISOString().slice(0, 10);
@@ -47,7 +53,8 @@ const istStart = (iso: string) => new Date(`${iso}T00:00:00+05:30`);
  * §13). A parent pays **whole installments**, oldest first, with their late fines as of today,
  * plus the school's convenience fee if it charges one. The gateway's order is for that exact
  * total. The money counts only once the gateway confirms it (checkout callback with a valid
- * signature, then the payment fetched from the gateway; or a signed webhook), and then becomes
+ * signature, or for Cashfree / PhonePe PG the order's payment looked up, then the payment
+ * fetched from the gateway; or a signed webhook), and then becomes
  * a receipt that pays the oldest dues first like any other (fees changed meanwhile → the rest
  * is advance credit). Completion is idempotent per order.
  */
@@ -114,7 +121,12 @@ export function onlineService(ctx: PlatformContext) {
     failureReason: o.failureReason,
   });
 
-  async function checkout(o: OrderRow, firstName: string, keyId: string): Promise<OnlineCheckout> {
+  async function checkout(
+    o: OrderRow,
+    firstName: string,
+    keyId: string,
+    sandbox: boolean,
+  ): Promise<OnlineCheckout> {
     const school = await getSchoolContact(ctx.db, ctx.config.SCHOOL_NAME);
     const installments = o.installments as string[];
     return {
@@ -126,6 +138,8 @@ export function onlineService(ctx: PlatformContext) {
       installments,
       checkout: {
         keyId,
+        token: o.checkoutToken,
+        sandbox,
         providerOrderId: o.providerOrderId,
         amountPaise: o.totalPaise,
         currency: 'INR',
@@ -268,7 +282,12 @@ export function onlineService(ctx: PlatformContext) {
     },
 
     /** Start paying: a gateway order for whole installments up to `upToDueId`. */
-    async start(who: Principal, studentId: string, body: Start): Promise<OnlineCheckout> {
+    async start(
+      who: Principal,
+      studentId: string,
+      body: Start,
+      origins: Origins,
+    ): Promise<OnlineCheckout> {
       await guardParent(who, studentId);
       const year = await yearOf(body.yearId);
       const s = (await studentsInYear(ctx.db, [studentId], year.id)).get(studentId);
@@ -281,7 +300,7 @@ export function onlineService(ctx: PlatformContext) {
       if (replay) {
         if (replay.studentId !== studentId || replay.userId !== who.userId)
           throw errors.conflict('This payment key was already used.');
-        return checkout(replay, firstName, keyId);
+        return checkout(replay, firstName, keyId, gateway.sandbox);
       }
       const pick = (await options(studentId, year.id, onlineFee)).find(
         (o) => o.dueId === body.upToDueId,
@@ -290,14 +309,26 @@ export function onlineService(ctx: PlatformContext) {
         throw errors.conflict('The fees changed since you opened this page. Reload and try again.');
 
       let providerOrderId: string;
+      let checkoutToken: string | null;
+      // Ours and unique per attempt; Cashfree and PhonePe use it as the order id.
+      const ref = `fee_${body.idempotencyKey.replace(/-/g, '')}`;
+      const contact = await guardianContact(ctx.db, who.userId, studentId);
+      const slug = (await ctx.schools.byId(tenant.requireSchoolId()))?.slug ?? '';
       try {
-        providerOrderId = (
-          await gateway.createOrder({
-            amountPaise: pick.totalPaise,
-            receipt: `fee-${body.idempotencyKey.slice(-12)}`,
-            notes: { studentId, yearId: year.id, attempt: body.idempotencyKey },
-          })
-        ).orderId;
+        const made = await gateway.createOrder({
+          amountPaise: pick.totalPaise,
+          ref,
+          notes: { studentId, yearId: year.id, attempt: body.idempotencyKey },
+          customer: {
+            id: who.userId.replace(/-/g, ''),
+            phone: contact?.phone ?? null,
+            name: contact?.name ?? null,
+          },
+          returnUrl: `${origins.web}/family?paid=${encodeURIComponent(ref)}`,
+          notifyUrl: `${origins.api}/api/v1/fees/online/webhooks/${gateway.provider}/${slug}`,
+        });
+        providerOrderId = made.orderId;
+        checkoutToken = made.checkoutToken;
       } catch (e) {
         if (e instanceof GatewayError) throw gatewayDown(e);
         throw e;
@@ -311,6 +342,7 @@ export function onlineService(ctx: PlatformContext) {
           idempotencyKey: body.idempotencyKey,
           provider: gateway.provider,
           providerOrderId,
+          checkoutToken,
           installments: pick.installments,
           duesPaise: pick.duesPaise,
           feePaise: pick.feePaise,
@@ -325,7 +357,7 @@ export function onlineService(ctx: PlatformContext) {
         order = won;
       }
       changed();
-      return checkout(order, firstName, keyId);
+      return checkout(order, firstName, keyId, gateway.sandbox);
     },
 
     /**
@@ -344,16 +376,32 @@ export function onlineService(ctx: PlatformContext) {
       if (!o || o.studentId !== studentId) throw errors.notFound('Payment');
       if (o.status === 'paid') return result(o);
       const { gateway } = await gw.gateway();
-      const valid = gateway.verifyCheckout({
-        orderId: o.providerOrderId,
-        paymentId: body.providerPaymentId,
-        signature: body.signature,
-      });
-      if (!valid)
-        throw new AppError('VALIDATION_ERROR', 400, "We couldn't verify this payment.", {
-          errors: [{ path: 'signature', message: 'Signature does not match' }],
-        });
-      await settleWithGateway(gateway, o, body.providerPaymentId, meta);
+      if (gateway.provider !== o.provider)
+        throw errors.conflict('The school changed its payment gateway. Start the payment again.');
+      if (gateway.confirmBy === 'signature') {
+        const valid =
+          Boolean(body.providerPaymentId && body.signature) &&
+          gateway.verifyCheckout({
+            orderId: o.providerOrderId,
+            paymentId: body.providerPaymentId!,
+            signature: body.signature!,
+          });
+        if (!valid)
+          throw new AppError('VALIDATION_ERROR', 400, "We couldn't verify this payment.", {
+            errors: [{ path: 'signature', message: 'Signature does not match' }],
+          });
+        await settleWithGateway(gateway, o, body.providerPaymentId!, meta);
+      } else {
+        // No signature from this gateway's checkout: ask it for the order's payment.
+        let p: Awaited<ReturnType<PaymentGateway['orderPayment']>>;
+        try {
+          p = await gateway.orderPayment(o.providerOrderId);
+        } catch (e) {
+          if (e instanceof GatewayError) throw gatewayDown(e);
+          throw e;
+        }
+        if (p) await settleWithGateway(gateway, o, p.id, meta);
+      }
       return result((await onlineRepo.order(ctx.db, orderId))!);
     },
 
@@ -462,12 +510,12 @@ export function onlineService(ctx: PlatformContext) {
     meta: AuditRequestMeta,
   ) {
     try {
-      let p = await gateway.fetchPayment(providerPaymentId);
+      let p = await gateway.fetchPayment(providerPaymentId, o.providerOrderId);
       if (p.orderId !== o.providerOrderId)
         throw new AppError('VALIDATION_ERROR', 400, "This payment isn't for this order.");
       // Accounts without automatic capture: capture the exact order amount.
       if (p.status === 'authorized' && p.amountPaise === o.totalPaise)
-        p = await gateway.capture(p.id, o.totalPaise);
+        p = await gateway.capture(p.id, o.providerOrderId, o.totalPaise);
       if (p.status === 'captured')
         await complete(
           o.id,

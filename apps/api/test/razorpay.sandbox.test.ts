@@ -10,14 +10,18 @@ const keySecret = process.env.RAZORPAY_TEST_KEY_SECRET;
 const run = Boolean(keyId?.startsWith('rzp_test_') && keySecret);
 
 describe.skipIf(!run)('Razorpay sandbox', () => {
-  const gw = razorpay({ keyId: keyId!, keySecret: keySecret!, webhookSecret: null });
+  // Built lazily: the describe body runs at collection even when skipped.
+  const gw = () => razorpay({ keyId: keyId!, keySecret: keySecret!, webhookSecret: null });
 
   it('accepts the keys and creates an order for an exact amount', async () => {
-    await gw.checkKeys();
-    const { orderId } = await gw.createOrder({
+    await gw().checkKeys();
+    const { orderId } = await gw().createOrder({
       amountPaise: 100,
-      receipt: 'usms-sandbox-check',
+      ref: 'usms-sandbox-check',
       notes: { purpose: 'sandbox test' },
+      customer: { id: 'sandbox', phone: '9999999999', name: 'Sandbox' },
+      returnUrl: 'https://example.com/family',
+      notifyUrl: null,
     });
     expect(orderId).toMatch(/^order_/);
   });
