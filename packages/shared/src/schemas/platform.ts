@@ -87,6 +87,8 @@ export const PlatformSchoolSchema = z.object({
   setup: z.object({ done: z.number().int(), total: z.number().int() }),
   /** Being deleted: closed now, erased for good at this time unless restored. */
   deleteAfter: z.string().nullable(),
+  /** Billing plan (ADR-026): package name and price per student per year before GST. */
+  plan: z.object({ packageName: z.string(), perStudentPaise: z.number().int() }).nullable(),
 });
 export type PlatformSchool = z.infer<typeof PlatformSchoolSchema>;
 

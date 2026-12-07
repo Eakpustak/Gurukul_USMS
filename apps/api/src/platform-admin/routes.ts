@@ -2,6 +2,13 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import {
+  BillingCatalogueSchema,
+  BillingPlanPutSchema,
+  BillingPlanResultSchema,
+  BillingProductCreateSchema,
+  BillingProductParamsSchema,
+  BillingProductSchema,
+  BillingProductUpdateSchema,
   PLATFORM_HEADER,
   PlatformAuditSchema,
   PlatformLoginResultSchema,
@@ -27,6 +34,7 @@ import {
 } from '@usms/shared';
 import type { PlatformContext } from '../platform/context.js';
 import { AppError, errors } from '../platform/errors/index.js';
+import { billingService } from './billing.js';
 import { PLATFORM_SESSION_HOURS, platformService, type OperatorPrincipal } from './service.js';
 
 export const PLATFORM_COOKIE = 'usms_platform';
@@ -48,6 +56,7 @@ const BEFORE_PASSWORD = new Set([`${PREFIX}/me`, `${PREFIX}/me/password`, `${PRE
  */
 export function platformAdminRoutes(ctx: PlatformContext) {
   const svc = platformService(ctx);
+  const billing = billingService(ctx);
   const rateLimit = { max: ctx.config.AUTH_RATE_LIMIT_PER_MIN, timeWindow: '1 minute' };
   const where = (req: FastifyRequest) => ({ ip: req.ip ?? null });
   const setSession = (reply: FastifyReply, token: string) =>
@@ -339,6 +348,97 @@ export function platformAdminRoutes(ctx: PlatformContext) {
             },
           },
           (req) => svc.restoreSchool(req.operator!, req.params.id, where(req)),
+        );
+
+        /* ── Billing (ADR-026): catalogue and each school's plan ── */
+
+        r.get(
+          '/billing/products',
+          {
+            ...signedIn,
+            schema: {
+              tags,
+              summary:
+                'Packages and add-ons (per student per year, before GST) and billable modules',
+              response: { 200: BillingCatalogueSchema },
+            },
+          },
+          () => billing.catalogue(),
+        );
+
+        r.post(
+          '/billing/products',
+          {
+            ...signedIn,
+            schema: {
+              tags,
+              summary: 'Add a package or an add-on to the catalogue',
+              body: BillingProductCreateSchema,
+              response: { 201: BillingProductSchema },
+            },
+          },
+          async (req, reply) =>
+            reply.code(201).send(await billing.createProduct(req.operator!, req.body, where(req))),
+        );
+
+        r.patch(
+          '/billing/products/:id',
+          {
+            ...signedIn,
+            schema: {
+              tags,
+              summary: 'Change or archive a package / add-on (schools keep their own prices)',
+              params: BillingProductParamsSchema,
+              body: BillingProductUpdateSchema,
+              response: { 200: BillingProductSchema },
+            },
+          },
+          (req) => billing.updateProduct(req.operator!, req.params.id, req.body, where(req)),
+        );
+
+        r.get(
+          '/schools/:id/plan',
+          {
+            ...signedIn,
+            schema: {
+              tags,
+              summary: 'A school’s billing plan (null when it has none) and its students today',
+              params: PlatformSchoolParamsSchema,
+              response: { 200: BillingPlanResultSchema },
+            },
+          },
+          (req) => billing.plan(req.params.id),
+        );
+
+        r.put(
+          '/schools/:id/plan',
+          {
+            ...signedIn,
+            schema: {
+              tags,
+              summary: 'Put a school on a package with add-ons, free modules and a count date',
+              params: PlatformSchoolParamsSchema,
+              body: BillingPlanPutSchema,
+              response: { 200: BillingPlanResultSchema },
+            },
+          },
+          (req) => billing.savePlan(req.operator!, req.params.id, req.body, where(req)),
+        );
+
+        r.delete(
+          '/schools/:id/plan',
+          {
+            ...signedIn,
+            schema: {
+              tags,
+              summary: 'Take a school off billing',
+              params: PlatformSchoolParamsSchema,
+            },
+          },
+          async (req, reply) => {
+            await billing.removePlan(req.operator!, req.params.id, where(req));
+            return reply.code(204).send();
+          },
         );
 
         r.get(

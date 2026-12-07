@@ -5,6 +5,7 @@ import {
   Building2,
   Check,
   Copy,
+  IndianRupee,
   KeyRound,
   LogOut,
   Pencil,
@@ -13,7 +14,7 @@ import {
   ShieldCheck,
   Trash2,
 } from 'lucide-react';
-import type { PlatformSchool } from '@usms/shared';
+import { formatPaise, type PlatformSchool } from '@usms/shared';
 import {
   Badge,
   Button,
@@ -32,6 +33,7 @@ import {
   toast,
 } from '@usms/ui';
 import { ApiError } from '../lib/api';
+import { BillingCatalogue, SchoolPlanDialog } from './BillingPanel';
 import { ServicesPanel } from './ServicesPanel';
 import {
   useActivity,
@@ -351,6 +353,7 @@ function FirstPassword({ name }: { name: string }) {
 const TABS = [
   { key: 'schools', label: 'Schools', Icon: Building2 },
   { key: 'services', label: 'Services', Icon: Plug },
+  { key: 'billing', label: 'Billing', Icon: IndianRupee },
   { key: 'security', label: 'My security', Icon: ShieldCheck },
   { key: 'activity', label: 'Activity', Icon: Activity },
 ] as const;
@@ -403,6 +406,8 @@ function Console() {
           </div>
           <ServicesPanel />
         </section>
+      ) : tab === 'billing' ? (
+        <BillingCatalogue />
       ) : tab === 'security' ? (
         <Security />
       ) : (
@@ -426,6 +431,7 @@ function Schools() {
   const [pausing, setPausing] = useState<PlatformSchool | null>(null);
   const [servicesOf, setServicesOf] = useState<PlatformSchool | null>(null);
   const [deleting, setDeleting] = useState<PlatformSchool | null>(null);
+  const [planOf, setPlanOf] = useState<PlatformSchool | null>(null);
   const restore = useRestoreSchool();
   const update = useUpdateSchool();
   const address = (slug: string) =>
@@ -457,7 +463,7 @@ function Schools() {
         </Card>
       ) : (
         <Card className="overflow-x-auto p-0">
-          <table className="w-full min-w-[860px] text-sm">
+          <table className="w-full min-w-[980px] text-sm">
             <thead className="border-b border-border text-left text-xs uppercase tracking-wide text-muted">
               <tr>
                 <th className="px-4 py-2.5 font-medium">School</th>
@@ -467,6 +473,7 @@ function Schools() {
                 <th className="px-3 py-2.5 text-right font-medium">Staff</th>
                 <th className="px-3 py-2.5 text-right font-medium">Logins</th>
                 <th className="px-3 py-2.5 text-right font-medium">Modules on</th>
+                <th className="px-3 py-2.5 font-medium">Plan</th>
                 <th className="px-3 py-2.5 font-medium">Last sign-in</th>
                 <th className="px-4 py-2.5">
                   <span className="sr-only">Actions</span>
@@ -496,6 +503,18 @@ function Schools() {
                   <td className="px-3 py-3 text-right tabular-nums">{s.staff}</td>
                   <td className="px-3 py-3 text-right tabular-nums">{s.logins}</td>
                   <td className="px-3 py-3 text-right tabular-nums">{s.modulesOn}</td>
+                  <td className="px-3 py-3">
+                    {s.plan ? (
+                      <>
+                        <p>{s.plan.packageName}</p>
+                        <p className="text-xs text-muted tabular-nums">
+                          {formatPaise(s.plan.perStudentPaise)} / student
+                        </p>
+                      </>
+                    ) : (
+                      <span className="text-muted">None</span>
+                    )}
+                  </td>
                   <td className="px-3 py-3 text-muted">
                     {s.lastSignInAt ? dateTime.format(new Date(s.lastSignInAt)) : 'Never'}
                   </td>
@@ -516,6 +535,14 @@ function Schools() {
                         onClick={() => setServicesOf(s)}
                       >
                         <Plug aria-hidden />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon-sm"
+                        aria-label={`Billing plan for ${s.name}`}
+                        onClick={() => setPlanOf(s)}
+                      >
+                        <IndianRupee aria-hidden />
                       </Button>
                       {s.deleteAfter ? (
                         <Button
@@ -588,6 +615,7 @@ function Schools() {
         ) : null}
       </Dialog>
       <DeleteSchool school={deleting} onClose={() => setDeleting(null)} />
+      <SchoolPlanDialog school={planOf} onClose={() => setPlanOf(null)} />
       <Dialog open={!!pausing} onOpenChange={(o) => !o && setPausing(null)}>
         {pausing ? (
           <DialogContent
@@ -1005,6 +1033,10 @@ const ACTION: Record<string, string> = {
   'platform.school.rename': 'Renamed a school',
   'platform.school.suspend': 'Suspended a school',
   'platform.school.reactivate': 'Reactivated a school',
+  'platform.billing.product.create': 'Added a package or add-on',
+  'platform.billing.product.update': 'Changed a package or add-on',
+  'platform.billing.plan.save': 'Saved a billing plan',
+  'platform.billing.plan.remove': 'Removed a billing plan',
   'platform.operator.create': 'Operator added (command line)',
   'platform.operator.reset': 'Operator password reset (command line)',
 };

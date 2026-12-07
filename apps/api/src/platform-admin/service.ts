@@ -25,6 +25,7 @@ import {
 } from '../modules/core-auth/index.js';
 import { grantSchoolOwner } from '../modules/core-rbac/index.js';
 import { setupProgress } from '../modules/core-settings/index.js';
+import { billingService } from './billing.js';
 import { platformRepo } from './repo/platform.repo.js';
 import { newTotpSecret, totpUri, verifyTotp } from './totp.js';
 
@@ -59,6 +60,7 @@ export function platformService(ctx: PlatformContext) {
   const db = ctx.db;
   const key = new TextEncoder().encode(ctx.config.JWT_SECRET);
   const P = <T>(fn: () => Promise<T>) => tenant.platform(fn);
+  const billing = billingService(ctx);
   const audit = (
     operatorId: string | null,
     action: string,
@@ -144,7 +146,11 @@ export function platformService(ctx: PlatformContext) {
   }
 
   async function schoolsView(): Promise<PlatformSchool[]> {
-    const [rows, counts] = await Promise.all([platformRepo.schools(db), platformRepo.counts(db)]);
+    const [rows, counts, plans] = await Promise.all([
+      platformRepo.schools(db),
+      platformRepo.counts(db),
+      billing.summaries(),
+    ]);
     // Setup guide progress: each school's steps answered yes/no inside that school.
     const setup = new Map(
       await Promise.all(
@@ -168,6 +174,7 @@ export function platformService(ctx: PlatformContext) {
         lastSignInAt: c?.lastSignInAt?.toISOString() ?? null,
         setup: setup.get(s.id) ?? { done: 0, total: 0 },
         deleteAfter: s.deleteAfter?.toISOString() ?? null,
+        plan: plans.get(s.id) ?? null,
       };
     });
   }

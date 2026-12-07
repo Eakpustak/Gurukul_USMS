@@ -1,0 +1,257 @@
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { createTestApp, type TestApp } from './helpers.js';
+import { tenant } from '../src/platform/tenant.js';
+import { upsertOperator } from '../src/platform-admin/service.js';
+
+/** Platform billing slice 1 (ADR-026): catalogue of packages / add-ons and each school's plan. */
+let t: TestApp;
+const H = { 'x-usms-platform': '1' };
+let session: string;
+const tag = Date.now().toString(36);
+
+type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
+const call = (method: Method, url: string, payload?: object) =>
+  t.app.inject({
+    method,
+    url: `/api/v1/platform${url}`,
+    headers: H,
+    cookies: { usms_platform: session },
+    payload,
+  });
+const ok = async (p: ReturnType<typeof call>, code = 200) => {
+  const res = await p;
+  expect(res.statusCode, res.body).toBe(code);
+  return res.body ? res.json() : null;
+};
+const paths = async (p: ReturnType<typeof call>) => {
+  const res = await p;
+  expect(res.statusCode, res.body).toBe(400);
+  return res.json().errors.map((e: { path: string; message: string }) => e.path);
+};
+const product = (kind: 'package' | 'addon', name: string, modules: string[], pricePaise: number) =>
+  ok(call('POST', '/billing/products', { kind, name: `${name} ${tag}`, modules, pricePaise }), 201);
+
+let schoolId: string;
+const plan = (body: object) => call('PUT', `/schools/${schoolId}/plan`, body);
+const base = {
+  addons: [],
+  freeModules: [],
+  billingStartsOn: '2027-04-01',
+  countMonth: 7,
+  countDay: 31,
+};
+
+beforeAll(async () => {
+  t = await createTestApp();
+  const email = `op.bill.${tag}@eakpustak.test`;
+  const made = await upsertOperator(t.db, email, 'Billing Operator');
+  const res = await t.app.inject({
+    method: 'POST',
+    url: '/api/v1/platform/login',
+    headers: H,
+    payload: { email, password: made.temporaryPassword },
+  });
+  session = res.cookies.find((c) => c.name === 'usms_platform')!.value;
+  await ok(
+    call('POST', '/me/password', { current: made.temporaryPassword, next: 'billing-pass-2026' }),
+  );
+  const made2 = await ok(
+    call('POST', '/schools', {
+      slug: `bill-${tag}`,
+      name: 'Billing School',
+      adminName: 'Owner One',
+      adminEmail: `owner.bill.${tag}@school.test`,
+    }),
+    201,
+  );
+  schoolId = made2.school.id;
+});
+afterAll(async () => {
+  await tenant.platform(async () => {
+    await t.db.billingPlan.deleteMany({ where: { schoolId } });
+    await t.db.billingProduct.deleteMany({ where: { name: { endsWith: tag } } });
+  });
+  await t?.close();
+});
+
+describe('platform billing — catalogue', () => {
+  it('offers only modules a school pays for, and checks names and modules', async () => {
+    const { modules } = await ok(call('GET', '/billing/products'));
+    const keys = modules.map((m: { key: string }) => m.key);
+    expect(keys).toEqual(expect.arrayContaining(['students', 'fees', 'exams']));
+    expect(keys).not.toContain('core.auth');
+    expect(keys).not.toContain('demo');
+
+    expect(
+      await paths(
+        call('POST', '/billing/products', {
+          kind: 'package',
+          name: `Core ${tag}`,
+          modules: ['core.auth'],
+          pricePaise: 100,
+        }),
+      ),
+    ).toEqual(['modules']);
+    expect(
+      await paths(
+        call('POST', '/billing/products', {
+          kind: 'package',
+          name: `Empty ${tag}`,
+          modules: [],
+          pricePaise: 100,
+        }),
+      ),
+    ).toEqual(['modules']);
+    expect(
+      await paths(
+        call('POST', '/billing/products', {
+          kind: 'package',
+          name: `Float ${tag}`,
+          modules: ['students'],
+          pricePaise: 10.5,
+        }),
+      ),
+    ).toEqual(['pricePaise']);
+
+    await product('package', 'Dup', ['students'], 100);
+    expect(
+      await paths(
+        call('POST', '/billing/products', {
+          kind: 'package',
+          name: `dup ${tag}`,
+          modules: ['students'],
+          pricePaise: 100,
+        }),
+      ),
+    ).toEqual(['name']);
+    // Same name as an add-on is fine.
+    await product('addon', 'Dup', ['fees'], 100);
+  });
+});
+
+describe('platform billing — school plan', () => {
+  it('puts a school on a package with add-ons, keeps its own prices, and audits it', async () => {
+    const starter = await product(
+      'package',
+      'Starter',
+      ['academics', 'students', 'staff', 'attendance'],
+      120_00,
+    );
+    const fees = await product('addon', 'Fees', ['fees'], 40_00);
+    const exams = await product('addon', 'Exams', ['exams'], 30_00);
+
+    expect((await ok(call('GET', `/schools/${schoolId}/plan`))).plan).toBeNull();
+
+    // Fees needs students… which Starter has; timetable needs staff — also there. Exams needs
+    // what Starter has too. A module whose needs are missing is refused:
+    const lean = await product('package', 'Lean', ['academics'], 50_00);
+    expect(
+      await paths(plan({ ...base, packageId: lean.id, addons: [{ productId: fees.id }] })),
+    ).toEqual(['freeModules']);
+    // An add-on the package already has is refused.
+    const dupe = await product('addon', 'Attendance', ['attendance'], 10_00);
+    expect(
+      await paths(plan({ ...base, packageId: starter.id, addons: [{ productId: dupe.id }] })),
+    ).toEqual(['addons.0.productId']);
+    // 29 February isn't in every year.
+    expect(
+      await paths(plan({ ...base, packageId: starter.id, countMonth: 2, countDay: 29 })),
+    ).toEqual(['countDay']);
+
+    const saved = await ok(
+      plan({
+        ...base,
+        packageId: starter.id,
+        addons: [{ productId: fees.id }, { productId: exams.id, pricePaise: 25_00 }],
+        freeModules: ['timetable'],
+        note: 'Pilot year',
+      }),
+    );
+    expect(saved.plan.package.pricePaise).toBe(120_00);
+    expect(saved.plan.perStudentPaise).toBe(120_00 + 40_00 + 25_00);
+    expect(saved.plan.covered).toEqual(
+      expect.arrayContaining(['core.auth', 'students', 'fees', 'exams', 'timetable']),
+    );
+    expect(saved.plan.covered).not.toContain('communication');
+    expect(saved.plan.countMonth).toBe(7);
+
+    // Catalogue price changes don't reach the school…
+    await ok(call('PATCH', `/billing/products/${starter.id}`, { pricePaise: 150_00 }));
+    let { plan: p } = await ok(call('GET', `/schools/${schoolId}/plan`));
+    expect(p.package.pricePaise).toBe(120_00);
+    expect(p.package.cataloguePricePaise).toBe(150_00);
+    // …nor does saving the plan again without a price; the school's exam price stays too.
+    ({ plan: p } = await ok(
+      plan({
+        ...base,
+        packageId: starter.id,
+        addons: [{ productId: fees.id }, { productId: exams.id }],
+        freeModules: ['timetable'],
+      }),
+    ));
+    expect(p.perStudentPaise).toBe(120_00 + 40_00 + 25_00);
+    // An operator can change the school's price on purpose.
+    ({ plan: p } = await ok(
+      plan({
+        ...base,
+        packageId: starter.id,
+        packagePricePaise: 100_00,
+        addons: [{ productId: fees.id }],
+        freeModules: ['timetable'],
+      }),
+    ));
+    expect(p.perStudentPaise).toBe(100_00 + 40_00);
+
+    // Archived products stay on plans that have them but can't be added to new ones.
+    await ok(call('PATCH', `/billing/products/${exams.id}`, { status: 'archived' }));
+    expect(
+      await paths(plan({ ...base, packageId: starter.id, addons: [{ productId: exams.id }] })),
+    ).toEqual(['addons.0.productId']);
+    await ok(call('PATCH', `/billing/products/${starter.id}`, { status: 'archived' }));
+    await ok(
+      plan({
+        ...base,
+        packageId: starter.id,
+        addons: [{ productId: fees.id }],
+        freeModules: ['timetable'],
+      }),
+    );
+    // The schools list shows the plan; the catalogue counts its schools.
+    const { data: schools } = await ok(call('GET', '/schools'));
+    expect(schools.find((s: { id: string }) => s.id === schoolId).plan).toEqual({
+      packageName: `Starter ${tag}`,
+      perStudentPaise: 100_00 + 40_00,
+    });
+    const { data: catalogue } = await ok(call('GET', '/billing/products'));
+    expect(catalogue.find((c: { id: string }) => c.id === fees.id).schools).toBe(1);
+
+    const { data: trail } = await ok(call('GET', '/audit?limit=50'));
+    const saves = trail.filter(
+      (e: { action: string }) => e.action === 'platform.billing.plan.save',
+    );
+    expect(saves.length).toBeGreaterThanOrEqual(4);
+    expect(saves[0].detail.after.package.pricePaise).toBe(100_00);
+
+    // Once off the archived package, the school can't go back to it.
+    await ok(plan({ ...base, packageId: lean.id }));
+    expect(await paths(plan({ ...base, packageId: starter.id }))).toEqual(['packageId']);
+
+    // Taking the school off billing.
+    await ok(call('DELETE', `/schools/${schoolId}/plan`), 204);
+    expect((await ok(call('GET', `/schools/${schoolId}/plan`))).plan).toBeNull();
+    expect((await call('DELETE', `/schools/${schoolId}/plan`)).statusCode).toBe(404);
+  });
+
+  it('is console-only: school sessions and the app role can’t reach billing', async () => {
+    const res = await t.app.inject({
+      method: 'GET',
+      url: '/api/v1/platform/billing/products',
+      headers: H,
+    });
+    expect(res.statusCode).toBe(401);
+    // The request role has no rights on the tables at all.
+    const rows = await t.db.$queryRaw<Array<{ ok: boolean }>>`
+      SELECT has_table_privilege('usms_app', 'platform_billing_plans', 'SELECT') AS ok`;
+    expect(rows[0]!.ok).toBe(false);
+  });
+});

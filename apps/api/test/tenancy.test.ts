@@ -254,6 +254,9 @@ describe('tenancy — schema contract', () => {
     'platform_sessions',
     'platform_audit_log',
     'platform_services',
+    'platform_billing_products',
+    'platform_billing_plans',
+    'platform_billing_plan_addons',
   ]);
 
   it('every table has school_id, row-level security and the isolation policy', async () => {

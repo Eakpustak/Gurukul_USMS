@@ -569,6 +569,10 @@ export interface paths {
                                     total: number;
                                 };
                                 deleteAfter: string | null;
+                                plan: {
+                                    packageName: string;
+                                    perStudentPaise: number;
+                                } | null;
                             }[];
                             baseDomain: string | null;
                         };
@@ -622,6 +626,10 @@ export interface paths {
                                     total: number;
                                 };
                                 deleteAfter: string | null;
+                                plan: {
+                                    packageName: string;
+                                    perStudentPaise: number;
+                                } | null;
                             };
                             admin: {
                                 email: string;
@@ -695,6 +703,10 @@ export interface paths {
                                 total: number;
                             };
                             deleteAfter: string | null;
+                            plan: {
+                                packageName: string;
+                                perStudentPaise: number;
+                            } | null;
                         };
                     };
                 };
@@ -932,6 +944,10 @@ export interface paths {
                                 total: number;
                             };
                             deleteAfter: string | null;
+                            plan: {
+                                packageName: string;
+                                perStudentPaise: number;
+                            } | null;
                         };
                     };
                 };
@@ -988,12 +1004,340 @@ export interface paths {
                                 total: number;
                             };
                             deleteAfter: string | null;
+                            plan: {
+                                packageName: string;
+                                perStudentPaise: number;
+                            } | null;
                         };
                     };
                 };
             };
         };
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/billing/products": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Packages and add-ons (per student per year, before GST) and billable modules */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                /** Format: uuid */
+                                id: string;
+                                /** @enum {string} */
+                                kind: "package" | "addon";
+                                name: string;
+                                description: string | null;
+                                modules: string[];
+                                pricePaise: number;
+                                /** @enum {string} */
+                                status: "active" | "archived";
+                                schools: number;
+                                updatedAt: string;
+                            }[];
+                            modules: {
+                                key: string;
+                                name: string;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Add a package or an add-on to the catalogue */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        kind: "package" | "addon";
+                        name: string;
+                        description?: string | null;
+                        modules: string[];
+                        pricePaise: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            /** @enum {string} */
+                            kind: "package" | "addon";
+                            name: string;
+                            description: string | null;
+                            modules: string[];
+                            pricePaise: number;
+                            /** @enum {string} */
+                            status: "active" | "archived";
+                            schools: number;
+                            updatedAt: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/billing/products/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Change or archive a package / add-on (schools keep their own prices) */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        name?: string;
+                        description?: string | null;
+                        modules?: string[];
+                        pricePaise?: number;
+                        /** @enum {string} */
+                        status?: "active" | "archived";
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            /** @enum {string} */
+                            kind: "package" | "addon";
+                            name: string;
+                            description: string | null;
+                            modules: string[];
+                            pricePaise: number;
+                            /** @enum {string} */
+                            status: "active" | "archived";
+                            schools: number;
+                            updatedAt: string;
+                        };
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/api/v1/platform/schools/{id}/plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A school’s billing plan (null when it has none) and its students today */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            plan: {
+                                /** Format: uuid */
+                                schoolId: string;
+                                package: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                    /** @enum {string} */
+                                    status: "active" | "archived";
+                                    pricePaise: number;
+                                    cataloguePricePaise: number;
+                                };
+                                addons: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                    /** @enum {string} */
+                                    status: "active" | "archived";
+                                    pricePaise: number;
+                                    cataloguePricePaise: number;
+                                }[];
+                                freeModules: string[];
+                                perStudentPaise: number;
+                                covered: string[];
+                                billingStartsOn: string;
+                                countMonth: number;
+                                countDay: number;
+                                note: string | null;
+                                updatedAt: string;
+                            } | null;
+                            students: number;
+                        };
+                    };
+                };
+            };
+        };
+        /** Put a school on a package with add-ons, free modules and a count date */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        packageId: string;
+                        packagePricePaise?: number;
+                        addons: {
+                            /** Format: uuid */
+                            productId: string;
+                            pricePaise?: number;
+                        }[];
+                        freeModules: string[];
+                        /** Format: date */
+                        billingStartsOn: string;
+                        countMonth: number;
+                        countDay: number;
+                        note?: string | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            plan: {
+                                /** Format: uuid */
+                                schoolId: string;
+                                package: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                    /** @enum {string} */
+                                    status: "active" | "archived";
+                                    pricePaise: number;
+                                    cataloguePricePaise: number;
+                                };
+                                addons: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                    /** @enum {string} */
+                                    status: "active" | "archived";
+                                    pricePaise: number;
+                                    cataloguePricePaise: number;
+                                }[];
+                                freeModules: string[];
+                                perStudentPaise: number;
+                                covered: string[];
+                                billingStartsOn: string;
+                                countMonth: number;
+                                countDay: number;
+                                note: string | null;
+                                updatedAt: string;
+                            } | null;
+                            students: number;
+                        };
+                    };
+                };
+            };
+        };
+        post?: never;
+        /** Take a school off billing */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
         options?: never;
         head?: never;
         patch?: never;

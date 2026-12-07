@@ -164,6 +164,7 @@ describe('platform console — schools', () => {
         'logins',
         'modulesOn',
         'name',
+        'plan',
         'setup',
         'slug',
         'staff',
