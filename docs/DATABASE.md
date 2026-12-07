@@ -95,7 +95,9 @@ erDiagram
 
 ### homework (`hw_*`)
 
-`hw_assignments(id, section_id, subject_id, teacher_id, title, body, due_at, attachments)` · `hw_submissions(id, assignment_id, student_id, files, text, submitted_at, grade?, remark?)` · `hw_materials(...)`
+**Implemented (slice 1, migration `homework`):** `hw_assignments(id, school_id, academic_year_id → academic_years restrict, section_id → sections restrict, subject_id → subjects restrict, title 3–120, details ≤ 4000 (never audited), set_on date (IST), due_on date check ≥ set_on, set_by, updated_by, status check active|removed (removed rows kept), created_at, updated_at)`, index (section_id, due_on), RLS `school_isolation`. **Slice 2 (migration `homework_hand_ins`):** `hw_hand_ins(id, school_id, homework_id → hw_assignments restrict, student_id → students restrict, text ≤ 4000 (never audited), status check draft|handed_in, handed_in_at (set iff handed_in), handed_in_by, late, created_by, …)` unique (homework_id, student_id) · `hw_hand_in_files(id, school_id, hand_in_id → hw_hand_ins restrict, file_id unique (core.files, no FK), file_name, mime check pdf|jpeg|png|webp, size 1–10 MB)`, both RLS. **Slice 3 (migration `homework_review`):** `hw_assignments.closed_at, closed_by` · `hw_hand_ins` + `review_mark` check well_done|good|needs_work, `review_remark` ≤ 500, `reviewed_at`, `reviewed_by` (set iff status reviewed; status check now draft|handed_in|reviewed), `return_note` ≤ 300, `returned_at`, `returned_by` · `hw_assignment_files(id, school_id, homework_id → hw_assignments restrict, file_id unique (core.files, no FK), file_name, mime, size 1–10 MB, created_by)` RLS.
+
+**Planned:** `hw_assignments(id, section_id, subject_id, teacher_id, title, body, due_at, attachments)` · `hw_submissions(id, assignment_id, student_id, files, text, submitted_at, grade?, remark?)` · `hw_materials(...)`
 
 ### exams (`exam_*`)
 
@@ -127,7 +129,11 @@ Constraints: `fees_payments.idempotency_key` unique; **receipts never hard-delet
 
 `cert_templates(id, type, body, fields)` · `cert_issued(id, serial_no, student_id, type, data, issued_by, qr_token, status)`
 
-### library (`lib_*`) · transport (`trn_*`) · hostel (`hst_*`) · inventory (`inv_*`) · health (`hlt_*`) · visitors (`vis_*`) · payroll (`pay_*`) · expenses (`exp_*`) · helpdesk (`hd_*`) · alumni (`alm_*`)
+### library (`lib_*`)
+
+**Implemented (slice 1, migration `library_resources`):** `lib_resources(id, school_id, academic_year_id → academic_years restrict, title 3–150, description ≤ 2000 (never audited), kind check file|link, category check notes|worksheet|question_paper|ebook|video|other, subject_id → subjects restrict (optional), school_wide, file_id unique (core.files, no FK), file_name, mime check pdf|jpeg|png|webp, size 1–20 MB, url (https, ≤ 500), view_only, status check draft|published|archived, published_at (set unless draft), created_by, updated_by, …)` with a check that a file has a file and no url and a link a url and no file; index (academic_year_id, status) · `lib_resource_targets(id, school_id, resource_id → lib_resources cascade, class_id → classes restrict, section_id → sections restrict, null = whole class)` unique (resource, class, section) via COALESCE; both RLS.
+
+### transport (`trn_*`) · hostel (`hst_*`) · inventory (`inv_*`) · health (`hlt_*`) · visitors (`vis_*`) · payroll (`pay_*`) · expenses (`exp_*`) · helpdesk (`hd_*`) · alumni (`alm_*`)
 
 Defined in each `docs/modules/<key>.md` when the module starts (Phase 7+). Same conventions apply.
 

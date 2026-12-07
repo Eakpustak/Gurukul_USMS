@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { createFiles } from '../src/modules/core-files/index.js';
 import { createSigner } from '../src/modules/core-files/services/signing.js';
 import { sniff } from '../src/modules/core-files/services/sniff.js';
 import {
@@ -84,6 +85,28 @@ describe('core.files basics', () => {
     expect(s.verify('school-b', 'id-1', exp, sig, false, 1_000_000_000_000)).toBe(false);
     expect(s.verify('school-a', 'id-1', exp, sig, true, 1_000_000_000_000)).toBe(false);
     expect(s.verify('school-a', 'id-1', exp, sig, false, 1_000_000_000_000 + 301_000)).toBe(false);
+  });
+
+  it('a caller may raise the size cap for one use, but never above 20 MB', async () => {
+    const files = createFiles(t.ctx, {
+      put: async () => {},
+      get: async () => Buffer.alloc(0),
+      remove: async () => {},
+    });
+    const pdf = (mb: number) => Buffer.concat([PDF, Buffer.alloc(mb * 1024 * 1024)]);
+    const store = (data: Buffer, maxBytes?: number) =>
+      files.store(t.db, {
+        data,
+        fileName: 'a.pdf',
+        kind: 'document',
+        ownerType: 'test',
+        ownerId: studentId,
+        actorId: null,
+        maxBytes,
+      });
+    await expect(store(pdf(6))).rejects.toThrow('larger than 5 MB');
+    await expect(store(pdf(11), 10 * 1024 * 1024)).rejects.toThrow('larger than 10 MB');
+    await expect(store(pdf(21), 50 * 1024 * 1024)).rejects.toThrow('larger than 20 MB');
   });
 });
 

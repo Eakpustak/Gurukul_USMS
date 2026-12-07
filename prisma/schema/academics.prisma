@@ -26,6 +26,8 @@ model SchoolClass {
   examResultClasses ExamResultClass[]
 
   // (academic_year_id, name, stream) is unique with NULLS NOT DISTINCT — see the migration SQL.
+  libraryTargets LibraryResourceTarget[]
+
   @@index([academicYearId, sortOrder])
   @@map("classes")
 }
@@ -55,6 +57,10 @@ model Section {
   examSheets         ExamSheet[]
   ttLessonSections   TtLessonSection[]
 
+  homework Homework[]
+
+  libraryTargets LibraryResourceTarget[]
+
   @@unique([classId, name])
   @@map("sections")
 }
@@ -81,6 +87,10 @@ model Subject {
   ttLessons  TtLesson[]
 
   // Lower-case name is unique per school too — see the migration SQL.
+  homework Homework[]
+
+  libraryResources LibraryResource[]
+
   @@unique([schoolId, code])
   @@map("subjects")
 }

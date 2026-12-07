@@ -2,29 +2,29 @@
 
 /// One row per school (ADR-020).
 model SchoolProfile {
-  id            String   @id @default(uuid(7)) @db.Uuid
+  id            String    @id @default(uuid(7)) @db.Uuid
   /// Owning school (ADR-020). Filled from the tenant context; RLS enforces it.
-  schoolId      String   @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
-  school        School   @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  schoolId      String    @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school        School    @relation(fields: [schoolId], references: [id], onDelete: Restrict)
   name          String
   address       String?
   /// Board affiliation number (e.g. CBSE).
-  affiliationNo String?  @map("affiliation_no")
+  affiliationNo String?   @map("affiliation_no")
   /// UDISE+ school code (11 digits).
-  udiseCode     String?  @map("udise_code")
+  udiseCode     String?   @map("udise_code")
   phone         String?
   email         String?
   website       String?
   /// cbse | icse | state | other — drives subject starters and (later) grading defaults.
   board         String?
   /// Free text, e.g. "BSE Odisha" for a state board.
-  boardName     String?  @map("board_name")
-  updatedBy     String?  @map("updated_by") @db.Uuid
+  boardName     String?   @map("board_name")
+  updatedBy     String?   @map("updated_by") @db.Uuid
   /// Setup guide (core.settings): hidden from the dashboard, and steps marked done by hand.
   setupHiddenAt DateTime? @map("setup_hidden_at") @db.Timestamptz
   setupMarked   String[]  @default([]) @map("setup_marked")
-  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz
-  updatedAt     DateTime @updatedAt @map("updated_at") @db.Timestamptz
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt     DateTime  @updatedAt @map("updated_at") @db.Timestamptz
 
   @@unique([schoolId])
   @@map("school_profile")
@@ -69,6 +69,10 @@ model AcademicYear {
   feeCarriedTo       FeeCarryForward[]   @relation("CarryTo")
   feeCreditRefunds   FeeCreditRefund[]
   feeOpeningBatches  FeeOpeningBatch[]
+
+  homework Homework[]
+
+  libraryResources LibraryResource[]
 
   @@unique([schoolId, label])
   @@index([schoolId, startDate])

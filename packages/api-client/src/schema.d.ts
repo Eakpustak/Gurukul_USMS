@@ -20296,6 +20296,2043 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/homework/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Sections you may see this year, with the subjects you may set homework for */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            today: string;
+                            sections: {
+                                /** Format: uuid */
+                                id: string;
+                                label: string;
+                                subjects: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                    canSet: boolean;
+                                }[];
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/homework": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A section’s homework, latest due first */
+        get: {
+            parameters: {
+                query: {
+                    sectionId: string;
+                    from?: string;
+                    to?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                sectionId: string;
+                                sectionLabel: string;
+                                /** Format: uuid */
+                                subjectId: string;
+                                subjectName: string;
+                                title: string;
+                                details: string | null;
+                                setOn: string;
+                                dueOn: string;
+                                setBy: string | null;
+                                canManage: boolean;
+                                handIns: number;
+                                closedAt: string | null;
+                                files: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    fileName: string;
+                                    mime: string;
+                                    size: number;
+                                    url: string;
+                                }[];
+                                updatedAt: string;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Set homework for a section and subject; the section’s parents are told */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        sectionId: string;
+                        /** Format: uuid */
+                        subjectId: string;
+                        title: string;
+                        details?: string | null;
+                        /** Format: date */
+                        dueOn: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            /** Format: uuid */
+                            sectionId: string;
+                            sectionLabel: string;
+                            /** Format: uuid */
+                            subjectId: string;
+                            subjectName: string;
+                            title: string;
+                            details: string | null;
+                            setOn: string;
+                            dueOn: string;
+                            setBy: string | null;
+                            canManage: boolean;
+                            handIns: number;
+                            closedAt: string | null;
+                            files: {
+                                /** Format: uuid */
+                                id: string;
+                                fileName: string;
+                                mime: string;
+                                size: number;
+                                url: string;
+                            }[];
+                            updatedAt: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/homework/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove homework */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        /** Change the title, details or due date (parents aren’t told again) */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        title?: string;
+                        details?: string | null;
+                        /** Format: date */
+                        dueOn?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            /** Format: uuid */
+                            sectionId: string;
+                            sectionLabel: string;
+                            /** Format: uuid */
+                            subjectId: string;
+                            subjectName: string;
+                            title: string;
+                            details: string | null;
+                            setOn: string;
+                            dueOn: string;
+                            setBy: string | null;
+                            canManage: boolean;
+                            handIns: number;
+                            closedAt: string | null;
+                            files: {
+                                /** Format: uuid */
+                                id: string;
+                                fileName: string;
+                                mime: string;
+                                size: number;
+                                url: string;
+                            }[];
+                            updatedAt: string;
+                        };
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/api/v1/homework/children/{studentId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A parent’s view of their child’s homework: due soon, then the last 14 days */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    studentId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            today: string;
+                            data: {
+                                /** Format: uuid */
+                                id: string;
+                                subjectName: string;
+                                title: string;
+                                details: string | null;
+                                setOn: string;
+                                dueOn: string;
+                                closed: boolean;
+                                handIn: {
+                                    /** @enum {string} */
+                                    status: "draft" | "handed_in" | "reviewed";
+                                    late: boolean;
+                                    mark: ("well_done" | "good" | "needs_work") | null;
+                                    returned: boolean;
+                                } | null;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/homework/{id}/hand-ins": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Who in the section has handed in this homework (drafts count as not yet) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            today: string;
+                            homework: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                sectionId: string;
+                                sectionLabel: string;
+                                /** Format: uuid */
+                                subjectId: string;
+                                subjectName: string;
+                                title: string;
+                                details: string | null;
+                                setOn: string;
+                                dueOn: string;
+                                setBy: string | null;
+                                canManage: boolean;
+                                handIns: number;
+                                closedAt: string | null;
+                                files: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    fileName: string;
+                                    mime: string;
+                                    size: number;
+                                    url: string;
+                                }[];
+                                updatedAt: string;
+                            };
+                            counts: {
+                                handedIn: number;
+                                reviewed: number;
+                                late: number;
+                                sentBack: number;
+                                notYet: number;
+                            };
+                            students: {
+                                /** Format: uuid */
+                                studentId: string;
+                                name: string;
+                                rollNo: number | null;
+                                handIn: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    /** @enum {string} */
+                                    status: "draft" | "handed_in" | "reviewed";
+                                    text: string | null;
+                                    files: {
+                                        /** Format: uuid */
+                                        id: string;
+                                        fileName: string;
+                                        mime: string;
+                                        size: number;
+                                        url: string;
+                                    }[];
+                                    handedInAt: string | null;
+                                    late: boolean;
+                                    review: {
+                                        /** @enum {string} */
+                                        mark: "well_done" | "good" | "needs_work";
+                                        remark: string | null;
+                                        reviewedAt: string;
+                                    } | null;
+                                    returned: {
+                                        note: string;
+                                        returnedAt: string;
+                                    } | null;
+                                } | null;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/homework/children/{studentId}/{homeworkId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One homework of a parent’s child, with the hand-in so far */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    studentId: string;
+                    homeworkId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            today: string;
+                            homework: {
+                                /** Format: uuid */
+                                id: string;
+                                subjectName: string;
+                                title: string;
+                                details: string | null;
+                                setOn: string;
+                                dueOn: string;
+                                closed: boolean;
+                                files: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    fileName: string;
+                                    mime: string;
+                                    size: number;
+                                    url: string;
+                                }[];
+                            };
+                            handIn: {
+                                /** Format: uuid */
+                                id: string;
+                                /** @enum {string} */
+                                status: "draft" | "handed_in" | "reviewed";
+                                text: string | null;
+                                files: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    fileName: string;
+                                    mime: string;
+                                    size: number;
+                                    url: string;
+                                }[];
+                                handedInAt: string | null;
+                                late: boolean;
+                                review: {
+                                    /** @enum {string} */
+                                    mark: "well_done" | "good" | "needs_work";
+                                    remark: string | null;
+                                    reviewedAt: string;
+                                } | null;
+                                returned: {
+                                    note: string;
+                                    returnedAt: string;
+                                } | null;
+                            } | null;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/homework/children/{studentId}/{homeworkId}/hand-in": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Save the written answer of a draft hand-in */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    studentId: string;
+                    homeworkId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        text: string | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            today: string;
+                            homework: {
+                                /** Format: uuid */
+                                id: string;
+                                subjectName: string;
+                                title: string;
+                                details: string | null;
+                                setOn: string;
+                                dueOn: string;
+                                closed: boolean;
+                                files: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    fileName: string;
+                                    mime: string;
+                                    size: number;
+                                    url: string;
+                                }[];
+                            };
+                            handIn: {
+                                /** Format: uuid */
+                                id: string;
+                                /** @enum {string} */
+                                status: "draft" | "handed_in" | "reviewed";
+                                text: string | null;
+                                files: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    fileName: string;
+                                    mime: string;
+                                    size: number;
+                                    url: string;
+                                }[];
+                                handedInAt: string | null;
+                                late: boolean;
+                                review: {
+                                    /** @enum {string} */
+                                    mark: "well_done" | "good" | "needs_work";
+                                    remark: string | null;
+                                    reviewedAt: string;
+                                } | null;
+                                returned: {
+                                    note: string;
+                                    returnedAt: string;
+                                } | null;
+                            } | null;
+                        };
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/homework/children/{studentId}/{homeworkId}/hand-in/files": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add a photo or PDF to a draft hand-in (JPG/PNG/PDF ≤ 10 MB, up to 5) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    studentId: string;
+                    homeworkId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        fileName: string;
+                        /** Format: byte */
+                        file: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            today: string;
+                            homework: {
+                                /** Format: uuid */
+                                id: string;
+                                subjectName: string;
+                                title: string;
+                                details: string | null;
+                                setOn: string;
+                                dueOn: string;
+                                closed: boolean;
+                                files: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    fileName: string;
+                                    mime: string;
+                                    size: number;
+                                    url: string;
+                                }[];
+                            };
+                            handIn: {
+                                /** Format: uuid */
+                                id: string;
+                                /** @enum {string} */
+                                status: "draft" | "handed_in" | "reviewed";
+                                text: string | null;
+                                files: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    fileName: string;
+                                    mime: string;
+                                    size: number;
+                                    url: string;
+                                }[];
+                                handedInAt: string | null;
+                                late: boolean;
+                                review: {
+                                    /** @enum {string} */
+                                    mark: "well_done" | "good" | "needs_work";
+                                    remark: string | null;
+                                    reviewedAt: string;
+                                } | null;
+                                returned: {
+                                    note: string;
+                                    returnedAt: string;
+                                } | null;
+                            } | null;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/homework/children/{studentId}/{homeworkId}/hand-in/files/{fileId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove a file from a draft hand-in */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    studentId: string;
+                    homeworkId: string;
+                    fileId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            today: string;
+                            homework: {
+                                /** Format: uuid */
+                                id: string;
+                                subjectName: string;
+                                title: string;
+                                details: string | null;
+                                setOn: string;
+                                dueOn: string;
+                                closed: boolean;
+                                files: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    fileName: string;
+                                    mime: string;
+                                    size: number;
+                                    url: string;
+                                }[];
+                            };
+                            handIn: {
+                                /** Format: uuid */
+                                id: string;
+                                /** @enum {string} */
+                                status: "draft" | "handed_in" | "reviewed";
+                                text: string | null;
+                                files: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    fileName: string;
+                                    mime: string;
+                                    size: number;
+                                    url: string;
+                                }[];
+                                handedInAt: string | null;
+                                late: boolean;
+                                review: {
+                                    /** @enum {string} */
+                                    mark: "well_done" | "good" | "needs_work";
+                                    remark: string | null;
+                                    reviewedAt: string;
+                                } | null;
+                                returned: {
+                                    note: string;
+                                    returnedAt: string;
+                                } | null;
+                            } | null;
+                        };
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/homework/children/{studentId}/{homeworkId}/hand-in/submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Hand in (final; Late after the due date) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    studentId: string;
+                    homeworkId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            today: string;
+                            homework: {
+                                /** Format: uuid */
+                                id: string;
+                                subjectName: string;
+                                title: string;
+                                details: string | null;
+                                setOn: string;
+                                dueOn: string;
+                                closed: boolean;
+                                files: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    fileName: string;
+                                    mime: string;
+                                    size: number;
+                                    url: string;
+                                }[];
+                            };
+                            handIn: {
+                                /** Format: uuid */
+                                id: string;
+                                /** @enum {string} */
+                                status: "draft" | "handed_in" | "reviewed";
+                                text: string | null;
+                                files: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    fileName: string;
+                                    mime: string;
+                                    size: number;
+                                    url: string;
+                                }[];
+                                handedInAt: string | null;
+                                late: boolean;
+                                review: {
+                                    /** @enum {string} */
+                                    mark: "well_done" | "good" | "needs_work";
+                                    remark: string | null;
+                                    reviewedAt: string;
+                                } | null;
+                                returned: {
+                                    note: string;
+                                    returnedAt: string;
+                                } | null;
+                            } | null;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/homework/{id}/hand-ins/{studentId}/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Review handed-in work: a mark and a remark; the child’s parents are told */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                    studentId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        mark: "well_done" | "good" | "needs_work";
+                        remark?: string | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            today: string;
+                            homework: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                sectionId: string;
+                                sectionLabel: string;
+                                /** Format: uuid */
+                                subjectId: string;
+                                subjectName: string;
+                                title: string;
+                                details: string | null;
+                                setOn: string;
+                                dueOn: string;
+                                setBy: string | null;
+                                canManage: boolean;
+                                handIns: number;
+                                closedAt: string | null;
+                                files: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    fileName: string;
+                                    mime: string;
+                                    size: number;
+                                    url: string;
+                                }[];
+                                updatedAt: string;
+                            };
+                            counts: {
+                                handedIn: number;
+                                reviewed: number;
+                                late: number;
+                                sentBack: number;
+                                notYet: number;
+                            };
+                            students: {
+                                /** Format: uuid */
+                                studentId: string;
+                                name: string;
+                                rollNo: number | null;
+                                handIn: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    /** @enum {string} */
+                                    status: "draft" | "handed_in" | "reviewed";
+                                    text: string | null;
+                                    files: {
+                                        /** Format: uuid */
+                                        id: string;
+                                        fileName: string;
+                                        mime: string;
+                                        size: number;
+                                        url: string;
+                                    }[];
+                                    handedInAt: string | null;
+                                    late: boolean;
+                                    review: {
+                                        /** @enum {string} */
+                                        mark: "well_done" | "good" | "needs_work";
+                                        remark: string | null;
+                                        reviewedAt: string;
+                                    } | null;
+                                    returned: {
+                                        note: string;
+                                        returnedAt: string;
+                                    } | null;
+                                } | null;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/homework/{id}/hand-ins/{studentId}/send-back": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Send handed-in work back to redo, with a note; the child’s parents are told */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                    studentId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        note: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            today: string;
+                            homework: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                sectionId: string;
+                                sectionLabel: string;
+                                /** Format: uuid */
+                                subjectId: string;
+                                subjectName: string;
+                                title: string;
+                                details: string | null;
+                                setOn: string;
+                                dueOn: string;
+                                setBy: string | null;
+                                canManage: boolean;
+                                handIns: number;
+                                closedAt: string | null;
+                                files: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    fileName: string;
+                                    mime: string;
+                                    size: number;
+                                    url: string;
+                                }[];
+                                updatedAt: string;
+                            };
+                            counts: {
+                                handedIn: number;
+                                reviewed: number;
+                                late: number;
+                                sentBack: number;
+                                notYet: number;
+                            };
+                            students: {
+                                /** Format: uuid */
+                                studentId: string;
+                                name: string;
+                                rollNo: number | null;
+                                handIn: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    /** @enum {string} */
+                                    status: "draft" | "handed_in" | "reviewed";
+                                    text: string | null;
+                                    files: {
+                                        /** Format: uuid */
+                                        id: string;
+                                        fileName: string;
+                                        mime: string;
+                                        size: number;
+                                        url: string;
+                                    }[];
+                                    handedInAt: string | null;
+                                    late: boolean;
+                                    review: {
+                                        /** @enum {string} */
+                                        mark: "well_done" | "good" | "needs_work";
+                                        remark: string | null;
+                                        reviewedAt: string;
+                                    } | null;
+                                    returned: {
+                                        note: string;
+                                        returnedAt: string;
+                                    } | null;
+                                } | null;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/homework/{id}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Close to new hand-ins and redos */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            /** Format: uuid */
+                            sectionId: string;
+                            sectionLabel: string;
+                            /** Format: uuid */
+                            subjectId: string;
+                            subjectName: string;
+                            title: string;
+                            details: string | null;
+                            setOn: string;
+                            dueOn: string;
+                            setBy: string | null;
+                            canManage: boolean;
+                            handIns: number;
+                            closedAt: string | null;
+                            files: {
+                                /** Format: uuid */
+                                id: string;
+                                fileName: string;
+                                mime: string;
+                                size: number;
+                                url: string;
+                            }[];
+                            updatedAt: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/homework/{id}/reopen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reopen to hand-ins */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            /** Format: uuid */
+                            sectionId: string;
+                            sectionLabel: string;
+                            /** Format: uuid */
+                            subjectId: string;
+                            subjectName: string;
+                            title: string;
+                            details: string | null;
+                            setOn: string;
+                            dueOn: string;
+                            setBy: string | null;
+                            canManage: boolean;
+                            handIns: number;
+                            closedAt: string | null;
+                            files: {
+                                /** Format: uuid */
+                                id: string;
+                                fileName: string;
+                                mime: string;
+                                size: number;
+                                url: string;
+                            }[];
+                            updatedAt: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/homework/{id}/files": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Attach a worksheet or photo (JPG/PNG/PDF ≤ 10 MB, up to 5) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        fileName: string;
+                        /** Format: byte */
+                        file: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            /** Format: uuid */
+                            sectionId: string;
+                            sectionLabel: string;
+                            /** Format: uuid */
+                            subjectId: string;
+                            subjectName: string;
+                            title: string;
+                            details: string | null;
+                            setOn: string;
+                            dueOn: string;
+                            setBy: string | null;
+                            canManage: boolean;
+                            handIns: number;
+                            closedAt: string | null;
+                            files: {
+                                /** Format: uuid */
+                                id: string;
+                                fileName: string;
+                                mime: string;
+                                size: number;
+                                url: string;
+                            }[];
+                            updatedAt: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/homework/{id}/files/{fileId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove an attachment */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                    fileId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            /** Format: uuid */
+                            sectionId: string;
+                            sectionLabel: string;
+                            /** Format: uuid */
+                            subjectId: string;
+                            subjectName: string;
+                            title: string;
+                            details: string | null;
+                            setOn: string;
+                            dueOn: string;
+                            setBy: string | null;
+                            canManage: boolean;
+                            handIns: number;
+                            closedAt: string | null;
+                            files: {
+                                /** Format: uuid */
+                                id: string;
+                                fileName: string;
+                                mime: string;
+                                size: number;
+                                url: string;
+                            }[];
+                            updatedAt: string;
+                        };
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/library/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** This year’s classes, sections and subjects, and where you may add material */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            yearId: string | null;
+                            canAddAnywhere: boolean;
+                            classes: {
+                                /** Format: uuid */
+                                id: string;
+                                label: string;
+                                subjects: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                }[];
+                                sections: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                    anySubject: boolean;
+                                    subjectIds: string[];
+                                }[];
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/library/resources": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Library material this year (drafts and archived only where you may manage) */
+        get: {
+            parameters: {
+                query?: {
+                    classId?: string;
+                    subjectId?: string;
+                    category?: "notes" | "worksheet" | "question_paper" | "ebook" | "video" | "other";
+                    status?: "draft" | "published" | "archived";
+                    q?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                /** Format: uuid */
+                                id: string;
+                                title: string;
+                                description: string | null;
+                                /** @enum {string} */
+                                kind: "file" | "link";
+                                /** @enum {string} */
+                                category: "notes" | "worksheet" | "question_paper" | "ebook" | "video" | "other";
+                                subjectId: string | null;
+                                subjectName: string | null;
+                                schoolWide: boolean;
+                                targets: {
+                                    /** Format: uuid */
+                                    classId: string;
+                                    sectionId: string | null;
+                                    label: string;
+                                }[];
+                                file: {
+                                    fileName: string;
+                                    mime: string;
+                                    size: number;
+                                    viewUrl: string;
+                                    downloadUrl: string | null;
+                                } | null;
+                                url: string | null;
+                                viewOnly: boolean;
+                                /** @enum {string} */
+                                status: "draft" | "published" | "archived";
+                                publishedAt: string | null;
+                                updatedAt: string;
+                                canManage: boolean;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Add material as a draft: a file (PDF / JPG / PNG ≤ 20 MB) or an https link */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        title: string;
+                        description?: string | null;
+                        /** @enum {string} */
+                        category: "notes" | "worksheet" | "question_paper" | "ebook" | "video" | "other";
+                        subjectId?: string | null;
+                        audience: {
+                            schoolWide: boolean;
+                            /** @default [] */
+                            classIds?: string[];
+                            /** @default [] */
+                            sectionIds?: string[];
+                        };
+                        /** @default false */
+                        viewOnly?: boolean;
+                        file?: {
+                            fileName: string;
+                            /** Format: byte */
+                            data: string;
+                        };
+                        /** Format: uri */
+                        url?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            title: string;
+                            description: string | null;
+                            /** @enum {string} */
+                            kind: "file" | "link";
+                            /** @enum {string} */
+                            category: "notes" | "worksheet" | "question_paper" | "ebook" | "video" | "other";
+                            subjectId: string | null;
+                            subjectName: string | null;
+                            schoolWide: boolean;
+                            targets: {
+                                /** Format: uuid */
+                                classId: string;
+                                sectionId: string | null;
+                                label: string;
+                            }[];
+                            file: {
+                                fileName: string;
+                                mime: string;
+                                size: number;
+                                viewUrl: string;
+                                downloadUrl: string | null;
+                            } | null;
+                            url: string | null;
+                            viewOnly: boolean;
+                            /** @enum {string} */
+                            status: "draft" | "published" | "archived";
+                            publishedAt: string | null;
+                            updatedAt: string;
+                            canManage: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/library/resources/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One resource */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            title: string;
+                            description: string | null;
+                            /** @enum {string} */
+                            kind: "file" | "link";
+                            /** @enum {string} */
+                            category: "notes" | "worksheet" | "question_paper" | "ebook" | "video" | "other";
+                            subjectId: string | null;
+                            subjectName: string | null;
+                            schoolWide: boolean;
+                            targets: {
+                                /** Format: uuid */
+                                classId: string;
+                                sectionId: string | null;
+                                label: string;
+                            }[];
+                            file: {
+                                fileName: string;
+                                mime: string;
+                                size: number;
+                                viewUrl: string;
+                                downloadUrl: string | null;
+                            } | null;
+                            url: string | null;
+                            viewOnly: boolean;
+                            /** @enum {string} */
+                            status: "draft" | "published" | "archived";
+                            publishedAt: string | null;
+                            updatedAt: string;
+                            canManage: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        /** Delete a draft */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        /** Change details, who it’s for, the link or view only */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        title?: string;
+                        description?: string | null;
+                        /** @enum {string} */
+                        category?: "notes" | "worksheet" | "question_paper" | "ebook" | "video" | "other";
+                        subjectId?: string | null;
+                        audience?: {
+                            schoolWide: boolean;
+                            /** @default [] */
+                            classIds?: string[];
+                            /** @default [] */
+                            sectionIds?: string[];
+                        };
+                        viewOnly?: boolean;
+                        /** Format: uri */
+                        url?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            title: string;
+                            description: string | null;
+                            /** @enum {string} */
+                            kind: "file" | "link";
+                            /** @enum {string} */
+                            category: "notes" | "worksheet" | "question_paper" | "ebook" | "video" | "other";
+                            subjectId: string | null;
+                            subjectName: string | null;
+                            schoolWide: boolean;
+                            targets: {
+                                /** Format: uuid */
+                                classId: string;
+                                sectionId: string | null;
+                                label: string;
+                            }[];
+                            file: {
+                                fileName: string;
+                                mime: string;
+                                size: number;
+                                viewUrl: string;
+                                downloadUrl: string | null;
+                            } | null;
+                            url: string | null;
+                            viewOnly: boolean;
+                            /** @enum {string} */
+                            status: "draft" | "published" | "archived";
+                            publishedAt: string | null;
+                            updatedAt: string;
+                            canManage: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/api/v1/library/resources/{id}/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Replace the file (the old one’s links stop working) */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        fileName: string;
+                        /** Format: byte */
+                        data: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            title: string;
+                            description: string | null;
+                            /** @enum {string} */
+                            kind: "file" | "link";
+                            /** @enum {string} */
+                            category: "notes" | "worksheet" | "question_paper" | "ebook" | "video" | "other";
+                            subjectId: string | null;
+                            subjectName: string | null;
+                            schoolWide: boolean;
+                            targets: {
+                                /** Format: uuid */
+                                classId: string;
+                                sectionId: string | null;
+                                label: string;
+                            }[];
+                            file: {
+                                fileName: string;
+                                mime: string;
+                                size: number;
+                                viewUrl: string;
+                                downloadUrl: string | null;
+                            } | null;
+                            url: string | null;
+                            viewOnly: boolean;
+                            /** @enum {string} */
+                            status: "draft" | "published" | "archived";
+                            publishedAt: string | null;
+                            updatedAt: string;
+                            canManage: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/library/resources/{id}/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Publish (from draft or archived) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            title: string;
+                            description: string | null;
+                            /** @enum {string} */
+                            kind: "file" | "link";
+                            /** @enum {string} */
+                            category: "notes" | "worksheet" | "question_paper" | "ebook" | "video" | "other";
+                            subjectId: string | null;
+                            subjectName: string | null;
+                            schoolWide: boolean;
+                            targets: {
+                                /** Format: uuid */
+                                classId: string;
+                                sectionId: string | null;
+                                label: string;
+                            }[];
+                            file: {
+                                fileName: string;
+                                mime: string;
+                                size: number;
+                                viewUrl: string;
+                                downloadUrl: string | null;
+                            } | null;
+                            url: string | null;
+                            viewOnly: boolean;
+                            /** @enum {string} */
+                            status: "draft" | "published" | "archived";
+                            publishedAt: string | null;
+                            updatedAt: string;
+                            canManage: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/library/resources/{id}/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Archive (parents stop seeing it) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            title: string;
+                            description: string | null;
+                            /** @enum {string} */
+                            kind: "file" | "link";
+                            /** @enum {string} */
+                            category: "notes" | "worksheet" | "question_paper" | "ebook" | "video" | "other";
+                            subjectId: string | null;
+                            subjectName: string | null;
+                            schoolWide: boolean;
+                            targets: {
+                                /** Format: uuid */
+                                classId: string;
+                                sectionId: string | null;
+                                label: string;
+                            }[];
+                            file: {
+                                fileName: string;
+                                mime: string;
+                                size: number;
+                                viewUrl: string;
+                                downloadUrl: string | null;
+                            } | null;
+                            url: string | null;
+                            viewOnly: boolean;
+                            /** @enum {string} */
+                            status: "draft" | "published" | "archived";
+                            publishedAt: string | null;
+                            updatedAt: string;
+                            canManage: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/library/children/{studentId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Published material for a parent’s child: their class, section and the whole school */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    studentId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                /** Format: uuid */
+                                id: string;
+                                title: string;
+                                description: string | null;
+                                /** @enum {string} */
+                                kind: "file" | "link";
+                                /** @enum {string} */
+                                category: "notes" | "worksheet" | "question_paper" | "ebook" | "video" | "other";
+                                subjectId: string | null;
+                                subjectName: string | null;
+                                schoolWide: boolean;
+                                targets: {
+                                    /** Format: uuid */
+                                    classId: string;
+                                    sectionId: string | null;
+                                    label: string;
+                                }[];
+                                file: {
+                                    fileName: string;
+                                    mime: string;
+                                    size: number;
+                                    viewUrl: string;
+                                    downloadUrl: string | null;
+                                } | null;
+                                url: string | null;
+                                viewOnly: boolean;
+                                /** @enum {string} */
+                                status: "draft" | "published" | "archived";
+                                publishedAt: string | null;
+                                updatedAt: string;
+                                canManage: boolean;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {

@@ -85,7 +85,7 @@ Legend: ✅ exit criteria · 📦 deliverables
 
 📦
 
-- `library` digital resources v1 (upload, class/section/subject assignment, student access, PDF preview) + `homework` (assign, submit, review) linked to library resources; daily class diary
+- `library` digital resources v1 (upload, class/section/subject assignment, student access, PDF preview) (library slice 1 done: files and https links for the whole school, classes or sections, draft / publish / archive, parent Library card, view only; rules `library.md §13`) + `homework` (assign, submit, review) (homework slice 1 done: set / change / remove per section and subject, parents told and see a Homework card; slice 2 done: parents hand in an answer and photos / PDFs, Late after the due date, staff hand-in list; slice 3 done: review with a mark and remark, send back to redo, close / reopen, teacher attachments; rules `homework.md §13`) linked to library resources; daily class diary
 - `communication` v2: SMS/WhatsApp broadcast, templates, delivery log, emergency alert, PTM booking
 - `leave` (staff + student leave workflow), substitution
 - `timetable` v2 (substitutions); teacher daily teaching diary and syllabus progress

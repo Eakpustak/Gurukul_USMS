@@ -27,3 +27,5 @@ export * from './schemas/platform.js';
 export * from './schemas/setup.js';
 export * from './schemas/billing.js';
 export * from './schemas/gst.js';
+export * from './schemas/homework.js';
+export * from './schemas/library.js';

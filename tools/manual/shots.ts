@@ -112,6 +112,33 @@ const SHOTS: Shot[] = [
     act: () => `await click('New notice'); await wait(700);`,
   },
   { name: 'events', who: 'office', path: () => '/events' },
+  { name: 'homework', who: 'meena', path: (c) => `/homework?section=${c.ids.s8A}` },
+  {
+    name: 'homework-set',
+    who: 'meena',
+    path: (c) => `/homework?section=${c.ids.s8A}`,
+    act: () => `await click('Set homework'); await wait(700);`,
+  },
+  {
+    name: 'homework-hand-ins',
+    who: 'meena',
+    path: (c) => `/homework?section=${c.ids.s8A}`,
+    act: () => `await click('handed in, see hand-ins'); await wait(700);`,
+  },
+  {
+    name: 'parent-hand-in',
+    who: 'parent',
+    phone: true,
+    path: () => '/family',
+    act: () => `await click('Read chapter 3 and write a summary'); await wait(700);`,
+  },
+  { name: 'library', who: 'office', path: () => '/library' },
+  {
+    name: 'library-add',
+    who: 'meena',
+    path: () => '/library',
+    act: () => `await click('Add material'); await wait(700);`,
+  },
   { name: 'timetable-bells', who: 'office', path: () => '/timetable', height: 1000 },
   {
     name: 'timetable-grid',

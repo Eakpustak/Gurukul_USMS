@@ -941,6 +941,101 @@ export async function seedDemoSchool(databaseUrl: string, filesDir: string) {
         });
     });
 
+    await soft('library', async () => {
+      const pdf = Buffer.from('%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n').toString(
+        'base64',
+      );
+      const items = [
+        [
+          'office',
+          'School syllabus 2026-27',
+          'other',
+          null,
+          { schoolWide: true, classIds: [], sectionIds: [] },
+          true,
+          null,
+        ],
+        [
+          'meena',
+          'Chapter 4 notes: Fractions',
+          'notes',
+          'MATH',
+          { schoolWide: false, classIds: [], sectionIds: [s8A] },
+          false,
+          null,
+        ],
+        [
+          'meena',
+          'Fractions practice worksheet',
+          'worksheet',
+          'MATH',
+          { schoolWide: false, classIds: [], sectionIds: [s8A] },
+          false,
+          null,
+        ],
+        [
+          'kavya',
+          'Reading aloud: The Necklace',
+          'video',
+          'ENG',
+          { schoolWide: false, classIds: [], sectionIds: [s8A] },
+          false,
+          'https://ncert.nic.in/textbook.php',
+        ],
+      ] as const;
+      for (const [who, title, category, subject, audience, viewOnly, url] of items) {
+        const r = await api(who, 'POST', '/library/resources', {
+          title,
+          category,
+          subjectId: subject ? sub[subject] : null,
+          audience,
+          viewOnly,
+          ...(url ? { url } : { file: { fileName: `${title.split(':')[0]}.pdf`, data: pdf } }),
+        });
+        await api(who, 'POST', `/library/resources/${r.id}/publish`);
+      }
+    });
+
+    await soft('homework', async () => {
+      for (const [who, subject, title, details, due] of [
+        [
+          'meena',
+          'MATH',
+          'Exercise 4.2, questions 1–10',
+          'Show your working. Use the ruled notebook.',
+          1,
+        ],
+        [
+          'kavya',
+          'ENG',
+          'Read chapter 3 and write a summary',
+          'About 150 words, in your own words.',
+          3,
+        ],
+        ['ravi', 'SCI', 'Draw and label a plant cell', null, 5],
+      ] as const) {
+        const hw = await api(who, 'POST', '/homework', {
+          sectionId: s8A,
+          subjectId: sub[subject],
+          title,
+          details,
+          dueOn: addDays(today, due),
+        });
+        // Aarav's parent has already handed in the maths.
+        if (subject === 'MATH') {
+          const url = `/homework/children/${aarav}/${hw.id}/hand-in`;
+          await api('parent', 'PUT', url, {
+            text: 'Q1 3/4 · Q2 5/6 · Q3 1/2. Working is in the notebook.',
+          });
+          await api('parent', 'POST', `${url}/submit`);
+          await api('meena', 'PUT', `/homework/${hw.id}/hand-ins/${aarav}/review`, {
+            mark: 'well_done',
+            remark: 'Neat working, Aarav. Check Q3 once more.',
+          });
+        }
+      }
+    });
+
     // Let after-commit work (notifications) finish.
     while ((await ctx.events.dispatchOnce()) > 0);
 

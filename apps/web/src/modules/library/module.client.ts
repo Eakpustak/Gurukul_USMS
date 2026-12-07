@@ -1,0 +1,33 @@
+import { LIBRARY_PERMISSIONS } from '@usms/shared';
+import { defineClientModule } from '../../app/module-kit';
+
+export default defineClientModule({
+  key: 'library',
+  nav: [
+    {
+      label: 'Library',
+      icon: 'library-big',
+      to: '/library',
+      permission: LIBRARY_PERMISSIONS.read,
+    },
+  ],
+  routes: [
+    {
+      path: '/library',
+      title: 'Library',
+      permission: LIBRARY_PERMISSIONS.read,
+      component: () => import('./routes/LibraryPage'),
+    },
+  ],
+  widgets: {},
+  childCards: {
+    'library.child': {
+      order: 35,
+      permission: LIBRARY_PERMISSIONS.childRead,
+      component: () => import('./ChildLibraryCard'),
+    },
+  },
+  commands: [
+    { id: 'library.list', label: 'Library', to: '/library', permission: LIBRARY_PERMISSIONS.read },
+  ],
+});

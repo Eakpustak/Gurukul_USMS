@@ -8,6 +8,8 @@ import { LocalStorage, type StorageDriver } from './storage.js';
 import { tenant } from '../../../platform/tenant.js';
 
 const LIMITS: Record<FileKind, number> = { image: 2 * 1024 * 1024, document: 5 * 1024 * 1024 };
+/** The most any caller may raise a limit to with `maxBytes` (library files, rule 3). */
+const MAX_BYTES = 20 * 1024 * 1024;
 
 /** Optional malware scan hook (SECURITY.md). Plug ClamAV or a cloud scanner in here. */
 export type Scanner = (data: Buffer) => Promise<{ clean: boolean }>;
@@ -34,16 +36,18 @@ export function createFiles(ctx: PlatformContext, driver?: StorageDriver, scan: 
         ownerType: string;
         ownerId: string;
         actorId: string | null;
+        /** A different size cap for this use (homework 10 MB, library 20 MB), at most 20 MB. */
+        maxBytes?: number;
       },
     ) {
       if (input.data.length === 0)
         throw new AppError('VALIDATION_ERROR', 400, 'The file is empty.');
-      const limit = LIMITS[input.kind];
+      const limit = Math.min(input.maxBytes ?? LIMITS[input.kind], MAX_BYTES);
       if (input.data.length > limit) {
         throw new AppError(
           'VALIDATION_ERROR',
           400,
-          `The file is larger than ${limit / 1024 / 1024} MB.`,
+          `The file is larger than ${Math.round((limit / 1024 / 1024) * 10) / 10} MB.`,
         );
       }
       const mime = sniff(input.data);

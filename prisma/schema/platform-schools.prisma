@@ -118,5 +118,13 @@ model School {
   otpChallengeRows OtpChallenge[]
   authSettingsRows AuthSettings[]
 
+  homeworkRows        Homework[]
+  homeworkHandIns     HomeworkHandIn[]
+  homeworkHandInFiles HomeworkHandInFile[]
+  homeworkFiles       HomeworkFile[]
+
+  libraryResources       LibraryResource[]
+  libraryResourceTargets LibraryResourceTarget[]
+
   @@map("schools")
 }
