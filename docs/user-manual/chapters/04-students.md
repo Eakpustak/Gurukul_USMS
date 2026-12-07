@@ -24,7 +24,7 @@ The profile shows the student's details, their parents (tap to call or email), c
 
 - **Edit** details, **change section**, mark a student as **left** or **re-admit** them.
 - Add a **photo** and keep **documents** such as a birth certificate, transfer certificate or previous marksheet (PDF or picture, up to 5 MB).
-- Turn on the **parent app** for a guardian (see *The parent app*).
+- Turn on the **parent app** for a guardian (see _The parent app_).
 
 ![A student's profile with parents, attendance and fees](../images/student-profile.png)
 

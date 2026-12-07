@@ -102,27 +102,27 @@ model TtPeriod {
 /// on one weekday, for one section or several together (combined); `groupName` marks one group of
 /// a split period.
 model TtLesson {
-  id             String            @id @default(uuid(7)) @db.Uuid
-  schoolId       String            @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
-  school         School            @relation(fields: [schoolId], references: [id], onDelete: Restrict)
-  versionId      String            @map("version_id") @db.Uuid
-  version        TtVersion         @relation(fields: [versionId], references: [id], onDelete: Cascade)
+  id        String            @id @default(uuid(7)) @db.Uuid
+  schoolId  String            @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school    School            @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  versionId String            @map("version_id") @db.Uuid
+  version   TtVersion         @relation(fields: [versionId], references: [id], onDelete: Cascade)
   /// 1 = Monday … 7 = Sunday.
-  weekday        Int               @db.SmallInt
-  periodId       String            @map("period_id") @db.Uuid
-  period         TtPeriod          @relation(fields: [periodId], references: [id], onDelete: Restrict)
-  subjectId      String            @map("subject_id") @db.Uuid
-  subject        Subject           @relation(fields: [subjectId], references: [id], onDelete: Restrict)
+  weekday   Int               @db.SmallInt
+  periodId  String            @map("period_id") @db.Uuid
+  period    TtPeriod          @relation(fields: [periodId], references: [id], onDelete: Restrict)
+  subjectId String            @map("subject_id") @db.Uuid
+  subject   Subject           @relation(fields: [subjectId], references: [id], onDelete: Restrict)
   /// Null = no teacher yet.
-  staffId        String?           @map("staff_id") @db.Uuid
-  staff          Staff?            @relation(fields: [staffId], references: [id], onDelete: Restrict)
+  staffId   String?           @map("staff_id") @db.Uuid
+  staff     Staff?            @relation(fields: [staffId], references: [id], onDelete: Restrict)
   /// One group of a split period (e.g. "Sanskrit"); null = the whole section.
-  groupName      String?           @map("group_name")
-  sections       TtLessonSection[]
-  createdBy      String?           @map("created_by") @db.Uuid
-  updatedBy      String?           @map("updated_by") @db.Uuid
-  createdAt      DateTime          @default(now()) @map("created_at") @db.Timestamptz
-  updatedAt      DateTime          @updatedAt @map("updated_at") @db.Timestamptz
+  groupName String?           @map("group_name")
+  sections  TtLessonSection[]
+  createdBy String?           @map("created_by") @db.Uuid
+  updatedBy String?           @map("updated_by") @db.Uuid
+  createdAt DateTime          @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt DateTime          @updatedAt @map("updated_at") @db.Timestamptz
 
   @@index([versionId, weekday])
   @@index([periodId])
