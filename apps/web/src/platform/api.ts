@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { createApiClient } from '@usms/api-client';
 import type {
+  BillingPaymentCreate,
   BillingPlanPut,
   BillingProductCreate,
   BillingSettingsPut,
@@ -328,3 +329,54 @@ export const useInvoices = () =>
     queryFn: () =>
       unwrap(client.GET('/api/v1/platform/billing/invoices', { params: { query: {} } })),
   });
+
+export const useInvoicePayments = (invoiceId: string) =>
+  useQuery({
+    queryKey: [...BILLING, 'payments', invoiceId],
+    queryFn: () =>
+      unwrap(
+        client.GET('/api/v1/platform/billing/invoices/{id}/payments', {
+          params: { path: { id: invoiceId } },
+        }),
+      ),
+  });
+
+export function usePaymentActions(invoiceId: string) {
+  const qc = useQueryClient();
+  const done = (r: unknown) => {
+    qc.setQueryData([...BILLING, 'payments', invoiceId], r);
+    void qc.invalidateQueries({ queryKey: [...BILLING, 'invoices'] });
+  };
+  return {
+    record: useMutation({
+      mutationFn: (body: BillingPaymentCreate) =>
+        unwrap(
+          client.POST('/api/v1/platform/billing/invoices/{id}/payments', {
+            params: { path: { id: invoiceId } },
+            body,
+          }),
+        ),
+      onSuccess: done,
+    }),
+    clear: useMutation({
+      mutationFn: ({ id, clearedOn }: { id: string; clearedOn: string }) =>
+        unwrap(
+          client.POST('/api/v1/platform/billing/payments/{id}/clear', {
+            params: { path: { id } },
+            body: { clearedOn },
+          }),
+        ),
+      onSuccess: done,
+    }),
+    void: useMutation({
+      mutationFn: ({ id, reason }: { id: string; reason: string }) =>
+        unwrap(
+          client.POST('/api/v1/platform/billing/payments/{id}/void', {
+            params: { path: { id } },
+            body: { reason },
+          }),
+        ),
+      onSuccess: done,
+    }),
+  };
+}

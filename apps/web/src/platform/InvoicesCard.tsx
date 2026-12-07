@@ -1,8 +1,15 @@
 import { ArrowLeft, FileText, Printer } from 'lucide-react';
-import { GST_STATES, formatPaise, rupeesInWords, type Invoice } from '@usms/shared';
+import {
+  GST_STATES,
+  INVOICE_STATUS_LABEL,
+  formatPaise,
+  rupeesInWords,
+  type Invoice,
+} from '@usms/shared';
 import { Badge, Button, Card, EmptyState, ErrorState, Skeleton } from '@usms/ui';
 import { ApiError } from '../lib/api';
 import { useInvoices } from './api';
+import { PaymentsPanel, STATUS_TONE } from './PaymentsPanel';
 
 /**
  * Invoices (ADR-026 (7)): raised by the server on each school's count date, one a year. The
@@ -51,7 +58,8 @@ export function InvoicesCard({ onOpen }: { onOpen: (inv: Invoice) => void }) {
                     <th className="px-3 py-2.5 font-medium">Date</th>
                     <th className="px-3 py-2.5 text-right font-medium">Students</th>
                     <th className="px-3 py-2.5 text-right font-medium">Total</th>
-                    <th className="px-4 py-2.5 font-medium">Due</th>
+                    <th className="px-3 py-2.5 font-medium">Due</th>
+                    <th className="px-4 py-2.5 font-medium">Status</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -72,7 +80,17 @@ export function InvoicesCard({ onOpen }: { onOpen: (inv: Invoice) => void }) {
                       <td className="px-3 py-3 text-right tabular-nums">
                         {formatPaise(i.totalPaise)}
                       </td>
-                      <td className="px-4 py-3 text-muted">{fmt(i.dueOn)}</td>
+                      <td className="px-3 py-3 text-muted">{fmt(i.dueOn)}</td>
+                      <td className="px-4 py-3">
+                        <Badge tone={STATUS_TONE[i.balance.status]}>
+                          {INVOICE_STATUS_LABEL[i.balance.status]}
+                        </Badge>
+                        {i.balance.status === 'part' ? (
+                          <span className="ml-2 text-xs tabular-nums text-muted">
+                            {formatPaise(i.balance.balancePaise)} owed
+                          </span>
+                        ) : null}
+                      </td>
                     </tr>
                   ))}
                 </tbody>
@@ -230,6 +248,7 @@ export function InvoicePage({ invoice: i, onBack }: { invoice: Invoice; onBack: 
         </footer>
         {i.totalPaise === 0 ? <Badge tone="neutral">No charge</Badge> : null}
       </article>
+      {i.totalPaise > 0 ? <PaymentsPanel invoice={i} /> : null}
     </div>
   );
 }

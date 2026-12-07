@@ -11,6 +11,11 @@ import {
   BillingProductUpdateSchema,
   BillingSettingsPutSchema,
   BillingSettingsSchema,
+  BillingPaymentClearSchema,
+  BillingPaymentCreateSchema,
+  BillingPaymentParamsSchema,
+  BillingPaymentVoidSchema,
+  InvoicePaymentsSchema,
   InvoiceListQuerySchema,
   InvoiceListSchema,
   InvoiceParamsSchema,
@@ -430,6 +435,76 @@ export function platformAdminRoutes(ctx: PlatformContext) {
             },
           },
           (req) => invoices.get(req.params.id),
+        );
+
+        r.get(
+          '/billing/invoices/:id/payments',
+          {
+            ...signedIn,
+            schema: {
+              tags,
+              summary: 'Payments on an invoice and what is still owed',
+              params: InvoiceParamsSchema,
+              response: { 200: InvoicePaymentsSchema },
+            },
+          },
+          (req) => invoices.payments(req.params.id),
+        );
+
+        r.post(
+          '/billing/invoices/:id/payments',
+          {
+            ...signedIn,
+            schema: {
+              tags,
+              summary: 'Record a payment (bank, UPI or cheque) with any TDS; never more than owed',
+              params: InvoiceParamsSchema,
+              body: BillingPaymentCreateSchema,
+              response: { 201: InvoicePaymentsSchema },
+            },
+          },
+          async (req, reply) =>
+            reply
+              .code(201)
+              .send(
+                await invoices.record(
+                  req.operator!,
+                  req.params.id,
+                  req.body,
+                  new Date(),
+                  where(req),
+                ),
+              ),
+        );
+
+        r.post(
+          '/billing/payments/:id/clear',
+          {
+            ...signedIn,
+            schema: {
+              tags,
+              summary: 'Mark a cheque cleared: from then it counts towards the invoice',
+              params: BillingPaymentParamsSchema,
+              body: BillingPaymentClearSchema,
+              response: { 200: InvoicePaymentsSchema },
+            },
+          },
+          (req) => invoices.clear(req.operator!, req.params.id, req.body, new Date(), where(req)),
+        );
+
+        r.post(
+          '/billing/payments/:id/void',
+          {
+            ...signedIn,
+            schema: {
+              tags,
+              summary: 'Void a payment recorded by mistake (or a bounced cheque), with a reason',
+              params: BillingPaymentParamsSchema,
+              body: BillingPaymentVoidSchema,
+              response: { 200: InvoicePaymentsSchema },
+            },
+          },
+          (req) => invoices.void(req.operator!, req.params.id, req.body.reason, where(req)),
         );
 
         r.get(

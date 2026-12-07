@@ -1039,6 +1039,9 @@ const ACTION: Record<string, string> = {
   'platform.billing.plan.remove': 'Removed a billing plan',
   'platform.billing.settings.save': 'Saved invoice details',
   'platform.billing.invoice.raise': 'Invoice raised (count date)',
+  'platform.billing.payment.record': 'Recorded a payment',
+  'platform.billing.payment.clear': 'Marked a cheque cleared',
+  'platform.billing.payment.void': 'Voided a payment',
   'platform.operator.create': 'Operator added (command line)',
   'platform.operator.reset': 'Operator password reset (command line)',
 };
