@@ -2265,6 +2265,240 @@
         }
       }
     },
+    "/api/v1/platform/billing/settings": {
+      "get": {
+        "summary": "EakPustak’s invoice details, GST rate and SAC (null until set)",
+        "tags": [
+          "platform"
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "settings": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "legalName": {
+                              "type": "string"
+                            },
+                            "gstin": {
+                              "type": "string"
+                            },
+                            "stateCode": {
+                              "type": "string"
+                            },
+                            "address": {
+                              "type": "string"
+                            },
+                            "email": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "gstRateBp": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            "sac": {
+                              "type": "string"
+                            },
+                            "invoicePrefix": {
+                              "type": "string"
+                            },
+                            "updatedAt": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "legalName",
+                            "gstin",
+                            "stateCode",
+                            "address",
+                            "email",
+                            "gstRateBp",
+                            "sac",
+                            "invoicePrefix",
+                            "updatedAt"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "settings"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "summary": "Save EakPustak’s invoice details, GST rate and SAC",
+        "tags": [
+          "platform"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "legalName": {
+                    "type": "string",
+                    "minLength": 3,
+                    "maxLength": 120
+                  },
+                  "gstin": {
+                    "type": "string"
+                  },
+                  "stateCode": {
+                    "type": "string"
+                  },
+                  "address": {
+                    "type": "string",
+                    "minLength": 10,
+                    "maxLength": 300
+                  },
+                  "email": {
+                    "anyOf": [
+                      {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "format": "email",
+                            "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      {
+                        "type": "string",
+                        "enum": [
+                          ""
+                        ]
+                      }
+                    ]
+                  },
+                  "gstRateBp": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 2800
+                  },
+                  "sac": {
+                    "type": "string",
+                    "pattern": "^99\\d{4}$"
+                  },
+                  "invoicePrefix": {
+                    "type": "string",
+                    "pattern": "^[A-Z0-9]{1,5}$"
+                  }
+                },
+                "required": [
+                  "legalName",
+                  "gstin",
+                  "stateCode",
+                  "address",
+                  "gstRateBp",
+                  "sac",
+                  "invoicePrefix"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "settings": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "legalName": {
+                              "type": "string"
+                            },
+                            "gstin": {
+                              "type": "string"
+                            },
+                            "stateCode": {
+                              "type": "string"
+                            },
+                            "address": {
+                              "type": "string"
+                            },
+                            "email": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "gstRateBp": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            "sac": {
+                              "type": "string"
+                            },
+                            "invoicePrefix": {
+                              "type": "string"
+                            },
+                            "updatedAt": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "legalName",
+                            "gstin",
+                            "stateCode",
+                            "address",
+                            "email",
+                            "gstRateBp",
+                            "sac",
+                            "invoicePrefix",
+                            "updatedAt"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "settings"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/platform/schools/{id}/plan": {
       "get": {
         "summary": "A school’s billing plan (null when it has none) and its students today",
@@ -2416,6 +2650,40 @@
                                 "null"
                               ]
                             },
+                            "billTo": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "name": {
+                                      "type": "string"
+                                    },
+                                    "address": {
+                                      "type": "string"
+                                    },
+                                    "stateCode": {
+                                      "type": "string"
+                                    },
+                                    "gstin": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ]
+                                    }
+                                  },
+                                  "required": [
+                                    "name",
+                                    "address",
+                                    "stateCode",
+                                    "gstin"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
                             "updatedAt": {
                               "type": "string"
                             }
@@ -2431,6 +2699,7 @@
                             "countMonth",
                             "countDay",
                             "note",
+                            "billTo",
                             "updatedAt"
                           ],
                           "additionalProperties": false
@@ -2525,6 +2794,45 @@
                     "minimum": 1,
                     "maximum": 31
                   },
+                  "billTo": {
+                    "type": "object",
+                    "properties": {
+                      "name": {
+                        "type": "string",
+                        "minLength": 3,
+                        "maxLength": 120
+                      },
+                      "address": {
+                        "type": "string",
+                        "minLength": 10,
+                        "maxLength": 300
+                      },
+                      "stateCode": {
+                        "type": "string"
+                      },
+                      "gstin": {
+                        "anyOf": [
+                          {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          {
+                            "type": "string",
+                            "enum": [
+                              ""
+                            ]
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "name",
+                      "address",
+                      "stateCode"
+                    ]
+                  },
                   "note": {
                     "anyOf": [
                       {
@@ -2543,7 +2851,8 @@
                   "freeModules",
                   "billingStartsOn",
                   "countMonth",
-                  "countDay"
+                  "countDay",
+                  "billTo"
                 ]
               }
             }
@@ -2694,6 +3003,40 @@
                                 "null"
                               ]
                             },
+                            "billTo": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "name": {
+                                      "type": "string"
+                                    },
+                                    "address": {
+                                      "type": "string"
+                                    },
+                                    "stateCode": {
+                                      "type": "string"
+                                    },
+                                    "gstin": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ]
+                                    }
+                                  },
+                                  "required": [
+                                    "name",
+                                    "address",
+                                    "stateCode",
+                                    "gstin"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
                             "updatedAt": {
                               "type": "string"
                             }
@@ -2709,6 +3052,7 @@
                             "countMonth",
                             "countDay",
                             "note",
+                            "billTo",
                             "updatedAt"
                           ],
                           "additionalProperties": false

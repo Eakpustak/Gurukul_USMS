@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { GstStateSchema, GstinSchema } from './gst.js';
 import { IsoDateSchema } from './settings.js';
 
 /**
@@ -83,6 +84,23 @@ export const BillingProductParamsSchema = z.object({ id: z.uuid() });
 /** Days in each month of a non-leap year: a count date must exist every year (no 29 Feb). */
 const MONTH_DAYS = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31] as const;
 
+/** Who the invoice is made out to: the school's billing name, address and GST state. */
+export const BillToSchema = z
+  .object({
+    name: z.string().trim().min(3, 'At least 3 characters').max(120, 'Up to 120'),
+    address: z.string().trim().min(10, 'The full postal address').max(300, 'Up to 300'),
+    /** Decides CGST + SGST (same state as EakPustak) or IGST. */
+    stateCode: GstStateSchema,
+    /** Only when the school is GST-registered. */
+    gstin: GstinSchema.nullable()
+      .optional()
+      .or(z.literal('').transform(() => null)),
+  })
+  .refine((v) => !v.gstin || v.gstin.startsWith(v.stateCode), {
+    path: ['gstin'],
+    message: 'This GSTIN is from another state',
+  });
+
 /** Each school's plan: what it pays for, at which price, from when, and when students are counted. */
 export const BillingPlanSchema = z.object({
   schoolId: z.uuid(),
@@ -113,6 +131,15 @@ export const BillingPlanSchema = z.object({
   countMonth: z.number().int(),
   countDay: z.number().int(),
   note: z.string().nullable(),
+  /** Null only on plans saved before invoice details existed. */
+  billTo: z
+    .object({
+      name: z.string(),
+      address: z.string(),
+      stateCode: z.string(),
+      gstin: z.string().nullable(),
+    })
+    .nullable(),
   updatedAt: z.string(),
 });
 export type BillingPlan = z.infer<typeof BillingPlanSchema>;
@@ -142,6 +169,7 @@ export const BillingPlanPutSchema = z
     billingStartsOn: IsoDateSchema,
     countMonth: z.number().int().min(1).max(12),
     countDay: z.number().int().min(1).max(31),
+    billTo: BillToSchema,
     note: z
       .string()
       .trim()
@@ -170,3 +198,59 @@ export const MONTH_NAMES = [
   'November',
   'December',
 ] as const;
+
+/* ── Invoice details: EakPustak as the supplier (ADR-026 (5)) ── */
+
+/** GST rate in basis points (1800 = 18 %). */
+export const GstRateBpSchema = z.number().int('Up to two decimals').min(0).max(2800, 'Up to 28 %');
+
+export const BillingSettingsPutSchema = z
+  .object({
+    legalName: z.string().trim().min(3, 'At least 3 characters').max(120),
+    gstin: GstinSchema,
+    stateCode: GstStateSchema,
+    address: z.string().trim().min(10, 'The full registered address').max(300),
+    email: z
+      .email('Enter an email')
+      .nullable()
+      .optional()
+      .or(z.literal('').transform(() => null)),
+    gstRateBp: GstRateBpSchema,
+    sac: z
+      .string()
+      .trim()
+      .regex(/^99\d{4}$/, 'A 6-digit SAC for services (starts with 99)'),
+    /** Invoice numbers are <prefix>/<yy-yy>/<nnnn>: at most 16 characters, as GST requires. */
+    invoicePrefix: z
+      .string()
+      .trim()
+      .toUpperCase()
+      .regex(/^[A-Z0-9]{1,5}$/, '1–5 letters or digits'),
+  })
+  .refine((v) => v.gstin.startsWith(v.stateCode), {
+    path: ['gstin'],
+    message: 'This GSTIN is from another state',
+  });
+export type BillingSettingsPut = z.input<typeof BillingSettingsPutSchema>;
+
+export const BillingSettingsSchema = z.object({
+  /** Null until an operator saves them; invoices can't be raised before then. */
+  settings: z
+    .object({
+      legalName: z.string(),
+      gstin: z.string(),
+      stateCode: z.string(),
+      address: z.string(),
+      email: z.string().nullable(),
+      gstRateBp: z.number().int(),
+      sac: z.string(),
+      invoicePrefix: z.string(),
+      updatedAt: z.string(),
+    })
+    .nullable(),
+});
+export type BillingSettings = z.infer<typeof BillingSettingsSchema>['settings'];
+
+/** How GST splits for one invoice: CGST + SGST within EakPustak's state, IGST outside it. */
+export const gstKind = (supplierState: string, schoolState: string) =>
+  supplierState === schoolState ? ('intra' as const) : ('inter' as const);

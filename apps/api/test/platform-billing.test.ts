@@ -1,9 +1,18 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createTestApp, type TestApp } from './helpers.js';
 import { tenant } from '../src/platform/tenant.js';
+import { gstinCheckChar } from '@usms/shared';
 import { upsertOperator } from '../src/platform-admin/service.js';
 
-/** Platform billing slice 1 (ADR-026): catalogue of packages / add-ons and each school's plan. */
+/**
+ * Platform billing (ADR-026): slice 1 catalogue of packages / add-ons and each school's plan;
+ * slice 2 EakPustak's invoice details and each plan's bill-to.
+ */
+/** A valid GSTIN for a state, from a made-up PAN. */
+const gstin = (state: string, pan = 'AAACE1234F') => {
+  const first = `${state}${pan}1Z`;
+  return first + gstinCheckChar(first);
+};
 let t: TestApp;
 const H = { 'x-usms-platform': '1' };
 let session: string;
@@ -39,6 +48,11 @@ const base = {
   billingStartsOn: '2027-04-01',
   countMonth: 7,
   countDay: 31,
+  billTo: {
+    name: 'Billing School Trust',
+    address: 'Plot 12, Saheed Nagar, Bhubaneswar 751007',
+    stateCode: '21',
+  },
 };
 
 beforeAll(async () => {
@@ -70,8 +84,47 @@ afterAll(async () => {
   await tenant.platform(async () => {
     await t.db.billingPlan.deleteMany({ where: { schoolId } });
     await t.db.billingProduct.deleteMany({ where: { name: { endsWith: tag } } });
+    await t.db.billingSettings.deleteMany({});
   });
   await t?.close();
+});
+
+describe('platform billing — invoice details', () => {
+  it('starts empty; checks the GSTIN against its state; audits the save', async () => {
+    const had = await tenant.platform(() => t.db.billingSettings.findUnique({ where: { id: 1 } }));
+    if (!had) expect((await ok(call('GET', '/billing/settings'))).settings).toBeNull();
+    const good = {
+      legalName: 'EakPustak Technologies Pvt Ltd',
+      gstin: gstin('21'),
+      stateCode: '21',
+      address: 'Unit 4, Infocity, Bhubaneswar 751024',
+      email: 'billing@eakpustak.test',
+      gstRateBp: 1800,
+      sac: '998315',
+      invoicePrefix: 'ep',
+    };
+    const bad = (over: object) => paths(call('PUT', '/billing/settings', { ...good, ...over }));
+    // Last character wrong → checksum fails.
+    expect(
+      await bad({ gstin: `${good.gstin.slice(0, 14)}${good.gstin[14] === 'A' ? 'B' : 'A'}` }),
+    ).toEqual(['gstin']);
+    expect(await bad({ stateCode: '07' })).toEqual(['gstin']);
+    expect(await bad({ sac: '123456' })).toEqual(['sac']);
+    expect(await bad({ gstRateBp: 18.5 })).toEqual(['gstRateBp']);
+    expect(await bad({ invoicePrefix: 'TOOLONG' })).toEqual(['invoicePrefix']);
+
+    const { settings } = await ok(call('PUT', '/billing/settings', good));
+    expect(settings).toMatchObject({
+      gstRateBp: 1800,
+      sac: '998315',
+      invoicePrefix: 'EP',
+      stateCode: '21',
+    });
+    const { data: trail } = await ok(call('GET', '/audit?limit=20'));
+    expect(
+      trail.find((e: { action: string }) => e.action === 'platform.billing.settings.save'),
+    ).toBeTruthy();
+  });
 });
 
 describe('platform billing — catalogue', () => {
@@ -174,6 +227,30 @@ describe('platform billing — school plan', () => {
     );
     expect(saved.plan.covered).not.toContain('communication');
     expect(saved.plan.countMonth).toBe(7);
+    expect(saved.plan.billTo).toEqual({ ...base.billTo, gstin: null });
+
+    // Bill-to: a GSTIN must be valid and from the school's state.
+    expect(
+      await paths(
+        plan({ ...base, packageId: starter.id, billTo: { ...base.billTo, gstin: gstin('07') } }),
+      ),
+    ).toEqual(['billTo.gstin']);
+    expect(
+      await paths(
+        plan({ ...base, packageId: starter.id, billTo: { ...base.billTo, stateCode: '99' } }),
+      ),
+    ).toEqual(['billTo.stateCode']);
+    const { plan: withGstin } = await ok(
+      plan({
+        ...base,
+        packageId: starter.id,
+        addons: [{ productId: fees.id }, { productId: exams.id }],
+        freeModules: ['timetable'],
+        note: 'Pilot year',
+        billTo: { ...base.billTo, gstin: gstin('21', 'AABTB5678K').toLowerCase() },
+      }),
+    );
+    expect(withGstin.billTo.gstin).toBe(gstin('21', 'AABTB5678K'));
 
     // Catalogue price changes don't reach the school…
     await ok(call('PATCH', `/billing/products/${starter.id}`, { pricePaise: 150_00 }));

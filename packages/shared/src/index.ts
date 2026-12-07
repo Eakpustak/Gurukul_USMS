@@ -26,3 +26,4 @@ export * from './schemas/numbering.js';
 export * from './schemas/platform.js';
 export * from './schemas/setup.js';
 export * from './schemas/billing.js';
+export * from './schemas/gst.js';

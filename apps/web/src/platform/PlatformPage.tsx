@@ -1037,6 +1037,7 @@ const ACTION: Record<string, string> = {
   'platform.billing.product.update': 'Changed a package or add-on',
   'platform.billing.plan.save': 'Saved a billing plan',
   'platform.billing.plan.remove': 'Removed a billing plan',
+  'platform.billing.settings.save': 'Saved invoice details',
   'platform.operator.create': 'Operator added (command line)',
   'platform.operator.reset': 'Operator password reset (command line)',
 };

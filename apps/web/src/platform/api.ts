@@ -3,6 +3,7 @@ import { createApiClient } from '@usms/api-client';
 import type {
   BillingPlanPut,
   BillingProductCreate,
+  BillingSettingsPut,
   PlatformLoginResult,
   PlatformOperator,
   PlatformSchool,
@@ -303,5 +304,20 @@ export function useRemovePlan(schoolId: string) {
         }),
       ),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['platform'] }),
+  });
+}
+
+export const useBillingSettings = () =>
+  useQuery({
+    queryKey: [...BILLING, 'settings'],
+    queryFn: () => unwrap(client.GET('/api/v1/platform/billing/settings')),
+  });
+
+export function useSaveBillingSettings() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: BillingSettingsPut) =>
+      unwrap(client.PUT('/api/v1/platform/billing/settings', { body })),
+    onSuccess: (r) => qc.setQueryData([...BILLING, 'settings'], r),
   });
 }

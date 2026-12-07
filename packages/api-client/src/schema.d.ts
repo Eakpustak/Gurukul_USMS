@@ -1180,6 +1180,99 @@ export interface paths {
         };
         trace?: never;
     };
+    "/api/v1/platform/billing/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** EakPustak’s invoice details, GST rate and SAC (null until set) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            settings: {
+                                legalName: string;
+                                gstin: string;
+                                stateCode: string;
+                                address: string;
+                                email: string | null;
+                                gstRateBp: number;
+                                sac: string;
+                                invoicePrefix: string;
+                                updatedAt: string;
+                            } | null;
+                        };
+                    };
+                };
+            };
+        };
+        /** Save EakPustak’s invoice details, GST rate and SAC */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        legalName: string;
+                        gstin: string;
+                        stateCode: string;
+                        address: string;
+                        email?: (string | null) | "";
+                        gstRateBp: number;
+                        sac: string;
+                        invoicePrefix: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            settings: {
+                                legalName: string;
+                                gstin: string;
+                                stateCode: string;
+                                address: string;
+                                email: string | null;
+                                gstRateBp: number;
+                                sac: string;
+                                invoicePrefix: string;
+                                updatedAt: string;
+                            } | null;
+                        };
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/platform/schools/{id}/plan": {
         parameters: {
             query?: never;
@@ -1234,6 +1327,12 @@ export interface paths {
                                 countMonth: number;
                                 countDay: number;
                                 note: string | null;
+                                billTo: {
+                                    name: string;
+                                    address: string;
+                                    stateCode: string;
+                                    gstin: string | null;
+                                } | null;
                                 updatedAt: string;
                             } | null;
                             students: number;
@@ -1268,6 +1367,12 @@ export interface paths {
                         billingStartsOn: string;
                         countMonth: number;
                         countDay: number;
+                        billTo: {
+                            name: string;
+                            address: string;
+                            stateCode: string;
+                            gstin?: (string | null) | "";
+                        };
                         note?: string | null;
                     };
                 };
@@ -1308,6 +1413,12 @@ export interface paths {
                                 countMonth: number;
                                 countDay: number;
                                 note: string | null;
+                                billTo: {
+                                    name: string;
+                                    address: string;
+                                    stateCode: string;
+                                    gstin: string | null;
+                                } | null;
                                 updatedAt: string;
                             } | null;
                             students: number;

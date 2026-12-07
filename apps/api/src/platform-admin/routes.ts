@@ -9,6 +9,8 @@ import {
   BillingProductParamsSchema,
   BillingProductSchema,
   BillingProductUpdateSchema,
+  BillingSettingsPutSchema,
+  BillingSettingsSchema,
   PLATFORM_HEADER,
   PlatformAuditSchema,
   PlatformLoginResultSchema,
@@ -394,6 +396,33 @@ export function platformAdminRoutes(ctx: PlatformContext) {
             },
           },
           (req) => billing.updateProduct(req.operator!, req.params.id, req.body, where(req)),
+        );
+
+        r.get(
+          '/billing/settings',
+          {
+            ...signedIn,
+            schema: {
+              tags,
+              summary: 'EakPustak’s invoice details, GST rate and SAC (null until set)',
+              response: { 200: BillingSettingsSchema },
+            },
+          },
+          () => billing.settings(),
+        );
+
+        r.put(
+          '/billing/settings',
+          {
+            ...signedIn,
+            schema: {
+              tags,
+              summary: 'Save EakPustak’s invoice details, GST rate and SAC',
+              body: BillingSettingsPutSchema,
+              response: { 200: BillingSettingsSchema },
+            },
+          },
+          (req) => billing.saveSettings(req.operator!, req.body, where(req)),
         );
 
         r.get(
