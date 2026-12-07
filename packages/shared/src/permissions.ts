@@ -278,6 +278,7 @@ export const SYSTEM_ROLES: readonly SystemRoleSeed[] = [
       { permission: EVENTS_PERMISSIONS.read, scope: 'own-children' },
       { permission: EXAMS_PERMISSIONS.childRead, scope: 'own-children' },
       { permission: HOMEWORK_PERMISSIONS.childRead, scope: 'own-children' },
+      { permission: HOMEWORK_PERMISSIONS.handIn, scope: 'own-children' },
     ],
   },
   {

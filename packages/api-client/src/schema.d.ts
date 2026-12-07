@@ -20388,6 +20388,7 @@ export interface paths {
                                 dueOn: string;
                                 setBy: string | null;
                                 canManage: boolean;
+                                handIns: number;
                                 updatedAt: string;
                             }[];
                         };
@@ -20440,6 +20441,7 @@ export interface paths {
                             dueOn: string;
                             setBy: string | null;
                             canManage: boolean;
+                            handIns: number;
                             updatedAt: string;
                         };
                     };
@@ -20527,6 +20529,7 @@ export interface paths {
                             dueOn: string;
                             setBy: string | null;
                             canManage: boolean;
+                            handIns: number;
                             updatedAt: string;
                         };
                     };
@@ -20570,6 +20573,11 @@ export interface paths {
                                 details: string | null;
                                 setOn: string;
                                 dueOn: string;
+                                handIn: {
+                                    /** @enum {string} */
+                                    status: "draft" | "handed_in";
+                                    late: boolean;
+                                } | null;
                             }[];
                         };
                     };
@@ -20578,6 +20586,442 @@ export interface paths {
         };
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/homework/{id}/hand-ins": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Who in the section has handed in this homework (drafts count as not yet) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            today: string;
+                            homework: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                sectionId: string;
+                                sectionLabel: string;
+                                /** Format: uuid */
+                                subjectId: string;
+                                subjectName: string;
+                                title: string;
+                                details: string | null;
+                                setOn: string;
+                                dueOn: string;
+                                setBy: string | null;
+                                canManage: boolean;
+                                handIns: number;
+                                updatedAt: string;
+                            };
+                            counts: {
+                                handedIn: number;
+                                late: number;
+                                notYet: number;
+                            };
+                            students: {
+                                /** Format: uuid */
+                                studentId: string;
+                                name: string;
+                                rollNo: number | null;
+                                handIn: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    /** @enum {string} */
+                                    status: "draft" | "handed_in";
+                                    text: string | null;
+                                    files: {
+                                        /** Format: uuid */
+                                        id: string;
+                                        fileName: string;
+                                        mime: string;
+                                        size: number;
+                                        url: string;
+                                    }[];
+                                    handedInAt: string | null;
+                                    late: boolean;
+                                } | null;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/homework/children/{studentId}/{homeworkId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One homework of a parent’s child, with the hand-in so far */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    studentId: string;
+                    homeworkId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            today: string;
+                            homework: {
+                                /** Format: uuid */
+                                id: string;
+                                subjectName: string;
+                                title: string;
+                                details: string | null;
+                                setOn: string;
+                                dueOn: string;
+                            };
+                            handIn: {
+                                /** Format: uuid */
+                                id: string;
+                                /** @enum {string} */
+                                status: "draft" | "handed_in";
+                                text: string | null;
+                                files: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    fileName: string;
+                                    mime: string;
+                                    size: number;
+                                    url: string;
+                                }[];
+                                handedInAt: string | null;
+                                late: boolean;
+                            } | null;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/homework/children/{studentId}/{homeworkId}/hand-in": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Save the written answer of a draft hand-in */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    studentId: string;
+                    homeworkId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        text: string | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            today: string;
+                            homework: {
+                                /** Format: uuid */
+                                id: string;
+                                subjectName: string;
+                                title: string;
+                                details: string | null;
+                                setOn: string;
+                                dueOn: string;
+                            };
+                            handIn: {
+                                /** Format: uuid */
+                                id: string;
+                                /** @enum {string} */
+                                status: "draft" | "handed_in";
+                                text: string | null;
+                                files: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    fileName: string;
+                                    mime: string;
+                                    size: number;
+                                    url: string;
+                                }[];
+                                handedInAt: string | null;
+                                late: boolean;
+                            } | null;
+                        };
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/homework/children/{studentId}/{homeworkId}/hand-in/files": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add a photo or PDF to a draft hand-in (JPG/PNG/PDF ≤ 10 MB, up to 5) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    studentId: string;
+                    homeworkId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        fileName: string;
+                        /** Format: byte */
+                        file: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            today: string;
+                            homework: {
+                                /** Format: uuid */
+                                id: string;
+                                subjectName: string;
+                                title: string;
+                                details: string | null;
+                                setOn: string;
+                                dueOn: string;
+                            };
+                            handIn: {
+                                /** Format: uuid */
+                                id: string;
+                                /** @enum {string} */
+                                status: "draft" | "handed_in";
+                                text: string | null;
+                                files: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    fileName: string;
+                                    mime: string;
+                                    size: number;
+                                    url: string;
+                                }[];
+                                handedInAt: string | null;
+                                late: boolean;
+                            } | null;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/homework/children/{studentId}/{homeworkId}/hand-in/files/{fileId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove a file from a draft hand-in */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    studentId: string;
+                    homeworkId: string;
+                    fileId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            today: string;
+                            homework: {
+                                /** Format: uuid */
+                                id: string;
+                                subjectName: string;
+                                title: string;
+                                details: string | null;
+                                setOn: string;
+                                dueOn: string;
+                            };
+                            handIn: {
+                                /** Format: uuid */
+                                id: string;
+                                /** @enum {string} */
+                                status: "draft" | "handed_in";
+                                text: string | null;
+                                files: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    fileName: string;
+                                    mime: string;
+                                    size: number;
+                                    url: string;
+                                }[];
+                                handedInAt: string | null;
+                                late: boolean;
+                            } | null;
+                        };
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/homework/children/{studentId}/{homeworkId}/hand-in/submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Hand in (final; Late after the due date) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    studentId: string;
+                    homeworkId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            today: string;
+                            homework: {
+                                /** Format: uuid */
+                                id: string;
+                                subjectName: string;
+                                title: string;
+                                details: string | null;
+                                setOn: string;
+                                dueOn: string;
+                            };
+                            handIn: {
+                                /** Format: uuid */
+                                id: string;
+                                /** @enum {string} */
+                                status: "draft" | "handed_in";
+                                text: string | null;
+                                files: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    fileName: string;
+                                    mime: string;
+                                    size: number;
+                                    url: string;
+                                }[];
+                                handedInAt: string | null;
+                                late: boolean;
+                            } | null;
+                        };
+                    };
+                };
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;

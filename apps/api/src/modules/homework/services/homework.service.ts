@@ -98,7 +98,12 @@ export function homeworkService(ctx: PlatformContext) {
     const labels = new Map<string, string>();
     for (const id of new Set(rows.map((r) => r.sectionId)))
       labels.set(id, (await sectionLabel(id))?.label ?? '');
+    const counts = await homeworkRepo.handedInCounts(
+      db,
+      rows.map((r) => r.id),
+    );
     return rows.map((h) => ({
+      handIns: counts.get(h.id) ?? 0,
       id: h.id,
       sectionId: h.sectionId,
       sectionLabel: labels.get(h.sectionId) ?? '',
@@ -137,6 +142,19 @@ export function homeworkService(ctx: PlatformContext) {
   }
 
   return {
+    /** Active homework in a section the user can see (slice 2: hand-ins), or 404 / 403. */
+    async loadForRead(who: Principal, id: string) {
+      const h = await homeworkRepo.find(db, id);
+      if (!h) throw errors.notFound('Homework');
+      const [see, manage] = await Promise.all([
+        reach(who, P.read, h.academicYearId),
+        reach(who, P.manage, h.academicYearId),
+      ]);
+      if (!maySee(see, h.sectionId) && !maySee(manage, h.sectionId))
+        throw errors.notFound('Homework');
+      return { sectionId: h.sectionId, view: (await view([h], manage))[0]! };
+    },
+
     async options(who: Principal): Promise<HomeworkOptions> {
       const today = todayIst();
       const year = await currentYear();
@@ -290,9 +308,19 @@ export function homeworkService(ctx: PlatformContext) {
       // Due soonest first among what's still to do, then the most recent past ones.
       const upcoming = rows.filter((r) => fromDbDate(r.dueOn) >= today).reverse();
       const past = rows.filter((r) => fromDbDate(r.dueOn) < today);
+      const handIns = new Map(
+        (
+          await homeworkRepo.childHandIns(
+            db,
+            studentId,
+            rows.map((r) => r.id),
+          )
+        ).map((x) => [x.homeworkId, { status: x.status as 'draft' | 'handed_in', late: x.late }]),
+      );
       return {
         today,
         data: [...upcoming, ...past].map((h) => ({
+          handIn: handIns.get(h.id) ?? null,
           id: h.id,
           subjectName: h.subject.name,
           title: h.title,

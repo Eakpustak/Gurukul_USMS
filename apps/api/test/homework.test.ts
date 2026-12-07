@@ -279,3 +279,155 @@ describe('homework — changing and removing', () => {
     await setModule(t, 'homework', true);
   });
 });
+
+/* ---------- Slice 2: hand-ins (homework.md §13 (2)–(3)) ---------- */
+
+const PDF = Buffer.from('%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n').toString('base64');
+const PNG = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=',
+  'base64',
+).toString('base64');
+
+describe('homework — hand-ins', () => {
+  let hwId: string;
+  const base = () => `/homework/children/${kids.Asha}/${hwId}`;
+
+  beforeAll(async () => {
+    const res = await api(
+      'POST',
+      '/homework',
+      office,
+      hw(secA, sub.MATH, { title: 'Fractions worksheet' }),
+    );
+    expect(res.statusCode, res.body).toBe(201);
+    hwId = res.json().id;
+  });
+
+  it('a parent drafts text and files for their own child only', async () => {
+    const empty = await api('GET', base(), parentA.token);
+    expect(empty.statusCode, empty.body).toBe(200);
+    expect(empty.json().handIn).toBeNull();
+    // Another parent, or a child not in the homework's section, gets 404.
+    expect((await api('GET', base(), parentB.token)).statusCode).toBe(404);
+    expect(
+      (await api('GET', `/homework/children/${kids.Dev}/${hwId}`, parentB.token)).statusCode,
+    ).toBe(404);
+    // Staff can't hand in.
+    expect((await api('PUT', `${base()}/hand-in`, office, { text: 'x' })).statusCode).toBe(403);
+
+    // Nothing to hand in yet.
+    const none = await api('POST', `${base()}/hand-in/submit`, parentA.token);
+    expect(none.statusCode).toBe(400);
+
+    const saved = await api('PUT', `${base()}/hand-in`, parentA.token, {
+      text: 'Q1: 3/4. Q2: 1/2.',
+    });
+    expect(saved.statusCode, saved.body).toBe(200);
+    expect(saved.json().handIn).toMatchObject({ status: 'draft', text: 'Q1: 3/4. Q2: 1/2.' });
+
+    const pdf = await api('POST', `${base()}/hand-in/files`, parentA.token, {
+      fileName: 'page1.pdf',
+      file: PDF,
+    });
+    expect(pdf.statusCode, pdf.body).toBe(200);
+    expect(pdf.json().handIn.files).toHaveLength(1);
+    expect(pdf.json().handIn.files[0]).toMatchObject({
+      fileName: 'page1.pdf',
+      mime: 'application/pdf',
+    });
+    expect(pdf.json().handIn.files[0].url).toMatch(/\/api\/v1\/files\//);
+
+    // Not a photo or PDF.
+    const bad = await api('POST', `${base()}/hand-in/files`, parentA.token, {
+      fileName: 'notes.txt',
+      file: Buffer.from('just some text, not an image').toString('base64'),
+    });
+    expect(bad.statusCode).toBe(400);
+
+    // Up to 5 files.
+    for (let i = 0; i < 4; i++)
+      expect(
+        (
+          await api('POST', `${base()}/hand-in/files`, parentA.token, {
+            fileName: `p${i}.png`,
+            file: PNG,
+          })
+        ).statusCode,
+      ).toBe(200);
+    const sixth = await api('POST', `${base()}/hand-in/files`, parentA.token, {
+      fileName: 'p6.png',
+      file: PNG,
+    });
+    expect(sixth.statusCode).toBe(400);
+    const five = (await api('GET', base(), parentA.token)).json().handIn.files;
+    expect(five).toHaveLength(5);
+    const gone = await api('DELETE', `${base()}/hand-in/files/${five[4].id}`, parentA.token);
+    expect(gone.statusCode, gone.body).toBe(200);
+    expect(gone.json().handIn.files).toHaveLength(4);
+
+    // Drafts aren't shown to the teacher.
+    const list = (await api('GET', `/homework/${hwId}/hand-ins`, office)).json();
+    expect(list.counts).toEqual({ handedIn: 0, late: 0, notYet: 1 });
+  });
+
+  it('hands in once, on time; then it is final and the teacher sees it', async () => {
+    const res = await api('POST', `${base()}/hand-in/submit`, parentA.token);
+    expect(res.statusCode, res.body).toBe(200);
+    expect(res.json().handIn).toMatchObject({ status: 'handed_in', late: false });
+    expect(
+      (await api('PUT', `${base()}/hand-in`, parentA.token, { text: 'more' })).statusCode,
+    ).toBe(409);
+    expect((await api('POST', `${base()}/hand-in/submit`, parentA.token)).statusCode).toBe(409);
+
+    const child = (await api('GET', `/homework/children/${kids.Asha}`, parentA.token)).json();
+    expect(child.data.find((h: { id: string }) => h.id === hwId).handIn).toEqual({
+      status: 'handed_in',
+      late: false,
+    });
+
+    // Class teacher of 6-B can't see 6-A's hand-ins; the maths teacher of 6-A can.
+    expect((await api('GET', `/homework/${hwId}/hand-ins`, classTeacherB)).statusCode).toBe(404);
+    const seen = await api('GET', `/homework/${hwId}/hand-ins`, mathsTeacher);
+    expect(seen.statusCode, seen.body).toBe(200);
+    expect(seen.json().counts).toEqual({ handedIn: 1, late: 0, notYet: 0 });
+    expect(seen.json().students[0]).toMatchObject({ name: expect.stringContaining('Asha') });
+    expect(seen.json().students[0].handIn.files).toHaveLength(4);
+    const listed = (await api('GET', `/homework?sectionId=${secA}`, mathsTeacher)).json().data;
+    expect(listed.find((h: { id: string }) => h.id === hwId).handIns).toBe(1);
+
+    const trail = await t.db.auditLog.findMany({
+      where: { entity: 'homework_hand_in' },
+      orderBy: { at: 'asc' },
+    });
+    expect(trail.at(-1)!.action).toBe('homework.hand_in.submit');
+    // The child's answer never goes into the audit log.
+    expect(JSON.stringify(trail)).not.toContain('3/4');
+  });
+
+  it('marks work handed in after the due date as Late', async () => {
+    const res = await api(
+      'POST',
+      '/homework',
+      office,
+      hw(secA, sub.ENG, { title: 'Spelling list' }),
+    );
+    const id = res.json().id as string;
+    await t.db.homework.update({
+      where: { id },
+      data: {
+        setOn: new Date(`${addDays(TODAY, -5)}T00:00:00Z`),
+        dueOn: new Date(`${addDays(TODAY, -1)}T00:00:00Z`),
+      },
+    });
+    const url = `/homework/children/${kids.Asha}/${id}`;
+    await api('PUT', `${url}/hand-in`, parentA.token, { text: 'Done late, sorry.' });
+    const late = await api('POST', `${url}/hand-in/submit`, parentA.token);
+    expect(late.statusCode, late.body).toBe(200);
+    expect(late.json().handIn.late).toBe(true);
+    expect((await api('GET', `/homework/${id}/hand-ins`, office)).json().counts).toEqual({
+      handedIn: 1,
+      late: 1,
+      notYet: 0,
+    });
+  });
+});

@@ -95,7 +95,7 @@ erDiagram
 
 ### homework (`hw_*`)
 
-**Implemented (slice 1, migration `homework`):** `hw_assignments(id, school_id, academic_year_id → academic_years restrict, section_id → sections restrict, subject_id → subjects restrict, title 3–120, details ≤ 4000 (never audited), set_on date (IST), due_on date check ≥ set_on, set_by, updated_by, status check active|removed (removed rows kept), created_at, updated_at)`, index (section_id, due_on), RLS `school_isolation`.
+**Implemented (slice 1, migration `homework`):** `hw_assignments(id, school_id, academic_year_id → academic_years restrict, section_id → sections restrict, subject_id → subjects restrict, title 3–120, details ≤ 4000 (never audited), set_on date (IST), due_on date check ≥ set_on, set_by, updated_by, status check active|removed (removed rows kept), created_at, updated_at)`, index (section_id, due_on), RLS `school_isolation`. **Slice 2 (migration `homework_hand_ins`):** `hw_hand_ins(id, school_id, homework_id → hw_assignments restrict, student_id → students restrict, text ≤ 4000 (never audited), status check draft|handed_in, handed_in_at (set iff handed_in), handed_in_by, late, created_by, …)` unique (homework_id, student_id) · `hw_hand_in_files(id, school_id, hand_in_id → hw_hand_ins restrict, file_id unique (core.files, no FK), file_name, mime check pdf|jpeg|png|webp, size 1–10 MB)`, both RLS.
 
 **Planned:** `hw_assignments(id, section_id, subject_id, teacher_id, title, body, due_at, attachments)` · `hw_submissions(id, assignment_id, student_id, files, text, submitted_at, grade?, remark?)` · `hw_materials(...)`
 

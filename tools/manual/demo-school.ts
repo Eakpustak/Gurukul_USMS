@@ -958,14 +958,23 @@ export async function seedDemoSchool(databaseUrl: string, filesDir: string) {
           3,
         ],
         ['ravi', 'SCI', 'Draw and label a plant cell', null, 5],
-      ] as const)
-        await api(who, 'POST', '/homework', {
+      ] as const) {
+        const hw = await api(who, 'POST', '/homework', {
           sectionId: s8A,
           subjectId: sub[subject],
           title,
           details,
           dueOn: addDays(today, due),
         });
+        // Aarav's parent has already handed in the maths.
+        if (subject === 'MATH') {
+          const url = `/homework/children/${aarav}/${hw.id}/hand-in`;
+          await api('parent', 'PUT', url, {
+            text: 'Q1 3/4 · Q2 5/6 · Q3 1/2. Working is in the notebook.',
+          });
+          await api('parent', 'POST', `${url}/submit`);
+        }
+      }
     });
 
     // Let after-commit work (notifications) finish.

@@ -118,6 +118,9 @@ model School {
   otpChallengeRows OtpChallenge[]
   authSettingsRows AuthSettings[]
 
-  homeworkRows Homework[]
+  homeworkRows        Homework[]
+  homeworkHandIns     HomeworkHandIn[]
+  homeworkHandInFiles HomeworkHandInFile[]
+
   @@map("schools")
 }

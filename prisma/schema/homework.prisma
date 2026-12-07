@@ -36,6 +36,53 @@ model Homework {
   createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz
   updatedAt      DateTime     @updatedAt @map("updated_at") @db.Timestamptz
 
+  handIns HomeworkHandIn[]
+
   @@index([sectionId, dueOn])
   @@map("hw_assignments")
+}
+
+/// A child's hand-in for one homework, made by a parent (homework.md §13 (2)–(3)).
+/// draft → handed_in; handed-in work is final for the parent.
+model HomeworkHandIn {
+  id         String               @id @default(uuid(7)) @db.Uuid
+  schoolId   String               @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school     School               @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  homeworkId String               @map("homework_id") @db.Uuid
+  homework   Homework             @relation(fields: [homeworkId], references: [id], onDelete: Restrict)
+  studentId  String               @map("student_id") @db.Uuid
+  student    Student              @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  /// The child's written answer. Never copied into audit or logs.
+  text       String?
+  /// draft | handed_in (DB check).
+  status     String               @default("draft")
+  handedInAt DateTime?            @map("handed_in_at") @db.Timestamptz
+  handedInBy String?              @map("handed_in_by") @db.Uuid
+  /// Handed in on an IST day after the due date.
+  late       Boolean              @default(false)
+  createdBy  String?              @map("created_by") @db.Uuid
+  createdAt  DateTime             @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt  DateTime             @updatedAt @map("updated_at") @db.Timestamptz
+  files      HomeworkHandInFile[]
+
+  @@unique([homeworkId, studentId])
+  @@index([studentId])
+  @@map("hw_hand_ins")
+}
+
+/// A photo or PDF of a hand-in; bytes live in core.files (no FK: files isn't shared kernel).
+model HomeworkHandInFile {
+  id        String         @id @default(uuid(7)) @db.Uuid
+  schoolId  String         @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school    School         @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  handInId  String         @map("hand_in_id") @db.Uuid
+  handIn    HomeworkHandIn @relation(fields: [handInId], references: [id], onDelete: Restrict)
+  fileId    String         @unique @map("file_id") @db.Uuid
+  fileName  String         @map("file_name")
+  mime      String
+  size      Int
+  createdAt DateTime       @default(now()) @map("created_at") @db.Timestamptz
+
+  @@index([handInId])
+  @@map("hw_hand_in_files")
 }

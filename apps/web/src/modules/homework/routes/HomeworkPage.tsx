@@ -1,5 +1,5 @@
 import { useNavigate, useSearch } from '@tanstack/react-router';
-import { NotebookPen, Pencil, Plus } from 'lucide-react';
+import { Inbox, NotebookPen, Pencil, Plus } from 'lucide-react';
 import { useState } from 'react';
 import type { Homework } from '@usms/shared';
 import {
@@ -16,6 +16,7 @@ import {
 import { ApiError } from '../../../lib/api';
 import { useHomeworkOptions, useSectionHomework } from '../api';
 import { dueLabel } from '../dates';
+import { HandInsDialog } from '../HandInsDialog';
 import { HomeworkEditor } from '../HomeworkEditor';
 
 // Module routes are registered at runtime, so their paths aren't in the router's literal types.
@@ -29,6 +30,7 @@ export default function HomeworkPage() {
   const section = sections.find((s) => s.id === search.section) ?? sections[0];
   const list = useSectionHomework(section?.id);
   const [editing, setEditing] = useState<{ homework: Homework | null } | null>(null);
+  const [handIns, setHandIns] = useState<Homework | null>(null);
 
   const today = opts.data?.today ?? '';
   const canSet = section?.subjects.some((s) => s.canSet) ?? false;
@@ -120,6 +122,7 @@ export default function HomeworkPage() {
             rows={upcoming}
             today={today}
             onEdit={(h) => setEditing({ homework: h })}
+            onHandIns={setHandIns}
           />
           {past.length ? (
             <Group
@@ -127,6 +130,7 @@ export default function HomeworkPage() {
               rows={past}
               today={today}
               onEdit={(h) => setEditing({ homework: h })}
+              onHandIns={setHandIns}
             />
           ) : null}
         </>
@@ -141,6 +145,7 @@ export default function HomeworkPage() {
           onClose={() => setEditing(null)}
         />
       ) : null}
+      <HandInsDialog homework={handIns} onClose={() => setHandIns(null)} />
     </div>
   );
 }
@@ -151,12 +156,14 @@ function Group({
   rows,
   today,
   onEdit,
+  onHandIns,
 }: {
   title: string;
   empty?: string;
   rows: Homework[];
   today: string;
   onEdit: (h: Homework) => void;
+  onHandIns: (h: Homework) => void;
 }) {
   return (
     <section className="flex flex-col gap-2" aria-label={title}>
@@ -187,6 +194,10 @@ function Group({
                     {h.dueOn < today ? 'Was due ' : 'Due '}
                     {dueLabel(h.dueOn, today).replace(/^(Today|Tomorrow)$/, (m) => m.toLowerCase())}
                   </span>
+                  <Button variant="outline" size="sm" onClick={() => onHandIns(h)}>
+                    <Inbox /> {h.handIns}
+                    <span className="sr-only"> handed in, see hand-ins</span>
+                  </Button>
                   {h.canManage ? (
                     <Button
                       variant="ghost"

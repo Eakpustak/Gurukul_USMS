@@ -60,3 +60,78 @@ export function useRemoveHomework() {
     onSuccess: () => void qc.invalidateQueries({ queryKey: homeworkKey }),
   });
 }
+
+/* ---------- Slice 2: hand-ins ---------- */
+
+/** One homework of a parent's child, with the hand-in so far. */
+export function useChildHandIn(studentId: string, homeworkId: string | null) {
+  return useQuery({
+    queryKey: [...homeworkKey, 'child', studentId, 'hand-in', homeworkId],
+    enabled: !!homeworkId,
+    queryFn: () =>
+      unwrap(
+        api.GET('/api/v1/homework/children/{studentId}/{homeworkId}', {
+          params: { path: { studentId, homeworkId: homeworkId! } },
+        }),
+      ),
+  });
+}
+
+type HandInAction =
+  | { kind: 'text'; text: string | null }
+  | { kind: 'add'; fileName: string; file: string }
+  | { kind: 'remove'; fileId: string }
+  | { kind: 'submit' };
+
+/** Every change to a draft hand-in; the answer replaces the cached view. */
+export function useHandInAction(studentId: string, homeworkId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (a: HandInAction) => {
+      const path = { studentId, homeworkId };
+      switch (a.kind) {
+        case 'text':
+          return unwrap(
+            api.PUT('/api/v1/homework/children/{studentId}/{homeworkId}/hand-in', {
+              params: { path },
+              body: { text: a.text },
+            }),
+          );
+        case 'add':
+          return unwrap(
+            api.POST('/api/v1/homework/children/{studentId}/{homeworkId}/hand-in/files', {
+              params: { path },
+              body: { fileName: a.fileName, file: a.file },
+            }),
+          );
+        case 'remove':
+          return unwrap(
+            api.DELETE(
+              '/api/v1/homework/children/{studentId}/{homeworkId}/hand-in/files/{fileId}',
+              { params: { path: { ...path, fileId: a.fileId } } },
+            ),
+          );
+        case 'submit':
+          return unwrap(
+            api.POST('/api/v1/homework/children/{studentId}/{homeworkId}/hand-in/submit', {
+              params: { path },
+            }),
+          );
+      }
+    },
+    onSuccess: (view) => {
+      qc.setQueryData([...homeworkKey, 'child', studentId, 'hand-in', homeworkId], view);
+      void qc.invalidateQueries({ queryKey: [...homeworkKey, 'child', studentId], exact: true });
+    },
+  });
+}
+
+/** Staff: a section's hand-ins for one homework. */
+export function useHomeworkHandIns(homeworkId: string | null) {
+  return useQuery({
+    queryKey: [...homeworkKey, 'hand-ins', homeworkId],
+    enabled: !!homeworkId,
+    queryFn: () =>
+      unwrap(api.GET('/api/v1/homework/{id}/hand-ins', { params: { path: { id: homeworkId! } } })),
+  });
+}

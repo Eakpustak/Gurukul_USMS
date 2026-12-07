@@ -65,6 +65,8 @@ model Student {
   examCoschGrades    ExamCoschGrade[]
   examPartMarks      ExamPartMark[]
 
+  homeworkHandIns HomeworkHandIn[]
+
   @@unique([schoolId, admissionNo])
   @@unique([schoolId, apaarId])
   @@unique([schoolId, udisePen])

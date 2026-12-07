@@ -1,13 +1,36 @@
-import { NotebookPen } from 'lucide-react';
+import { ChevronRight, NotebookPen } from 'lucide-react';
 import { useState } from 'react';
+import type { ChildHomework } from '@usms/shared';
 import { Badge, Card, ErrorState, Skeleton, cn } from '@usms/ui';
 import type { ChildCardProps } from '../../app/module-kit';
 import { useChildHomework } from './api';
 import { dueLabel } from './dates';
+import { HandInDialog } from './HandInDialog';
 
 const SHOWN = 5;
 
-/** Parent home card: the child's homework, due soonest first, then the last 14 days. */
+type Item = ChildHomework['data'][number];
+
+function Status({ h, today }: { h: Item; today: string }) {
+  if (h.handIn?.status === 'handed_in')
+    return (
+      <Badge tone={h.handIn.late ? 'warning' : 'success'}>
+        {h.handIn.late ? 'Late' : 'Handed in'}
+      </Badge>
+    );
+  if (h.dueOn < today)
+    return <span className="shrink-0 text-xs text-muted">Was due {dueLabel(h.dueOn, today)}</span>;
+  return (
+    <Badge tone={h.dueOn === today ? 'warning' : 'neutral'}>
+      Due {h.dueOn === today ? 'today' : dueLabel(h.dueOn, today).replace('Tomorrow', 'tomorrow')}
+    </Badge>
+  );
+}
+
+/**
+ * Parent home card: the child's homework, due soonest first, then the last 14 days. Tapping one
+ * opens it to read the details and hand it in (slice 2).
+ */
 export default function ChildHomeworkCard({ studentId, firstName }: ChildCardProps) {
   const q = useChildHomework(studentId);
   const [all, setAll] = useState(false);
@@ -31,40 +54,27 @@ export default function ChildHomeworkCard({ studentId, firstName }: ChildCardPro
       </h2>
       {items.length ? (
         <ul className="flex flex-col divide-y divide-border">
-          {items.map((h) => {
-            const past = h.dueOn < today;
-            const expanded = open === h.id;
-            return (
-              <li key={h.id} className="py-2 first:pt-0 last:pb-0">
-                <button
-                  type="button"
-                  className="flex w-full items-baseline gap-3 text-left"
-                  aria-expanded={h.details ? expanded : undefined}
-                  onClick={() => h.details && setOpen(expanded ? null : h.id)}
-                >
-                  <span className="min-w-0 flex-1">
-                    <span className={cn('block', past && 'text-muted')}>{h.title}</span>
-                    <span className="text-xs text-muted">{h.subjectName}</span>
+          {items.map((h) => (
+            <li key={h.id}>
+              <button
+                type="button"
+                className="flex w-full items-center gap-3 py-2 text-left"
+                onClick={() => setOpen(h.id)}
+              >
+                <span className="min-w-0 flex-1">
+                  <span className={cn('block truncate', h.dueOn < today && 'text-muted')}>
+                    {h.title}
                   </span>
-                  {past ? (
-                    <span className="shrink-0 text-xs text-muted">
-                      Was due {dueLabel(h.dueOn, today)}
-                    </span>
-                  ) : (
-                    <Badge tone={h.dueOn === today ? 'warning' : 'neutral'}>
-                      Due{' '}
-                      {h.dueOn === today
-                        ? 'today'
-                        : dueLabel(h.dueOn, today).replace('Tomorrow', 'tomorrow')}
-                    </Badge>
-                  )}
-                </button>
-                {expanded && h.details ? (
-                  <p className="mt-2 whitespace-pre-line text-sm text-muted">{h.details}</p>
-                ) : null}
-              </li>
-            );
-          })}
+                  <span className="text-xs text-muted">
+                    {h.subjectName}
+                    {h.handIn?.status === 'draft' ? ' · not handed in yet' : ''}
+                  </span>
+                </span>
+                <Status h={h} today={today} />
+                <ChevronRight className="size-4 shrink-0 text-muted" aria-hidden />
+              </button>
+            </li>
+          ))}
         </ul>
       ) : (
         <p className="text-sm text-muted">No homework for {firstName} in the last two weeks.</p>
@@ -78,6 +88,12 @@ export default function ChildHomeworkCard({ studentId, firstName }: ChildCardPro
           {all ? 'Show less' : `Show all ${data.length}`}
         </button>
       ) : null}
+      <HandInDialog
+        studentId={studentId}
+        firstName={firstName}
+        homeworkId={open}
+        onClose={() => setOpen(null)}
+      />
     </Card>
   );
 }

@@ -44,3 +44,9 @@ To change the title, details or due date, click the pencil next to it. Parents s
 ![Setting homework](../images/homework-set.png)
 
 > **Tip:** Put what the child must do in the title, and the details below it. Parents see the title first.
+
+### Seeing what's been handed in
+
+Parents hand in homework from the parent app (see _The parent app_). Each homework on the **Homework** page shows how many children have handed it in. Click that number to see the whole section in roll order: **Handed in**, **Late** (handed in after the due date) or **Not yet**, with each child's answer and the photos or PDFs to open.
+
+![Who has handed in](../images/homework-hand-ins.png)

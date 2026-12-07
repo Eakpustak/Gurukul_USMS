@@ -1,7 +1,14 @@
 import type { FastifyInstance } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import {
+  ChildHandInFileParamsSchema,
+  ChildHandInParamsSchema,
+  ChildHandInViewSchema,
   ChildHomeworkParamsSchema,
+  HOMEWORK_HAND_IN_MAX_BYTES,
+  HandInFileUploadSchema,
+  HandInTextSchema,
+  HomeworkHandInsSchema,
   ChildHomeworkSchema,
   HOMEWORK_PERMISSIONS,
   HomeworkIdParamsSchema,
@@ -14,6 +21,7 @@ import {
 } from '@usms/shared';
 import type { PlatformContext } from '../../../platform/context.js';
 import { auditMeta } from '../../../platform/http/meta.js';
+import { handInsService } from '../services/handins.service.js';
 import { homeworkService } from '../services/homework.service.js';
 
 const P = HOMEWORK_PERMISSIONS;
@@ -22,6 +30,7 @@ const tags = ['homework'];
 export async function homeworkRoutes(app: FastifyInstance, ctx: PlatformContext) {
   const r = app.withTypeProvider<ZodTypeProvider>();
   const svc = homeworkService(ctx);
+  const handIns = handInsService(ctx);
   const guard = (permission: string) => ({
     onRequest: [ctx.guards.authenticate],
     preValidation: [ctx.guards.requirePermission(permission)],
@@ -108,5 +117,117 @@ export async function homeworkRoutes(app: FastifyInstance, ctx: PlatformContext)
       },
     },
     (req) => svc.child(req.principal!, req.params.studentId),
+  );
+
+  // ---------- Slice 2: hand-ins ----------
+
+  r.get(
+    '/:id/hand-ins',
+    {
+      ...guard(P.read),
+      schema: {
+        tags,
+        summary: 'Who in the section has handed in this homework (drafts count as not yet)',
+        params: HomeworkIdParamsSchema,
+        response: { 200: HomeworkHandInsSchema },
+      },
+    },
+    (req) => handIns.forHomework(req.principal!, req.params.id),
+  );
+
+  const child = '/children/:studentId/:homeworkId';
+  r.get(
+    child,
+    {
+      ...guard(P.childRead),
+      schema: {
+        tags,
+        summary: 'One homework of a parent’s child, with the hand-in so far',
+        params: ChildHandInParamsSchema,
+        response: { 200: ChildHandInViewSchema },
+      },
+    },
+    (req) => handIns.child(req.principal!, req.params.studentId, req.params.homeworkId),
+  );
+
+  r.put(
+    `${child}/hand-in`,
+    {
+      ...guard(P.handIn),
+      schema: {
+        tags,
+        summary: 'Save the written answer of a draft hand-in',
+        params: ChildHandInParamsSchema,
+        body: HandInTextSchema,
+        response: { 200: ChildHandInViewSchema },
+      },
+    },
+    (req) =>
+      handIns.saveText(
+        req.principal!,
+        req.params.studentId,
+        req.params.homeworkId,
+        req.body.text,
+        auditMeta(req),
+      ),
+  );
+
+  r.post(
+    `${child}/hand-in/files`,
+    {
+      ...guard(P.handIn),
+      bodyLimit: Math.ceil(HOMEWORK_HAND_IN_MAX_BYTES * 1.4) + 16 * 1024,
+      schema: {
+        tags,
+        summary: 'Add a photo or PDF to a draft hand-in (JPG/PNG/PDF ≤ 10 MB, up to 5)',
+        params: ChildHandInParamsSchema,
+        body: HandInFileUploadSchema,
+        response: { 200: ChildHandInViewSchema },
+      },
+    },
+    (req) =>
+      handIns.addFile(
+        req.principal!,
+        req.params.studentId,
+        req.params.homeworkId,
+        req.body,
+        auditMeta(req),
+      ),
+  );
+
+  r.delete(
+    `${child}/hand-in/files/:fileId`,
+    {
+      ...guard(P.handIn),
+      schema: {
+        tags,
+        summary: 'Remove a file from a draft hand-in',
+        params: ChildHandInFileParamsSchema,
+        response: { 200: ChildHandInViewSchema },
+      },
+    },
+    (req) =>
+      handIns.removeFile(
+        req.principal!,
+        req.params.studentId,
+        req.params.homeworkId,
+        req.params.fileId,
+        auditMeta(req),
+      ),
+  );
+
+  r.post(
+    `${child}/hand-in/submit`,
+    {
+      ...guard(P.handIn),
+      schema: {
+        tags,
+        summary: 'Hand in (final; Late after the due date)',
+        params: ChildHandInParamsSchema,
+        response: { 200: ChildHandInViewSchema },
+      },
+    },
+    (req) =>
+      handIns.submit(req.principal!, req.params.studentId, req.params.homeworkId, auditMeta(req)),
   );
 }

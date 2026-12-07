@@ -13,7 +13,7 @@ The home screen has a card for each part of school life:
 - **Attendance**: today's mark and the month's calendar.
 - **Leave**: ask for leave for a day or a few days, and see the teacher's answer.
 - **Notices**: the latest notices for them.
-- **Homework**: what's due, soonest first, and the last two weeks' homework. Tap one to see its details.
+- **Homework**: what's due, soonest first, and the last two weeks' homework. Tap one to see its details and hand it in.
 - **Coming up**: events and holidays in the next 30 days.
 - **Fees**: what to pay today, each installment, late fines and receipts. Parents can **pay online** when the school has set up online payments.
 - **Results**: published results and the **report card** to download.
@@ -24,3 +24,15 @@ The home screen has a card for each part of school life:
 > **Note:** Fees, results and hall tickets in the parent app each have their own switch. The school turns them on when it's ready, for example results only once they're published.
 
 ![Fees in the parent app](../images/parent-fees.png)
+
+## Handing in homework
+
+Children don't have their own logins, so a parent hands in homework for them. On the **Homework** card, tap the homework, then:
+
+1. Type the answer in the box, if there is one to write.
+2. Tap **Add photos or a PDF** to add pictures of the notebook pages or a PDF: up to 5 files, 10 MB each. Photos are made smaller on the phone before sending.
+3. Tap **Hand in**.
+
+Until you tap **Hand in**, the work is saved but the teacher doesn't see it, so you can come back and add more. After handing in, it can't be changed. Work handed in after the due date shows as **Late**.
+
+![Handing in homework](../images/parent-hand-in.png)
