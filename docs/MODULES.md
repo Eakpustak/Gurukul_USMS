@@ -126,7 +126,7 @@ module_event_outbox (id, module_key, type, payload jsonb, created_at, processed_
 
 ## 5. Boundary rules (enforced by ESLint `boundaries` + CI)
 
-1. A module may import **only** from: its own folder, `@usms/shared`, `@usms/module-kit`, and **public APIs** of modules in its `dependsOn` (`modules/<x>/index.ts`).
+1. A module may import **only** from: its own folder, `@usms/shared`, `@usms/module-kit`, and **public APIs** of modules in its `dependsOn` or `optionalWith` (`modules/<x>/index.ts`). An `optionalWith` module can be off: call its API only after `ctx.registry.isEnabled('<x>')`, and work without it (homework hides library links while Library is off).
 2. **No deep imports** (`modules/fees/internal/*` from outside = CI failure).
 3. **Cross-module reads** go through the other module's exported service functions, never its tables.
 4. **Cross-module writes/side-effects** go through **events** (`events.publish('student.admitted', …)`).

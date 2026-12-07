@@ -1,5 +1,5 @@
 import { useNavigate, useSearch } from '@tanstack/react-router';
-import { Inbox, NotebookPen, Paperclip, Pencil, Plus } from 'lucide-react';
+import { Inbox, LibraryBig, NotebookPen, Paperclip, Pencil, Plus } from 'lucide-react';
 import { useState } from 'react';
 import type { Homework } from '@usms/shared';
 import {
@@ -185,6 +185,12 @@ function Group({
                     {h.files.length ? (
                       <span className="inline-flex items-center gap-1 text-xs text-muted">
                         <Paperclip className="size-3" aria-hidden /> {h.files.length}
+                      </span>
+                    ) : null}
+                    {h.resources.length ? (
+                      <span className="inline-flex items-center gap-1 text-xs text-muted">
+                        <LibraryBig className="size-3" aria-hidden />
+                        <span className="sr-only">Library items:</span> {h.resources.length}
                       </span>
                     ) : null}
                   </div>

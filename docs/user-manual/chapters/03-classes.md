@@ -14,4 +14,4 @@
 
 ## A new year
 
-At the end of the year, add the next academic year in Settings, then use **Classes → Copy to next year**. It copies classes, sections and subjects, so you don't build them again. Then promote the students (see *Students*).
+At the end of the year, add the next academic year in Settings, then use **Classes → Copy to next year**. It copies classes, sections and subjects, so you don't build them again. Then promote the students (see _Students_).

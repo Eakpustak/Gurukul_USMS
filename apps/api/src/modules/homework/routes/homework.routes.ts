@@ -11,6 +11,8 @@ import {
   HandInSendBackSchema,
   HandInStudentParamsSchema,
   HomeworkFileParamsSchema,
+  HomeworkResourceLinkSchema,
+  HomeworkResourceParamsSchema,
   HandInTextSchema,
   HomeworkHandInsSchema,
   ChildHomeworkSchema,
@@ -321,5 +323,37 @@ export async function homeworkRoutes(app: FastifyInstance, ctx: PlatformContext)
       },
     },
     (req) => svc.removeFile(req.principal!, req.params.id, req.params.fileId, auditMeta(req)),
+  );
+
+  // ---------- Library links (homework.md §13 (15)–(19)) ----------
+
+  r.post(
+    '/:id/resources',
+    {
+      ...guard(P.manage),
+      schema: {
+        tags,
+        summary: 'Link published library material of the same year (up to 5; Library module on)',
+        params: HomeworkIdParamsSchema,
+        body: HomeworkResourceLinkSchema,
+        response: { 200: HomeworkSchema },
+      },
+    },
+    (req) => svc.linkResource(req.principal!, req.params.id, req.body.resourceId, auditMeta(req)),
+  );
+
+  r.delete(
+    '/:id/resources/:resourceId',
+    {
+      ...guard(P.manage),
+      schema: {
+        tags,
+        summary: 'Unlink library material (the library keeps it)',
+        params: HomeworkResourceParamsSchema,
+        response: { 200: HomeworkSchema },
+      },
+    },
+    (req) =>
+      svc.unlinkResource(req.principal!, req.params.id, req.params.resourceId, auditMeta(req)),
   );
 }

@@ -19,7 +19,7 @@ A shelf of the school's own learning material: notes, worksheets, question paper
 ## 3. Scope
 
 **In (slice 1):** add a resource as a file (PDF / JPG / PNG ≤ 20 MB) or a web link; kind (notes, worksheet, question paper, e-book, video, other), optional subject, description; audience school-wide, whole classes or chosen sections of the current year; draft → published → archived (and back to published); change details, replace the file, delete a draft; staff library page with filters and search; parent **Library** card for the chosen child; view-only resources hide download for parents.
-**Next slices:** (2) availability dates, file version history, view / download counts per resource (no tracking of individual children), link library resources to homework. **Out (for now):** Word / PowerPoint / Excel files, physical library, student logins, notifications on publish.
+**Linked from homework** (homework slice 4): published material can be linked to a homework; that homework's parents open it from the homework (`homework.md §13` (15)–(19)). **Next slices:** (2) availability dates, file version history, view / download counts per resource (no tracking of individual children). **Out (for now):** Word / PowerPoint / Excel files, physical library, student logins, notifications on publish.
 
 ## 4. Screens
 
@@ -61,6 +61,8 @@ Errors: `403` outside your classes / subjects, `400` a file that isn't a PDF / J
 ## 8. Events
 
 **Publishes:** none. **Subscribes:** none.
+
+**Public API** (`index.ts`): `linkableResource(db, id)` — a published resource (id, year, title) or null; `linkedResources(db, files, ids, forParent)` — cards with signed links in the given order: parents get published ones only and no download when view only, staff also get archived ones marked unavailable, drafts never. Used by homework (optional with library).
 
 ## 9. Flags & settings
 

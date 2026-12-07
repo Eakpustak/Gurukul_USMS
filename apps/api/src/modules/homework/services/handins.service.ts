@@ -99,6 +99,7 @@ export function handInsService(ctx: PlatformContext) {
         dueOn: fromDbDate(hw.dueOn),
         closed: hw.closedAt !== null,
         files: homework.fileLinks(hw),
+        resources: (await homework.resourcesOf([hw], true)).get(hw.id) ?? [],
       },
       handIn: h ? view(h) : null,
     } satisfies ChildHandInView;

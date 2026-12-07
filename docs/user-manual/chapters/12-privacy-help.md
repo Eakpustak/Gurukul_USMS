@@ -14,16 +14,16 @@ Receipts, ID cards, report cards and hall tickets are made for A4 paper. Use you
 
 ## Words used in the app
 
-| Word | Meaning |
-| --- | --- |
-| **Section** | A division of a class, such as 6-A |
-| **Fee head** | One kind of fee, such as tuition or transport |
-| **Installment** | One collection of fees with a due date, such as Term 1 or April |
-| **Raise dues** | Charge students what they owe for an installment |
-| **Credit** | Money paid ahead, used against future dues |
-| **AB / ML / EX** | Absent / medical leave / exempt, in marks entry |
-| **Compartment** | Passed overall but failed a few subjects (the school sets how many) |
-| **Publish** | Make results visible to parents |
+| Word             | Meaning                                                             |
+| ---------------- | ------------------------------------------------------------------- |
+| **Section**      | A division of a class, such as 6-A                                  |
+| **Fee head**     | One kind of fee, such as tuition or transport                       |
+| **Installment**  | One collection of fees with a due date, such as Term 1 or April     |
+| **Raise dues**   | Charge students what they owe for an installment                    |
+| **Credit**       | Money paid ahead, used against future dues                          |
+| **AB / ML / EX** | Absent / medical leave / exempt, in marks entry                     |
+| **Compartment**  | Passed overall but failed a few subjects (the school sets how many) |
+| **Publish**      | Make results visible to parents                                     |
 
 ## Getting help
 

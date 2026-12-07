@@ -4,6 +4,7 @@ import { HOMEWORK_HAND_IN_MAX_BYTES, HOMEWORK_MAX_FILES, type Homework } from '@
 import { Button, toast } from '@usms/ui';
 import { formatSize, resizePhoto, toBase64 } from '../../lib/files';
 import { useHomeworkChange } from './api';
+import { LibraryLinks } from './LibraryLinks';
 
 /** In the editor of an existing homework: the teacher's attachments and close / reopen (slice 3). */
 export function Extras({ homework }: { homework: Homework }) {
@@ -111,6 +112,7 @@ export function Extras({ homework }: { homework: Homework }) {
           </Button>
         ) : null}
       </div>
+      <LibraryLinks homework={homework} />
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-xs text-muted">
           {closed

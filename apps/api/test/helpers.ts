@@ -150,6 +150,7 @@ export async function resetSchoolData(db: Db) {
   await db.homeworkHandInFile.deleteMany();
   await db.homeworkHandIn.deleteMany();
   await db.homeworkFile.deleteMany();
+  await db.homeworkResource.deleteMany();
   await db.homework.deleteMany();
   await db.ttLesson.deleteMany();
   await db.ttVersion.deleteMany();

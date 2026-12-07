@@ -122,6 +122,7 @@ model School {
   homeworkHandIns     HomeworkHandIn[]
   homeworkHandInFiles HomeworkHandInFile[]
   homeworkFiles       HomeworkFile[]
+  homeworkResources   HomeworkResource[]
 
   libraryResources       LibraryResource[]
   libraryResourceTargets LibraryResourceTarget[]

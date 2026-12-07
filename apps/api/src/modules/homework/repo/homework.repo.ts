@@ -1,7 +1,11 @@
 import type { Db, Prisma } from '../../../platform/db/index.js';
 import type { Tx } from '../../../platform/context.js';
 
-const withFiles = { subject: true, files: { orderBy: { createdAt: 'asc' } } } as const;
+const withFiles = {
+  subject: true,
+  files: { orderBy: { createdAt: 'asc' } },
+  resources: { orderBy: { createdAt: 'asc' } },
+} as const;
 export type HomeworkRow = Prisma.HomeworkGetPayload<{ include: typeof withFiles }>;
 export type HandInRow = Prisma.HomeworkHandInGetPayload<{ include: { files: true } }>;
 
@@ -113,6 +117,16 @@ export const homeworkRepo = {
 
   removeHomeworkFile(tx: Tx, id: string) {
     return tx.homeworkFile.delete({ where: { id } });
+  },
+
+  /* ---------- hw_assignment_resources (library links) ---------- */
+
+  addResource(tx: Tx, data: Prisma.HomeworkResourceUncheckedCreateInput) {
+    return tx.homeworkResource.create({ data });
+  },
+
+  removeResource(tx: Tx, id: string) {
+    return tx.homeworkResource.delete({ where: { id } });
   },
 
   /** Locks a homework row until commit (attachments count, close / reopen). */

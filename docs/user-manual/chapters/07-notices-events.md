@@ -59,4 +59,10 @@ If the work needs redoing, click **Send back**, say what to redo, and click **Se
 
 ### Worksheets and closing a homework
 
-Click the pencil on a homework to change it. There you can **Attach a file**: up to 5 worksheets or photos (PDF, JPG or PNG, 10 MB each) that parents can open. **Close to hand-ins** stops parents handing in or redoing that homework, for example once you've collected the notebooks. You can **Reopen** it later.
+Click the pencil on a homework to change it. There you can **Attach a file**: up to 5 worksheets or photos (PDF, JPG or PNG, 10 MB each) that parents can open.
+
+If your school uses the **Library**, you can also add material that is already there: under **From the library**, click **Link from the library**, search, and click **Link** (up to 5 items of this year). It shows material for this homework's subject first; tick **Show every subject** to see the rest. Parents of the section can open linked material from the homework, even if it was made for another class. Material marked view only stays view only. If material is archived in the library, parents stop seeing it on the homework and it shows as archived for you: click the **×** to unlink it. Unlinking doesn't remove anything from the library.
+
+![Library material on a homework](../images/homework-library.png)
+
+**Close to hand-ins** stops parents handing in or redoing that homework, for example once you've collected the notebooks. You can **Reopen** it later.

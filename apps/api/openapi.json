@@ -58494,6 +58494,90 @@
                               "additionalProperties": false
                             }
                           },
+                          "resources": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                },
+                                "title": {
+                                  "type": "string"
+                                },
+                                "category": {
+                                  "type": "string",
+                                  "enum": [
+                                    "notes",
+                                    "worksheet",
+                                    "question_paper",
+                                    "ebook",
+                                    "video",
+                                    "other"
+                                  ]
+                                },
+                                "kind": {
+                                  "type": "string",
+                                  "enum": [
+                                    "file",
+                                    "link"
+                                  ]
+                                },
+                                "fileName": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "mime": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "viewUrl": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "downloadUrl": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "url": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "viewOnly": {
+                                  "type": "boolean"
+                                },
+                                "available": {
+                                  "type": "boolean"
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "title",
+                                "category",
+                                "kind",
+                                "fileName",
+                                "mime",
+                                "viewUrl",
+                                "downloadUrl",
+                                "url",
+                                "viewOnly",
+                                "available"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
                           "updatedAt": {
                             "type": "string"
                           }
@@ -58513,6 +58597,7 @@
                           "handIns",
                           "closedAt",
                           "files",
+                          "resources",
                           "updatedAt"
                         ],
                         "additionalProperties": false
@@ -58682,6 +58767,90 @@
                         "additionalProperties": false
                       }
                     },
+                    "resources": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "title": {
+                            "type": "string"
+                          },
+                          "category": {
+                            "type": "string",
+                            "enum": [
+                              "notes",
+                              "worksheet",
+                              "question_paper",
+                              "ebook",
+                              "video",
+                              "other"
+                            ]
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "file",
+                              "link"
+                            ]
+                          },
+                          "fileName": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "mime": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "viewUrl": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "downloadUrl": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "url": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "viewOnly": {
+                            "type": "boolean"
+                          },
+                          "available": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "title",
+                          "category",
+                          "kind",
+                          "fileName",
+                          "mime",
+                          "viewUrl",
+                          "downloadUrl",
+                          "url",
+                          "viewOnly",
+                          "available"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
                     "updatedAt": {
                       "type": "string"
                     }
@@ -58701,6 +58870,7 @@
                     "handIns",
                     "closedAt",
                     "files",
+                    "resources",
                     "updatedAt"
                   ],
                   "additionalProperties": false
@@ -58861,6 +59031,90 @@
                         "additionalProperties": false
                       }
                     },
+                    "resources": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "title": {
+                            "type": "string"
+                          },
+                          "category": {
+                            "type": "string",
+                            "enum": [
+                              "notes",
+                              "worksheet",
+                              "question_paper",
+                              "ebook",
+                              "video",
+                              "other"
+                            ]
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "file",
+                              "link"
+                            ]
+                          },
+                          "fileName": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "mime": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "viewUrl": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "downloadUrl": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "url": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "viewOnly": {
+                            "type": "boolean"
+                          },
+                          "available": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "title",
+                          "category",
+                          "kind",
+                          "fileName",
+                          "mime",
+                          "viewUrl",
+                          "downloadUrl",
+                          "url",
+                          "viewOnly",
+                          "available"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
                     "updatedAt": {
                       "type": "string"
                     }
@@ -58880,6 +59134,7 @@
                     "handIns",
                     "closedAt",
                     "files",
+                    "resources",
                     "updatedAt"
                   ],
                   "additionalProperties": false
@@ -59171,6 +59426,90 @@
                             "additionalProperties": false
                           }
                         },
+                        "resources": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              "title": {
+                                "type": "string"
+                              },
+                              "category": {
+                                "type": "string",
+                                "enum": [
+                                  "notes",
+                                  "worksheet",
+                                  "question_paper",
+                                  "ebook",
+                                  "video",
+                                  "other"
+                                ]
+                              },
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "file",
+                                  "link"
+                                ]
+                              },
+                              "fileName": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "mime": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "viewUrl": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "downloadUrl": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "url": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "viewOnly": {
+                                "type": "boolean"
+                              },
+                              "available": {
+                                "type": "boolean"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "title",
+                              "category",
+                              "kind",
+                              "fileName",
+                              "mime",
+                              "viewUrl",
+                              "downloadUrl",
+                              "url",
+                              "viewOnly",
+                              "available"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
                         "updatedAt": {
                           "type": "string"
                         }
@@ -59190,6 +59529,7 @@
                         "handIns",
                         "closedAt",
                         "files",
+                        "resources",
                         "updatedAt"
                       ],
                       "additionalProperties": false
@@ -59528,6 +59868,90 @@
                             ],
                             "additionalProperties": false
                           }
+                        },
+                        "resources": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              "title": {
+                                "type": "string"
+                              },
+                              "category": {
+                                "type": "string",
+                                "enum": [
+                                  "notes",
+                                  "worksheet",
+                                  "question_paper",
+                                  "ebook",
+                                  "video",
+                                  "other"
+                                ]
+                              },
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "file",
+                                  "link"
+                                ]
+                              },
+                              "fileName": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "mime": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "viewUrl": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "downloadUrl": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "url": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "viewOnly": {
+                                "type": "boolean"
+                              },
+                              "available": {
+                                "type": "boolean"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "title",
+                              "category",
+                              "kind",
+                              "fileName",
+                              "mime",
+                              "viewUrl",
+                              "downloadUrl",
+                              "url",
+                              "viewOnly",
+                              "available"
+                            ],
+                            "additionalProperties": false
+                          }
                         }
                       },
                       "required": [
@@ -59538,7 +59962,8 @@
                         "setOn",
                         "dueOn",
                         "closed",
-                        "files"
+                        "files",
+                        "resources"
                       ],
                       "additionalProperties": false
                     },
@@ -59828,6 +60253,90 @@
                             ],
                             "additionalProperties": false
                           }
+                        },
+                        "resources": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              "title": {
+                                "type": "string"
+                              },
+                              "category": {
+                                "type": "string",
+                                "enum": [
+                                  "notes",
+                                  "worksheet",
+                                  "question_paper",
+                                  "ebook",
+                                  "video",
+                                  "other"
+                                ]
+                              },
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "file",
+                                  "link"
+                                ]
+                              },
+                              "fileName": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "mime": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "viewUrl": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "downloadUrl": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "url": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "viewOnly": {
+                                "type": "boolean"
+                              },
+                              "available": {
+                                "type": "boolean"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "title",
+                              "category",
+                              "kind",
+                              "fileName",
+                              "mime",
+                              "viewUrl",
+                              "downloadUrl",
+                              "url",
+                              "viewOnly",
+                              "available"
+                            ],
+                            "additionalProperties": false
+                          }
                         }
                       },
                       "required": [
@@ -59838,7 +60347,8 @@
                         "setOn",
                         "dueOn",
                         "closed",
-                        "files"
+                        "files",
+                        "resources"
                       ],
                       "additionalProperties": false
                     },
@@ -60129,6 +60639,90 @@
                             ],
                             "additionalProperties": false
                           }
+                        },
+                        "resources": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              "title": {
+                                "type": "string"
+                              },
+                              "category": {
+                                "type": "string",
+                                "enum": [
+                                  "notes",
+                                  "worksheet",
+                                  "question_paper",
+                                  "ebook",
+                                  "video",
+                                  "other"
+                                ]
+                              },
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "file",
+                                  "link"
+                                ]
+                              },
+                              "fileName": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "mime": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "viewUrl": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "downloadUrl": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "url": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "viewOnly": {
+                                "type": "boolean"
+                              },
+                              "available": {
+                                "type": "boolean"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "title",
+                              "category",
+                              "kind",
+                              "fileName",
+                              "mime",
+                              "viewUrl",
+                              "downloadUrl",
+                              "url",
+                              "viewOnly",
+                              "available"
+                            ],
+                            "additionalProperties": false
+                          }
                         }
                       },
                       "required": [
@@ -60139,7 +60733,8 @@
                         "setOn",
                         "dueOn",
                         "closed",
-                        "files"
+                        "files",
+                        "resources"
                       ],
                       "additionalProperties": false
                     },
@@ -60413,6 +61008,90 @@
                             ],
                             "additionalProperties": false
                           }
+                        },
+                        "resources": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              "title": {
+                                "type": "string"
+                              },
+                              "category": {
+                                "type": "string",
+                                "enum": [
+                                  "notes",
+                                  "worksheet",
+                                  "question_paper",
+                                  "ebook",
+                                  "video",
+                                  "other"
+                                ]
+                              },
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "file",
+                                  "link"
+                                ]
+                              },
+                              "fileName": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "mime": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "viewUrl": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "downloadUrl": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "url": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "viewOnly": {
+                                "type": "boolean"
+                              },
+                              "available": {
+                                "type": "boolean"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "title",
+                              "category",
+                              "kind",
+                              "fileName",
+                              "mime",
+                              "viewUrl",
+                              "downloadUrl",
+                              "url",
+                              "viewOnly",
+                              "available"
+                            ],
+                            "additionalProperties": false
+                          }
                         }
                       },
                       "required": [
@@ -60423,7 +61102,8 @@
                         "setOn",
                         "dueOn",
                         "closed",
-                        "files"
+                        "files",
+                        "resources"
                       ],
                       "additionalProperties": false
                     },
@@ -60687,6 +61367,90 @@
                             ],
                             "additionalProperties": false
                           }
+                        },
+                        "resources": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              "title": {
+                                "type": "string"
+                              },
+                              "category": {
+                                "type": "string",
+                                "enum": [
+                                  "notes",
+                                  "worksheet",
+                                  "question_paper",
+                                  "ebook",
+                                  "video",
+                                  "other"
+                                ]
+                              },
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "file",
+                                  "link"
+                                ]
+                              },
+                              "fileName": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "mime": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "viewUrl": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "downloadUrl": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "url": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "viewOnly": {
+                                "type": "boolean"
+                              },
+                              "available": {
+                                "type": "boolean"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "title",
+                              "category",
+                              "kind",
+                              "fileName",
+                              "mime",
+                              "viewUrl",
+                              "downloadUrl",
+                              "url",
+                              "viewOnly",
+                              "available"
+                            ],
+                            "additionalProperties": false
+                          }
                         }
                       },
                       "required": [
@@ -60697,7 +61461,8 @@
                         "setOn",
                         "dueOn",
                         "closed",
-                        "files"
+                        "files",
+                        "resources"
                       ],
                       "additionalProperties": false
                     },
@@ -61026,6 +61791,90 @@
                             "additionalProperties": false
                           }
                         },
+                        "resources": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              "title": {
+                                "type": "string"
+                              },
+                              "category": {
+                                "type": "string",
+                                "enum": [
+                                  "notes",
+                                  "worksheet",
+                                  "question_paper",
+                                  "ebook",
+                                  "video",
+                                  "other"
+                                ]
+                              },
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "file",
+                                  "link"
+                                ]
+                              },
+                              "fileName": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "mime": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "viewUrl": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "downloadUrl": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "url": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "viewOnly": {
+                                "type": "boolean"
+                              },
+                              "available": {
+                                "type": "boolean"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "title",
+                              "category",
+                              "kind",
+                              "fileName",
+                              "mime",
+                              "viewUrl",
+                              "downloadUrl",
+                              "url",
+                              "viewOnly",
+                              "available"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
                         "updatedAt": {
                           "type": "string"
                         }
@@ -61045,6 +61894,7 @@
                         "handIns",
                         "closedAt",
                         "files",
+                        "resources",
                         "updatedAt"
                       ],
                       "additionalProperties": false
@@ -61434,6 +62284,90 @@
                             "additionalProperties": false
                           }
                         },
+                        "resources": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              "title": {
+                                "type": "string"
+                              },
+                              "category": {
+                                "type": "string",
+                                "enum": [
+                                  "notes",
+                                  "worksheet",
+                                  "question_paper",
+                                  "ebook",
+                                  "video",
+                                  "other"
+                                ]
+                              },
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "file",
+                                  "link"
+                                ]
+                              },
+                              "fileName": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "mime": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "viewUrl": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "downloadUrl": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "url": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "viewOnly": {
+                                "type": "boolean"
+                              },
+                              "available": {
+                                "type": "boolean"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "title",
+                              "category",
+                              "kind",
+                              "fileName",
+                              "mime",
+                              "viewUrl",
+                              "downloadUrl",
+                              "url",
+                              "viewOnly",
+                              "available"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
                         "updatedAt": {
                           "type": "string"
                         }
@@ -61453,6 +62387,7 @@
                         "handIns",
                         "closedAt",
                         "files",
+                        "resources",
                         "updatedAt"
                       ],
                       "additionalProperties": false
@@ -61806,6 +62741,90 @@
                         "additionalProperties": false
                       }
                     },
+                    "resources": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "title": {
+                            "type": "string"
+                          },
+                          "category": {
+                            "type": "string",
+                            "enum": [
+                              "notes",
+                              "worksheet",
+                              "question_paper",
+                              "ebook",
+                              "video",
+                              "other"
+                            ]
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "file",
+                              "link"
+                            ]
+                          },
+                          "fileName": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "mime": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "viewUrl": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "downloadUrl": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "url": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "viewOnly": {
+                            "type": "boolean"
+                          },
+                          "available": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "title",
+                          "category",
+                          "kind",
+                          "fileName",
+                          "mime",
+                          "viewUrl",
+                          "downloadUrl",
+                          "url",
+                          "viewOnly",
+                          "available"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
                     "updatedAt": {
                       "type": "string"
                     }
@@ -61825,6 +62844,7 @@
                     "handIns",
                     "closedAt",
                     "files",
+                    "resources",
                     "updatedAt"
                   ],
                   "additionalProperties": false
@@ -61952,6 +62972,90 @@
                         "additionalProperties": false
                       }
                     },
+                    "resources": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "title": {
+                            "type": "string"
+                          },
+                          "category": {
+                            "type": "string",
+                            "enum": [
+                              "notes",
+                              "worksheet",
+                              "question_paper",
+                              "ebook",
+                              "video",
+                              "other"
+                            ]
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "file",
+                              "link"
+                            ]
+                          },
+                          "fileName": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "mime": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "viewUrl": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "downloadUrl": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "url": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "viewOnly": {
+                            "type": "boolean"
+                          },
+                          "available": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "title",
+                          "category",
+                          "kind",
+                          "fileName",
+                          "mime",
+                          "viewUrl",
+                          "downloadUrl",
+                          "url",
+                          "viewOnly",
+                          "available"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
                     "updatedAt": {
                       "type": "string"
                     }
@@ -61971,6 +63075,7 @@
                     "handIns",
                     "closedAt",
                     "files",
+                    "resources",
                     "updatedAt"
                   ],
                   "additionalProperties": false
@@ -62125,6 +63230,90 @@
                         "additionalProperties": false
                       }
                     },
+                    "resources": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "title": {
+                            "type": "string"
+                          },
+                          "category": {
+                            "type": "string",
+                            "enum": [
+                              "notes",
+                              "worksheet",
+                              "question_paper",
+                              "ebook",
+                              "video",
+                              "other"
+                            ]
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "file",
+                              "link"
+                            ]
+                          },
+                          "fileName": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "mime": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "viewUrl": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "downloadUrl": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "url": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "viewOnly": {
+                            "type": "boolean"
+                          },
+                          "available": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "title",
+                          "category",
+                          "kind",
+                          "fileName",
+                          "mime",
+                          "viewUrl",
+                          "downloadUrl",
+                          "url",
+                          "viewOnly",
+                          "available"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
                     "updatedAt": {
                       "type": "string"
                     }
@@ -62144,6 +63333,7 @@
                     "handIns",
                     "closedAt",
                     "files",
+                    "resources",
                     "updatedAt"
                   ],
                   "additionalProperties": false
@@ -62281,6 +63471,90 @@
                         "additionalProperties": false
                       }
                     },
+                    "resources": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "title": {
+                            "type": "string"
+                          },
+                          "category": {
+                            "type": "string",
+                            "enum": [
+                              "notes",
+                              "worksheet",
+                              "question_paper",
+                              "ebook",
+                              "video",
+                              "other"
+                            ]
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "file",
+                              "link"
+                            ]
+                          },
+                          "fileName": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "mime": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "viewUrl": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "downloadUrl": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "url": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "viewOnly": {
+                            "type": "boolean"
+                          },
+                          "available": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "title",
+                          "category",
+                          "kind",
+                          "fileName",
+                          "mime",
+                          "viewUrl",
+                          "downloadUrl",
+                          "url",
+                          "viewOnly",
+                          "available"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
                     "updatedAt": {
                       "type": "string"
                     }
@@ -62300,6 +63574,499 @@
                     "handIns",
                     "closedAt",
                     "files",
+                    "resources",
+                    "updatedAt"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/homework/{id}/resources": {
+      "post": {
+        "summary": "Link published library material of the same year (up to 5; Library module on)",
+        "tags": [
+          "homework"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "resourceId": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                  }
+                },
+                "required": [
+                  "resourceId"
+                ]
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "sectionId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "sectionLabel": {
+                      "type": "string"
+                    },
+                    "subjectId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "subjectName": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "setOn": {
+                      "type": "string"
+                    },
+                    "dueOn": {
+                      "type": "string"
+                    },
+                    "setBy": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "canManage": {
+                      "type": "boolean"
+                    },
+                    "handIns": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "closedAt": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "files": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "fileName": {
+                            "type": "string"
+                          },
+                          "mime": {
+                            "type": "string"
+                          },
+                          "size": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "url": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "fileName",
+                          "mime",
+                          "size",
+                          "url"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "resources": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "title": {
+                            "type": "string"
+                          },
+                          "category": {
+                            "type": "string",
+                            "enum": [
+                              "notes",
+                              "worksheet",
+                              "question_paper",
+                              "ebook",
+                              "video",
+                              "other"
+                            ]
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "file",
+                              "link"
+                            ]
+                          },
+                          "fileName": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "mime": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "viewUrl": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "downloadUrl": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "url": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "viewOnly": {
+                            "type": "boolean"
+                          },
+                          "available": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "title",
+                          "category",
+                          "kind",
+                          "fileName",
+                          "mime",
+                          "viewUrl",
+                          "downloadUrl",
+                          "url",
+                          "viewOnly",
+                          "available"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "updatedAt": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "sectionId",
+                    "sectionLabel",
+                    "subjectId",
+                    "subjectName",
+                    "title",
+                    "details",
+                    "setOn",
+                    "dueOn",
+                    "setBy",
+                    "canManage",
+                    "handIns",
+                    "closedAt",
+                    "files",
+                    "resources",
+                    "updatedAt"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/homework/{id}/resources/{resourceId}": {
+      "delete": {
+        "summary": "Unlink library material (the library keeps it)",
+        "tags": [
+          "homework"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "resourceId",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "sectionId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "sectionLabel": {
+                      "type": "string"
+                    },
+                    "subjectId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "subjectName": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "setOn": {
+                      "type": "string"
+                    },
+                    "dueOn": {
+                      "type": "string"
+                    },
+                    "setBy": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "canManage": {
+                      "type": "boolean"
+                    },
+                    "handIns": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "closedAt": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "files": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "fileName": {
+                            "type": "string"
+                          },
+                          "mime": {
+                            "type": "string"
+                          },
+                          "size": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "url": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "fileName",
+                          "mime",
+                          "size",
+                          "url"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "resources": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "title": {
+                            "type": "string"
+                          },
+                          "category": {
+                            "type": "string",
+                            "enum": [
+                              "notes",
+                              "worksheet",
+                              "question_paper",
+                              "ebook",
+                              "video",
+                              "other"
+                            ]
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "file",
+                              "link"
+                            ]
+                          },
+                          "fileName": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "mime": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "viewUrl": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "downloadUrl": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "url": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "viewOnly": {
+                            "type": "boolean"
+                          },
+                          "available": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "title",
+                          "category",
+                          "kind",
+                          "fileName",
+                          "mime",
+                          "viewUrl",
+                          "downloadUrl",
+                          "url",
+                          "viewOnly",
+                          "available"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "updatedAt": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "sectionId",
+                    "sectionLabel",
+                    "subjectId",
+                    "subjectName",
+                    "title",
+                    "details",
+                    "setOn",
+                    "dueOn",
+                    "setBy",
+                    "canManage",
+                    "handIns",
+                    "closedAt",
+                    "files",
+                    "resources",
                     "updatedAt"
                   ],
                   "additionalProperties": false

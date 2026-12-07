@@ -203,3 +203,37 @@ export function useHomeworkChange(homeworkId: string) {
     onSuccess: () => void qc.invalidateQueries({ queryKey: homeworkKey }),
   });
 }
+
+/* ---------- Library links (homework.md §13 (15)–(19)) ---------- */
+
+/** Published library material to link (needs `library:resource:read`). */
+export function useLinkableResources(f: { subjectId?: string; q?: string }) {
+  return useQuery({
+    queryKey: ['library', 'list', { ...f, status: 'published' }],
+    queryFn: () =>
+      unwrap(
+        api.GET('/api/v1/library/resources', { params: { query: { ...f, status: 'published' } } }),
+      ),
+    placeholderData: (prev) => prev,
+  });
+}
+
+export function useResourceLink(homeworkId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (a: { kind: 'link' | 'unlink'; resourceId: string }) =>
+      a.kind === 'link'
+        ? unwrap(
+            api.POST('/api/v1/homework/{id}/resources', {
+              params: { path: { id: homeworkId } },
+              body: { resourceId: a.resourceId },
+            }),
+          )
+        : unwrap(
+            api.DELETE('/api/v1/homework/{id}/resources/{resourceId}', {
+              params: { path: { id: homeworkId, resourceId: a.resourceId } },
+            }),
+          ),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: homeworkKey }),
+  });
+}

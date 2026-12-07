@@ -941,6 +941,7 @@ export async function seedDemoSchool(databaseUrl: string, filesDir: string) {
         });
     });
 
+    const libIds = new Map<string, string>();
     await soft('library', async () => {
       const pdf = Buffer.from('%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n').toString(
         'base64',
@@ -993,6 +994,7 @@ export async function seedDemoSchool(databaseUrl: string, filesDir: string) {
           ...(url ? { url } : { file: { fileName: `${title.split(':')[0]}.pdf`, data: pdf } }),
         });
         await api(who, 'POST', `/library/resources/${r.id}/publish`);
+        libIds.set(title, r.id);
       }
     });
 
@@ -1023,6 +1025,12 @@ export async function seedDemoSchool(databaseUrl: string, filesDir: string) {
         });
         // Aarav's parent has already handed in the maths.
         if (subject === 'MATH') {
+          // Meena linked her library notes and worksheet to it (homework slice 4).
+          for (const t of ['Chapter 4 notes: Fractions', 'Fractions practice worksheet']) {
+            const resourceId = libIds.get(t);
+            if (resourceId)
+              await api('meena', 'POST', `/homework/${hw.id}/resources`, { resourceId });
+          }
           const url = `/homework/children/${aarav}/${hw.id}/hand-in`;
           await api('parent', 'PUT', url, {
             text: 'Q1 3/4 · Q2 5/6 · Q3 1/2. Working is in the notebook.',

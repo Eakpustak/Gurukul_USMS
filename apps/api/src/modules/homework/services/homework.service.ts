@@ -1,6 +1,8 @@
 import {
   HOMEWORK_HAND_IN_MAX_BYTES,
   HOMEWORK_MAX_FILES,
+  HOMEWORK_MAX_RESOURCES,
+  type HomeworkResource,
   type HandInFileUploadSchema,
   type HomeworkMark,
   HOMEWORK_PARENT_PAST_DAYS,
@@ -25,6 +27,7 @@ import { getSectionPlacement, listYearClasses, sectionSubjects } from '../../aca
 import { notify } from '../../core-notifications/index.js';
 import { usersHolding } from '../../core-rbac/index.js';
 import { academicYearOn } from '../../core-settings/index.js';
+import { linkableResource, linkedResources } from '../../library/index.js';
 import { isGuardianOf, parentsInSections, placements } from '../../students/index.js';
 import { fromDbDate, homeworkRepo, toDbDate, type HomeworkRow } from '../repo/homework.repo.js';
 
@@ -107,10 +110,13 @@ export function homeworkService(ctx: PlatformContext) {
     const labels = new Map<string, string>();
     for (const id of new Set(rows.map((r) => r.sectionId)))
       labels.set(id, (await sectionLabel(id))?.label ?? '');
-    const counts = await homeworkRepo.handedInCounts(
-      db,
-      rows.map((r) => r.id),
-    );
+    const [counts, resources] = await Promise.all([
+      homeworkRepo.handedInCounts(
+        db,
+        rows.map((r) => r.id),
+      ),
+      resourcesOf(rows, false),
+    ]);
     return rows.map((h) => ({
       handIns: counts.get(h.id) ?? 0,
       id: h.id,
@@ -126,6 +132,7 @@ export function homeworkService(ctx: PlatformContext) {
       canManage: mayTouch(manage, h.sectionId, h.subjectId),
       closedAt: h.closedAt?.toISOString() ?? null,
       files: fileLinks(h),
+      resources: resources.get(h.id) ?? [],
       updatedAt: h.updatedAt.toISOString(),
     }));
   }
@@ -139,6 +146,25 @@ export function homeworkService(ctx: PlatformContext) {
       size: f.size,
       url: ctx.files.link(f.fileId),
     }));
+
+  /**
+   * Linked library resources per homework (homework.md §13 (15)–(19)): none while the Library
+   * module is off; parents see published ones only.
+   */
+  async function resourcesOf(rows: HomeworkRow[], forParent: boolean) {
+    const out = new Map<string, HomeworkResource[]>();
+    const ids = [...new Set(rows.flatMap((h) => h.resources.map((x) => x.resourceId)))];
+    if (!ids.length || !ctx.registry.isEnabled('library')) return out;
+    const cards = new Map(
+      (await linkedResources(db, ctx.files, ids, forParent)).map((c) => [c.id, c]),
+    );
+    for (const h of rows)
+      out.set(
+        h.id,
+        h.resources.flatMap((x) => cards.get(x.resourceId) ?? []),
+      );
+    return out;
+  }
 
   /** Loads active homework the user may manage, or throws 404 / 403. */
   async function loadForManage(who: Principal, id: string) {
@@ -184,6 +210,45 @@ export function homeworkService(ctx: PlatformContext) {
   return {
     loadForManage,
     fileLinks,
+    resourcesOf,
+
+    /** Links a published library resource of the homework's year (rule 15–16). */
+    async linkResource(who: Principal, id: string, resourceId: string, meta: AuditRequestMeta) {
+      if (!ctx.registry.isEnabled('library'))
+        throw errors.conflict('Turn on the Library module to link library material.');
+      const now = await loadForManage(who, id);
+      // Already linked: nothing to do or audit.
+      if (now.resources.some((x) => x.resourceId === resourceId))
+        return (await view([now], await reach(who, P.manage, now.academicYearId)))[0]!;
+      return change(who, id, meta, 'homework.homework.resource_link', async (tx, h) => {
+        if (h.resources.some((x) => x.resourceId === resourceId)) return { resourceId };
+        if (h.resources.length >= HOMEWORK_MAX_RESOURCES)
+          throw new AppError(
+            'VALIDATION_ERROR',
+            400,
+            `Up to ${HOMEWORK_MAX_RESOURCES} library items. Remove one to add another.`,
+          );
+        const r = await linkableResource(tx, resourceId);
+        if (!r || r.academicYearId !== h.academicYearId)
+          throw invalid('resourceId', 'Choose published library material of this academic year');
+        await homeworkRepo.addResource(tx, {
+          homeworkId: id,
+          resourceId,
+          createdBy: meta.actorId,
+        });
+        return { resourceId, title: r.title };
+      });
+    },
+
+    /** Unlinks a resource (works with the Library module off too). */
+    async unlinkResource(who: Principal, id: string, resourceId: string, meta: AuditRequestMeta) {
+      return change(who, id, meta, 'homework.homework.resource_unlink', async (tx, h) => {
+        const link = h.resources.find((x) => x.resourceId === resourceId);
+        if (!link) throw errors.notFound('Library item');
+        await homeworkRepo.removeResource(tx, link.id);
+        return { resourceId };
+      });
+    },
 
     async close(who: Principal, id: string, meta: AuditRequestMeta) {
       return change(who, id, meta, 'homework.homework.close', async (tx, h) => {

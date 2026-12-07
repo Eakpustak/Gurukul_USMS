@@ -20398,6 +20398,22 @@ export interface paths {
                                     size: number;
                                     url: string;
                                 }[];
+                                resources: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    title: string;
+                                    /** @enum {string} */
+                                    category: "notes" | "worksheet" | "question_paper" | "ebook" | "video" | "other";
+                                    /** @enum {string} */
+                                    kind: "file" | "link";
+                                    fileName: string | null;
+                                    mime: string | null;
+                                    viewUrl: string | null;
+                                    downloadUrl: string | null;
+                                    url: string | null;
+                                    viewOnly: boolean;
+                                    available: boolean;
+                                }[];
                                 updatedAt: string;
                             }[];
                         };
@@ -20459,6 +20475,22 @@ export interface paths {
                                 mime: string;
                                 size: number;
                                 url: string;
+                            }[];
+                            resources: {
+                                /** Format: uuid */
+                                id: string;
+                                title: string;
+                                /** @enum {string} */
+                                category: "notes" | "worksheet" | "question_paper" | "ebook" | "video" | "other";
+                                /** @enum {string} */
+                                kind: "file" | "link";
+                                fileName: string | null;
+                                mime: string | null;
+                                viewUrl: string | null;
+                                downloadUrl: string | null;
+                                url: string | null;
+                                viewOnly: boolean;
+                                available: boolean;
                             }[];
                             updatedAt: string;
                         };
@@ -20556,6 +20588,22 @@ export interface paths {
                                 mime: string;
                                 size: number;
                                 url: string;
+                            }[];
+                            resources: {
+                                /** Format: uuid */
+                                id: string;
+                                title: string;
+                                /** @enum {string} */
+                                category: "notes" | "worksheet" | "question_paper" | "ebook" | "video" | "other";
+                                /** @enum {string} */
+                                kind: "file" | "link";
+                                fileName: string | null;
+                                mime: string | null;
+                                viewUrl: string | null;
+                                downloadUrl: string | null;
+                                url: string | null;
+                                viewOnly: boolean;
+                                available: boolean;
                             }[];
                             updatedAt: string;
                         };
@@ -20674,6 +20722,22 @@ export interface paths {
                                     size: number;
                                     url: string;
                                 }[];
+                                resources: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    title: string;
+                                    /** @enum {string} */
+                                    category: "notes" | "worksheet" | "question_paper" | "ebook" | "video" | "other";
+                                    /** @enum {string} */
+                                    kind: "file" | "link";
+                                    fileName: string | null;
+                                    mime: string | null;
+                                    viewUrl: string | null;
+                                    downloadUrl: string | null;
+                                    url: string | null;
+                                    viewOnly: boolean;
+                                    available: boolean;
+                                }[];
                                 updatedAt: string;
                             };
                             counts: {
@@ -20774,6 +20838,22 @@ export interface paths {
                                     size: number;
                                     url: string;
                                 }[];
+                                resources: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    title: string;
+                                    /** @enum {string} */
+                                    category: "notes" | "worksheet" | "question_paper" | "ebook" | "video" | "other";
+                                    /** @enum {string} */
+                                    kind: "file" | "link";
+                                    fileName: string | null;
+                                    mime: string | null;
+                                    viewUrl: string | null;
+                                    downloadUrl: string | null;
+                                    url: string | null;
+                                    viewOnly: boolean;
+                                    available: boolean;
+                                }[];
                             };
                             handIn: {
                                 /** Format: uuid */
@@ -20866,6 +20946,22 @@ export interface paths {
                                     mime: string;
                                     size: number;
                                     url: string;
+                                }[];
+                                resources: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    title: string;
+                                    /** @enum {string} */
+                                    category: "notes" | "worksheet" | "question_paper" | "ebook" | "video" | "other";
+                                    /** @enum {string} */
+                                    kind: "file" | "link";
+                                    fileName: string | null;
+                                    mime: string | null;
+                                    viewUrl: string | null;
+                                    downloadUrl: string | null;
+                                    url: string | null;
+                                    viewOnly: boolean;
+                                    available: boolean;
                                 }[];
                             };
                             handIn: {
@@ -20962,6 +21058,22 @@ export interface paths {
                                     size: number;
                                     url: string;
                                 }[];
+                                resources: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    title: string;
+                                    /** @enum {string} */
+                                    category: "notes" | "worksheet" | "question_paper" | "ebook" | "video" | "other";
+                                    /** @enum {string} */
+                                    kind: "file" | "link";
+                                    fileName: string | null;
+                                    mime: string | null;
+                                    viewUrl: string | null;
+                                    downloadUrl: string | null;
+                                    url: string | null;
+                                    viewOnly: boolean;
+                                    available: boolean;
+                                }[];
                             };
                             handIn: {
                                 /** Format: uuid */
@@ -21050,6 +21162,22 @@ export interface paths {
                                     size: number;
                                     url: string;
                                 }[];
+                                resources: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    title: string;
+                                    /** @enum {string} */
+                                    category: "notes" | "worksheet" | "question_paper" | "ebook" | "video" | "other";
+                                    /** @enum {string} */
+                                    kind: "file" | "link";
+                                    fileName: string | null;
+                                    mime: string | null;
+                                    viewUrl: string | null;
+                                    downloadUrl: string | null;
+                                    url: string | null;
+                                    viewOnly: boolean;
+                                    available: boolean;
+                                }[];
                             };
                             handIn: {
                                 /** Format: uuid */
@@ -21134,6 +21262,22 @@ export interface paths {
                                     mime: string;
                                     size: number;
                                     url: string;
+                                }[];
+                                resources: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    title: string;
+                                    /** @enum {string} */
+                                    category: "notes" | "worksheet" | "question_paper" | "ebook" | "video" | "other";
+                                    /** @enum {string} */
+                                    kind: "file" | "link";
+                                    fileName: string | null;
+                                    mime: string | null;
+                                    viewUrl: string | null;
+                                    downloadUrl: string | null;
+                                    url: string | null;
+                                    viewOnly: boolean;
+                                    available: boolean;
                                 }[];
                             };
                             handIn: {
@@ -21235,6 +21379,22 @@ export interface paths {
                                     mime: string;
                                     size: number;
                                     url: string;
+                                }[];
+                                resources: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    title: string;
+                                    /** @enum {string} */
+                                    category: "notes" | "worksheet" | "question_paper" | "ebook" | "video" | "other";
+                                    /** @enum {string} */
+                                    kind: "file" | "link";
+                                    fileName: string | null;
+                                    mime: string | null;
+                                    viewUrl: string | null;
+                                    downloadUrl: string | null;
+                                    url: string | null;
+                                    viewOnly: boolean;
+                                    available: boolean;
                                 }[];
                                 updatedAt: string;
                             };
@@ -21351,6 +21511,22 @@ export interface paths {
                                     size: number;
                                     url: string;
                                 }[];
+                                resources: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    title: string;
+                                    /** @enum {string} */
+                                    category: "notes" | "worksheet" | "question_paper" | "ebook" | "video" | "other";
+                                    /** @enum {string} */
+                                    kind: "file" | "link";
+                                    fileName: string | null;
+                                    mime: string | null;
+                                    viewUrl: string | null;
+                                    downloadUrl: string | null;
+                                    url: string | null;
+                                    viewOnly: boolean;
+                                    available: boolean;
+                                }[];
                                 updatedAt: string;
                             };
                             counts: {
@@ -21456,6 +21632,22 @@ export interface paths {
                                 size: number;
                                 url: string;
                             }[];
+                            resources: {
+                                /** Format: uuid */
+                                id: string;
+                                title: string;
+                                /** @enum {string} */
+                                category: "notes" | "worksheet" | "question_paper" | "ebook" | "video" | "other";
+                                /** @enum {string} */
+                                kind: "file" | "link";
+                                fileName: string | null;
+                                mime: string | null;
+                                viewUrl: string | null;
+                                downloadUrl: string | null;
+                                url: string | null;
+                                viewOnly: boolean;
+                                available: boolean;
+                            }[];
                             updatedAt: string;
                         };
                     };
@@ -21519,6 +21711,22 @@ export interface paths {
                                 mime: string;
                                 size: number;
                                 url: string;
+                            }[];
+                            resources: {
+                                /** Format: uuid */
+                                id: string;
+                                title: string;
+                                /** @enum {string} */
+                                category: "notes" | "worksheet" | "question_paper" | "ebook" | "video" | "other";
+                                /** @enum {string} */
+                                kind: "file" | "link";
+                                fileName: string | null;
+                                mime: string | null;
+                                viewUrl: string | null;
+                                downloadUrl: string | null;
+                                url: string | null;
+                                viewOnly: boolean;
+                                available: boolean;
                             }[];
                             updatedAt: string;
                         };
@@ -21592,6 +21800,22 @@ export interface paths {
                                 size: number;
                                 url: string;
                             }[];
+                            resources: {
+                                /** Format: uuid */
+                                id: string;
+                                title: string;
+                                /** @enum {string} */
+                                category: "notes" | "worksheet" | "question_paper" | "ebook" | "video" | "other";
+                                /** @enum {string} */
+                                kind: "file" | "link";
+                                fileName: string | null;
+                                mime: string | null;
+                                viewUrl: string | null;
+                                downloadUrl: string | null;
+                                url: string | null;
+                                viewOnly: boolean;
+                                available: boolean;
+                            }[];
                             updatedAt: string;
                         };
                     };
@@ -21657,6 +21881,190 @@ export interface paths {
                                 mime: string;
                                 size: number;
                                 url: string;
+                            }[];
+                            resources: {
+                                /** Format: uuid */
+                                id: string;
+                                title: string;
+                                /** @enum {string} */
+                                category: "notes" | "worksheet" | "question_paper" | "ebook" | "video" | "other";
+                                /** @enum {string} */
+                                kind: "file" | "link";
+                                fileName: string | null;
+                                mime: string | null;
+                                viewUrl: string | null;
+                                downloadUrl: string | null;
+                                url: string | null;
+                                viewOnly: boolean;
+                                available: boolean;
+                            }[];
+                            updatedAt: string;
+                        };
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/homework/{id}/resources": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Link published library material of the same year (up to 5; Library module on) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        resourceId: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            /** Format: uuid */
+                            sectionId: string;
+                            sectionLabel: string;
+                            /** Format: uuid */
+                            subjectId: string;
+                            subjectName: string;
+                            title: string;
+                            details: string | null;
+                            setOn: string;
+                            dueOn: string;
+                            setBy: string | null;
+                            canManage: boolean;
+                            handIns: number;
+                            closedAt: string | null;
+                            files: {
+                                /** Format: uuid */
+                                id: string;
+                                fileName: string;
+                                mime: string;
+                                size: number;
+                                url: string;
+                            }[];
+                            resources: {
+                                /** Format: uuid */
+                                id: string;
+                                title: string;
+                                /** @enum {string} */
+                                category: "notes" | "worksheet" | "question_paper" | "ebook" | "video" | "other";
+                                /** @enum {string} */
+                                kind: "file" | "link";
+                                fileName: string | null;
+                                mime: string | null;
+                                viewUrl: string | null;
+                                downloadUrl: string | null;
+                                url: string | null;
+                                viewOnly: boolean;
+                                available: boolean;
+                            }[];
+                            updatedAt: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/homework/{id}/resources/{resourceId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Unlink library material (the library keeps it) */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                    resourceId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            /** Format: uuid */
+                            sectionId: string;
+                            sectionLabel: string;
+                            /** Format: uuid */
+                            subjectId: string;
+                            subjectName: string;
+                            title: string;
+                            details: string | null;
+                            setOn: string;
+                            dueOn: string;
+                            setBy: string | null;
+                            canManage: boolean;
+                            handIns: number;
+                            closedAt: string | null;
+                            files: {
+                                /** Format: uuid */
+                                id: string;
+                                fileName: string;
+                                mime: string;
+                                size: number;
+                                url: string;
+                            }[];
+                            resources: {
+                                /** Format: uuid */
+                                id: string;
+                                title: string;
+                                /** @enum {string} */
+                                category: "notes" | "worksheet" | "question_paper" | "ebook" | "video" | "other";
+                                /** @enum {string} */
+                                kind: "file" | "link";
+                                fileName: string | null;
+                                mime: string | null;
+                                viewUrl: string | null;
+                                downloadUrl: string | null;
+                                url: string | null;
+                                viewOnly: boolean;
+                                available: boolean;
                             }[];
                             updatedAt: string;
                         };

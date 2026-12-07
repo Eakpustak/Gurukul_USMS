@@ -10,15 +10,15 @@ It works in any modern browser on a computer, tablet or phone. Nothing to instal
 
 Everyone signs in with their own account, and sees only what their role allows.
 
-| Role | What they do |
-| --- | --- |
-| **Principal** | Sees everything, approves (concessions, fee changes, results), publishes results |
-| **Office staff** | Admissions, students, notices, events, exams and date sheets, timetable, fee counter |
-| **Accountant** | Fee structure, dues, the fee counter, day book, reports |
-| **Class teacher** | Attendance and leave for their section, marks, remarks on report cards |
-| **Teacher** | Attendance and marks for the classes and subjects they teach |
-| **Parent** | Their own children: attendance, leave, notices, fees, results |
-| **Super Admin** | Sets up the school: modules, roles, sign-in, settings |
+| Role              | What they do                                                                         |
+| ----------------- | ------------------------------------------------------------------------------------ |
+| **Principal**     | Sees everything, approves (concessions, fee changes, results), publishes results     |
+| **Office staff**  | Admissions, students, notices, events, exams and date sheets, timetable, fee counter |
+| **Accountant**    | Fee structure, dues, the fee counter, day book, reports                              |
+| **Class teacher** | Attendance and leave for their section, marks, remarks on report cards               |
+| **Teacher**       | Attendance and marks for the classes and subjects they teach                         |
+| **Parent**        | Their own children: attendance, leave, notices, fees, results                        |
+| **Super Admin**   | Sets up the school: modules, roles, sign-in, settings                                |
 
 > **Note:** Roles can be adjusted to fit your school. A teacher only ever sees their own classes and subjects.
 
@@ -28,7 +28,7 @@ Open your school's address in the browser and sign in with the email and passwor
 
 ![The sign-in page](../images/login.png)
 
-Parents sign in the way your school chooses: with a code sent to their mobile or email, or with a password. See *The parent app*.
+Parents sign in the way your school chooses: with a code sent to their mobile or email, or with a password. See _The parent app_.
 
 ## Finding your way
 

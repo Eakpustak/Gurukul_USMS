@@ -24,6 +24,7 @@ import { formatDate } from '../../lib/format';
 import { useChildHandIn, useHandInAction } from './api';
 import { dueLabel } from './dates';
 import { MARK_TONE } from './HandInsDialog';
+import { ResourceList } from './LibraryLinks';
 
 /** Longest side of a photo after shrinking on the phone (keeps writing readable, files small). */
 const PHOTO_PX = 2000;
@@ -65,6 +66,7 @@ export function HandInDialog({
               <p className="whitespace-pre-line text-sm">{q.data.homework.details}</p>
             ) : null}
             {q.data.homework.files.length ? <FileList files={q.data.homework.files} /> : null}
+            <ResourceList resources={q.data.homework.resources} />
             {q.data.handIn && q.data.handIn.status !== 'draft' ? (
               <HandedIn handIn={q.data.handIn} />
             ) : q.data.homework.closed ? (
