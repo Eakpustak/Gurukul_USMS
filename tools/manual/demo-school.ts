@@ -941,6 +941,33 @@ export async function seedDemoSchool(databaseUrl: string, filesDir: string) {
         });
     });
 
+    await soft('homework', async () => {
+      for (const [who, subject, title, details, due] of [
+        [
+          'meena',
+          'MATH',
+          'Exercise 4.2, questions 1–10',
+          'Show your working. Use the ruled notebook.',
+          1,
+        ],
+        [
+          'kavya',
+          'ENG',
+          'Read chapter 3 and write a summary',
+          'About 150 words, in your own words.',
+          3,
+        ],
+        ['ravi', 'SCI', 'Draw and label a plant cell', null, 5],
+      ] as const)
+        await api(who, 'POST', '/homework', {
+          sectionId: s8A,
+          subjectId: sub[subject],
+          title,
+          details,
+          dueOn: addDays(today, due),
+        });
+    });
+
     // Let after-commit work (notifications) finish.
     while ((await ctx.events.dispatchOnce()) > 0);
 

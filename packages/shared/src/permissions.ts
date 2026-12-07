@@ -61,6 +61,7 @@ import { EVENTS_PERMISSIONS } from './schemas/events.js';
 import { FEES_PERMISSIONS } from './schemas/fees.js';
 import { EXAMS_PERMISSIONS } from './schemas/exams.js';
 import { TIMETABLE_PERMISSIONS } from './schemas/timetable.js';
+import { HOMEWORK_PERMISSIONS } from './schemas/homework.js';
 
 const all = (permission: string) => ({ permission, scope: 'all' as const });
 const ownClass = (permission: string) => ({ permission, scope: 'own-class' as const });
@@ -126,6 +127,8 @@ export const SYSTEM_ROLES: readonly SystemRoleSeed[] = [
       all(FEES_PERMISSIONS.gatewayManage),
       all(FEES_PERMISSIONS.adjustmentApprove),
       all(FEES_PERMISSIONS.reconciliationRead),
+      all(HOMEWORK_PERMISSIONS.read),
+      all(HOMEWORK_PERMISSIONS.manage),
     ],
   },
   {
@@ -172,6 +175,8 @@ export const SYSTEM_ROLES: readonly SystemRoleSeed[] = [
       all(FEES_PERMISSIONS.duesRead),
       all(FEES_PERMISSIONS.paymentCollect),
       all(FEES_PERMISSIONS.cashbookClose),
+      all(HOMEWORK_PERMISSIONS.read),
+      all(HOMEWORK_PERMISSIONS.manage),
     ],
   },
   {
@@ -227,6 +232,8 @@ export const SYSTEM_ROLES: readonly SystemRoleSeed[] = [
       ownClass(EXAMS_PERMISSIONS.reportCardPrint),
       ownClass(EXAMS_PERMISSIONS.hallTicketPrint),
       ownClass(EXAMS_PERMISSIONS.remarksWrite),
+      ownClass(HOMEWORK_PERMISSIONS.read),
+      ownClass(HOMEWORK_PERMISSIONS.manage),
     ],
   },
   {
@@ -253,6 +260,8 @@ export const SYSTEM_ROLES: readonly SystemRoleSeed[] = [
       ownClass(EXAMS_PERMISSIONS.reportCardPrint),
       ownClass(EXAMS_PERMISSIONS.hallTicketPrint),
       ownClass(EXAMS_PERMISSIONS.remarksWrite),
+      ownClass(HOMEWORK_PERMISSIONS.read),
+      ownClass(HOMEWORK_PERMISSIONS.manage),
     ],
   },
   {
@@ -268,6 +277,7 @@ export const SYSTEM_ROLES: readonly SystemRoleSeed[] = [
       { permission: COMMUNICATION_PERMISSIONS.noticeRead, scope: 'own-children' },
       { permission: EVENTS_PERMISSIONS.read, scope: 'own-children' },
       { permission: EXAMS_PERMISSIONS.childRead, scope: 'own-children' },
+      { permission: HOMEWORK_PERMISSIONS.childRead, scope: 'own-children' },
     ],
   },
   {

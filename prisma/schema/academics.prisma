@@ -55,6 +55,7 @@ model Section {
   examSheets         ExamSheet[]
   ttLessonSections   TtLessonSection[]
 
+  homework Homework[]
   @@unique([classId, name])
   @@map("sections")
 }
@@ -81,6 +82,7 @@ model Subject {
   ttLessons  TtLesson[]
 
   // Lower-case name is unique per school too — see the migration SQL.
+  homework Homework[]
   @@unique([schoolId, code])
   @@map("subjects")
 }

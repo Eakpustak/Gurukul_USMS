@@ -112,6 +112,13 @@ const SHOTS: Shot[] = [
     act: () => `await click('New notice'); await wait(700);`,
   },
   { name: 'events', who: 'office', path: () => '/events' },
+  { name: 'homework', who: 'meena', path: (c) => `/homework?section=${c.ids.s8A}` },
+  {
+    name: 'homework-set',
+    who: 'meena',
+    path: (c) => `/homework?section=${c.ids.s8A}`,
+    act: () => `await click('Set homework'); await wait(700);`,
+  },
   { name: 'timetable-bells', who: 'office', path: () => '/timetable', height: 1000 },
   {
     name: 'timetable-grid',

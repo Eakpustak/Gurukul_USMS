@@ -1,0 +1,306 @@
+import {
+  HOMEWORK_PARENT_PAST_DAYS,
+  HOMEWORK_PERMISSIONS,
+  todayIst,
+  type ChildHomework,
+  type Homework,
+  type HomeworkInputSchema,
+  type HomeworkOptions,
+  type HomeworkUpdateSchema,
+} from '@usms/shared';
+import type { z } from 'zod';
+import type { AuditRequestMeta, PlatformContext, Principal } from '../../../platform/context.js';
+import { scopeFor } from '../../../platform/auth/scopes.js';
+import { AppError, errors } from '../../../platform/errors/index.js';
+import { getSectionPlacement, listYearClasses, sectionSubjects } from '../../academics/index.js';
+import { notify } from '../../core-notifications/index.js';
+import { usersHolding } from '../../core-rbac/index.js';
+import { academicYearOn } from '../../core-settings/index.js';
+import { isGuardianOf, parentsInSections, placements } from '../../students/index.js';
+import { fromDbDate, homeworkRepo, toDbDate, type HomeworkRow } from '../repo/homework.repo.js';
+
+const P = HOMEWORK_PERMISSIONS;
+
+const invalid = (path: string, message: string) =>
+  new AppError('VALIDATION_ERROR', 400, message, { errors: [{ path, message }] });
+
+const addDays = (iso: string, n: number) => {
+  const d = new Date(`${iso}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+};
+const dayFmt = new Intl.DateTimeFormat('en-IN', {
+  weekday: 'short',
+  day: 'numeric',
+  month: 'short',
+  timeZone: 'UTC',
+});
+const day = (iso: string) => dayFmt.format(new Date(`${iso}T00:00:00Z`));
+
+/** What the audit log keeps: never the details text (it is for parents and may name people). */
+const auditShape = (h: HomeworkRow) => ({
+  sectionId: h.sectionId,
+  subjectId: h.subjectId,
+  title: h.title,
+  dueOn: fromDbDate(h.dueOn),
+});
+
+/**
+ * Homework slice 1 (homework.md §13). `homework:homework:manage` with scope all (office,
+ * principal) sets homework anywhere; own-class = the subject teacher's own subject in their own
+ * sections, plus any subject of a section they are class teacher of (the same rule as marks
+ * entry). Read follows the same sections. Parents see their child's current section.
+ */
+export function homeworkService(ctx: PlatformContext) {
+  const db = ctx.db;
+
+  async function currentYear() {
+    const y = await academicYearOn(db, todayIst());
+    if (!y) throw errors.conflict('There is no academic year for today. Set one up in Settings.');
+    return y;
+  }
+
+  /**
+   * What the user may do this year: `null` = every section and subject; otherwise class-teacher
+   * sections (any subject) and subject-teacher (section, subject) pairs.
+   */
+  async function reach(who: Principal, permission: string, yearId: string) {
+    const scope = scopeFor(who, permission);
+    if (scope === 'all') return null;
+    if (scope !== 'own-class')
+      return {
+        classSecs: new Set<string>(),
+        pairs: new Set<string>(),
+        subjectSecs: new Set<string>(),
+      };
+    const [classSecs, subj] = await Promise.all([
+      ctx.scopes.classSections(who.userId, yearId),
+      ctx.scopes.subjectSections(who.userId, yearId),
+    ]);
+    return {
+      classSecs: new Set(classSecs),
+      pairs: new Set(subj.map((x) => `${x.sectionId}:${x.subjectId}`)),
+      subjectSecs: new Set(subj.map((x) => x.sectionId)),
+    };
+  }
+  type Reach = Awaited<ReturnType<typeof reach>>;
+  const mayTouch = (r: Reach, sectionId: string, subjectId: string) =>
+    r === null || r.classSecs.has(sectionId) || r.pairs.has(`${sectionId}:${subjectId}`);
+  const maySee = (r: Reach, sectionId: string) =>
+    r === null || r.classSecs.has(sectionId) || r.subjectSecs.has(sectionId);
+
+  async function sectionLabel(sectionId: string) {
+    const p = await getSectionPlacement(db, sectionId);
+    return p ? { label: `${p.classLabel}-${p.sectionName}`, yearId: p.yearId } : null;
+  }
+
+  async function view(rows: HomeworkRow[], manage: Reach): Promise<Homework[]> {
+    const labels = new Map<string, string>();
+    for (const id of new Set(rows.map((r) => r.sectionId)))
+      labels.set(id, (await sectionLabel(id))?.label ?? '');
+    return rows.map((h) => ({
+      id: h.id,
+      sectionId: h.sectionId,
+      sectionLabel: labels.get(h.sectionId) ?? '',
+      subjectId: h.subjectId,
+      subjectName: h.subject.name,
+      title: h.title,
+      details: h.details,
+      setOn: fromDbDate(h.setOn),
+      dueOn: fromDbDate(h.dueOn),
+      setBy: null,
+      canManage: mayTouch(manage, h.sectionId, h.subjectId),
+      updatedAt: h.updatedAt.toISOString(),
+    }));
+  }
+
+  /** Loads active homework the user may manage, or throws 404 / 403. */
+  async function loadForManage(who: Principal, id: string) {
+    const h = await homeworkRepo.find(db, id);
+    if (!h) throw errors.notFound('Homework');
+    const r = await reach(who, P.manage, h.academicYearId);
+    if (!maySee(r, h.sectionId) && !mayTouch(r, h.sectionId, h.subjectId))
+      throw errors.notFound('Homework');
+    if (!mayTouch(r, h.sectionId, h.subjectId))
+      throw errors.forbidden(`${P.manage} (own subject or own class)`);
+    return h;
+  }
+
+  /** The section's parents who can use the parent app's homework. */
+  async function parentsOf(sectionId: string) {
+    const [inSection, holders] = await Promise.all([
+      parentsInSections(db, [sectionId]),
+      usersHolding(db, P.childRead, ['parent']),
+    ]);
+    const ok = new Set(holders.map((u) => u.id));
+    return inSection.filter((id) => ok.has(id));
+  }
+
+  return {
+    async options(who: Principal): Promise<HomeworkOptions> {
+      const today = todayIst();
+      const year = await currentYear();
+      const [see, manage, classes] = await Promise.all([
+        reach(who, P.read, year.id),
+        reach(who, P.manage, year.id),
+        listYearClasses(db, year.id),
+      ]);
+      return {
+        today,
+        sections: classes.flatMap((c) =>
+          c.sections
+            .filter((s) => maySee(see, s.id) || maySee(manage, s.id))
+            .map((s) => ({
+              id: s.id,
+              label: `${c.label}-${s.name}`,
+              subjects: c.subjects.map((x) => ({
+                id: x.id,
+                name: x.name,
+                canSet: mayTouch(manage, s.id, x.id),
+              })),
+            })),
+        ),
+      };
+    },
+
+    async list(who: Principal, q: { sectionId: string; from?: string; to?: string }) {
+      const place = await sectionLabel(q.sectionId);
+      if (!place) throw errors.notFound('Section');
+      const [see, manage] = await Promise.all([
+        reach(who, P.read, place.yearId),
+        reach(who, P.manage, place.yearId),
+      ]);
+      if (!maySee(see, q.sectionId) && !maySee(manage, q.sectionId))
+        throw errors.forbidden(`${P.read} (own class)`);
+      return { data: await view(await homeworkRepo.list(db, [q.sectionId], q.from, q.to), manage) };
+    },
+
+    async create(
+      who: Principal,
+      body: z.output<typeof HomeworkInputSchema>,
+      meta: AuditRequestMeta,
+    ): Promise<Homework> {
+      const today = todayIst();
+      const year = await currentYear();
+      const place = await sectionLabel(body.sectionId);
+      if (!place || place.yearId !== year.id)
+        throw invalid('sectionId', 'Choose a section of this academic year');
+      if (!(await sectionSubjects(db, body.sectionId)).some((s) => s.id === body.subjectId))
+        throw invalid('subjectId', 'This subject isn’t taught in that class');
+      const r = await reach(who, P.manage, year.id);
+      if (!mayTouch(r, body.sectionId, body.subjectId))
+        throw errors.forbidden(`${P.manage} (own subject or own class)`);
+      if (body.dueOn < today) throw invalid('dueOn', 'The due date can’t be before today');
+      if (body.dueOn > year.endDate) throw invalid('dueOn', 'Within this academic year');
+
+      const parents = await parentsOf(body.sectionId);
+      const h = await db.$transaction(async (tx) => {
+        const created = await homeworkRepo.create(tx, {
+          academicYearId: year.id,
+          sectionId: body.sectionId,
+          subjectId: body.subjectId,
+          title: body.title,
+          details: body.details ?? null,
+          setOn: toDbDate(today),
+          dueOn: toDbDate(body.dueOn),
+          setBy: meta.actorId,
+          updatedBy: meta.actorId,
+        });
+        const told = await notify(tx, {
+          userIds: parents,
+          type: 'homework.homework.set',
+          title: `${created.subject.name} homework: ${created.title}`,
+          body: `Due ${day(body.dueOn)}`,
+          link: '/family',
+          data: { homeworkId: created.id },
+          dedupeKey: `homework.set:${created.id}`,
+        });
+        await ctx.audit.record(tx, meta, {
+          action: 'homework.homework.create',
+          entity: 'homework',
+          entityId: created.id,
+          after: { ...auditShape(created), notified: told },
+        });
+        return created;
+      });
+      return (await view([h], r))[0]!;
+    },
+
+    async update(
+      who: Principal,
+      id: string,
+      body: z.output<typeof HomeworkUpdateSchema>,
+      meta: AuditRequestMeta,
+    ): Promise<Homework> {
+      const before = await loadForManage(who, id);
+      const year = await currentYear();
+      if (body.dueOn !== undefined) {
+        const today = todayIst();
+        const setOn = fromDbDate(before.setOn);
+        // A date already passed can stay as it is; a new one can't be in the past.
+        if (body.dueOn !== fromDbDate(before.dueOn) && body.dueOn < today)
+          throw invalid('dueOn', 'The due date can’t be before today');
+        if (body.dueOn < setOn) throw invalid('dueOn', 'Not before the day it was set');
+        if (before.academicYearId === year.id && body.dueOn > year.endDate)
+          throw invalid('dueOn', 'Within this academic year');
+      }
+      const h = await db.$transaction(async (tx) => {
+        const after = await homeworkRepo.update(tx, id, {
+          ...(body.title !== undefined ? { title: body.title } : {}),
+          ...(body.details !== undefined ? { details: body.details } : {}),
+          ...(body.dueOn !== undefined ? { dueOn: toDbDate(body.dueOn) } : {}),
+          updatedBy: meta.actorId,
+        });
+        await ctx.audit.record(tx, meta, {
+          action: 'homework.homework.update',
+          entity: 'homework',
+          entityId: id,
+          before: auditShape(before),
+          after: { ...auditShape(after), detailsChanged: body.details !== undefined },
+        });
+        return after;
+      });
+      return (await view([h], await reach(who, P.manage, h.academicYearId)))[0]!;
+    },
+
+    async remove(who: Principal, id: string, meta: AuditRequestMeta) {
+      const before = await loadForManage(who, id);
+      await db.$transaction(async (tx) => {
+        await homeworkRepo.update(tx, id, { status: 'removed', updatedBy: meta.actorId });
+        await ctx.audit.record(tx, meta, {
+          action: 'homework.homework.remove',
+          entity: 'homework',
+          entityId: id,
+          before: auditShape(before),
+        });
+      });
+    },
+
+    /** A parent's child: their current section's homework due today or later, and the last 14 days. */
+    async child(who: Principal, studentId: string): Promise<ChildHomework> {
+      if (!(await isGuardianOf(db, who.userId, studentId))) throw errors.notFound('Student');
+      const today = todayIst();
+      const sectionId = (await placements(db, [studentId])).get(studentId)?.sectionId;
+      if (!sectionId) return { today, data: [] };
+      const rows = await homeworkRepo.list(
+        db,
+        [sectionId],
+        addDays(today, -HOMEWORK_PARENT_PAST_DAYS),
+      );
+      // Due soonest first among what's still to do, then the most recent past ones.
+      const upcoming = rows.filter((r) => fromDbDate(r.dueOn) >= today).reverse();
+      const past = rows.filter((r) => fromDbDate(r.dueOn) < today);
+      return {
+        today,
+        data: [...upcoming, ...past].map((h) => ({
+          id: h.id,
+          subjectName: h.subject.name,
+          title: h.title,
+          details: h.details,
+          setOn: fromDbDate(h.setOn),
+          dueOn: fromDbDate(h.dueOn),
+        })),
+      };
+    },
+  };
+}

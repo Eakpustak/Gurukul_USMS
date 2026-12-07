@@ -118,5 +118,6 @@ model School {
   otpChallengeRows OtpChallenge[]
   authSettingsRows AuthSettings[]
 
+  homeworkRows Homework[]
   @@map("schools")
 }

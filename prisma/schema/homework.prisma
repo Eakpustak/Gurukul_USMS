@@ -1,0 +1,41 @@
+// homework — tables owned by this module. Prefix: hom_*
+// FKs only to shared-kernel tables (MODULES.md §5). Run `pnpm db:migrate:dev` after adding models.
+//
+// Every table belongs to a school (ADR-020). Add to each model:
+//   schoolId String @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+//   school   School @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+// (+ the back-relation on School), make unique keys per school (@@unique([schoolId, …])), and
+// append to the migration:
+//   ALTER TABLE "<t>" ENABLE ROW LEVEL SECURITY;
+//   CREATE POLICY "school_isolation" ON "<t>" USING ("school_id" = app_school_id())
+//     WITH CHECK ("school_id" = app_school_id());
+// test/tenancy.test.ts fails for any table without them.
+
+/// Homework set for one section and subject (homework.md §5). Removing keeps the row.
+model Homework {
+  id             String       @id @default(uuid(7)) @db.Uuid
+  /// Owning school (ADR-020). Filled from the tenant context; RLS enforces it.
+  schoolId       String       @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school         School       @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  academicYearId String       @map("academic_year_id") @db.Uuid
+  academicYear   AcademicYear @relation(fields: [academicYearId], references: [id], onDelete: Restrict)
+  sectionId      String       @map("section_id") @db.Uuid
+  section        Section      @relation(fields: [sectionId], references: [id], onDelete: Restrict)
+  subjectId      String       @map("subject_id") @db.Uuid
+  subject        Subject      @relation(fields: [subjectId], references: [id], onDelete: Restrict)
+  title          String
+  /// Free text for parents; may mention pages and chapters. Never copied into audit or logs.
+  details        String?
+  /// IST day it was set.
+  setOn          DateTime     @map("set_on") @db.Date
+  dueOn          DateTime     @map("due_on") @db.Date
+  setBy          String?      @map("set_by") @db.Uuid
+  updatedBy      String?      @map("updated_by") @db.Uuid
+  /// active | removed (DB check).
+  status         String       @default("active")
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt      DateTime     @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@index([sectionId, dueOn])
+  @@map("hw_assignments")
+}

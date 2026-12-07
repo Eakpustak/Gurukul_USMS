@@ -13,6 +13,7 @@ The home screen has a card for each part of school life:
 - **Attendance**: today's mark and the month's calendar.
 - **Leave**: ask for leave for a day or a few days, and see the teacher's answer.
 - **Notices**: the latest notices for them.
+- **Homework**: what's due, soonest first, and the last two weeks' homework. Tap one to see its details.
 - **Coming up**: events and holidays in the next 30 days.
 - **Fees**: what to pay today, each installment, late fines and receipts. Parents can **pay online** when the school has set up online payments.
 - **Results**: published results and the **report card** to download.

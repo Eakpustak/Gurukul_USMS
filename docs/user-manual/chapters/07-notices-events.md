@@ -1,4 +1,4 @@
-# Notices and events
+# Notices, events and homework
 
 ## Notices
 
@@ -24,3 +24,23 @@ When adding an event, choose who sees it: **staff and parents**, **staff only**,
 ![The school's events for the month](../images/events.png)
 
 Parents see what's coming up in the next 30 days on their home screen.
+
+## Homework
+
+**Homework** lets teachers set homework so that parents see it in the parent app straight away. Your school turns it on when it's ready.
+
+Choose a **Section** to see its homework: what's still **Due** (soonest first), then **Earlier** work. To set homework, click **Set homework**, pick the subject, write a short title (for example "Exercise 4.2, questions 1–10"), add any details (pages, what to bring) and choose the due date. The section's parents are told in the app at once.
+
+![A section's homework](../images/homework.png)
+
+Who can set homework:
+
+- A **subject teacher**, for their own subject in the sections they teach it in.
+- A **class teacher**, for any subject of their own section, for example when covering a lesson.
+- The **office** and **principal**, in any section.
+
+To change the title, details or due date, click the pencil next to it. Parents see the change but aren't told again. **Remove** takes it away for everyone.
+
+![Setting homework](../images/homework-set.png)
+
+> **Tip:** Put what the child must do in the title, and the details below it. Parents see the title first.

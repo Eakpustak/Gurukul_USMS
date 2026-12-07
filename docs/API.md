@@ -77,7 +77,7 @@ REST + OpenAPI 3.1, generated from Zod schemas. Base: `/api/v1`. Interactive doc
 
 **timetable** — `/timetable/periods` `/timetable/slots` `/timetable/substitutions` · `GET /timetable/sections/:id` · `GET /timetable/teachers/:id`
 
-**homework** — `/homework/assignments` `/homework/assignments/:id/submissions` `/homework/materials`
+**homework** — ✅ `GET /homework/options` · `GET /homework?sectionId&from&to` · `POST /homework` (tells the section's parents) · `PATCH|DELETE /homework/:id` · `GET /homework/children/:studentId` (parent, own children) (slice 1; `docs/modules/homework.md §6`). Planned: submissions, review, materials
 
 **library (digital resources v1)** — `GET/POST /library/resources` · `GET/PATCH/DELETE /library/resources/:id` · `POST /library/resources/:id/publish` · `POST /library/resources/:id/archive` · `PUT /library/resources/:id/assignments` · `GET /library/my-resources` · `GET /library/resources/:id/file-url` · `GET /library/reports/activity` · filters: class, section, subject, type, status, search
 

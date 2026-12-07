@@ -95,7 +95,9 @@ erDiagram
 
 ### homework (`hw_*`)
 
-`hw_assignments(id, section_id, subject_id, teacher_id, title, body, due_at, attachments)` · `hw_submissions(id, assignment_id, student_id, files, text, submitted_at, grade?, remark?)` · `hw_materials(...)`
+**Implemented (slice 1, migration `homework`):** `hw_assignments(id, school_id, academic_year_id → academic_years restrict, section_id → sections restrict, subject_id → subjects restrict, title 3–120, details ≤ 4000 (never audited), set_on date (IST), due_on date check ≥ set_on, set_by, updated_by, status check active|removed (removed rows kept), created_at, updated_at)`, index (section_id, due_on), RLS `school_isolation`.
+
+**Planned:** `hw_assignments(id, section_id, subject_id, teacher_id, title, body, due_at, attachments)` · `hw_submissions(id, assignment_id, student_id, files, text, submitted_at, grade?, remark?)` · `hw_materials(...)`
 
 ### exams (`exam_*`)
 
