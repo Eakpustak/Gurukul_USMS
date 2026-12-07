@@ -1,0 +1,57 @@
+// Platform billing (ADR-026). Platform tables: no RLS; the request role usms_app has no access
+// (REVOKE in the migration). Only the platform console touches them.
+
+/// A package or a paid add-on in EakPustak's catalogue. Price per student per academic year,
+/// in paise, before GST.
+model BillingProduct {
+  id          String             @id @default(uuid(7)) @db.Uuid
+  /// package | addon (DB check).
+  kind        String
+  name        String
+  description String?
+  /// Module keys it covers (never core modules, which every school has).
+  modules     String[]
+  pricePaise  Int                @map("price_paise")
+  /// active | archived (DB check). Archived ones can't go on a new plan; plans keep them.
+  status      String             @default("active")
+  plans       BillingPlan[]
+  planAddons  BillingPlanAddon[]
+  createdAt   DateTime           @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt   DateTime           @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@map("platform_billing_products")
+}
+
+/// The plan a school is on: one package, its add-ons and free modules, each price the school's
+/// own copy (catalogue changes reach only new plans).
+model BillingPlan {
+  id                String             @id @default(uuid(7)) @db.Uuid
+  schoolId          String             @unique @map("school_id") @db.Uuid
+  school            School             @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  packageId         String             @map("package_id") @db.Uuid
+  package           BillingProduct     @relation(fields: [packageId], references: [id], onDelete: Restrict)
+  packagePricePaise Int                @map("package_price_paise")
+  freeModules       String[]           @map("free_modules")
+  billingStartsOn   DateTime           @map("billing_starts_on") @db.Date
+  /// Students are counted on this day and month each academic year.
+  countMonth        Int                @map("count_month")
+  countDay          Int                @map("count_day")
+  note              String?
+  updatedBy         String?            @map("updated_by") @db.Uuid
+  addons            BillingPlanAddon[]
+  createdAt         DateTime           @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt         DateTime           @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@map("platform_billing_plans")
+}
+
+model BillingPlanAddon {
+  planId     String         @map("plan_id") @db.Uuid
+  plan       BillingPlan    @relation(fields: [planId], references: [id], onDelete: Cascade)
+  productId  String         @map("product_id") @db.Uuid
+  product    BillingProduct @relation(fields: [productId], references: [id], onDelete: Restrict)
+  pricePaise Int            @map("price_paise")
+
+  @@id([planId, productId])
+  @@map("platform_billing_plan_addons")
+}

@@ -1,6 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { createApiClient } from '@usms/api-client';
 import type {
+  BillingPlanPut,
+  BillingProductCreate,
   PlatformLoginResult,
   PlatformOperator,
   PlatformSchool,
@@ -219,6 +221,87 @@ export function useRestoreSchool() {
   return useMutation({
     mutationFn: (id: string) =>
       unwrap(client.POST('/api/v1/platform/schools/{id}/restore', { params: { path: { id } } })),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['platform'] }),
+  });
+}
+
+/* ── Billing (ADR-026): catalogue and each school's plan ── */
+
+const BILLING = ['platform', 'billing'] as const;
+
+export const useCatalogue = () =>
+  useQuery({
+    queryKey: [...BILLING, 'products'],
+    queryFn: () => unwrap(client.GET('/api/v1/platform/billing/products')),
+  });
+
+export function useSaveProduct() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, ...body }: { id?: string } & BillingProductCreate) =>
+      id
+        ? unwrap(
+            client.PATCH('/api/v1/platform/billing/products/{id}', {
+              params: { path: { id } },
+              body: {
+                name: body.name,
+                description: body.description,
+                modules: body.modules,
+                pricePaise: body.pricePaise,
+              },
+            }),
+          )
+        : unwrap(client.POST('/api/v1/platform/billing/products', { body })),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['platform'] }),
+  });
+}
+
+export function useArchiveProduct() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, status }: { id: string; status: 'active' | 'archived' }) =>
+      unwrap(
+        client.PATCH('/api/v1/platform/billing/products/{id}', {
+          params: { path: { id } },
+          body: { status },
+        }),
+      ),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['platform'] }),
+  });
+}
+
+export const usePlan = (schoolId: string) =>
+  useQuery({
+    queryKey: [...BILLING, 'plan', schoolId],
+    queryFn: () =>
+      unwrap(
+        client.GET('/api/v1/platform/schools/{id}/plan', { params: { path: { id: schoolId } } }),
+      ),
+  });
+
+export function useSavePlan(schoolId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: BillingPlanPut) =>
+      unwrap(
+        client.PUT('/api/v1/platform/schools/{id}/plan', {
+          params: { path: { id: schoolId } },
+          body,
+        }),
+      ),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['platform'] }),
+  });
+}
+
+export function useRemovePlan(schoolId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () =>
+      unwrap(
+        client.DELETE('/api/v1/platform/schools/{id}/plan', {
+          params: { path: { id: schoolId } },
+        }),
+      ),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['platform'] }),
   });
 }
