@@ -37,6 +37,12 @@ model BillingPlan {
   countMonth        Int                @map("count_month")
   countDay          Int                @map("count_day")
   note              String?
+  /// Bill-to (ADR-026 (6)): billing name, address, GST state code and GSTIN if registered.
+  /// Null only on plans saved before invoice details existed.
+  billToName        String?            @map("bill_to_name")
+  billToAddress     String?            @map("bill_to_address")
+  billToState       String?            @map("bill_to_state")
+  billToGstin       String?            @map("bill_to_gstin")
   updatedBy         String?            @map("updated_by") @db.Uuid
   addons            BillingPlanAddon[]
   createdAt         DateTime           @default(now()) @map("created_at") @db.Timestamptz
@@ -54,4 +60,61 @@ model BillingPlanAddon {
 
   @@id([planId, productId])
   @@map("platform_billing_plan_addons")
+}
+
+/// EakPustak as the supplier on invoices, plus the GST rate and SAC (ADR-026 (5)). One row.
+model BillingSettings {
+  /// Always 1: a single row.
+  id            Int      @id @default(1)
+  legalName     String   @map("legal_name")
+  gstin         String
+  stateCode     String   @map("state_code")
+  address       String
+  email         String?
+  /// Basis points: 1800 = 18 %.
+  gstRateBp     Int      @map("gst_rate_bp")
+  sac           String
+  invoicePrefix String   @map("invoice_prefix")
+  updatedBy     String?  @map("updated_by") @db.Uuid
+  updatedAt     DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@map("platform_billing_settings")
+}
+
+/// A GST invoice to a school (ADR-026 (7)): one per school per count date. Everything printed is
+/// copied in, so it reads the same whatever changes later. No foreign key to the school: invoices
+/// are kept after a school is erased (ADR-026 (8)).
+model BillingInvoice {
+  id            String   @id @default(uuid(7)) @db.Uuid
+  /// <PREFIX>/<yy-yy>/<nnnn>, unique.
+  number        String   @unique
+  financialYear String   @map("financial_year")
+  seq           Int
+  schoolId      String   @map("school_id") @db.Uuid
+  schoolSlug    String   @map("school_slug")
+  schoolName    String   @map("school_name")
+  countDate     DateTime @map("count_date") @db.Date
+  issuedOn      DateTime @map("issued_on") @db.Date
+  dueOn         DateTime @map("due_on") @db.Date
+  students      Int
+  /// { legalName, gstin, stateCode, address, email }
+  supplier      Json
+  /// { name, address, stateCode, gstin }
+  billTo        Json     @map("bill_to")
+  sac           String
+  gstRateBp     Int      @map("gst_rate_bp")
+  /// [{ name, kind, unitPaise, amountPaise }]
+  lines         Json
+  taxablePaise  Int      @map("taxable_paise")
+  cgstPaise     Int      @map("cgst_paise")
+  sgstPaise     Int      @map("sgst_paise")
+  igstPaise     Int      @map("igst_paise")
+  roundOffPaise Int      @map("round_off_paise")
+  totalPaise    Int      @map("total_paise")
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  @@unique([schoolId, countDate])
+  @@unique([financialYear, seq])
+  @@index([issuedOn])
+  @@map("platform_billing_invoices")
 }

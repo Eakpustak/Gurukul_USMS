@@ -230,6 +230,22 @@ Consequences:
 3. **Covered modules must be complete.** Every module the plan covers (core, package, add-ons, free) must have the modules it depends on covered too, for example fees needs students. An add-on that the package already fully contains is refused.
 4. **Console only.** The request role `usms_app` has no rights on the billing tables. Every change is in `platform_audit_log` with names and prices, before and after. The schools list shows each school's package and price per student.
 
-**Not yet (later slices, each needs its own decision on the open points):** the yearly count snapshot on the count date; GST invoices (rate and SAC, the school's GSTIN and place of supply, invoice number series, rounding); payments recorded by hand and receipts; grace length and the read-only switch for unpaid modules; whether invoices outlive a deleted school (plans are deleted with the school today); and mid-year changes (pro-rata or not).
+**Invoice rules (product owner, 2026-12-07):**
+
+5. **GST rate and SAC are set in the console**, with no default. No invoice can be raised until an operator has entered them, together with EakPustak's legal name, GSTIN, state and address.
+6. **Place of supply.** Each plan has a bill-to name, address and GST state, plus the school's GSTIN when it has one. If the school is in the same state as EakPustak the invoice charges CGST + SGST (half the rate each); otherwise it charges IGST.
+7. **One invoice a year, on the count date.** Each school gets one invoice per academic year, raised on its count date (on or after billing starts): the student count that day × the per-student price, plus GST, rounded to the rupee. A plan change counts from the next year. Invoice numbers run in one series per financial year (April–March), `<PREFIX>/<yy-yy>/<nnnn>`, at most 16 characters.
+8. **Grace and keeping records.** A school has 30 days from the invoice date to pay; an operator can extend it for one school. After that, unpaid paid modules become read-only. Invoices and payments are kept in platform tables after a school is purged, because GST records must be kept for about six years.
+
+**How invoices are raised (slice 3, 2026-12-07):** a platform job on every scheduler tick looks at each plan. If the latest count date on or before today (IST) falls on or after `billing_starts_on` and has no invoice yet, it raises one. The count is the school's current students when the job runs, which is the first tick of that day. If the server missed the day, the invoice goes out at the next run with that day's count and date. Nothing is raised while invoice details or the plan's bill-to are missing; the console lists those plans and the reason. Schools being deleted are skipped. A school with no students gets a ₹0 invoice. Invoice numbers are taken under an advisory lock, so they never have gaps or repeats. The unique key (school, count date) makes the job safe to run on many instances. `platform_billing_invoices` copies in everything printed on the invoice (supplier, bill-to, SAC, rate, lines, taxes), has no foreign key to `schools`, and a trigger refuses UPDATE and DELETE. GST is worked out on the total taxable value: CGST and SGST are each half the rate, rounded half-up to the paisa, or IGST at the full rate. The total is rounded to the rupee and the difference shown as round off. Not yet: cancelling or correcting an invoice (credit notes, a later slice), a PDF, and emailing the invoice.
+
+**Payment rules (product owner, 2026-12-07):**
+
+9. **Modes:** bank transfer (NEFT / RTGS / IMPS) or UPI, both with a reference (UTR), and cheque (number, bank, date). A cheque counts only once an operator marks it cleared. No cash.
+10. **Part payments, never more than owed.** A school can pay an invoice in any number of payments. A payment above what's still owed is refused. The invoice shows Unpaid, Part paid or Paid.
+11. **TDS.** Each payment records the amount received plus any TDS the school deducted. Both count towards the invoice, and TDS is listed so it can be matched with Form 26AS / 16A.
+12. **Void, never delete.** A payment recorded by mistake is voided with a reason. It stays on record with who voided it and when (audited), and the invoice's balance goes back up.
+
+**Slices:** 1 catalogue and plans (done). 2 invoice details: supplier settings and bill-to (done). 3 count and invoice on the count date (done). 4 payments recorded by hand. 5 grace and read-only.
 
 **Consequences:** Plans change nothing for a school yet. Module on/off stays with the school (`core.modules`) until the read-only rule arrives.

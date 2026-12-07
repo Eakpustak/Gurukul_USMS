@@ -1,6 +1,8 @@
 import type { z } from 'zod';
 import type {
   BillingPlan,
+  BillingSettings,
+  BillingSettingsPutSchema,
   BillingPlanPutSchema,
   BillingProduct,
   BillingProductCreateSchema,
@@ -141,6 +143,15 @@ export function billingService(ctx: PlatformContext) {
       countMonth: p.countMonth,
       countDay: p.countDay,
       note: p.note,
+      billTo:
+        p.billToName && p.billToAddress && p.billToState
+          ? {
+              name: p.billToName,
+              address: p.billToAddress,
+              stateCode: p.billToState,
+              gstin: p.billToGstin,
+            }
+          : null,
       updatedAt: p.updatedAt.toISOString(),
     };
   }
@@ -153,7 +164,18 @@ export function billingService(ctx: PlatformContext) {
       freeModules: p.freeModules,
       billingStartsOn: p.billingStartsOn.toISOString().slice(0, 10),
       count: `${p.countDay}/${p.countMonth}`,
+      billTo: p.billToName
+        ? { name: p.billToName, state: p.billToState, gstin: p.billToGstin }
+        : null,
     };
+
+  /** EakPustak's invoice details, or null until an operator saves them. */
+  async function settingsView(): Promise<{ settings: BillingSettings }> {
+    const r = await db.billingSettings.findUnique({ where: { id: 1 } });
+    if (!r) return { settings: null };
+    const { id: _id, updatedBy: _by, updatedAt, ...rest } = r;
+    return { settings: { ...rest, updatedAt: updatedAt.toISOString() } };
+  }
 
   async function studentsNow(schoolId: string) {
     return (await platformRepo.counts(db)).get(schoolId)?.students ?? 0;
@@ -300,6 +322,10 @@ export function billingService(ctx: PlatformContext) {
           countMonth: body.countMonth,
           countDay: body.countDay,
           note: body.note ?? null,
+          billToName: body.billTo.name,
+          billToAddress: body.billTo.address,
+          billToState: body.billTo.stateCode,
+          billToGstin: body.billTo.gstin ?? null,
           updatedBy: who.operatorId,
         };
         await db.$transaction(async (tx) => {
@@ -334,6 +360,40 @@ export function billingService(ctx: PlatformContext) {
         await audit(who, 'platform.billing.plan.remove', w, schoolId, {
           before: planTrail(before),
         });
+      }),
+
+    settings: () => P(settingsView),
+
+    saveSettings: (
+      who: OperatorPrincipal,
+      body: z.output<typeof BillingSettingsPutSchema>,
+      w: Where,
+    ) =>
+      P(async () => {
+        const before = (await settingsView()).settings;
+        const data = {
+          legalName: body.legalName,
+          gstin: body.gstin,
+          stateCode: body.stateCode,
+          address: body.address,
+          email: body.email ?? null,
+          gstRateBp: body.gstRateBp,
+          sac: body.sac,
+          invoicePrefix: body.invoicePrefix,
+          updatedBy: who.operatorId,
+        };
+        await db.billingSettings.upsert({
+          where: { id: 1 },
+          create: { id: 1, ...data },
+          update: data,
+        });
+        const { updatedBy: _b, ...after } = data;
+        const { updatedAt: _u, ...trail } = before ?? { updatedAt: null };
+        await audit(who, 'platform.billing.settings.save', w, null, {
+          before: before ? trail : null,
+          after,
+        });
+        return settingsView();
       }),
 
     /** For the schools list: package name and price per student, per school. */

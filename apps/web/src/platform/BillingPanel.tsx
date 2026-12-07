@@ -1,12 +1,14 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { Archive, ArchiveRestore, Package, Pencil, Plus, Puzzle } from 'lucide-react';
 import {
+  GST_STATES,
   MONTH_NAMES,
   formatPaise,
   paiseToInput,
   parseRupees,
   type BillingKind,
   type BillingProduct,
+  type Invoice,
   type PlatformSchool,
 } from '@usms/shared';
 import {
@@ -25,6 +27,8 @@ import {
   toast,
 } from '@usms/ui';
 import { ApiError } from '../lib/api';
+import { InvoiceDetailsCard } from './InvoiceDetailsCard';
+import { InvoicePage, InvoicesCard } from './InvoicesCard';
 import {
   useArchiveProduct,
   useCatalogue,
@@ -74,6 +78,7 @@ export function BillingCatalogue() {
   const q = useCatalogue();
   const archive = useArchiveProduct();
   const [editing, setEditing] = useState<{ kind: BillingKind; product: BillingProduct | null }>();
+  const [invoice, setInvoice] = useState<Invoice | null>(null);
 
   const table = (kind: BillingKind, rows: BillingProduct[], modules: Module[]) =>
     rows.length === 0 ? (
@@ -157,6 +162,8 @@ export function BillingCatalogue() {
       </div>
     );
 
+  if (invoice) return <InvoicePage invoice={invoice} onBack={() => setInvoice(null)} />;
+
   return (
     <section className="flex flex-col gap-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
@@ -182,6 +189,8 @@ export function BillingCatalogue() {
         <ErrorState detail={message(q.error)} onRetry={() => void q.refetch()} />
       ) : (
         <>
+          <InvoiceDetailsCard />
+          <InvoicesCard onOpen={setInvoice} />
           <Card className="p-0">
             <h2 className="border-b border-border px-4 py-3 font-medium">Packages</h2>
             {table(
@@ -383,6 +392,10 @@ function PlanForm({ school, onClose }: { school: PlatformSchool; onClose: () => 
   const [countMonth, setCountMonth] = useState(0);
   const [countDay, setCountDay] = useState(0);
   const [note, setNote] = useState('');
+  const [billName, setBillName] = useState(school.name);
+  const [billAddress, setBillAddress] = useState('');
+  const [billState, setBillState] = useState('');
+  const [billGstin, setBillGstin] = useState('');
   const [local, setLocal] = useState<Record<string, string>>({});
 
   const plan = q.data?.plan;
@@ -399,6 +412,12 @@ function PlanForm({ school, onClose }: { school: PlatformSchool; onClose: () => 
       setCountMonth(plan.countMonth);
       setCountDay(plan.countDay);
       setNote(plan.note ?? '');
+      if (plan.billTo) {
+        setBillName(plan.billTo.name);
+        setBillAddress(plan.billTo.address);
+        setBillState(plan.billTo.stateCode);
+        setBillGstin(plan.billTo.gstin ?? '');
+      }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready]);
@@ -461,6 +480,7 @@ function PlanForm({ school, onClose }: { school: PlatformSchool; onClose: () => 
     }));
     if (picked.some((a) => a.pricePaise === null)) errs.addons = 'Enter a price for each add-on';
     if (!countMonth || !countDay) errs.countDay = 'Choose the day students are counted';
+    if (!billState) errs['billTo.stateCode'] = 'Choose the school’s state';
     setLocal(errs);
     if (Object.keys(errs).length) return;
     save.mutate(
@@ -474,6 +494,7 @@ function PlanForm({ school, onClose }: { school: PlatformSchool; onClose: () => 
         countMonth,
         countDay,
         note,
+        billTo: { name: billName, address: billAddress, stateCode: billState, gstin: billGstin },
       },
       {
         onSuccess: () => {
@@ -495,6 +516,10 @@ function PlanForm({ school, onClose }: { school: PlatformSchool; onClose: () => 
     'freeModules',
     'countDay',
     'billingStartsOn',
+    'billTo.name',
+    'billTo.address',
+    'billTo.stateCode',
+    'billTo.gstin',
     ...Object.keys(addons).map((_, i) => `addons.${i}.productId`),
   ];
   const formError = save.error && !known.some((k) => fieldError(save.error, k)) ? save.error : null;
@@ -684,6 +709,53 @@ function PlanForm({ school, onClose }: { school: PlatformSchool; onClose: () => 
           )}
         </Field>
       </div>
+      <fieldset className="flex flex-col gap-4">
+        <legend className="mb-1 text-sm font-medium">Bill to</legend>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label="Billing name" error={err('billTo.name')}>
+            {(p) => <Input {...p} value={billName} onChange={(e) => setBillName(e.target.value)} />}
+          </Field>
+          <Field
+            label="GSTIN"
+            hint="Only if the school is GST-registered"
+            error={err('billTo.gstin')}
+          >
+            {(p) => (
+              <Input
+                {...p}
+                className="font-mono uppercase"
+                maxLength={15}
+                value={billGstin}
+                onChange={(e) => setBillGstin(e.target.value)}
+              />
+            )}
+          </Field>
+        </div>
+        <div className="grid gap-4 sm:grid-cols-[1fr_14rem]">
+          <Field label="Address" error={err('billTo.address')}>
+            {(p) => (
+              <Input {...p} value={billAddress} onChange={(e) => setBillAddress(e.target.value)} />
+            )}
+          </Field>
+          <Field label="State" hint="Decides CGST + SGST or IGST" error={err('billTo.stateCode')}>
+            {(p) => (
+              <select
+                {...p}
+                className={inputClass}
+                value={billState}
+                onChange={(e) => setBillState(e.target.value)}
+              >
+                <option value="">Choose…</option>
+                {Object.entries(GST_STATES).map(([code, name]) => (
+                  <option key={code} value={code}>
+                    {name}
+                  </option>
+                ))}
+              </select>
+            )}
+          </Field>
+        </div>
+      </fieldset>
       <Field label="Note" hint="Optional: what was agreed, for the next operator">
         {(p) => <Input {...p} value={note} onChange={(e) => setNote(e.target.value)} />}
       </Field>
