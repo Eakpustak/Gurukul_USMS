@@ -167,7 +167,19 @@ function Picker({
     q: q || undefined,
   });
   const linked = new Set(homework.resources.map((r) => r.id));
-  const items = (list.data?.data ?? []).filter((r) => !linked.has(r.id)).slice(0, 8);
+  const found = list.data?.data ?? [];
+  const items = found.filter((r) => !linked.has(r.id)).slice(0, 8);
+  const where = allSubjects ? '' : ` for ${homework.subjectName}`;
+  const hint = allSubjects ? '' : ' Tick the box above to see other subjects.';
+  const empty = found.length
+    ? q
+      ? 'Everything that matches is already linked.'
+      : `Everything published${where} is already linked.${hint}`
+    : q
+      ? 'Nothing published matches.'
+      : allSubjects
+        ? 'Nothing is published in the library yet.'
+        : `Nothing published${where} yet.${hint}`;
 
   return (
     <div className="flex flex-col gap-2 rounded-[10px] border border-border p-3">
@@ -234,9 +246,7 @@ function Picker({
           })}
         </ul>
       ) : (
-        <p className="text-sm text-muted">
-          {q ? 'Nothing published matches.' : 'Nothing published for this subject yet.'}
-        </p>
+        <p className="text-sm text-muted">{empty}</p>
       )}
     </div>
   );

@@ -321,21 +321,24 @@ class Page {
       throw new Error(r.exceptionDetails.exception?.description ?? 'page error');
     return r.result.value as T;
   }
+  /** Settled: page loaded, real text on screen, no skeletons or busy markers for ~1 s (max 20 s). */
+  settle() {
+    return this.eval<string>(`(async () => {
+      const text = () => (document.querySelector('main') || document.body).innerText.trim();
+      const busy = () => document.readyState !== 'complete' || text().length < 20 ||
+        document.querySelector('.animate-shimmer, .animate-pulse, [aria-busy="true"]');
+      const end = Date.now() + 20000; let calm = 0;
+      while (Date.now() < end && calm < 7) { calm = busy() ? 0 : calm + 1; await new Promise(r => setTimeout(r, 150)); }
+      await document.fonts.ready;
+      const t = document.body.innerText;
+      return /couldn.t start|Failed to fetch|Something went wrong/i.test(t) ? 'broken' : calm >= 7 ? 'ok' : 'slow';
+    })()`);
+  }
   async goto(url: string) {
     for (let attempt = 0; attempt < 2; attempt++) {
       await this.send('Page.navigate', { url });
       await sleep(500);
-      // Settled: page loaded, real text on screen, no skeletons or busy markers for ~1 s (max 20 s).
-      const state = await this.eval<string>(`(async () => {
-        const text = () => (document.querySelector('main') || document.body).innerText.trim();
-        const busy = () => document.readyState !== 'complete' || text().length < 20 ||
-          document.querySelector('.animate-shimmer, .animate-pulse, [aria-busy="true"]');
-        const end = Date.now() + 20000; let calm = 0;
-        while (Date.now() < end && calm < 7) { calm = busy() ? 0 : calm + 1; await new Promise(r => setTimeout(r, 150)); }
-        await document.fonts.ready;
-        const t = document.body.innerText;
-        return /couldn.t start|Failed to fetch|Something went wrong/i.test(t) ? 'broken' : calm >= 7 ? 'ok' : 'slow';
-      })()`);
+      const state = await this.settle();
       if (state === 'ok') return;
       if (attempt === 1)
         throw new Error(`page ${state === 'broken' ? 'shows an error' : 'never settled'}: ${url}`);
@@ -573,6 +576,9 @@ async function main() {
       if (s.who && (await page.eval<string>('location.pathname')).startsWith('/login'))
         throw new Error(`not signed in as ${s.who} (sent back to the sign-in page)`);
       if (s.act) await page.eval(`(async () => { ${HELPERS}\n${s.act(c)} })()`);
+      // Dialogs and panels opened by the action load their own data: wait for them too.
+      if (s.act && (await page.settle()) !== 'ok')
+        throw new Error('the screen never settled after its action');
       await sleep(350);
       const shot = await page.send<{ data: string }>('Page.captureScreenshot', { format: 'png' });
       writeFileSync(join(images, `${s.name}.png`), Buffer.from(shot.data, 'base64'));
