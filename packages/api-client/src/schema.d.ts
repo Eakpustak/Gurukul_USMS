@@ -1180,6 +1180,170 @@ export interface paths {
         };
         trace?: never;
     };
+    "/api/v1/platform/billing/invoices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Invoices, newest first, and plans that can’t be invoiced yet */
+        get: {
+            parameters: {
+                query?: {
+                    schoolId?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                /** Format: uuid */
+                                id: string;
+                                number: string;
+                                /** Format: uuid */
+                                schoolId: string;
+                                schoolName: string;
+                                issuedOn: string;
+                                countDate: string;
+                                dueOn: string;
+                                students: number;
+                                supplier: {
+                                    legalName: string;
+                                    gstin: string;
+                                    stateCode: string;
+                                    address: string;
+                                    email: string | null;
+                                };
+                                billTo: {
+                                    name: string;
+                                    address: string;
+                                    stateCode: string;
+                                    gstin: string | null;
+                                };
+                                sac: string;
+                                gstRateBp: number;
+                                lines: {
+                                    name: string;
+                                    /** @enum {string} */
+                                    kind: "package" | "addon";
+                                    unitPaise: number;
+                                    amountPaise: number;
+                                }[];
+                                taxablePaise: number;
+                                cgstPaise: number;
+                                sgstPaise: number;
+                                igstPaise: number;
+                                roundOffPaise: number;
+                                totalPaise: number;
+                                createdAt: string;
+                            }[];
+                            blocked: {
+                                /** Format: uuid */
+                                schoolId: string;
+                                schoolName: string;
+                                reason: string;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/billing/invoices/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One invoice with everything printed on it */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            number: string;
+                            /** Format: uuid */
+                            schoolId: string;
+                            schoolName: string;
+                            issuedOn: string;
+                            countDate: string;
+                            dueOn: string;
+                            students: number;
+                            supplier: {
+                                legalName: string;
+                                gstin: string;
+                                stateCode: string;
+                                address: string;
+                                email: string | null;
+                            };
+                            billTo: {
+                                name: string;
+                                address: string;
+                                stateCode: string;
+                                gstin: string | null;
+                            };
+                            sac: string;
+                            gstRateBp: number;
+                            lines: {
+                                name: string;
+                                /** @enum {string} */
+                                kind: "package" | "addon";
+                                unitPaise: number;
+                                amountPaise: number;
+                            }[];
+                            taxablePaise: number;
+                            cgstPaise: number;
+                            sgstPaise: number;
+                            igstPaise: number;
+                            roundOffPaise: number;
+                            totalPaise: number;
+                            createdAt: string;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/platform/billing/settings": {
         parameters: {
             query?: never;

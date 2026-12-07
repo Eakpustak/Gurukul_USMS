@@ -11,6 +11,10 @@ import {
   BillingProductUpdateSchema,
   BillingSettingsPutSchema,
   BillingSettingsSchema,
+  InvoiceListQuerySchema,
+  InvoiceListSchema,
+  InvoiceParamsSchema,
+  InvoiceSchema,
   PLATFORM_HEADER,
   PlatformAuditSchema,
   PlatformLoginResultSchema,
@@ -37,6 +41,7 @@ import {
 import type { PlatformContext } from '../platform/context.js';
 import { AppError, errors } from '../platform/errors/index.js';
 import { billingService } from './billing.js';
+import { invoiceService } from './invoices.js';
 import { PLATFORM_SESSION_HOURS, platformService, type OperatorPrincipal } from './service.js';
 
 export const PLATFORM_COOKIE = 'usms_platform';
@@ -59,6 +64,7 @@ const BEFORE_PASSWORD = new Set([`${PREFIX}/me`, `${PREFIX}/me/password`, `${PRE
 export function platformAdminRoutes(ctx: PlatformContext) {
   const svc = platformService(ctx);
   const billing = billingService(ctx);
+  const invoices = invoiceService(ctx);
   const rateLimit = { max: ctx.config.AUTH_RATE_LIMIT_PER_MIN, timeWindow: '1 minute' };
   const where = (req: FastifyRequest) => ({ ip: req.ip ?? null });
   const setSession = (reply: FastifyReply, token: string) =>
@@ -396,6 +402,34 @@ export function platformAdminRoutes(ctx: PlatformContext) {
             },
           },
           (req) => billing.updateProduct(req.operator!, req.params.id, req.body, where(req)),
+        );
+
+        r.get(
+          '/billing/invoices',
+          {
+            ...signedIn,
+            schema: {
+              tags,
+              summary: 'Invoices, newest first, and plans that can’t be invoiced yet',
+              querystring: InvoiceListQuerySchema,
+              response: { 200: InvoiceListSchema },
+            },
+          },
+          (req) => invoices.list(req.query.schoolId),
+        );
+
+        r.get(
+          '/billing/invoices/:id',
+          {
+            ...signedIn,
+            schema: {
+              tags,
+              summary: 'One invoice with everything printed on it',
+              params: InvoiceParamsSchema,
+              response: { 200: InvoiceSchema },
+            },
+          },
+          (req) => invoices.get(req.params.id),
         );
 
         r.get(

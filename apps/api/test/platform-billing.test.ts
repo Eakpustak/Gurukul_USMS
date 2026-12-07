@@ -3,6 +3,7 @@ import { createTestApp, type TestApp } from './helpers.js';
 import { tenant } from '../src/platform/tenant.js';
 import { gstinCheckChar } from '@usms/shared';
 import { upsertOperator } from '../src/platform-admin/service.js';
+import { raiseDueInvoices } from '../src/platform-admin/invoices.js';
 
 /**
  * Platform billing (ADR-026): slice 1 catalogue of packages / add-ons and each school's plan;
@@ -41,6 +42,7 @@ const product = (kind: 'package' | 'addon', name: string, modules: string[], pri
   ok(call('POST', '/billing/products', { kind, name: `${name} ${tag}`, modules, pricePaise }), 201);
 
 let schoolId: string;
+let invSchoolId = '';
 const plan = (body: object) => call('PUT', `/schools/${schoolId}/plan`, body);
 const base = {
   addons: [],
@@ -82,7 +84,9 @@ beforeAll(async () => {
 });
 afterAll(async () => {
   await tenant.platform(async () => {
-    await t.db.billingPlan.deleteMany({ where: { schoolId } });
+    await t.db.billingPlan.deleteMany({
+      where: { schoolId: { in: [schoolId, invSchoolId].filter(Boolean) } },
+    });
     await t.db.billingProduct.deleteMany({ where: { name: { endsWith: tag } } });
     await t.db.billingSettings.deleteMany({});
   });
@@ -330,5 +334,131 @@ describe('platform billing — school plan', () => {
     const rows = await t.db.$queryRaw<Array<{ ok: boolean }>>`
       SELECT has_table_privilege('usms_app', 'platform_billing_plans', 'SELECT') AS ok`;
     expect(rows[0]!.ok).toBe(false);
+  });
+});
+
+describe('platform billing — invoices on the count date', () => {
+  it('raises one invoice per count date with the count that day; numbered per financial year', async () => {
+    const made = await ok(
+      call('POST', '/schools', {
+        slug: `inv-${tag}`,
+        name: 'Invoice School',
+        adminName: 'Owner Two',
+        adminEmail: `owner.inv.${tag}@school.test`,
+      }),
+      201,
+    );
+    invSchoolId = made.school.id;
+    // Three current students and one who left: the count is 3.
+    for (const [i, status] of ['active', 'active', 'active', 'left'].entries())
+      await tenant.platform(() =>
+        t.db.student.create({
+          data: {
+            schoolId: invSchoolId,
+            admissionNo: `INV-${i}`,
+            firstName: `Child${i}`,
+            gender: 'female',
+            dob: new Date('2015-01-01'),
+            admittedOn: new Date('2024-04-01'),
+            status,
+          },
+        }),
+      );
+    const pkg = await product('package', 'Invoice pack', ['academics', 'students'], 120_00);
+    const extra = await product('addon', 'Invoice fees', ['fees'], 40_50);
+    const { plan: p } = await ok(
+      call('PUT', `/schools/${invSchoolId}/plan`, {
+        ...base,
+        packageId: pkg.id,
+        addons: [{ productId: extra.id }],
+        billTo: { ...base.billTo, name: 'Invoice School Trust', stateCode: '07' },
+      }),
+    );
+    expect(p.perStudentPaise).toBe(160_50);
+    const mine = <T extends { schoolId: string }>(r: T[]) =>
+      r.filter((i) => i.schoolId === invSchoolId);
+    // 11:30 IST on each day.
+    const at = (day: string) => new Date(`${day}T06:00:00Z`);
+
+    // Before the count date (and before billing starts): nothing.
+    expect(mine(await raiseDueInvoices(t.ctx, at('2027-07-30')))).toEqual([]);
+
+    const [inv] = mine(await raiseDueInvoices(t.ctx, at('2027-07-31')));
+    expect(inv).toBeDefined();
+    expect(inv!.number).toMatch(/^EP\/27-28\/\d{4}$/);
+    expect(inv!).toMatchObject({
+      issuedOn: '2027-07-31',
+      countDate: '2027-07-31',
+      dueOn: '2027-08-30',
+      students: 3,
+      sac: '998315',
+      gstRateBp: 1800,
+      // EakPustak in Odisha (21), school in Delhi (07): IGST.
+      taxablePaise: 3 * 160_50,
+      cgstPaise: 0,
+      sgstPaise: 0,
+      igstPaise: 86_67,
+      totalPaise: 568_00,
+      roundOffPaise: 568_00 - (481_50 + 86_67),
+    });
+    expect(inv!.lines.map((l) => [l.name, l.amountPaise])).toEqual([
+      [`Invoice pack ${tag}`, 360_00],
+      [`Invoice fees ${tag}`, 121_50],
+    ]);
+    expect(inv!.billTo).toMatchObject({ name: 'Invoice School Trust', stateCode: '07' });
+
+    // Once per count date, however often the job runs.
+    expect(mine(await raiseDueInvoices(t.ctx, at('2027-07-31')))).toEqual([]);
+    expect(mine(await raiseDueInvoices(t.ctx, at('2028-02-01')))).toEqual([]);
+
+    // A missing bill-to blocks the next one and says why.
+    await tenant.platform(() =>
+      t.db.billingPlan.update({ where: { schoolId: invSchoolId }, data: { billToName: null } }),
+    );
+    expect(mine(await raiseDueInvoices(t.ctx, at('2028-08-02')))).toEqual([]);
+    const listed = await ok(call('GET', `/billing/invoices?schoolId=${invSchoolId}`));
+    expect(listed.blocked).toEqual([
+      expect.objectContaining({
+        schoolId: invSchoolId,
+        reason: expect.stringContaining('bill-to'),
+      }),
+    ]);
+    await tenant.platform(() =>
+      t.db.billingPlan.update({
+        where: { schoolId: invSchoolId },
+        data: { billToName: 'Invoice School Trust' },
+      }),
+    );
+
+    // The server missed 31 July 2028: raised at the next run, with that day's date and count.
+    const [late] = mine(await raiseDueInvoices(t.ctx, at('2028-08-02')));
+    expect(late).toMatchObject({
+      countDate: '2028-07-31',
+      issuedOn: '2028-08-02',
+      dueOn: '2028-09-01',
+    });
+    expect(late!.number).toMatch(/^EP\/28-29\//);
+
+    const { data } = await ok(call('GET', `/billing/invoices?schoolId=${invSchoolId}`));
+    expect(data.map((i: { number: string }) => i.number)).toEqual([late!.number, inv!.number]);
+    expect((await ok(call('GET', `/billing/invoices/${inv!.id}`))).totalPaise).toBe(568_00);
+
+    // Invoices are records: the database refuses changes and deletes.
+    await expect(
+      tenant.platform(() =>
+        t.db.billingInvoice.update({ where: { id: inv!.id }, data: { students: 9 } }),
+      ),
+    ).rejects.toThrow();
+    await expect(
+      tenant.platform(() => t.db.billingInvoice.delete({ where: { id: inv!.id } })),
+    ).rejects.toThrow();
+
+    const { data: trail } = await ok(call('GET', '/audit?limit=100'));
+    expect(
+      trail.some(
+        (e: { action: string; detail: { number?: string } }) =>
+          e.action === 'platform.billing.invoice.raise' && e.detail.number === inv!.number,
+      ),
+    ).toBe(true);
   });
 });

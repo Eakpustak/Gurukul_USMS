@@ -321,3 +321,10 @@ export function useSaveBillingSettings() {
     onSuccess: (r) => qc.setQueryData([...BILLING, 'settings'], r),
   });
 }
+
+export const useInvoices = () =>
+  useQuery({
+    queryKey: [...BILLING, 'invoices'],
+    queryFn: () =>
+      unwrap(client.GET('/api/v1/platform/billing/invoices', { params: { query: {} } })),
+  });

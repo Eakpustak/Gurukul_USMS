@@ -117,7 +117,7 @@ function Brand() {
 function Frame({ children, top }: { children: ReactNode; top?: ReactNode }) {
   return (
     <div className="min-h-dvh bg-bg">
-      <header className="sticky top-0 z-20 border-b border-border bg-bg/85 backdrop-blur">
+      <header className="sticky top-0 z-20 border-b border-border bg-bg/85 backdrop-blur print:hidden">
         <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-3 px-4">
           <Brand />
           <div className="flex items-center gap-2">
@@ -126,7 +126,7 @@ function Frame({ children, top }: { children: ReactNode; top?: ReactNode }) {
           </div>
         </div>
       </header>
-      <main className="mx-auto max-w-6xl px-4 py-6">{children}</main>
+      <main className="mx-auto max-w-6xl px-4 py-6 print:max-w-none print:p-0">{children}</main>
     </div>
   );
 }
@@ -374,7 +374,7 @@ function Console() {
         </>
       }
     >
-      <nav aria-label="Console" className="mb-6 flex gap-1 border-b border-border">
+      <nav aria-label="Console" className="mb-6 flex gap-1 border-b border-border print:hidden">
         {TABS.map(({ key, label, Icon }) => (
           <button
             key={key}
@@ -1038,6 +1038,7 @@ const ACTION: Record<string, string> = {
   'platform.billing.plan.save': 'Saved a billing plan',
   'platform.billing.plan.remove': 'Removed a billing plan',
   'platform.billing.settings.save': 'Saved invoice details',
+  'platform.billing.invoice.raise': 'Invoice raised (count date)',
   'platform.operator.create': 'Operator added (command line)',
   'platform.operator.reset': 'Operator password reset (command line)',
 };

@@ -254,3 +254,160 @@ export type BillingSettings = z.infer<typeof BillingSettingsSchema>['settings'];
 /** How GST splits for one invoice: CGST + SGST within EakPustak's state, IGST outside it. */
 export const gstKind = (supplierState: string, schoolState: string) =>
   supplierState === schoolState ? ('intra' as const) : ('inter' as const);
+
+/* ── Invoices (ADR-026 (7)): one a year per school, raised on its count date ── */
+
+export interface InvoiceLineInput {
+  name: string;
+  kind: BillingKind;
+  /** Per student, before GST. */
+  unitPaise: number;
+}
+
+/** Half-up rounding of a non-negative ratio of integers, so a float never decides a paisa. */
+const divRound = (num: number, den: number) => Math.floor((2 * num + den) / (2 * den));
+
+/**
+ * The money on one invoice, all in integer paise. Each line is students × price per student;
+ * GST on the total taxable value, as CGST + SGST (half the rate each, each rounded) within
+ * EakPustak's state or IGST outside it; then the total is rounded to the rupee (half up) and
+ * the difference shown as round-off.
+ */
+export function invoiceAmounts(
+  lines: readonly InvoiceLineInput[],
+  students: number,
+  gstRateBp: number,
+  kind: 'intra' | 'inter',
+) {
+  const items = lines.map((l) => ({ ...l, amountPaise: l.unitPaise * students }));
+  const taxablePaise = items.reduce((s, l) => s + l.amountPaise, 0);
+  const half = divRound(taxablePaise * gstRateBp, 20_000);
+  const cgstPaise = kind === 'intra' ? half : 0;
+  const sgstPaise = kind === 'intra' ? half : 0;
+  const igstPaise = kind === 'inter' ? divRound(taxablePaise * gstRateBp, 10_000) : 0;
+  const exact = taxablePaise + cgstPaise + sgstPaise + igstPaise;
+  const totalPaise = divRound(exact, 100) * 100;
+  return {
+    items,
+    taxablePaise,
+    cgstPaise,
+    sgstPaise,
+    igstPaise,
+    roundOffPaise: totalPaise - exact,
+    totalPaise,
+  };
+}
+
+/** Indian financial year of an ISO date: 2026-12-07 → "26-27", 2027-03-31 → "26-27". */
+export function financialYear(isoDate: string): string {
+  const y = Number(isoDate.slice(0, 4));
+  const start = Number(isoDate.slice(5, 7)) >= 4 ? y : y - 1;
+  return `${String(start % 100).padStart(2, '0')}-${String((start + 1) % 100).padStart(2, '0')}`;
+}
+
+/** The latest count date on or before `today` (both ISO dates): this year's or last year's. */
+export function lastCountDate(today: string, countMonth: number, countDay: number): string {
+  const y = Number(today.slice(0, 4));
+  const d = (yr: number) =>
+    `${yr}-${String(countMonth).padStart(2, '0')}-${String(countDay).padStart(2, '0')}`;
+  return d(y) <= today ? d(y) : d(y - 1);
+}
+
+const ONES = [
+  '',
+  'One',
+  'Two',
+  'Three',
+  'Four',
+  'Five',
+  'Six',
+  'Seven',
+  'Eight',
+  'Nine',
+  'Ten',
+  'Eleven',
+  'Twelve',
+  'Thirteen',
+  'Fourteen',
+  'Fifteen',
+  'Sixteen',
+  'Seventeen',
+  'Eighteen',
+  'Nineteen',
+];
+const TENS = ['', '', 'Twenty', 'Thirty', 'Forty', 'Fifty', 'Sixty', 'Seventy', 'Eighty', 'Ninety'];
+const upTo99 = (n: number) =>
+  n < 20 ? ONES[n]! : `${TENS[Math.floor(n / 10)]}${n % 10 ? ` ${ONES[n % 10]}` : ''}`;
+const upTo999 = (n: number) =>
+  [n >= 100 ? `${ONES[Math.floor(n / 100)]} Hundred` : '', n % 100 ? upTo99(n % 100) : '']
+    .filter(Boolean)
+    .join(' ');
+
+/** Whole rupees in Indian words: 123456 → "One Lakh Twenty Three Thousand Four Hundred Fifty Six". */
+export function rupeesInWords(rupees: number): string {
+  if (!Number.isSafeInteger(rupees) || rupees < 0) throw new RangeError('Whole rupees only');
+  if (rupees === 0) return 'Zero';
+  const parts: string[] = [];
+  const crore = Math.floor(rupees / 1_00_00_000);
+  let rest = rupees % 1_00_00_000;
+  if (crore) parts.push(`${rupeesInWords(crore)} Crore`);
+  const lakh = Math.floor(rest / 1_00_000);
+  rest %= 1_00_000;
+  if (lakh) parts.push(`${upTo99(lakh)} Lakh`);
+  const thousand = Math.floor(rest / 1000);
+  rest %= 1000;
+  if (thousand) parts.push(`${upTo99(thousand)} Thousand`);
+  if (rest) parts.push(upTo999(rest));
+  return parts.join(' ');
+}
+
+export const InvoiceSchema = z.object({
+  id: z.uuid(),
+  number: z.string(),
+  schoolId: z.uuid(),
+  schoolName: z.string(),
+  /** Invoice date (ISO): the count date, or the day raised if the server missed it. */
+  issuedOn: z.string(),
+  countDate: z.string(),
+  dueOn: z.string(),
+  students: z.number().int(),
+  supplier: z.object({
+    legalName: z.string(),
+    gstin: z.string(),
+    stateCode: z.string(),
+    address: z.string(),
+    email: z.string().nullable(),
+  }),
+  billTo: z.object({
+    name: z.string(),
+    address: z.string(),
+    stateCode: z.string(),
+    gstin: z.string().nullable(),
+  }),
+  sac: z.string(),
+  gstRateBp: z.number().int(),
+  lines: z.array(
+    z.object({
+      name: z.string(),
+      kind: z.enum(BILLING_KINDS),
+      unitPaise: z.number().int(),
+      amountPaise: z.number().int(),
+    }),
+  ),
+  taxablePaise: z.number().int(),
+  cgstPaise: z.number().int(),
+  sgstPaise: z.number().int(),
+  igstPaise: z.number().int(),
+  roundOffPaise: z.number().int(),
+  totalPaise: z.number().int(),
+  createdAt: z.string(),
+});
+export type Invoice = z.infer<typeof InvoiceSchema>;
+
+export const InvoiceListSchema = z.object({
+  data: z.array(InvoiceSchema),
+  /** Why plans can't be invoiced right now (no invoice details, no bill-to), per school. */
+  blocked: z.array(z.object({ schoolId: z.uuid(), schoolName: z.string(), reason: z.string() })),
+});
+export const InvoiceListQuerySchema = z.object({ schoolId: z.uuid().optional() });
+export const InvoiceParamsSchema = z.object({ id: z.uuid() });

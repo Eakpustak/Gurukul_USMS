@@ -8,6 +8,7 @@ import {
   parseRupees,
   type BillingKind,
   type BillingProduct,
+  type Invoice,
   type PlatformSchool,
 } from '@usms/shared';
 import {
@@ -27,6 +28,7 @@ import {
 } from '@usms/ui';
 import { ApiError } from '../lib/api';
 import { InvoiceDetailsCard } from './InvoiceDetailsCard';
+import { InvoicePage, InvoicesCard } from './InvoicesCard';
 import {
   useArchiveProduct,
   useCatalogue,
@@ -76,6 +78,7 @@ export function BillingCatalogue() {
   const q = useCatalogue();
   const archive = useArchiveProduct();
   const [editing, setEditing] = useState<{ kind: BillingKind; product: BillingProduct | null }>();
+  const [invoice, setInvoice] = useState<Invoice | null>(null);
 
   const table = (kind: BillingKind, rows: BillingProduct[], modules: Module[]) =>
     rows.length === 0 ? (
@@ -159,6 +162,8 @@ export function BillingCatalogue() {
       </div>
     );
 
+  if (invoice) return <InvoicePage invoice={invoice} onBack={() => setInvoice(null)} />;
+
   return (
     <section className="flex flex-col gap-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
@@ -185,6 +190,7 @@ export function BillingCatalogue() {
       ) : (
         <>
           <InvoiceDetailsCard />
+          <InvoicesCard onOpen={setInvoice} />
           <Card className="p-0">
             <h2 className="border-b border-border px-4 py-3 font-medium">Packages</h2>
             {table(

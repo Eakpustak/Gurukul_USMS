@@ -80,3 +80,41 @@ model BillingSettings {
 
   @@map("platform_billing_settings")
 }
+
+/// A GST invoice to a school (ADR-026 (7)): one per school per count date. Everything printed is
+/// copied in, so it reads the same whatever changes later. No foreign key to the school: invoices
+/// are kept after a school is erased (ADR-026 (8)).
+model BillingInvoice {
+  id            String   @id @default(uuid(7)) @db.Uuid
+  /// <PREFIX>/<yy-yy>/<nnnn>, unique.
+  number        String   @unique
+  financialYear String   @map("financial_year")
+  seq           Int
+  schoolId      String   @map("school_id") @db.Uuid
+  schoolSlug    String   @map("school_slug")
+  schoolName    String   @map("school_name")
+  countDate     DateTime @map("count_date") @db.Date
+  issuedOn      DateTime @map("issued_on") @db.Date
+  dueOn         DateTime @map("due_on") @db.Date
+  students      Int
+  /// { legalName, gstin, stateCode, address, email }
+  supplier      Json
+  /// { name, address, stateCode, gstin }
+  billTo        Json     @map("bill_to")
+  sac           String
+  gstRateBp     Int      @map("gst_rate_bp")
+  /// [{ name, kind, unitPaise, amountPaise }]
+  lines         Json
+  taxablePaise  Int      @map("taxable_paise")
+  cgstPaise     Int      @map("cgst_paise")
+  sgstPaise     Int      @map("sgst_paise")
+  igstPaise     Int      @map("igst_paise")
+  roundOffPaise Int      @map("round_off_paise")
+  totalPaise    Int      @map("total_paise")
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  @@unique([schoolId, countDate])
+  @@unique([financialYear, seq])
+  @@index([issuedOn])
+  @@map("platform_billing_invoices")
+}
