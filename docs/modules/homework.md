@@ -1,9 +1,9 @@
 # Module: `homework` — Homework
 
-- **Status:** Beta (slice 3)
-- **Phase:** 5 · **Version:** 0.3.0
+- **Status:** Beta (slice 4)
+- **Phase:** 5 · **Version:** 0.4.0
 - **Group:** academics
-- **Depends on:** `academics`, `students`, `staff`, `core.settings`, `core.files`, `core.notifications`, `core.rbac`
+- **Depends on:** `academics`, `students`, `staff`, `core.settings`, `core.files`, `core.notifications`, `core.rbac` · **Optional with:** `library` (linked material, while it is on)
 
 ## 1. Purpose
 
@@ -23,6 +23,7 @@ Teachers set homework for a section and subject, and parents see it in the paren
 **In (slice 1):** set, change and remove homework (title, details, due date) for one section and subject of the current academic year; list a section's homework by due date; tell the section's parents in the app when it is set; parent Homework card (child switcher) with what's due and recent work.
 **In (slice 2):** a parent hands in for their child: a written answer and up to 5 photos / PDFs (10 MB each), kept as a draft until **Hand in**; then it is final for the parent and **Late** when handed in on a day after the due date. Staff see each homework's hand-ins (handed in, late, not yet) with the work; each homework shows how many have handed in.
 **In (slice 3):** whoever may manage a homework reviews each hand-in with a mark (**Well done / Good / Needs work**) and an optional remark, or **sends it back** to redo with a note (a draft again for the parent); the child's parents are told in the app either way. A homework can be **closed** to new hand-ins and redos, and reopened. Teachers attach up to 5 worksheets / photos (10 MB each) that parents can open.
+**In (slice 4):** while the Library module is on, whoever may manage a homework links up to 5 **published library items** of the same academic year (files or web links); parents of the homework's section open them from the homework, whoever the library item was made for. View only is kept (no download for parents). Archived items disappear for parents and show as archived to staff until unlinked. With the Library module off, links are hidden and can't be added; they come back when it is turned on again.
 
 ## 4. Screens
 
@@ -32,8 +33,8 @@ Teachers set homework for a section and subject, and parents see it in the paren
 | Hand-ins dialog      | teacher, class teacher, office, principal | From a homework's hand-in count: roll list with Handed in / Late / Not yet, answer and files   |
 | Parent Homework card | parent                                    | On `/family`: due soon first, then the last 14 days, each with its hand-in status              |
 | Review (in Hand-ins) | teacher, class teacher, office, principal | Remark box, Well done / Good / Needs work, Send back with a note                               |
-| Editor extras        | teacher, class teacher, office, principal | Changing a homework: Attachments, Close to hand-ins / Reopen                                   |
-| Parent hand-in sheet | parent                                    | Tap a homework: details, answer box, Add photos or a PDF (photos shrunk on the phone), Hand in |
+| Editor extras        | teacher, class teacher, office, principal | Changing a homework: Attachments, From the library (search + Link), Close to hand-ins / Reopen |
+| Parent hand-in sheet | parent                                    | Tap a homework: details, files, library items, answer box, Add photos or a PDF, Hand in        |
 
 ## 5. Data
 
@@ -42,6 +43,8 @@ Teachers set homework for a section and subject, and parents see it in the paren
 `hw_hand_ins` (slice 2, school_id + RLS): `homework_id` → `hw_assignments`, `student_id` → `students`, `text` (≤ 4000, never audited), `status` (`draft` / `handed_in`; `handed_in_at` set exactly when handed in), `handed_in_by`, `late`, `created_by`, timestamps. Unique (`homework_id`, `student_id`). `hw_hand_in_files`: `hand_in_id`, `file_id` (core.files, unique, no FK), `file_name`, `mime` (PDF / JPEG / PNG / WebP), `size` (≤ 10 MB). Files are stored with owner `homework_hand_in`; removing one from a draft retires it in core.files.
 
 Slice 3 (migration `homework_review`): `hw_assignments` gains `closed_at`, `closed_by`. `hw_hand_ins` gains `review_mark` (`well_done` / `good` / `needs_work`), `review_remark` (≤ 500, never audited), `reviewed_at`, `reviewed_by` (set exactly when `status` = `reviewed`), and `return_note` (≤ 300, never audited), `returned_at`, `returned_by` for the last send-back. `hw_assignment_files`: `homework_id`, `file_id` (core.files, owner `homework`), `file_name`, `mime`, `size` (≤ 10 MB), `created_by`; RLS.
+
+Slice 4 (migration `homework_library_links`): `hw_assignment_resources` (school_id + RLS): `homework_id` → `hw_assignments`, `resource_id` (library `lib_resources`, no FK: not shared kernel), `created_by`, `created_at`. Unique (`homework_id`, `resource_id`). The library item's title, file and status are read through the library public API (`linkableResource`, `linkedResources`), never its tables.
 
 ## 6. API
 
@@ -64,8 +67,12 @@ Slice 3 (migration `homework_review`): `hw_assignments` gains `closed_at`, `clos
 | POST   | `/api/v1/homework/:id/close` · `/reopen`             | `homework:homework:manage`     | Closed: parents can't save, add files or hand in (409)                                            |
 | POST   | `/api/v1/homework/:id/files`                         | `homework:homework:manage`     | `{ fileName, file }` base64, PDF / JPG / PNG ≤ 10 MB, up to 5                                     |
 | DELETE | `/api/v1/homework/:id/files/:fileId`                 | `homework:homework:manage`     | Retires the file's links                                                                          |
+| POST   | `/api/v1/homework/:id/resources`                     | `homework:homework:manage`     | Slice 4. `{ resourceId }`: published, same year, up to 5; linking twice is a no-op; Library on    |
+| DELETE | `/api/v1/homework/:id/resources/:resourceId`         | `homework:homework:manage`     | Unlinks (the library keeps the item); works with Library off                                      |
 
-Errors: `403` outside your sections / subjects, `400` due date before today or the subject isn't taught in that class, `404` not found or removed (also a child not in the homework's section now, or not your child). Hand-ins: `409` already handed in or homework closed, `400` nothing to hand in, a sixth file, or not a photo / PDF. Review / send back: `404` the child hasn't handed in (or the homework isn't yours to manage), `409` send back on a closed homework.
+Errors: `403` outside your sections / subjects, `400` due date before today or the subject isn't taught in that class, `404` not found or removed (also a child not in the homework's section now, or not your child). Hand-ins: `409` already handed in or homework closed, `400` nothing to hand in, a sixth file, or not a photo / PDF. Review / send back: `404` the child hasn't handed in (or the homework isn't yours to manage), `409` send back on a closed homework. Library links: `400` not published, another year's or a sixth item, `404` unlinking something not linked, `409` Library module off.
+
+Homework (`GET /homework`, staff) and the parent hand-in sheet carry `resources`: `{ id, title, category, kind, fileName, mime, viewUrl, downloadUrl, url, viewOnly, available }` (signed 5-minute file links; parents' `downloadUrl` is null when view only; parents only get published items, staff get archived ones with `available: false`).
 
 ## 7. Permissions
 
@@ -104,6 +111,7 @@ None. Hand-in files go through core.files (sniffed type, size cap raised to 10 M
 - [x] Send back with a note makes it a draft again with the note shown to the parent; handing in again works; remarks and notes are never audited.
 - [x] Closing stops saving and handing in (409) and send-back, not review; reopening allows hand-ins again.
 - [x] Teachers attach up to 5 files that parents open; removing one retires its link.
+- [x] Slice 4: whoever may manage a homework links published library items (not drafts, up to 5); another section's teacher can't (404); parents of the section open them, even an item made for another section, and view only hides their download; archiving hides it from parents and shows it archived to staff; unlinking keeps it in the library; links and unlinks are audited; with the Library module off links are hidden and refused (409) and come back when it is on.
 - [x] Handing in is final (409 after); after the due date it is Late; the teacher of that section sees it with counts, another section's class teacher can't; the answer text is never audited.
 
 ## 13. Rules decided (product owner, 2026-12-07)
@@ -131,7 +139,20 @@ Decided by the product owner 2026-12-07 for slice 3:
 13. **Closing:** stops new hand-ins and redos only; drafts stay unsent. The teacher can reopen it. Reviewing still works on a closed homework; sending back doesn't (reopen first).
 14. Whoever may manage the homework (rule 1) reviews, sends back, closes and attaches files. Teacher attachments: up to 5, 10 MB each.
 
+Decided by the product owner 2026-12-07 for slice 4 (library links):
+
+15. **Linking shares:** a library item linked to a homework can be opened by that homework's parents, even if the item was made for other classes or sections. Only **published** items can be linked; **view only** still hides the download for parents; an **archived** item disappears from the homework for parents.
+
+Slice 4 choices (change if the product owner prefers otherwise):
+
+16. Up to **5** library items per homework (on top of the 5 attachments), from the homework's own academic year.
+17. Whoever may manage the homework (rule 1) links and unlinks; any published item can be linked, not only the teacher's own (staff can already see all published material).
+18. Parents aren't told again when an item is linked later.
+19. The links belong to homework (`hw_assignment_resources`); the Library module is optional for homework (`optionalWith`): while it is off, links are hidden and can't be added, and nothing is lost.
+
 ## 14. Changelog
+
+- 0.4.0 — slice 4: link published library items to a homework; parents open them from the homework (view only kept, archived hidden).
 
 - 0.3.0 — slice 3: review with Well done / Good / Needs work and a remark, send back to redo, close / reopen, teacher attachments; parents told.
 - 0.2.0 — slice 2: parents hand in an answer and up to 5 photos / PDFs (draft → Hand in, Late after the due date); staff hand-in list with counts.

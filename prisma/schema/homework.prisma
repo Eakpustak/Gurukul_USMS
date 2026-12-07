@@ -39,8 +39,9 @@ model Homework {
   closedAt       DateTime?    @map("closed_at") @db.Timestamptz
   closedBy       String?      @map("closed_by") @db.Uuid
 
-  handIns HomeworkHandIn[]
-  files   HomeworkFile[]
+  handIns   HomeworkHandIn[]
+  files     HomeworkFile[]
+  resources HomeworkResource[]
 
   @@index([sectionId, dueOn])
   @@map("hw_assignments")
@@ -117,4 +118,21 @@ model HomeworkFile {
 
   @@index([homeworkId])
   @@map("hw_assignment_files")
+}
+
+/// A library resource linked to a homework (homework.md §13 (15)–(19)). The resource lives in the
+/// library module: referenced by id, no FK (lib_resources isn't shared kernel).
+model HomeworkResource {
+  id         String   @id @default(uuid(7)) @db.Uuid
+  schoolId   String   @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school     School   @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  homeworkId String   @map("homework_id") @db.Uuid
+  homework   Homework @relation(fields: [homeworkId], references: [id], onDelete: Restrict)
+  resourceId String   @map("resource_id") @db.Uuid
+  createdBy  String?  @map("created_by") @db.Uuid
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  @@unique([homeworkId, resourceId])
+  @@index([resourceId])
+  @@map("hw_assignment_resources")
 }

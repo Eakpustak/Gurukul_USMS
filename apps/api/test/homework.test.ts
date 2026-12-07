@@ -590,3 +590,136 @@ describe('homework — review and send back', () => {
     expect((await t.app.inject({ method: 'GET', url: seen[0].url })).statusCode).toBe(404);
   });
 });
+
+/* ---------- Library links (homework.md §13 (15)–(19)) ---------- */
+
+describe('homework — library links', () => {
+  let hwId: string;
+  let forB: string;
+  let link: string;
+  let draft: string;
+  const parentUrl = () => `/homework/children/${kids.Asha}/${hwId}`;
+  const resource = async (over: object, publish = true) => {
+    const made = await api('POST', '/library/resources', office, {
+      title: 'Fractions notes',
+      category: 'notes',
+      subjectId: sub.MATH,
+      audience: { schoolWide: false, classIds: [], sectionIds: [secB] },
+      file: { fileName: 'fractions.pdf', data: PDF },
+      ...over,
+    });
+    expect(made.statusCode, made.body).toBe(201);
+    if (publish)
+      expect(
+        (await api('POST', `/library/resources/${made.json().id}/publish`, office)).statusCode,
+      ).toBe(200);
+    return made.json().id as string;
+  };
+
+  beforeAll(async () => {
+    await setModule(t, 'library', true);
+    // Made for 6-B and view only: linking shares it with the homework's parents (rule 15).
+    forB = await resource({ title: 'Fractions notes (6-B)', viewOnly: true });
+    link = await resource({
+      title: 'Fractions video',
+      category: 'video',
+      audience: { schoolWide: true, classIds: [], sectionIds: [] },
+      file: undefined,
+      url: 'https://example.org/fractions',
+    });
+    draft = await resource({ title: 'Unfinished notes' }, false);
+    hwId = (
+      await api('POST', '/homework', mathsTeacher, hw(secA, sub.MATH, { title: 'Read the notes' }))
+    ).json().id;
+  });
+
+  it('whoever may manage the homework links published material; parents open it', async () => {
+    const add = (token: string, resourceId: string) =>
+      api('POST', `/homework/${hwId}/resources`, token, { resourceId });
+    expect((await add(classTeacherB, forB)).statusCode).toBe(404);
+    expect((await add(accountant, forB)).statusCode).toBe(403);
+    expect((await add(mathsTeacher, draft)).statusCode).toBe(400);
+    expect((await add(mathsTeacher, crypto.randomUUID())).statusCode).toBe(400);
+
+    const first = await add(mathsTeacher, forB);
+    expect(first.statusCode, first.body).toBe(200);
+    expect((await add(mathsTeacher, forB)).json().resources).toHaveLength(1); // once only
+    const both = await add(mathsTeacher, link);
+    expect(both.json().resources).toMatchObject([
+      { id: forB, title: 'Fractions notes (6-B)', kind: 'file', viewOnly: true, available: true },
+      { id: link, kind: 'link', url: 'https://example.org/fractions', viewUrl: null },
+    ]);
+    // Staff can still download a view-only file.
+    expect(both.json().resources[0].downloadUrl).not.toBeNull();
+
+    const seen = (await api('GET', parentUrl(), parentA.token)).json().homework.resources;
+    expect(seen.map((r: { id: string }) => r.id)).toEqual([forB, link]);
+    expect(seen[0].downloadUrl).toBeNull(); // view only for parents
+    expect((await t.app.inject({ method: 'GET', url: seen[0].viewUrl })).statusCode).toBe(200);
+    // The 6-B parent still can't see 6-A homework.
+    expect(
+      (await api('GET', `/homework/children/${kids.Dev}/${hwId}`, parentB.token)).statusCode,
+    ).toBe(404);
+  });
+
+  it('archived material disappears for parents; staff see it greyed until unlinked', async () => {
+    expect((await api('POST', `/library/resources/${forB}/archive`, office)).statusCode).toBe(200);
+    const seen = (await api('GET', parentUrl(), parentA.token)).json().homework.resources;
+    expect(seen.map((r: { id: string }) => r.id)).toEqual([link]);
+    const staff = (await api('GET', `/homework?sectionId=${secA}`, mathsTeacher)).json().data;
+    const mine = staff.find((h: { id: string }) => h.id === hwId);
+    expect(mine.resources.map((r: { available: boolean }) => r.available)).toEqual([false, true]);
+
+    const off = await api('DELETE', `/homework/${hwId}/resources/${forB}`, mathsTeacher);
+    expect(off.statusCode, off.body).toBe(200);
+    expect(off.json().resources.map((r: { id: string }) => r.id)).toEqual([link]);
+    expect(
+      (await api('DELETE', `/homework/${hwId}/resources/${forB}`, mathsTeacher)).statusCode,
+    ).toBe(404);
+    // The library keeps it.
+    expect((await api('GET', `/library/resources/${forB}`, office)).statusCode).toBe(200);
+
+    const trail = await t.db.auditLog.findMany({
+      where: { entity: 'homework', entityId: hwId, action: { contains: 'resource' } },
+      orderBy: { at: 'asc' },
+    });
+    expect(trail.map((e) => e.action)).toEqual([
+      'homework.homework.resource_link',
+      'homework.homework.resource_link',
+      'homework.homework.resource_unlink',
+    ]);
+  });
+
+  it('up to 5 per homework', async () => {
+    for (let i = 0; i < 4; i++) {
+      const id = await resource({ title: `Practice sheet ${i + 1}` });
+      expect(
+        (await api('POST', `/homework/${hwId}/resources`, mathsTeacher, { resourceId: id }))
+          .statusCode,
+      ).toBe(200);
+    }
+    const sixth = await resource({ title: 'Practice sheet 5' });
+    const res = await api('POST', `/homework/${hwId}/resources`, mathsTeacher, {
+      resourceId: sixth,
+    });
+    expect(res.statusCode, res.body).toBe(400);
+  });
+
+  it('with the Library module off, links are hidden and can’t be added; homework still works', async () => {
+    await setModule(t, 'library', false);
+    try {
+      expect((await api('GET', parentUrl(), parentA.token)).json().homework.resources).toEqual([]);
+      const staff = (await api('GET', `/homework?sectionId=${secA}`, mathsTeacher)).json().data;
+      expect(staff.find((h: { id: string }) => h.id === hwId).resources).toEqual([]);
+      expect(
+        (await api('POST', `/homework/${hwId}/resources`, mathsTeacher, { resourceId: link }))
+          .statusCode,
+      ).toBe(409);
+    } finally {
+      await setModule(t, 'library', true);
+    }
+    expect((await api('GET', parentUrl(), parentA.token)).json().homework.resources).toHaveLength(
+      5,
+    );
+  });
+});

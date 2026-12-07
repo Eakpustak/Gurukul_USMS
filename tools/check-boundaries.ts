@@ -1,7 +1,8 @@
 /**
  * Module boundary check (MODULES.md §5, CONTRIBUTING §3). Fails CI when:
  *  1. a module imports another module's internals (anything but its index.ts),
- *  2. a module imports a module that isn't in its manifest `dependsOn`,
+ *  2. a module imports a module that isn't in its manifest `dependsOn` or `optionalWith`
+ *     (an `optionalWith` module's API may be called only while `ctx.registry.isEnabled` says so),
  *  3. Prisma model calls appear outside a module's `repo/` folder,
  *  4. a web module imports another web module's folder.
  */
@@ -50,8 +51,11 @@ for (const folder of folders(apiModules)) {
     continue;
   }
   const key = /key:\s*'([^']+)'/.exec(src)?.[1] ?? folder;
-  const depsSrc = /dependsOn:\s*\[([^\]]*)\]/.exec(src)?.[1] ?? '';
-  info.set(folder, { key, deps: [...depsSrc.matchAll(/'([^']+)'/g)].map((m) => m[1]!) });
+  const list = (field: string) =>
+    [
+      ...(new RegExp(`${field}:\\s*\\[([^\\]]*)\\]`).exec(src)?.[1] ?? '').matchAll(/'([^']+)'/g),
+    ].map((m) => m[1]!);
+  info.set(folder, { key, deps: [...list('dependsOn'), ...list('optionalWith')] });
 }
 
 const problems: string[] = [];
@@ -86,7 +90,7 @@ for (const folder of info.keys()) {
       }
       if (!me.deps.includes(otherKey)) {
         problems.push(
-          `${rel(file)} imports "${otherKey}" but ${me.key} doesn't list it in dependsOn`,
+          `${rel(file)} imports "${otherKey}" but ${me.key} doesn't list it in dependsOn or optionalWith`,
         );
       }
     }

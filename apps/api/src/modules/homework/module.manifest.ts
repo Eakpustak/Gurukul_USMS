@@ -7,7 +7,7 @@ export default defineModule<PlatformContext>({
   key: 'homework',
   name: 'Homework',
   description: 'Teachers set homework per section and subject; parents see it in the parent app.',
-  version: '0.3.0',
+  version: '0.4.0',
   group: 'academics',
   icon: 'notebook-pen',
   defaultEnabled: false,
@@ -20,6 +20,8 @@ export default defineModule<PlatformContext>({
     'core.notifications',
     'core.rbac',
   ],
+  // Library resources can be linked to homework while the Library module is on.
+  optionalWith: ['library'],
   pages: 1,
   permissions: [
     { key: HOMEWORK_PERMISSIONS.read, description: 'See homework (teachers: their own sections)' },

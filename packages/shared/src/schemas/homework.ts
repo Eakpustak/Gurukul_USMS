@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { LIBRARY_CATEGORIES } from './library.js';
 import { IsoDateSchema } from './settings.js';
 
 /** Homework (docs/modules/homework.md). */
@@ -47,6 +48,34 @@ export const HomeworkFileLinkSchema = z.object({
   url: z.string(),
 });
 
+/** Most library resources linked to one homework (homework.md §13 (16)). */
+export const HOMEWORK_MAX_RESOURCES = 5;
+
+/**
+ * A library resource linked to a homework (homework.md §13 (15)–(19)). File links are signed for 5
+ * minutes; `downloadUrl` is null for parents when the resource is view only.
+ */
+export const HomeworkResourceSchema = z.object({
+  /** The library resource's id. */
+  id: z.uuid(),
+  title: z.string(),
+  category: z.enum(LIBRARY_CATEGORIES),
+  kind: z.enum(['file', 'link']),
+  fileName: z.string().nullable(),
+  mime: z.string().nullable(),
+  viewUrl: z.string().nullable(),
+  downloadUrl: z.string().nullable(),
+  /** The web address of a link resource. */
+  url: z.string().nullable(),
+  viewOnly: z.boolean(),
+  /** Staff only see false: archived in the library since, so parents no longer see it. */
+  available: z.boolean(),
+});
+export type HomeworkResource = z.infer<typeof HomeworkResourceSchema>;
+
+export const HomeworkResourceLinkSchema = z.object({ resourceId: z.uuid() });
+export const HomeworkResourceParamsSchema = z.object({ id: z.uuid(), resourceId: z.uuid() });
+
 export const HomeworkSchema = z.object({
   id: z.uuid(),
   sectionId: z.uuid(),
@@ -66,6 +95,8 @@ export const HomeworkSchema = z.object({
   closedAt: z.string().nullable(),
   /** The teacher's attachments (slice 3). */
   files: z.array(HomeworkFileLinkSchema),
+  /** Linked library resources (empty while the Library module is off). */
+  resources: z.array(HomeworkResourceSchema),
   updatedAt: z.string(),
 });
 export type Homework = z.infer<typeof HomeworkSchema>;
@@ -171,6 +202,8 @@ export const ChildHandInViewSchema = z.object({
     dueOn: z.string(),
     closed: z.boolean(),
     files: z.array(HomeworkFileLinkSchema),
+    /** Published library resources linked to it. */
+    resources: z.array(HomeworkResourceSchema),
   }),
   handIn: HandInSchema.nullable(),
 });

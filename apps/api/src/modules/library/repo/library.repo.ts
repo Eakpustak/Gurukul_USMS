@@ -16,6 +16,11 @@ export const libraryRepo = {
     return db.libraryResource.findUnique({ where: { id }, include: full });
   },
 
+  /** Resources by id, for other modules' links (no targets needed). */
+  byIds(db: Db | Tx, ids: string[]) {
+    return db.libraryResource.findMany({ where: { id: { in: ids } } });
+  },
+
   /** A year's resources, newest first, with optional filters (status filter applied by caller). */
   list(
     db: Db | Tx,
