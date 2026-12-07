@@ -1245,6 +1245,14 @@ export interface paths {
                                 igstPaise: number;
                                 roundOffPaise: number;
                                 totalPaise: number;
+                                balance: {
+                                    /** @enum {string} */
+                                    status: "unpaid" | "part" | "paid";
+                                    paidPaise: number;
+                                    tdsPaise: number;
+                                    pendingPaise: number;
+                                    balancePaise: number;
+                                };
                                 createdAt: string;
                             }[];
                             blocked: {
@@ -1330,6 +1338,14 @@ export interface paths {
                             igstPaise: number;
                             roundOffPaise: number;
                             totalPaise: number;
+                            balance: {
+                                /** @enum {string} */
+                                status: "unpaid" | "part" | "paid";
+                                paidPaise: number;
+                                tdsPaise: number;
+                                pendingPaise: number;
+                                balancePaise: number;
+                            };
                             createdAt: string;
                         };
                     };
@@ -1338,6 +1354,296 @@ export interface paths {
         };
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/billing/invoices/{id}/payments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Payments on an invoice and what is still owed */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            balance: {
+                                /** @enum {string} */
+                                status: "unpaid" | "part" | "paid";
+                                paidPaise: number;
+                                tdsPaise: number;
+                                pendingPaise: number;
+                                balancePaise: number;
+                            };
+                            data: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                invoiceId: string;
+                                /** @enum {string} */
+                                mode: "bank" | "upi" | "cheque";
+                                receivedOn: string;
+                                amountPaise: number;
+                                tdsPaise: number;
+                                reference: string;
+                                bankName: string | null;
+                                instrumentDate: string | null;
+                                clearedOn: string | null;
+                                note: string | null;
+                                /** @enum {string} */
+                                status: "active" | "void";
+                                voidReason: string | null;
+                                voidedAt: string | null;
+                                recordedBy: string | null;
+                                createdAt: string;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Record a payment (bank, UPI or cheque) with any TDS; never more than owed */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        mode: "bank" | "upi" | "cheque";
+                        /** Format: date */
+                        receivedOn: string;
+                        amountPaise: number;
+                        /** @default 0 */
+                        tdsPaise?: number;
+                        reference: string;
+                        bankName?: string;
+                        /** Format: date */
+                        instrumentDate?: string;
+                        note?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            balance: {
+                                /** @enum {string} */
+                                status: "unpaid" | "part" | "paid";
+                                paidPaise: number;
+                                tdsPaise: number;
+                                pendingPaise: number;
+                                balancePaise: number;
+                            };
+                            data: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                invoiceId: string;
+                                /** @enum {string} */
+                                mode: "bank" | "upi" | "cheque";
+                                receivedOn: string;
+                                amountPaise: number;
+                                tdsPaise: number;
+                                reference: string;
+                                bankName: string | null;
+                                instrumentDate: string | null;
+                                clearedOn: string | null;
+                                note: string | null;
+                                /** @enum {string} */
+                                status: "active" | "void";
+                                voidReason: string | null;
+                                voidedAt: string | null;
+                                recordedBy: string | null;
+                                createdAt: string;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/billing/payments/{id}/clear": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mark a cheque cleared: from then it counts towards the invoice */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: date */
+                        clearedOn: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            balance: {
+                                /** @enum {string} */
+                                status: "unpaid" | "part" | "paid";
+                                paidPaise: number;
+                                tdsPaise: number;
+                                pendingPaise: number;
+                                balancePaise: number;
+                            };
+                            data: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                invoiceId: string;
+                                /** @enum {string} */
+                                mode: "bank" | "upi" | "cheque";
+                                receivedOn: string;
+                                amountPaise: number;
+                                tdsPaise: number;
+                                reference: string;
+                                bankName: string | null;
+                                instrumentDate: string | null;
+                                clearedOn: string | null;
+                                note: string | null;
+                                /** @enum {string} */
+                                status: "active" | "void";
+                                voidReason: string | null;
+                                voidedAt: string | null;
+                                recordedBy: string | null;
+                                createdAt: string;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/billing/payments/{id}/void": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Void a payment recorded by mistake (or a bounced cheque), with a reason */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        reason: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            balance: {
+                                /** @enum {string} */
+                                status: "unpaid" | "part" | "paid";
+                                paidPaise: number;
+                                tdsPaise: number;
+                                pendingPaise: number;
+                                balancePaise: number;
+                            };
+                            data: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                invoiceId: string;
+                                /** @enum {string} */
+                                mode: "bank" | "upi" | "cheque";
+                                receivedOn: string;
+                                amountPaise: number;
+                                tdsPaise: number;
+                                reference: string;
+                                bankName: string | null;
+                                instrumentDate: string | null;
+                                clearedOn: string | null;
+                                note: string | null;
+                                /** @enum {string} */
+                                status: "active" | "void";
+                                voidReason: string | null;
+                                voidedAt: string | null;
+                                recordedBy: string | null;
+                                createdAt: string;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;

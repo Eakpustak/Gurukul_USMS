@@ -43,6 +43,7 @@ const product = (kind: 'package' | 'addon', name: string, modules: string[], pri
 
 let schoolId: string;
 let invSchoolId = '';
+let firstInvoiceId = '';
 const plan = (body: object) => call('PUT', `/schools/${schoolId}/plan`, body);
 const base = {
   addons: [],
@@ -385,6 +386,7 @@ describe('platform billing — invoices on the count date', () => {
 
     const [inv] = mine(await raiseDueInvoices(t.ctx, at('2027-07-31')));
     expect(inv).toBeDefined();
+    firstInvoiceId = inv!.id;
     expect(inv!.number).toMatch(/^EP\/27-28\/\d{4}$/);
     expect(inv!).toMatchObject({
       issuedOn: '2027-07-31',
@@ -460,5 +462,128 @@ describe('platform billing — invoices on the count date', () => {
           e.action === 'platform.billing.invoice.raise' && e.detail.number === inv!.number,
       ),
     ).toBe(true);
+  });
+});
+
+describe('platform billing — payments recorded by hand', () => {
+  it('bank, UPI and cheques with TDS; never more than owed; cheques count once cleared; void', async () => {
+    const pay = (body: object) =>
+      call('POST', `/billing/invoices/${firstInvoiceId}/payments`, body);
+    const bank = { mode: 'bank', receivedOn: '2026-12-01', reference: 'utr0012345678' };
+
+    // Checks on the form.
+    expect(await paths(pay({ ...bank, amountPaise: 100_00, receivedOn: '2099-01-01' }))).toEqual([
+      'receivedOn',
+    ]);
+    expect(await paths(pay({ ...bank, amountPaise: 100_00, reference: 'x' }))).toEqual([
+      'reference',
+    ]);
+    expect(
+      await paths(
+        pay({ mode: 'cheque', receivedOn: '2026-12-01', amountPaise: 100_00, reference: '123456' }),
+      ),
+    ).toEqual(['bankName', 'instrumentDate']);
+    expect(await paths(pay({ ...bank, amountPaise: 0, tdsPaise: 0 }))).toEqual(['amountPaise']);
+    // The invoice is ₹568: ₹600 is more than owed.
+    expect(await paths(pay({ ...bank, amountPaise: 600_00 }))).toEqual(['amountPaise']);
+
+    // A cheque is pending until cleared, but already counts against what can still be paid.
+    let r = await ok(
+      pay({
+        mode: 'cheque',
+        receivedOn: '2026-12-01',
+        amountPaise: 300_00,
+        reference: '004512',
+        bankName: 'State Bank of India',
+        instrumentDate: '2026-12-01',
+      }),
+      201,
+    );
+    expect(r.balance).toMatchObject({
+      status: 'unpaid',
+      paidPaise: 0,
+      pendingPaise: 300_00,
+      balancePaise: 568_00,
+    });
+    const cheque = r.data[0];
+    expect(cheque.clearedOn).toBeNull();
+    expect(await paths(pay({ ...bank, amountPaise: 300_00 }))).toEqual(['amountPaise']);
+
+    // Bank transfer with TDS: both count at once.
+    r = await ok(pay({ ...bank, amountPaise: 200_00, tdsPaise: 50_00 }), 201);
+    expect(r.balance).toMatchObject({
+      status: 'part',
+      paidPaise: 250_00,
+      tdsPaise: 50_00,
+      balancePaise: 318_00,
+    });
+    const transfer = r.data.find((p: { mode: string }) => p.mode === 'bank');
+    expect(transfer.reference).toBe('UTR0012345678');
+    expect(transfer.recordedBy).toBe('Billing Operator');
+
+    // Clearing the cheque: not before it was received, not in the future.
+    expect(
+      await paths(
+        call('POST', `/billing/payments/${cheque.id}/clear`, { clearedOn: '2026-11-30' }),
+      ),
+    ).toEqual(['clearedOn']);
+    r = await ok(call('POST', `/billing/payments/${cheque.id}/clear`, { clearedOn: '2026-12-03' }));
+    expect(r.balance).toMatchObject({
+      status: 'part',
+      paidPaise: 550_00,
+      pendingPaise: 0,
+      balancePaise: 18_00,
+    });
+    expect(
+      (await call('POST', `/billing/payments/${cheque.id}/clear`, { clearedOn: '2026-12-03' }))
+        .statusCode,
+    ).toBe(409);
+
+    // Void the transfer (wrong amount): it stays on record and the balance goes back up.
+    expect(
+      await paths(call('POST', `/billing/payments/${transfer.id}/void`, { reason: 'x' })),
+    ).toEqual(['reason']);
+    r = await ok(
+      call('POST', `/billing/payments/${transfer.id}/void`, { reason: 'Wrong amount entered' }),
+    );
+    expect(r.balance).toMatchObject({ paidPaise: 300_00, tdsPaise: 0, balancePaise: 268_00 });
+    expect(r.data.find((p: { id: string }) => p.id === transfer.id)).toMatchObject({
+      status: 'void',
+      voidReason: 'Wrong amount entered',
+    });
+    expect(
+      (await call('POST', `/billing/payments/${transfer.id}/void`, { reason: 'Again please' }))
+        .statusCode,
+    ).toBe(409);
+
+    // UPI for the rest: paid.
+    r = await ok(
+      pay({
+        mode: 'upi',
+        receivedOn: '2026-12-05',
+        reference: 'UPI4471230099',
+        amountPaise: 268_00,
+      }),
+      201,
+    );
+    expect(r.balance).toMatchObject({ status: 'paid', paidPaise: 568_00, balancePaise: 0 });
+    expect(await paths(pay({ ...bank, amountPaise: 1 }))).toEqual(['amountPaise']);
+    const { data } = await ok(call('GET', `/billing/invoices?schoolId=${invSchoolId}`));
+    expect(data.find((i: { id: string }) => i.id === firstInvoiceId).balance.status).toBe('paid');
+
+    // The database keeps payments: no deletes, no changing the money.
+    await expect(
+      tenant.platform(() => t.db.billingPayment.delete({ where: { id: cheque.id } })),
+    ).rejects.toThrow();
+    await expect(
+      tenant.platform(() =>
+        t.db.billingPayment.update({ where: { id: cheque.id }, data: { amountPaise: 1 } }),
+      ),
+    ).rejects.toThrow();
+
+    const { data: trail } = await ok(call('GET', '/audit?limit=100'));
+    const actions = trail.map((e: { action: string }) => e.action);
+    for (const a of ['record', 'clear', 'void'])
+      expect(actions).toContain(`platform.billing.payment.${a}`);
   });
 });

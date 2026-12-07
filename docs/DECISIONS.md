@@ -246,6 +246,6 @@ Consequences:
 11. **TDS.** Each payment records the amount received plus any TDS the school deducted. Both count towards the invoice, and TDS is listed so it can be matched with Form 26AS / 16A.
 12. **Void, never delete.** A payment recorded by mistake is voided with a reason. It stays on record with who voided it and when (audited), and the invoice's balance goes back up.
 
-**Slices:** 1 catalogue and plans (done). 2 invoice details: supplier settings and bill-to (done). 3 count and invoice on the count date (done). 4 payments recorded by hand. 5 grace and read-only.
+**Slices:** 1 catalogue and plans (done). 2 invoice details: supplier settings and bill-to (done). 3 count and invoice on the count date (done). 4 payments recorded by hand (done: `platform_billing_payments`, kept after purge; a trigger refuses deletes and changes to amount, mode, date or invoice, and a void payment can't change; recording locks the invoice row, so pending cheques count against what can still be paid). 5 grace and read-only.
 
 **Consequences:** Plans change nothing for a school yet. Module on/off stays with the school (`core.modules`) until the read-only rule arrives.

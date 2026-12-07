@@ -112,9 +112,39 @@ model BillingInvoice {
   roundOffPaise Int      @map("round_off_paise")
   totalPaise    Int      @map("total_paise")
   createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz
+  payments      BillingPayment[]
 
   @@unique([schoolId, countDate])
   @@unique([financialYear, seq])
   @@index([issuedOn])
   @@map("platform_billing_invoices")
+}
+
+/// A payment against an invoice, recorded by an operator (ADR-026 (9)–(12)). Received amount
+/// plus TDS count towards the invoice once cleared; voided, never deleted; kept after a purge.
+model BillingPayment {
+  id             String         @id @default(uuid(7)) @db.Uuid
+  invoiceId      String         @map("invoice_id") @db.Uuid
+  invoice        BillingInvoice @relation(fields: [invoiceId], references: [id], onDelete: Restrict)
+  /// bank | upi | cheque (DB check).
+  mode           String
+  receivedOn     DateTime       @map("received_on") @db.Date
+  amountPaise    Int            @map("amount_paise")
+  tdsPaise       Int            @default(0) @map("tds_paise")
+  reference      String
+  bankName       String?        @map("bank_name")
+  instrumentDate DateTime?      @map("instrument_date") @db.Date
+  /// Null only while a cheque hasn't cleared.
+  clearedOn      DateTime?      @map("cleared_on") @db.Date
+  note           String?
+  /// active | void (DB check).
+  status         String         @default("active")
+  voidReason     String?        @map("void_reason")
+  voidedAt       DateTime?      @map("voided_at") @db.Timestamptz
+  voidedBy       String?        @map("voided_by") @db.Uuid
+  recordedBy     String?        @map("recorded_by") @db.Uuid
+  createdAt      DateTime       @default(now()) @map("created_at") @db.Timestamptz
+
+  @@index([invoiceId])
+  @@map("platform_billing_payments")
 }

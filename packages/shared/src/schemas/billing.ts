@@ -400,6 +400,14 @@ export const InvoiceSchema = z.object({
   igstPaise: z.number().int(),
   roundOffPaise: z.number().int(),
   totalPaise: z.number().int(),
+  /** Payments so far (ADR-026 (10)): only cleared, not-void payments count. */
+  balance: z.object({
+    status: z.enum(['unpaid', 'part', 'paid']),
+    paidPaise: z.number().int(),
+    tdsPaise: z.number().int(),
+    pendingPaise: z.number().int(),
+    balancePaise: z.number().int(),
+  }),
   createdAt: z.string(),
 });
 export type Invoice = z.infer<typeof InvoiceSchema>;
@@ -411,3 +419,110 @@ export const InvoiceListSchema = z.object({
 });
 export const InvoiceListQuerySchema = z.object({ schoolId: z.uuid().optional() });
 export const InvoiceParamsSchema = z.object({ id: z.uuid() });
+
+/* ── Payments recorded by hand (ADR-026 (9)–(12)) ── */
+
+export const BILLING_PAYMENT_MODES = ['bank', 'upi', 'cheque'] as const;
+export type BillingPaymentMode = (typeof BILLING_PAYMENT_MODES)[number];
+export const BILLING_PAYMENT_MODE_LABEL: Record<BillingPaymentMode, string> = {
+  bank: 'Bank transfer (NEFT / RTGS / IMPS)',
+  upi: 'UPI',
+  cheque: 'Cheque',
+};
+export const INVOICE_STATUSES = ['unpaid', 'part', 'paid'] as const;
+export type InvoiceStatus = (typeof INVOICE_STATUSES)[number];
+export const INVOICE_STATUS_LABEL: Record<InvoiceStatus, string> = {
+  unpaid: 'Unpaid',
+  part: 'Part paid',
+  paid: 'Paid',
+};
+
+const Paise = z.number().int('Whole paise only').min(0, 'Not below ₹0');
+
+export const BillingPaymentCreateSchema = z
+  .object({
+    mode: z.enum(BILLING_PAYMENT_MODES),
+    receivedOn: IsoDateSchema,
+    /** Money that reached EakPustak's account. */
+    amountPaise: Paise,
+    /** Income tax the school deducted at source; counts towards the invoice. */
+    tdsPaise: Paise.default(0),
+    /** UTR for bank / UPI; cheque number for a cheque. */
+    reference: z.string().trim().toUpperCase().min(1, 'Enter the reference').max(40),
+    bankName: z
+      .string()
+      .trim()
+      .max(80)
+      .optional()
+      .transform((v) => v || null),
+    /** Date written on the cheque. */
+    instrumentDate: IsoDateSchema.optional(),
+    note: z
+      .string()
+      .trim()
+      .max(300)
+      .optional()
+      .transform((v) => v || null),
+  })
+  .superRefine((v, c) => {
+    if (v.amountPaise + v.tdsPaise <= 0)
+      c.addIssue({ code: 'custom', path: ['amountPaise'], message: 'More than ₹0' });
+    if (v.mode === 'cheque') {
+      if (!/^\d{6}$/.test(v.reference))
+        c.addIssue({ code: 'custom', path: ['reference'], message: 'The 6-digit cheque number' });
+      if (!v.bankName)
+        c.addIssue({ code: 'custom', path: ['bankName'], message: 'Which bank is it drawn on?' });
+      if (!v.instrumentDate)
+        c.addIssue({ code: 'custom', path: ['instrumentDate'], message: 'The date on the cheque' });
+    } else if (!/^[A-Z0-9]{6,30}$/.test(v.reference))
+      c.addIssue({
+        code: 'custom',
+        path: ['reference'],
+        message: 'The UTR / transaction reference (6–30 letters or digits)',
+      });
+  });
+export type BillingPaymentCreate = z.input<typeof BillingPaymentCreateSchema>;
+
+export const BillingPaymentClearSchema = z.object({ clearedOn: IsoDateSchema });
+export const BillingPaymentVoidSchema = z.object({
+  reason: z.string().trim().min(5, 'Say why, in a few words').max(300),
+});
+export const BillingPaymentParamsSchema = z.object({ id: z.uuid() });
+
+export const BillingPaymentSchema = z.object({
+  id: z.uuid(),
+  invoiceId: z.uuid(),
+  mode: z.enum(BILLING_PAYMENT_MODES),
+  receivedOn: z.string(),
+  amountPaise: z.number().int(),
+  tdsPaise: z.number().int(),
+  reference: z.string(),
+  bankName: z.string().nullable(),
+  instrumentDate: z.string().nullable(),
+  /** Null only for a cheque not cleared yet: it doesn't count until then. */
+  clearedOn: z.string().nullable(),
+  note: z.string().nullable(),
+  status: z.enum(['active', 'void']),
+  voidReason: z.string().nullable(),
+  voidedAt: z.string().nullable(),
+  recordedBy: z.string().nullable(),
+  createdAt: z.string(),
+});
+export type BillingPayment = z.infer<typeof BillingPaymentSchema>;
+
+/** What a school has paid on an invoice: only cleared, not-void payments count. */
+export const InvoiceBalanceSchema = z.object({
+  status: z.enum(INVOICE_STATUSES),
+  /** Received + TDS, cleared. */
+  paidPaise: z.number().int(),
+  tdsPaise: z.number().int(),
+  /** Cheques not cleared yet. */
+  pendingPaise: z.number().int(),
+  balancePaise: z.number().int(),
+});
+export type InvoiceBalance = z.infer<typeof InvoiceBalanceSchema>;
+
+export const InvoicePaymentsSchema = z.object({
+  balance: InvoiceBalanceSchema,
+  data: z.array(BillingPaymentSchema),
+});
