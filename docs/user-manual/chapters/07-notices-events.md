@@ -50,3 +50,13 @@ To change the title, details or due date, click the pencil next to it. Parents s
 Parents hand in homework from the parent app (see _The parent app_). Each homework on the **Homework** page shows how many children have handed it in. Click that number to see the whole section in roll order: **Handed in**, **Late** (handed in after the due date) or **Not yet**, with each child's answer and the photos or PDFs to open.
 
 ![Who has handed in](../images/homework-hand-ins.png)
+
+### Checking homework
+
+Under each child's work in the hand-ins, type a remark if you like and choose **Well done**, **Good** or **Needs work**. The child's parents are told in the app and see your mark and remark. You can change it later.
+
+If the work needs redoing, click **Send back**, say what to redo, and click **Send back** again. The parents are told, and the work comes back to them to change and hand in again.
+
+### Worksheets and closing a homework
+
+Click the pencil on a homework to change it. There you can **Attach a file**: up to 5 worksheets or photos (PDF, JPG or PNG, 10 MB each) that parents can open. **Close to hand-ins** stops parents handing in or redoing that homework, for example once you've collected the notebooks. You can **Reopen** it later.

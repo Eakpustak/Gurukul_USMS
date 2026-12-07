@@ -973,6 +973,10 @@ export async function seedDemoSchool(databaseUrl: string, filesDir: string) {
             text: 'Q1 3/4 · Q2 5/6 · Q3 1/2. Working is in the notebook.',
           });
           await api('parent', 'POST', `${url}/submit`);
+          await api('meena', 'PUT', `/homework/${hw.id}/hand-ins/${aarav}/review`, {
+            mark: 'well_done',
+            remark: 'Neat working, Aarav. Check Q3 once more.',
+          });
         }
       }
     });

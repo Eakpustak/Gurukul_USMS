@@ -7,6 +7,10 @@ import {
   ChildHomeworkParamsSchema,
   HOMEWORK_HAND_IN_MAX_BYTES,
   HandInFileUploadSchema,
+  HandInReviewSchema,
+  HandInSendBackSchema,
+  HandInStudentParamsSchema,
+  HomeworkFileParamsSchema,
   HandInTextSchema,
   HomeworkHandInsSchema,
   ChildHomeworkSchema,
@@ -229,5 +233,93 @@ export async function homeworkRoutes(app: FastifyInstance, ctx: PlatformContext)
     },
     (req) =>
       handIns.submit(req.principal!, req.params.studentId, req.params.homeworkId, auditMeta(req)),
+  );
+
+  // ---------- Slice 3: review, send back, close, attachments ----------
+
+  r.put(
+    '/:id/hand-ins/:studentId/review',
+    {
+      ...guard(P.manage),
+      schema: {
+        tags,
+        summary: 'Review handed-in work: a mark and a remark; the child’s parents are told',
+        params: HandInStudentParamsSchema,
+        body: HandInReviewSchema,
+        response: { 200: HomeworkHandInsSchema },
+      },
+    },
+    (req) =>
+      handIns.review(req.principal!, req.params.id, req.params.studentId, req.body, auditMeta(req)),
+  );
+
+  r.post(
+    '/:id/hand-ins/:studentId/send-back',
+    {
+      ...guard(P.manage),
+      schema: {
+        tags,
+        summary: 'Send handed-in work back to redo, with a note; the child’s parents are told',
+        params: HandInStudentParamsSchema,
+        body: HandInSendBackSchema,
+        response: { 200: HomeworkHandInsSchema },
+      },
+    },
+    (req) =>
+      handIns.sendBack(
+        req.principal!,
+        req.params.id,
+        req.params.studentId,
+        req.body.note,
+        auditMeta(req),
+      ),
+  );
+
+  for (const [path, summary, fn] of [
+    ['close', 'Close to new hand-ins and redos', svc.close],
+    ['reopen', 'Reopen to hand-ins', svc.reopen],
+  ] as const)
+    r.post(
+      `/:id/${path}`,
+      {
+        ...guard(P.manage),
+        schema: {
+          tags,
+          summary,
+          params: HomeworkIdParamsSchema,
+          response: { 200: HomeworkSchema },
+        },
+      },
+      (req) => fn(req.principal!, req.params.id, auditMeta(req)),
+    );
+
+  r.post(
+    '/:id/files',
+    {
+      ...guard(P.manage),
+      bodyLimit: Math.ceil(HOMEWORK_HAND_IN_MAX_BYTES * 1.4) + 16 * 1024,
+      schema: {
+        tags,
+        summary: 'Attach a worksheet or photo (JPG/PNG/PDF ≤ 10 MB, up to 5)',
+        params: HomeworkIdParamsSchema,
+        body: HandInFileUploadSchema,
+        response: { 200: HomeworkSchema },
+      },
+    },
+    (req) => svc.addFile(req.principal!, req.params.id, req.body, auditMeta(req)),
+  );
+
+  r.delete(
+    '/:id/files/:fileId',
+    {
+      ...guard(P.manage),
+      schema: {
+        tags,
+        summary: 'Remove an attachment',
+        params: HomeworkFileParamsSchema,
+        response: { 200: HomeworkSchema },
+      },
+    },
+    (req) => svc.removeFile(req.principal!, req.params.id, req.params.fileId, auditMeta(req)),
   );
 }

@@ -3,6 +3,7 @@ import { HomeworkInputSchema, type Homework, type HomeworkOptions } from '@usms/
 import { Button, Dialog, DialogContent, Field, Input, inputClass, toast } from '@usms/ui';
 import { ApiError } from '../../lib/api';
 import { useRemoveHomework, useSaveHomework } from './api';
+import { Extras } from './HomeworkExtras';
 
 type Section = HomeworkOptions['sections'][number];
 
@@ -55,7 +56,7 @@ export function HomeworkEditor({
     setConfirmRemove(false);
     // Reset only when the dialog opens for a (new) homework.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, homework, section.id]);
+  }, [open, homework?.id, section.id]);
 
   const set = (k: keyof Form) => (v: string) => setF((x) => ({ ...x, [k]: v }));
   const body = () => ({
@@ -195,6 +196,7 @@ export function HomeworkEditor({
               />
             )}
           </Field>
+          {homework ? <Extras homework={homework} /> : null}
           {formError ? (
             <p role="alert" className="text-sm text-danger">
               {formError}

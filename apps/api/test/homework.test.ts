@@ -69,7 +69,7 @@ beforeAll(async () => {
   await t.db.authSettings.deleteMany();
   await resetSchoolData(t.db);
   await t.db.staff.deleteMany();
-  await t.db.notification.deleteMany({ where: { type: 'homework.homework.set' } });
+  await t.db.notification.deleteMany({ where: { type: { startsWith: 'homework.' } } });
   admin = (await login(t.app, (await createUser(t.db, 'super_admin')).email)).token;
   office = (await login(t.app, (await createUser(t.db, 'admin_staff')).email)).token;
   accountant = (await login(t.app, (await createUser(t.db, 'accountant')).email)).token;
@@ -367,7 +367,7 @@ describe('homework — hand-ins', () => {
 
     // Drafts aren't shown to the teacher.
     const list = (await api('GET', `/homework/${hwId}/hand-ins`, office)).json();
-    expect(list.counts).toEqual({ handedIn: 0, late: 0, notYet: 1 });
+    expect(list.counts).toMatchObject({ handedIn: 0, late: 0, notYet: 1 });
   });
 
   it('hands in once, on time; then it is final and the teacher sees it', async () => {
@@ -380,7 +380,7 @@ describe('homework — hand-ins', () => {
     expect((await api('POST', `${base()}/hand-in/submit`, parentA.token)).statusCode).toBe(409);
 
     const child = (await api('GET', `/homework/children/${kids.Asha}`, parentA.token)).json();
-    expect(child.data.find((h: { id: string }) => h.id === hwId).handIn).toEqual({
+    expect(child.data.find((h: { id: string }) => h.id === hwId).handIn).toMatchObject({
       status: 'handed_in',
       late: false,
     });
@@ -389,7 +389,7 @@ describe('homework — hand-ins', () => {
     expect((await api('GET', `/homework/${hwId}/hand-ins`, classTeacherB)).statusCode).toBe(404);
     const seen = await api('GET', `/homework/${hwId}/hand-ins`, mathsTeacher);
     expect(seen.statusCode, seen.body).toBe(200);
-    expect(seen.json().counts).toEqual({ handedIn: 1, late: 0, notYet: 0 });
+    expect(seen.json().counts).toMatchObject({ handedIn: 1, late: 0, notYet: 0 });
     expect(seen.json().students[0]).toMatchObject({ name: expect.stringContaining('Asha') });
     expect(seen.json().students[0].handIn.files).toHaveLength(4);
     const listed = (await api('GET', `/homework?sectionId=${secA}`, mathsTeacher)).json().data;
@@ -424,10 +424,169 @@ describe('homework — hand-ins', () => {
     const late = await api('POST', `${url}/hand-in/submit`, parentA.token);
     expect(late.statusCode, late.body).toBe(200);
     expect(late.json().handIn.late).toBe(true);
-    expect((await api('GET', `/homework/${id}/hand-ins`, office)).json().counts).toEqual({
+    expect((await api('GET', `/homework/${id}/hand-ins`, office)).json().counts).toMatchObject({
       handedIn: 1,
       late: 1,
       notYet: 0,
     });
+  });
+});
+
+/* ---------- Slice 3: review, send back, close, attachments (homework.md §13 (10)–(14)) ---------- */
+
+describe('homework — review and send back', () => {
+  let hwId: string;
+  const parentUrl = () => `/homework/children/${kids.Asha}/${hwId}`;
+  const staffUrl = () => `/homework/${hwId}/hand-ins/${kids.Asha}`;
+  const told = (type: string) =>
+    t.db.notification.findMany({ where: { userId: parentA.id, type } });
+
+  beforeAll(async () => {
+    hwId = (
+      await api(
+        'POST',
+        '/homework',
+        mathsTeacher,
+        hw(secA, sub.MATH, { title: 'Ratio word problems' }),
+      )
+    ).json().id;
+    await api('PUT', `${parentUrl()}/hand-in`, parentA.token, { text: 'Answers: 2:3, 4:5' });
+    expect((await api('POST', `${parentUrl()}/hand-in/submit`, parentA.token)).statusCode).toBe(
+      200,
+    );
+  });
+
+  it('the teacher reviews with a mark and remark; the parent is told and sees it', async () => {
+    // Only someone who may manage that homework: the English-only class teacher of 6-B can't.
+    expect(
+      (await api('PUT', `${staffUrl()}/review`, classTeacherB, { mark: 'good' })).statusCode,
+    ).toBe(404);
+    expect(
+      (await api('PUT', `${staffUrl()}/review`, mathsTeacher, { mark: 'great' })).statusCode,
+    ).toBe(400);
+    const res = await api('PUT', `${staffUrl()}/review`, mathsTeacher, {
+      mark: 'well_done',
+      remark: 'Neat working, Asha!',
+    });
+    expect(res.statusCode, res.body).toBe(200);
+    expect(res.json().counts).toMatchObject({ handedIn: 1, reviewed: 1 });
+    const row = res.json().students.find((s: { studentId: string }) => s.studentId === kids.Asha);
+    expect(row.handIn.review).toMatchObject({ mark: 'well_done', remark: 'Neat working, Asha!' });
+
+    const n = await told('homework.hand_in.reviewed');
+    expect(n).toHaveLength(1);
+    expect(n[0]!.title).toMatch(/Well done/);
+    const mine = (await api('GET', parentUrl(), parentA.token)).json().handIn;
+    expect(mine.status).toBe('reviewed');
+    expect(mine.review.remark).toBe('Neat working, Asha!');
+    const card = (await api('GET', `/homework/children/${kids.Asha}`, parentA.token)).json().data;
+    expect(card.find((h: { id: string }) => h.id === hwId).handIn).toMatchObject({
+      status: 'reviewed',
+      mark: 'well_done',
+      returned: false,
+    });
+    // Reviewed work is still final for the parent.
+    expect(
+      (await api('PUT', `${parentUrl()}/hand-in`, parentA.token, { text: 'x' })).statusCode,
+    ).toBe(409);
+    // Nobody can review a child who hasn't handed in.
+    expect(
+      (await api('PUT', `/homework/${hwId}/hand-ins/${kids.Dev}/review`, office, { mark: 'good' }))
+        .statusCode,
+    ).toBe(404);
+  });
+
+  it('sends back with a note; the parent redoes it and hands in again', async () => {
+    expect(
+      (await api('POST', `${staffUrl()}/send-back`, mathsTeacher, { note: 'x' })).statusCode,
+    ).toBe(400);
+    const back = await api('POST', `${staffUrl()}/send-back`, mathsTeacher, {
+      note: 'Show how you simplified each ratio.',
+    });
+    expect(back.statusCode, back.body).toBe(200);
+    expect(back.json().counts).toMatchObject({ handedIn: 0, reviewed: 0, sentBack: 1, notYet: 1 });
+    // Staff see the note, not the redo in progress.
+    const row = back.json().students.find((s: { studentId: string }) => s.studentId === kids.Asha);
+    expect(row.handIn).toMatchObject({ status: 'draft', text: null, review: null });
+    expect(row.handIn.returned.note).toBe('Show how you simplified each ratio.');
+    expect(await told('homework.hand_in.returned')).toHaveLength(1);
+
+    const draft = (await api('GET', parentUrl(), parentA.token)).json().handIn;
+    expect(draft).toMatchObject({ status: 'draft', text: 'Answers: 2:3, 4:5', review: null });
+    expect(draft.returned.note).toBe('Show how you simplified each ratio.');
+    await api('PUT', `${parentUrl()}/hand-in`, parentA.token, {
+      text: '4/6 = 2/3 so 2:3; 8/10 = 4/5',
+    });
+    const again = await api('POST', `${parentUrl()}/hand-in/submit`, parentA.token);
+    expect(again.statusCode, again.body).toBe(200);
+    expect(again.json().handIn).toMatchObject({ status: 'handed_in', returned: null });
+
+    const trail = await t.db.auditLog.findMany({
+      where: {
+        entity: 'homework_hand_in',
+        action: { in: ['homework.hand_in.review', 'homework.hand_in.send_back'] },
+      },
+    });
+    expect(trail).toHaveLength(2);
+    // Remarks and notes stay out of the audit log.
+    expect(JSON.stringify(trail)).not.toMatch(/Neat working|simplified/);
+  });
+
+  it('closing stops hand-ins and redos until reopened', async () => {
+    const fresh = (
+      await api('POST', '/homework', mathsTeacher, hw(secA, sub.MATH, { title: 'Closed one' }))
+    ).json().id as string;
+    const url = `/homework/children/${kids.Asha}/${fresh}`;
+    await api('PUT', `${url}/hand-in`, parentA.token, { text: 'draft' });
+    expect((await api('POST', `/homework/${fresh}/close`, otherTeacher)).statusCode).toBe(404);
+    const closed = await api('POST', `/homework/${fresh}/close`, mathsTeacher);
+    expect(closed.statusCode, closed.body).toBe(200);
+    expect(closed.json().closedAt).not.toBeNull();
+    expect((await api('GET', url, parentA.token)).json().homework.closed).toBe(true);
+    expect((await api('POST', `${url}/hand-in/submit`, parentA.token)).statusCode).toBe(409);
+    expect((await api('PUT', `${url}/hand-in`, parentA.token, { text: 'more' })).statusCode).toBe(
+      409,
+    );
+
+    // Sending back is refused while closed (no way to hand in again).
+    expect((await api('POST', `/homework/${hwId}/close`, mathsTeacher)).statusCode).toBe(200);
+    expect(
+      (await api('POST', `${staffUrl()}/send-back`, mathsTeacher, { note: 'Once more please' }))
+        .statusCode,
+    ).toBe(409);
+    // Reviewing still works on closed homework.
+    expect(
+      (await api('PUT', `${staffUrl()}/review`, mathsTeacher, { mark: 'good' })).statusCode,
+    ).toBe(200);
+
+    expect(
+      (await api('POST', `/homework/${fresh}/reopen`, mathsTeacher)).json().closedAt,
+    ).toBeNull();
+    expect((await api('POST', `${url}/hand-in/submit`, parentA.token)).statusCode).toBe(200);
+  });
+
+  it('the teacher attaches up to 5 worksheets; parents can open them', async () => {
+    const add = (token: string) =>
+      api('POST', `/homework/${hwId}/files`, token, { fileName: 'worksheet.pdf', file: PDF });
+    expect((await add(classTeacherB)).statusCode).toBe(404);
+    const first = await add(mathsTeacher);
+    expect(first.statusCode, first.body).toBe(200);
+    expect(first.json().files).toHaveLength(1);
+    expect(first.json().files[0]).toMatchObject({
+      fileName: 'worksheet.pdf',
+      mime: 'application/pdf',
+    });
+    for (let i = 0; i < 4; i++) expect((await add(mathsTeacher)).statusCode).toBe(200);
+    expect((await add(mathsTeacher)).statusCode).toBe(400);
+
+    const seen = (await api('GET', parentUrl(), parentA.token)).json().homework.files;
+    expect(seen).toHaveLength(5);
+    const link = await t.app.inject({ method: 'GET', url: seen[0].url });
+    expect(link.statusCode).toBe(200);
+
+    const removed = await api('DELETE', `/homework/${hwId}/files/${seen[0].id}`, mathsTeacher);
+    expect(removed.statusCode, removed.body).toBe(200);
+    expect(removed.json().files).toHaveLength(4);
+    expect((await t.app.inject({ method: 'GET', url: seen[0].url })).statusCode).toBe(404);
   });
 });

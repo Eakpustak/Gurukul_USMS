@@ -77,7 +77,7 @@ REST + OpenAPI 3.1, generated from Zod schemas. Base: `/api/v1`. Interactive doc
 
 **timetable** — `/timetable/periods` `/timetable/slots` `/timetable/substitutions` · `GET /timetable/sections/:id` · `GET /timetable/teachers/:id`
 
-**homework** — ✅ `GET /homework/options` · `GET /homework?sectionId&from&to` · `POST /homework` (tells the section's parents) · `PATCH|DELETE /homework/:id` · `GET /homework/children/:studentId` (parent, own children) (slice 1) · ✅ `GET /homework/:id/hand-ins` · `GET /homework/children/:studentId/:homeworkId` · `PUT …/hand-in` · `POST|DELETE …/hand-in/files[/:fileId]` · `POST …/hand-in/submit` (slice 2; `docs/modules/homework.md §6`). Planned: review, materials
+**homework** — ✅ `GET /homework/options` · `GET /homework?sectionId&from&to` · `POST /homework` (tells the section's parents) · `PATCH|DELETE /homework/:id` · `GET /homework/children/:studentId` (parent, own children) (slice 1) · ✅ `GET /homework/:id/hand-ins` · `GET /homework/children/:studentId/:homeworkId` · `PUT …/hand-in` · `POST|DELETE …/hand-in/files[/:fileId]` · `POST …/hand-in/submit` (slice 2) · ✅ `PUT /homework/:id/hand-ins/:studentId/review` · `POST /homework/:id/hand-ins/:studentId/send-back` · `POST /homework/:id/close|reopen` · `POST /homework/:id/files` · `DELETE /homework/:id/files/:fileId` (slice 3; `docs/modules/homework.md §6`). Planned: materials
 
 **library (digital resources v1)** — `GET/POST /library/resources` · `GET/PATCH/DELETE /library/resources/:id` · `POST /library/resources/:id/publish` · `POST /library/resources/:id/archive` · `PUT /library/resources/:id/assignments` · `GET /library/my-resources` · `GET /library/resources/:id/file-url` · `GET /library/reports/activity` · filters: class, section, subject, type, status, search
 

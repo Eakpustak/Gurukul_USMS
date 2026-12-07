@@ -7,7 +7,7 @@ export default defineModule<PlatformContext>({
   key: 'homework',
   name: 'Homework',
   description: 'Teachers set homework per section and subject; parents see it in the parent app.',
-  version: '0.2.0',
+  version: '0.3.0',
   group: 'academics',
   icon: 'notebook-pen',
   defaultEnabled: false,

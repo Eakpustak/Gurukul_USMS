@@ -1,17 +1,21 @@
 import { ChevronRight, NotebookPen } from 'lucide-react';
 import { useState } from 'react';
-import type { ChildHomework } from '@usms/shared';
+import { HOMEWORK_MARK_LABEL, type ChildHomework } from '@usms/shared';
 import { Badge, Card, ErrorState, Skeleton, cn } from '@usms/ui';
 import type { ChildCardProps } from '../../app/module-kit';
 import { useChildHomework } from './api';
 import { dueLabel } from './dates';
 import { HandInDialog } from './HandInDialog';
+import { MARK_TONE } from './HandInsDialog';
 
 const SHOWN = 5;
 
 type Item = ChildHomework['data'][number];
 
 function Status({ h, today }: { h: Item; today: string }) {
+  if (h.handIn?.status === 'reviewed' && h.handIn.mark)
+    return <Badge tone={MARK_TONE[h.handIn.mark]}>{HOMEWORK_MARK_LABEL[h.handIn.mark]}</Badge>;
+  if (h.handIn?.returned) return <Badge tone="warning">Redo</Badge>;
   if (h.handIn?.status === 'handed_in')
     return (
       <Badge tone={h.handIn.late ? 'warning' : 'success'}>
@@ -67,7 +71,13 @@ export default function ChildHomeworkCard({ studentId, firstName }: ChildCardPro
                   </span>
                   <span className="text-xs text-muted">
                     {h.subjectName}
-                    {h.handIn?.status === 'draft' ? ' · not handed in yet' : ''}
+                    {h.handIn?.returned
+                      ? ' · sent back to redo'
+                      : h.handIn?.status === 'draft'
+                        ? ' · not handed in yet'
+                        : h.closed && !h.handIn
+                          ? ' · closed'
+                          : ''}
                   </span>
                 </span>
                 <Status h={h} today={today} />

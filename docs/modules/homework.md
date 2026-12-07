@@ -1,7 +1,7 @@
 # Module: `homework` — Homework
 
-- **Status:** Beta (slice 2)
-- **Phase:** 5 · **Version:** 0.2.0
+- **Status:** Beta (slice 3)
+- **Phase:** 5 · **Version:** 0.3.0
 - **Group:** academics
 - **Depends on:** `academics`, `students`, `staff`, `core.settings`, `core.files`, `core.notifications`, `core.rbac`
 
@@ -22,7 +22,7 @@ Teachers set homework for a section and subject, and parents see it in the paren
 
 **In (slice 1):** set, change and remove homework (title, details, due date) for one section and subject of the current academic year; list a section's homework by due date; tell the section's parents in the app when it is set; parent Homework card (child switcher) with what's due and recent work.
 **In (slice 2):** a parent hands in for their child: a written answer and up to 5 photos / PDFs (10 MB each), kept as a draft until **Hand in**; then it is final for the parent and **Late** when handed in on a day after the due date. Staff see each homework's hand-ins (handed in, late, not yet) with the work; each homework shows how many have handed in.
-**Next slice:** (3) teacher review with a remark per child (and sending work back to redo), close a homework to stop hand-ins, teacher attachments on homework. **Out (for now):** quizzes, a study material library, a student login, reminders before the due date.
+**In (slice 3):** whoever may manage a homework reviews each hand-in with a mark (**Well done / Good / Needs work**) and an optional remark, or **sends it back** to redo with a note (a draft again for the parent); the child's parents are told in the app either way. A homework can be **closed** to new hand-ins and redos, and reopened. Teachers attach up to 5 worksheets / photos (10 MB each) that parents can open.
 
 ## 4. Screens
 
@@ -31,6 +31,8 @@ Teachers set homework for a section and subject, and parents see it in the paren
 | Homework `/homework` | teacher, class teacher, office, principal | Section picker (only those you can see), list by due date, Set homework                        |
 | Hand-ins dialog      | teacher, class teacher, office, principal | From a homework's hand-in count: roll list with Handed in / Late / Not yet, answer and files   |
 | Parent Homework card | parent                                    | On `/family`: due soon first, then the last 14 days, each with its hand-in status              |
+| Review (in Hand-ins) | teacher, class teacher, office, principal | Remark box, Well done / Good / Needs work, Send back with a note                               |
+| Editor extras        | teacher, class teacher, office, principal | Changing a homework: Attachments, Close to hand-ins / Reopen                                   |
 | Parent hand-in sheet | parent                                    | Tap a homework: details, answer box, Add photos or a PDF (photos shrunk on the phone), Hand in |
 
 ## 5. Data
@@ -39,24 +41,31 @@ Teachers set homework for a section and subject, and parents see it in the paren
 
 `hw_hand_ins` (slice 2, school_id + RLS): `homework_id` → `hw_assignments`, `student_id` → `students`, `text` (≤ 4000, never audited), `status` (`draft` / `handed_in`; `handed_in_at` set exactly when handed in), `handed_in_by`, `late`, `created_by`, timestamps. Unique (`homework_id`, `student_id`). `hw_hand_in_files`: `hand_in_id`, `file_id` (core.files, unique, no FK), `file_name`, `mime` (PDF / JPEG / PNG / WebP), `size` (≤ 10 MB). Files are stored with owner `homework_hand_in`; removing one from a draft retires it in core.files.
 
+Slice 3 (migration `homework_review`): `hw_assignments` gains `closed_at`, `closed_by`. `hw_hand_ins` gains `review_mark` (`well_done` / `good` / `needs_work`), `review_remark` (≤ 500, never audited), `reviewed_at`, `reviewed_by` (set exactly when `status` = `reviewed`), and `return_note` (≤ 300, never audited), `returned_at`, `returned_by` for the last send-back. `hw_assignment_files`: `homework_id`, `file_id` (core.files, owner `homework`), `file_name`, `mime`, `size` (≤ 10 MB), `created_by`; RLS.
+
 ## 6. API
 
-| Method | Path                                               | Permission                     | Notes                                                                                             |
-| ------ | -------------------------------------------------- | ------------------------------ | ------------------------------------------------------------------------------------------------- |
-| GET    | `/api/v1/homework/options`                         | `homework:homework:read`       | Sections (and subjects per section) you may see, and those you may set                            |
-| GET    | `/api/v1/homework?sectionId=`                      | `homework:homework:read`       | A section's active homework, latest due first (`from`, `to` optional)                             |
-| POST   | `/api/v1/homework`                                 | `homework:homework:manage`     | `{ sectionId, subjectId, title, details?, dueOn }`; tells parents                                 |
-| PATCH  | `/api/v1/homework/:id`                             | `homework:homework:manage`     | Title, details, due date; parents aren't told again                                               |
-| DELETE | `/api/v1/homework/:id`                             | `homework:homework:manage`     | Marks it removed                                                                                  |
-| GET    | `/api/v1/homework/children/:studentId`             | `homework:homework:child-read` | A parent's child's homework: due today or later, plus the last 14 days, each with `handIn` status |
-| GET    | `/api/v1/homework/:id/hand-ins`                    | `homework:homework:read`       | Slice 2. The section's roll with each child's handed-in work (drafts count as not yet) and counts |
-| GET    | `/api/v1/homework/children/:studentId/:homeworkId` | `homework:homework:child-read` | One homework with the child's hand-in so far                                                      |
-| PUT    | `…/children/:studentId/:homeworkId/hand-in`        | `homework:hand-in:submit`      | `{ text }` on a draft                                                                             |
-| POST   | `…/hand-in/files`                                  | `homework:hand-in:submit`      | `{ fileName, file }` base64, PDF / JPG / PNG ≤ 10 MB, up to 5                                     |
-| DELETE | `…/hand-in/files/:fileId`                          | `homework:hand-in:submit`      | From a draft only                                                                                 |
-| POST   | `…/hand-in/submit`                                 | `homework:hand-in:submit`      | Needs text or a file; final; `late` when the IST day is after the due date                        |
+| Method | Path                                                 | Permission                     | Notes                                                                                             |
+| ------ | ---------------------------------------------------- | ------------------------------ | ------------------------------------------------------------------------------------------------- |
+| GET    | `/api/v1/homework/options`                           | `homework:homework:read`       | Sections (and subjects per section) you may see, and those you may set                            |
+| GET    | `/api/v1/homework?sectionId=`                        | `homework:homework:read`       | A section's active homework, latest due first (`from`, `to` optional)                             |
+| POST   | `/api/v1/homework`                                   | `homework:homework:manage`     | `{ sectionId, subjectId, title, details?, dueOn }`; tells parents                                 |
+| PATCH  | `/api/v1/homework/:id`                               | `homework:homework:manage`     | Title, details, due date; parents aren't told again                                               |
+| DELETE | `/api/v1/homework/:id`                               | `homework:homework:manage`     | Marks it removed                                                                                  |
+| GET    | `/api/v1/homework/children/:studentId`               | `homework:homework:child-read` | A parent's child's homework: due today or later, plus the last 14 days, each with `handIn` status |
+| GET    | `/api/v1/homework/:id/hand-ins`                      | `homework:homework:read`       | Slice 2. The section's roll with each child's handed-in work (drafts count as not yet) and counts |
+| GET    | `/api/v1/homework/children/:studentId/:homeworkId`   | `homework:homework:child-read` | One homework with the child's hand-in so far                                                      |
+| PUT    | `…/children/:studentId/:homeworkId/hand-in`          | `homework:hand-in:submit`      | `{ text }` on a draft                                                                             |
+| POST   | `…/hand-in/files`                                    | `homework:hand-in:submit`      | `{ fileName, file }` base64, PDF / JPG / PNG ≤ 10 MB, up to 5                                     |
+| DELETE | `…/hand-in/files/:fileId`                            | `homework:hand-in:submit`      | From a draft only                                                                                 |
+| POST   | `…/hand-in/submit`                                   | `homework:hand-in:submit`      | Needs text or a file; final; `late` when the IST day is after the due date                        |
+| PUT    | `/api/v1/homework/:id/hand-ins/:studentId/review`    | `homework:homework:manage`     | Slice 3. `{ mark, remark? }` on handed-in or reviewed work; tells the child's parents             |
+| POST   | `/api/v1/homework/:id/hand-ins/:studentId/send-back` | `homework:homework:manage`     | `{ note }` (3–300); back to a draft, review cleared; refused while closed; tells parents          |
+| POST   | `/api/v1/homework/:id/close` · `/reopen`             | `homework:homework:manage`     | Closed: parents can't save, add files or hand in (409)                                            |
+| POST   | `/api/v1/homework/:id/files`                         | `homework:homework:manage`     | `{ fileName, file }` base64, PDF / JPG / PNG ≤ 10 MB, up to 5                                     |
+| DELETE | `/api/v1/homework/:id/files/:fileId`                 | `homework:homework:manage`     | Retires the file's links                                                                          |
 
-Errors: `403` outside your sections / subjects, `400` due date before today or the subject isn't taught in that class, `404` not found or removed (also a child not in the homework's section now, or not your child). Hand-ins: `409` already handed in, `400` nothing to hand in, a sixth file, or not a photo / PDF.
+Errors: `403` outside your sections / subjects, `400` due date before today or the subject isn't taught in that class, `404` not found or removed (also a child not in the homework's section now, or not your child). Hand-ins: `409` already handed in or homework closed, `400` nothing to hand in, a sixth file, or not a photo / PDF. Review / send back: `404` the child hasn't handed in (or the homework isn't yours to manage), `409` send back on a closed homework.
 
 ## 7. Permissions
 
@@ -91,6 +100,10 @@ None. Hand-in files go through core.files (sniffed type, size cap raised to 10 M
 - [x] Due date can't be before today; changing or removing is audited; removed homework disappears for parents.
 - [x] Toggle contract: off → `403 MODULE_DISABLED`.
 - [x] Slice 2: a parent drafts an answer and up to 5 photos / PDFs for their own child only; other files and a sixth are refused; drafts aren't shown to staff.
+- [x] Slice 3: the teacher reviews with a mark and remark; parents are told and see it; another section's teacher can't (404).
+- [x] Send back with a note makes it a draft again with the note shown to the parent; handing in again works; remarks and notes are never audited.
+- [x] Closing stops saving and handing in (409) and send-back, not review; reopening allows hand-ins again.
+- [x] Teachers attach up to 5 files that parents open; removing one retires its link.
 - [x] Handing in is final (409 after); after the due date it is Late; the teacher of that section sees it with counts, another section's class teacher can't; the answer text is never audited.
 
 ## 13. Rules decided (product owner, 2026-12-07)
@@ -110,7 +123,16 @@ Slice 2 choices (within the rules above; change if the product owner prefers oth
 8. Photos are shrunk on the phone to 2000 px and re-encoded as JPEG (removes camera location data); PDFs go as they are. Teachers aren't notified per hand-in.
 9. Teacher attachments on homework moved to slice 3.
 
+Decided by the product owner 2026-12-07 for slice 3:
+
+10. **Review:** a remark plus a simple mark, **Well done / Good / Needs work** (no marks or grades). The teacher can change the review later.
+11. **Send back:** the teacher can send handed-in work back to redo, with a reason; it becomes a draft for the parent, who changes it and hands in again. Late is judged on the new hand-in.
+12. **Telling parents:** the child's parents get an in-app notification when work is reviewed or sent back, and see the mark and remark on the Homework card.
+13. **Closing:** stops new hand-ins and redos only; drafts stay unsent. The teacher can reopen it. Reviewing still works on a closed homework; sending back doesn't (reopen first).
+14. Whoever may manage the homework (rule 1) reviews, sends back, closes and attaches files. Teacher attachments: up to 5, 10 MB each.
+
 ## 14. Changelog
 
+- 0.3.0 — slice 3: review with Well done / Good / Needs work and a remark, send back to redo, close / reopen, teacher attachments; parents told.
 - 0.2.0 — slice 2: parents hand in an answer and up to 5 photos / PDFs (draft → Hand in, Late after the due date); staff hand-in list with counts.
 - 0.1.0 — slice 1: set / change / remove homework per section and subject, parents told and see it on a Homework card.

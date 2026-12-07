@@ -35,4 +35,6 @@ Children don't have their own logins, so a parent hands in homework for them. On
 
 Until you tap **Hand in**, the work is saved but the teacher doesn't see it, so you can come back and add more. After handing in, it can't be changed. Work handed in after the due date shows as **Late**.
 
+When the teacher has checked it, you're told and the homework shows the teacher's mark (**Well done**, **Good** or **Needs work**) and remark. If the teacher sends it back to redo, it shows **Redo** with the teacher's note: change the work and tap **Hand in** again. Worksheets the teacher attached are at the top of the homework.
+
 ![Handing in homework](../images/parent-hand-in.png)

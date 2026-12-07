@@ -1,5 +1,5 @@
 import { useNavigate, useSearch } from '@tanstack/react-router';
-import { Inbox, NotebookPen, Pencil, Plus } from 'lucide-react';
+import { Inbox, NotebookPen, Paperclip, Pencil, Plus } from 'lucide-react';
 import { useState } from 'react';
 import type { Homework } from '@usms/shared';
 import {
@@ -139,7 +139,11 @@ export default function HomeworkPage() {
       {section ? (
         <HomeworkEditor
           open={!!editing}
-          homework={editing?.homework ?? null}
+          homework={
+            editing?.homework
+              ? (rows.find((r) => r.id === editing.homework!.id) ?? editing.homework)
+              : null
+          }
           section={section}
           today={today}
           onClose={() => setEditing(null)}
@@ -177,6 +181,12 @@ function Group({
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="font-medium">{h.title}</span>
                     <Badge tone="outline">{h.subjectName}</Badge>
+                    {h.closedAt ? <Badge tone="neutral">Closed</Badge> : null}
+                    {h.files.length ? (
+                      <span className="inline-flex items-center gap-1 text-xs text-muted">
+                        <Paperclip className="size-3" aria-hidden /> {h.files.length}
+                      </span>
+                    ) : null}
                   </div>
                   {h.details ? (
                     <p className="mt-1 line-clamp-3 whitespace-pre-line text-sm text-muted">

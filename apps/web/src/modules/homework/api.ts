@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import type { HomeworkMark } from '@usms/shared';
 import { api, unwrap } from '../../lib/api';
 
 export const homeworkKey = ['homework'] as const;
@@ -133,5 +134,72 @@ export function useHomeworkHandIns(homeworkId: string | null) {
     enabled: !!homeworkId,
     queryFn: () =>
       unwrap(api.GET('/api/v1/homework/{id}/hand-ins', { params: { path: { id: homeworkId! } } })),
+  });
+}
+
+/* ---------- Slice 3: review, send back, close, attachments ---------- */
+
+export function useReviewHandIn(homeworkId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (
+      a:
+        | { kind: 'review'; studentId: string; mark: HomeworkMark; remark: string | null }
+        | { kind: 'send-back'; studentId: string; note: string },
+    ) => {
+      const path = { id: homeworkId, studentId: a.studentId };
+      return a.kind === 'review'
+        ? unwrap(
+            api.PUT('/api/v1/homework/{id}/hand-ins/{studentId}/review', {
+              params: { path },
+              body: { mark: a.mark, remark: a.remark },
+            }),
+          )
+        : unwrap(
+            api.POST('/api/v1/homework/{id}/hand-ins/{studentId}/send-back', {
+              params: { path },
+              body: { note: a.note },
+            }),
+          );
+    },
+    onSuccess: (data) => {
+      qc.setQueryData([...homeworkKey, 'hand-ins', homeworkId], data);
+      void qc.invalidateQueries({ queryKey: [...homeworkKey, 'section'] });
+    },
+  });
+}
+
+/** Close / reopen and attachments; each answers with the homework. */
+export function useHomeworkChange(homeworkId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (
+      a:
+        | { kind: 'close' | 'reopen' }
+        | { kind: 'add'; fileName: string; file: string }
+        | { kind: 'remove'; fileId: string },
+    ) => {
+      const path = { id: homeworkId };
+      switch (a.kind) {
+        case 'close':
+          return unwrap(api.POST('/api/v1/homework/{id}/close', { params: { path } }));
+        case 'reopen':
+          return unwrap(api.POST('/api/v1/homework/{id}/reopen', { params: { path } }));
+        case 'add':
+          return unwrap(
+            api.POST('/api/v1/homework/{id}/files', {
+              params: { path },
+              body: { fileName: a.fileName, file: a.file },
+            }),
+          );
+        case 'remove':
+          return unwrap(
+            api.DELETE('/api/v1/homework/{id}/files/{fileId}', {
+              params: { path: { ...path, fileId: a.fileId } },
+            }),
+          );
+      }
+    },
+    onSuccess: () => void qc.invalidateQueries({ queryKey: homeworkKey }),
   });
 }

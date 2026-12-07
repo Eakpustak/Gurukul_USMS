@@ -121,6 +121,7 @@ model School {
   homeworkRows        Homework[]
   homeworkHandIns     HomeworkHandIn[]
   homeworkHandInFiles HomeworkHandInFile[]
+  homeworkFiles       HomeworkFile[]
 
   @@map("schools")
 }

@@ -20389,6 +20389,15 @@ export interface paths {
                                 setBy: string | null;
                                 canManage: boolean;
                                 handIns: number;
+                                closedAt: string | null;
+                                files: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    fileName: string;
+                                    mime: string;
+                                    size: number;
+                                    url: string;
+                                }[];
                                 updatedAt: string;
                             }[];
                         };
@@ -20442,6 +20451,15 @@ export interface paths {
                             setBy: string | null;
                             canManage: boolean;
                             handIns: number;
+                            closedAt: string | null;
+                            files: {
+                                /** Format: uuid */
+                                id: string;
+                                fileName: string;
+                                mime: string;
+                                size: number;
+                                url: string;
+                            }[];
                             updatedAt: string;
                         };
                     };
@@ -20530,6 +20548,15 @@ export interface paths {
                             setBy: string | null;
                             canManage: boolean;
                             handIns: number;
+                            closedAt: string | null;
+                            files: {
+                                /** Format: uuid */
+                                id: string;
+                                fileName: string;
+                                mime: string;
+                                size: number;
+                                url: string;
+                            }[];
                             updatedAt: string;
                         };
                     };
@@ -20573,10 +20600,13 @@ export interface paths {
                                 details: string | null;
                                 setOn: string;
                                 dueOn: string;
+                                closed: boolean;
                                 handIn: {
                                     /** @enum {string} */
-                                    status: "draft" | "handed_in";
+                                    status: "draft" | "handed_in" | "reviewed";
                                     late: boolean;
+                                    mark: ("well_done" | "good" | "needs_work") | null;
+                                    returned: boolean;
                                 } | null;
                             }[];
                         };
@@ -20635,11 +20665,22 @@ export interface paths {
                                 setBy: string | null;
                                 canManage: boolean;
                                 handIns: number;
+                                closedAt: string | null;
+                                files: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    fileName: string;
+                                    mime: string;
+                                    size: number;
+                                    url: string;
+                                }[];
                                 updatedAt: string;
                             };
                             counts: {
                                 handedIn: number;
+                                reviewed: number;
                                 late: number;
+                                sentBack: number;
                                 notYet: number;
                             };
                             students: {
@@ -20651,7 +20692,7 @@ export interface paths {
                                     /** Format: uuid */
                                     id: string;
                                     /** @enum {string} */
-                                    status: "draft" | "handed_in";
+                                    status: "draft" | "handed_in" | "reviewed";
                                     text: string | null;
                                     files: {
                                         /** Format: uuid */
@@ -20663,6 +20704,16 @@ export interface paths {
                                     }[];
                                     handedInAt: string | null;
                                     late: boolean;
+                                    review: {
+                                        /** @enum {string} */
+                                        mark: "well_done" | "good" | "needs_work";
+                                        remark: string | null;
+                                        reviewedAt: string;
+                                    } | null;
+                                    returned: {
+                                        note: string;
+                                        returnedAt: string;
+                                    } | null;
                                 } | null;
                             }[];
                         };
@@ -20714,12 +20765,21 @@ export interface paths {
                                 details: string | null;
                                 setOn: string;
                                 dueOn: string;
+                                closed: boolean;
+                                files: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    fileName: string;
+                                    mime: string;
+                                    size: number;
+                                    url: string;
+                                }[];
                             };
                             handIn: {
                                 /** Format: uuid */
                                 id: string;
                                 /** @enum {string} */
-                                status: "draft" | "handed_in";
+                                status: "draft" | "handed_in" | "reviewed";
                                 text: string | null;
                                 files: {
                                     /** Format: uuid */
@@ -20731,6 +20791,16 @@ export interface paths {
                                 }[];
                                 handedInAt: string | null;
                                 late: boolean;
+                                review: {
+                                    /** @enum {string} */
+                                    mark: "well_done" | "good" | "needs_work";
+                                    remark: string | null;
+                                    reviewedAt: string;
+                                } | null;
+                                returned: {
+                                    note: string;
+                                    returnedAt: string;
+                                } | null;
                             } | null;
                         };
                     };
@@ -20788,12 +20858,21 @@ export interface paths {
                                 details: string | null;
                                 setOn: string;
                                 dueOn: string;
+                                closed: boolean;
+                                files: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    fileName: string;
+                                    mime: string;
+                                    size: number;
+                                    url: string;
+                                }[];
                             };
                             handIn: {
                                 /** Format: uuid */
                                 id: string;
                                 /** @enum {string} */
-                                status: "draft" | "handed_in";
+                                status: "draft" | "handed_in" | "reviewed";
                                 text: string | null;
                                 files: {
                                     /** Format: uuid */
@@ -20805,6 +20884,16 @@ export interface paths {
                                 }[];
                                 handedInAt: string | null;
                                 late: boolean;
+                                review: {
+                                    /** @enum {string} */
+                                    mark: "well_done" | "good" | "needs_work";
+                                    remark: string | null;
+                                    reviewedAt: string;
+                                } | null;
+                                returned: {
+                                    note: string;
+                                    returnedAt: string;
+                                } | null;
                             } | null;
                         };
                     };
@@ -20864,12 +20953,21 @@ export interface paths {
                                 details: string | null;
                                 setOn: string;
                                 dueOn: string;
+                                closed: boolean;
+                                files: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    fileName: string;
+                                    mime: string;
+                                    size: number;
+                                    url: string;
+                                }[];
                             };
                             handIn: {
                                 /** Format: uuid */
                                 id: string;
                                 /** @enum {string} */
-                                status: "draft" | "handed_in";
+                                status: "draft" | "handed_in" | "reviewed";
                                 text: string | null;
                                 files: {
                                     /** Format: uuid */
@@ -20881,6 +20979,16 @@ export interface paths {
                                 }[];
                                 handedInAt: string | null;
                                 late: boolean;
+                                review: {
+                                    /** @enum {string} */
+                                    mark: "well_done" | "good" | "needs_work";
+                                    remark: string | null;
+                                    reviewedAt: string;
+                                } | null;
+                                returned: {
+                                    note: string;
+                                    returnedAt: string;
+                                } | null;
                             } | null;
                         };
                     };
@@ -20933,12 +21041,21 @@ export interface paths {
                                 details: string | null;
                                 setOn: string;
                                 dueOn: string;
+                                closed: boolean;
+                                files: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    fileName: string;
+                                    mime: string;
+                                    size: number;
+                                    url: string;
+                                }[];
                             };
                             handIn: {
                                 /** Format: uuid */
                                 id: string;
                                 /** @enum {string} */
-                                status: "draft" | "handed_in";
+                                status: "draft" | "handed_in" | "reviewed";
                                 text: string | null;
                                 files: {
                                     /** Format: uuid */
@@ -20950,6 +21067,16 @@ export interface paths {
                                 }[];
                                 handedInAt: string | null;
                                 late: boolean;
+                                review: {
+                                    /** @enum {string} */
+                                    mark: "well_done" | "good" | "needs_work";
+                                    remark: string | null;
+                                    reviewedAt: string;
+                                } | null;
+                                returned: {
+                                    note: string;
+                                    returnedAt: string;
+                                } | null;
                             } | null;
                         };
                     };
@@ -20999,12 +21126,21 @@ export interface paths {
                                 details: string | null;
                                 setOn: string;
                                 dueOn: string;
+                                closed: boolean;
+                                files: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    fileName: string;
+                                    mime: string;
+                                    size: number;
+                                    url: string;
+                                }[];
                             };
                             handIn: {
                                 /** Format: uuid */
                                 id: string;
                                 /** @enum {string} */
-                                status: "draft" | "handed_in";
+                                status: "draft" | "handed_in" | "reviewed";
                                 text: string | null;
                                 files: {
                                     /** Format: uuid */
@@ -21016,6 +21152,16 @@ export interface paths {
                                 }[];
                                 handedInAt: string | null;
                                 late: boolean;
+                                review: {
+                                    /** @enum {string} */
+                                    mark: "well_done" | "good" | "needs_work";
+                                    remark: string | null;
+                                    reviewedAt: string;
+                                } | null;
+                                returned: {
+                                    note: string;
+                                    returnedAt: string;
+                                } | null;
                             } | null;
                         };
                     };
@@ -21023,6 +21169,501 @@ export interface paths {
             };
         };
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/homework/{id}/hand-ins/{studentId}/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Review handed-in work: a mark and a remark; the child’s parents are told */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                    studentId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        mark: "well_done" | "good" | "needs_work";
+                        remark?: string | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            today: string;
+                            homework: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                sectionId: string;
+                                sectionLabel: string;
+                                /** Format: uuid */
+                                subjectId: string;
+                                subjectName: string;
+                                title: string;
+                                details: string | null;
+                                setOn: string;
+                                dueOn: string;
+                                setBy: string | null;
+                                canManage: boolean;
+                                handIns: number;
+                                closedAt: string | null;
+                                files: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    fileName: string;
+                                    mime: string;
+                                    size: number;
+                                    url: string;
+                                }[];
+                                updatedAt: string;
+                            };
+                            counts: {
+                                handedIn: number;
+                                reviewed: number;
+                                late: number;
+                                sentBack: number;
+                                notYet: number;
+                            };
+                            students: {
+                                /** Format: uuid */
+                                studentId: string;
+                                name: string;
+                                rollNo: number | null;
+                                handIn: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    /** @enum {string} */
+                                    status: "draft" | "handed_in" | "reviewed";
+                                    text: string | null;
+                                    files: {
+                                        /** Format: uuid */
+                                        id: string;
+                                        fileName: string;
+                                        mime: string;
+                                        size: number;
+                                        url: string;
+                                    }[];
+                                    handedInAt: string | null;
+                                    late: boolean;
+                                    review: {
+                                        /** @enum {string} */
+                                        mark: "well_done" | "good" | "needs_work";
+                                        remark: string | null;
+                                        reviewedAt: string;
+                                    } | null;
+                                    returned: {
+                                        note: string;
+                                        returnedAt: string;
+                                    } | null;
+                                } | null;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/homework/{id}/hand-ins/{studentId}/send-back": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Send handed-in work back to redo, with a note; the child’s parents are told */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                    studentId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        note: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            today: string;
+                            homework: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                sectionId: string;
+                                sectionLabel: string;
+                                /** Format: uuid */
+                                subjectId: string;
+                                subjectName: string;
+                                title: string;
+                                details: string | null;
+                                setOn: string;
+                                dueOn: string;
+                                setBy: string | null;
+                                canManage: boolean;
+                                handIns: number;
+                                closedAt: string | null;
+                                files: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    fileName: string;
+                                    mime: string;
+                                    size: number;
+                                    url: string;
+                                }[];
+                                updatedAt: string;
+                            };
+                            counts: {
+                                handedIn: number;
+                                reviewed: number;
+                                late: number;
+                                sentBack: number;
+                                notYet: number;
+                            };
+                            students: {
+                                /** Format: uuid */
+                                studentId: string;
+                                name: string;
+                                rollNo: number | null;
+                                handIn: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    /** @enum {string} */
+                                    status: "draft" | "handed_in" | "reviewed";
+                                    text: string | null;
+                                    files: {
+                                        /** Format: uuid */
+                                        id: string;
+                                        fileName: string;
+                                        mime: string;
+                                        size: number;
+                                        url: string;
+                                    }[];
+                                    handedInAt: string | null;
+                                    late: boolean;
+                                    review: {
+                                        /** @enum {string} */
+                                        mark: "well_done" | "good" | "needs_work";
+                                        remark: string | null;
+                                        reviewedAt: string;
+                                    } | null;
+                                    returned: {
+                                        note: string;
+                                        returnedAt: string;
+                                    } | null;
+                                } | null;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/homework/{id}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Close to new hand-ins and redos */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            /** Format: uuid */
+                            sectionId: string;
+                            sectionLabel: string;
+                            /** Format: uuid */
+                            subjectId: string;
+                            subjectName: string;
+                            title: string;
+                            details: string | null;
+                            setOn: string;
+                            dueOn: string;
+                            setBy: string | null;
+                            canManage: boolean;
+                            handIns: number;
+                            closedAt: string | null;
+                            files: {
+                                /** Format: uuid */
+                                id: string;
+                                fileName: string;
+                                mime: string;
+                                size: number;
+                                url: string;
+                            }[];
+                            updatedAt: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/homework/{id}/reopen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reopen to hand-ins */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            /** Format: uuid */
+                            sectionId: string;
+                            sectionLabel: string;
+                            /** Format: uuid */
+                            subjectId: string;
+                            subjectName: string;
+                            title: string;
+                            details: string | null;
+                            setOn: string;
+                            dueOn: string;
+                            setBy: string | null;
+                            canManage: boolean;
+                            handIns: number;
+                            closedAt: string | null;
+                            files: {
+                                /** Format: uuid */
+                                id: string;
+                                fileName: string;
+                                mime: string;
+                                size: number;
+                                url: string;
+                            }[];
+                            updatedAt: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/homework/{id}/files": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Attach a worksheet or photo (JPG/PNG/PDF ≤ 10 MB, up to 5) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        fileName: string;
+                        /** Format: byte */
+                        file: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            /** Format: uuid */
+                            sectionId: string;
+                            sectionLabel: string;
+                            /** Format: uuid */
+                            subjectId: string;
+                            subjectName: string;
+                            title: string;
+                            details: string | null;
+                            setOn: string;
+                            dueOn: string;
+                            setBy: string | null;
+                            canManage: boolean;
+                            handIns: number;
+                            closedAt: string | null;
+                            files: {
+                                /** Format: uuid */
+                                id: string;
+                                fileName: string;
+                                mime: string;
+                                size: number;
+                                url: string;
+                            }[];
+                            updatedAt: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/homework/{id}/files/{fileId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove an attachment */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                    fileId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            /** Format: uuid */
+                            sectionId: string;
+                            sectionLabel: string;
+                            /** Format: uuid */
+                            subjectId: string;
+                            subjectName: string;
+                            title: string;
+                            details: string | null;
+                            setOn: string;
+                            dueOn: string;
+                            setBy: string | null;
+                            canManage: boolean;
+                            handIns: number;
+                            closedAt: string | null;
+                            files: {
+                                /** Format: uuid */
+                                id: string;
+                                fileName: string;
+                                mime: string;
+                                size: number;
+                                url: string;
+                            }[];
+                            updatedAt: string;
+                        };
+                    };
+                };
+            };
+        };
         options?: never;
         head?: never;
         patch?: never;

@@ -35,35 +35,49 @@ model Homework {
   status         String       @default("active")
   createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz
   updatedAt      DateTime     @updatedAt @map("updated_at") @db.Timestamptz
+  /// Closed: no new hand-ins or redos (slice 3); can be reopened.
+  closedAt       DateTime?    @map("closed_at") @db.Timestamptz
+  closedBy       String?      @map("closed_by") @db.Uuid
 
   handIns HomeworkHandIn[]
+  files   HomeworkFile[]
 
   @@index([sectionId, dueOn])
   @@map("hw_assignments")
 }
 
 /// A child's hand-in for one homework, made by a parent (homework.md §13 (2)–(3)).
-/// draft → handed_in; handed-in work is final for the parent.
+/// draft → handed_in → reviewed; the teacher may send it back (→ draft, with a note) to redo.
 model HomeworkHandIn {
-  id         String               @id @default(uuid(7)) @db.Uuid
-  schoolId   String               @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
-  school     School               @relation(fields: [schoolId], references: [id], onDelete: Restrict)
-  homeworkId String               @map("homework_id") @db.Uuid
-  homework   Homework             @relation(fields: [homeworkId], references: [id], onDelete: Restrict)
-  studentId  String               @map("student_id") @db.Uuid
-  student    Student              @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  id           String               @id @default(uuid(7)) @db.Uuid
+  schoolId     String               @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school       School               @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  homeworkId   String               @map("homework_id") @db.Uuid
+  homework     Homework             @relation(fields: [homeworkId], references: [id], onDelete: Restrict)
+  studentId    String               @map("student_id") @db.Uuid
+  student      Student              @relation(fields: [studentId], references: [id], onDelete: Restrict)
   /// The child's written answer. Never copied into audit or logs.
-  text       String?
-  /// draft | handed_in (DB check).
-  status     String               @default("draft")
-  handedInAt DateTime?            @map("handed_in_at") @db.Timestamptz
-  handedInBy String?              @map("handed_in_by") @db.Uuid
+  text         String?
+  /// draft | handed_in | reviewed (DB check).
+  status       String               @default("draft")
+  /// well_done | good | needs_work (slice 3, DB check); set iff reviewed.
+  reviewMark   String?              @map("review_mark")
+  /// Teacher's remark for the parent (≤ 500). Never copied into audit.
+  reviewRemark String?              @map("review_remark")
+  reviewedAt   DateTime?            @map("reviewed_at") @db.Timestamptz
+  reviewedBy   String?              @map("reviewed_by") @db.Uuid
+  /// Why the teacher last sent it back to redo (shown to the parent until handed in again).
+  returnNote   String?              @map("return_note")
+  returnedAt   DateTime?            @map("returned_at") @db.Timestamptz
+  returnedBy   String?              @map("returned_by") @db.Uuid
+  handedInAt   DateTime?            @map("handed_in_at") @db.Timestamptz
+  handedInBy   String?              @map("handed_in_by") @db.Uuid
   /// Handed in on an IST day after the due date.
-  late       Boolean              @default(false)
-  createdBy  String?              @map("created_by") @db.Uuid
-  createdAt  DateTime             @default(now()) @map("created_at") @db.Timestamptz
-  updatedAt  DateTime             @updatedAt @map("updated_at") @db.Timestamptz
-  files      HomeworkHandInFile[]
+  late         Boolean              @default(false)
+  createdBy    String?              @map("created_by") @db.Uuid
+  createdAt    DateTime             @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt    DateTime             @updatedAt @map("updated_at") @db.Timestamptz
+  files        HomeworkHandInFile[]
 
   @@unique([homeworkId, studentId])
   @@index([studentId])
@@ -85,4 +99,22 @@ model HomeworkHandInFile {
 
   @@index([handInId])
   @@map("hw_hand_in_files")
+}
+
+/// A file the teacher attaches to a homework (worksheet, photo of the board); slice 3.
+model HomeworkFile {
+  id         String   @id @default(uuid(7)) @db.Uuid
+  schoolId   String   @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school     School   @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  homeworkId String   @map("homework_id") @db.Uuid
+  homework   Homework @relation(fields: [homeworkId], references: [id], onDelete: Restrict)
+  fileId     String   @unique @map("file_id") @db.Uuid
+  fileName   String   @map("file_name")
+  mime       String
+  size       Int
+  createdBy  String?  @map("created_by") @db.Uuid
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  @@index([homeworkId])
+  @@map("hw_assignment_files")
 }

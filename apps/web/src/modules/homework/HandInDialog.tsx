@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import {
   HOMEWORK_HAND_IN_MAX_BYTES,
   HOMEWORK_HAND_IN_MAX_FILES,
+  HOMEWORK_MARK_LABEL,
   HOMEWORK_PERMISSIONS,
   type HandIn,
 } from '@usms/shared';
@@ -22,6 +23,7 @@ import { formatSize, resizePhoto, toBase64 } from '../../lib/files';
 import { formatDate } from '../../lib/format';
 import { useChildHandIn, useHandInAction } from './api';
 import { dueLabel } from './dates';
+import { MARK_TONE } from './HandInsDialog';
 
 /** Longest side of a photo after shrinking on the phone (keeps writing readable, files small). */
 const PHOTO_PX = 2000;
@@ -62,8 +64,13 @@ export function HandInDialog({
             {q.data.homework.details ? (
               <p className="whitespace-pre-line text-sm">{q.data.homework.details}</p>
             ) : null}
-            {q.data.handIn?.status === 'handed_in' ? (
+            {q.data.homework.files.length ? <FileList files={q.data.homework.files} /> : null}
+            {q.data.handIn && q.data.handIn.status !== 'draft' ? (
               <HandedIn handIn={q.data.handIn} />
+            ) : q.data.homework.closed ? (
+              <p className="rounded-[10px] bg-surface-2 p-3 text-sm text-muted">
+                The teacher has closed this homework to hand-ins.
+              </p>
             ) : (
               <Draft
                 studentId={studentId}
@@ -80,11 +87,17 @@ export function HandInDialog({
   );
 }
 
-function FileList({ handIn, onRemove }: { handIn: HandIn; onRemove?: (id: string) => void }) {
-  if (!handIn.files.length) return null;
+function FileList({
+  files,
+  onRemove,
+}: {
+  files: HandIn['files'];
+  onRemove?: (id: string) => void;
+}) {
+  if (!files.length) return null;
   return (
     <ul className="flex flex-col divide-y divide-border rounded-[10px] border border-border">
-      {handIn.files.map((f) => (
+      {files.map((f) => (
         <li key={f.id} className="flex items-center gap-3 px-3 py-2 text-sm">
           {f.mime === 'application/pdf' ? (
             <FileText className="size-4 shrink-0 text-muted" aria-hidden />
@@ -126,8 +139,21 @@ function HandedIn({ handIn }: { handIn: HandIn }) {
         </Badge>
         <span className="text-muted">on {formatDate(handIn.handedInAt!.slice(0, 10))}</span>
       </p>
+      {handIn.review ? (
+        <div className="flex flex-col gap-1 rounded-[10px] border border-border p-3">
+          <p className="flex items-center gap-2 text-sm">
+            <span className="text-muted">Teacher:</span>
+            <Badge tone={MARK_TONE[handIn.review.mark]}>
+              {HOMEWORK_MARK_LABEL[handIn.review.mark]}
+            </Badge>
+          </p>
+          {handIn.review.remark ? (
+            <p className="whitespace-pre-line text-sm">{handIn.review.remark}</p>
+          ) : null}
+        </div>
+      ) : null}
       {handIn.text ? <p className="whitespace-pre-line text-sm">{handIn.text}</p> : null}
-      <FileList handIn={handIn} />
+      <FileList files={handIn.files} />
     </div>
   );
 }
@@ -197,6 +223,14 @@ function Draft({
 
   return (
     <div className="flex flex-col gap-3">
+      {handIn?.returned ? (
+        <div
+          role="status"
+          className="rounded-[10px] border border-warning/30 bg-warning/10 p-3 text-sm"
+        >
+          <span className="font-medium">Sent back to redo:</span> {handIn.returned.note}
+        </div>
+      ) : null}
       <Field label={`${firstName}'s answer`} hint="Optional if you add photos or a PDF.">
         {(p) => (
           <textarea
@@ -212,7 +246,7 @@ function Draft({
       </Field>
       {handIn ? (
         <FileList
-          handIn={handIn}
+          files={handIn.files}
           onRemove={(id) => act.mutate({ kind: 'remove', fileId: id }, { onError: fail })}
         />
       ) : null}

@@ -1,4 +1,8 @@
 import {
+  HOMEWORK_HAND_IN_MAX_BYTES,
+  HOMEWORK_MAX_FILES,
+  type HandInFileUploadSchema,
+  type HomeworkMark,
   HOMEWORK_PARENT_PAST_DAYS,
   HOMEWORK_PERMISSIONS,
   todayIst,
@@ -9,7 +13,12 @@ import {
   type HomeworkUpdateSchema,
 } from '@usms/shared';
 import type { z } from 'zod';
-import type { AuditRequestMeta, PlatformContext, Principal } from '../../../platform/context.js';
+import type {
+  AuditRequestMeta,
+  PlatformContext,
+  Principal,
+  Tx,
+} from '../../../platform/context.js';
 import { scopeFor } from '../../../platform/auth/scopes.js';
 import { AppError, errors } from '../../../platform/errors/index.js';
 import { getSectionPlacement, listYearClasses, sectionSubjects } from '../../academics/index.js';
@@ -115,9 +124,21 @@ export function homeworkService(ctx: PlatformContext) {
       dueOn: fromDbDate(h.dueOn),
       setBy: null,
       canManage: mayTouch(manage, h.sectionId, h.subjectId),
+      closedAt: h.closedAt?.toISOString() ?? null,
+      files: fileLinks(h),
       updatedAt: h.updatedAt.toISOString(),
     }));
   }
+
+  /** The teacher's attachments with short-lived links. */
+  const fileLinks = (h: HomeworkRow) =>
+    h.files.map((f) => ({
+      id: f.id,
+      fileName: f.fileName,
+      mime: f.mime,
+      size: f.size,
+      url: ctx.files.link(f.fileId),
+    }));
 
   /** Loads active homework the user may manage, or throws 404 / 403. */
   async function loadForManage(who: Principal, id: string) {
@@ -141,7 +162,88 @@ export function homeworkService(ctx: PlatformContext) {
     return inSection.filter((id) => ok.has(id));
   }
 
+  /** Close / reopen / attach / detach, then the fresh view; audited. */
+  async function change(
+    who: Principal,
+    id: string,
+    meta: AuditRequestMeta,
+    action: string,
+    fn: (tx: Tx, h: HomeworkRow) => Promise<object>,
+  ): Promise<Homework> {
+    await loadForManage(who, id);
+    await db.$transaction(async (tx) => {
+      const h = await homeworkRepo.lock(tx, id);
+      if (!h) throw errors.notFound('Homework');
+      const after = await fn(tx, h);
+      await ctx.audit.record(tx, meta, { action, entity: 'homework', entityId: id, after });
+    });
+    const h = (await homeworkRepo.find(db, id))!;
+    return (await view([h], await reach(who, P.manage, h.academicYearId)))[0]!;
+  }
+
   return {
+    loadForManage,
+    fileLinks,
+
+    async close(who: Principal, id: string, meta: AuditRequestMeta) {
+      return change(who, id, meta, 'homework.homework.close', async (tx, h) => {
+        if (h.closedAt) return { closed: true };
+        await homeworkRepo.update(tx, id, { closedAt: new Date(), closedBy: meta.actorId });
+        return { closed: true };
+      });
+    },
+
+    async reopen(who: Principal, id: string, meta: AuditRequestMeta) {
+      return change(who, id, meta, 'homework.homework.reopen', async (tx, h) => {
+        if (h.closedAt) await homeworkRepo.update(tx, id, { closedAt: null, closedBy: null });
+        return { closed: false };
+      });
+    },
+
+    async addFile(
+      who: Principal,
+      id: string,
+      body: z.output<typeof HandInFileUploadSchema>,
+      meta: AuditRequestMeta,
+    ) {
+      return change(who, id, meta, 'homework.homework.file_add', async (tx, h) => {
+        if (h.files.length >= HOMEWORK_MAX_FILES)
+          throw new AppError(
+            'VALIDATION_ERROR',
+            400,
+            `Up to ${HOMEWORK_MAX_FILES} files. Remove one to add another.`,
+          );
+        const file = await ctx.files.store(tx, {
+          data: Buffer.from(body.file, 'base64'),
+          fileName: body.fileName,
+          kind: 'document',
+          maxBytes: HOMEWORK_HAND_IN_MAX_BYTES,
+          ownerType: 'homework',
+          ownerId: id,
+          actorId: meta.actorId,
+        });
+        const row = await homeworkRepo.addHomeworkFile(tx, {
+          homeworkId: id,
+          fileId: file.id,
+          fileName: file.originalName,
+          mime: file.mime,
+          size: file.size,
+          createdBy: meta.actorId,
+        });
+        return { fileId: row.id, size: file.size, sha256: file.sha256 };
+      });
+    },
+
+    async removeFile(who: Principal, id: string, fileId: string, meta: AuditRequestMeta) {
+      return change(who, id, meta, 'homework.homework.file_remove', async (tx, h) => {
+        const f = h.files.find((x) => x.id === fileId);
+        if (!f) throw errors.notFound('File');
+        await homeworkRepo.removeHomeworkFile(tx, f.id);
+        await ctx.files.remove(tx, f.fileId);
+        return { fileId: f.id };
+      });
+    },
+
     /** Active homework in a section the user can see (slice 2: hand-ins), or 404 / 403. */
     async loadForRead(who: Principal, id: string) {
       const h = await homeworkRepo.find(db, id);
@@ -315,12 +417,21 @@ export function homeworkService(ctx: PlatformContext) {
             studentId,
             rows.map((r) => r.id),
           )
-        ).map((x) => [x.homeworkId, { status: x.status as 'draft' | 'handed_in', late: x.late }]),
+        ).map((x) => [
+          x.homeworkId,
+          {
+            status: x.status as 'draft' | 'handed_in' | 'reviewed',
+            late: x.late,
+            mark: (x.reviewMark as HomeworkMark | null) ?? null,
+            returned: x.status === 'draft' && x.returnNote !== null,
+          },
+        ]),
       );
       return {
         today,
         data: [...upcoming, ...past].map((h) => ({
           handIn: handIns.get(h.id) ?? null,
+          closed: h.closedAt !== null,
           id: h.id,
           subjectName: h.subject.name,
           title: h.title,

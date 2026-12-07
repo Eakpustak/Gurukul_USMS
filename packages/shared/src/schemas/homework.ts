@@ -38,6 +38,15 @@ export const HomeworkUpdateSchema = z
   .object({ title: Title.optional(), details: Details, dueOn: IsoDateSchema.optional() })
   .refine((v) => Object.values(v).some((x) => x !== undefined), 'Nothing to change');
 
+/** A stored file with a short-lived signed link (5 minutes). */
+export const HomeworkFileLinkSchema = z.object({
+  id: z.uuid(),
+  fileName: z.string(),
+  mime: z.string(),
+  size: z.number().int(),
+  url: z.string(),
+});
+
 export const HomeworkSchema = z.object({
   id: z.uuid(),
   sectionId: z.uuid(),
@@ -53,6 +62,10 @@ export const HomeworkSchema = z.object({
   canManage: z.boolean(),
   /** How many children have handed it in (slice 2). */
   handIns: z.number().int(),
+  /** Closed to new hand-ins and redos (slice 3); null = open. */
+  closedAt: z.string().nullable(),
+  /** The teacher's attachments (slice 3). */
+  files: z.array(HomeworkFileLinkSchema),
   updatedAt: z.string(),
 });
 export type Homework = z.infer<typeof HomeworkSchema>;
@@ -90,8 +103,18 @@ export const ChildHomeworkSchema = z.object({
       setOn: true,
       dueOn: true,
     }).extend({
+      closed: z.boolean(),
       /** The child's hand-in so far: null = not started. */
-      handIn: z.object({ status: z.enum(['draft', 'handed_in']), late: z.boolean() }).nullable(),
+      handIn: z
+        .object({
+          status: z.enum(['draft', 'handed_in', 'reviewed']),
+          late: z.boolean(),
+          /** The teacher's mark once reviewed. */
+          mark: z.enum(['well_done', 'good', 'needs_work']).nullable(),
+          /** Sent back to redo and not handed in again yet. */
+          returned: z.boolean(),
+        })
+        .nullable(),
     }),
   ),
 });
@@ -102,16 +125,17 @@ export type ChildHomework = z.infer<typeof ChildHomeworkSchema>;
 export const HOMEWORK_HAND_IN_MAX_FILES = 5;
 export const HOMEWORK_HAND_IN_MAX_BYTES = 10 * 1024 * 1024;
 
-export const HandInStatusSchema = z.enum(['draft', 'handed_in']);
+export const HandInStatusSchema = z.enum(['draft', 'handed_in', 'reviewed']);
+export const HandInFileSchema = HomeworkFileLinkSchema;
 
-export const HandInFileSchema = z.object({
-  id: z.uuid(),
-  fileName: z.string(),
-  mime: z.string(),
-  size: z.number().int(),
-  /** Short-lived signed link (5 minutes). */
-  url: z.string(),
-});
+/** The teacher's mark on a reviewed hand-in (slice 3, homework.md §13 (10)). */
+export const HOMEWORK_MARKS = ['well_done', 'good', 'needs_work'] as const;
+export type HomeworkMark = (typeof HOMEWORK_MARKS)[number];
+export const HOMEWORK_MARK_LABEL: Record<HomeworkMark, string> = {
+  well_done: 'Well done',
+  good: 'Good',
+  needs_work: 'Needs work',
+};
 
 export const HandInSchema = z.object({
   id: z.uuid(),
@@ -120,6 +144,15 @@ export const HandInSchema = z.object({
   files: z.array(HandInFileSchema),
   handedInAt: z.string().nullable(),
   late: z.boolean(),
+  review: z
+    .object({
+      mark: z.enum(HOMEWORK_MARKS),
+      remark: z.string().nullable(),
+      reviewedAt: z.string(),
+    })
+    .nullable(),
+  /** Why the teacher sent it back to redo; shown while it is a draft again. */
+  returned: z.object({ note: z.string(), returnedAt: z.string() }).nullable(),
 });
 export type HandIn = z.infer<typeof HandInSchema>;
 
@@ -136,6 +169,8 @@ export const ChildHandInViewSchema = z.object({
     details: z.string().nullable(),
     setOn: z.string(),
     dueOn: z.string(),
+    closed: z.boolean(),
+    files: z.array(HomeworkFileLinkSchema),
   }),
   handIn: HandInSchema.nullable(),
 });
@@ -164,8 +199,11 @@ export const HomeworkHandInsSchema = z.object({
   today: z.string(),
   homework: HomeworkSchema,
   counts: z.object({
+    /** Handed in or reviewed. */
     handedIn: z.number().int(),
+    reviewed: z.number().int(),
     late: z.number().int(),
+    sentBack: z.number().int(),
     notYet: z.number().int(),
   }),
   students: z.array(
@@ -178,3 +216,27 @@ export const HomeworkHandInsSchema = z.object({
   ),
 });
 export type HomeworkHandIns = z.infer<typeof HomeworkHandInsSchema>;
+
+/* ---------- Slice 3: review, send back, close, attachments ---------- */
+
+export const HandInStudentParamsSchema = z.object({ id: z.uuid(), studentId: z.uuid() });
+export const HomeworkFileParamsSchema = z.object({ id: z.uuid(), fileId: z.uuid() });
+
+export const HandInReviewSchema = z.object({
+  mark: z.enum(HOMEWORK_MARKS),
+  remark: z
+    .string()
+    .trim()
+    .max(500, 'Up to 500 characters')
+    .transform((v) => v || null)
+    .nullable()
+    .optional(),
+});
+export type HandInReview = z.input<typeof HandInReviewSchema>;
+
+export const HandInSendBackSchema = z.object({
+  note: z.string().trim().min(3, 'Say what to redo').max(300, 'Up to 300 characters'),
+});
+
+/** Most files a teacher attaches to one homework. */
+export const HOMEWORK_MAX_FILES = 5;
