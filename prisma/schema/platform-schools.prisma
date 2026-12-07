@@ -123,5 +123,8 @@ model School {
   homeworkHandInFiles HomeworkHandInFile[]
   homeworkFiles       HomeworkFile[]
 
+  libraryResources       LibraryResource[]
+  libraryResourceTargets LibraryResourceTarget[]
+
   @@map("schools")
 }

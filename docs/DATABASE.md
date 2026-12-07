@@ -129,7 +129,11 @@ Constraints: `fees_payments.idempotency_key` unique; **receipts never hard-delet
 
 `cert_templates(id, type, body, fields)` · `cert_issued(id, serial_no, student_id, type, data, issued_by, qr_token, status)`
 
-### library (`lib_*`) · transport (`trn_*`) · hostel (`hst_*`) · inventory (`inv_*`) · health (`hlt_*`) · visitors (`vis_*`) · payroll (`pay_*`) · expenses (`exp_*`) · helpdesk (`hd_*`) · alumni (`alm_*`)
+### library (`lib_*`)
+
+**Implemented (slice 1, migration `library_resources`):** `lib_resources(id, school_id, academic_year_id → academic_years restrict, title 3–150, description ≤ 2000 (never audited), kind check file|link, category check notes|worksheet|question_paper|ebook|video|other, subject_id → subjects restrict (optional), school_wide, file_id unique (core.files, no FK), file_name, mime check pdf|jpeg|png|webp, size 1–20 MB, url (https, ≤ 500), view_only, status check draft|published|archived, published_at (set unless draft), created_by, updated_by, …)` with a check that a file has a file and no url and a link a url and no file; index (academic_year_id, status) · `lib_resource_targets(id, school_id, resource_id → lib_resources cascade, class_id → classes restrict, section_id → sections restrict, null = whole class)` unique (resource, class, section) via COALESCE; both RLS.
+
+### transport (`trn_*`) · hostel (`hst_*`) · inventory (`inv_*`) · health (`hlt_*`) · visitors (`vis_*`) · payroll (`pay_*`) · expenses (`exp_*`) · helpdesk (`hd_*`) · alumni (`alm_*`)
 
 Defined in each `docs/modules/<key>.md` when the module starts (Phase 7+). Same conventions apply.
 

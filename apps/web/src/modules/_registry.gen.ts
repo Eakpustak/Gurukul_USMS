@@ -12,6 +12,7 @@ import fees from './fees/module.client';
 import exams from './exams/module.client';
 import timetable from './timetable/module.client';
 import homework from './homework/module.client';
+import library from './library/module.client';
 
 export const clientModules: ClientModule[] = [
   demo,
@@ -26,5 +27,6 @@ export const clientModules: ClientModule[] = [
   exams,
   timetable,
   homework,
+  library,
   // @gen:module-insert
 ];

@@ -259,7 +259,9 @@ export function homeworkService(ctx: PlatformContext) {
 
     async options(who: Principal): Promise<HomeworkOptions> {
       const today = todayIst();
-      const year = await currentYear();
+      // No year set up yet: nothing to choose (not an error; the page shows its empty state).
+      const year = await academicYearOn(db, today);
+      if (!year) return { today, sections: [] };
       const [see, manage, classes] = await Promise.all([
         reach(who, P.read, year.id),
         reach(who, P.manage, year.id),

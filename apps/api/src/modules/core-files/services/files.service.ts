@@ -8,8 +8,8 @@ import { LocalStorage, type StorageDriver } from './storage.js';
 import { tenant } from '../../../platform/tenant.js';
 
 const LIMITS: Record<FileKind, number> = { image: 2 * 1024 * 1024, document: 5 * 1024 * 1024 };
-/** The most any caller may raise a limit to with `maxBytes`. */
-const MAX_BYTES = 10 * 1024 * 1024;
+/** The most any caller may raise a limit to with `maxBytes` (library files, rule 3). */
+const MAX_BYTES = 20 * 1024 * 1024;
 
 /** Optional malware scan hook (SECURITY.md). Plug ClamAV or a cloud scanner in here. */
 export type Scanner = (data: Buffer) => Promise<{ clean: boolean }>;
@@ -36,7 +36,7 @@ export function createFiles(ctx: PlatformContext, driver?: StorageDriver, scan: 
         ownerType: string;
         ownerId: string;
         actorId: string | null;
-        /** A different size cap for this use (e.g. homework hand-ins), at most 10 MB. */
+        /** A different size cap for this use (homework 10 MB, library 20 MB), at most 20 MB. */
         maxBytes?: number;
       },
     ) {

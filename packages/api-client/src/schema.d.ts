@@ -21669,6 +21669,670 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/library/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** This year’s classes, sections and subjects, and where you may add material */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            yearId: string | null;
+                            canAddAnywhere: boolean;
+                            classes: {
+                                /** Format: uuid */
+                                id: string;
+                                label: string;
+                                subjects: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                }[];
+                                sections: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                    anySubject: boolean;
+                                    subjectIds: string[];
+                                }[];
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/library/resources": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Library material this year (drafts and archived only where you may manage) */
+        get: {
+            parameters: {
+                query?: {
+                    classId?: string;
+                    subjectId?: string;
+                    category?: "notes" | "worksheet" | "question_paper" | "ebook" | "video" | "other";
+                    status?: "draft" | "published" | "archived";
+                    q?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                /** Format: uuid */
+                                id: string;
+                                title: string;
+                                description: string | null;
+                                /** @enum {string} */
+                                kind: "file" | "link";
+                                /** @enum {string} */
+                                category: "notes" | "worksheet" | "question_paper" | "ebook" | "video" | "other";
+                                subjectId: string | null;
+                                subjectName: string | null;
+                                schoolWide: boolean;
+                                targets: {
+                                    /** Format: uuid */
+                                    classId: string;
+                                    sectionId: string | null;
+                                    label: string;
+                                }[];
+                                file: {
+                                    fileName: string;
+                                    mime: string;
+                                    size: number;
+                                    viewUrl: string;
+                                    downloadUrl: string | null;
+                                } | null;
+                                url: string | null;
+                                viewOnly: boolean;
+                                /** @enum {string} */
+                                status: "draft" | "published" | "archived";
+                                publishedAt: string | null;
+                                updatedAt: string;
+                                canManage: boolean;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Add material as a draft: a file (PDF / JPG / PNG ≤ 20 MB) or an https link */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        title: string;
+                        description?: string | null;
+                        /** @enum {string} */
+                        category: "notes" | "worksheet" | "question_paper" | "ebook" | "video" | "other";
+                        subjectId?: string | null;
+                        audience: {
+                            schoolWide: boolean;
+                            /** @default [] */
+                            classIds?: string[];
+                            /** @default [] */
+                            sectionIds?: string[];
+                        };
+                        /** @default false */
+                        viewOnly?: boolean;
+                        file?: {
+                            fileName: string;
+                            /** Format: byte */
+                            data: string;
+                        };
+                        /** Format: uri */
+                        url?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            title: string;
+                            description: string | null;
+                            /** @enum {string} */
+                            kind: "file" | "link";
+                            /** @enum {string} */
+                            category: "notes" | "worksheet" | "question_paper" | "ebook" | "video" | "other";
+                            subjectId: string | null;
+                            subjectName: string | null;
+                            schoolWide: boolean;
+                            targets: {
+                                /** Format: uuid */
+                                classId: string;
+                                sectionId: string | null;
+                                label: string;
+                            }[];
+                            file: {
+                                fileName: string;
+                                mime: string;
+                                size: number;
+                                viewUrl: string;
+                                downloadUrl: string | null;
+                            } | null;
+                            url: string | null;
+                            viewOnly: boolean;
+                            /** @enum {string} */
+                            status: "draft" | "published" | "archived";
+                            publishedAt: string | null;
+                            updatedAt: string;
+                            canManage: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/library/resources/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One resource */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            title: string;
+                            description: string | null;
+                            /** @enum {string} */
+                            kind: "file" | "link";
+                            /** @enum {string} */
+                            category: "notes" | "worksheet" | "question_paper" | "ebook" | "video" | "other";
+                            subjectId: string | null;
+                            subjectName: string | null;
+                            schoolWide: boolean;
+                            targets: {
+                                /** Format: uuid */
+                                classId: string;
+                                sectionId: string | null;
+                                label: string;
+                            }[];
+                            file: {
+                                fileName: string;
+                                mime: string;
+                                size: number;
+                                viewUrl: string;
+                                downloadUrl: string | null;
+                            } | null;
+                            url: string | null;
+                            viewOnly: boolean;
+                            /** @enum {string} */
+                            status: "draft" | "published" | "archived";
+                            publishedAt: string | null;
+                            updatedAt: string;
+                            canManage: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        /** Delete a draft */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        /** Change details, who it’s for, the link or view only */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        title?: string;
+                        description?: string | null;
+                        /** @enum {string} */
+                        category?: "notes" | "worksheet" | "question_paper" | "ebook" | "video" | "other";
+                        subjectId?: string | null;
+                        audience?: {
+                            schoolWide: boolean;
+                            /** @default [] */
+                            classIds?: string[];
+                            /** @default [] */
+                            sectionIds?: string[];
+                        };
+                        viewOnly?: boolean;
+                        /** Format: uri */
+                        url?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            title: string;
+                            description: string | null;
+                            /** @enum {string} */
+                            kind: "file" | "link";
+                            /** @enum {string} */
+                            category: "notes" | "worksheet" | "question_paper" | "ebook" | "video" | "other";
+                            subjectId: string | null;
+                            subjectName: string | null;
+                            schoolWide: boolean;
+                            targets: {
+                                /** Format: uuid */
+                                classId: string;
+                                sectionId: string | null;
+                                label: string;
+                            }[];
+                            file: {
+                                fileName: string;
+                                mime: string;
+                                size: number;
+                                viewUrl: string;
+                                downloadUrl: string | null;
+                            } | null;
+                            url: string | null;
+                            viewOnly: boolean;
+                            /** @enum {string} */
+                            status: "draft" | "published" | "archived";
+                            publishedAt: string | null;
+                            updatedAt: string;
+                            canManage: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/api/v1/library/resources/{id}/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Replace the file (the old one’s links stop working) */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        fileName: string;
+                        /** Format: byte */
+                        data: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            title: string;
+                            description: string | null;
+                            /** @enum {string} */
+                            kind: "file" | "link";
+                            /** @enum {string} */
+                            category: "notes" | "worksheet" | "question_paper" | "ebook" | "video" | "other";
+                            subjectId: string | null;
+                            subjectName: string | null;
+                            schoolWide: boolean;
+                            targets: {
+                                /** Format: uuid */
+                                classId: string;
+                                sectionId: string | null;
+                                label: string;
+                            }[];
+                            file: {
+                                fileName: string;
+                                mime: string;
+                                size: number;
+                                viewUrl: string;
+                                downloadUrl: string | null;
+                            } | null;
+                            url: string | null;
+                            viewOnly: boolean;
+                            /** @enum {string} */
+                            status: "draft" | "published" | "archived";
+                            publishedAt: string | null;
+                            updatedAt: string;
+                            canManage: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/library/resources/{id}/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Publish (from draft or archived) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            title: string;
+                            description: string | null;
+                            /** @enum {string} */
+                            kind: "file" | "link";
+                            /** @enum {string} */
+                            category: "notes" | "worksheet" | "question_paper" | "ebook" | "video" | "other";
+                            subjectId: string | null;
+                            subjectName: string | null;
+                            schoolWide: boolean;
+                            targets: {
+                                /** Format: uuid */
+                                classId: string;
+                                sectionId: string | null;
+                                label: string;
+                            }[];
+                            file: {
+                                fileName: string;
+                                mime: string;
+                                size: number;
+                                viewUrl: string;
+                                downloadUrl: string | null;
+                            } | null;
+                            url: string | null;
+                            viewOnly: boolean;
+                            /** @enum {string} */
+                            status: "draft" | "published" | "archived";
+                            publishedAt: string | null;
+                            updatedAt: string;
+                            canManage: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/library/resources/{id}/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Archive (parents stop seeing it) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            title: string;
+                            description: string | null;
+                            /** @enum {string} */
+                            kind: "file" | "link";
+                            /** @enum {string} */
+                            category: "notes" | "worksheet" | "question_paper" | "ebook" | "video" | "other";
+                            subjectId: string | null;
+                            subjectName: string | null;
+                            schoolWide: boolean;
+                            targets: {
+                                /** Format: uuid */
+                                classId: string;
+                                sectionId: string | null;
+                                label: string;
+                            }[];
+                            file: {
+                                fileName: string;
+                                mime: string;
+                                size: number;
+                                viewUrl: string;
+                                downloadUrl: string | null;
+                            } | null;
+                            url: string | null;
+                            viewOnly: boolean;
+                            /** @enum {string} */
+                            status: "draft" | "published" | "archived";
+                            publishedAt: string | null;
+                            updatedAt: string;
+                            canManage: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/library/children/{studentId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Published material for a parent’s child: their class, section and the whole school */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    studentId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                /** Format: uuid */
+                                id: string;
+                                title: string;
+                                description: string | null;
+                                /** @enum {string} */
+                                kind: "file" | "link";
+                                /** @enum {string} */
+                                category: "notes" | "worksheet" | "question_paper" | "ebook" | "video" | "other";
+                                subjectId: string | null;
+                                subjectName: string | null;
+                                schoolWide: boolean;
+                                targets: {
+                                    /** Format: uuid */
+                                    classId: string;
+                                    sectionId: string | null;
+                                    label: string;
+                                }[];
+                                file: {
+                                    fileName: string;
+                                    mime: string;
+                                    size: number;
+                                    viewUrl: string;
+                                    downloadUrl: string | null;
+                                } | null;
+                                url: string | null;
+                                viewOnly: boolean;
+                                /** @enum {string} */
+                                status: "draft" | "published" | "archived";
+                                publishedAt: string | null;
+                                updatedAt: string;
+                                canManage: boolean;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {

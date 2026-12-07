@@ -15,6 +15,7 @@ The home screen has a card for each part of school life:
 - **Notices**: the latest notices for them.
 - **Homework**: what's due, soonest first, and the last two weeks' homework. Tap one to see its details and hand it in.
 - **Coming up**: events and holidays in the next 30 days.
+- **Library**: notes, worksheets and links for the child's class (see _Library_).
 - **Fees**: what to pay today, each installment, late fines and receipts. Parents can **pay online** when the school has set up online payments.
 - **Results**: published results and the **report card** to download.
 - **Hall tickets**: to download before an exam.

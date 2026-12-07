@@ -13,7 +13,7 @@ Stores uploads and serves them safely. Owning modules decide _who_ may see a fil
 - **Upload checks:** type sniffed from the first bytes (JPEG, PNG, WebP, PDF) — never trusted from the name or browser; size caps (image 2 MB, document 5 MB); random 128-bit storage key; SHA-256 recorded; virus-scan hook (`Scanner`, no-op until ClamAV or a cloud scanner is plugged in). Writes are atomic (temp file + rename).
 - **Downloads:** `GET /api/v1/files/:id?exp&sig[&dl=1]` — no bearer token; the HMAC signature (key derived from `JWT_SECRET`, separate from JWT signing) _is_ the permission, valid **5 minutes** (SECURITY.md). Headers: `nosniff`, `Content-Security-Policy: … sandbox`, `inline` or `attachment` disposition, `private` cache. Altered/expired links and deleted files → 404.
 - **Delete** is soft (`deleted_at`): links stop working at once; bytes remain for audit/recovery until a cleanup job purges them (later).
-- **Platform API:** `ctx.files.store(tx, {data, fileName, kind, ownerType, ownerId, actorId, maxBytes?})` — `maxBytes` raises or lowers the cap for one use, never above 10 MB (homework hand-ins use 10 MB), `ctx.files.link(id, download?)`, `ctx.files.remove(tx, id)`.
+- **Platform API:** `ctx.files.store(tx, {data, fileName, kind, ownerType, ownerId, actorId, maxBytes?})` — `maxBytes` raises or lowers the cap for one use, never above 20 MB (homework hand-ins use 10 MB, library files 20 MB), `ctx.files.link(id, download?)`, `ctx.files.remove(tx, id)`.
 
 ## 3. Data
 

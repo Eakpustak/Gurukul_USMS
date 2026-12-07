@@ -87,7 +87,7 @@ describe('core.files basics', () => {
     expect(s.verify('school-a', 'id-1', exp, sig, false, 1_000_000_000_000 + 301_000)).toBe(false);
   });
 
-  it('a caller may raise the size cap for one use, but never above 10 MB', async () => {
+  it('a caller may raise the size cap for one use, but never above 20 MB', async () => {
     const files = createFiles(t.ctx, {
       put: async () => {},
       get: async () => Buffer.alloc(0),
@@ -105,7 +105,8 @@ describe('core.files basics', () => {
         maxBytes,
       });
     await expect(store(pdf(6))).rejects.toThrow('larger than 5 MB');
-    await expect(store(pdf(11), 50 * 1024 * 1024)).rejects.toThrow('larger than 10 MB');
+    await expect(store(pdf(11), 10 * 1024 * 1024)).rejects.toThrow('larger than 10 MB');
+    await expect(store(pdf(21), 50 * 1024 * 1024)).rejects.toThrow('larger than 20 MB');
   });
 });
 

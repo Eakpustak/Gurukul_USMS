@@ -941,6 +941,61 @@ export async function seedDemoSchool(databaseUrl: string, filesDir: string) {
         });
     });
 
+    await soft('library', async () => {
+      const pdf = Buffer.from('%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n').toString(
+        'base64',
+      );
+      const items = [
+        [
+          'office',
+          'School syllabus 2026-27',
+          'other',
+          null,
+          { schoolWide: true, classIds: [], sectionIds: [] },
+          true,
+          null,
+        ],
+        [
+          'meena',
+          'Chapter 4 notes: Fractions',
+          'notes',
+          'MATH',
+          { schoolWide: false, classIds: [], sectionIds: [s8A] },
+          false,
+          null,
+        ],
+        [
+          'meena',
+          'Fractions practice worksheet',
+          'worksheet',
+          'MATH',
+          { schoolWide: false, classIds: [], sectionIds: [s8A] },
+          false,
+          null,
+        ],
+        [
+          'kavya',
+          'Reading aloud: The Necklace',
+          'video',
+          'ENG',
+          { schoolWide: false, classIds: [], sectionIds: [s8A] },
+          false,
+          'https://ncert.nic.in/textbook.php',
+        ],
+      ] as const;
+      for (const [who, title, category, subject, audience, viewOnly, url] of items) {
+        const r = await api(who, 'POST', '/library/resources', {
+          title,
+          category,
+          subjectId: subject ? sub[subject] : null,
+          audience,
+          viewOnly,
+          ...(url ? { url } : { file: { fileName: `${title.split(':')[0]}.pdf`, data: pdf } }),
+        });
+        await api(who, 'POST', `/library/resources/${r.id}/publish`);
+      }
+    });
+
     await soft('homework', async () => {
       for (const [who, subject, title, details, due] of [
         [

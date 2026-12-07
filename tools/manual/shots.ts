@@ -132,6 +132,13 @@ const SHOTS: Shot[] = [
     path: () => '/family',
     act: () => `await click('Read chapter 3 and write a summary'); await wait(700);`,
   },
+  { name: 'library', who: 'office', path: () => '/library' },
+  {
+    name: 'library-add',
+    who: 'meena',
+    path: () => '/library',
+    act: () => `await click('Add material'); await wait(700);`,
+  },
   { name: 'timetable-bells', who: 'office', path: () => '/timetable', height: 1000 },
   {
     name: 'timetable-grid',

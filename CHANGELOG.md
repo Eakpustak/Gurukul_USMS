@@ -6,6 +6,7 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 
 ### Fixed
 
+- **The Homework page failed when no academic year was set up** (`GET /homework/options` answered 409; caught by the module toggle contract test). It now returns no sections, and the page shows its empty state.
 - **Saving the SMTP password in the console failed on a new server** ("SECRETS_KEY isn't set on the server"). `deploy/.env.production.example` didn't list `SECRETS_KEY`, which production needs to store passwords and keys; it does now. Existing servers: add it to `/opt/usms/.env` and recreate the api container (`docs/DEPLOY-OCI.md`).
 - **Messages and report cards said "Class Class 8".** The class label already includes "Class"; messages and the card's Class field no longer add it again.
 - **The report card signature choice didn't show which option was selected.** It used an `accent` colour that isn't a design token; it now uses `brand`.
@@ -18,6 +19,8 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 - **Deploy no longer stops half-way when the new api is unhealthy.** `docker compose up` fails when web's dependency on a healthy api isn't met, and under `set -e` `deploy.sh` exited right there: it printed no api logs, didn't roll back, and left web stopped (site down). It now carries on to the health check, prints container state and the last 200 api log lines, and rolls back to the previous release as documented. The api image's health check start period goes from 20 s to 120 s, because startup (migrations, then provisioning every school) takes ~20 s even on a fast machine. A good release is still marked healthy on its first successful probe.
 
 ### Added
+
+- **Library** (Phase 5, library slice 1): schools that switch on Library get a **Library** page for notes, worksheets, question papers, e-books, videos and other material, as a file (PDF / JPG / PNG up to 20 MB; photos are shrunk and lose camera location data) or an https link. Material is for the whole school, whole classes or chosen sections, with an optional subject; it's a draft until **Publish**, and **Archive** takes it away from parents. Teachers add for the sections where they teach the subject, or any subject for their own class; the office and principal anywhere. Parents see their child's material on a new **Library** card, and **View only** hides the download for them. Tables `lib_resources` and `lib_resource_targets` (RLS), permissions `library:resource:read|manage`, `library:child:read`. `core.files` `maxBytes` may now go up to 20 MB.
 
 - **Checking homework** (homework slice 3): in a homework's hand-ins, the teacher marks each child's work **Well done**, **Good** or **Needs work** with an optional remark, or **sends it back** to redo with a note; the child's parents are told in the app and see the mark, remark or note on the **Homework** card. When changing a homework, teachers can **attach** up to 5 worksheets or photos (10 MB each) for parents to open, and **Close to hand-ins** (and reopen later). Migration `homework_review` (`hw_assignments.closed_at`, review and send-back columns on `hw_hand_ins`, new `hw_assignment_files` with RLS).
 

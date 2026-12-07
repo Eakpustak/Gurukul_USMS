@@ -1,0 +1,66 @@
+// library — tables owned by this module. Prefix: lib_*
+// FKs only to shared-kernel tables (MODULES.md §5). Run `pnpm db:migrate:dev` after adding models.
+//
+// Every table belongs to a school (ADR-020). Add to each model:
+//   schoolId String @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+//   school   School @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+// (+ the back-relation on School), make unique keys per school (@@unique([schoolId, …])), and
+// append to the migration:
+//   ALTER TABLE "<t>" ENABLE ROW LEVEL SECURITY;
+//   CREATE POLICY "school_isolation" ON "<t>" USING ("school_id" = app_school_id())
+//     WITH CHECK ("school_id" = app_school_id());
+// test/tenancy.test.ts fails for any table without them.
+
+/// A library resource: a file or a web link for school-wide, whole classes or sections (library.md §5).
+model LibraryResource {
+  id             String                  @id @default(uuid(7)) @db.Uuid
+  schoolId       String                  @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school         School                  @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  academicYearId String                  @map("academic_year_id") @db.Uuid
+  academicYear   AcademicYear            @relation(fields: [academicYearId], references: [id], onDelete: Restrict)
+  title          String
+  description    String?
+  /// file | link (DB check).
+  kind           String
+  /// notes | worksheet | question_paper | ebook | video | other (DB check).
+  category       String
+  subjectId      String?                 @map("subject_id") @db.Uuid
+  subject        Subject?                @relation(fields: [subjectId], references: [id], onDelete: Restrict)
+  schoolWide     Boolean                 @default(false) @map("school_wide")
+  /// core.files id (no FK: files isn't shared kernel).
+  fileId         String?                 @unique @map("file_id") @db.Uuid
+  fileName       String?                 @map("file_name")
+  mime           String?
+  size           Int?
+  url            String?
+  viewOnly       Boolean                 @default(false) @map("view_only")
+  /// draft | published | archived (DB check).
+  status         String                  @default("draft")
+  publishedAt    DateTime?               @map("published_at") @db.Timestamptz
+  createdBy      String?                 @map("created_by") @db.Uuid
+  updatedBy      String?                 @map("updated_by") @db.Uuid
+  createdAt      DateTime                @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt      DateTime                @updatedAt @map("updated_at") @db.Timestamptz
+  targets        LibraryResourceTarget[]
+
+  @@index([academicYearId, status])
+  @@map("lib_resources")
+}
+
+/// Who a resource is for: a whole class (section null) or one section.
+model LibraryResourceTarget {
+  id          String          @id @default(uuid(7)) @db.Uuid
+  schoolId    String          @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school      School          @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  resourceId  String          @map("resource_id") @db.Uuid
+  resource    LibraryResource @relation(fields: [resourceId], references: [id], onDelete: Cascade)
+  classId     String          @map("class_id") @db.Uuid
+  schoolClass SchoolClass     @relation(fields: [classId], references: [id], onDelete: Restrict)
+  sectionId   String?         @map("section_id") @db.Uuid
+  section     Section?        @relation(fields: [sectionId], references: [id], onDelete: Restrict)
+
+  @@index([resourceId])
+  @@index([classId])
+  @@index([sectionId])
+  @@map("lib_resource_targets")
+}

@@ -71,6 +71,9 @@ model AcademicYear {
   feeOpeningBatches  FeeOpeningBatch[]
 
   homework Homework[]
+
+  libraryResources LibraryResource[]
+
   @@unique([schoolId, label])
   @@index([schoolId, startDate])
   @@map("academic_years")

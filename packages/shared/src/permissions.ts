@@ -62,6 +62,7 @@ import { FEES_PERMISSIONS } from './schemas/fees.js';
 import { EXAMS_PERMISSIONS } from './schemas/exams.js';
 import { TIMETABLE_PERMISSIONS } from './schemas/timetable.js';
 import { HOMEWORK_PERMISSIONS } from './schemas/homework.js';
+import { LIBRARY_PERMISSIONS } from './schemas/library.js';
 
 const all = (permission: string) => ({ permission, scope: 'all' as const });
 const ownClass = (permission: string) => ({ permission, scope: 'own-class' as const });
@@ -129,6 +130,8 @@ export const SYSTEM_ROLES: readonly SystemRoleSeed[] = [
       all(FEES_PERMISSIONS.reconciliationRead),
       all(HOMEWORK_PERMISSIONS.read),
       all(HOMEWORK_PERMISSIONS.manage),
+      all(LIBRARY_PERMISSIONS.read),
+      all(LIBRARY_PERMISSIONS.manage),
     ],
   },
   {
@@ -177,6 +180,8 @@ export const SYSTEM_ROLES: readonly SystemRoleSeed[] = [
       all(FEES_PERMISSIONS.cashbookClose),
       all(HOMEWORK_PERMISSIONS.read),
       all(HOMEWORK_PERMISSIONS.manage),
+      all(LIBRARY_PERMISSIONS.read),
+      all(LIBRARY_PERMISSIONS.manage),
     ],
   },
   {
@@ -234,6 +239,8 @@ export const SYSTEM_ROLES: readonly SystemRoleSeed[] = [
       ownClass(EXAMS_PERMISSIONS.remarksWrite),
       ownClass(HOMEWORK_PERMISSIONS.read),
       ownClass(HOMEWORK_PERMISSIONS.manage),
+      all(LIBRARY_PERMISSIONS.read),
+      ownClass(LIBRARY_PERMISSIONS.manage),
     ],
   },
   {
@@ -262,6 +269,8 @@ export const SYSTEM_ROLES: readonly SystemRoleSeed[] = [
       ownClass(EXAMS_PERMISSIONS.remarksWrite),
       ownClass(HOMEWORK_PERMISSIONS.read),
       ownClass(HOMEWORK_PERMISSIONS.manage),
+      all(LIBRARY_PERMISSIONS.read),
+      ownClass(LIBRARY_PERMISSIONS.manage),
     ],
   },
   {
@@ -279,6 +288,7 @@ export const SYSTEM_ROLES: readonly SystemRoleSeed[] = [
       { permission: EXAMS_PERMISSIONS.childRead, scope: 'own-children' },
       { permission: HOMEWORK_PERMISSIONS.childRead, scope: 'own-children' },
       { permission: HOMEWORK_PERMISSIONS.handIn, scope: 'own-children' },
+      { permission: LIBRARY_PERMISSIONS.childRead, scope: 'own-children' },
     ],
   },
   {
