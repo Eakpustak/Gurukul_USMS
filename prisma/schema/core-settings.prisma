@@ -76,6 +76,8 @@ model AcademicYear {
 
   diaryPages DiaryPage[]
 
+  staffLeaves StaffLeave[]
+
   @@unique([schoolId, label])
   @@index([schoolId, startDate])
   @@map("academic_years")

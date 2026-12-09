@@ -21,6 +21,7 @@ import timetable from './timetable/module.manifest.js';
 import homework from './homework/module.manifest.js';
 import library from './library/module.manifest.js';
 import diary from './diary/module.manifest.js';
+import leave from './leave/module.manifest.js';
 
 export const manifests: Manifest[] = [
   coreAudit,
@@ -44,5 +45,6 @@ export const manifests: Manifest[] = [
   homework,
   library,
   diary,
+  leave,
   // @gen:module-insert
 ];

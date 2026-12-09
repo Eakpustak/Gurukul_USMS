@@ -139,6 +139,10 @@ Constraints: `fees_payments.idempotency_key` unique; **receipts never hard-delet
 
 **Slice 2 (migration `diary_acks`):** `dia_pages.ack_requested`, `dia_pages.version` (0 for drafts, 1 on publish, +1 per later change; check) · `dia_acks(id, school_id, page_id → dia_pages restrict, student_id → students restrict, user_id (guardian login), version ≥ 1, channel check app, seen_at)`, unique (page_id, student_id, user_id), RLS. A read receipt, not consent.
 
+### leave (`lv_*`)
+
+**Implemented (slice 1, migration `leave`):** `lv_types(id, school_id, name 2–40 unique per school ignoring case, days_per_year 0–365, active, created_by, updated_by, timestamps)` · `lv_requests(id, school_id, academic_year_id → academic_years restrict, staff_id → staff restrict, type_id → lv_types restrict, from_date, to_date ≥ from_date, half_day check first|second (one day, halves = 1), halves > 0 (school days in half days), unpaid_halves 0–halves (set at approval), reason ≤ 500 (never audited), status check pending|approved|declined|cancelled, applied_by, decided_by, decided_at (set when decided), decision_note, cancelled_by, cancelled_at, timestamps)`. Both with RLS. Prisma models `StaffLeaveType` / `StaffLeave` (student leave is attendance's `LeaveRequest`).
+
 ### transport (`trn_*`) · hostel (`hst_*`) · inventory (`inv_*`) · health (`hlt_*`) · visitors (`vis_*`) · payroll (`pay_*`) · expenses (`exp_*`) · helpdesk (`hd_*`) · alumni (`alm_*`)
 
 Defined in each `docs/modules/<key>.md` when the module starts (Phase 7+). Same conventions apply.

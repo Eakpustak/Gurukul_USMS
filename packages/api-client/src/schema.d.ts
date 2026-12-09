@@ -23545,6 +23545,614 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/leave/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Your staff record, whose leave you may see, what you may do, and the leave types */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            today: string;
+                            me: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                            } | null;
+                            canApplyForOthers: boolean;
+                            canApprove: boolean;
+                            canManageTypes: boolean;
+                            staff: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                designation: string;
+                            }[];
+                            types: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                daysPerYear: number;
+                                active: boolean;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/leave/types": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The school’s leave types */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                daysPerYear: number;
+                                active: boolean;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Add a leave type with days per academic year */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        name: string;
+                        daysPerYear: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            name: string;
+                            daysPerYear: number;
+                            active: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/leave/types/starters": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add Casual, Sick and Earned leave (those not there yet) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                daysPerYear: number;
+                                active: boolean;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/leave/types/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Rename a leave type, change its days, or stop / start offering it */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        name?: string;
+                        daysPerYear?: number;
+                        active?: boolean;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            name: string;
+                            daysPerYear: number;
+                            active: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/api/v1/leave/requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Leave, newest first (staff: their own; principal and office: everyone) */
+        get: {
+            parameters: {
+                query?: {
+                    staffId?: string;
+                    status?: "pending" | "approved" | "declined" | "cancelled";
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                staffId: string;
+                                staffName: string;
+                                designation: string;
+                                /** Format: uuid */
+                                typeId: string;
+                                typeName: string;
+                                fromDate: string;
+                                toDate: string;
+                                halfDay: ("first" | "second") | null;
+                                days: number;
+                                unpaidDays: number;
+                                reason: string | null;
+                                /** @enum {string} */
+                                status: "pending" | "approved" | "declined" | "cancelled";
+                                decisionNote: string | null;
+                                decidedAt: string | null;
+                                createdAt: string;
+                                canDecide: boolean;
+                                canCancel: boolean;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Ask for leave (your own, or anyone’s for the office); the principal is told */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        staffId?: string;
+                        /** Format: uuid */
+                        typeId: string;
+                        /** Format: date */
+                        fromDate: string;
+                        /** Format: date */
+                        toDate: string;
+                        halfDay?: ("first" | "second") | null;
+                        reason?: string | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            /** Format: uuid */
+                            staffId: string;
+                            staffName: string;
+                            designation: string;
+                            /** Format: uuid */
+                            typeId: string;
+                            typeName: string;
+                            fromDate: string;
+                            toDate: string;
+                            halfDay: ("first" | "second") | null;
+                            days: number;
+                            unpaidDays: number;
+                            reason: string | null;
+                            /** @enum {string} */
+                            status: "pending" | "approved" | "declined" | "cancelled";
+                            decisionNote: string | null;
+                            decidedAt: string | null;
+                            createdAt: string;
+                            canDecide: boolean;
+                            canCancel: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/leave/balance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Days allowed, taken, without pay, waiting and left per type this academic year */
+        get: {
+            parameters: {
+                query?: {
+                    staffId?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            staffId: string;
+                            staffName: string;
+                            yearLabel: string;
+                            data: {
+                                /** Format: uuid */
+                                typeId: string;
+                                typeName: string;
+                                allowed: number;
+                                taken: number;
+                                unpaid: number;
+                                waiting: number;
+                                left: number;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/leave/requests/{id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Approve waiting leave; days beyond the balance are marked without pay */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        note?: string | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            /** Format: uuid */
+                            staffId: string;
+                            staffName: string;
+                            designation: string;
+                            /** Format: uuid */
+                            typeId: string;
+                            typeName: string;
+                            fromDate: string;
+                            toDate: string;
+                            halfDay: ("first" | "second") | null;
+                            days: number;
+                            unpaidDays: number;
+                            reason: string | null;
+                            /** @enum {string} */
+                            status: "pending" | "approved" | "declined" | "cancelled";
+                            decisionNote: string | null;
+                            decidedAt: string | null;
+                            createdAt: string;
+                            canDecide: boolean;
+                            canCancel: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/leave/requests/{id}/decline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Decline waiting leave with a reason */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        note: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            /** Format: uuid */
+                            staffId: string;
+                            staffName: string;
+                            designation: string;
+                            /** Format: uuid */
+                            typeId: string;
+                            typeName: string;
+                            fromDate: string;
+                            toDate: string;
+                            halfDay: ("first" | "second") | null;
+                            days: number;
+                            unpaidDays: number;
+                            reason: string | null;
+                            /** @enum {string} */
+                            status: "pending" | "approved" | "declined" | "cancelled";
+                            decisionNote: string | null;
+                            decidedAt: string | null;
+                            createdAt: string;
+                            canDecide: boolean;
+                            canCancel: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/leave/requests/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel waiting leave (the person or office) or approved leave (principal) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        note?: string | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            /** Format: uuid */
+                            staffId: string;
+                            staffName: string;
+                            designation: string;
+                            /** Format: uuid */
+                            typeId: string;
+                            typeName: string;
+                            fromDate: string;
+                            toDate: string;
+                            halfDay: ("first" | "second") | null;
+                            days: number;
+                            unpaidDays: number;
+                            reason: string | null;
+                            /** @enum {string} */
+                            status: "pending" | "approved" | "declined" | "cancelled";
+                            decisionNote: string | null;
+                            decidedAt: string | null;
+                            createdAt: string;
+                            canDecide: boolean;
+                            canCancel: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {

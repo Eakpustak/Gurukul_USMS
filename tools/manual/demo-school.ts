@@ -1044,6 +1044,39 @@ export async function seedDemoSchool(databaseUrl: string, filesDir: string) {
       }
     });
 
+    await soft('leave', async () => {
+      const types = (await api('office', 'POST', '/leave/types/starters')).data as Array<{
+        id: string;
+        name: string;
+      }>;
+      const id = (name: string) => types.find((x) => x.name === name)!.id;
+      let mon = addDays(today, 3);
+      while (new Date(`${mon}T00:00:00Z`).getUTCDay() !== 1) mon = addDays(mon, 1);
+      // Ravi was off sick last week (approved); Meena and Kavya are waiting for the principal.
+      const sick = await api('ravi', 'POST', '/leave/requests', {
+        typeId: id('Sick leave'),
+        fromDate: addDays(mon, -7),
+        toDate: addDays(mon, -6),
+        reason: 'Fever.',
+      });
+      await api('principal', 'POST', `/leave/requests/${sick.id}/approve`, {
+        note: 'Get well soon',
+      });
+      await api('meena', 'POST', '/leave/requests', {
+        typeId: id('Casual leave'),
+        fromDate: mon,
+        toDate: addDays(mon, 1),
+        reason: 'Sister’s wedding.',
+      });
+      await api('kavya', 'POST', '/leave/requests', {
+        typeId: id('Casual leave'),
+        fromDate: addDays(mon, 3),
+        toDate: addDays(mon, 3),
+        halfDay: 'second',
+        reason: 'Bank work.',
+      });
+    });
+
     await soft('diary', async () => {
       // Yesterday's page, published, with one line corrected afterwards (shows Edited).
       const write = (

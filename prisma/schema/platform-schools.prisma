@@ -132,5 +132,8 @@ model School {
   diaryLineRevisions DiaryLineRevision[]
   diaryAcks          DiaryAck[]
 
+  staffLeaveTypes StaffLeaveType[]
+  staffLeaves     StaffLeave[]
+
   @@map("schools")
 }

@@ -14,6 +14,7 @@ import timetable from './timetable/module.client';
 import homework from './homework/module.client';
 import library from './library/module.client';
 import diary from './diary/module.client';
+import leave from './leave/module.client';
 
 export const clientModules: ClientModule[] = [
   demo,
@@ -30,5 +31,6 @@ export const clientModules: ClientModule[] = [
   homework,
   library,
   diary,
+  leave,
   // @gen:module-insert
 ];

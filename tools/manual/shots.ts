@@ -156,6 +156,13 @@ const SHOTS: Shot[] = [
   },
   { name: 'library', who: 'office', path: () => '/library' },
   {
+    name: 'leave-ask',
+    who: 'meena',
+    path: () => '/leave',
+    act: () => `await click('Ask for leave'); await wait(700);`,
+  },
+  { name: 'leave-requests', who: 'principal', path: () => '/leave?tab=requests' },
+  {
     name: 'library-add',
     who: 'meena',
     path: () => '/library',
