@@ -9,6 +9,7 @@ import {
   type DiaryLineInputSchema,
   type DiaryLineKind,
   type DiaryOptions,
+  type DiaryAcks,
   type DiaryPage,
 } from '@usms/shared';
 import type { z } from 'zod';
@@ -20,7 +21,12 @@ import { notify } from '../../core-notifications/index.js';
 import { usersHolding } from '../../core-rbac/index.js';
 import { academicYearOn } from '../../core-settings/index.js';
 import { homeworkSetOn } from '../../homework/index.js';
-import { isGuardianOf, parentsInSections, placements } from '../../students/index.js';
+import {
+  isGuardianOf,
+  parentsInSections,
+  placements,
+  sectionRoster,
+} from '../../students/index.js';
 import { diaryRepo, fromDbDate, type LineRow, type PageRow } from '../repo/diary.repo.js';
 
 const P = DIARY_PERMISSIONS;
@@ -147,6 +153,7 @@ export function diaryService(ctx: PlatformContext) {
     writable: boolean,
   ): Promise<DiaryPage> {
     const lines = row?.lines ?? [];
+    const asks = row?.status === 'published' && row.ackRequested;
     return {
       id: row?.id ?? null,
       sectionId,
@@ -165,7 +172,57 @@ export function diaryService(ctx: PlatformContext) {
           r.write.classSecs.has(sectionId) ||
           [...r.write.pairs].some((x) => x.startsWith(`${sectionId}:`))),
       canPublish: writable && mayPublish(r.publish, sectionId) && row?.status === 'draft',
+      canAsk: writable && mayPublish(r.publish, sectionId) && !!row,
+      ackRequested: row?.ackRequested ?? false,
+      version: row?.version ?? 0,
+      acks: asks ? await ackCounts(row) : null,
     };
+  }
+
+  /** Latest Seen per child of the section (any of their parents), in roll order. */
+  async function ackRoll(row: PageRow) {
+    const [roster, acks] = await Promise.all([
+      sectionRoster(db, row.sectionId),
+      diaryRepo.acks(db, row.id),
+    ]);
+    const latest = new Map<string, (typeof acks)[number]>();
+    for (const a of acks) {
+      const was = latest.get(a.studentId);
+      if (!was || a.version > was.version || (a.version === was.version && a.seenAt > was.seenAt))
+        latest.set(a.studentId, a);
+    }
+    return roster.map((x) => {
+      const a = latest.get(x.studentId);
+      return {
+        studentId: x.studentId,
+        name: x.name,
+        rollNo: x.rollNo,
+        seen: a ? { at: a.seenAt.toISOString(), current: a.version === row.version } : null,
+      };
+    });
+  }
+
+  async function ackCounts(row: PageRow) {
+    const roll = await ackRoll(row);
+    return {
+      seen: roll.filter((x) => x.seen).length,
+      current: roll.filter((x) => x.seen?.current).length,
+      total: roll.length,
+    };
+  }
+
+  /** A page the user may ask on (class teacher / office, current year), or 404 / 403 / 409. */
+  async function loadForAsk(who: Principal, pageId: string) {
+    const row = await diaryRepo.pageById(db, pageId);
+    if (!row) throw errors.notFound('Diary page');
+    const r = await reaches(who, row.academicYearId);
+    if (!canSee(r, row.sectionId)) throw errors.notFound('Diary page');
+    if (!mayPublish(r.publish, row.sectionId))
+      throw errors.forbidden(`${P.publish} (class teacher)`);
+    const year = await writableYear();
+    if (row.academicYearId !== year.id)
+      throw errors.conflict('Diary pages of past years can’t be changed.');
+    return row;
   }
 
   /** Pages can be written for days of the current academic year up to today. */
@@ -286,6 +343,7 @@ export function diaryService(ctx: PlatformContext) {
           createdBy: meta.actorId,
           updatedBy: meta.actorId,
         });
+        if (page.status === 'published') await diaryRepo.bumpVersion(tx, page.id);
         await ctx.audit.record(tx, meta, {
           action: 'diary.line.add',
           entity: 'diary_line',
@@ -319,6 +377,7 @@ export function diaryService(ctx: PlatformContext) {
           updatedBy: meta.actorId,
           ...(published ? { edited: true } : {}),
         });
+        if (published) await diaryRepo.bumpVersion(tx, page.id);
         await ctx.audit.record(tx, meta, {
           action: 'diary.line.update',
           entity: 'diary_line',
@@ -347,6 +406,7 @@ export function diaryService(ctx: PlatformContext) {
             changedBy: meta.actorId,
           });
           await diaryRepo.updateLine(tx, id, { removedAt: new Date(), removedBy: meta.actorId });
+          await diaryRepo.bumpVersion(tx, page.id);
         } else await diaryRepo.deleteLine(tx, id);
         await ctx.audit.record(tx, meta, {
           action: 'diary.line.remove',
@@ -382,6 +442,7 @@ export function diaryService(ctx: PlatformContext) {
           status: 'published',
           publishedAt: new Date(),
           publishedBy: meta.actorId,
+          version: 1,
         });
         const date = fromDbDate(page.date);
         const subjects = [...new Set(lines.flatMap((l) => (l.subject ? [l.subject.name] : [])))];
@@ -393,7 +454,9 @@ export function diaryService(ctx: PlatformContext) {
           body: [
             ...subjects,
             ...[...new Set(other)].map((k) => DIARY_LINE_KIND_LABEL[k].toLowerCase()),
-          ].join(', '),
+          ]
+            .join(', ')
+            .concat(page.ackRequested ? '. Please tap Seen once you’ve read it.' : ''),
           link: '/family',
           data: { pageId },
           dedupeKey: `diary.publish:${pageId}`,
@@ -402,10 +465,86 @@ export function diaryService(ctx: PlatformContext) {
           action: 'diary.page.publish',
           entity: 'diary_page',
           entityId: pageId,
-          after: { sectionId: page.sectionId, date, lines: lines.length, notified: told },
+          after: {
+            sectionId: page.sectionId,
+            date,
+            lines: lines.length,
+            ackRequested: page.ackRequested,
+            notified: told,
+          },
         });
       });
       return freshPage(who, pageId);
+    },
+
+    /**
+     * Asks parents to confirm they've seen a page, or stops asking (slice 2). Asking on a page
+     * already published tells its parents once; on a draft the publish notice says so.
+     */
+    async ask(who: Principal, pageId: string, ask: boolean, meta: AuditRequestMeta) {
+      const row = await loadForAsk(who, pageId);
+      if (row.ackRequested === ask) return freshPage(who, pageId);
+      const place = (await placement(row.sectionId))!;
+      const parents = ask && row.status === 'published' ? await parentsOf(row.sectionId) : [];
+      await db.$transaction(async (tx) => {
+        const page = (await diaryRepo.lockPageById(tx, pageId))!;
+        if (page.ackRequested === ask) return;
+        await diaryRepo.updatePage(tx, pageId, { ackRequested: ask });
+        const date = fromDbDate(page.date);
+        const told =
+          ask && page.status === 'published'
+            ? await notify(tx, {
+                userIds: parents,
+                type: 'diary.page.ack_requested',
+                title: `Please confirm you’ve seen the class diary for ${place.label}: ${day(date)}`,
+                body: 'Open it on the Class diary card and tap Seen.',
+                link: '/family',
+                data: { pageId },
+                dedupeKey: `diary.ack:${pageId}`,
+              })
+            : 0;
+        await ctx.audit.record(tx, meta, {
+          action: ask ? 'diary.page.ack_request' : 'diary.page.ack_stop',
+          entity: 'diary_page',
+          entityId: pageId,
+          after: { sectionId: page.sectionId, date, notified: told },
+        });
+      });
+      return freshPage(who, pageId);
+    },
+
+    /** Who in the section has confirmed the page, in roll order (staff who can see it). */
+    async acks(who: Principal, pageId: string): Promise<DiaryAcks> {
+      const row = await diaryRepo.pageById(db, pageId);
+      if (!row) throw errors.notFound('Diary page');
+      const r = await reaches(who, row.academicYearId);
+      if (!canSee(r, row.sectionId)) throw errors.notFound('Diary page');
+      return { version: row.version, data: await ackRoll(row) };
+    },
+
+    /**
+     * A parent taps Seen for their child (slice 2): only a published page of the child's current
+     * section that asks for it. Seen again after a change moves it to the latest version.
+     */
+    async seen(who: Principal, studentId: string, pageId: string, meta: AuditRequestMeta) {
+      if (!(await isGuardianOf(db, who.userId, studentId))) throw errors.notFound('Student');
+      const sectionId = (await placements(db, [studentId])).get(studentId)?.sectionId;
+      const row = await diaryRepo.pageById(db, pageId);
+      if (!row || row.status !== 'published' || row.sectionId !== sectionId)
+        throw errors.notFound('Diary page');
+      if (!row.ackRequested) throw errors.conflict('This page doesn’t ask parents to confirm.');
+      const ack = await db.$transaction(async (tx) => {
+        const page = (await diaryRepo.lockPageById(tx, pageId))!;
+        const a = await diaryRepo.upsertAck(tx, pageId, studentId, who.userId, page.version);
+        await ctx.audit.record(tx, meta, {
+          action: 'diary.page.seen',
+          entity: 'diary_page',
+          entityId: pageId,
+          after: { studentId, version: page.version, channel: 'app' },
+        });
+        return a;
+      });
+      return { at: ack.seenAt.toISOString(), current: true };
     },
 
     /** A parent's child: published pages of their current section from the last week. */
@@ -419,10 +558,19 @@ export function diaryService(ctx: PlatformContext) {
         sectionId,
         addDays(today, -(DIARY_PARENT_DAYS - 1)),
       );
-      const hw = await homeworkOn(
-        sectionId,
-        rows.map((r) => fromDbDate(r.date)),
-      );
+      const [hw, acks] = await Promise.all([
+        homeworkOn(
+          sectionId,
+          rows.map((r) => fromDbDate(r.date)),
+        ),
+        diaryRepo.childAcks(
+          db,
+          rows.map((r) => r.id),
+          studentId,
+          who.userId,
+        ),
+      ]);
+      const ackOf = new Map(acks.map((a) => [a.pageId, a]));
       return {
         today,
         data: rows.map((p) => {
@@ -440,6 +588,11 @@ export function diaryService(ctx: PlatformContext) {
                 edited: l.edited,
               })),
             homework: hw.get(date) ?? [],
+            ackRequested: p.ackRequested,
+            seen: (() => {
+              const a = ackOf.get(p.id);
+              return a ? { at: a.seenAt.toISOString(), current: a.version === p.version } : null;
+            })(),
           };
         }),
       };

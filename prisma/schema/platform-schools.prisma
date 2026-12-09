@@ -130,6 +130,7 @@ model School {
   diaryPages         DiaryPage[]
   diaryLines         DiaryLine[]
   diaryLineRevisions DiaryLineRevision[]
+  diaryAcks          DiaryAck[]
 
   @@map("schools")
 }

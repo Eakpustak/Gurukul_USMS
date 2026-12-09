@@ -142,6 +142,12 @@ const SHOTS: Shot[] = [
   },
   { name: 'diary', who: 'kavya', path: (c) => `/diary?section=${c.ids.s8A}`, height: 1100 },
   {
+    name: 'diary-seen',
+    who: 'kavya',
+    path: (c) => `/diary?section=${c.ids.s8A}`,
+    act: () => `await click('Seen by'); await wait(800);`,
+  },
+  {
     name: 'diary-history',
     who: 'meena',
     path: (c) =>

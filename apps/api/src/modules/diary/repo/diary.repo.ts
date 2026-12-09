@@ -85,4 +85,29 @@ export const diaryRepo = {
   addRevision(tx: Tx, data: Prisma.DiaryLineRevisionUncheckedCreateInput) {
     return tx.diaryLineRevision.create({ data });
   },
+
+  /** A change to a published page: one more version (slice 2). */
+  bumpVersion(tx: Tx, id: string) {
+    return tx.diaryPage.update({ where: { id }, data: { version: { increment: 1 } } });
+  },
+
+  /* ---------- dia_acks (slice 2) ---------- */
+
+  acks(db: Db | Tx, pageId: string) {
+    return db.diaryAck.findMany({ where: { pageId }, orderBy: { seenAt: 'asc' } });
+  },
+
+  /** One parent's Seen for a child on some pages. */
+  childAcks(db: Db | Tx, pageIds: string[], studentId: string, userId: string) {
+    return db.diaryAck.findMany({ where: { pageId: { in: pageIds }, studentId, userId } });
+  },
+
+  /** Records (or moves up) a parent's Seen for a child on a page. */
+  upsertAck(tx: Tx, pageId: string, studentId: string, userId: string, version: number) {
+    return tx.diaryAck.upsert({
+      where: { pageId_studentId_userId: { pageId, studentId, userId } },
+      create: { pageId, studentId, userId, version },
+      update: { version, seenAt: new Date() },
+    });
+  },
 };

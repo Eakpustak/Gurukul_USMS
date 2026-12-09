@@ -97,4 +97,14 @@ Click the pencil on a line to change it, or the bin to remove it. Before publish
 
 ![The earlier wording of a corrected line](../images/diary-history.png)
 
+### Asking parents to tap Seen
+
+When parents must not miss something on the page (a form to sign, a change in timings), turn on **Ask parents to tap Seen** under the page's status. On a published page the section's parents are told at once; on a draft the publish message asks them. Parents tap **Seen** on the **Class diary** card.
+
+Click **Seen by … of …** to see the section in roll order: **Seen**, **Not yet**, or **Seen before a change** if you changed the page after they confirmed (they are asked to tap Seen again). Any of a child's parents tapping Seen counts.
+
+![Who has seen the diary](../images/diary-seen.png)
+
+> **Note:** Seen shows that a parent read the page in the app. It isn't their consent to anything.
+
 If your school uses **Homework**, homework set that day shows on the page under **Homework set this day**, and on the parents' diary too. Change it on the **Homework** page.

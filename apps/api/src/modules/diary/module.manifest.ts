@@ -8,7 +8,7 @@ export default defineModule<PlatformContext>({
   name: 'Class diary',
   description:
     'A page a day per section: classwork, reminders and remarks; parents see it once published.',
-  version: '0.1.0',
+  version: '0.2.0',
   group: 'academics',
   icon: 'book-open-text',
   defaultEnabled: false,
@@ -27,6 +27,10 @@ export default defineModule<PlatformContext>({
       description: 'Publish a day’s diary to parents (teachers: class teacher of the section)',
     },
     { key: DIARY_PERMISSIONS.childRead, description: "See your own child's class diary (parents)" },
+    {
+      key: DIARY_PERMISSIONS.acknowledge,
+      description: "Confirm you've seen your own child's class diary (parents)",
+    },
   ],
   flags: [],
   widgets: [],

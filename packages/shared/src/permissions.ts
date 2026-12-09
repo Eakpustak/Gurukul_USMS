@@ -303,6 +303,7 @@ export const SYSTEM_ROLES: readonly SystemRoleSeed[] = [
       { permission: HOMEWORK_PERMISSIONS.handIn, scope: 'own-children' },
       { permission: LIBRARY_PERMISSIONS.childRead, scope: 'own-children' },
       { permission: DIARY_PERMISSIONS.childRead, scope: 'own-children' },
+      { permission: DIARY_PERMISSIONS.acknowledge, scope: 'own-children' },
     ],
   },
   {

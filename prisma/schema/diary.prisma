@@ -28,7 +28,12 @@ model DiaryPage {
   createdBy      String?      @map("created_by") @db.Uuid
   createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz
   updatedAt      DateTime     @updatedAt @map("updated_at") @db.Timestamptz
+  /// The class teacher asked parents to confirm they've seen it (slice 2).
+  ackRequested   Boolean      @default(false) @map("ack_requested")
+  /// 0 while a draft; 1 when published, +1 for every change after that.
+  version        Int          @default(0)
   lines          DiaryLine[]
+  acks           DiaryAck[]
 
   @@unique([schoolId, sectionId, date])
   @@index([sectionId, date])
@@ -78,4 +83,27 @@ model DiaryLineRevision {
 
   @@index([lineId])
   @@map("dia_line_revisions")
+}
+
+/// A parent's "Seen" for a child on a published page that asks for it (diary.md §13 (9)–(13)).
+/// Not consent: it only records that the page was opened and confirmed in the app.
+model DiaryAck {
+  id        String    @id @default(uuid(7)) @db.Uuid
+  schoolId  String    @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school    School    @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  pageId    String    @map("page_id") @db.Uuid
+  page      DiaryPage @relation(fields: [pageId], references: [id], onDelete: Restrict)
+  studentId String    @map("student_id") @db.Uuid
+  student   Student   @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  /// The guardian's login.
+  userId    String    @map("user_id") @db.Uuid
+  /// The page version seen (a later "Seen" moves it up).
+  version   Int
+  /// app (DB check); other channels later.
+  channel   String    @default("app")
+  seenAt    DateTime  @default(now()) @map("seen_at") @db.Timestamptz
+
+  @@unique([pageId, studentId, userId])
+  @@index([pageId])
+  @@map("dia_acks")
 }

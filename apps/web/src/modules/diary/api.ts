@@ -32,7 +32,8 @@ type Action =
   | { kind: 'add'; body: DiaryLineInput }
   | { kind: 'edit'; id: string; text: string }
   | { kind: 'remove'; id: string }
-  | { kind: 'publish'; pageId: string };
+  | { kind: 'publish'; pageId: string }
+  | { kind: 'ask'; pageId: string; ask: boolean };
 
 /** Every change to a page; each answers with the fresh page, which goes straight into the cache. */
 export function useDiaryAction() {
@@ -57,8 +58,42 @@ export function useDiaryAction() {
           return unwrap(
             api.POST('/api/v1/diary/pages/{id}/publish', { params: { path: { id: a.pageId } } }),
           ) as never;
+        case 'ask':
+          return unwrap(
+            api.POST('/api/v1/diary/pages/{id}/ack', {
+              params: { path: { id: a.pageId } },
+              body: { ask: a.ask },
+            }),
+          ) as never;
       }
     },
-    onSuccess: (page) => qc.setQueryData([...diaryKey, 'page', page.sectionId, page.date], page),
+    onSuccess: (page) => {
+      qc.setQueryData([...diaryKey, 'page', page.sectionId, page.date], page);
+      if (page.id) void qc.invalidateQueries({ queryKey: [...diaryKey, 'acks', page.id] });
+    },
+  });
+}
+
+/** Who in the section has confirmed a page (slice 2). */
+export function useDiaryAcks(pageId: string | null) {
+  return useQuery({
+    queryKey: [...diaryKey, 'acks', pageId],
+    enabled: !!pageId,
+    queryFn: () =>
+      unwrap(api.GET('/api/v1/diary/pages/{id}/acks', { params: { path: { id: pageId! } } })),
+  });
+}
+
+/** A parent taps Seen on their child's page. */
+export function useDiarySeen(studentId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (pageId: string) =>
+      unwrap(
+        api.POST('/api/v1/diary/children/{studentId}/pages/{pageId}/seen', {
+          params: { path: { studentId, pageId } },
+        }),
+      ),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: [...diaryKey, 'child', studentId] }),
   });
 }

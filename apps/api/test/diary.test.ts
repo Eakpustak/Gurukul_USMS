@@ -421,3 +421,124 @@ describe('diary — publishing and parents', () => {
     await setModule(t, 'diary', true);
   });
 });
+
+describe('diary — parents confirm "Seen" (slice 2)', () => {
+  const pageOf = async (sectionId: string, date: string, token = office) =>
+    (await api('GET', `/diary/page?sectionId=${sectionId}&date=${date}`, token)).json();
+  const asked = (userId: string) =>
+    t.db.notification.findMany({ where: { userId, type: 'diary.page.ack_requested' } });
+
+  it('the class teacher asks on a published page; parents are told once', async () => {
+    const page = await pageOf(secA, TODAY);
+    expect(page).toMatchObject({ ackRequested: false, acks: null, canAsk: true });
+    expect(
+      (await api('POST', `/diary/pages/${page.id}/ack`, mathsTeacher, { ask: true })).statusCode,
+    ).toBe(403);
+
+    const res = await api('POST', `/diary/pages/${page.id}/ack`, classTeacherA, { ask: true });
+    expect(res.statusCode, res.body).toBe(200);
+    expect(res.json()).toMatchObject({
+      ackRequested: true,
+      acks: { seen: 0, current: 0, total: 1 },
+    });
+    await api('POST', `/diary/pages/${page.id}/ack`, classTeacherA, { ask: true });
+    expect(await asked(parentA.id)).toHaveLength(1);
+    expect(await asked(parentB.id)).toHaveLength(0);
+  });
+
+  it('a parent taps Seen; staff see who has, and a change asks for it again', async () => {
+    const page = await pageOf(secA, TODAY);
+    const card = (await api('GET', `/diary/children/${kids.Asha}`, parentA.token)).json().data[0];
+    expect(card).toMatchObject({ id: page.id, ackRequested: true, seen: null });
+
+    const url = `/diary/children/${kids.Asha}/pages/${page.id}/seen`;
+    // Another parent can't confirm for Asha, nor for their own child on 6-A's page.
+    expect((await api('POST', url, parentB.token)).statusCode).toBe(404);
+    expect(
+      (await api('POST', `/diary/children/${kids.Dev}/pages/${page.id}/seen`, parentB.token))
+        .statusCode,
+    ).toBe(404);
+    // Staff can't use the parent route.
+    expect((await api('POST', url, office)).statusCode).toBe(403);
+
+    const seen = await api('POST', url, parentA.token);
+    expect(seen.statusCode, seen.body).toBe(200);
+    expect(seen.json().current).toBe(true);
+
+    const acks = (await api('GET', `/diary/pages/${page.id}/acks`, mathsTeacher)).json();
+    expect(acks.data).toEqual([
+      expect.objectContaining({
+        name: expect.stringContaining('Asha'),
+        seen: expect.objectContaining({ current: true }),
+      }),
+    ]);
+    expect((await pageOf(secA, TODAY)).acks).toEqual({ seen: 1, current: 1, total: 1 });
+    expect((await api('GET', `/diary/pages/${page.id}/acks`, otherTeacher)).statusCode).toBe(404);
+
+    // A change after that: the Seen is for an earlier version until the parent confirms again.
+    const v = (await pageOf(secA, TODAY)).version;
+    const maths = page.lines.find(
+      (l: { subjectName: string | null }) => l.subjectName === 'Mathematics',
+    );
+    const changed = await api('PATCH', `/diary/lines/${maths.id}`, mathsTeacher, {
+      text: 'Fractions: like and unlike fractions, pages 42–44.',
+    });
+    expect(changed.json()).toMatchObject({
+      version: v + 1,
+      acks: { seen: 1, current: 0, total: 1 },
+    });
+    const again = (await api('GET', `/diary/children/${kids.Asha}`, parentA.token)).json().data[0];
+    expect(again.seen.current).toBe(false);
+    await api('POST', url, parentA.token);
+    expect((await pageOf(secA, TODAY)).acks).toEqual({ seen: 1, current: 1, total: 1 });
+
+    const trail = await t.db.auditLog.findMany({
+      where: { entity: 'diary_page', entityId: page.id },
+      orderBy: { at: 'asc' },
+    });
+    expect(trail.map((e) => e.action)).toEqual([
+      'diary.page.publish',
+      'diary.page.ack_request',
+      'diary.page.seen',
+      'diary.page.seen',
+    ]);
+  });
+
+  it('asking on a draft says so when published; stopping asking refuses Seen', async () => {
+    const draft = (
+      await api(
+        'POST',
+        '/diary/lines',
+        office,
+        line(secB, {
+          date: addDays(TODAY, -2),
+          kind: 'reminder',
+          subjectId: null,
+          text: 'Sign the trip form.',
+        }),
+      )
+    ).json();
+    expect(
+      (await api('POST', `/diary/pages/${draft.id}/ack`, office, { ask: true })).json().acks,
+    ).toBeNull();
+    expect(await asked(parentB.id)).toHaveLength(0);
+    await api('POST', `/diary/pages/${draft.id}/publish`, office);
+    const told = await t.db.notification.findFirst({
+      where: {
+        userId: parentB.id,
+        type: 'diary.page.published',
+        data: { path: ['pageId'], equals: draft.id },
+      },
+    });
+    expect(told?.body).toContain('Seen');
+
+    const url = `/diary/children/${kids.Dev}/pages/${draft.id}/seen`;
+    expect(
+      (await api('POST', `/diary/pages/${draft.id}/ack`, office, { ask: false })).json(),
+    ).toMatchObject({
+      ackRequested: false,
+      acks: null,
+    });
+    expect((await api('POST', url, parentB.token)).statusCode).toBe(409);
+  });
+});

@@ -1105,7 +1105,10 @@ export async function seedDemoSchool(databaseUrl: string, filesDir: string) {
         null,
         'A lively day: the class asked good questions in Science.',
       );
+      await api('kavya', 'POST', `/diary/pages/${t.id}/ack`, { ask: true });
       await api('kavya', 'POST', `/diary/pages/${t.id}/publish`);
+      // Aarav's parent has confirmed today's page.
+      await api('parent', 'POST', `/diary/children/${aarav}/pages/${t.id}/seen`);
     });
 
     // Let after-commit work (notifications) finish.

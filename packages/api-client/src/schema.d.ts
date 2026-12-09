@@ -22869,8 +22869,16 @@ export interface paths {
                                 title: string;
                                 dueOn: string;
                             }[];
+                            ackRequested: boolean;
+                            version: number;
+                            acks: {
+                                seen: number;
+                                current: number;
+                                total: number;
+                            } | null;
                             canWrite: boolean;
                             canPublish: boolean;
+                            canAsk: boolean;
                         };
                     };
                 };
@@ -22972,8 +22980,16 @@ export interface paths {
                                 title: string;
                                 dueOn: string;
                             }[];
+                            ackRequested: boolean;
+                            version: number;
+                            acks: {
+                                seen: number;
+                                current: number;
+                                total: number;
+                            } | null;
                             canWrite: boolean;
                             canPublish: boolean;
+                            canAsk: boolean;
                         };
                     };
                 };
@@ -23063,8 +23079,16 @@ export interface paths {
                                 title: string;
                                 dueOn: string;
                             }[];
+                            ackRequested: boolean;
+                            version: number;
+                            acks: {
+                                seen: number;
+                                current: number;
+                                total: number;
+                            } | null;
                             canWrite: boolean;
                             canPublish: boolean;
+                            canAsk: boolean;
                         };
                     };
                 };
@@ -23146,8 +23170,16 @@ export interface paths {
                                 title: string;
                                 dueOn: string;
                             }[];
+                            ackRequested: boolean;
+                            version: number;
+                            acks: {
+                                seen: number;
+                                current: number;
+                                total: number;
+                            } | null;
                             canWrite: boolean;
                             canPublish: boolean;
+                            canAsk: boolean;
                         };
                     };
                 };
@@ -23232,8 +23264,16 @@ export interface paths {
                                 title: string;
                                 dueOn: string;
                             }[];
+                            ackRequested: boolean;
+                            version: number;
+                            acks: {
+                                seen: number;
+                                current: number;
+                                total: number;
+                            } | null;
                             canWrite: boolean;
                             canPublish: boolean;
+                            canAsk: boolean;
                         };
                     };
                 };
@@ -23290,6 +23330,11 @@ export interface paths {
                                     title: string;
                                     dueOn: string;
                                 }[];
+                                ackRequested: boolean;
+                                seen: {
+                                    at: string;
+                                    current: boolean;
+                                } | null;
                             }[];
                         };
                     };
@@ -23298,6 +23343,202 @@ export interface paths {
         };
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/diary/pages/{id}/ack": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ask parents to confirm they’ve seen a page, or stop asking (told once if already published) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        ask: boolean;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            id: string | null;
+                            /** Format: uuid */
+                            sectionId: string;
+                            sectionLabel: string;
+                            date: string;
+                            /** @enum {string} */
+                            status: "empty" | "draft" | "published";
+                            publishedAt: string | null;
+                            lines: {
+                                /** Format: uuid */
+                                id: string;
+                                /** @enum {string} */
+                                kind: "classwork" | "reminder" | "remark";
+                                subjectId: string | null;
+                                subjectName: string | null;
+                                text: string;
+                                edited: boolean;
+                                canEdit: boolean;
+                                history: {
+                                    text: string;
+                                    /** @enum {string} */
+                                    action: "edited" | "removed";
+                                    at: string;
+                                }[];
+                                updatedAt: string;
+                            }[];
+                            removed: {
+                                /** Format: uuid */
+                                id: string;
+                                /** @enum {string} */
+                                kind: "classwork" | "reminder" | "remark";
+                                subjectId: string | null;
+                                subjectName: string | null;
+                                text: string;
+                                edited: boolean;
+                                canEdit: boolean;
+                                history: {
+                                    text: string;
+                                    /** @enum {string} */
+                                    action: "edited" | "removed";
+                                    at: string;
+                                }[];
+                                updatedAt: string;
+                            }[];
+                            homework: {
+                                subjectName: string;
+                                title: string;
+                                dueOn: string;
+                            }[];
+                            ackRequested: boolean;
+                            version: number;
+                            acks: {
+                                seen: number;
+                                current: number;
+                                total: number;
+                            } | null;
+                            canWrite: boolean;
+                            canPublish: boolean;
+                            canAsk: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/diary/pages/{id}/acks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Who in the section has confirmed the page, in roll order */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            version: number;
+                            data: {
+                                /** Format: uuid */
+                                studentId: string;
+                                name: string;
+                                rollNo: number | null;
+                                seen: {
+                                    at: string;
+                                    current: boolean;
+                                } | null;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/diary/children/{studentId}/pages/{pageId}/seen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** A parent confirms they’ve seen their child’s class diary page */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    studentId: string;
+                    pageId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            at: string;
+                            current: boolean;
+                        };
+                    };
+                };
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;

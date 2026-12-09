@@ -1,6 +1,7 @@
 import { Link, useNavigate, useSearch } from '@tanstack/react-router';
 import {
   BookOpenText,
+  CircleCheck,
   ChevronLeft,
   ChevronRight,
   History,
@@ -23,16 +24,19 @@ import {
   Badge,
   Button,
   Card,
+  Dialog,
+  DialogContent,
   EmptyState,
   ErrorState,
   Field,
   Input,
   Skeleton,
+  Switch,
   inputClass,
   toast,
 } from '@usms/ui';
 import { ApiError } from '../../../lib/api';
-import { useDiaryAction, useDiaryOptions, useDiaryPage } from '../api';
+import { useDiaryAction, useDiaryAcks, useDiaryOptions, useDiaryPage } from '../api';
 import { dayLabel, shiftDay } from '../dates';
 
 // Module routes are registered at runtime, so their paths aren't in the router's literal types.
@@ -229,6 +233,7 @@ function PageView({ page, section, today }: { page: Page; section: Section; toda
               </Button>
             ) : null}
           </div>
+          {page.canAsk || page.ackRequested ? <AckRow page={page} /> : null}
         </Card>
 
         {groups.length ? (
@@ -612,5 +617,110 @@ function HomeworkSet({ page }: { page: Page }) {
         .
       </p>
     </Card>
+  );
+}
+
+/** Ask parents to tap Seen (class teacher / office), and how many have (slice 2). */
+function AckRow({ page }: { page: Page }) {
+  const act = useDiaryAction();
+  const [open, setOpen] = useState(false);
+  const id = `ack-${page.id}`;
+  return (
+    <div className="flex basis-full flex-wrap items-center justify-between gap-3 border-t border-border pt-3">
+      <div className="flex items-center gap-3">
+        {page.canAsk ? (
+          <Switch
+            id={id}
+            checked={page.ackRequested}
+            disabled={act.isPending}
+            onCheckedChange={(ask) =>
+              act.mutate(
+                { kind: 'ask', pageId: page.id!, ask },
+                {
+                  onSuccess: (p) =>
+                    toast.success(ask ? 'Parents asked to confirm' : 'No longer asking', {
+                      description:
+                        ask && p.status === 'published'
+                          ? `${p.sectionLabel}'s parents told in the app`
+                          : undefined,
+                    }),
+                  onError: (e) => toast.error('Couldn’t change it', { description: e.message }),
+                },
+              )
+            }
+          />
+        ) : null}
+        <label htmlFor={id} className="flex flex-col text-sm">
+          <span>Ask parents to tap Seen</span>
+          <span className="text-xs text-muted">
+            {page.status === 'published'
+              ? 'Parents are told when you turn this on.'
+              : 'The publish message will ask them.'}
+          </span>
+        </label>
+      </div>
+      {page.acks ? (
+        <Button variant="outline" size="sm" onClick={() => setOpen(true)}>
+          <CircleCheck /> Seen by {page.acks.seen} of {page.acks.total}
+          {page.acks.current < page.acks.seen
+            ? ` (${page.acks.seen - page.acks.current} earlier)`
+            : ''}
+        </Button>
+      ) : null}
+      <AcksDialog
+        pageId={open ? page.id : null}
+        label={page.sectionLabel}
+        onClose={() => setOpen(false)}
+      />
+    </div>
+  );
+}
+
+function AcksDialog({
+  pageId,
+  label,
+  onClose,
+}: {
+  pageId: string | null;
+  label: string;
+  onClose: () => void;
+}) {
+  const q = useDiaryAcks(pageId);
+  return (
+    <Dialog open={!!pageId} onOpenChange={(o) => (o ? undefined : onClose())}>
+      <DialogContent
+        variant="sheet"
+        className="sm:max-w-lg"
+        title={`Who has seen it: ${label}`}
+        description="Any of a child's parents tapping Seen counts. It records that they read it, not consent."
+      >
+        {q.isError ? (
+          <ErrorState detail={q.error.message} onRetry={() => void q.refetch()} />
+        ) : !q.data ? (
+          <Skeleton className="h-40" aria-busy />
+        ) : !q.data.data.length ? (
+          <p className="text-sm text-muted">No children in this section.</p>
+        ) : (
+          <ul className="flex flex-col divide-y divide-border">
+            {q.data.data.map((x) => (
+              <li key={x.studentId} className="flex items-center gap-3 py-2">
+                <span className="w-8 text-right text-sm text-muted tabular-nums">
+                  {x.rollNo ?? '—'}
+                </span>
+                <span className="min-w-0 flex-1 truncate">{x.name}</span>
+                {x.seen ? (
+                  <Badge tone={x.seen.current ? 'success' : 'warning'}>
+                    {x.seen.current ? 'Seen' : 'Seen before a change'} ·{' '}
+                    {atFmt.format(new Date(x.seen.at))}
+                  </Badge>
+                ) : (
+                  <Badge tone="neutral">Not yet</Badge>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+      </DialogContent>
+    </Dialog>
   );
 }

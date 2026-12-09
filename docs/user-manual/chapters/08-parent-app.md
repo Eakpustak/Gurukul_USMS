@@ -14,7 +14,7 @@ The home screen has a card for each part of school life:
 - **Leave**: ask for leave for a day or a few days, and see the teacher's answer.
 - **Notices**: the latest notices for them.
 - **Homework**: what's due, soonest first, and the last two weeks' homework. Tap one to see its details and hand it in.
-- **Class diary**: the class's diary for the latest day, with what each subject covered, reminders and the homework set that day; **Show the last n days** opens the week.
+- **Class diary**: the class's diary for the latest day, with what each subject covered, reminders and the homework set that day; **Show the last n days** opens the week. When the class teacher asks, tap **Seen** to confirm you've read it.
 - **Coming up**: events and holidays in the next 30 days.
 - **Library**: notes, worksheets and links for the child's class (see _Library_).
 - **Fees**: what to pay today, each installment, late fines and receipts. Parents can **pay online** when the school has set up online payments.

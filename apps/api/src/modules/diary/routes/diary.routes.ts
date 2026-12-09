@@ -1,7 +1,10 @@
 import type { FastifyInstance } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import {
+  ChildDiaryPageParamsSchema,
   ChildDiaryParamsSchema,
+  DiaryAckRequestSchema,
+  DiaryAcksSchema,
   ChildDiarySchema,
   DIARY_PERMISSIONS,
   DiaryLineIdParamsSchema,
@@ -12,6 +15,7 @@ import {
   DiaryPageQuerySchema,
   DiaryPageSchema,
 } from '@usms/shared';
+import { z } from 'zod';
 import type { PlatformContext } from '../../../platform/context.js';
 import { auditMeta } from '../../../platform/http/meta.js';
 import { diaryService } from '../services/diary.service.js';
@@ -124,5 +128,51 @@ export async function diaryRoutes(app: FastifyInstance, ctx: PlatformContext) {
       },
     },
     (req) => svc.child(req.principal!, req.params.studentId),
+  );
+
+  // ---------- Slice 2: parents confirm "Seen" ----------
+
+  r.post(
+    '/pages/:id/ack',
+    {
+      ...guard(P.publish),
+      schema: {
+        tags,
+        summary:
+          'Ask parents to confirm they’ve seen a page, or stop asking (told once if already published)',
+        params: DiaryPageIdParamsSchema,
+        body: DiaryAckRequestSchema,
+        response: { 200: DiaryPageSchema },
+      },
+    },
+    (req) => svc.ask(req.principal!, req.params.id, req.body.ask, auditMeta(req)),
+  );
+
+  r.get(
+    '/pages/:id/acks',
+    {
+      ...guard(P.read),
+      schema: {
+        tags,
+        summary: 'Who in the section has confirmed the page, in roll order',
+        params: DiaryPageIdParamsSchema,
+        response: { 200: DiaryAcksSchema },
+      },
+    },
+    (req) => svc.acks(req.principal!, req.params.id),
+  );
+
+  r.post(
+    '/children/:studentId/pages/:pageId/seen',
+    {
+      ...guard(P.acknowledge),
+      schema: {
+        tags,
+        summary: 'A parent confirms they’ve seen their child’s class diary page',
+        params: ChildDiaryPageParamsSchema,
+        response: { 200: z.object({ at: z.string(), current: z.boolean() }) },
+      },
+    },
+    (req) => svc.seen(req.principal!, req.params.studentId, req.params.pageId, auditMeta(req)),
   );
 }

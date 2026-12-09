@@ -11,6 +11,8 @@ export const DIARY_PERMISSIONS = {
   publish: 'diary:entry:publish',
   /** A parent's view of their child's class diary. */
   childRead: 'diary:entry:child-read',
+  /** A parent confirms "Seen" on a page that asks for it (slice 2). */
+  acknowledge: 'diary:entry:acknowledge',
 } as const;
 
 export const DIARY_LINE_KINDS = ['classwork', 'reminder', 'remark'] as const;
@@ -90,9 +92,19 @@ export const DiaryPageSchema = z.object({
   /** Lines removed after publishing (kept with their history; staff only). */
   removed: z.array(DiaryLineSchema),
   homework: z.array(DiaryHomeworkSchema),
+  /** Parents are asked to confirm they've seen it (slice 2). */
+  ackRequested: z.boolean(),
+  /** 0 while a draft; 1 when published, +1 for every change after that. */
+  version: z.number().int(),
+  /** Children whose parents confirmed (any version / this version) out of the section; published pages that ask only. */
+  acks: z
+    .object({ seen: z.number().int(), current: z.number().int(), total: z.number().int() })
+    .nullable(),
   /** The user may add lines (for some subject or a general line). */
   canWrite: z.boolean(),
   canPublish: z.boolean(),
+  /** The user may ask parents to confirm, or stop asking (class teacher / office). */
+  canAsk: z.boolean(),
 });
 export type DiaryPage = z.infer<typeof DiaryPageSchema>;
 
@@ -114,6 +126,25 @@ export const DiaryOptionsSchema = z.object({
 });
 export type DiaryOptions = z.infer<typeof DiaryOptionsSchema>;
 
+export const DiaryAckRequestSchema = z.object({ ask: z.boolean() });
+
+/** Who in the section has confirmed a page, in roll order (slice 2). */
+export const DiaryAcksSchema = z.object({
+  version: z.number().int(),
+  data: z.array(
+    z.object({
+      studentId: z.uuid(),
+      name: z.string(),
+      rollNo: z.number().int().nullable(),
+      /** Latest "Seen" from any of the child's parents; null = not yet. */
+      seen: z.object({ at: z.string(), current: z.boolean() }).nullable(),
+    }),
+  ),
+});
+export type DiaryAcks = z.infer<typeof DiaryAcksSchema>;
+
+export const ChildDiaryPageParamsSchema = z.object({ studentId: z.uuid(), pageId: z.uuid() });
+
 export const ChildDiaryParamsSchema = z.object({ studentId: z.uuid() });
 export const ChildDiarySchema = z.object({
   today: z.string(),
@@ -132,6 +163,10 @@ export const ChildDiarySchema = z.object({
         }),
       ),
       homework: z.array(DiaryHomeworkSchema),
+      /** The class teacher asks parents to tap Seen. */
+      ackRequested: z.boolean(),
+      /** This parent's Seen for this child; `current` = after the latest change. */
+      seen: z.object({ at: z.string(), current: z.boolean() }).nullable(),
     }),
   ),
 });

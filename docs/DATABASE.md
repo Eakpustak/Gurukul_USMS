@@ -137,6 +137,8 @@ Constraints: `fees_payments.idempotency_key` unique; **receipts never hard-delet
 
 **Implemented (slice 1, migration `diary`):** `dia_pages(id, school_id, academic_year_id → academic_years restrict, section_id → sections restrict, date, status check draft|published, published_at (check: set when published), published_by, created_by, timestamps)`, unique (school_id, section_id, date) · `dia_lines(id, school_id, page_id → dia_pages restrict, kind check classwork|reminder|remark, subject_id → subjects restrict (check: classwork needs one), text 2–1000 (never audited), edited, removed_at, removed_by, created_by, updated_by, timestamps)` · `dia_line_revisions(id, school_id, line_id → dia_lines restrict, text, action check edited|removed, changed_by, created_at)`, written only once a page is published, never updated. All with RLS.
 
+**Slice 2 (migration `diary_acks`):** `dia_pages.ack_requested`, `dia_pages.version` (0 for drafts, 1 on publish, +1 per later change; check) · `dia_acks(id, school_id, page_id → dia_pages restrict, student_id → students restrict, user_id (guardian login), version ≥ 1, channel check app, seen_at)`, unique (page_id, student_id, user_id), RLS. A read receipt, not consent.
+
 ### transport (`trn_*`) · hostel (`hst_*`) · inventory (`inv_*`) · health (`hlt_*`) · visitors (`vis_*`) · payroll (`pay_*`) · expenses (`exp_*`) · helpdesk (`hd_*`) · alumni (`alm_*`)
 
 Defined in each `docs/modules/<key>.md` when the module starts (Phase 7+). Same conventions apply.

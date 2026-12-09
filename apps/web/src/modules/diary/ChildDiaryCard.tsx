@@ -1,14 +1,15 @@
-import { BookOpenText, NotebookPen } from 'lucide-react';
+import { BookOpenText, CircleCheck, NotebookPen } from 'lucide-react';
 import { useState } from 'react';
 import { DIARY_LINE_KIND_LABEL } from '@usms/shared';
-import { Badge, Card, ErrorState, Skeleton } from '@usms/ui';
+import { Badge, Button, Card, ErrorState, Skeleton, toast } from '@usms/ui';
 import type { ChildCardProps } from '../../app/module-kit';
-import { useChildDiary } from './api';
+import { useChildDiary, useDiarySeen } from './api';
 import { dayLabel } from './dates';
 
 /** Parent home card: the class diary of the child's section, newest day first (last 7 days). */
 export default function ChildDiaryCard({ studentId, firstName }: ChildCardProps) {
   const q = useChildDiary(studentId);
+  const seen = useDiarySeen(studentId);
   const [all, setAll] = useState(false);
 
   if (q.isError)
@@ -60,6 +61,34 @@ export default function ChildDiaryCard({ studentId, firstName }: ChildCardProps)
                     </span>
                   ))}
                 </div>
+              ) : null}
+              {d.ackRequested ? (
+                d.seen?.current ? (
+                  <span className="flex items-center gap-1.5 text-sm text-success">
+                    <CircleCheck className="size-4" aria-hidden /> You’ve confirmed you saw this
+                  </span>
+                ) : (
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Button
+                      variant="primary"
+                      size="sm"
+                      loading={seen.isPending && seen.variables === d.id}
+                      onClick={() =>
+                        seen.mutate(d.id, {
+                          onError: (e) =>
+                            toast.error('Couldn’t confirm', { description: e.message }),
+                        })
+                      }
+                    >
+                      <CircleCheck /> Seen
+                    </Button>
+                    <span className="text-xs text-muted">
+                      {d.seen
+                        ? 'Changed since you confirmed. Tap Seen again.'
+                        : 'The class teacher asks you to confirm you’ve read this.'}
+                    </span>
+                  </div>
+                )
               ) : null}
             </section>
           ))}
