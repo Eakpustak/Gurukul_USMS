@@ -29,3 +29,4 @@ export * from './schemas/billing.js';
 export * from './schemas/gst.js';
 export * from './schemas/homework.js';
 export * from './schemas/library.js';
+export * from './schemas/diary.js';

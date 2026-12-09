@@ -63,6 +63,7 @@ import { EXAMS_PERMISSIONS } from './schemas/exams.js';
 import { TIMETABLE_PERMISSIONS } from './schemas/timetable.js';
 import { HOMEWORK_PERMISSIONS } from './schemas/homework.js';
 import { LIBRARY_PERMISSIONS } from './schemas/library.js';
+import { DIARY_PERMISSIONS } from './schemas/diary.js';
 
 const all = (permission: string) => ({ permission, scope: 'all' as const });
 const ownClass = (permission: string) => ({ permission, scope: 'own-class' as const });
@@ -132,6 +133,9 @@ export const SYSTEM_ROLES: readonly SystemRoleSeed[] = [
       all(HOMEWORK_PERMISSIONS.manage),
       all(LIBRARY_PERMISSIONS.read),
       all(LIBRARY_PERMISSIONS.manage),
+      all(DIARY_PERMISSIONS.read),
+      all(DIARY_PERMISSIONS.write),
+      all(DIARY_PERMISSIONS.publish),
     ],
   },
   {
@@ -182,6 +186,9 @@ export const SYSTEM_ROLES: readonly SystemRoleSeed[] = [
       all(HOMEWORK_PERMISSIONS.manage),
       all(LIBRARY_PERMISSIONS.read),
       all(LIBRARY_PERMISSIONS.manage),
+      all(DIARY_PERMISSIONS.read),
+      all(DIARY_PERMISSIONS.write),
+      all(DIARY_PERMISSIONS.publish),
     ],
   },
   {
@@ -241,6 +248,9 @@ export const SYSTEM_ROLES: readonly SystemRoleSeed[] = [
       ownClass(HOMEWORK_PERMISSIONS.manage),
       all(LIBRARY_PERMISSIONS.read),
       ownClass(LIBRARY_PERMISSIONS.manage),
+      ownClass(DIARY_PERMISSIONS.read),
+      ownClass(DIARY_PERMISSIONS.write),
+      ownClass(DIARY_PERMISSIONS.publish),
     ],
   },
   {
@@ -271,6 +281,9 @@ export const SYSTEM_ROLES: readonly SystemRoleSeed[] = [
       ownClass(HOMEWORK_PERMISSIONS.manage),
       all(LIBRARY_PERMISSIONS.read),
       ownClass(LIBRARY_PERMISSIONS.manage),
+      ownClass(DIARY_PERMISSIONS.read),
+      ownClass(DIARY_PERMISSIONS.write),
+      ownClass(DIARY_PERMISSIONS.publish),
     ],
   },
   {
@@ -289,6 +302,7 @@ export const SYSTEM_ROLES: readonly SystemRoleSeed[] = [
       { permission: HOMEWORK_PERMISSIONS.childRead, scope: 'own-children' },
       { permission: HOMEWORK_PERMISSIONS.handIn, scope: 'own-children' },
       { permission: LIBRARY_PERMISSIONS.childRead, scope: 'own-children' },
+      { permission: DIARY_PERMISSIONS.childRead, scope: 'own-children' },
     ],
   },
   {

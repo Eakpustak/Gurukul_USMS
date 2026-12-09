@@ -81,6 +81,8 @@ REST + OpenAPI 3.1, generated from Zod schemas. Base: `/api/v1`. Interactive doc
 
 **library (digital resources v1)** — ✅ `GET /library/options` · `GET|POST /library/resources` (filters class, subject, category, status, q) · `GET|PATCH|DELETE /library/resources/:id` (delete = drafts) · `PUT /library/resources/:id/file` · `POST /library/resources/:id/publish|archive` · `GET /library/children/:studentId` (parent) (slice 1; `docs/modules/library.md §6`). Homework links: see **homework** slice 4. Planned: availability dates, version history, activity counts
 
+**diary** — ✅ `GET /diary/options` · `GET /diary/page?sectionId&date` · `POST /diary/lines` (makes the day's draft page) · `PATCH|DELETE /diary/lines/:id` (published pages keep the earlier wording) · `POST /diary/pages/:id/publish` (tells the section's parents once) · `GET /diary/children/:studentId` (parent, last 7 days) (slice 1; `docs/modules/diary.md §6`).
+
 **exams** — `/exams` `/exams/:id/papers` `/exams/:id/marks` (grid PUT) · `POST /exams/:id/lock` `/publish` · `GET /exams/:id/report-cards` (PDF/zip) · `/exams/grade-scales` · `GET /exams/:id/hall-tickets`
 
 **fees** — `/fees/heads` `/fees/structures` `/fees/concessions` · `GET /fees/students/:id/ledger` · `POST /fees/invoices/generate` · `POST /fees/payments` (idempotent) · `POST /fees/payments/:id/cancel` · `GET /fees/payments/:id/receipt` (PDF) · `POST /fees/online/orders` · `POST /fees/online/webhook` (signature-verified, no auth) · `GET /fees/reports/{collection,dues,defaulters,day-end}` · `POST /fees/reminders`

@@ -127,5 +127,9 @@ model School {
   libraryResources       LibraryResource[]
   libraryResourceTargets LibraryResourceTarget[]
 
+  diaryPages         DiaryPage[]
+  diaryLines         DiaryLine[]
+  diaryLineRevisions DiaryLineRevision[]
+
   @@map("schools")
 }

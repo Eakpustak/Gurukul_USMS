@@ -22741,6 +22741,569 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/diary/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Sections you may see this year, what you may write in each and where you publish */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            today: string;
+                            yearStart: string | null;
+                            sections: {
+                                /** Format: uuid */
+                                id: string;
+                                label: string;
+                                canWriteGeneral: boolean;
+                                canPublish: boolean;
+                                subjects: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                    canWrite: boolean;
+                                }[];
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/diary/page": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A section’s diary page for one day (empty when nothing is written yet) */
+        get: {
+            parameters: {
+                query: {
+                    sectionId: string;
+                    date: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            id: string | null;
+                            /** Format: uuid */
+                            sectionId: string;
+                            sectionLabel: string;
+                            date: string;
+                            /** @enum {string} */
+                            status: "empty" | "draft" | "published";
+                            publishedAt: string | null;
+                            lines: {
+                                /** Format: uuid */
+                                id: string;
+                                /** @enum {string} */
+                                kind: "classwork" | "reminder" | "remark";
+                                subjectId: string | null;
+                                subjectName: string | null;
+                                text: string;
+                                edited: boolean;
+                                canEdit: boolean;
+                                history: {
+                                    text: string;
+                                    /** @enum {string} */
+                                    action: "edited" | "removed";
+                                    at: string;
+                                }[];
+                                updatedAt: string;
+                            }[];
+                            removed: {
+                                /** Format: uuid */
+                                id: string;
+                                /** @enum {string} */
+                                kind: "classwork" | "reminder" | "remark";
+                                subjectId: string | null;
+                                subjectName: string | null;
+                                text: string;
+                                edited: boolean;
+                                canEdit: boolean;
+                                history: {
+                                    text: string;
+                                    /** @enum {string} */
+                                    action: "edited" | "removed";
+                                    at: string;
+                                }[];
+                                updatedAt: string;
+                            }[];
+                            homework: {
+                                subjectName: string;
+                                title: string;
+                                dueOn: string;
+                            }[];
+                            canWrite: boolean;
+                            canPublish: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/diary/lines": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add a line to a section’s page for a day (the page is made as a draft if needed) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        sectionId: string;
+                        /** Format: date */
+                        date: string;
+                        /** @enum {string} */
+                        kind: "classwork" | "reminder" | "remark";
+                        subjectId?: string | null;
+                        text: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            id: string | null;
+                            /** Format: uuid */
+                            sectionId: string;
+                            sectionLabel: string;
+                            date: string;
+                            /** @enum {string} */
+                            status: "empty" | "draft" | "published";
+                            publishedAt: string | null;
+                            lines: {
+                                /** Format: uuid */
+                                id: string;
+                                /** @enum {string} */
+                                kind: "classwork" | "reminder" | "remark";
+                                subjectId: string | null;
+                                subjectName: string | null;
+                                text: string;
+                                edited: boolean;
+                                canEdit: boolean;
+                                history: {
+                                    text: string;
+                                    /** @enum {string} */
+                                    action: "edited" | "removed";
+                                    at: string;
+                                }[];
+                                updatedAt: string;
+                            }[];
+                            removed: {
+                                /** Format: uuid */
+                                id: string;
+                                /** @enum {string} */
+                                kind: "classwork" | "reminder" | "remark";
+                                subjectId: string | null;
+                                subjectName: string | null;
+                                text: string;
+                                edited: boolean;
+                                canEdit: boolean;
+                                history: {
+                                    text: string;
+                                    /** @enum {string} */
+                                    action: "edited" | "removed";
+                                    at: string;
+                                }[];
+                                updatedAt: string;
+                            }[];
+                            homework: {
+                                subjectName: string;
+                                title: string;
+                                dueOn: string;
+                            }[];
+                            canWrite: boolean;
+                            canPublish: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/diary/lines/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove a line (on a published page it is kept in the history) */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            id: string | null;
+                            /** Format: uuid */
+                            sectionId: string;
+                            sectionLabel: string;
+                            date: string;
+                            /** @enum {string} */
+                            status: "empty" | "draft" | "published";
+                            publishedAt: string | null;
+                            lines: {
+                                /** Format: uuid */
+                                id: string;
+                                /** @enum {string} */
+                                kind: "classwork" | "reminder" | "remark";
+                                subjectId: string | null;
+                                subjectName: string | null;
+                                text: string;
+                                edited: boolean;
+                                canEdit: boolean;
+                                history: {
+                                    text: string;
+                                    /** @enum {string} */
+                                    action: "edited" | "removed";
+                                    at: string;
+                                }[];
+                                updatedAt: string;
+                            }[];
+                            removed: {
+                                /** Format: uuid */
+                                id: string;
+                                /** @enum {string} */
+                                kind: "classwork" | "reminder" | "remark";
+                                subjectId: string | null;
+                                subjectName: string | null;
+                                text: string;
+                                edited: boolean;
+                                canEdit: boolean;
+                                history: {
+                                    text: string;
+                                    /** @enum {string} */
+                                    action: "edited" | "removed";
+                                    at: string;
+                                }[];
+                                updatedAt: string;
+                            }[];
+                            homework: {
+                                subjectName: string;
+                                title: string;
+                                dueOn: string;
+                            }[];
+                            canWrite: boolean;
+                            canPublish: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        /** Change a line’s text (on a published page the old text is kept) */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        text: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            id: string | null;
+                            /** Format: uuid */
+                            sectionId: string;
+                            sectionLabel: string;
+                            date: string;
+                            /** @enum {string} */
+                            status: "empty" | "draft" | "published";
+                            publishedAt: string | null;
+                            lines: {
+                                /** Format: uuid */
+                                id: string;
+                                /** @enum {string} */
+                                kind: "classwork" | "reminder" | "remark";
+                                subjectId: string | null;
+                                subjectName: string | null;
+                                text: string;
+                                edited: boolean;
+                                canEdit: boolean;
+                                history: {
+                                    text: string;
+                                    /** @enum {string} */
+                                    action: "edited" | "removed";
+                                    at: string;
+                                }[];
+                                updatedAt: string;
+                            }[];
+                            removed: {
+                                /** Format: uuid */
+                                id: string;
+                                /** @enum {string} */
+                                kind: "classwork" | "reminder" | "remark";
+                                subjectId: string | null;
+                                subjectName: string | null;
+                                text: string;
+                                edited: boolean;
+                                canEdit: boolean;
+                                history: {
+                                    text: string;
+                                    /** @enum {string} */
+                                    action: "edited" | "removed";
+                                    at: string;
+                                }[];
+                                updatedAt: string;
+                            }[];
+                            homework: {
+                                subjectName: string;
+                                title: string;
+                                dueOn: string;
+                            }[];
+                            canWrite: boolean;
+                            canPublish: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/api/v1/diary/pages/{id}/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Publish a day’s page; the section’s parents are told once */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            id: string | null;
+                            /** Format: uuid */
+                            sectionId: string;
+                            sectionLabel: string;
+                            date: string;
+                            /** @enum {string} */
+                            status: "empty" | "draft" | "published";
+                            publishedAt: string | null;
+                            lines: {
+                                /** Format: uuid */
+                                id: string;
+                                /** @enum {string} */
+                                kind: "classwork" | "reminder" | "remark";
+                                subjectId: string | null;
+                                subjectName: string | null;
+                                text: string;
+                                edited: boolean;
+                                canEdit: boolean;
+                                history: {
+                                    text: string;
+                                    /** @enum {string} */
+                                    action: "edited" | "removed";
+                                    at: string;
+                                }[];
+                                updatedAt: string;
+                            }[];
+                            removed: {
+                                /** Format: uuid */
+                                id: string;
+                                /** @enum {string} */
+                                kind: "classwork" | "reminder" | "remark";
+                                subjectId: string | null;
+                                subjectName: string | null;
+                                text: string;
+                                edited: boolean;
+                                canEdit: boolean;
+                                history: {
+                                    text: string;
+                                    /** @enum {string} */
+                                    action: "edited" | "removed";
+                                    at: string;
+                                }[];
+                                updatedAt: string;
+                            }[];
+                            homework: {
+                                subjectName: string;
+                                title: string;
+                                dueOn: string;
+                            }[];
+                            canWrite: boolean;
+                            canPublish: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/diary/children/{studentId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A parent’s view: published pages of their child’s section from the last 7 days */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    studentId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            today: string;
+                            data: {
+                                /** Format: uuid */
+                                id: string;
+                                date: string;
+                                lines: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    /** @enum {string} */
+                                    kind: "classwork" | "reminder" | "remark";
+                                    subjectName: string | null;
+                                    text: string;
+                                    edited: boolean;
+                                }[];
+                                homework: {
+                                    subjectName: string;
+                                    title: string;
+                                    dueOn: string;
+                                }[];
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {

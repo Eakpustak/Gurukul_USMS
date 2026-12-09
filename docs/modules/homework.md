@@ -85,6 +85,8 @@ Homework (`GET /homework`, staff) and the parent hand-in sheet carry `resources`
 
 **Publishes:** none. **Subscribes:** none. Parents are told with `notify(tx, …)` in the same transaction.
 
+**Public API** (`index.ts`): `homeworkSetOn(db, sectionId, dates)` — active homework set for a section on some days (subject, title, due date), by day. Used by the class diary (optional with homework).
+
 ## 9. Flags & settings
 
 | Flag/Setting        | Default | Meaning                            |

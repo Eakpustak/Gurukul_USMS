@@ -39,6 +39,15 @@ export const homeworkRepo = {
     });
   },
 
+  /** Active homework set for a section on some days (public API `homeworkSetOn`). */
+  setOn(db: Db | Tx, sectionId: string, dates: string[]) {
+    return db.homework.findMany({
+      where: { sectionId, status: 'active', setOn: { in: dates.map(toDbDate) } },
+      select: { setOn: true, title: true, dueOn: true, subject: { select: { name: true } } },
+      orderBy: [{ createdAt: 'asc' }],
+    });
+  },
+
   create(db: Tx, data: Prisma.HomeworkUncheckedCreateInput) {
     return db.homework.create({ data, include: withFiles });
   },

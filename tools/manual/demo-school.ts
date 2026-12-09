@@ -1044,6 +1044,70 @@ export async function seedDemoSchool(databaseUrl: string, filesDir: string) {
       }
     });
 
+    await soft('diary', async () => {
+      // Yesterday's page, published, with one line corrected afterwards (shows Edited).
+      const write = (
+        who: Who,
+        date: string,
+        kind: string,
+        subject: keyof typeof sub | null,
+        text: string,
+      ) =>
+        api(who, 'POST', '/diary/lines', {
+          sectionId: s8A,
+          date,
+          kind,
+          subjectId: subject ? sub[subject] : null,
+          text,
+        });
+      const y = addDays(today, -1);
+      await write('meena', y, 'classwork', 'MATH', 'Fractions: equivalent fractions, page 40.');
+      const p = await write('kavya', y, 'reminder', null, 'Library books are due back on Friday.');
+      await api('kavya', 'POST', `/diary/pages/${p.id}/publish`);
+      const maths = p.lines.find((l: { subjectId: string | null }) => l.subjectId === sub.MATH);
+      if (maths)
+        await api('meena', 'PATCH', `/diary/lines/${maths.id}`, {
+          text: 'Fractions: equivalent fractions, pages 40–41.',
+        });
+      // Today's page: subject teachers have written; Kavya adds hers and publishes.
+      await write(
+        'meena',
+        today,
+        'classwork',
+        'MATH',
+        'Chapter 4: like and unlike fractions, page 42. We solved examples 1–4 together.',
+      );
+      await write(
+        'ravi',
+        today,
+        'classwork',
+        'SCI',
+        'The cell: parts of a plant cell under the microscope.',
+      );
+      await write(
+        'kavya',
+        today,
+        'classwork',
+        'ENG',
+        'Read “The Necklace” aloud and discussed the ending.',
+      );
+      await write(
+        'kavya',
+        today,
+        'reminder',
+        null,
+        'Bring the art kit and an old newspaper tomorrow.',
+      );
+      const t = await write(
+        'kavya',
+        today,
+        'remark',
+        null,
+        'A lively day: the class asked good questions in Science.',
+      );
+      await api('kavya', 'POST', `/diary/pages/${t.id}/publish`);
+    });
+
     // Let after-commit work (notifications) finish.
     while ((await ctx.events.dispatchOnce()) > 0);
 

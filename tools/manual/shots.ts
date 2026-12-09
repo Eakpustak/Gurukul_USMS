@@ -140,6 +140,14 @@ const SHOTS: Shot[] = [
     path: () => '/family',
     act: () => `await click('Read chapter 3 and write a summary'); await wait(700);`,
   },
+  { name: 'diary', who: 'kavya', path: (c) => `/diary?section=${c.ids.s8A}`, height: 1100 },
+  {
+    name: 'diary-history',
+    who: 'meena',
+    path: (c) =>
+      `/diary?section=${c.ids.s8A}&date=${new Date(Date.parse(`${c.today}T00:00:00Z`) - 864e5).toISOString().slice(0, 10)}`,
+    act: () => `await clickFirst('[aria-label="Earlier wording"]'); await wait(500);`,
+  },
   { name: 'library', who: 'office', path: () => '/library' },
   {
     name: 'library-add',
