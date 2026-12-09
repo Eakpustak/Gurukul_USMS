@@ -39,10 +39,12 @@ model Staff {
   createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz
   updatedAt     DateTime  @updatedAt @map("updated_at") @db.Timestamptz
 
-  user        User?             @relation(fields: [userId], references: [id], onDelete: SetNull)
-  assignments StaffAssignment[]
-  ttLessons   TtLesson[]
-  staffLeaves StaffLeave[]
+  user          User?             @relation(fields: [userId], references: [id], onDelete: SetNull)
+  assignments   StaffAssignment[]
+  ttLessons     TtLesson[]
+  ttCoversAway  TtCover[]         @relation("TtCoverAbsent")
+  ttCoversTaken TtCover[]         @relation("TtCoverSubstitute")
+  staffLeaves   StaffLeave[]
 
   @@unique([schoolId, employeeCode])
   @@index([status])

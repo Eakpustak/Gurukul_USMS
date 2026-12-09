@@ -30,6 +30,12 @@ export default defineClientModule({
       permission: TIMETABLE_PERMISSIONS.gridRead,
       component: () => import('./routes/TeachersPage'),
     },
+    {
+      path: '/timetable/substitutes',
+      title: 'Substitutes',
+      permission: TIMETABLE_PERMISSIONS.coverManage,
+      component: () => import('./routes/SubstitutesPage'),
+    },
   ],
   widgets: {
     'timetable.today': {
@@ -40,6 +46,12 @@ export default defineClientModule({
     },
   },
   commands: [
+    {
+      id: 'timetable.substitutes',
+      label: 'Substitutes',
+      to: '/timetable/substitutes',
+      permission: TIMETABLE_PERMISSIONS.coverManage,
+    },
     {
       id: 'timetable.teachers',
       label: 'My timetable',

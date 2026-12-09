@@ -20125,6 +20125,20 @@ export interface paths {
                                     label: string;
                                 }[];
                             }[];
+                            /** @default [] */
+                            covering: {
+                                /** Format: uuid */
+                                id: string;
+                                start: string;
+                                end: string;
+                                periodName: string;
+                                subjectName: string;
+                                group: string | null;
+                                sections: string[];
+                                forName: string;
+                            }[];
+                            /** @default [] */
+                            coveredLessonIds: string[];
                         };
                     };
                 };
@@ -20289,6 +20303,339 @@ export interface paths {
                 };
             };
         };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/timetable/cover": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A day's substitution board: away teachers' periods and their substitutes */
+        get: {
+            parameters: {
+                query: {
+                    date: string;
+                    staffIds?: string | string[];
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            date: string;
+                            closed: ({
+                                /** @enum {string} */
+                                kind: "weekly";
+                            } | {
+                                /** @enum {string} */
+                                kind: "holiday";
+                                title: string;
+                            } | {
+                                /** @enum {string} */
+                                kind: "no-year";
+                            } | {
+                                /** @enum {string} */
+                                kind: "no-timetable";
+                            }) | null;
+                            version: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                            } | null;
+                            away: {
+                                staff: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                };
+                                leave: {
+                                    typeName: string;
+                                    halfDay: ("first" | "second") | null;
+                                } | null;
+                                periods: {
+                                    /** Format: uuid */
+                                    lessonId: string;
+                                    periodName: string;
+                                    start: string;
+                                    end: string;
+                                    subjectName: string;
+                                    group: string | null;
+                                    sections: string[];
+                                    cover: {
+                                        /** Format: uuid */
+                                        id: string;
+                                        substitute: {
+                                            /** Format: uuid */
+                                            id: string;
+                                            name: string;
+                                        };
+                                        /** @enum {string} */
+                                        reason: "leave" | "training" | "duty" | "other";
+                                        note: string | null;
+                                    } | null;
+                                }[];
+                            }[];
+                            teachers: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                            }[];
+                            covered: number;
+                            open: number;
+                        };
+                    };
+                };
+            };
+        };
+        /** Assign or change the substitute for a lesson on a date (they are told) */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: date */
+                        date: string;
+                        /** Format: uuid */
+                        lessonId: string;
+                        /** Format: uuid */
+                        substituteId: string;
+                        /** @enum {string} */
+                        reason: "leave" | "training" | "duty" | "other";
+                        note?: string | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            substitute: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                            };
+                            /** @enum {string} */
+                            reason: "leave" | "training" | "duty" | "other";
+                            note: string | null;
+                        };
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/timetable/cover/mine": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The caller's substitutions from today for two weeks */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                /** Format: uuid */
+                                id: string;
+                                start: string;
+                                end: string;
+                                periodName: string;
+                                subjectName: string;
+                                group: string | null;
+                                sections: string[];
+                                forName: string;
+                                date: string;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/timetable/cover/free": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Teachers free in a period on a date, fewest substitutions this week first */
+        get: {
+            parameters: {
+                query: {
+                    date: string;
+                    lessonId: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                designation: string;
+                                thisWeek: number;
+                                knowsClass: boolean;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/timetable/cover/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove a substitute (they are told) */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            ok: true;
+                        };
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/timetable/cover/report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Substitutions per teacher in a month */
+        get: {
+            parameters: {
+                query: {
+                    month: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            month: string;
+                            total: number;
+                            data: {
+                                staff: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                };
+                                taken: number;
+                                coveredFor: number;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;

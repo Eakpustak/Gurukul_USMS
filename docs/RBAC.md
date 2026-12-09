@@ -52,6 +52,7 @@ User ──< UserRole >── Role ──< RolePermission(permission, scope) >�
 | Timetable: bell schedules edit           | ✓   | ✓         | ✓     | —    | —       | —   | —      | —       |
 | Timetable: weekly grid view              | ✓   | ✓         | ✓     | —    | ✓       | ✓   | —      | —       |
 | Timetable: weekly grid and versions edit | ✓   | ✓         | ✓     | —    | —       | —   | —      | —       |
+| Timetable: substitutes                   | ✓   | ✓         | ✓     | —    | —       | —   | —      | —       |
 | Library: view                            | ✓   | ✓         | ✓     | —    | ✓       | ✓   | own    | —       |
 | Library: add, publish⁶                   | ✓   | ✓         | ✓     | —    | own     | own | —      | —       |
 | Homework: view, set⁵                     | ✓   | ✓         | ✓     | —    | own     | own | own    | —       |

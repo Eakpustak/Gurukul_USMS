@@ -8,12 +8,14 @@ export default defineModule<PlatformContext>({
   name: 'Timetable',
   description:
     "The school's bell schedules and each section's weekly timetable, with clash checks and dated versions.",
-  version: '0.4.0',
+  version: '0.5.0',
   group: 'academics',
   icon: 'calendar-clock',
   defaultEnabled: false,
-  dependsOn: ['academics', 'staff', 'core.settings'],
-  pages: 3,
+  dependsOn: ['academics', 'staff', 'core.settings', 'core.notifications'],
+  // Teachers on approved staff leave show on the substitution board while leave is on.
+  optionalWith: ['leave'],
+  pages: 4,
   permissions: [
     { key: TIMETABLE_PERMISSIONS.bellRead, description: 'See the bell schedules' },
     {
@@ -24,6 +26,10 @@ export default defineModule<PlatformContext>({
     {
       key: TIMETABLE_PERMISSIONS.gridManage,
       description: 'Build the weekly timetable and its dated versions',
+    },
+    {
+      key: TIMETABLE_PERMISSIONS.coverManage,
+      description: 'Assign substitutes; daily substitution list and monthly report',
     },
   ],
   flags: [],

@@ -1,9 +1,9 @@
 # Module: `timetable` — Timetable
 
-- **Status:** Slices 1–4 built (off by default)
-- **Phase:** 4 (may slide into 5) · **Owner:** EakPustak · **Version:** 0.4.0
+- **Status:** Slices 1–5 built (off by default)
+- **Phase:** 4 (may slide into 5) · **Owner:** EakPustak · **Version:** 0.5.0
 - **Group:** academics
-- **Depends on:** `academics`, `staff`, `core.settings`
+- **Depends on:** `academics`, `staff`, `core.settings`, `core.notifications` · **Optional with:** `leave` (teachers on approved leave on the substitution board)
 
 ## 1. Purpose
 
@@ -31,7 +31,9 @@ Plan the school week: when each period starts and ends, and which subject and te
 
 **In (slice 4):** **teacher views**. **Teacher timetable** (`/timetable/teachers`, ⌘K "My timetable") shows one teacher's week in the version picked: a card per working day of the version's bells (and any day they teach) with their lessons in time order across sections and bells (time, period, subject, sections, group) and their periods a week (a combined or split lesson counts once). It opens on the caller's own week when their login is linked to a staff record, else the first teacher; a picker shows anyone else's (everyone with `timetable:grid:read`, like the section grid). Drafts stay with managers. **Today's classes** dashboard tile: the caller's lessons today from the version **in effect today** (not the version picked), with Now / Next by the clock (India time); weekly off, holiday, no year or no timetable yet say so; a login without a staff record is told why it's empty.
 
-**Out (for now):** and room views, workload report, substitutions, auto-generation, period-wise attendance, parent / student view.
+**In (slice 5):** **substitutes** (§13 (8)–(11)). **Substitutes** (`/timetable/substitutes`, office / principal) shows a day's board: every teacher on approved staff leave (when that module is on), anyone with a period already covered, and anyone the office adds as away (training, duty…), each with their periods from the version in effect that day. **Choose substitute** lists only teachers free then (no lesson or substitution at an overlapping time across bells, not on approved leave, not away), fewest substitutions this week first, then those who already teach the class; reason (On leave, Training, Other duty, Other) and an optional note. Change or remove; the substitute is told in the app each time. The day prints as a list. **Month report**: per teacher, periods taken and own periods covered. Teachers see periods they take on **Today's classes** (marked Substitute, own covered periods marked Covered) and **My substitutions** (next two weeks) on My timetable.
+
+**Out (for now):** and room views, workload report, auto-generation, period-wise attendance, parent / student view.
 
 ## 4. Screens
 
@@ -42,6 +44,7 @@ Plan the school week: when each period starts and ends, and which subject and te
 | Version bar (both pages)                  | read: `timetable:bell:read` / `timetable:grid:read`; change: `timetable:grid:manage` | Version picker (drafts for managers only; the remembered one, else the default: in use, else next to start, else the last that ran, else the newest draft) with a state badge (Draft, Upcoming, In use, Ended) and a line on its dates. Managers: **Publish** (drafts: asks the start date, says the old one stays for the days before), change (name, start; only the name once in use), remove (drafts and upcoming; asks once more), **New version** (name, optional start, "A copy of …" or Empty). Field errors under the field.                                                                                                                                                                                                                                                                                                                                                    |
 | Teacher timetable (`/timetable/teachers`) | `timetable:grid:read`                                                                | Back to Weekly timetable; title "My timetable" or "<name>'s timetable"; teacher picker (left staff shown as "(left)"), **My timetable** when looking at someone else; the version bar; "N periods a week"; one card per day (6 across on wide screens, stacked on phones) with time · period, subject code (name on hover), sections, group. Empty states: no staff, no classes (links to the grid).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | Today's classes (dashboard tile, 2×2)     | `timetable:grid:read`                                                                | Today's lessons in time order: time, subject, sections / group; the current one highlighted with **Now**, else the next with **Next**; past ones muted; link **My week**. Closed day / no timetable / not staff / no classes messages. Refreshes every 5 minutes.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| Substitutes (`/timetable/substitutes`)    | `timetable:cover:manage`                                                             | Day picker; **Also away** adds a teacher; card per away teacher (leave type and half, else Away) with periods: time, period, subject, sections, substitute or **To cover**; **Choose substitute** dialog (free teachers, "Teaches this class", count this week; reason; note); Change / Remove; **Print the list**. **Month report** tab: table per teacher, print.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | ⌘K "Bell schedules" · "Timetable grid"    | `timetable:bell:read` · `timetable:grid:read`                                        | Open the pages.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 
 ## 5. Data
@@ -79,20 +82,28 @@ Slice 3: `GET /bell-schedules`, `POST /bell-schedules` and `GET /sections/:secti
 | `GET /api/v1/timetable/teacher-week?staffId=&versionId=` | `timetable:grid:read` | `{ version, teacher: { id, name, designation } \| null, meId, teachers (active staff), days, lessons: [{ id, weekday, periodId, periodName, start, end, subject, group, sections: [{ id, label }] }] (by day, then time), periodsPerWeek }`. Default teacher: the caller's staff record, else the first active staff member. Unknown staff → 404; a draft for a teacher → 404. |
 | `GET /api/v1/timetable/today?date=` | `timetable:grid:read` | `{ date, isStaff, closed: null \| { kind: weekly \| holiday (title) \| no-year \| no-timetable }, version: { id, name } \| null, lessons }`: the caller's lessons on the day (default today) from the published version in effect that day. |
 
+| `GET /api/v1/timetable/cover?date=&staffIds=` | `timetable:cover:manage` | Slice 5: `{ date, closed, version, away: [{ staff, leave: { typeName, halfDay } \| null, periods: [{ lessonId, periodName, start, end, subjectName, group, sections, cover: { id, substitute, reason, note } \| null }] }], teachers, covered, open }`. |
+| `GET /api/v1/timetable/cover/free?date=&lessonId=` | `timetable:cover:manage` | Free teachers for that lesson: `{ data: [{ id, name, designation, thisWeek, knowsClass }] }`, fewest this week first. |
+| `PUT /api/v1/timetable/cover` | `timetable:cover:manage` | `{ date, lessonId, substituteId, reason, note? }`: assign or change; 409 when the teacher isn't free; 400 not a school day with a timetable, a period with no teacher, the away teacher; 404 the lesson isn't on that day. Tells the new (and old) substitute. |
+| `DELETE /api/v1/timetable/cover/:id` | `timetable:cover:manage` | Remove; tells the substitute. |
+| `GET /api/v1/timetable/cover/report?month=` | `timetable:cover:manage` | `{ month, total, data: [{ staff, taken, coveredFor }] }`. |
+| `GET /api/v1/timetable/cover/mine` | `timetable:bell:read` | The caller's substitutions from today for 14 days. `GET /today` also returns `covering` and `coveredLessonIds`. |
+
 Unknown id → 404. Live refresh: SSE `timetable.changed`.
 
 ## 7. Permissions
 
-| Permission              | Meaning                                                             | Default roles                                        |
-| ----------------------- | ------------------------------------------------------------------- | ---------------------------------------------------- |
-| `timetable:bell:read`   | See the bell schedules                                              | principal, admin staff, teacher, class teacher (all) |
-| `timetable:bell:manage` | Add, change and remove bell schedules                               | principal, admin staff (all)                         |
-| `timetable:grid:read`   | See any section's weekly grid                                       | principal, admin staff, teacher, class teacher (all) |
-| `timetable:grid:manage` | Build the weekly grid; draft, publish and remove timetable versions | principal, admin staff (all)                         |
+| Permission               | Meaning                                                             | Default roles                                        |
+| ------------------------ | ------------------------------------------------------------------- | ---------------------------------------------------- |
+| `timetable:bell:read`    | See the bell schedules                                              | principal, admin staff, teacher, class teacher (all) |
+| `timetable:bell:manage`  | Add, change and remove bell schedules                               | principal, admin staff (all)                         |
+| `timetable:grid:read`    | See any section's weekly grid                                       | principal, admin staff, teacher, class teacher (all) |
+| `timetable:grid:manage`  | Build the weekly grid; draft, publish and remove timetable versions | principal, admin staff (all)                         |
+| `timetable:cover:manage` | Assign substitutes; daily list and monthly report                   | principal, admin staff (all)                         |
 
 ## 8. Events
 
-**Publishes:** none yet (SSE `timetable.changed` for live refresh). **Subscribes:** none.
+**Publishes:** none yet (SSE `timetable.changed` for live refresh). **Subscribes:** none. In-app notifications `timetable.cover.assigned|removed` to the substitute (slice 5).
 
 ## 9. Flags & settings
 
@@ -104,10 +115,11 @@ None.
 
 ## 11. Dashboard widgets & ⌘K commands
 
-⌘K "Bell schedules", "Timetable grid", "My timetable". Widget `timetable.today` "Today's classes" (slice 4).
+⌘K "Bell schedules", "Timetable grid", "My timetable". Widget `timetable.today` "Today's classes" (slice 4; substitutions from slice 5). ⌘K "Substitutes" (slice 5).
 
 ## 12. Acceptance criteria
 
+- [x] Slice 5: teachers on approved leave are on the board with their periods (office / principal only; 403 for teachers; weekly off shows closed); only free teachers are offered, those who teach the class first; a busy teacher → 409, the away teacher → 400, a weekly off → 400; the substitute is told, sees it on Today's classes and My substitutions, and the away teacher's period shows Covered; a teacher added as away for training stays away all day; removing tells the substitute; the month report counts taken and covered per teacher; audited (`timetable.cover.assign|change|remove`).
 - [x] Slice 1: teachers read, only office / principal change; the first schedule is the default and the default moves but can't be switched off or removed while others exist; a class name in one schedule only; names unique in any case; a weekday in one plan only; periods in time order without overlaps, end after start, at least one period, names unique in a plan; editing keeps period ids, adds and removes the rest, an unknown id → 400; the same again changes nothing; every write audited; module off → 403 `MODULE_DISABLED`, schedules kept.
 - [x] Slice 4: a teacher's own week lists every lesson across bells in time order with periods a week (combined counts once); anyone who reads the grid can open another teacher's week, a non-staff login sees the first teacher; unknown staff → 404; drafts only for managers; today's classes follow the version in effect on the day (switching on the new version's start); weekly off, no year and no timetable yet are told; a login without a staff record gets no classes, no error; accountants → 403.
 - [x] Slice 3: the first bell makes the year's first version, live from the year start; a new draft copies the version in use (bells and lessons) and teachers can't see it; a draft's bells and lessons change on their own and clashes are checked within a version; publishing needs a start in the year, not another version's start day, and not before today once an earlier version has run; no bell → 409; the version in use can be renamed but not moved or removed; an upcoming one can move or be removed; an ended version can't change and reads without edit buttons; a new year copies the latest bells without lessons; a version of another year → 400; every change audited.
@@ -134,8 +146,16 @@ Still open (before the slices that need them):
 
 1. **Rooms**: needed in the first grid, or later (labs, shared rooms)?
 
+Substitute rules (product owner, 2026-12-09; slice 5):
+
+8. **Who assigns:** the office and the principal (`timetable:cover:manage`); teachers see only their own substitutions.
+9. **Choosing:** only free teachers are suggested: no lesson or substitution at an overlapping time, not on approved leave that day, and not away (their own periods covered). The fewest substitutions this week come first, then teachers who already teach the class. Busy teachers are refused (409).
+10. **Telling:** the substitute gets an in-app notice when assigned or removed. The period shows on their Today's classes and in "my substitutions" for the next two weeks.
+11. **Scope:** cover any absence (leave, training, duty, other), not only staff leave. Printable daily list and a monthly count per teacher (taken / covered for).
+
 ## 14. Changelog
 
+- 0.5.0 — slice 5: substitutes for away teachers (free-teacher suggestions, notices, printable day list, month report, Today's classes and My substitutions).
 - 0.1.0 — slice 1: bell schedules (class groups, day plans with periods and breaks, default schedule).
 - 0.4.0 — slice 4: teacher timetable page and Today's classes dashboard tile.
 - 0.3.0 — slice 3: whole-school versions with their own bells, drafted, published from a date, fixed while in use, kept as they were once ended.

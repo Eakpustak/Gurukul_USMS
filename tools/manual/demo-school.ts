@@ -1062,6 +1062,28 @@ export async function seedDemoSchool(databaseUrl: string, filesDir: string) {
       await api('principal', 'POST', `/leave/requests/${sick.id}/approve`, {
         note: 'Get well soon',
       });
+      // Substitutes (timetable slice 5): cover Ravi's first two periods of his sick day.
+      const sickDay = addDays(mon, -7);
+      const board = await api('office', 'GET', `/timetable/cover?date=${sickDay}`);
+      const ravi = (
+        board.away as Array<{ staff: { name: string }; periods: Array<{ lessonId: string }> }>
+      ).find((a) => a.staff.name.startsWith('Ravi'));
+      for (const [i, p] of (ravi?.periods ?? []).slice(0, 2).entries()) {
+        const free = await api(
+          'office',
+          'GET',
+          `/timetable/cover/free?date=${sickDay}&lessonId=${p.lessonId}`,
+        );
+        const pick = (free.data as Array<{ id: string }>)[i];
+        if (pick)
+          await api('office', 'PUT', '/timetable/cover', {
+            date: sickDay,
+            lessonId: p.lessonId,
+            substituteId: pick.id,
+            reason: 'leave',
+            note: i === 0 ? 'Chapter 4 worksheet is on the desk' : null,
+          });
+      }
       await api('meena', 'POST', '/leave/requests', {
         typeId: id('Casual leave'),
         fromDate: mon,

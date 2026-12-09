@@ -1,11 +1,22 @@
 import { Link } from '@tanstack/react-router';
-import { BellRing, CalendarRange, Coffee, Pencil, Plus, Star, Trash2, X } from 'lucide-react';
+import {
+  BellRing,
+  CalendarRange,
+  Coffee,
+  Pencil,
+  Plus,
+  Star,
+  Trash2,
+  UserRoundCheck,
+  X,
+} from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import {
   BellScheduleInputSchema,
   MAX_DAY_PLANS,
   MAX_PERIODS,
   SAMPLE_BELL_SCHEDULE,
+  TIMETABLE_PERMISSIONS,
   WEEKDAY_SHORT,
   WEEKDAYS,
   fromMinutes,
@@ -32,6 +43,7 @@ import {
   toast,
 } from '@usms/ui';
 import { ApiError } from '../../../lib/api';
+import { useCan } from '../../../lib/bootstrap';
 import {
   useBellSchedules,
   useDeleteBellSchedule,
@@ -43,11 +55,13 @@ import { VersionBar } from '../components/VersionBar';
 import { fieldErrors } from '../errors';
 
 const GRID: string = '/timetable/grid';
+const SUBS: string = '/timetable/substitutes';
 
 /**
  * Timetable (slice 1, timetable.md §13 (1)): the bell schedules of the version picked (slice 3).
  */
 export default function TimetablePage() {
+  const canCover = useCan(TIMETABLE_PERMISSIONS.coverManage);
   const versions = useVersions();
   const { versionId, ready, pick } = usePickedVersion(versions.data);
   const q = useBellSchedules(versionId, ready || versions.isError);
@@ -65,6 +79,13 @@ export default function TimetablePage() {
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
+          {canCover && d?.data.length ? (
+            <Button asChild variant="outline">
+              <Link to={SUBS}>
+                <UserRoundCheck /> Substitutes
+              </Link>
+            </Button>
+          ) : null}
           {d?.data.length ? (
             <Button asChild variant="outline">
               <Link to={GRID}>

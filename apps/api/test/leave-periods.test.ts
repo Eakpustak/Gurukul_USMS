@@ -71,7 +71,7 @@ beforeAll(async () => {
     sections: Array<{ id: string; name: string }>;
   };
   const sec = (n: string) => cls.sections.find((s) => s.name === n)!.id;
-  const sub: Record<string, string> = {};
+  const sub = {} as Record<'ENG' | 'MATH', string>;
   for (const [code, name] of [
     ['ENG', 'English'],
     ['MATH', 'Mathematics'],

@@ -10,6 +10,8 @@ export const TIMETABLE_PERMISSIONS = {
   gridRead: 'timetable:grid:read',
   /** Build the weekly grid; draft, publish and remove timetable versions. */
   gridManage: 'timetable:grid:manage',
+  /** Assign substitutes for an absent teacher's periods; daily list and monthly report. */
+  coverManage: 'timetable:cover:manage',
 } as const;
 
 /** 1 = Monday … 7 = Sunday (ISO). */
@@ -429,6 +431,19 @@ export type TeacherWeek = z.infer<typeof TeacherWeekSchema>;
 
 export const TodayQuerySchema = z.object({ date: IsoDateSchema.optional() });
 
+/** A period the caller takes as a substitute (slice 5). */
+export const CoveringSchema = z.object({
+  id: z.uuid(),
+  start: z.string(),
+  end: z.string(),
+  periodName: z.string(),
+  subjectName: z.string(),
+  group: z.string().nullable(),
+  sections: z.array(z.string()),
+  /** The away teacher. */
+  forName: z.string(),
+});
+
 export const TodayClassesSchema = z.object({
   date: z.string(),
   /** Whether the caller has a staff record to show classes for. */
@@ -444,5 +459,123 @@ export const TodayClassesSchema = z.object({
     .nullable(),
   version: z.object({ id: z.uuid(), name: z.string() }).nullable(),
   lessons: z.array(TeacherLessonSchema),
+  /** Slice 5: periods the caller covers that day as a substitute. */
+  covering: z.array(CoveringSchema).default([]),
+  /** Slice 5: the caller's own lesson ids someone else covers that day. */
+  coveredLessonIds: z.array(z.uuid()).default([]),
 });
 export type TodayClasses = z.infer<typeof TodayClassesSchema>;
+
+/* ---------- Slice 5: substitutes (timetable.md §13 (8)–(11)) ---------- */
+
+/** Why the teacher is away. */
+export const COVER_REASONS = ['leave', 'training', 'duty', 'other'] as const;
+export type CoverReason = (typeof COVER_REASONS)[number];
+export const COVER_REASON_LABEL: Record<CoverReason, string> = {
+  leave: 'On leave',
+  training: 'Training',
+  duty: 'Other duty',
+  other: 'Other',
+};
+
+export const CoverDayQuerySchema = z.object({
+  date: IsoDateSchema,
+  /** Extra teachers to show as away (training, duty…) besides those on leave or already covered. */
+  staffIds: z
+    .union([z.uuid(), z.array(z.uuid())])
+    .optional()
+    .transform((v) => (v === undefined ? [] : Array.isArray(v) ? v : [v])),
+});
+
+const CoverStaffSchema = z.object({ id: z.uuid(), name: z.string() });
+
+export const CoverSchema = z.object({
+  id: z.uuid(),
+  substitute: CoverStaffSchema,
+  reason: z.enum(COVER_REASONS),
+  note: z.string().nullable(),
+});
+
+export const CoverPeriodSchema = z.object({
+  lessonId: z.uuid(),
+  periodName: z.string(),
+  start: z.string(),
+  end: z.string(),
+  subjectName: z.string(),
+  group: z.string().nullable(),
+  sections: z.array(z.string()),
+  /** The substitute, once assigned. */
+  cover: CoverSchema.nullable(),
+});
+export type CoverPeriod = z.infer<typeof CoverPeriodSchema>;
+
+/** The substitution board for a day: each away teacher with their periods. */
+export const CoverDaySchema = z.object({
+  date: z.string(),
+  /** null: a school day with a timetable. */
+  closed: TodayClassesSchema.shape.closed,
+  version: z.object({ id: z.uuid(), name: z.string() }).nullable(),
+  away: z.array(
+    z.object({
+      staff: CoverStaffSchema,
+      /** From approved staff leave (when that module is on). */
+      leave: z
+        .object({ typeName: z.string(), halfDay: z.enum(['first', 'second']).nullable() })
+        .nullable(),
+      periods: z.array(CoverPeriodSchema),
+    }),
+  ),
+  /** Teachers to pick from for "add a teacher". */
+  teachers: z.array(CoverStaffSchema),
+  covered: z.number().int(),
+  open: z.number().int(),
+});
+export type CoverDay = z.infer<typeof CoverDaySchema>;
+
+export const CoverFreeQuerySchema = z.object({ date: IsoDateSchema, lessonId: z.uuid() });
+/** Teachers free in a period: no lesson or substitution at that time and not on leave. */
+export const CoverFreeSchema = z.object({
+  data: z.array(
+    CoverStaffSchema.extend({
+      designation: z.string(),
+      /** Substitutions this week (Mon–Sun), fewest first. */
+      thisWeek: z.number().int(),
+      /** Teaches one of the lesson's sections already. */
+      knowsClass: z.boolean(),
+    }),
+  ),
+});
+export type CoverFree = z.infer<typeof CoverFreeSchema>;
+
+export const CoverPutSchema = z.object({
+  date: IsoDateSchema,
+  lessonId: z.uuid(),
+  substituteId: z.uuid(),
+  reason: z.enum(COVER_REASONS),
+  note: z.string().trim().max(200).nullish(),
+});
+export type CoverPut = z.infer<typeof CoverPutSchema>;
+export const CoverIdParamsSchema = z.object({ id: z.uuid() });
+
+export const CoverReportQuerySchema = z.object({
+  month: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, 'A month like 2026-12'),
+});
+/** Per teacher in a month: substitutions taken and periods of theirs covered. */
+export const CoverReportSchema = z.object({
+  month: z.string(),
+  total: z.number().int(),
+  data: z.array(
+    z.object({
+      staff: CoverStaffSchema,
+      taken: z.number().int(),
+      coveredFor: z.number().int(),
+    }),
+  ),
+});
+export type CoverReport = z.infer<typeof CoverReportSchema>;
+
+/** The caller's substitutions from today for two weeks. */
+export const MyCoversSchema = z.object({
+  data: z.array(CoveringSchema.extend({ date: z.string() })),
+});
+export type MyCovers = z.infer<typeof MyCoversSchema>;

@@ -41,6 +41,22 @@ Teachers also get a **Today's classes** card on their dashboard. It lists today'
 
 > **Note:** My timetable and today's classes work for teachers who sign in through **App access** on their staff profile, so the app knows which teacher they are.
 
+## Substitutes
+
+When a teacher is away, the office or principal opens **Substitutes** (from **Timetable**, or search for "Substitutes"). Choose the day. Teachers on approved **Staff leave** are listed by themselves; use **Also away** to add a teacher who is out for training or other duty. Each away teacher shows their periods for that day, marked **To cover** until someone takes them.
+
+![Substitutes for a day](../images/substitutes.png)
+
+Click **Choose substitute** on a period. Only teachers who are free then are offered: no class or other substitution at that time, not on leave and not away. Teachers with the fewest substitutions this week come first, then those who already teach the class. Choose why the teacher is away, add a note if you like (for example where the work is), and click **Set substitute**.
+
+![Choosing a substitute from the free teachers](../images/substitutes-pick.png)
+
+The substitute is told in the app. The period appears on their **Today's classes** card, marked **Substitute**, and under **My substitutions** on My timetable. The away teacher's period shows **Covered**. **Change** or **Remove** a substitute at any time; they are told again. **Print the list** prints the day's substitutions for the staff room.
+
+**Month report** counts, for each teacher, the periods they took as a substitute and their own periods that others covered.
+
+![Substitutions per teacher in a month](../images/substitutes-report.png)
+
 ## Versions: a new term or winter timings
 
 The timetable comes in **versions**. The first one, made with your first bell schedule, is in use from the start of the year. When something changes for part of the year, such as a new term's timetable or winter timings, prepare it as a new version without disturbing the one in use:

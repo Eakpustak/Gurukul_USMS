@@ -37,6 +37,14 @@ interface Ctx {
   dueStudent: string;
   today: string;
 }
+/** The Monday a week before the demo's leave week (Ravi's sick day, demo-school.ts). */
+const lastWeekMonday = (today: string) => {
+  const d = new Date(`${today}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + 3);
+  while (d.getUTCDay() !== 1) d.setUTCDate(d.getUTCDate() + 1);
+  d.setUTCDate(d.getUTCDate() - 7);
+  return d.toISOString().slice(0, 10);
+};
 interface Shot {
   name: string;
   who: Who;
@@ -162,6 +170,22 @@ const SHOTS: Shot[] = [
     act: () => `await click('Ask for leave'); await wait(700);`,
   },
   { name: 'leave-requests', who: 'principal', path: () => '/leave?tab=requests' },
+  {
+    name: 'substitutes',
+    who: 'office',
+    path: (c) => `/timetable/substitutes?date=${lastWeekMonday(c.today)}`,
+  },
+  {
+    name: 'substitutes-pick',
+    who: 'office',
+    path: (c) => `/timetable/substitutes?date=${lastWeekMonday(c.today)}`,
+    act: () => `await wait(600); await click('Change'); await wait(1200);`,
+  },
+  {
+    name: 'substitutes-report',
+    who: 'office',
+    path: (c) => `/timetable/substitutes?tab=month&date=${lastWeekMonday(c.today)}`,
+  },
   {
     name: 'leave-away',
     who: 'principal',

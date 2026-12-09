@@ -69,6 +69,7 @@ model School {
   ttDayPlans           TtDayPlan[]
   ttPeriods            TtPeriod[]
   ttLessons            TtLesson[]
+  ttCovers             TtCover[]
   ttLessonSections     TtLessonSection[]
   examResultRows       ExamResult[]
   examResultPartRows   ExamResultPart[]
