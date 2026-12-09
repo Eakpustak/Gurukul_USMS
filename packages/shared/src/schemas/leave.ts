@@ -159,3 +159,75 @@ export const StaffLeaveOptionsSchema = z.object({
   types: z.array(StaffLeaveTypeSchema),
 });
 export type StaffLeaveOptions = z.infer<typeof StaffLeaveOptionsSchema>;
+
+/* ---------- Slice 2: periods to cover and who's away ---------- */
+
+/** A timetable period a teacher on leave would have taught. */
+export const StaffLeavePeriodSchema = z.object({
+  periodName: z.string(),
+  start: z.string(),
+  end: z.string(),
+  subjectName: z.string(),
+  group: z.string().nullable(),
+  sections: z.array(z.string()),
+});
+
+/** The periods each school day of a leave leaves uncovered (from the timetable in effect). */
+export const StaffLeavePeriodsSchema = z.object({
+  /** false while the Timetable module is off (days listed without periods). */
+  timetable: z.boolean(),
+  days: z.array(
+    z.object({
+      date: z.string(),
+      /** A half day: the teacher still takes the other half's periods. */
+      halfDay: z.enum(STAFF_LEAVE_HALVES).nullable(),
+      periods: z.array(StaffLeavePeriodSchema),
+    }),
+  ),
+  total: z.number().int(),
+});
+export type StaffLeavePeriods = z.infer<typeof StaffLeavePeriodsSchema>;
+
+export const StaffLeaveDayQuerySchema = z.object({ date: IsoDateSchema });
+/** Who is on leave (approved or waiting) on one day, with the periods they'd have taught. */
+export const StaffLeaveDaySchema = z.object({
+  date: z.string(),
+  /** false on weekly offs and holidays. */
+  schoolDay: z.boolean(),
+  timetable: z.boolean(),
+  data: z.array(
+    z.object({
+      requestId: z.uuid(),
+      staffId: z.uuid(),
+      staffName: z.string(),
+      typeName: z.string(),
+      status: z.enum(['pending', 'approved']),
+      halfDay: z.enum(STAFF_LEAVE_HALVES).nullable(),
+      periods: z.array(StaffLeavePeriodSchema),
+    }),
+  ),
+});
+export type StaffLeaveDay = z.infer<typeof StaffLeaveDaySchema>;
+
+export const StaffLeaveMonthQuerySchema = z.object({
+  month: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, 'A month like 2026-12'),
+});
+/** Leave (approved or waiting) on each school day of a month. */
+export const StaffLeaveMonthSchema = z.object({
+  month: z.string(),
+  days: z.array(
+    z.object({
+      date: z.string(),
+      people: z.array(
+        z.object({
+          requestId: z.uuid(),
+          staffName: z.string(),
+          typeName: z.string(),
+          status: z.enum(['pending', 'approved']),
+          halfDay: z.enum(STAFF_LEAVE_HALVES).nullable(),
+        }),
+      ),
+    }),
+  ),
+});
+export type StaffLeaveMonth = z.infer<typeof StaffLeaveMonthSchema>;

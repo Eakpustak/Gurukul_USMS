@@ -1,9 +1,9 @@
 # Module: `leave` — Staff leave
 
-- **Status:** Beta (slice 1)
-- **Phase:** 5 · **Version:** 0.1.0
+- **Status:** Beta (slice 2)
+- **Phase:** 5 · **Version:** 0.2.0
 - **Group:** people
-- **Depends on:** `staff`, `core.settings`, `core.notifications`, `core.rbac`
+- **Depends on:** `staff`, `core.settings`, `core.notifications`, `core.rbac` · **Optional with:** `timetable` (periods to cover)
 
 ## 1. Purpose
 
@@ -19,16 +19,19 @@ Staff ask for leave in the app instead of on paper; the principal approves or de
 ## 3. Scope
 
 **In (slice 1):** school leave types with whole days per academic year (starter set Casual 12, Sick 10, Earned 15), rename, change days, stop offering a type; staff ask for leave for a day range or a half day (first / second half); weekly offs and holidays inside the range aren't counted; no overlapping leave; the principal is told, approves (with an optional note) or declines (with a reason); days beyond the type's balance are marked without pay at approval; the person (with a login) is told; cancelling waiting leave (the person, whoever asked for it, the office) and approved leave (the principal; the days go back); balances per type this year (allowed, taken, without pay, waiting, left); **Staff leave** page with **My leave**, **All staff** and **Leave types**.
-**Next slices:** (2) periods left uncovered by a teacher's approved leave, from the timetable, and a leave calendar; then substitution (timetable v2). **Out (for now):** carry-over of unused days, pro-rata days for joiners, per-person allowances, attaching medical certificates, payroll deductions (Phase 8).
+**In (slice 2):** **Periods to cover** on each waiting or approved leave: every school day with the teacher's periods from the timetable version in effect that day (half days list the whole day's periods, marked as a half); **Who's away** tab for the principal and office: school days of a month with someone on leave (approved or waiting), and a day's people with their periods. Without the Timetable module the days show without periods.
+**Next:** substitution (timetable v2: assign a substitute to each period). **Out (for now):** carry-over of unused days, pro-rata days for joiners, per-person allowances, attaching medical certificates, payroll deductions (Phase 8).
 
 ## 4. Screens
 
-| Screen               | Role(s)                       | Notes                                                                                                    |
-| -------------------- | ----------------------------- | -------------------------------------------------------------------------------------------------------- |
-| Staff leave `/leave` | all staff with a staff record | **My leave**: balance cards per type, own leave with status; **Ask for leave**                           |
-| All staff tab        | principal, office             | Filter by status (principal starts on Waiting) and person; person's balance; Approve / Decline / Cancel  |
-| Leave types tab      | principal, office             | Starters, days a year per type (saved on leaving the box), Offered switch, add a type                    |
-| Ask for leave        | staff; office for anyone      | Whose (office), type, from / to, full or half day, reason (only the person, principal and office see it) |
+| Screen               | Role(s)                       | Notes                                                                                                       |
+| -------------------- | ----------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| Staff leave `/leave` | all staff with a staff record | **My leave**: balance cards per type, own leave with status; **Ask for leave**                              |
+| All staff tab        | principal, office             | Filter by status (principal starts on Waiting) and person; person's balance; Approve / Decline / Cancel     |
+| Who's away tab       | principal, office             | Month of school days with leave (½ half day, ? waiting); a day shows each person and their periods to cover |
+| Periods to cover     | whoever sees the leave        | Disclosure on each waiting / approved leave, per school day                                                 |
+| Leave types tab      | principal, office             | Starters, days a year per type (saved on leaving the box), Offered switch, add a type                       |
+| Ask for leave        | staff; office for anyone      | Whose (office), type, from / to, full or half day, reason (only the person, principal and office see it)    |
 
 ## 5. Data
 
@@ -40,19 +43,22 @@ Prisma models are `StaffLeaveType` / `StaffLeave` (attendance already has `Leave
 
 ## 6. API
 
-| Method | Path                                 | Permission              | Notes                                                                          |
-| ------ | ------------------------------------ | ----------------------- | ------------------------------------------------------------------------------ |
-| GET    | `/api/v1/leave/options`              | `leave:request:read`    | Your staff record, whose leave you see, what you may do, the types             |
-| GET    | `/api/v1/leave/types`                | `leave:request:read`    |                                                                                |
-| POST   | `/api/v1/leave/types`                | `leave:type:manage`     | `{ name, daysPerYear }`                                                        |
-| POST   | `/api/v1/leave/types/starters`       | `leave:type:manage`     | Adds Casual / Sick / Earned leave not there yet                                |
-| PATCH  | `/api/v1/leave/types/:id`            | `leave:type:manage`     | `{ name?, daysPerYear?, active? }`                                             |
-| GET    | `/api/v1/leave/requests`             | `leave:request:read`    | `staffId`, `status`; staff: their own only                                     |
-| GET    | `/api/v1/leave/balance`              | `leave:request:read`    | `staffId` (default: you); this academic year                                   |
-| POST   | `/api/v1/leave/requests`             | `leave:request:apply`   | `{ staffId?, typeId, fromDate, toDate, halfDay?, reason? }`; principal told    |
-| POST   | `/api/v1/leave/requests/:id/approve` | `leave:request:approve` | `{ note? }`; without-pay days worked out here; never your own                  |
-| POST   | `/api/v1/leave/requests/:id/decline` | `leave:request:approve` | `{ note }` (required)                                                          |
-| POST   | `/api/v1/leave/requests/:id/cancel`  | `leave:request:read`    | `{ note? }`; waiting: the person / who asked / office; approved: the principal |
+| Method | Path                                 | Permission              | Notes                                                                                                                               |
+| ------ | ------------------------------------ | ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| GET    | `/api/v1/leave/options`              | `leave:request:read`    | Your staff record, whose leave you see, what you may do, the types                                                                  |
+| GET    | `/api/v1/leave/types`                | `leave:request:read`    |                                                                                                                                     |
+| POST   | `/api/v1/leave/types`                | `leave:type:manage`     | `{ name, daysPerYear }`                                                                                                             |
+| POST   | `/api/v1/leave/types/starters`       | `leave:type:manage`     | Adds Casual / Sick / Earned leave not there yet                                                                                     |
+| PATCH  | `/api/v1/leave/types/:id`            | `leave:type:manage`     | `{ name?, daysPerYear?, active? }`                                                                                                  |
+| GET    | `/api/v1/leave/requests`             | `leave:request:read`    | `staffId`, `status`; staff: their own only                                                                                          |
+| GET    | `/api/v1/leave/balance`              | `leave:request:read`    | `staffId` (default: you); this academic year                                                                                        |
+| POST   | `/api/v1/leave/requests`             | `leave:request:apply`   | `{ staffId?, typeId, fromDate, toDate, halfDay?, reason? }`; principal told                                                         |
+| POST   | `/api/v1/leave/requests/:id/approve` | `leave:request:approve` | `{ note? }`; without-pay days worked out here; never your own                                                                       |
+| POST   | `/api/v1/leave/requests/:id/decline` | `leave:request:approve` | `{ note }` (required)                                                                                                               |
+| POST   | `/api/v1/leave/requests/:id/cancel`  | `leave:request:read`    | `{ note? }`; waiting: the person / who asked / office; approved: the principal                                                      |
+| GET    | `/api/v1/leave/requests/:id/periods` | `leave:request:read`    | Each school day of the leave with the teacher's periods (timetable in effect that day); `timetable: false` while that module is off |
+| GET    | `/api/v1/leave/day?date`             | `leave:request:read`    | Principal / office: who's away (approved or waiting) and their periods                                                              |
+| GET    | `/api/v1/leave/month?month=YYYY-MM`  | `leave:request:read`    | Principal / office: school days of the month with leave                                                                             |
 
 Errors: `403` someone else's leave without office reach, deciding your own leave, cancelling approved leave as staff; `400` a range with no school days, past the end of the year, a half day over more than one day, an inactive type, a duplicate type name; `409` overlapping leave, deciding twice, cancelling closed leave; `404` leave you can't see.
 
@@ -65,7 +71,7 @@ Errors: `403` someone else's leave without office reach, deciding your own leave
 
 ## 8. Events
 
-**Publishes:** none (in-app notifications `leave.request.created` to principals, `leave.request.approved|declined|cancelled` to the person). **Subscribes:** none.
+**Publishes:** none (in-app notifications `leave.request.created` to principals, `leave.request.approved|declined|cancelled` to the person). **Subscribes:** none. **Reads:** `timetable.teacherLessonsOn` (only while Timetable is on).
 
 ## 9. Flags & settings
 
@@ -91,6 +97,7 @@ None. School days come from the school calendar (`core.settings` `schoolDays`: w
 - [x] Teachers see only their own leave and balance; reasons are seen only by the person and approvers / office.
 - [x] Only the principal decides, never their own leave; approving beyond the balance marks the extra days without pay; declining needs a reason; the person is told.
 - [x] Waiting leave is cancelled by the person; approved leave only by the principal, and its days go back to the balance.
+- [x] Slice 2: a leave lists each school day with the teacher's periods from the version in effect; principal / office see who's away on a day and in a month, staff get 403; with Timetable off the days show without periods.
 - [x] Every change is audited without the reason; toggle contract: off → `403 MODULE_DISABLED`.
 
 ## 13. Rules decided (product owner, 2026-12-09)
@@ -107,7 +114,10 @@ Slice 1 choices (change if the product owner prefers otherwise):
 7. Staff can't cancel approved leave themselves (they ask the principal); they cancel waiting leave.
 8. Leave belongs to the academic year of its first day and can't run past that year's end; past days can be asked for (for example after a sick day).
 9. Joiners get the full days (no pro-rata) and every person gets the same days per type.
+10. Slice 2: waiting leave counts as away too (marked), so the principal sees the whole picture before deciding; a half day lists the whole day's periods (bells don't say which half a period is in).
+11. Who's away is for the principal and office only; staff see the periods of their own leave.
 
 ## 14. Changelog
 
+- 0.2.0 — slice 2: periods to cover per leave from the timetable (optional), Who's away by month and day.
 - 0.1.0 — slice 1: leave types with days a year, asking for full / half days (school days only), principal approves / declines, without-pay days beyond the balance, cancelling, balances, Staff leave page.

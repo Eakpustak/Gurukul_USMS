@@ -1,10 +1,11 @@
 import { useNavigate, useSearch } from '@tanstack/react-router';
-import { Check, Plane, Plus, X } from 'lucide-react';
+import { Check, ChevronDown, ChevronLeft, ChevronRight, Plane, Plus, X } from 'lucide-react';
 import { useEffect, useState, type FormEvent } from 'react';
 import {
   STAFF_LEAVE_STATUS_LABEL,
   StaffLeaveRequestInputSchema,
   type StaffLeaveOptions,
+  type StaffLeavePeriods,
   type StaffLeaveRequest,
   type StaffLeaveStatus,
 } from '@usms/shared';
@@ -25,12 +26,20 @@ import {
   toast,
 } from '@usms/ui';
 import { ApiError } from '../../../lib/api';
-import { useLeaveAction, useLeaveBalance, useLeaveList, useLeaveOptions } from '../api';
+import {
+  useLeaveAction,
+  useLeaveBalance,
+  useLeaveDay,
+  useLeaveList,
+  useLeaveMonth,
+  useLeaveOptions,
+  useLeavePeriods,
+} from '../api';
 
 // Module routes are registered at runtime, so their paths aren't in the router's literal types.
 const PAGE: string = '/leave';
 
-type Tab = 'mine' | 'requests' | 'types';
+type Tab = 'mine' | 'requests' | 'away' | 'types';
 
 const dayFmt = new Intl.DateTimeFormat('en-IN', {
   weekday: 'short',
@@ -61,7 +70,7 @@ export default function LeavePage() {
     ? [
         ...(o.me ? [['mine', 'My leave'] as [Tab, string]] : []),
         ...(o.canApprove || o.canApplyForOthers
-          ? [['requests', 'All staff'] as [Tab, string]]
+          ? [['requests', 'All staff'] as [Tab, string], ['away', 'Who’s away'] as [Tab, string]]
           : []),
         ...(o.canManageTypes ? [['types', 'Leave types'] as [Tab, string]] : []),
       ]
@@ -133,6 +142,8 @@ export default function LeavePage() {
         <Mine staffId={o.me!.id} />
       ) : tab === 'requests' ? (
         <AllStaff options={o} />
+      ) : tab === 'away' ? (
+        <Away today={o.today} />
       ) : (
         <Types options={o} />
       )}
@@ -319,6 +330,7 @@ function RequestCard({ r, showName }: { r: StaffLeaveRequest; showName: boolean 
               <span className="text-xs">Note:</span> {r.decisionNote}
             </p>
           ) : null}
+          {r.status === 'pending' || r.status === 'approved' ? <Cover id={r.id} /> : null}
         </div>
         {!mode ? (
           <div className="flex shrink-0 flex-wrap gap-2">
@@ -742,5 +754,201 @@ function AskDialog({
         </form>
       </DialogContent>
     </Dialog>
+  );
+}
+
+type Period = StaffLeavePeriods['days'][number]['periods'][number];
+const periodText = (p: Period) =>
+  `${p.start}–${p.end} ${p.periodName} · ${p.subjectName}${p.group ? ` (${p.group})` : ''} · ${p.sections.join(', ')}`;
+const halfText = (h: 'first' | 'second' | null) =>
+  h
+    ? ` · ${h === 'first' ? 'first' : 'second'} half: periods in the other half are still taught`
+    : '';
+
+/** Timetable periods a leave leaves uncovered, opened on demand. */
+function Cover({ id }: { id: string }) {
+  const [open, setOpen] = useState(false);
+  const q = useLeavePeriods(id, open);
+  return (
+    <div className="mt-2">
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={() => setOpen((x) => !x)}
+        className="inline-flex items-center gap-1 text-sm text-brand hover:underline"
+      >
+        <ChevronDown
+          className={cn(
+            'size-4 transition-transform motion-reduce:transition-none',
+            open && 'rotate-180',
+          )}
+        />
+        Periods to cover
+      </button>
+      {!open ? null : q.isError ? (
+        <p role="alert" className="mt-1 text-sm text-danger">
+          {q.error.message}
+        </p>
+      ) : !q.data ? (
+        <Skeleton className="mt-2 h-12" aria-busy />
+      ) : !q.data.timetable ? (
+        <p className="mt-1 text-sm text-muted">Turn on Timetable to see the periods to cover.</p>
+      ) : !q.data.total ? (
+        <p className="mt-1 text-sm text-muted">No timetable periods on these days.</p>
+      ) : (
+        <ul className="mt-2 flex flex-col gap-2 text-sm">
+          {q.data.days
+            .filter((d) => d.periods.length)
+            .map((d) => (
+              <li key={d.date}>
+                <span className="font-medium">{fmt(d.date)}</span>
+                <span className="text-xs text-muted">{halfText(d.halfDay)}</span>
+                <ul className="mt-0.5 flex flex-col text-muted">
+                  {d.periods.map((p, i) => (
+                    <li key={i} className="tabular-nums">
+                      {periodText(p)}
+                    </li>
+                  ))}
+                </ul>
+              </li>
+            ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+const monthFmt = new Intl.DateTimeFormat('en-IN', {
+  month: 'long',
+  year: 'numeric',
+  timeZone: 'UTC',
+});
+const shiftMonth = (m: string, n: number) => {
+  const d = new Date(`${m}-01T00:00:00Z`);
+  d.setUTCMonth(d.getUTCMonth() + n);
+  return d.toISOString().slice(0, 7);
+};
+
+/** Who's away: school days of a month with someone on leave; a day opens its periods to cover. */
+function Away({ today }: { today: string }) {
+  const [month, setMonth] = useState(today.slice(0, 7));
+  const [date, setDate] = useState<string | null>(today);
+  const m = useLeaveMonth(month);
+  return (
+    <div className="grid gap-5 lg:grid-cols-[minmax(0,22rem)_1fr]">
+      <section aria-label="Month" className="flex flex-col gap-3">
+        <div className="flex items-center gap-2">
+          <Button
+            variant="ghost"
+            size="sm"
+            aria-label="Previous month"
+            onClick={() => setMonth((x) => shiftMonth(x, -1))}
+          >
+            <ChevronLeft />
+          </Button>
+          <h2 className="min-w-40 text-center font-medium">
+            {monthFmt.format(new Date(`${month}-01T00:00:00Z`))}
+          </h2>
+          <Button
+            variant="ghost"
+            size="sm"
+            aria-label="Next month"
+            onClick={() => setMonth((x) => shiftMonth(x, 1))}
+          >
+            <ChevronRight />
+          </Button>
+        </div>
+        {m.isError ? (
+          <ErrorState detail={m.error.message} onRetry={() => void m.refetch()} />
+        ) : !m.data ? (
+          <Skeleton className="h-40" aria-busy />
+        ) : !m.data.days.length ? (
+          <p className="text-sm text-muted">Nobody is on leave this month.</p>
+        ) : (
+          <ul className="flex flex-col gap-1.5">
+            {m.data.days.map((d) => (
+              <li key={d.date}>
+                <button
+                  type="button"
+                  aria-pressed={date === d.date}
+                  onClick={() => setDate(d.date)}
+                  className={cn(
+                    'flex w-full flex-col items-start gap-0.5 rounded-[10px] border px-3 py-2 text-left text-sm',
+                    date === d.date
+                      ? 'border-brand bg-brand/10'
+                      : 'border-border hover:bg-surface-2',
+                  )}
+                >
+                  <span className="font-medium">
+                    {fmt(d.date)}
+                    {d.date === today ? <span className="text-xs text-muted"> · today</span> : null}
+                  </span>
+                  <span className="text-muted">
+                    {d.people
+                      .map(
+                        (p) =>
+                          `${p.staffName}${p.halfDay ? ' (½)' : ''}${p.status === 'pending' ? ' ?' : ''}`,
+                      )
+                      .join(', ')}
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+        <p className="text-xs text-muted">½ half day · ? waiting for the principal</p>
+      </section>
+      {date ? <AwayDay date={date} /> : null}
+    </div>
+  );
+}
+
+function AwayDay({ date }: { date: string }) {
+  const q = useLeaveDay(date);
+  if (q.isError) return <ErrorState detail={q.error.message} onRetry={() => void q.refetch()} />;
+  if (!q.data) return <Skeleton className="h-40" aria-busy />;
+  const d = q.data;
+  return (
+    <section aria-label={`Away on ${fmt(date)}`} className="flex flex-col gap-3">
+      <h2 className="font-medium">Away on {fmt(date)}</h2>
+      {!d.schoolDay ? (
+        <p className="text-sm text-muted">Not a school day.</p>
+      ) : !d.data.length ? (
+        <p className="text-sm text-muted">Nobody is on leave.</p>
+      ) : (
+        <ul className="flex flex-col gap-2">
+          {d.data.map((x) => (
+            <li key={x.requestId}>
+              <Card className="flex flex-col gap-1 p-4">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="font-medium">{x.staffName}</span>
+                  <span className="text-sm text-muted">{x.typeName}</span>
+                  <Badge tone={TONE[x.status]}>{STAFF_LEAVE_STATUS_LABEL[x.status]}</Badge>
+                  {x.halfDay ? (
+                    <Badge tone="neutral">
+                      {x.halfDay === 'first' ? 'First half' : 'Second half'}
+                    </Badge>
+                  ) : null}
+                </div>
+                {!d.timetable ? null : x.periods.length ? (
+                  <ul className="text-sm text-muted">
+                    {x.periods.map((p, i) => (
+                      <li key={i} className="tabular-nums">
+                        {periodText(p)}
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="text-sm text-muted">No periods to cover.</p>
+                )}
+              </Card>
+            </li>
+          ))}
+        </ul>
+      )}
+      {d.data.length && !d.timetable ? (
+        <p className="text-xs text-muted">Turn on Timetable to see the periods to cover.</p>
+      ) : null}
+    </section>
   );
 }

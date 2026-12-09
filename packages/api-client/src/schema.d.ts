@@ -24153,6 +24153,172 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/leave/requests/{id}/periods": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Timetable periods each school day of a leave leaves uncovered */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            timetable: boolean;
+                            days: {
+                                date: string;
+                                halfDay: ("first" | "second") | null;
+                                periods: {
+                                    periodName: string;
+                                    start: string;
+                                    end: string;
+                                    subjectName: string;
+                                    group: string | null;
+                                    sections: string[];
+                                }[];
+                            }[];
+                            total: number;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/leave/day": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Who is on leave on a day, with the periods to cover (principal, office) */
+        get: {
+            parameters: {
+                query: {
+                    date: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            date: string;
+                            schoolDay: boolean;
+                            timetable: boolean;
+                            data: {
+                                /** Format: uuid */
+                                requestId: string;
+                                /** Format: uuid */
+                                staffId: string;
+                                staffName: string;
+                                typeName: string;
+                                /** @enum {string} */
+                                status: "pending" | "approved";
+                                halfDay: ("first" | "second") | null;
+                                periods: {
+                                    periodName: string;
+                                    start: string;
+                                    end: string;
+                                    subjectName: string;
+                                    group: string | null;
+                                    sections: string[];
+                                }[];
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/leave/month": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Leave on each school day of a month (principal, office) */
+        get: {
+            parameters: {
+                query: {
+                    month: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            month: string;
+                            days: {
+                                date: string;
+                                people: {
+                                    /** Format: uuid */
+                                    requestId: string;
+                                    staffName: string;
+                                    typeName: string;
+                                    /** @enum {string} */
+                                    status: "pending" | "approved";
+                                    halfDay: ("first" | "second") | null;
+                                }[];
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {

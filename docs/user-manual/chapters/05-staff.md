@@ -48,3 +48,11 @@ The principal opens **All staff**, which starts on leave **Waiting**. Choose a p
 > **Note:** Leave beyond the days left can still be approved. The extra days are marked **without pay**, so payroll can deduct them later.
 
 Unused days don't carry over to the next year.
+
+### Periods to cover and who's away
+
+When your school uses the **Timetable**, each leave has **Periods to cover**: open it to see, for every school day of the leave, the periods the teacher would have taught. Use it to arrange someone to take those classes.
+
+The principal and office also have **Who's away**. It lists the school days of the month when someone is on leave (**½** for a half day, **?** for leave still waiting). Choose a day to see each person and their periods to cover.
+
+![Who's away, with the periods to cover](../images/leave-away.png)

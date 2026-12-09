@@ -83,7 +83,7 @@ REST + OpenAPI 3.1, generated from Zod schemas. Base: `/api/v1`. Interactive doc
 
 **diary** — ✅ `GET /diary/options` · `GET /diary/page?sectionId&date` · `POST /diary/lines` (makes the day's draft page) · `PATCH|DELETE /diary/lines/:id` (published pages keep the earlier wording) · `POST /diary/pages/:id/publish` (tells the section's parents once) · `GET /diary/children/:studentId` (parent, last 7 days) (slice 1) · ✅ `POST /diary/pages/:id/ack` (ask parents to tap Seen) · `GET /diary/pages/:id/acks` · `POST /diary/children/:studentId/pages/:pageId/seen` (parent) (slice 2; `docs/modules/diary.md §6`).
 
-**leave (staff)** — ✅ `GET /leave/options` · `GET|POST /leave/types` · `POST /leave/types/starters` · `PATCH /leave/types/:id` · `GET /leave/requests?staffId&status` · `GET /leave/balance?staffId` · `POST /leave/requests` (tells the principal) · `POST /leave/requests/:id/approve|decline|cancel` (slice 1; `docs/modules/leave.md §6`). Student leave is under **attendance**.
+**leave (staff)** — ✅ `GET /leave/options` · `GET|POST /leave/types` · `POST /leave/types/starters` · `PATCH /leave/types/:id` · `GET /leave/requests?staffId&status` · `GET /leave/balance?staffId` · `POST /leave/requests` (tells the principal) · `POST /leave/requests/:id/approve|decline|cancel` (slice 1) · ✅ `GET /leave/requests/:id/periods` · `GET /leave/day?date` · `GET /leave/month?month` (slice 2; `docs/modules/leave.md §6`). Student leave is under **attendance**.
 
 **exams** — `/exams` `/exams/:id/papers` `/exams/:id/marks` (grid PUT) · `POST /exams/:id/lock` `/publish` · `GET /exams/:id/report-cards` (PDF/zip) · `/exams/grade-scales` · `GET /exams/:id/hall-tickets`
 

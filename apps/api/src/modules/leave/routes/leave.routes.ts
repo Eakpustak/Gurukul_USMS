@@ -2,6 +2,11 @@ import type { FastifyInstance } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import {
   STAFF_LEAVE_PERMISSIONS,
+  StaffLeaveDayQuerySchema,
+  StaffLeaveDaySchema,
+  StaffLeaveMonthQuerySchema,
+  StaffLeaveMonthSchema,
+  StaffLeavePeriodsSchema,
   StaffLeaveBalanceQuerySchema,
   StaffLeaveBalanceSchema,
   StaffLeaveDecisionSchema,
@@ -190,5 +195,49 @@ export async function leaveRoutes(app: FastifyInstance, ctx: PlatformContext) {
       },
     },
     (req) => svc.cancel(req.principal!, req.params.id, req.body.note ?? null, auditMeta(req)),
+  );
+
+  // ---------- Slice 2: periods to cover, day and month ----------
+
+  r.get(
+    '/requests/:id/periods',
+    {
+      ...guard(P.read),
+      schema: {
+        tags,
+        summary: 'Timetable periods each school day of a leave leaves uncovered',
+        params: StaffLeaveIdParamsSchema,
+        response: { 200: StaffLeavePeriodsSchema },
+      },
+    },
+    (req) => svc.periods(req.principal!, req.params.id),
+  );
+
+  r.get(
+    '/day',
+    {
+      ...guard(P.read),
+      schema: {
+        tags,
+        summary: 'Who is on leave on a day, with the periods to cover (principal, office)',
+        querystring: StaffLeaveDayQuerySchema,
+        response: { 200: StaffLeaveDaySchema },
+      },
+    },
+    (req) => svc.day(req.principal!, req.query.date),
+  );
+
+  r.get(
+    '/month',
+    {
+      ...guard(P.read),
+      schema: {
+        tags,
+        summary: 'Leave on each school day of a month (principal, office)',
+        querystring: StaffLeaveMonthQuerySchema,
+        response: { 200: StaffLeaveMonthSchema },
+      },
+    },
+    (req) => svc.month(req.principal!, req.query.month),
   );
 }

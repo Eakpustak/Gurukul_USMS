@@ -28,6 +28,34 @@ export function useLeaveBalance(staffId: string | undefined) {
   });
 }
 
+/** Periods a leave leaves uncovered (slice 2). */
+export function useLeavePeriods(id: string, enabled: boolean) {
+  return useQuery({
+    queryKey: [...leaveKey, 'periods', id],
+    enabled,
+    queryFn: () =>
+      unwrap(api.GET('/api/v1/leave/requests/{id}/periods', { params: { path: { id } } })),
+  });
+}
+
+/** Who's away each school day of a month (principal, office). */
+export function useLeaveMonth(month: string) {
+  return useQuery({
+    queryKey: [...leaveKey, 'month', month],
+    queryFn: () => unwrap(api.GET('/api/v1/leave/month', { params: { query: { month } } })),
+    placeholderData: (prev) => prev,
+  });
+}
+
+/** Who's away on one day, with the periods to cover. */
+export function useLeaveDay(date: string | null) {
+  return useQuery({
+    queryKey: [...leaveKey, 'day', date],
+    enabled: !!date,
+    queryFn: () => unwrap(api.GET('/api/v1/leave/day', { params: { query: { date: date! } } })),
+  });
+}
+
 type Action =
   | { kind: 'apply'; body: StaffLeaveRequestInput }
   | { kind: 'approve' | 'cancel'; id: string; note?: string | null }

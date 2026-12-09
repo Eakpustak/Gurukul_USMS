@@ -163,6 +163,13 @@ const SHOTS: Shot[] = [
   },
   { name: 'leave-requests', who: 'principal', path: () => '/leave?tab=requests' },
   {
+    name: 'leave-away',
+    who: 'principal',
+    path: () => '/leave?tab=away',
+    act: () =>
+      `await wait(500); if (![...document.querySelectorAll('button')].some(b => b.textContent.includes('Meena Iyer'))) { document.querySelector('[aria-label="Next month"]').click(); await wait(800); } await click('Meena Iyer'); await wait(900);`,
+  },
+  {
     name: 'library-add',
     who: 'meena',
     path: () => '/library',

@@ -8,11 +8,13 @@ export default defineModule<PlatformContext>({
   name: 'Staff leave',
   description:
     'Staff ask for leave in the app; the principal approves. Leave types and yearly balances.',
-  version: '0.1.0',
+  version: '0.2.0',
   group: 'people',
   icon: 'plane',
   defaultEnabled: false,
   dependsOn: ['staff', 'core.settings', 'core.notifications', 'core.rbac'],
+  // Periods a teacher's leave leaves uncovered come from the timetable while it is on.
+  optionalWith: ['timetable'],
   pages: 1,
   permissions: [
     { key: STAFF_LEAVE_PERMISSIONS.read, description: 'See leave and balances (staff: their own)' },

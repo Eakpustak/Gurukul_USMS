@@ -8,6 +8,9 @@ import {
   type StaffLeaveRequest,
   type StaffLeaveRequestInputSchema,
   type StaffLeaveStatus,
+  type StaffLeaveDay,
+  type StaffLeaveMonth,
+  type StaffLeavePeriods,
   type StaffLeaveType,
 } from '@usms/shared';
 import type { z } from 'zod';
@@ -18,6 +21,7 @@ import { notify } from '../../core-notifications/index.js';
 import { usersHolding } from '../../core-rbac/index.js';
 import { academicYearOn, schoolDays } from '../../core-settings/index.js';
 import { listActiveStaff, staffOfUser } from '../../staff/index.js';
+import { teacherLessonsOn } from '../../timetable/index.js';
 import { fromDbDate, leaveRepo, toDbDate, type LeaveRow } from '../repo/leave.repo.js';
 
 const P = STAFF_LEAVE_PERMISSIONS;
@@ -135,6 +139,20 @@ export function leaveService(ctx: PlatformContext) {
     return list.map((u) => u.id).filter((id) => id !== exceptUserId);
   }
 
+  /** A teacher's periods on some school days (empty while the Timetable module is off). */
+  async function lessonsOn(staffId: string, dates: string[]) {
+    if (!ctx.registry.isEnabled('timetable') || !dates.length) return new Map<string, never[]>();
+    return teacherLessonsOn(db, staffId, dates);
+  }
+
+  /** The principal and the office see everyone's day and month (slice 2). */
+  function needsAll(who: Principal) {
+    if (!everyone(who, P.read) && !everyone(who, P.approve))
+      throw errors.forbidden(`${P.read} (everyone)`);
+  }
+
+  const asOpen = (status: string) => status as 'pending' | 'approved';
+
   return {
     async options(who: Principal): Promise<StaffLeaveOptions> {
       const [me, types] = await Promise.all([staffOfUser(db, who.userId), leaveRepo.types(db)]);
@@ -147,6 +165,83 @@ export function leaveService(ctx: PlatformContext) {
         canManageTypes: !!scopeFor(who, P.typeManage),
         staff: all ? await listActiveStaff(db) : me ? [me] : [],
         types: types.map(typeView),
+      };
+    },
+
+    /* ---------- slice 2: periods to cover, day and month ---------- */
+
+    /** The periods each school day of a leave leaves uncovered. */
+    async periods(who: Principal, id: string): Promise<StaffLeavePeriods> {
+      const r = await load(who, id);
+      const dates = await schoolDays(db, fromDbDate(r.fromDate), fromDbDate(r.toDate));
+      const lessons = await lessonsOn(r.staffId, dates);
+      const out = dates.map((date) => ({
+        date,
+        halfDay: (r.halfDay as 'first' | 'second' | null) ?? null,
+        periods: lessons.get(date) ?? [],
+      }));
+      return {
+        timetable: ctx.registry.isEnabled('timetable'),
+        days: out,
+        total: out.reduce((n, d) => n + d.periods.length, 0),
+      };
+    },
+
+    /** Who is on leave (approved or waiting) on a day, with the periods they'd have taught. */
+    async day(who: Principal, date: string): Promise<StaffLeaveDay> {
+      needsAll(who);
+      const [rows, open] = await Promise.all([
+        leaveRepo.between(db, date, date),
+        schoolDays(db, date, date),
+      ]);
+      const data = [];
+      for (const r of rows) {
+        const lessons = open.length ? await lessonsOn(r.staffId, [date]) : new Map();
+        data.push({
+          requestId: r.id,
+          staffId: r.staffId,
+          staffName: fullName(r.staff),
+          typeName: r.type.name,
+          status: asOpen(r.status),
+          halfDay: (r.halfDay as 'first' | 'second' | null) ?? null,
+          periods: lessons.get(date) ?? [],
+        });
+      }
+      return {
+        date,
+        schoolDay: open.length > 0,
+        timetable: ctx.registry.isEnabled('timetable'),
+        data,
+      };
+    },
+
+    /** Leave on each school day of a month. */
+    async month(who: Principal, month: string): Promise<StaffLeaveMonth> {
+      needsAll(who);
+      const from = `${month}-01`;
+      const end = new Date(`${from}T00:00:00Z`);
+      end.setUTCMonth(end.getUTCMonth() + 1, 0);
+      const to = end.toISOString().slice(0, 10);
+      const [rows, open] = await Promise.all([
+        leaveRepo.between(db, from, to),
+        schoolDays(db, from, to),
+      ]);
+      return {
+        month,
+        days: open
+          .map((date) => ({
+            date,
+            people: rows
+              .filter((r) => fromDbDate(r.fromDate) <= date && fromDbDate(r.toDate) >= date)
+              .map((r) => ({
+                requestId: r.id,
+                staffName: fullName(r.staff),
+                typeName: r.type.name,
+                status: asOpen(r.status),
+                halfDay: (r.halfDay as 'first' | 'second' | null) ?? null,
+              })),
+          }))
+          .filter((d) => d.people.length),
       };
     },
 

@@ -79,6 +79,19 @@ export const leaveRepo = {
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`leave:${staffId}`}, 0))`;
   },
 
+  /** Everyone's pending or approved leave touching a date range (slice 2: day and month). */
+  between(db: Db | Tx, from: string, to: string) {
+    return db.staffLeave.findMany({
+      where: {
+        status: { in: ['pending', 'approved'] },
+        fromDate: { lte: toDbDate(to) },
+        toDate: { gte: toDbDate(from) },
+      },
+      include: full,
+      orderBy: [{ fromDate: 'asc' }, { createdAt: 'asc' }],
+    });
+  },
+
   create(tx: Tx, data: Prisma.StaffLeaveUncheckedCreateInput) {
     return tx.staffLeave.create({ data, include: full });
   },
