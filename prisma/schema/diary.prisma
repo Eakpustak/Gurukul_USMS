@@ -1,0 +1,109 @@
+// diary — tables owned by this module. Prefix: dia_*
+// FKs only to shared-kernel tables (MODULES.md §5). Run `pnpm db:migrate:dev` after adding models.
+//
+// Every table belongs to a school (ADR-020). Add to each model:
+//   schoolId String @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+//   school   School @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+// (+ the back-relation on School), make unique keys per school (@@unique([schoolId, …])), and
+// append to the migration:
+//   ALTER TABLE "<t>" ENABLE ROW LEVEL SECURITY;
+//   CREATE POLICY "school_isolation" ON "<t>" USING ("school_id" = app_school_id())
+//     WITH CHECK ("school_id" = app_school_id());
+// test/tenancy.test.ts fails for any table without them.
+
+/// A section's diary page for one school day (diary.md §5): draft until published to parents.
+model DiaryPage {
+  id             String       @id @default(uuid(7)) @db.Uuid
+  schoolId       String       @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school         School       @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  academicYearId String       @map("academic_year_id") @db.Uuid
+  academicYear   AcademicYear @relation(fields: [academicYearId], references: [id], onDelete: Restrict)
+  sectionId      String       @map("section_id") @db.Uuid
+  section        Section      @relation(fields: [sectionId], references: [id], onDelete: Restrict)
+  date           DateTime     @db.Date
+  /// draft | published (DB check).
+  status         String       @default("draft")
+  publishedAt    DateTime?    @map("published_at") @db.Timestamptz
+  publishedBy    String?      @map("published_by") @db.Uuid
+  createdBy      String?      @map("created_by") @db.Uuid
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt      DateTime     @updatedAt @map("updated_at") @db.Timestamptz
+  /// The class teacher asked parents to confirm they've seen it (slice 2).
+  ackRequested   Boolean      @default(false) @map("ack_requested")
+  /// 0 while a draft; 1 when published, +1 for every change after that.
+  version        Int          @default(0)
+  lines          DiaryLine[]
+  acks           DiaryAck[]
+
+  @@unique([schoolId, sectionId, date])
+  @@index([sectionId, date])
+  @@map("dia_pages")
+}
+
+/// One line of a page: classwork (a subject), a reminder or a remark for the whole class.
+/// Removed after publishing = `removed_at` set (kept with its history); before = deleted.
+model DiaryLine {
+  id        String              @id @default(uuid(7)) @db.Uuid
+  schoolId  String              @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school    School              @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  pageId    String              @map("page_id") @db.Uuid
+  page      DiaryPage           @relation(fields: [pageId], references: [id], onDelete: Restrict)
+  /// classwork | reminder | remark (DB check; classwork needs a subject).
+  kind      String
+  subjectId String?             @map("subject_id") @db.Uuid
+  subject   Subject?            @relation(fields: [subjectId], references: [id], onDelete: Restrict)
+  /// For every parent of the section. Never copied into audit or logs.
+  text      String
+  /// Changed after the page was published.
+  edited    Boolean             @default(false)
+  removedAt DateTime?           @map("removed_at") @db.Timestamptz
+  removedBy String?             @map("removed_by") @db.Uuid
+  createdBy String?             @map("created_by") @db.Uuid
+  updatedBy String?             @map("updated_by") @db.Uuid
+  createdAt DateTime            @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt DateTime            @updatedAt @map("updated_at") @db.Timestamptz
+  revisions DiaryLineRevision[]
+
+  @@index([pageId])
+  @@map("dia_lines")
+}
+
+/// An earlier wording of a published line (append-only): the text before a change, or at removal.
+model DiaryLineRevision {
+  id        String    @id @default(uuid(7)) @db.Uuid
+  schoolId  String    @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school    School    @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  lineId    String    @map("line_id") @db.Uuid
+  line      DiaryLine @relation(fields: [lineId], references: [id], onDelete: Restrict)
+  text      String
+  /// edited | removed (DB check).
+  action    String
+  changedBy String?   @map("changed_by") @db.Uuid
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz
+
+  @@index([lineId])
+  @@map("dia_line_revisions")
+}
+
+/// A parent's "Seen" for a child on a published page that asks for it (diary.md §13 (9)–(13)).
+/// Not consent: it only records that the page was opened and confirmed in the app.
+model DiaryAck {
+  id        String    @id @default(uuid(7)) @db.Uuid
+  schoolId  String    @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school    School    @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  pageId    String    @map("page_id") @db.Uuid
+  page      DiaryPage @relation(fields: [pageId], references: [id], onDelete: Restrict)
+  studentId String    @map("student_id") @db.Uuid
+  student   Student   @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  /// The guardian's login.
+  userId    String    @map("user_id") @db.Uuid
+  /// The page version seen (a later "Seen" moves it up).
+  version   Int
+  /// app (DB check); other channels later.
+  channel   String    @default("app")
+  seenAt    DateTime  @default(now()) @map("seen_at") @db.Timestamptz
+
+  @@unique([pageId, studentId, userId])
+  @@index([pageId])
+  @@map("dia_acks")
+}

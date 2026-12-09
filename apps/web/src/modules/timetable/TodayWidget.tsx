@@ -62,7 +62,7 @@ export default function TodayClassesWidget() {
       </p>
     );
   if (d.closed) return <p className="text-sm text-muted">{closedText(d.closed)}</p>;
-  if (!d.lessons.length)
+  if (!d.lessons.length && !d.covering.length)
     return (
       <p className="text-sm text-muted">
         No classes for you today.{' '}
@@ -72,13 +72,35 @@ export default function TodayClassesWidget() {
       </p>
     );
 
-  const nowAt = d.lessons.findIndex((l) => l.start <= time && time < l.end);
-  const nextAt = d.lessons.findIndex((l) => l.start > time);
+  // Own lessons and periods taken as a substitute, in time order (slice 5).
+  const covered = new Set(d.coveredLessonIds);
+  const rows = [
+    ...d.lessons.map((l) => ({
+      id: l.id,
+      start: l.start,
+      end: l.end,
+      code: l.subject.code,
+      text: who(l),
+      covered: covered.has(l.id),
+      forName: null as string | null,
+    })),
+    ...d.covering.map((c) => ({
+      id: c.id,
+      start: c.start,
+      end: c.end,
+      code: c.subjectName,
+      text: `${c.sections.map((s) => s.replace(/^Class /, '')).join(' + ')}${c.group ? ` · ${c.group}` : ''}`,
+      covered: false,
+      forName: c.forName,
+    })),
+  ].sort((a, b) => a.start.localeCompare(b.start));
+  const nowAt = rows.findIndex((l) => l.start <= time && time < l.end && !l.covered);
+  const nextAt = rows.findIndex((l) => l.start > time && !l.covered);
   return (
     <div className="flex flex-col gap-2">
       <ol className="flex flex-col gap-1">
-        {d.lessons.map((l, i) => {
-          const done = l.end <= time;
+        {rows.map((l, i) => {
+          const done = l.end <= time || l.covered;
           return (
             <li
               key={l.id}
@@ -92,8 +114,14 @@ export default function TodayClassesWidget() {
                 {l.start}–{l.end}
               </span>
               <span className="min-w-0 flex-1 truncate">
-                <span className="font-medium">{l.subject.code}</span> {who(l)}
+                <span className="font-medium">{l.code}</span> {l.text}
+                {l.forName ? <span className="text-muted"> · for {l.forName}</span> : null}
               </span>
+              {l.covered ? (
+                <Badge tone="neutral">Covered</Badge>
+              ) : l.forName ? (
+                <Badge tone="warning">Substitute</Badge>
+              ) : null}
               {i === nowAt ? (
                 <Badge tone="brand">Now</Badge>
               ) : i === nextAt && nowAt < 0 ? (

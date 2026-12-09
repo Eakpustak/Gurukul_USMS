@@ -119,6 +119,7 @@ model TtLesson {
   /// One group of a split period (e.g. "Sanskrit"); null = the whole section.
   groupName String?           @map("group_name")
   sections  TtLessonSection[]
+  covers    TtCover[]
   createdBy String?           @map("created_by") @db.Uuid
   updatedBy String?           @map("updated_by") @db.Uuid
   createdAt DateTime          @default(now()) @map("created_at") @db.Timestamptz
@@ -143,4 +144,40 @@ model TtLessonSection {
   @@unique([lessonId, sectionId])
   @@index([sectionId])
   @@map("tt_lesson_sections")
+}
+
+/// A substitute for one lesson on one date (slice 5, timetable.md §13 (8)–(11)). The lesson's
+/// period, subject and sections are copied so the record (and the monthly report) survives grid
+/// edits; `lesson_id` is cleared if the lesson is removed.
+model TtCover {
+  id           String    @id @default(uuid(7)) @db.Uuid
+  schoolId     String    @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school       School    @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  date         DateTime  @db.Date
+  lessonId     String?   @map("lesson_id") @db.Uuid
+  lesson       TtLesson? @relation(fields: [lessonId], references: [id], onDelete: SetNull)
+  /// The lesson's teacher, who is away.
+  absentId     String    @map("absent_id") @db.Uuid
+  absent       Staff     @relation("TtCoverAbsent", fields: [absentId], references: [id], onDelete: Restrict)
+  substituteId String    @map("substitute_id") @db.Uuid
+  substitute   Staff     @relation("TtCoverSubstitute", fields: [substituteId], references: [id], onDelete: Restrict)
+  /// leave | training | duty | other (DB check).
+  reason       String
+  note         String?
+  periodName   String    @map("period_name")
+  startMin     Int       @map("start_min") @db.SmallInt
+  endMin       Int       @map("end_min") @db.SmallInt
+  subjectName  String    @map("subject_name")
+  groupName    String?   @map("group_name")
+  sections     String[]
+  createdBy    String?   @map("created_by") @db.Uuid
+  updatedBy    String?   @map("updated_by") @db.Uuid
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt    DateTime  @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@unique([lessonId, date])
+  @@index([schoolId, date])
+  @@index([substituteId, date])
+  @@index([absentId, date])
+  @@map("tt_covers")
 }

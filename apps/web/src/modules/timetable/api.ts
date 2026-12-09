@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import type {
   BellScheduleInput,
   CellPut,
+  CoverPut,
   TtVersionCreate,
   TtVersionUpdate,
   TtVersions,
@@ -191,5 +192,60 @@ export function useTodayClasses() {
     queryKey: [...timetableKey, 'today'],
     queryFn: () => unwrap(api.GET('/api/v1/timetable/today')),
     refetchInterval: 5 * 60_000,
+  });
+}
+
+/* ---------- Slice 5: substitutes ---------- */
+
+export function useCoverDay(date: string, staffIds: string[]) {
+  return useQuery({
+    queryKey: [...timetableKey, 'cover', date, staffIds],
+    queryFn: () =>
+      unwrap(api.GET('/api/v1/timetable/cover', { params: { query: { date, staffIds } } })),
+    placeholderData: (prev) => prev,
+  });
+}
+
+export function useCoverFree(date: string, lessonId: string | null) {
+  return useQuery({
+    queryKey: [...timetableKey, 'cover-free', date, lessonId],
+    enabled: !!lessonId,
+    queryFn: () =>
+      unwrap(
+        api.GET('/api/v1/timetable/cover/free', {
+          params: { query: { date, lessonId: lessonId! } },
+        }),
+      ),
+  });
+}
+
+export function useCoverReport(month: string, enabled: boolean) {
+  return useQuery({
+    queryKey: [...timetableKey, 'cover-report', month],
+    enabled,
+    queryFn: () =>
+      unwrap(api.GET('/api/v1/timetable/cover/report', { params: { query: { month } } })),
+    placeholderData: (prev) => prev,
+  });
+}
+
+export function useMyCovers() {
+  return useQuery({
+    queryKey: [...timetableKey, 'cover-mine'],
+    queryFn: () => unwrap(api.GET('/api/v1/timetable/cover/mine')),
+  });
+}
+
+/** Assign / change (body) or remove (id) a substitute. */
+export function useCoverAction() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (
+      a: { kind: 'put'; body: CoverPut } | { kind: 'remove'; id: string },
+    ): Promise<unknown> =>
+      a.kind === 'put'
+        ? unwrap(api.PUT('/api/v1/timetable/cover', { body: a.body as never }))
+        : unwrap(api.DELETE('/api/v1/timetable/cover/{id}', { params: { path: { id: a.id } } })),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: timetableKey }),
   });
 }

@@ -13,6 +13,8 @@ import { EXAMS_PERMISSIONS } from './schemas/exams.js';
 import { TIMETABLE_PERMISSIONS } from './schemas/timetable.js';
 import { HOMEWORK_PERMISSIONS } from './schemas/homework.js';
 import { LIBRARY_PERMISSIONS } from './schemas/library.js';
+import { DIARY_PERMISSIONS } from './schemas/diary.js';
+import { STAFF_LEAVE_PERMISSIONS } from './schemas/leave.js';
 import { FlagKeySchema, ModuleKeySchema } from './schemas/modules.js';
 
 describe('permissions', () => {
@@ -35,6 +37,8 @@ describe('permissions', () => {
       ...Object.values(TIMETABLE_PERMISSIONS),
       ...Object.values(HOMEWORK_PERMISSIONS),
       ...Object.values(LIBRARY_PERMISSIONS),
+      ...Object.values(DIARY_PERMISSIONS),
+      ...Object.values(STAFF_LEAVE_PERMISSIONS),
     ]);
     for (const r of SYSTEM_ROLES) {
       if (r.grants === '*') continue;

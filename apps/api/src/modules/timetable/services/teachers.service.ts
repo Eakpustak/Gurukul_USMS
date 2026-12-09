@@ -15,6 +15,7 @@ import { getStaffCard, listActiveStaff, staffOfUser } from '../../staff/index.js
 import { bellRepo } from '../repo/timetable.repo.js';
 import { gridRepo, type LessonRow } from '../repo/grid.repo.js';
 import { versionRepo } from '../repo/version.repo.js';
+import { coverService } from './cover.service.js';
 import { pickVersion, versionOn } from './versions.service.js';
 
 /**
@@ -91,10 +92,23 @@ export function teachersService(ctx: PlatformContext) {
       };
     },
 
+    /** The caller's substitutions from today for two weeks. */
+    async myCovers(who: Principal) {
+      const me = await staffOfUser(ctx.db, who.userId);
+      return coverService(ctx).mine(me?.id ?? null, todayIst());
+    },
+
     async today(who: Principal, date = todayIst()): Promise<TodayClasses> {
       const db = ctx.db;
       const me = await staffOfUser(db, who.userId);
-      const base = { date, isStaff: Boolean(me), version: null, lessons: [] };
+      const base = {
+        date,
+        isStaff: Boolean(me),
+        version: null,
+        lessons: [],
+        covering: [],
+        coveredLessonIds: [],
+      };
       const day = await schoolDay(db, date);
       if (!day.open) return { ...base, closed: day.reason };
       const year = await academicYearOn(db, date);
@@ -109,6 +123,7 @@ export function teachersService(ctx: PlatformContext) {
         : [];
       return {
         ...base,
+        ...(me ? await coverService(ctx).forTeacher(me.id, date) : {}),
         closed: null,
         version: { id: version.id, name: version.name },
         lessons,

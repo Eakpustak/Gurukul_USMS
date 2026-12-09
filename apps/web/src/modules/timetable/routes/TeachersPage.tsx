@@ -3,7 +3,7 @@ import { ArrowLeft, CalendarRange, UserRound } from 'lucide-react';
 import { WEEKDAY_SHORT, type TeacherLesson, type TeacherWeek } from '@usms/shared';
 import { Button, Card, EmptyState, ErrorState, Skeleton, cn, inputClass } from '@usms/ui';
 import { ApiError } from '../../../lib/api';
-import { usePickedVersion, useTeacherWeek, useVersions } from '../api';
+import { useMyCovers, usePickedVersion, useTeacherWeek, useVersions } from '../api';
 import { VersionBar } from '../components/VersionBar';
 
 // Module routes are registered at runtime, so their paths aren't in the router's literal types.
@@ -79,6 +79,7 @@ export default function TeachersPage() {
           </div>
         ) : null}
       </header>
+      {mine ? <MyCovers /> : null}
 
       {versions.data ? (
         <VersionBar versions={versions.data} versionId={versionId} onPick={pick} />
@@ -161,5 +162,40 @@ function LessonRow({ l }: { l: TeacherLesson }) {
       </span>
       {l.group ? <span className="text-[0.857rem] text-muted">{l.group} group</span> : null}
     </li>
+  );
+}
+
+const coverDay = new Intl.DateTimeFormat('en-IN', {
+  weekday: 'short',
+  day: 'numeric',
+  month: 'short',
+  timeZone: 'UTC',
+});
+
+/** Periods the caller takes as a substitute in the next two weeks (slice 5). */
+function MyCovers() {
+  const q = useMyCovers();
+  if (!q.data?.data.length) return null;
+  return (
+    <Card className="flex flex-col gap-2 p-4">
+      <h2 className="font-medium">My substitutions</h2>
+      <ul className="flex flex-col gap-1 text-sm">
+        {q.data.data.map((c) => (
+          <li key={c.id} className="flex flex-wrap gap-x-2">
+            <span className="w-28 shrink-0 font-medium">
+              {coverDay.format(new Date(`${c.date}T00:00:00Z`))}
+            </span>
+            <span className="font-mono tabular-nums text-muted">
+              {c.start}–{c.end}
+            </span>
+            <span>
+              {c.subjectName}
+              {c.group ? ` (${c.group})` : ''} · {c.sections.join(', ')}
+            </span>
+            <span className="text-muted">for {c.forName}</span>
+          </li>
+        ))}
+      </ul>
+    </Card>
   );
 }

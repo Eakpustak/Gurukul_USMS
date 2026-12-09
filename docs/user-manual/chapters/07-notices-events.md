@@ -1,4 +1,4 @@
-# Notices, events and homework
+# Notices, events, homework and the class diary
 
 ## Notices
 
@@ -66,3 +66,45 @@ If your school uses the **Library**, you can also add material that is already t
 ![Library material on a homework](../images/homework-library.png)
 
 **Close to hand-ins** stops parents handing in or redoing that homework, for example once you've collected the notebooks. You can **Reopen** it later.
+
+## Class diary
+
+**Class diary** keeps the school diary inside the app: one page a day for each section, with what each subject covered, reminders for parents and a short remark about the day. Parents read it in the parent app once it's published. Your school turns it on when it's ready.
+
+Choose a **Section** and a **Day** (the arrows go a day back or forward; **Today** comes back to today). Days ahead can't be written.
+
+To add to the page, use **Add to the diary** on the right:
+
+1. Choose what it is: **Classwork** (what the class did in a subject), **Reminder** (something to bring or remember) or **Remark** (a word about the day).
+2. Choose the subject. The class teacher can also choose **Whole class (no subject)** for reminders and remarks.
+3. Write it and click **Add**.
+
+![A section's diary for today](../images/diary.png)
+
+Who writes what:
+
+- A **subject teacher** writes lines for their own subject in the sections they teach it in.
+- The **class teacher** writes any line in their own section, including reminders and remarks for the whole class, and **publishes** the page.
+- The **office** and **principal** can write and publish for any section, for example when the class teacher is away.
+
+The page is a **Draft** until the class teacher clicks **Publish**. Parents don't see drafts. Publishing tells the section's parents once, in the app. Lines added after that show to parents straight away, without another message.
+
+> **Note:** Every parent in the section reads the diary. Don't write about one child in it.
+
+### Correcting a published page
+
+Click the pencil on a line to change it, or the bin to remove it. Before publishing, this simply changes the page. After publishing, the app keeps what was written before: the line shows **Edited**, and the clock button shows the earlier wording. Removed lines are listed under **removed after publishing**. Parents see only the latest wording, marked **Edited**.
+
+![The earlier wording of a corrected line](../images/diary-history.png)
+
+### Asking parents to tap Seen
+
+When parents must not miss something on the page (a form to sign, a change in timings), turn on **Ask parents to tap Seen** under the page's status. On a published page the section's parents are told at once; on a draft the publish message asks them. Parents tap **Seen** on the **Class diary** card.
+
+Click **Seen by … of …** to see the section in roll order: **Seen**, **Not yet**, or **Seen before a change** if you changed the page after they confirmed (they are asked to tap Seen again). Any of a child's parents tapping Seen counts.
+
+![Who has seen the diary](../images/diary-seen.png)
+
+> **Note:** Seen shows that a parent read the page in the app. It isn't their consent to anything.
+
+If your school uses **Homework**, homework set that day shows on the page under **Homework set this day**, and on the parents' diary too. Change it on the **Homework** page.

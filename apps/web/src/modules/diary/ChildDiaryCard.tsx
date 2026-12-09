@@ -1,0 +1,110 @@
+import { BookOpenText, CircleCheck, NotebookPen } from 'lucide-react';
+import { useState } from 'react';
+import { DIARY_LINE_KIND_LABEL } from '@usms/shared';
+import { Badge, Button, Card, ErrorState, Skeleton, toast } from '@usms/ui';
+import type { ChildCardProps } from '../../app/module-kit';
+import { useChildDiary, useDiarySeen } from './api';
+import { dayLabel } from './dates';
+
+/** Parent home card: the class diary of the child's section, newest day first (last 7 days). */
+export default function ChildDiaryCard({ studentId, firstName }: ChildCardProps) {
+  const q = useChildDiary(studentId);
+  const seen = useDiarySeen(studentId);
+  const [all, setAll] = useState(false);
+
+  if (q.isError)
+    return (
+      <Card className="p-5">
+        <ErrorState detail={q.error.message} onRetry={() => void q.refetch()} />
+      </Card>
+    );
+  if (!q.data) return <Skeleton className="h-40" aria-busy />;
+  const { today, data } = q.data;
+  const days = all ? data : data.slice(0, 1);
+
+  return (
+    <Card className="flex flex-col gap-3 p-5">
+      <h2 className="flex items-center gap-2 text-sm font-medium text-muted">
+        <BookOpenText className="size-4" aria-hidden /> Class diary
+      </h2>
+      {days.length ? (
+        <div className="flex flex-col gap-4">
+          {days.map((d) => (
+            <section
+              key={d.id}
+              className="flex flex-col gap-2"
+              aria-label={dayLabel(d.date, today)}
+            >
+              <h3 className="font-medium">{dayLabel(d.date, today)}</h3>
+              <ul className="flex flex-col gap-2">
+                {d.lines.map((l) => (
+                  <li key={l.id} className="flex flex-col gap-0.5">
+                    <span className="flex flex-wrap items-center gap-2 text-xs text-muted">
+                      {l.subjectName ?? DIARY_LINE_KIND_LABEL[l.kind]}
+                      {l.subjectName && l.kind !== 'classwork' ? (
+                        <Badge tone="neutral">{DIARY_LINE_KIND_LABEL[l.kind]}</Badge>
+                      ) : null}
+                      {l.edited ? <Badge tone="info">Edited</Badge> : null}
+                    </span>
+                    <span className="whitespace-pre-line">{l.text}</span>
+                  </li>
+                ))}
+              </ul>
+              {d.homework.length ? (
+                <div className="flex flex-col gap-1 rounded-[10px] bg-surface-2 p-3 text-sm">
+                  <span className="flex items-center gap-2 text-xs text-muted">
+                    <NotebookPen className="size-3.5" aria-hidden /> Homework set
+                  </span>
+                  {d.homework.map((h, i) => (
+                    <span key={i}>
+                      <span className="text-muted">{h.subjectName}:</span> {h.title}
+                    </span>
+                  ))}
+                </div>
+              ) : null}
+              {d.ackRequested ? (
+                d.seen?.current ? (
+                  <span className="flex items-center gap-1.5 text-sm text-success">
+                    <CircleCheck className="size-4" aria-hidden /> You’ve confirmed you saw this
+                  </span>
+                ) : (
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Button
+                      variant="primary"
+                      size="sm"
+                      loading={seen.isPending && seen.variables === d.id}
+                      onClick={() =>
+                        seen.mutate(d.id, {
+                          onError: (e) =>
+                            toast.error('Couldn’t confirm', { description: e.message }),
+                        })
+                      }
+                    >
+                      <CircleCheck /> Seen
+                    </Button>
+                    <span className="text-xs text-muted">
+                      {d.seen
+                        ? 'Changed since you confirmed. Tap Seen again.'
+                        : 'The class teacher asks you to confirm you’ve read this.'}
+                    </span>
+                  </div>
+                )
+              ) : null}
+            </section>
+          ))}
+        </div>
+      ) : (
+        <p className="text-sm text-muted">No diary for {firstName}’s class this week yet.</p>
+      )}
+      {data.length > 1 ? (
+        <button
+          type="button"
+          className="self-start text-[0.929rem] text-brand-text hover:underline"
+          onClick={() => setAll((x) => !x)}
+        >
+          {all ? 'Show only the latest' : `Show the last ${data.length} days`}
+        </button>
+      ) : null}
+    </Card>
+  );
+}

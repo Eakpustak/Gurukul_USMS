@@ -20125,6 +20125,20 @@ export interface paths {
                                     label: string;
                                 }[];
                             }[];
+                            /** @default [] */
+                            covering: {
+                                /** Format: uuid */
+                                id: string;
+                                start: string;
+                                end: string;
+                                periodName: string;
+                                subjectName: string;
+                                group: string | null;
+                                sections: string[];
+                                forName: string;
+                            }[];
+                            /** @default [] */
+                            coveredLessonIds: string[];
                         };
                     };
                 };
@@ -20289,6 +20303,339 @@ export interface paths {
                 };
             };
         };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/timetable/cover": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A day's substitution board: away teachers' periods and their substitutes */
+        get: {
+            parameters: {
+                query: {
+                    date: string;
+                    staffIds?: string | string[];
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            date: string;
+                            closed: ({
+                                /** @enum {string} */
+                                kind: "weekly";
+                            } | {
+                                /** @enum {string} */
+                                kind: "holiday";
+                                title: string;
+                            } | {
+                                /** @enum {string} */
+                                kind: "no-year";
+                            } | {
+                                /** @enum {string} */
+                                kind: "no-timetable";
+                            }) | null;
+                            version: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                            } | null;
+                            away: {
+                                staff: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                };
+                                leave: {
+                                    typeName: string;
+                                    halfDay: ("first" | "second") | null;
+                                } | null;
+                                periods: {
+                                    /** Format: uuid */
+                                    lessonId: string;
+                                    periodName: string;
+                                    start: string;
+                                    end: string;
+                                    subjectName: string;
+                                    group: string | null;
+                                    sections: string[];
+                                    cover: {
+                                        /** Format: uuid */
+                                        id: string;
+                                        substitute: {
+                                            /** Format: uuid */
+                                            id: string;
+                                            name: string;
+                                        };
+                                        /** @enum {string} */
+                                        reason: "leave" | "training" | "duty" | "other";
+                                        note: string | null;
+                                    } | null;
+                                }[];
+                            }[];
+                            teachers: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                            }[];
+                            covered: number;
+                            open: number;
+                        };
+                    };
+                };
+            };
+        };
+        /** Assign or change the substitute for a lesson on a date (they are told) */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: date */
+                        date: string;
+                        /** Format: uuid */
+                        lessonId: string;
+                        /** Format: uuid */
+                        substituteId: string;
+                        /** @enum {string} */
+                        reason: "leave" | "training" | "duty" | "other";
+                        note?: string | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            substitute: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                            };
+                            /** @enum {string} */
+                            reason: "leave" | "training" | "duty" | "other";
+                            note: string | null;
+                        };
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/timetable/cover/mine": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The caller's substitutions from today for two weeks */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                /** Format: uuid */
+                                id: string;
+                                start: string;
+                                end: string;
+                                periodName: string;
+                                subjectName: string;
+                                group: string | null;
+                                sections: string[];
+                                forName: string;
+                                date: string;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/timetable/cover/free": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Teachers free in a period on a date, fewest substitutions this week first */
+        get: {
+            parameters: {
+                query: {
+                    date: string;
+                    lessonId: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                designation: string;
+                                thisWeek: number;
+                                knowsClass: boolean;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/timetable/cover/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove a substitute (they are told) */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            ok: true;
+                        };
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/timetable/cover/report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Substitutions per teacher in a month */
+        get: {
+            parameters: {
+                query: {
+                    month: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            month: string;
+                            total: number;
+                            data: {
+                                staff: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                };
+                                taken: number;
+                                coveredFor: number;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -22727,6 +23074,1584 @@ export interface paths {
                                 publishedAt: string | null;
                                 updatedAt: string;
                                 canManage: boolean;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/diary/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Sections you may see this year, what you may write in each and where you publish */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            today: string;
+                            yearStart: string | null;
+                            sections: {
+                                /** Format: uuid */
+                                id: string;
+                                label: string;
+                                canWriteGeneral: boolean;
+                                canPublish: boolean;
+                                subjects: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                    canWrite: boolean;
+                                }[];
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/diary/page": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A section’s diary page for one day (empty when nothing is written yet) */
+        get: {
+            parameters: {
+                query: {
+                    sectionId: string;
+                    date: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            id: string | null;
+                            /** Format: uuid */
+                            sectionId: string;
+                            sectionLabel: string;
+                            date: string;
+                            /** @enum {string} */
+                            status: "empty" | "draft" | "published";
+                            publishedAt: string | null;
+                            lines: {
+                                /** Format: uuid */
+                                id: string;
+                                /** @enum {string} */
+                                kind: "classwork" | "reminder" | "remark";
+                                subjectId: string | null;
+                                subjectName: string | null;
+                                text: string;
+                                edited: boolean;
+                                canEdit: boolean;
+                                history: {
+                                    text: string;
+                                    /** @enum {string} */
+                                    action: "edited" | "removed";
+                                    at: string;
+                                }[];
+                                updatedAt: string;
+                            }[];
+                            removed: {
+                                /** Format: uuid */
+                                id: string;
+                                /** @enum {string} */
+                                kind: "classwork" | "reminder" | "remark";
+                                subjectId: string | null;
+                                subjectName: string | null;
+                                text: string;
+                                edited: boolean;
+                                canEdit: boolean;
+                                history: {
+                                    text: string;
+                                    /** @enum {string} */
+                                    action: "edited" | "removed";
+                                    at: string;
+                                }[];
+                                updatedAt: string;
+                            }[];
+                            homework: {
+                                subjectName: string;
+                                title: string;
+                                dueOn: string;
+                            }[];
+                            ackRequested: boolean;
+                            version: number;
+                            acks: {
+                                seen: number;
+                                current: number;
+                                total: number;
+                            } | null;
+                            canWrite: boolean;
+                            canPublish: boolean;
+                            canAsk: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/diary/lines": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add a line to a section’s page for a day (the page is made as a draft if needed) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        sectionId: string;
+                        /** Format: date */
+                        date: string;
+                        /** @enum {string} */
+                        kind: "classwork" | "reminder" | "remark";
+                        subjectId?: string | null;
+                        text: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            id: string | null;
+                            /** Format: uuid */
+                            sectionId: string;
+                            sectionLabel: string;
+                            date: string;
+                            /** @enum {string} */
+                            status: "empty" | "draft" | "published";
+                            publishedAt: string | null;
+                            lines: {
+                                /** Format: uuid */
+                                id: string;
+                                /** @enum {string} */
+                                kind: "classwork" | "reminder" | "remark";
+                                subjectId: string | null;
+                                subjectName: string | null;
+                                text: string;
+                                edited: boolean;
+                                canEdit: boolean;
+                                history: {
+                                    text: string;
+                                    /** @enum {string} */
+                                    action: "edited" | "removed";
+                                    at: string;
+                                }[];
+                                updatedAt: string;
+                            }[];
+                            removed: {
+                                /** Format: uuid */
+                                id: string;
+                                /** @enum {string} */
+                                kind: "classwork" | "reminder" | "remark";
+                                subjectId: string | null;
+                                subjectName: string | null;
+                                text: string;
+                                edited: boolean;
+                                canEdit: boolean;
+                                history: {
+                                    text: string;
+                                    /** @enum {string} */
+                                    action: "edited" | "removed";
+                                    at: string;
+                                }[];
+                                updatedAt: string;
+                            }[];
+                            homework: {
+                                subjectName: string;
+                                title: string;
+                                dueOn: string;
+                            }[];
+                            ackRequested: boolean;
+                            version: number;
+                            acks: {
+                                seen: number;
+                                current: number;
+                                total: number;
+                            } | null;
+                            canWrite: boolean;
+                            canPublish: boolean;
+                            canAsk: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/diary/lines/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove a line (on a published page it is kept in the history) */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            id: string | null;
+                            /** Format: uuid */
+                            sectionId: string;
+                            sectionLabel: string;
+                            date: string;
+                            /** @enum {string} */
+                            status: "empty" | "draft" | "published";
+                            publishedAt: string | null;
+                            lines: {
+                                /** Format: uuid */
+                                id: string;
+                                /** @enum {string} */
+                                kind: "classwork" | "reminder" | "remark";
+                                subjectId: string | null;
+                                subjectName: string | null;
+                                text: string;
+                                edited: boolean;
+                                canEdit: boolean;
+                                history: {
+                                    text: string;
+                                    /** @enum {string} */
+                                    action: "edited" | "removed";
+                                    at: string;
+                                }[];
+                                updatedAt: string;
+                            }[];
+                            removed: {
+                                /** Format: uuid */
+                                id: string;
+                                /** @enum {string} */
+                                kind: "classwork" | "reminder" | "remark";
+                                subjectId: string | null;
+                                subjectName: string | null;
+                                text: string;
+                                edited: boolean;
+                                canEdit: boolean;
+                                history: {
+                                    text: string;
+                                    /** @enum {string} */
+                                    action: "edited" | "removed";
+                                    at: string;
+                                }[];
+                                updatedAt: string;
+                            }[];
+                            homework: {
+                                subjectName: string;
+                                title: string;
+                                dueOn: string;
+                            }[];
+                            ackRequested: boolean;
+                            version: number;
+                            acks: {
+                                seen: number;
+                                current: number;
+                                total: number;
+                            } | null;
+                            canWrite: boolean;
+                            canPublish: boolean;
+                            canAsk: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        /** Change a line’s text (on a published page the old text is kept) */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        text: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            id: string | null;
+                            /** Format: uuid */
+                            sectionId: string;
+                            sectionLabel: string;
+                            date: string;
+                            /** @enum {string} */
+                            status: "empty" | "draft" | "published";
+                            publishedAt: string | null;
+                            lines: {
+                                /** Format: uuid */
+                                id: string;
+                                /** @enum {string} */
+                                kind: "classwork" | "reminder" | "remark";
+                                subjectId: string | null;
+                                subjectName: string | null;
+                                text: string;
+                                edited: boolean;
+                                canEdit: boolean;
+                                history: {
+                                    text: string;
+                                    /** @enum {string} */
+                                    action: "edited" | "removed";
+                                    at: string;
+                                }[];
+                                updatedAt: string;
+                            }[];
+                            removed: {
+                                /** Format: uuid */
+                                id: string;
+                                /** @enum {string} */
+                                kind: "classwork" | "reminder" | "remark";
+                                subjectId: string | null;
+                                subjectName: string | null;
+                                text: string;
+                                edited: boolean;
+                                canEdit: boolean;
+                                history: {
+                                    text: string;
+                                    /** @enum {string} */
+                                    action: "edited" | "removed";
+                                    at: string;
+                                }[];
+                                updatedAt: string;
+                            }[];
+                            homework: {
+                                subjectName: string;
+                                title: string;
+                                dueOn: string;
+                            }[];
+                            ackRequested: boolean;
+                            version: number;
+                            acks: {
+                                seen: number;
+                                current: number;
+                                total: number;
+                            } | null;
+                            canWrite: boolean;
+                            canPublish: boolean;
+                            canAsk: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/api/v1/diary/pages/{id}/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Publish a day’s page; the section’s parents are told once */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            id: string | null;
+                            /** Format: uuid */
+                            sectionId: string;
+                            sectionLabel: string;
+                            date: string;
+                            /** @enum {string} */
+                            status: "empty" | "draft" | "published";
+                            publishedAt: string | null;
+                            lines: {
+                                /** Format: uuid */
+                                id: string;
+                                /** @enum {string} */
+                                kind: "classwork" | "reminder" | "remark";
+                                subjectId: string | null;
+                                subjectName: string | null;
+                                text: string;
+                                edited: boolean;
+                                canEdit: boolean;
+                                history: {
+                                    text: string;
+                                    /** @enum {string} */
+                                    action: "edited" | "removed";
+                                    at: string;
+                                }[];
+                                updatedAt: string;
+                            }[];
+                            removed: {
+                                /** Format: uuid */
+                                id: string;
+                                /** @enum {string} */
+                                kind: "classwork" | "reminder" | "remark";
+                                subjectId: string | null;
+                                subjectName: string | null;
+                                text: string;
+                                edited: boolean;
+                                canEdit: boolean;
+                                history: {
+                                    text: string;
+                                    /** @enum {string} */
+                                    action: "edited" | "removed";
+                                    at: string;
+                                }[];
+                                updatedAt: string;
+                            }[];
+                            homework: {
+                                subjectName: string;
+                                title: string;
+                                dueOn: string;
+                            }[];
+                            ackRequested: boolean;
+                            version: number;
+                            acks: {
+                                seen: number;
+                                current: number;
+                                total: number;
+                            } | null;
+                            canWrite: boolean;
+                            canPublish: boolean;
+                            canAsk: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/diary/children/{studentId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A parent’s view: published pages of their child’s section from the last 7 days */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    studentId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            today: string;
+                            data: {
+                                /** Format: uuid */
+                                id: string;
+                                date: string;
+                                lines: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    /** @enum {string} */
+                                    kind: "classwork" | "reminder" | "remark";
+                                    subjectName: string | null;
+                                    text: string;
+                                    edited: boolean;
+                                }[];
+                                homework: {
+                                    subjectName: string;
+                                    title: string;
+                                    dueOn: string;
+                                }[];
+                                ackRequested: boolean;
+                                seen: {
+                                    at: string;
+                                    current: boolean;
+                                } | null;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/diary/pages/{id}/ack": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ask parents to confirm they’ve seen a page, or stop asking (told once if already published) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        ask: boolean;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            id: string | null;
+                            /** Format: uuid */
+                            sectionId: string;
+                            sectionLabel: string;
+                            date: string;
+                            /** @enum {string} */
+                            status: "empty" | "draft" | "published";
+                            publishedAt: string | null;
+                            lines: {
+                                /** Format: uuid */
+                                id: string;
+                                /** @enum {string} */
+                                kind: "classwork" | "reminder" | "remark";
+                                subjectId: string | null;
+                                subjectName: string | null;
+                                text: string;
+                                edited: boolean;
+                                canEdit: boolean;
+                                history: {
+                                    text: string;
+                                    /** @enum {string} */
+                                    action: "edited" | "removed";
+                                    at: string;
+                                }[];
+                                updatedAt: string;
+                            }[];
+                            removed: {
+                                /** Format: uuid */
+                                id: string;
+                                /** @enum {string} */
+                                kind: "classwork" | "reminder" | "remark";
+                                subjectId: string | null;
+                                subjectName: string | null;
+                                text: string;
+                                edited: boolean;
+                                canEdit: boolean;
+                                history: {
+                                    text: string;
+                                    /** @enum {string} */
+                                    action: "edited" | "removed";
+                                    at: string;
+                                }[];
+                                updatedAt: string;
+                            }[];
+                            homework: {
+                                subjectName: string;
+                                title: string;
+                                dueOn: string;
+                            }[];
+                            ackRequested: boolean;
+                            version: number;
+                            acks: {
+                                seen: number;
+                                current: number;
+                                total: number;
+                            } | null;
+                            canWrite: boolean;
+                            canPublish: boolean;
+                            canAsk: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/diary/pages/{id}/acks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Who in the section has confirmed the page, in roll order */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            version: number;
+                            data: {
+                                /** Format: uuid */
+                                studentId: string;
+                                name: string;
+                                rollNo: number | null;
+                                seen: {
+                                    at: string;
+                                    current: boolean;
+                                } | null;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/diary/children/{studentId}/pages/{pageId}/seen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** A parent confirms they’ve seen their child’s class diary page */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    studentId: string;
+                    pageId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            at: string;
+                            current: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/leave/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Your staff record, whose leave you may see, what you may do, and the leave types */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            today: string;
+                            me: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                            } | null;
+                            canApplyForOthers: boolean;
+                            canApprove: boolean;
+                            canManageTypes: boolean;
+                            staff: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                designation: string;
+                            }[];
+                            types: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                daysPerYear: number;
+                                active: boolean;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/leave/types": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The school’s leave types */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                daysPerYear: number;
+                                active: boolean;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Add a leave type with days per academic year */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        name: string;
+                        daysPerYear: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            name: string;
+                            daysPerYear: number;
+                            active: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/leave/types/starters": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add Casual, Sick and Earned leave (those not there yet) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                daysPerYear: number;
+                                active: boolean;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/leave/types/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Rename a leave type, change its days, or stop / start offering it */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        name?: string;
+                        daysPerYear?: number;
+                        active?: boolean;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            name: string;
+                            daysPerYear: number;
+                            active: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/api/v1/leave/requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Leave, newest first (staff: their own; principal and office: everyone) */
+        get: {
+            parameters: {
+                query?: {
+                    staffId?: string;
+                    status?: "pending" | "approved" | "declined" | "cancelled";
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                staffId: string;
+                                staffName: string;
+                                designation: string;
+                                /** Format: uuid */
+                                typeId: string;
+                                typeName: string;
+                                fromDate: string;
+                                toDate: string;
+                                halfDay: ("first" | "second") | null;
+                                days: number;
+                                unpaidDays: number;
+                                reason: string | null;
+                                /** @enum {string} */
+                                status: "pending" | "approved" | "declined" | "cancelled";
+                                decisionNote: string | null;
+                                decidedAt: string | null;
+                                createdAt: string;
+                                canDecide: boolean;
+                                canCancel: boolean;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Ask for leave (your own, or anyone’s for the office); the principal is told */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        staffId?: string;
+                        /** Format: uuid */
+                        typeId: string;
+                        /** Format: date */
+                        fromDate: string;
+                        /** Format: date */
+                        toDate: string;
+                        halfDay?: ("first" | "second") | null;
+                        reason?: string | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            /** Format: uuid */
+                            staffId: string;
+                            staffName: string;
+                            designation: string;
+                            /** Format: uuid */
+                            typeId: string;
+                            typeName: string;
+                            fromDate: string;
+                            toDate: string;
+                            halfDay: ("first" | "second") | null;
+                            days: number;
+                            unpaidDays: number;
+                            reason: string | null;
+                            /** @enum {string} */
+                            status: "pending" | "approved" | "declined" | "cancelled";
+                            decisionNote: string | null;
+                            decidedAt: string | null;
+                            createdAt: string;
+                            canDecide: boolean;
+                            canCancel: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/leave/balance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Days allowed, taken, without pay, waiting and left per type this academic year */
+        get: {
+            parameters: {
+                query?: {
+                    staffId?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            staffId: string;
+                            staffName: string;
+                            yearLabel: string;
+                            data: {
+                                /** Format: uuid */
+                                typeId: string;
+                                typeName: string;
+                                allowed: number;
+                                taken: number;
+                                unpaid: number;
+                                waiting: number;
+                                left: number;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/leave/requests/{id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Approve waiting leave; days beyond the balance are marked without pay */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        note?: string | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            /** Format: uuid */
+                            staffId: string;
+                            staffName: string;
+                            designation: string;
+                            /** Format: uuid */
+                            typeId: string;
+                            typeName: string;
+                            fromDate: string;
+                            toDate: string;
+                            halfDay: ("first" | "second") | null;
+                            days: number;
+                            unpaidDays: number;
+                            reason: string | null;
+                            /** @enum {string} */
+                            status: "pending" | "approved" | "declined" | "cancelled";
+                            decisionNote: string | null;
+                            decidedAt: string | null;
+                            createdAt: string;
+                            canDecide: boolean;
+                            canCancel: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/leave/requests/{id}/decline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Decline waiting leave with a reason */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        note: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            /** Format: uuid */
+                            staffId: string;
+                            staffName: string;
+                            designation: string;
+                            /** Format: uuid */
+                            typeId: string;
+                            typeName: string;
+                            fromDate: string;
+                            toDate: string;
+                            halfDay: ("first" | "second") | null;
+                            days: number;
+                            unpaidDays: number;
+                            reason: string | null;
+                            /** @enum {string} */
+                            status: "pending" | "approved" | "declined" | "cancelled";
+                            decisionNote: string | null;
+                            decidedAt: string | null;
+                            createdAt: string;
+                            canDecide: boolean;
+                            canCancel: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/leave/requests/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel waiting leave (the person or office) or approved leave (principal) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        note?: string | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            /** Format: uuid */
+                            staffId: string;
+                            staffName: string;
+                            designation: string;
+                            /** Format: uuid */
+                            typeId: string;
+                            typeName: string;
+                            fromDate: string;
+                            toDate: string;
+                            halfDay: ("first" | "second") | null;
+                            days: number;
+                            unpaidDays: number;
+                            reason: string | null;
+                            /** @enum {string} */
+                            status: "pending" | "approved" | "declined" | "cancelled";
+                            decisionNote: string | null;
+                            decidedAt: string | null;
+                            createdAt: string;
+                            canDecide: boolean;
+                            canCancel: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/leave/requests/{id}/periods": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Timetable periods each school day of a leave leaves uncovered */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            timetable: boolean;
+                            days: {
+                                date: string;
+                                halfDay: ("first" | "second") | null;
+                                periods: {
+                                    periodName: string;
+                                    start: string;
+                                    end: string;
+                                    subjectName: string;
+                                    group: string | null;
+                                    sections: string[];
+                                }[];
+                            }[];
+                            total: number;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/leave/day": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Who is on leave on a day, with the periods to cover (principal, office) */
+        get: {
+            parameters: {
+                query: {
+                    date: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            date: string;
+                            schoolDay: boolean;
+                            timetable: boolean;
+                            data: {
+                                /** Format: uuid */
+                                requestId: string;
+                                /** Format: uuid */
+                                staffId: string;
+                                staffName: string;
+                                typeName: string;
+                                /** @enum {string} */
+                                status: "pending" | "approved";
+                                halfDay: ("first" | "second") | null;
+                                periods: {
+                                    periodName: string;
+                                    start: string;
+                                    end: string;
+                                    subjectName: string;
+                                    group: string | null;
+                                    sections: string[];
+                                }[];
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/leave/month": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Leave on each school day of a month (principal, office) */
+        get: {
+            parameters: {
+                query: {
+                    month: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            month: string;
+                            days: {
+                                date: string;
+                                people: {
+                                    /** Format: uuid */
+                                    requestId: string;
+                                    staffName: string;
+                                    typeName: string;
+                                    /** @enum {string} */
+                                    status: "pending" | "approved";
+                                    halfDay: ("first" | "second") | null;
+                                }[];
                             }[];
                         };
                     };

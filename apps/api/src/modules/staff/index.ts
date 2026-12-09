@@ -31,6 +31,13 @@ export async function staffOfUser(db: Q, userId: string) {
   return r ? card(r) : null;
 }
 
+/** The login of each of these staff members (those with app access). */
+export async function staffUserIds(db: Q, staffIds: string[]) {
+  if (!staffIds.length) return new Map<string, string>();
+  const rows = await staffRepo.userIds(db, staffIds);
+  return new Map(rows.filter((r) => r.userId).map((r) => [r.id, r.userId!]));
+}
+
 /** The subject teacher of each section + subject pair of these sections. */
 export async function subjectTeachersOf(db: Q, sectionIds: string[]) {
   if (!sectionIds.length) return [];

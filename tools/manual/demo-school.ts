@@ -1044,6 +1044,128 @@ export async function seedDemoSchool(databaseUrl: string, filesDir: string) {
       }
     });
 
+    await soft('leave', async () => {
+      const types = (await api('office', 'POST', '/leave/types/starters')).data as Array<{
+        id: string;
+        name: string;
+      }>;
+      const id = (name: string) => types.find((x) => x.name === name)!.id;
+      let mon = addDays(today, 3);
+      while (new Date(`${mon}T00:00:00Z`).getUTCDay() !== 1) mon = addDays(mon, 1);
+      // Ravi was off sick last week (approved); Meena and Kavya are waiting for the principal.
+      const sick = await api('ravi', 'POST', '/leave/requests', {
+        typeId: id('Sick leave'),
+        fromDate: addDays(mon, -7),
+        toDate: addDays(mon, -6),
+        reason: 'Fever.',
+      });
+      await api('principal', 'POST', `/leave/requests/${sick.id}/approve`, {
+        note: 'Get well soon',
+      });
+      // Substitutes (timetable slice 5): cover Ravi's first two periods of his sick day.
+      const sickDay = addDays(mon, -7);
+      const board = await api('office', 'GET', `/timetable/cover?date=${sickDay}`);
+      const ravi = (
+        board.away as Array<{ staff: { name: string }; periods: Array<{ lessonId: string }> }>
+      ).find((a) => a.staff.name.startsWith('Ravi'));
+      for (const [i, p] of (ravi?.periods ?? []).slice(0, 2).entries()) {
+        const free = await api(
+          'office',
+          'GET',
+          `/timetable/cover/free?date=${sickDay}&lessonId=${p.lessonId}`,
+        );
+        const pick = (free.data as Array<{ id: string }>)[i];
+        if (pick)
+          await api('office', 'PUT', '/timetable/cover', {
+            date: sickDay,
+            lessonId: p.lessonId,
+            substituteId: pick.id,
+            reason: 'leave',
+            note: i === 0 ? 'Chapter 4 worksheet is on the desk' : null,
+          });
+      }
+      await api('meena', 'POST', '/leave/requests', {
+        typeId: id('Casual leave'),
+        fromDate: mon,
+        toDate: addDays(mon, 1),
+        reason: 'Sister’s wedding.',
+      });
+      await api('kavya', 'POST', '/leave/requests', {
+        typeId: id('Casual leave'),
+        fromDate: addDays(mon, 3),
+        toDate: addDays(mon, 3),
+        halfDay: 'second',
+        reason: 'Bank work.',
+      });
+    });
+
+    await soft('diary', async () => {
+      // Yesterday's page, published, with one line corrected afterwards (shows Edited).
+      const write = (
+        who: Who,
+        date: string,
+        kind: string,
+        subject: keyof typeof sub | null,
+        text: string,
+      ) =>
+        api(who, 'POST', '/diary/lines', {
+          sectionId: s8A,
+          date,
+          kind,
+          subjectId: subject ? sub[subject] : null,
+          text,
+        });
+      const y = addDays(today, -1);
+      await write('meena', y, 'classwork', 'MATH', 'Fractions: equivalent fractions, page 40.');
+      const p = await write('kavya', y, 'reminder', null, 'Library books are due back on Friday.');
+      await api('kavya', 'POST', `/diary/pages/${p.id}/publish`);
+      const maths = p.lines.find((l: { subjectId: string | null }) => l.subjectId === sub.MATH);
+      if (maths)
+        await api('meena', 'PATCH', `/diary/lines/${maths.id}`, {
+          text: 'Fractions: equivalent fractions, pages 40–41.',
+        });
+      // Today's page: subject teachers have written; Kavya adds hers and publishes.
+      await write(
+        'meena',
+        today,
+        'classwork',
+        'MATH',
+        'Chapter 4: like and unlike fractions, page 42. We solved examples 1–4 together.',
+      );
+      await write(
+        'ravi',
+        today,
+        'classwork',
+        'SCI',
+        'The cell: parts of a plant cell under the microscope.',
+      );
+      await write(
+        'kavya',
+        today,
+        'classwork',
+        'ENG',
+        'Read “The Necklace” aloud and discussed the ending.',
+      );
+      await write(
+        'kavya',
+        today,
+        'reminder',
+        null,
+        'Bring the art kit and an old newspaper tomorrow.',
+      );
+      const t = await write(
+        'kavya',
+        today,
+        'remark',
+        null,
+        'A lively day: the class asked good questions in Science.',
+      );
+      await api('kavya', 'POST', `/diary/pages/${t.id}/ack`, { ask: true });
+      await api('kavya', 'POST', `/diary/pages/${t.id}/publish`);
+      // Aarav's parent has confirmed today's page.
+      await api('parent', 'POST', `/diary/children/${aarav}/pages/${t.id}/seen`);
+    });
+
     // Let after-commit work (notifications) finish.
     while ((await ctx.events.dispatchOnce()) > 0);
 

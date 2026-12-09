@@ -37,6 +37,14 @@ interface Ctx {
   dueStudent: string;
   today: string;
 }
+/** The Monday a week before the demo's leave week (Ravi's sick day, demo-school.ts). */
+const lastWeekMonday = (today: string) => {
+  const d = new Date(`${today}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + 3);
+  while (d.getUTCDay() !== 1) d.setUTCDate(d.getUTCDate() + 1);
+  d.setUTCDate(d.getUTCDate() - 7);
+  return d.toISOString().slice(0, 10);
+};
 interface Shot {
   name: string;
   who: Who;
@@ -140,7 +148,51 @@ const SHOTS: Shot[] = [
     path: () => '/family',
     act: () => `await click('Read chapter 3 and write a summary'); await wait(700);`,
   },
+  { name: 'diary', who: 'kavya', path: (c) => `/diary?section=${c.ids.s8A}`, height: 1100 },
+  {
+    name: 'diary-seen',
+    who: 'kavya',
+    path: (c) => `/diary?section=${c.ids.s8A}`,
+    act: () => `await click('Seen by'); await wait(800);`,
+  },
+  {
+    name: 'diary-history',
+    who: 'meena',
+    path: (c) =>
+      `/diary?section=${c.ids.s8A}&date=${new Date(Date.parse(`${c.today}T00:00:00Z`) - 864e5).toISOString().slice(0, 10)}`,
+    act: () => `await clickFirst('[aria-label="Earlier wording"]'); await wait(500);`,
+  },
   { name: 'library', who: 'office', path: () => '/library' },
+  {
+    name: 'leave-ask',
+    who: 'meena',
+    path: () => '/leave',
+    act: () => `await click('Ask for leave'); await wait(700);`,
+  },
+  { name: 'leave-requests', who: 'principal', path: () => '/leave?tab=requests' },
+  {
+    name: 'substitutes',
+    who: 'office',
+    path: (c) => `/timetable/substitutes?date=${lastWeekMonday(c.today)}`,
+  },
+  {
+    name: 'substitutes-pick',
+    who: 'office',
+    path: (c) => `/timetable/substitutes?date=${lastWeekMonday(c.today)}`,
+    act: () => `await wait(600); await click('Change'); await wait(1200);`,
+  },
+  {
+    name: 'substitutes-report',
+    who: 'office',
+    path: (c) => `/timetable/substitutes?tab=month&date=${lastWeekMonday(c.today)}`,
+  },
+  {
+    name: 'leave-away',
+    who: 'principal',
+    path: () => '/leave?tab=away',
+    act: () =>
+      `await wait(500); if (![...document.querySelectorAll('button')].some(b => b.textContent.includes('Meena Iyer'))) { document.querySelector('[aria-label="Next month"]').click(); await wait(800); } await click('Meena Iyer'); await wait(900);`,
+  },
   {
     name: 'library-add',
     who: 'meena',
@@ -321,21 +373,24 @@ class Page {
       throw new Error(r.exceptionDetails.exception?.description ?? 'page error');
     return r.result.value as T;
   }
+  /** Settled: page loaded, real text on screen, no skeletons or busy markers for ~1 s (max 20 s). */
+  settle() {
+    return this.eval<string>(`(async () => {
+      const text = () => (document.querySelector('main') || document.body).innerText.trim();
+      const busy = () => document.readyState !== 'complete' || text().length < 20 ||
+        document.querySelector('.animate-shimmer, .animate-pulse, [aria-busy="true"]');
+      const end = Date.now() + 20000; let calm = 0;
+      while (Date.now() < end && calm < 7) { calm = busy() ? 0 : calm + 1; await new Promise(r => setTimeout(r, 150)); }
+      await document.fonts.ready;
+      const t = document.body.innerText;
+      return /couldn.t start|Failed to fetch|Something went wrong/i.test(t) ? 'broken' : calm >= 7 ? 'ok' : 'slow';
+    })()`);
+  }
   async goto(url: string) {
     for (let attempt = 0; attempt < 2; attempt++) {
       await this.send('Page.navigate', { url });
       await sleep(500);
-      // Settled: page loaded, real text on screen, no skeletons or busy markers for ~1 s (max 20 s).
-      const state = await this.eval<string>(`(async () => {
-        const text = () => (document.querySelector('main') || document.body).innerText.trim();
-        const busy = () => document.readyState !== 'complete' || text().length < 20 ||
-          document.querySelector('.animate-shimmer, .animate-pulse, [aria-busy="true"]');
-        const end = Date.now() + 20000; let calm = 0;
-        while (Date.now() < end && calm < 7) { calm = busy() ? 0 : calm + 1; await new Promise(r => setTimeout(r, 150)); }
-        await document.fonts.ready;
-        const t = document.body.innerText;
-        return /couldn.t start|Failed to fetch|Something went wrong/i.test(t) ? 'broken' : calm >= 7 ? 'ok' : 'slow';
-      })()`);
+      const state = await this.settle();
       if (state === 'ok') return;
       if (attempt === 1)
         throw new Error(`page ${state === 'broken' ? 'shows an error' : 'never settled'}: ${url}`);
@@ -573,6 +628,9 @@ async function main() {
       if (s.who && (await page.eval<string>('location.pathname')).startsWith('/login'))
         throw new Error(`not signed in as ${s.who} (sent back to the sign-in page)`);
       if (s.act) await page.eval(`(async () => { ${HELPERS}\n${s.act(c)} })()`);
+      // Dialogs and panels opened by the action load their own data: wait for them too.
+      if (s.act && (await page.settle()) !== 'ok')
+        throw new Error('the screen never settled after its action');
       await sleep(350);
       const shot = await page.send<{ data: string }>('Page.captureScreenshot', { format: 'png' });
       writeFileSync(join(images, `${s.name}.png`), Buffer.from(shot.data, 'base64'));

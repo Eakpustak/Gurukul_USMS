@@ -251,6 +251,11 @@ export const staffRepo = {
     });
   },
 
+  /** Logins of these staff members (public API: timetable substitutes). */
+  userIds(db: Q, ids: string[]) {
+    return db.staff.findMany({ where: { id: { in: ids } }, select: { id: true, userId: true } });
+  },
+
   /** Subject teachers of these sections (public API: timetable). */
   subjectTeachersOfSections(db: Q, sectionIds: string[]) {
     return db.staffAssignment.findMany({

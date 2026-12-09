@@ -69,6 +69,7 @@ model School {
   ttDayPlans           TtDayPlan[]
   ttPeriods            TtPeriod[]
   ttLessons            TtLesson[]
+  ttCovers             TtCover[]
   ttLessonSections     TtLessonSection[]
   examResultRows       ExamResult[]
   examResultPartRows   ExamResultPart[]
@@ -126,6 +127,14 @@ model School {
 
   libraryResources       LibraryResource[]
   libraryResourceTargets LibraryResourceTarget[]
+
+  diaryPages         DiaryPage[]
+  diaryLines         DiaryLine[]
+  diaryLineRevisions DiaryLineRevision[]
+  diaryAcks          DiaryAck[]
+
+  staffLeaveTypes StaffLeaveType[]
+  staffLeaves     StaffLeave[]
 
   @@map("schools")
 }

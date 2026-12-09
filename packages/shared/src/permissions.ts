@@ -63,8 +63,11 @@ import { EXAMS_PERMISSIONS } from './schemas/exams.js';
 import { TIMETABLE_PERMISSIONS } from './schemas/timetable.js';
 import { HOMEWORK_PERMISSIONS } from './schemas/homework.js';
 import { LIBRARY_PERMISSIONS } from './schemas/library.js';
+import { DIARY_PERMISSIONS } from './schemas/diary.js';
+import { STAFF_LEAVE_PERMISSIONS } from './schemas/leave.js';
 
 const all = (permission: string) => ({ permission, scope: 'all' as const });
+const ownRecord = (permission: string) => ({ permission, scope: 'own-record' as const });
 const ownClass = (permission: string) => ({ permission, scope: 'own-class' as const });
 
 /**
@@ -107,6 +110,7 @@ export const SYSTEM_ROLES: readonly SystemRoleSeed[] = [
       all(TIMETABLE_PERMISSIONS.gridRead),
       all(TIMETABLE_PERMISSIONS.bellManage),
       all(TIMETABLE_PERMISSIONS.gridManage),
+      all(TIMETABLE_PERMISSIONS.coverManage),
       all(EXAMS_PERMISSIONS.marksEnter),
       all(EXAMS_PERMISSIONS.marksCheck),
       all(EXAMS_PERMISSIONS.marksLock),
@@ -132,6 +136,13 @@ export const SYSTEM_ROLES: readonly SystemRoleSeed[] = [
       all(HOMEWORK_PERMISSIONS.manage),
       all(LIBRARY_PERMISSIONS.read),
       all(LIBRARY_PERMISSIONS.manage),
+      all(DIARY_PERMISSIONS.read),
+      all(DIARY_PERMISSIONS.write),
+      all(DIARY_PERMISSIONS.publish),
+      all(STAFF_LEAVE_PERMISSIONS.read),
+      all(STAFF_LEAVE_PERMISSIONS.apply),
+      all(STAFF_LEAVE_PERMISSIONS.approve),
+      all(STAFF_LEAVE_PERMISSIONS.typeManage),
     ],
   },
   {
@@ -169,6 +180,7 @@ export const SYSTEM_ROLES: readonly SystemRoleSeed[] = [
       all(TIMETABLE_PERMISSIONS.gridRead),
       all(TIMETABLE_PERMISSIONS.bellManage),
       all(TIMETABLE_PERMISSIONS.gridManage),
+      all(TIMETABLE_PERMISSIONS.coverManage),
       all(EXAMS_PERMISSIONS.marksEnter),
       all(EXAMS_PERMISSIONS.resultsRead),
       all(EXAMS_PERMISSIONS.reportCardPrint),
@@ -182,6 +194,12 @@ export const SYSTEM_ROLES: readonly SystemRoleSeed[] = [
       all(HOMEWORK_PERMISSIONS.manage),
       all(LIBRARY_PERMISSIONS.read),
       all(LIBRARY_PERMISSIONS.manage),
+      all(DIARY_PERMISSIONS.read),
+      all(DIARY_PERMISSIONS.write),
+      all(DIARY_PERMISSIONS.publish),
+      all(STAFF_LEAVE_PERMISSIONS.read),
+      all(STAFF_LEAVE_PERMISSIONS.apply),
+      all(STAFF_LEAVE_PERMISSIONS.typeManage),
     ],
   },
   {
@@ -212,6 +230,8 @@ export const SYSTEM_ROLES: readonly SystemRoleSeed[] = [
       all(FEES_PERMISSIONS.paymentCollect),
       all(FEES_PERMISSIONS.cashbookRead),
       all(FEES_PERMISSIONS.cashbookClose),
+      ownRecord(STAFF_LEAVE_PERMISSIONS.read),
+      ownRecord(STAFF_LEAVE_PERMISSIONS.apply),
     ],
   },
   {
@@ -241,6 +261,11 @@ export const SYSTEM_ROLES: readonly SystemRoleSeed[] = [
       ownClass(HOMEWORK_PERMISSIONS.manage),
       all(LIBRARY_PERMISSIONS.read),
       ownClass(LIBRARY_PERMISSIONS.manage),
+      ownClass(DIARY_PERMISSIONS.read),
+      ownClass(DIARY_PERMISSIONS.write),
+      ownClass(DIARY_PERMISSIONS.publish),
+      ownRecord(STAFF_LEAVE_PERMISSIONS.read),
+      ownRecord(STAFF_LEAVE_PERMISSIONS.apply),
     ],
   },
   {
@@ -271,6 +296,11 @@ export const SYSTEM_ROLES: readonly SystemRoleSeed[] = [
       ownClass(HOMEWORK_PERMISSIONS.manage),
       all(LIBRARY_PERMISSIONS.read),
       ownClass(LIBRARY_PERMISSIONS.manage),
+      ownClass(DIARY_PERMISSIONS.read),
+      ownClass(DIARY_PERMISSIONS.write),
+      ownClass(DIARY_PERMISSIONS.publish),
+      ownRecord(STAFF_LEAVE_PERMISSIONS.read),
+      ownRecord(STAFF_LEAVE_PERMISSIONS.apply),
     ],
   },
   {
@@ -289,6 +319,8 @@ export const SYSTEM_ROLES: readonly SystemRoleSeed[] = [
       { permission: HOMEWORK_PERMISSIONS.childRead, scope: 'own-children' },
       { permission: HOMEWORK_PERMISSIONS.handIn, scope: 'own-children' },
       { permission: LIBRARY_PERMISSIONS.childRead, scope: 'own-children' },
+      { permission: DIARY_PERMISSIONS.childRead, scope: 'own-children' },
+      { permission: DIARY_PERMISSIONS.acknowledge, scope: 'own-children' },
     ],
   },
   {

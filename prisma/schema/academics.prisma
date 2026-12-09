@@ -61,6 +61,8 @@ model Section {
 
   libraryTargets LibraryResourceTarget[]
 
+  diaryPages DiaryPage[]
+
   @@unique([classId, name])
   @@map("sections")
 }
@@ -90,6 +92,8 @@ model Subject {
   homework Homework[]
 
   libraryResources LibraryResource[]
+
+  diaryLines DiaryLine[]
 
   @@unique([schoolId, code])
   @@map("subjects")

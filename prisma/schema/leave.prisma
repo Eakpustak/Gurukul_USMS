@@ -1,0 +1,68 @@
+// leave — tables owned by this module. Prefix: lea_*
+// FKs only to shared-kernel tables (MODULES.md §5). Run `pnpm db:migrate:dev` after adding models.
+//
+// Every table belongs to a school (ADR-020). Add to each model:
+//   schoolId String @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+//   school   School @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+// (+ the back-relation on School), make unique keys per school (@@unique([schoolId, …])), and
+// append to the migration:
+//   ALTER TABLE "<t>" ENABLE ROW LEVEL SECURITY;
+//   CREATE POLICY "school_isolation" ON "<t>" USING ("school_id" = app_school_id())
+//     WITH CHECK ("school_id" = app_school_id());
+// test/tenancy.test.ts fails for any table without them.
+
+/// A kind of staff leave the school gives, with days per academic year (leave.md §5).
+model StaffLeaveType {
+  id          String       @id @default(uuid(7)) @db.Uuid
+  schoolId    String       @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school      School       @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  name        String
+  daysPerYear Int          @map("days_per_year")
+  active      Boolean      @default(true)
+  createdBy   String?      @map("created_by") @db.Uuid
+  updatedBy   String?      @map("updated_by") @db.Uuid
+  createdAt   DateTime     @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt   DateTime     @updatedAt @map("updated_at") @db.Timestamptz
+  leaves      StaffLeave[]
+
+  // Lower-case name is unique per school — see the migration SQL.
+  @@map("lv_types")
+}
+
+/// A staff member's leave: pending → approved / declined, or cancelled (leave.md §5).
+/// Days are kept in half days (`halves`); never deleted.
+model StaffLeave {
+  id             String         @id @default(uuid(7)) @db.Uuid
+  schoolId       String         @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school         School         @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  academicYearId String         @map("academic_year_id") @db.Uuid
+  academicYear   AcademicYear   @relation(fields: [academicYearId], references: [id], onDelete: Restrict)
+  staffId        String         @map("staff_id") @db.Uuid
+  staff          Staff          @relation(fields: [staffId], references: [id], onDelete: Restrict)
+  typeId         String         @map("type_id") @db.Uuid
+  type           StaffLeaveType @relation(fields: [typeId], references: [id], onDelete: Restrict)
+  fromDate       DateTime       @map("from_date") @db.Date
+  toDate         DateTime       @map("to_date") @db.Date
+  /// first | second (DB check; only for one day).
+  halfDay        String?        @map("half_day")
+  /// School days asked for, in half days (weekly offs and holidays not counted).
+  halves         Int
+  /// Of `halves`, beyond the balance at approval (without pay).
+  unpaidHalves   Int            @default(0) @map("unpaid_halves")
+  /// May be about health. Never copied into audit, logs or notifications.
+  reason         String?
+  /// pending | approved | declined | cancelled (DB check).
+  status         String         @default("pending")
+  appliedBy      String?        @map("applied_by") @db.Uuid
+  decidedBy      String?        @map("decided_by") @db.Uuid
+  decidedAt      DateTime?      @map("decided_at") @db.Timestamptz
+  decisionNote   String?        @map("decision_note")
+  cancelledBy    String?        @map("cancelled_by") @db.Uuid
+  cancelledAt    DateTime?      @map("cancelled_at") @db.Timestamptz
+  createdAt      DateTime       @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt      DateTime       @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@index([staffId, fromDate])
+  @@index([status])
+  @@map("lv_requests")
+}

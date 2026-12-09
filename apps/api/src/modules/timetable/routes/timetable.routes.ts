@@ -7,6 +7,16 @@ import {
   BellScheduleSchema,
   BellSchedulesSchema,
   CellPutSchema,
+  CoverDayQuerySchema,
+  CoverDaySchema,
+  CoverFreeQuerySchema,
+  CoverFreeSchema,
+  CoverIdParamsSchema,
+  CoverPutSchema,
+  CoverSchema,
+  MyCoversSchema,
+  CoverReportQuerySchema,
+  CoverReportSchema,
   GridParamsSchema,
   GridSchema,
   TIMETABLE_PERMISSIONS,
@@ -25,6 +35,7 @@ import {
 import type { PlatformContext } from '../../../platform/context.js';
 import { auditMeta } from '../../../platform/http/meta.js';
 import { bellsService } from '../services/bells.service.js';
+import { coverService } from '../services/cover.service.js';
 import { gridService } from '../services/grid.service.js';
 import { teachersService } from '../services/teachers.service.js';
 import { versionsService } from '../services/versions.service.js';
@@ -38,6 +49,11 @@ export async function timetableRoutes(app: FastifyInstance, ctx: PlatformContext
   const grid = gridService(ctx);
   const versions = versionsService(ctx);
   const teachers = teachersService(ctx);
+  const cover = coverService(ctx);
+  const manageCover = {
+    onRequest: [ctx.guards.authenticate],
+    preValidation: [ctx.guards.requirePermission(P.coverManage)],
+  };
   const read = {
     onRequest: [ctx.guards.authenticate],
     preValidation: [ctx.guards.requirePermission(P.bellRead)],
@@ -250,5 +266,93 @@ export async function timetableRoutes(app: FastifyInstance, ctx: PlatformContext
       },
     },
     (req) => grid.putCell(req.principal!, req.params.sectionId, req.body, auditMeta(req)),
+  );
+
+  // ---------- Slice 5: substitutes ----------
+
+  r.get(
+    '/cover',
+    {
+      ...manageCover,
+      schema: {
+        tags,
+        summary: "A day's substitution board: away teachers' periods and their substitutes",
+        querystring: CoverDayQuerySchema,
+        response: { 200: CoverDaySchema },
+      },
+    },
+    (req) => cover.day(req.query.date, req.query.staffIds),
+  );
+
+  r.get(
+    '/cover/mine',
+    {
+      ...read,
+      schema: {
+        tags,
+        summary: "The caller's substitutions from today for two weeks",
+        response: { 200: MyCoversSchema },
+      },
+    },
+    (req) => teachers.myCovers(req.principal!),
+  );
+
+  r.get(
+    '/cover/free',
+    {
+      ...manageCover,
+      schema: {
+        tags,
+        summary: 'Teachers free in a period on a date, fewest substitutions this week first',
+        querystring: CoverFreeQuerySchema,
+        response: { 200: CoverFreeSchema },
+      },
+    },
+    (req) => cover.free(req.query.date, req.query.lessonId),
+  );
+
+  r.put(
+    '/cover',
+    {
+      ...manageCover,
+      schema: {
+        tags,
+        summary: 'Assign or change the substitute for a lesson on a date (they are told)',
+        body: CoverPutSchema,
+        response: { 200: CoverSchema },
+      },
+    },
+    (req) => cover.assign(req.body, auditMeta(req)),
+  );
+
+  r.delete(
+    '/cover/:id',
+    {
+      ...manageCover,
+      schema: {
+        tags,
+        summary: 'Remove a substitute (they are told)',
+        params: CoverIdParamsSchema,
+        response: { 200: z.object({ ok: z.literal(true) }) },
+      },
+    },
+    async (req) => {
+      await cover.remove(req.params.id, auditMeta(req));
+      return { ok: true as const };
+    },
+  );
+
+  r.get(
+    '/cover/report',
+    {
+      ...manageCover,
+      schema: {
+        tags,
+        summary: 'Substitutions per teacher in a month',
+        querystring: CoverReportQuerySchema,
+        response: { 200: CoverReportSchema },
+      },
+    },
+    (req) => cover.report(req.query.month),
   );
 }
