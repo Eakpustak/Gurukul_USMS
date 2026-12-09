@@ -12,3 +12,6 @@ allowBuilds:
 overrides:
   # exceljs pins uuid@8 (GHSA-w5hq-g745-h8pq, moderate). It only uses v4(), which uuid 11 keeps.
   uuid: ^11.1.1
+  # exceljs 4.4 pins unzipper ^0.10 (GHSA-2756-j7rr-9464, high: Zip Slip in Extract). exceljs only
+  # calls unzipper.Parse({ forceStream }) in its streaming reader, which 0.12 keeps; we use xlsx.load.
+  unzipper: ^0.12.4
