@@ -18,7 +18,7 @@ const pdfWith = (content: string) => {
 describe('pdfText (test helper)', () => {
   it('reads a stream whose compressed bytes end in \\r', () => {
     // Find a text whose deflated form ends with 0x0D (the old regex ate that byte).
-    let content = '';
+    let content: string;
     for (let i = 0; ; i++) {
       content = `BT [<${Buffer.from(`Hema ${i}`).toString('hex')}>] TJ ET`;
       if (deflateSync(Buffer.from(content, 'latin1')).at(-1) === 0x0d) break;
