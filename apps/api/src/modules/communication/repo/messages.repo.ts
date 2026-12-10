@@ -119,6 +119,7 @@ export const messagesRepo = {
         message: {
           select: {
             channel: true,
+            account: true,
             subject: true,
             body: true,
             template: { select: { dltTemplateId: true, senderId: true } },
@@ -148,19 +149,56 @@ export const messagesRepo = {
     });
   },
 
-  /** Messages still sending with nothing queued or in flight are done. */
-  async finish(db: Q, messageIds: string[]) {
+  /**
+   * Messages still sending with nothing queued or in flight are done. `before` runs first for
+   * each (settling its usage), so a done message is always settled; if it throws, the message
+   * stays sending and the next pass tries again.
+   */
+  async finish(
+    db: Q,
+    messageIds: string[],
+    before: (m: { id: string; account: string }) => Promise<void>,
+  ) {
     for (const id of new Set(messageIds)) {
       const open = await db.messageDelivery.count({
         where: { messageId: id, status: { in: ['queued', 'sending'] } },
       });
-      if (!open) {
-        await db.message.updateMany({
-          where: { id, status: 'sending' },
-          data: { status: 'done', finishedAt: new Date() },
-        });
-      }
+      if (open) continue;
+      const m = await db.message.findUnique({
+        where: { id },
+        select: { status: true, account: true },
+      });
+      if (!m || m.status !== 'sending') continue;
+      await before({ id, account: m.account });
+      await db.message.updateMany({
+        where: { id, status: 'sending' },
+        data: { status: 'done', finishedAt: new Date() },
+      });
     }
+  },
+
+  /** Messages not finished yet. */
+  sendingIds(db: Q) {
+    return db.message
+      .findMany({ where: { status: 'sending' }, select: { id: true } })
+      .then((r) => r.map((m) => m.id));
+  },
+
+  /** SMS parts / emails sent so far for a message. */
+  async sentUnits(db: Q, messageId: string) {
+    const r = await db.messageDelivery.aggregate({
+      where: { messageId, status: 'sent' },
+      _sum: { parts: true },
+    });
+    return r._sum.parts ?? 0;
+  },
+
+  async failedUnits(db: Q, messageId: string) {
+    const r = await db.messageDelivery.aggregate({
+      where: { messageId, status: 'failed' },
+      _sum: { parts: true },
+    });
+    return r._sum.parts ?? 0;
   },
 
   /** A crashed send: back in the queue, or failed after three tries. */

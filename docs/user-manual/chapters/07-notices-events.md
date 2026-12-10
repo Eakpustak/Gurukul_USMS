@@ -17,7 +17,7 @@ Everyone sees their notices under **For you**, newest first, with unread ones ma
 
 ### Sending by SMS or email
 
-Not every parent uses the app. **SMS & email** on the Notices page lets the office send a message to parents' phones or inboxes as well. Your school needs its own SMS or email account, which EakPustak adds for you; ask EakPustak to switch this on. The tab shows which of SMS and email are ready.
+Not every parent uses the app. **SMS & email** on the Notices page lets the office send a message to parents' phones or inboxes as well. Your school can use its own SMS or email account, which EakPustak adds for you, or send on EakPustak's account, billed monthly or on prepaid credits as agreed with EakPustak. Ask EakPustak to switch this on. The tab shows which of SMS and email are ready and, on EakPustak's account, how many credits are left or what this month has cost so far.
 
 SMS in India must use a template approved on your DLT portal. Before your first SMS, add each approved template under **SMS templates** with **Add template**. Copy the DLT template id, the sender id and the exact approved text, keeping every `{#var#}` where it is. Once a template has been used, its text can't be changed; switch it off and add a new one instead.
 
@@ -29,7 +29,7 @@ To send a message:
 2. Choose **SMS** or **Email**, then **All parents** or **Parents of chosen classes**.
 3. Choose **Primary guardian** (one per child, the cheapest) or **All guardians**.
 4. For SMS, pick the template and fill each slot: your own text, or **Child's first name**, **Class and section** or **School name**, which are filled in for each family. For email, write a subject and the message.
-5. Click **Check who gets it**. You see how many messages will go out, who has no mobile number or email, how many SMS parts each takes (your provider charges per part) and the first message as it will read.
+5. Click **Check who gets it**. You see how many messages will go out, who has no mobile number or email, how many SMS parts each takes (charged per part) and the first message as it will read. On EakPustak's account you also see what it costs, or how many credits it uses. If there aren't enough credits, nothing is sent; ask EakPustak for more.
 6. Click **Send**.
 
 Each mobile number or email address gets one copy, so brothers and sisters don't make a family pay twice. If a slot holds the child's name, each child gets their own SMS.

@@ -35,6 +35,7 @@ import {
 import { ApiError } from '../lib/api';
 import { BillingCatalogue, SchoolPlanDialog } from './BillingPanel';
 import { ServicesPanel } from './ServicesPanel';
+import { MessagingPanel } from './MessagingPanel';
 import {
   useActivity,
   useChangePassword,
@@ -610,7 +611,10 @@ function Schools() {
             description="The school's own setup replaces the platform default for this school only."
             className="max-w-2xl"
           >
-            <ServicesPanel schoolId={servicesOf.id} />
+            <div className="flex flex-col gap-4">
+              <ServicesPanel schoolId={servicesOf.id} />
+              <MessagingPanel schoolId={servicesOf.id} />
+            </div>
           </DialogContent>
         ) : null}
       </Dialog>

@@ -86,7 +86,11 @@ function MessageView({ m }: { m: Message }) {
             {timeAgo(m.createdAt)}
           </time>
           {` · ${to} · ${m.recipients === 'primary' ? 'primary guardian' : 'all guardians'}`}
-          {m.account === 'school' ? " · on the school's own account" : ' · development account'}
+          {m.account === 'school'
+            ? " · on the school's own account"
+            : m.account === 'eakpustak'
+              ? " · on EakPustak's account"
+              : ' · development account'}
         </p>
         {m.noticeId ? (
           <Link

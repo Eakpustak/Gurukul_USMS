@@ -210,8 +210,11 @@ export type MessageAudience = (typeof MESSAGE_AUDIENCES)[number];
 export const MESSAGE_RECIPIENTS = ['primary', 'all'] as const;
 export type MessageRecipients = (typeof MESSAGE_RECIPIENTS)[number];
 
-/** Whose provider account sends: the school's own (console), or the server's (development). */
-export const MESSAGE_ACCOUNTS = ['school', 'env'] as const;
+/**
+ * Whose provider account sends: the school's own (console), EakPustak's (on the school's
+ * messaging plan: billed or credit packs), or the server's own in development.
+ */
+export const MESSAGE_ACCOUNTS = ['school', 'eakpustak', 'env'] as const;
 export type MessageAccount = (typeof MESSAGE_ACCOUNTS)[number];
 
 export const DELIVERY_STATUSES = ['queued', 'sending', 'sent', 'failed'] as const;
@@ -337,11 +340,32 @@ const channelState = z.object({
   /** Why it can't be used, in words for the office. */
   reason: z.string().nullable(),
 });
+const usageSchema = z.object({
+  units: z.number().int(),
+  amountPaise: z.number().int(),
+  credits: z.number().int(),
+});
+
+/** The school's plan for messages on EakPustak's account, and this month's use. */
+export const MessagingPlanInfoSchema = z.object({
+  mode: z.enum(['billed', 'credits']),
+  /** billed: paise per SMS part / per email, before GST. */
+  smsPartPaise: z.number().int(),
+  emailPaise: z.number().int(),
+  /** credits: per email (an SMS part is 1 credit). */
+  emailCredits: z.number().int(),
+  /** credits: what's left; billed: null. */
+  creditsLeft: z.number().int().nullable(),
+  month: z.object({ month: z.string(), sms: usageSchema, email: usageSchema }),
+});
+export type MessagingPlanInfo = z.infer<typeof MessagingPlanInfoSchema>;
+
 export const MessageChannelsSchema = z.object({
   /** The `communication.messages` flag is on. */
   enabled: z.boolean(),
   sms: channelState,
   email: channelState,
+  plan: MessagingPlanInfoSchema.nullable(),
 });
 export type MessageChannels = z.infer<typeof MessageChannelsSchema>;
 
@@ -392,6 +416,18 @@ export const MessagePreviewSchema = z.object({
   smsParts: z.number().int(),
   /** The first message as it will read. */
   sample: z.string().nullable(),
+  /** What it costs on EakPustak's account (null on the school's own account). */
+  cost: z
+    .object({
+      /** SMS parts or emails. */
+      units: z.number().int(),
+      /** billed: paise before GST; credits: null. */
+      amountPaise: z.number().int().nullable(),
+      /** credits: credits needed and left now; billed: null. */
+      credits: z.number().int().nullable(),
+      creditsLeft: z.number().int().nullable(),
+    })
+    .nullable(),
 });
 export type MessagePreview = z.infer<typeof MessagePreviewSchema>;
 

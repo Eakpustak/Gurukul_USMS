@@ -128,7 +128,8 @@ model Message {
   audienceSections String[]       @default([]) @map("audience_sections") @db.Uuid
   /// primary | all
   recipients       String
-  /// Whose provider account sent it: school (console) | env (development server).
+  /// Whose provider account sent it: school (its own, console) | eakpustak (EakPustak's, on a
+  /// messaging plan) | env (development server).
   account          String
   total            Int
   status           MessageStatus  @default(sending)
@@ -163,6 +164,8 @@ model MessageDelivery {
   /// @pii SMS: the filled text; email: null (the message body).
   text       String?
   status     DeliveryStatus @default(queued)
+  /// SMS parts this text takes (email: 1): what EakPustak's account charges.
+  parts      Int            @default(1) @db.SmallInt
   /// Short reason from the provider (never the text).
   error      String?
   attempts   Int            @default(0) @db.SmallInt

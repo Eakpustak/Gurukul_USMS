@@ -9,6 +9,7 @@ import {
   SLOT_KINDS,
   SLOT_KIND_LABEL,
   dltSlots,
+  formatPaise,
   type MessageAudience,
   type MessageChannel,
   type MessageChannels,
@@ -98,12 +99,43 @@ function ChannelLine({ ch }: { ch: MessageChannels }) {
             {ch[k].available
               ? ch[k].account === 'school'
                 ? "Ready, on your school's own account"
-                : 'Ready (development server account)'
+                : ch[k].account === 'eakpustak'
+                  ? "Ready, on EakPustak's account"
+                  : 'Ready (development server account)'
               : ch[k].reason}
           </span>
         </li>
       ))}
+      {ch.plan ? <PlanLine plan={ch.plan} /> : null}
     </ul>
+  );
+}
+
+/** Credits left, or what this month has cost so far, on EakPustak's account. */
+function PlanLine({ plan }: { plan: NonNullable<MessageChannels['plan']> }) {
+  const m = plan.month;
+  const used = `${plural(m.sms.units, 'SMS part')} and ${plural(m.email.units, 'email')} this month`;
+  return (
+    <li className="mt-1 text-sm text-muted">
+      {plan.mode === 'credits' ? (
+        <>
+          <span className="tabular font-medium text-text">
+            {plural(plan.creditsLeft ?? 0, 'credit')} left
+          </span>
+          {` · ${used} · 1 credit per SMS part`}
+          {plan.emailCredits
+            ? `, ${plural(plan.emailCredits, 'credit')} per email`
+            : ', email free'}
+        </>
+      ) : (
+        <>
+          <span className="tabular font-medium text-text">
+            {formatPaise(m.sms.amountPaise + m.email.amountPaise)}
+          </span>
+          {` before GST · ${used} · ${formatPaise(plan.smsPartPaise)} per SMS part, ${formatPaise(plan.emailPaise)} per email, billed monthly`}
+        </>
+      )}
+    </li>
   );
 }
 
@@ -677,6 +709,20 @@ export function MessageDialog({
                   ? ` · ${preview.smsParts} SMS parts each (charged per part)`
                   : ''}
               </p>
+              {preview.cost ? (
+                <p
+                  className={`text-sm font-medium ${
+                    preview.cost.credits !== null &&
+                    preview.cost.credits > (preview.cost.creditsLeft ?? 0)
+                      ? 'text-danger'
+                      : ''
+                  }`}
+                >
+                  {preview.cost.amountPaise !== null
+                    ? `About ${formatPaise(preview.cost.amountPaise)} before GST, on your monthly bill`
+                    : `Uses ${plural(preview.cost.credits ?? 0, 'credit')} of ${preview.cost.creditsLeft ?? 0} left`}
+                </p>
+              ) : null}
               {preview.sample ? (
                 <p className="whitespace-pre-wrap rounded-[var(--radius-input)] bg-surface-2 px-3 py-2 text-sm">
                   {preview.sample}

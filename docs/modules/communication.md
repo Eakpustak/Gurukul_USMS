@@ -1,7 +1,7 @@
 # Module: `communication` — Communication
 
 - **Status:** In progress
-- **Phase:** 2 (messages: 5) · **Owner:** EakPustak · **Version:** 0.3.0
+- **Phase:** 2 (messages: 5) · **Owner:** EakPustak · **Version:** 0.4.0
 - **Group:** comms
 - **Depends on:** `academics` (sections), `students` (who's in a section, guardians' contacts), `core.settings` (current year, school name) · **Uses:** `core.notifications` (new-notice alerts), `core.rbac` (audience by role), `core.auth` (SMS / email senders), platform services (the school's own accounts, ADR-025)
 
@@ -43,7 +43,13 @@ Replace the staff-room notice board and the WhatsApp forward. The office or the 
 - From a published parent notice: **Send** under _SMS & email_ opens the same form, email prefilled with the notice, and the notice lists what was sent about it.
 - **Delivery log**: every send with Sent _n_ of _m_, going out, failed; per person the number / email, the child(ren) it was about, status, provider error; **Send failed again**.
 
-**Out (for now):** student audiences and individual targeting, attachments (`core.files`), rich text, scheduled publishing, acknowledgement with versions (P1), WhatsApp, delivery reports from the provider (DLR callbacks: "Sent" = accepted by the provider), messages on EakPustak's account (messaging plan with billing or credit packs, next slice), staff messages, PTM, emergency alert.
+**In (slice 4, messages on EakPustak's account):**
+
+- EakPustak's operator gives a school a **messaging plan** in the console (school → Services): **billed monthly** (₹ per SMS part and per email, before GST) or **credit packs** (1 credit per SMS part, credits per email set per school), and records each **pack** bought (credits, amount paid, reference) or a **correction** with a reason.
+- A school without its own account then sends on EakPustak's (the platform default). Its own account always comes first.
+- The office sees **credits left** or **this month's cost** on the SMS & email tab, and in **Check who gets it** the cost (about ₹X before GST) or the credits it uses of those left.
+
+**Out (for now):** the monthly usage invoice (slice 5), schools buying packs online, student audiences and individual targeting, attachments (`core.files`), rich text, scheduled publishing, acknowledgement with versions (P1), WhatsApp, delivery reports from the provider (DLR callbacks: "Sent" = accepted by the provider), staff messages, PTM, emergency alert.
 
 **Rules:**
 
@@ -60,6 +66,15 @@ Replace the staff-room notice board and the WhatsApp forward. The office or the 
 - **Templates** must match the DLT registration; each slot is filled with at most 30 characters (longer values are cut). A template used by any message keeps its DLT id, sender id and text; it can be renamed or switched off but not deleted.
 - **Delivery** runs in the background right after sending, 25 at a time. "Sent" means the provider accepted it. A send stuck for 10 minutes (e.g. a restart) goes back in the queue, and fails after 3 tries. **Send failed again** queues only the failed ones of that message.
 - The audit log records each send (channel, audience, recipients choice, template, slot kinds, count, account) and template changes, never the text, numbers or names.
+
+**Rules for EakPustak's account (slice 4, §13 (19)–(25)):**
+
+- Units: an SMS costs one unit per **part** (160 plain characters, 153 per part when longer; 70 / 67 with Hindi, Odia or emoji); an email one unit. Each delivery keeps its parts.
+- **Credits** are held for every unit when sending (under a lock per school); a send needing more than is left is refused before anything is queued. When the message finishes, its credits are settled to the units actually **sent**: failed ones come back. **Send failed again** holds credits for them again.
+- **Billed**: when a message finishes, its sent units × the plan's price are recorded as that month's usage (IST month of sending), for the monthly invoice.
+- A message is marked done only after its usage is settled; if settling fails it stays sending and the scheduler tries again.
+- The account is fixed per message: if it changes before a delivery goes out (own account added or removed, plan taken away), that delivery fails instead of moving to another account.
+- Removing a plan keeps the credits for later. The credit ledger is append-only; usage and credits are kept after a school is erased.
 
 ## 4. Screens
 
@@ -85,7 +100,8 @@ Mobile-first reading, keyboard-friendly composing. Empty, loading and error stat
 - **`comm_sms_templates`** (slice 3): `id`, `school_id`, `name` (1–60), `dlt_template_id` (10–30 digits, unique per school), `sender_id` (6 upper-case letters / digits), `body` (1–1000, `{#var#}` slots, ≤ 10), `active`, `created_by`, `updated_by`, timestamps.
 - **`comm_messages`**: `id`, `school_id`, `channel` (enum `MessageChannel` sms | email), `notice_id` → comm_notices (set null), `template_id` → comm_sms_templates (restrict), `slots` (jsonb fills as sent), `subject` (email), `body` (`@pii`; SMS template text / email body), `audience` (parents | sections), `audience_sections` uuid[], `recipients` (primary | all), `account` (school | env), `total` (> 0), `status` (enum `MessageStatus` sending | done), `created_by`, `created_at`, `finished_at`. Checks: SMS has a template, email a subject; sections audience has sections. Index `(school_id, created_at DESC)`, `(notice_id)`.
 - **`comm_message_deliveries`**: `id`, `school_id`, `message_id` → comm_messages (cascade), `guardian_id` (no FK across modules), `to` (`@pii` number / email), `name` (`@pii`), `about` (`@pii` "Asha (Class 5 A)"), `text` (`@pii` filled SMS; null for email), `status` (enum `DeliveryStatus` queued | sending | sent | failed), `error` (≤ 200), `attempts`, `sent_at`, `updated_at`. Index `(message_id, status)`, `(school_id, status)`.
-- All three have `school_id` + RLS (ADR-020).
+- All three have `school_id` + RLS (ADR-020). Slice 4 adds `comm_message_deliveries.parts` (1–20) and `account` eakpustak.
+- Platform tables (slice 4, no RLS, `usms_app` has no access): **`platform_messaging_plans`** (`school_id` PK → schools cascade, `mode` billed | credits, `sms_part_paise`, `email_paise`, `email_credits`, `note`), **`platform_messaging_credits`** (append-only ledger: `kind` pack | adjust | hold | release with signed `credits`, `message_id` for holds / releases, `price_paise` and `reference` for packs, `note` required on corrections; no FK to schools), **`platform_messaging_usage`** (one row per message on EakPustak's account: `channel`, `mode`, `units` sent, `unit_price`, `amount_paise`, `credits`, `month`; no FK to schools).
 
 ## 6. API
 
@@ -103,6 +119,8 @@ All routes need sign-in; module off → `403 MODULE_DISABLED`.
 | `POST /api/v1/notices/:id/archive` | manage                        | Published → archived (hidden from "For you", receipts kept).                                                                       |
 | `DELETE /api/v1/notices/:id`       | manage                        | Drafts only.                                                                                                                       |
 | `POST /api/v1/notices/:id/read`    | read                          | Records my read receipt (idempotent) and marks the matching notification read.                                                     |
+
+Slice 4 adds `plan` to `GET …/channels` (`{ mode, smsPartPaise, emailPaise, emailCredits, creditsLeft, month }` or null) and `cost` to the preview (`{ units, amountPaise, credits, creditsLeft }` on EakPustak's account, else null); a send without enough credits is `409`. Console (operators, ADR-025): `GET|PUT|DELETE /api/v1/platform/schools/:id/messaging` (plan, credits left, this month, packs), `POST /api/v1/platform/schools/:id/messaging/credits` (`{ kind: pack|adjust, credits, pricePaise?, reference?, note? }`; a correction needs a note and can't go below zero).
 
 **Messages (slice 3)**, all `communication:message:send`; with the flag off `403 FLAG_DISABLED` (except `channels`, which reports `enabled: false`):
 
@@ -183,8 +201,22 @@ Applied in slice 3 (2026-12-10):
 17. "Sent" = accepted by the provider; delivery reports wait for provider callbacks. A send stuck 10 minutes is retried, failed after 3 tries; failed ones can be sent again by hand.
 18. Parent notices aren't sent automatically: the office chooses to send a notice by SMS / email from the notice (email prefilled), so every send is a deliberate, counted choice.
 
+EakPustak's account (product owner, 2026-12-10; slice 4, invoice in slice 5):
+
+19. **Own account first.** EakPustak's account is used only when the school has no own account for that channel and EakPustak has given it a messaging plan.
+20. **Billed:** priced per SMS part and per email (paise, before GST, the school's own prices); usage is invoiced **monthly** as a GST invoice in the same series and payments flow as the yearly invoice (slice 5).
+21. **Credit packs:** EakPustak's operator records the packs a school buys; a send needing more credits than are left is **blocked** before anything goes out.
+22. **The office sees the cost:** credits left or this month's amount on the tab, and the cost or credits a message uses in the preview.
+
+Applied in slice 4 (2026-12-10):
+
+23. Credits: 1 per SMS part; credits per email set per school (0 = free). Held at sending, settled to what was sent; failed ones come back; send failed again holds again.
+24. Operator corrections need a reason and can't take the balance below zero; the ledger is append-only. Removing a plan keeps the credits.
+25. The account is fixed per message; a delivery whose account changed before it went out fails rather than move to another account. Usage counts in the IST month the message was sent.
+
 ## 14. Changelog
 
+- 0.4.0 — slice 4: messages on EakPustak's account on a per-school plan (billed per SMS part / email, or credit packs), credits held and settled per message, cost and credits in the preview and on the tab; console Messaging card.
 - 0.3.0 — slice 3: SMS (DLT templates) and email messages to parents on the school's own accounts, preview, delivery log, send failed again (flag `communication.messages`).
 
 - 0.2.0 — parent audiences: all parents, parents of chosen classes/sections; parent home Notices card.

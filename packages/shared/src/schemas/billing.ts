@@ -526,3 +526,76 @@ export const InvoicePaymentsSchema = z.object({
   balance: InvoiceBalanceSchema,
   data: z.array(BillingPaymentSchema),
 });
+
+/* --------------------------------------- messages on EakPustak's account */
+
+/** billed = usage invoiced monthly; credits = prepaid packs (communication.md §13 (19)–(25)). */
+export const MESSAGING_MODES = ['billed', 'credits'] as const;
+export type MessagingMode = (typeof MESSAGING_MODES)[number];
+
+const paise = z.number().int().min(0).max(10_000);
+
+export const MessagingPlanPutSchema = z.object({
+  mode: z.enum(MESSAGING_MODES),
+  /** billed: paise per SMS part (160 characters, 70 with Hindi / Odia) and per email, before GST. */
+  smsPartPaise: paise.default(0),
+  emailPaise: paise.default(0),
+  /** credits: credits per email (an SMS part is always 1 credit). */
+  emailCredits: z.number().int().min(0).max(100).default(0),
+  note: z.string().trim().max(300).nullable().default(null),
+});
+export type MessagingPlanPut = z.input<typeof MessagingPlanPutSchema>;
+
+export const MessagingCreditCreateSchema = z
+  .object({
+    /** pack = credits bought; adjust = a correction (+ or −) with a note. */
+    kind: z.enum(['pack', 'adjust']),
+    credits: z.number().int().min(-10_000_000).max(10_000_000),
+    /** pack: what the school paid, paise (record only). */
+    pricePaise: z.number().int().min(0).nullable().default(null),
+    reference: z.string().trim().max(100).nullable().default(null),
+    note: z.string().trim().max(300).nullable().default(null),
+  })
+  .superRefine((v, ctx) => {
+    if (v.kind === 'pack' && v.credits <= 0)
+      ctx.addIssue({ code: 'custom', path: ['credits'], message: 'A pack adds credits' });
+    if (v.kind === 'adjust' && v.credits === 0)
+      ctx.addIssue({ code: 'custom', path: ['credits'], message: 'Enter the correction' });
+    if (v.kind === 'adjust' && !v.note)
+      ctx.addIssue({ code: 'custom', path: ['note'], message: 'Say why' });
+  });
+export type MessagingCreditCreate = z.input<typeof MessagingCreditCreateSchema>;
+
+const usage = z.object({
+  units: z.number().int(),
+  amountPaise: z.number().int(),
+  credits: z.number().int(),
+});
+
+export const MessagingViewSchema = z.object({
+  plan: z
+    .object({
+      mode: z.enum(MESSAGING_MODES),
+      smsPartPaise: z.number().int(),
+      emailPaise: z.number().int(),
+      emailCredits: z.number().int(),
+      note: z.string().nullable(),
+      updatedAt: z.string(),
+    })
+    .nullable(),
+  creditsLeft: z.number().int(),
+  month: z.object({ month: z.string(), sms: usage, email: usage }),
+  /** Packs and corrections, newest first (holds / releases are summed per message, not listed). */
+  credits: z.array(
+    z.object({
+      id: z.uuid(),
+      kind: z.enum(['pack', 'adjust']),
+      credits: z.number().int(),
+      pricePaise: z.number().int().nullable(),
+      reference: z.string().nullable(),
+      note: z.string().nullable(),
+      createdAt: z.string(),
+    }),
+  ),
+});
+export type MessagingView = z.infer<typeof MessagingViewSchema>;

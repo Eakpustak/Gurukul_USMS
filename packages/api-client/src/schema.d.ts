@@ -1924,6 +1924,295 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/platform/schools/{id}/messaging": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Messages on EakPustak’s account: the school’s plan, credits and this month */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            plan: {
+                                /** @enum {string} */
+                                mode: "billed" | "credits";
+                                smsPartPaise: number;
+                                emailPaise: number;
+                                emailCredits: number;
+                                note: string | null;
+                                updatedAt: string;
+                            } | null;
+                            creditsLeft: number;
+                            month: {
+                                month: string;
+                                sms: {
+                                    units: number;
+                                    amountPaise: number;
+                                    credits: number;
+                                };
+                                email: {
+                                    units: number;
+                                    amountPaise: number;
+                                    credits: number;
+                                };
+                            };
+                            credits: {
+                                /** Format: uuid */
+                                id: string;
+                                /** @enum {string} */
+                                kind: "pack" | "adjust";
+                                credits: number;
+                                pricePaise: number | null;
+                                reference: string | null;
+                                note: string | null;
+                                createdAt: string;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        /** Let a school send on EakPustak’s account: billed per use or on credits */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        mode: "billed" | "credits";
+                        /** @default 0 */
+                        smsPartPaise?: number;
+                        /** @default 0 */
+                        emailPaise?: number;
+                        /** @default 0 */
+                        emailCredits?: number;
+                        /** @default null */
+                        note?: string | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            plan: {
+                                /** @enum {string} */
+                                mode: "billed" | "credits";
+                                smsPartPaise: number;
+                                emailPaise: number;
+                                emailCredits: number;
+                                note: string | null;
+                                updatedAt: string;
+                            } | null;
+                            creditsLeft: number;
+                            month: {
+                                month: string;
+                                sms: {
+                                    units: number;
+                                    amountPaise: number;
+                                    credits: number;
+                                };
+                                email: {
+                                    units: number;
+                                    amountPaise: number;
+                                    credits: number;
+                                };
+                            };
+                            credits: {
+                                /** Format: uuid */
+                                id: string;
+                                /** @enum {string} */
+                                kind: "pack" | "adjust";
+                                credits: number;
+                                pricePaise: number | null;
+                                reference: string | null;
+                                note: string | null;
+                                createdAt: string;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        post?: never;
+        /** Back to the school’s own accounts only (credits are kept) */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            plan: {
+                                /** @enum {string} */
+                                mode: "billed" | "credits";
+                                smsPartPaise: number;
+                                emailPaise: number;
+                                emailCredits: number;
+                                note: string | null;
+                                updatedAt: string;
+                            } | null;
+                            creditsLeft: number;
+                            month: {
+                                month: string;
+                                sms: {
+                                    units: number;
+                                    amountPaise: number;
+                                    credits: number;
+                                };
+                                email: {
+                                    units: number;
+                                    amountPaise: number;
+                                    credits: number;
+                                };
+                            };
+                            credits: {
+                                /** Format: uuid */
+                                id: string;
+                                /** @enum {string} */
+                                kind: "pack" | "adjust";
+                                credits: number;
+                                pricePaise: number | null;
+                                reference: string | null;
+                                note: string | null;
+                                createdAt: string;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/schools/{id}/messaging/credits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Record a credit pack the school bought, or a correction */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        kind: "pack" | "adjust";
+                        credits: number;
+                        /** @default null */
+                        pricePaise?: number | null;
+                        /** @default null */
+                        reference?: string | null;
+                        /** @default null */
+                        note?: string | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            plan: {
+                                /** @enum {string} */
+                                mode: "billed" | "credits";
+                                smsPartPaise: number;
+                                emailPaise: number;
+                                emailCredits: number;
+                                note: string | null;
+                                updatedAt: string;
+                            } | null;
+                            creditsLeft: number;
+                            month: {
+                                month: string;
+                                sms: {
+                                    units: number;
+                                    amountPaise: number;
+                                    credits: number;
+                                };
+                                email: {
+                                    units: number;
+                                    amountPaise: number;
+                                    credits: number;
+                                };
+                            };
+                            credits: {
+                                /** Format: uuid */
+                                id: string;
+                                /** @enum {string} */
+                                kind: "pack" | "adjust";
+                                credits: number;
+                                pricePaise: number | null;
+                                reference: string | null;
+                                note: string | null;
+                                createdAt: string;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/platform/audit": {
         parameters: {
             query?: never;
@@ -10303,14 +10592,35 @@ export interface paths {
                             enabled: boolean;
                             sms: {
                                 available: boolean;
-                                account: ("school" | "env") | null;
+                                account: ("school" | "eakpustak" | "env") | null;
                                 reason: string | null;
                             };
                             email: {
                                 available: boolean;
-                                account: ("school" | "env") | null;
+                                account: ("school" | "eakpustak" | "env") | null;
                                 reason: string | null;
                             };
+                            plan: {
+                                /** @enum {string} */
+                                mode: "billed" | "credits";
+                                smsPartPaise: number;
+                                emailPaise: number;
+                                emailCredits: number;
+                                creditsLeft: number | null;
+                                month: {
+                                    month: string;
+                                    sms: {
+                                        units: number;
+                                        amountPaise: number;
+                                        credits: number;
+                                    };
+                                    email: {
+                                        units: number;
+                                        amountPaise: number;
+                                        credits: number;
+                                    };
+                                };
+                            } | null;
                         };
                     };
                 };
@@ -10536,7 +10846,7 @@ export interface paths {
                                 /** @enum {string} */
                                 recipients: "primary" | "all";
                                 /** @enum {string} */
-                                account: "school" | "env";
+                                account: "school" | "eakpustak" | "env";
                                 title: string;
                                 noticeId: string | null;
                                 /** @enum {string} */
@@ -10623,6 +10933,12 @@ export interface paths {
                                 noContact: number;
                                 smsParts: number;
                                 sample: string | null;
+                                cost: {
+                                    units: number;
+                                    amountPaise: number | null;
+                                    credits: number | null;
+                                    creditsLeft: number | null;
+                                } | null;
                             };
                             message: {
                                 /** Format: uuid */
@@ -10635,7 +10951,7 @@ export interface paths {
                                 /** @enum {string} */
                                 recipients: "primary" | "all";
                                 /** @enum {string} */
-                                account: "school" | "env";
+                                account: "school" | "eakpustak" | "env";
                                 title: string;
                                 noticeId: string | null;
                                 /** @enum {string} */
@@ -10711,7 +11027,7 @@ export interface paths {
                             /** @enum {string} */
                             recipients: "primary" | "all";
                             /** @enum {string} */
-                            account: "school" | "env";
+                            account: "school" | "eakpustak" | "env";
                             title: string;
                             noticeId: string | null;
                             /** @enum {string} */
@@ -10790,7 +11106,7 @@ export interface paths {
                             /** @enum {string} */
                             recipients: "primary" | "all";
                             /** @enum {string} */
-                            account: "school" | "env";
+                            account: "school" | "eakpustak" | "env";
                             title: string;
                             noticeId: string | null;
                             /** @enum {string} */

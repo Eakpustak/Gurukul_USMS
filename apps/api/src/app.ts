@@ -36,6 +36,7 @@ import { tenant } from './platform/tenant.js';
 import { createSecrets } from './platform/secrets.js';
 import { SetupGuide } from './platform/setup.js';
 import { Services } from './platform/services.js';
+import { Messaging } from './platform/messaging.js';
 import { platformAdminRoutes } from './platform-admin/routes.js';
 import { raiseDueInvoices } from './platform-admin/invoices.js';
 import { purgeDeletedSchools } from './platform-admin/service.js';
@@ -137,6 +138,7 @@ export async function buildApp({
     secrets,
     setup: new SetupGuide(registry),
     services: new Services(db, secrets),
+    messaging: new Messaging(db),
   };
   ctx.files = createFiles(ctx);
 

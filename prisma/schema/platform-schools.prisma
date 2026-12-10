@@ -138,6 +138,7 @@ model School {
 
   staffLeaveTypes StaffLeaveType[]
   staffLeaves     StaffLeave[]
+  messagingPlan   MessagingPlan?
 
   @@map("schools")
 }

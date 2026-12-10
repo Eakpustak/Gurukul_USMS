@@ -1,4 +1,5 @@
 import type { FastifyBaseLogger } from 'fastify';
+import { v7 as uuidv7 } from 'uuid';
 import type { z } from 'zod';
 import {
   COMMUNICATION_FLAGS,
@@ -23,6 +24,7 @@ import {
 } from '@usms/shared';
 import type { AuditRequestMeta, PlatformContext } from '../../../platform/context.js';
 import { AppError, errors } from '../../../platform/errors/index.js';
+import { unitPrice, type MessagingPlanView } from '../../../platform/messaging.js';
 import { allSchools } from '../../../platform/schools.js';
 import { tenant } from '../../../platform/tenant.js';
 import { listYearClasses } from '../../academics/index.js';
@@ -52,6 +54,8 @@ interface Draft {
   name: string;
   about: string[];
   text: string | null;
+  /** SMS parts (email: 1). */
+  parts: number;
 }
 
 /** Schools with a delivery loop running in this process (and whether to go round again). */
@@ -73,33 +77,60 @@ export function messagesService(ctx: PlatformContext, log: FastifyBaseLogger) {
   }
 
   /**
-   * Can this school send on a channel, and on whose account? Only the school's own provider
-   * account (set in the platform console) is used. EakPustak's account needs a messaging plan
-   * (a later slice), and the server's own `.env` account only serves development and tests.
+   * Can this school send on a channel, and on whose account (§13 (13), (19))? The school's own
+   * provider account (platform console) comes first. EakPustak's account (the platform default,
+   * or the server's `.env` in production) only with a messaging plan. The server's `.env`
+   * account outside production serves development and tests, unmetered.
    */
-  function channelState(channel: MessageChannel): MessageChannels['sms'] {
+  function channelState(
+    channel: MessageChannel,
+    plan: MessagingPlanView | null,
+  ): MessageChannels['sms'] {
     const label = MESSAGE_CHANNEL_LABEL[channel];
     const cfg = ctx.services.get(channel);
     const no = (reason: string) => ({ available: false, account: null, reason });
-    if (cfg?.source === 'platform' || (!cfg && ctx.config.isProd)) {
-      return no(
-        `Your school has no ${label} account of its own yet. Ask EakPustak to add your school's ${label} account (or a messaging plan on EakPustak's).`,
-      );
-    }
+    let account: MessageAccount;
+    if (cfg?.source === 'school') account = 'school';
+    else if (cfg?.source === 'platform' || ctx.config.isProd) {
+      if (!plan) {
+        return no(
+          `Your school has no ${label} account of its own yet. Ask EakPustak to add your school's ${label} account, or a messaging plan on EakPustak's.`,
+        );
+      }
+      account = 'eakpustak';
+    } else account = 'env';
     if (!senders[channel].enabled) {
       return no(`The ${label} account isn't set up completely. Ask EakPustak to check it.`);
     }
-    const account: MessageAccount = cfg ? 'school' : 'env';
     return { available: true, account, reason: null };
   }
 
+  const schoolPlan = () => ctx.messaging.plan(tenant.requireSchoolId());
+
   async function channels(): Promise<MessageChannels> {
     await ctx.services.refresh();
+    const schoolId = tenant.requireSchoolId();
+    const plan = await ctx.messaging.plan(schoolId);
+    const [creditsLeft, month] = plan
+      ? await Promise.all([ctx.messaging.balance(schoolId), ctx.messaging.month(schoolId)])
+      : [0, null];
     return {
       enabled: ctx.registry.flag(COMMUNICATION_FLAGS.messages),
-      sms: channelState('sms'),
-      email: channelState('email'),
+      sms: channelState('sms', plan),
+      email: channelState('email', plan),
+      plan:
+        plan && month
+          ? { ...plan, creditsLeft: plan.mode === 'credits' ? creditsLeft : null, month }
+          : null,
     };
+  }
+
+  /** Units (SMS parts / emails) of some drafts and what they cost on EakPustak's account. */
+  function costOf(channel: MessageChannel, units: number, plan: MessagingPlanView) {
+    const price = unitPrice(plan, channel);
+    return plan.mode === 'billed'
+      ? { amountPaise: units * price, credits: null }
+      : { amountPaise: null, credits: units * price };
   }
 
   /* ------------------------------------------------------------ templates */
@@ -215,7 +246,14 @@ export function messagesService(ctx: PlatformContext, log: FastifyBaseLogger) {
         if (seen) {
           if (!seen.about.includes(about)) seen.about.push(about);
         } else {
-          drafts.set(key, { guardianId: g.guardianId, to, name: g.name, about: [about], text });
+          drafts.set(key, {
+            guardianId: g.guardianId,
+            to,
+            name: g.name,
+            about: [about],
+            text,
+            parts: text === null ? 1 : smsParts(text),
+          });
         }
       }
     }
@@ -226,8 +264,9 @@ export function messagesService(ctx: PlatformContext, log: FastifyBaseLogger) {
       messages: list.length,
       children: children.length,
       noContact: noContact.size,
-      smsParts: body.channel === 'sms' ? Math.max(0, ...list.map((d) => smsParts(d.text!))) : 0,
+      smsParts: body.channel === 'sms' ? Math.max(0, ...list.map((d) => d.parts)) : 0,
       sample: list.length ? sample : null,
+      cost: null,
     };
     return { template, sectionIds, list, preview };
   }
@@ -237,16 +276,17 @@ export function messagesService(ctx: PlatformContext, log: FastifyBaseLogger) {
   /** Sends queued deliveries of the current school until none are left. */
   async function drain() {
     await ctx.services.refresh();
+    const plan = await schoolPlan();
     for (;;) {
       const batch = await messagesRepo.queued(ctx.db, BATCH);
       if (!batch.length) return;
       for (const d of batch) {
         if (!(await messagesRepo.claim(ctx.db, d.id))) continue;
         const m = d.message;
-        // The account is checked again at sending time: if the school's own account was taken
-        // away meanwhile, nothing goes out on someone else's (§13 (13)).
-        const state = channelState(m.channel);
-        if (!state.available) {
+        // The account is checked again at sending time: if it changed meanwhile (the school's
+        // own account removed, the plan taken away), nothing goes out on another (§13 (13)).
+        const state = channelState(m.channel, plan);
+        if (!state.available || state.account !== m.account) {
           await messagesRepo.settle(ctx.db, d.id, {
             status: 'failed',
             error: `${MESSAGE_CHANNEL_LABEL[m.channel]} account not available when sending`,
@@ -273,10 +313,27 @@ export function messagesService(ctx: PlatformContext, log: FastifyBaseLogger) {
       await messagesRepo.finish(
         ctx.db,
         batch.map((d) => d.messageId),
+        settleIfMetered,
       );
       for (const id of new Set(batch.map((d) => d.messageId))) changed(id);
     }
   }
+
+  /** Records what a finished message on EakPustak's account used, and settles its credits. */
+  async function settleUsage(messageId: string) {
+    const m = await messagesRepo.message(ctx.db, messageId);
+    if (!m || m.account !== 'eakpustak') return;
+    await ctx.messaging.settle(tenant.requireSchoolId(), {
+      messageId,
+      channel: m.channel,
+      createdAt: m.createdAt,
+      units: await messagesRepo.sentUnits(ctx.db, messageId),
+    });
+  }
+
+  const settleIfMetered = async (m: { id: string; account: string }) => {
+    if (m.account === 'eakpustak') await settleUsage(m.id);
+  };
 
   /** Starts (or re-arms) the delivery loop for the current school, after the caller's commit. */
   function kick() {
@@ -306,6 +363,8 @@ export function messagesService(ctx: PlatformContext, log: FastifyBaseLogger) {
       await tenant.run(school.id, async () => {
         if (!ctx.registry.isEnabled('communication')) return;
         await messagesRepo.recoverStuck(ctx.db, new Date(now.getTime() - STUCK_MS));
+        // Messages whose last sends were just given up on are finished (and settled) here.
+        await messagesRepo.finish(ctx.db, await messagesRepo.sendingIds(ctx.db), settleIfMetered);
         if (await messagesRepo.hasQueued(ctx.db)) kick();
       });
     }
@@ -460,63 +519,97 @@ export function messagesService(ctx: PlatformContext, log: FastifyBaseLogger) {
     ): Promise<{ preview: MessagePreview; message: Message | null }> {
       requireFlag();
       await ctx.services.refresh();
-      const state = channelState(body.channel);
+      const schoolId = tenant.requireSchoolId();
+      const plan = await ctx.messaging.plan(schoolId);
+      const state = channelState(body.channel, plan);
       if (!state.available) throw errors.conflict(state.reason!);
       if (body.noticeId) {
         const n = await communicationRepo.find(ctx.db, body.noticeId);
         if (!n || n.status === 'draft') throw invalid('noticeId', 'Choose a published notice.');
       }
       const { template, sectionIds, list, preview } = await build(body);
+      const units = list.reduce((n, d) => n + d.parts, 0);
+      const metered = state.account === 'eakpustak' && plan;
+      const cost = metered ? costOf(body.channel, units, plan) : null;
+      const creditsLeft =
+        metered && plan.mode === 'credits' ? await ctx.messaging.balance(schoolId) : null;
+      preview.cost = cost ? { units, ...cost, creditsLeft } : null;
       if (body.preview) return { preview, message: null };
       if (!list.length) {
         throw errors.conflict(
           `Nobody in this audience has ${body.channel === 'sms' ? 'a mobile number' : 'an email address'}.`,
         );
       }
-      const m = await ctx.db.$transaction(async (tx) => {
-        const created = await messagesRepo.createMessage(
-          tx,
-          {
-            channel: body.channel,
-            noticeId: body.noticeId,
-            templateId: template?.id ?? null,
-            slots: template ? body.slots : [],
-            subject: body.channel === 'email' ? body.subject! : null,
-            body: template ? template.body : body.body!,
-            audience: body.audience,
-            audienceSections: body.audience === 'sections' ? sectionIds : [],
-            recipients: body.recipients,
-            account: state.account!,
-            total: list.length,
-            createdBy: meta.actorId,
-          },
-          list.map((d) => ({
-            guardianId: d.guardianId,
-            to: d.to,
-            name: d.name,
-            about: d.about.join(', '),
-            text: d.text,
-          })),
-        );
-        // What was sent and to how many; never the text, numbers or names.
-        await ctx.audit.record(tx, meta, {
-          action: 'communication.message.send',
-          entity: 'message',
-          entityId: created.id,
-          after: {
-            channel: body.channel,
-            audience: body.audience,
-            audienceSections: body.audience === 'sections' ? sectionIds : [],
-            recipients: body.recipients,
-            templateId: template?.id ?? null,
-            slots: body.slots.map((s) => s.kind),
-            noticeId: body.noticeId,
-            account: state.account,
-            total: list.length,
-          },
+      // Credit packs: the credits are held first; not enough → nothing is sent (§13 (22)).
+      const id = uuidv7();
+      if (cost?.credits) {
+        const left = await ctx.messaging.hold(schoolId, id, cost.credits);
+        if (left === null) {
+          throw errors.conflict(
+            `This needs ${cost.credits} credits and your school has ${creditsLeft ?? 0} left. Ask EakPustak for more credits, or send to fewer people.`,
+          );
+        }
+      }
+      let m: { id: string };
+      try {
+        m = await ctx.db.$transaction(async (tx) => {
+          const created = await messagesRepo.createMessage(
+            tx,
+            {
+              id,
+              channel: body.channel,
+              noticeId: body.noticeId,
+              templateId: template?.id ?? null,
+              slots: template ? body.slots : [],
+              subject: body.channel === 'email' ? body.subject! : null,
+              body: template ? template.body : body.body!,
+              audience: body.audience,
+              audienceSections: body.audience === 'sections' ? sectionIds : [],
+              recipients: body.recipients,
+              account: state.account!,
+              total: list.length,
+              createdBy: meta.actorId,
+            },
+            list.map((d) => ({
+              guardianId: d.guardianId,
+              to: d.to,
+              name: d.name,
+              about: d.about.join(', '),
+              text: d.text,
+              parts: d.parts,
+            })),
+          );
+          // What was sent and to how many; never the text, numbers or names.
+          await ctx.audit.record(tx, meta, {
+            action: 'communication.message.send',
+            entity: 'message',
+            entityId: created.id,
+            after: {
+              channel: body.channel,
+              audience: body.audience,
+              audienceSections: body.audience === 'sections' ? sectionIds : [],
+              recipients: body.recipients,
+              templateId: template?.id ?? null,
+              slots: body.slots.map((s) => s.kind),
+              noticeId: body.noticeId,
+              account: state.account,
+              total: list.length,
+              units,
+            },
+          });
+          return created;
         });
-        return created;
-      });
+      } catch (err) {
+        // Nothing was queued: give the held credits back.
+        if (cost?.credits)
+          await ctx.messaging.settle(schoolId, {
+            messageId: id,
+            channel: body.channel,
+            createdAt: new Date(),
+            units: 0,
+          });
+        throw err;
+      }
       changed(m.id);
       kick();
       return { preview, message: await detail(m.id) };
@@ -544,8 +637,24 @@ export function messagesService(ctx: PlatformContext, log: FastifyBaseLogger) {
       const m = await messagesRepo.message(ctx.db, id);
       if (!m) throw errors.notFound('Message');
       await ctx.services.refresh();
-      const state = channelState(m.channel);
+      const schoolId = tenant.requireSchoolId();
+      const plan = await ctx.messaging.plan(schoolId);
+      const state = channelState(m.channel, plan);
       if (!state.available) throw errors.conflict(state.reason!);
+      if (state.account !== m.account) {
+        throw errors.conflict(
+          'The account this message was sent on has changed. Send a new message instead.',
+        );
+      }
+      // Credits for the failed ones are held again before they go back in the queue.
+      if (m.account === 'eakpustak' && plan?.mode === 'credits') {
+        const need = (await messagesRepo.failedUnits(ctx.db, id)) * unitPrice(plan, m.channel);
+        if (need && (await ctx.messaging.hold(schoolId, id, need)) === null) {
+          throw errors.conflict(
+            `Sending the failed ones again needs ${need} credits. Ask EakPustak for more credits.`,
+          );
+        }
+      }
       const n = await ctx.db.$transaction(async (tx) => {
         const count = await messagesRepo.retry(tx, id);
         if (count) {
@@ -558,7 +667,10 @@ export function messagesService(ctx: PlatformContext, log: FastifyBaseLogger) {
         }
         return count;
       });
-      if (!n) throw errors.conflict('Nothing failed in this message.');
+      if (!n) {
+        if (m.account === 'eakpustak') await settleUsage(id);
+        throw errors.conflict('Nothing failed in this message.');
+      }
       changed(id);
       kick();
       return detail(id);

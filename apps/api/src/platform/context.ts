@@ -15,6 +15,7 @@ import type { SchoolHint, Schools } from './schools.js';
 import type { SetupGuide } from './setup.js';
 import type { Services } from './services.js';
 import type { Secrets } from './secrets.js';
+import type { Messaging } from './messaging.js';
 
 export type Tx = Prisma.TransactionClient;
 
@@ -83,6 +84,8 @@ export interface PlatformContext {
   setup: SetupGuide;
   /** Email / SMS / Google settings from the platform console, per school (ADR-025). */
   services: Services;
+  /** Messages on EakPustak's account: plans, credits, usage (platform tables). */
+  messaging: Messaging;
 }
 
 export type Manifest = ModuleManifest<PlatformContext>;
