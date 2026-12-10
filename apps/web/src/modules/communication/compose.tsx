@@ -11,21 +11,24 @@ import {
 import { Button, Dialog, DialogContent, Field, Input, Switch, inputClass, toast } from '@usms/ui';
 import { api, ApiError, unwrap } from '../../lib/api';
 import { useCreateNotice, useNoticeAudiences, useUpdateNotice } from './api';
+import { SectionPicker } from './SectionPicker';
 
 type Errors = Partial<
   Record<'title' | 'body' | 'audienceRoles' | 'audienceSections' | 'expiresOn', string>
 >;
 
 /** Server field errors (`{ errors: [{ path, message }] }`) → per-field messages. */
-function fieldErrors(err: unknown): Errors {
+export function fieldErrors<E extends Record<string, string | undefined> = Errors>(
+  err: unknown,
+): Partial<E> {
   if (!(err instanceof ApiError)) return {};
   const list = (err.problem.errors ?? []) as Array<{ path?: string; message?: string }>;
-  const out: Errors = {};
+  const out: Record<string, string> = {};
   for (const e of list) {
-    const key = e.path?.split('.')[0] as keyof Errors | undefined;
+    const key = e.path?.split('.')[0];
     if (key && e.message && !out[key]) out[key] = e.message;
   }
-  return out;
+  return out as Partial<E>;
 }
 
 /**
@@ -65,10 +68,6 @@ export function NoticeDialog({
 
   const toggleRole = (key: string) =>
     setRoles((r) => (r.includes(key) ? r.filter((k) => k !== key) : [...r, key]));
-  const toggleSections = (ids: string[], on: boolean) =>
-    setSections((cur) =>
-      on ? [...new Set([...cur, ...ids])] : cur.filter((x) => !ids.includes(x)),
-    );
 
   const submit = (publish: boolean) => (e?: FormEvent) => {
     e?.preventDefault();
@@ -209,60 +208,13 @@ export function NoticeDialog({
                 ) : null}
               </div>
             ) : audience === 'sections' ? (
-              <div className="flex flex-col gap-2">
-                {audiences.data ? (
-                  audiences.data.classes.length ? (
-                    audiences.data.classes.map((c) => {
-                      const ids = c.sections.map((x) => x.id);
-                      const all = ids.every((id) => sections.includes(id));
-                      return (
-                        <div key={c.classLabel} className="flex flex-wrap items-center gap-2">
-                          <label className="flex min-h-10 min-w-28 cursor-pointer items-center gap-2 rounded-[var(--radius-input)] border border-border px-3 text-sm font-medium has-[:checked]:border-brand has-[:focus-visible]:shadow-focus">
-                            <input
-                              type="checkbox"
-                              checked={all}
-                              onChange={() => toggleSections(ids, !all)}
-                              className="size-4 accent-[var(--color-brand)]"
-                            />
-                            {c.classLabel}
-                          </label>
-                          {c.sections.length > 1
-                            ? c.sections.map((x) => (
-                                <label
-                                  key={x.id}
-                                  className="flex min-h-10 cursor-pointer items-center gap-2 rounded-[var(--radius-input)] border border-border px-3 text-sm has-[:checked]:border-brand has-[:focus-visible]:shadow-focus"
-                                >
-                                  <input
-                                    type="checkbox"
-                                    checked={sections.includes(x.id)}
-                                    onChange={(e) => toggleSections([x.id], e.target.checked)}
-                                    className="size-4 accent-[var(--color-brand)]"
-                                    aria-label={`${c.classLabel} section ${x.name}`}
-                                  />
-                                  {x.name}
-                                </label>
-                              ))
-                            : null}
-                        </div>
-                      );
-                    })
-                  ) : (
-                    <span className="text-sm text-muted">
-                      No classes in the current academic year yet.
-                    </span>
-                  )
-                ) : (
-                  <span className="text-sm text-muted">Loading classes…</span>
-                )}
-                <p className="text-[0.929rem] text-muted">
-                  Parents with the parent app whose child is in these sections now.
-                </p>
-                {errors.audienceSections ? (
-                  <p className="text-[0.929rem] text-danger" role="alert">
-                    {errors.audienceSections}
-                  </p>
-                ) : null}
-              </div>
+              <SectionPicker
+                classes={audiences.data?.classes}
+                value={sections}
+                onChange={setSections}
+                error={errors.audienceSections}
+                hint="Parents with the parent app whose child is in these sections now."
+              />
             ) : (
               <p className="text-[0.929rem] text-muted">
                 {audience === 'parents'

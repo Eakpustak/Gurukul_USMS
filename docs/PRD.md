@@ -200,7 +200,7 @@ Priority: **P0** = MVP, **P1** = next, **P2** = later. IDs are stable — refere
 3. **Classes**: ✅ Nursery–12 with Science / Commerce / Arts streams in 11–12 (configurable per school).
 4. **Languages**: English + Hindi + Odia for UI? Report cards bilingual?
 5. **Payments**: ✅ Every mode: counter collection (cash, UPI QR, cheque, card, bank) and online through a gateway adapter (Razorpay, Cashfree, PhonePe PG; the school picks one). Fee rules decided 2026-11-30 in `docs/modules/fees.md §13`.
-6. **Messaging**: SMS, WhatsApp, or both? Existing provider/account?
+6. **Messaging**: ✅ Whatever each school sets up (SMS, email, WhatsApp later). A school uses its own provider account, or EakPustak's account billed per use or on prepaid credit packs as EakPustak sets per school; the school registers its own DLT templates. Decided 2026-12-10 in `docs/modules/communication.md §13` (12)–(16).
 7. **Hostel / Transport / Library**: needed in v1 or later?
 8. **Hosting**: where will it run (VPS, AWS, on-prem)? Who handles backups?
 9. **Brand**: ✅ Company **EakPustak**, product shown as **EakPustak Gurukul** (ADR-019).

@@ -42,7 +42,8 @@ model Notice {
   createdAt        DateTime       @default(now()) @map("created_at") @db.Timestamptz
   updatedAt        DateTime       @updatedAt @map("updated_at") @db.Timestamptz
 
-  reads NoticeRead[]
+  reads    NoticeRead[]
+  messages Message[]
 
   @@index([schoolId, status, publishedAt(sort: Desc)])
   @@map("comm_notices")
@@ -63,4 +64,114 @@ model NoticeRead {
   @@id([noticeId, userId])
   @@index([userId])
   @@map("comm_notice_reads")
+}
+
+enum MessageChannel {
+  sms
+  email
+}
+
+enum MessageStatus {
+  sending
+  done
+}
+
+enum DeliveryStatus {
+  queued
+  sending
+  sent
+  failed
+}
+
+/// A DLT-registered SMS template the school entered (communication.md §13 (12)–(16)). Once a
+/// message used it, only its name and active can change, and it can't be deleted.
+model SmsTemplate {
+  id            String   @id @default(uuid(7)) @db.Uuid
+  /// Owning school (ADR-020). Filled from the tenant context; RLS enforces it.
+  schoolId      String   @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school        School   @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  name          String
+  dltTemplateId String   @map("dlt_template_id")
+  /// DLT header, 6 letters / digits.
+  senderId      String   @map("sender_id")
+  /// Exactly as approved, with {#var#} slots.
+  body          String
+  active        Boolean  @default(true)
+  createdBy     String?  @map("created_by") @db.Uuid
+  updatedBy     String?  @map("updated_by") @db.Uuid
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt     DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  messages Message[]
+
+  @@unique([schoolId, dltTemplateId])
+  @@map("comm_sms_templates")
+}
+
+/// One send of an SMS or email to parents. The audience is fixed when sending (one delivery row
+/// per phone / email); the log never changes afterwards except delivery statuses.
+model Message {
+  id               String         @id @default(uuid(7)) @db.Uuid
+  /// Owning school (ADR-020). Filled from the tenant context; RLS enforces it.
+  schoolId         String         @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school           School         @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  channel          MessageChannel
+  noticeId         String?        @map("notice_id") @db.Uuid
+  templateId       String?        @map("template_id") @db.Uuid
+  /// SMS slot fills as sent ([{ kind, value? }]).
+  slots            Json           @default("[]")
+  subject          String?
+  /// @pii SMS: the template text; email: the body.
+  body             String
+  /// parents | sections (NoticeAudience keys).
+  audience         NoticeAudience
+  audienceSections String[]       @default([]) @map("audience_sections") @db.Uuid
+  /// primary | all
+  recipients       String
+  /// Whose provider account sent it: school (console) | env (development server).
+  account          String
+  total            Int
+  status           MessageStatus  @default(sending)
+  createdBy        String?        @map("created_by") @db.Uuid
+  createdAt        DateTime       @default(now()) @map("created_at") @db.Timestamptz
+  finishedAt       DateTime?      @map("finished_at") @db.Timestamptz
+
+  notice     Notice?           @relation(fields: [noticeId], references: [id], onDelete: SetNull)
+  template   SmsTemplate?      @relation(fields: [templateId], references: [id], onDelete: Restrict)
+  deliveries MessageDelivery[]
+
+  @@index([schoolId, createdAt(sort: Desc)])
+  @@index([noticeId])
+  @@map("comm_messages")
+}
+
+/// One message to one phone / email address, with its delivery state.
+model MessageDelivery {
+  id         String         @id @default(uuid(7)) @db.Uuid
+  /// Owning school (ADR-020). Filled from the tenant context; RLS enforces it.
+  schoolId   String         @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school     School         @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  messageId  String         @map("message_id") @db.Uuid
+  /// students module's guardian (no FK across modules).
+  guardianId String?        @map("guardian_id") @db.Uuid
+  /// @pii mobile number or email address as sent.
+  to         String
+  /// @pii guardian's name when sent.
+  name       String
+  /// @pii the child / children it is about, e.g. "Aarav (8-A)".
+  about      String
+  /// @pii SMS: the filled text; email: null (the message body).
+  text       String?
+  status     DeliveryStatus @default(queued)
+  /// Short reason from the provider (never the text).
+  error      String?
+  attempts   Int            @default(0) @db.SmallInt
+  sentAt     DateTime?      @map("sent_at") @db.Timestamptz
+  updatedAt  DateTime       @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  message Message @relation(fields: [messageId], references: [id], onDelete: Cascade)
+
+  @@index([messageId, status])
+  @@index([schoolId, status])
+  @@map("comm_message_deliveries")
 }

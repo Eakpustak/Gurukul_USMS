@@ -119,6 +119,20 @@ const SHOTS: Shot[] = [
     path: () => '/notices',
     act: () => `await click('New notice'); await wait(700);`,
   },
+  { name: 'messages', who: 'office', path: () => '/notices?tab=messages', height: 1000 },
+  {
+    name: 'message-new',
+    who: 'office',
+    path: () => '/notices?tab=messages',
+    height: 1500,
+    act: () =>
+      `await click('New message'); await wait(500);` +
+      `await pick(0, 'School closed'); await wait(300);` +
+      `await type('input[aria-label="Slot 1 text"]', 'Monday');` +
+      `await type('input[aria-label="Slot 2 text"]', 'Guru Nanak Jayanti'); await wait(200);` +
+      `await pick(3, 'School name'); await wait(200);` +
+      `await click('Check who gets it'); await wait(900);`,
+  },
   { name: 'events', who: 'office', path: () => '/events' },
   { name: 'homework', who: 'meena', path: (c) => `/homework?section=${c.ids.s8A}` },
   {

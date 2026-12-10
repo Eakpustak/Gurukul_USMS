@@ -12,14 +12,24 @@ import type { ServiceConfig, Services } from '../../../../platform/services.js';
  */
 export interface Sender {
   readonly enabled: boolean;
-  send(to: string, text: string): Promise<void>;
+  send(to: string, text: string, opts?: SendOptions): Promise<void>;
+}
+
+/** Extras for messages other than sign-in codes (communication messages). */
+export interface SendOptions {
+  /** Email subject (default: the sign-in code subject). */
+  subject?: string;
+  /** SMS: the DLT-registered template id the text matches (Indian SMS rules). */
+  dltTemplateId?: string;
+  /** SMS: the DLT sender id (header), e.g. EKPSTK. */
+  dltSenderId?: string;
 }
 
 export type Channel = 'sms' | 'email';
 
 /** Messages "sent" by the `memory` driver (tests read sign-in codes from here). */
-export const smsOutbox: Array<{ to: string; text: string; at: Date }> = [];
-export const emailOutbox: Array<{ to: string; text: string; at: Date }> = [];
+export const smsOutbox: Array<{ to: string; text: string; at: Date; opts?: SendOptions }> = [];
+export const emailOutbox: Array<{ to: string; text: string; at: Date; opts?: SendOptions }> = [];
 
 const off: Sender = {
   enabled: false,
@@ -31,8 +41,8 @@ const off: Sender = {
 function memory(outbox: typeof smsOutbox): Sender {
   return {
     enabled: true,
-    async send(to, text) {
-      outbox.push({ to, text, at: new Date() });
+    async send(to, text, opts) {
+      outbox.push({ to, text, at: new Date(), ...(opts ? { opts } : {}) });
     },
   };
 }
@@ -42,8 +52,15 @@ function consoleSender(channel: Channel, log: FastifyBaseLogger): Sender {
   const mask = channel === 'sms' ? maskPhone : maskEmail;
   return {
     enabled: true,
-    async send(to, text) {
-      log.warn({ to: mask(to) }, `[${channel}:console] ${text}`);
+    async send(to, text, opts) {
+      // Sign-in codes are shown (that's the point in development); other messages may name a
+      // child, so only their size is logged.
+      log.warn(
+        { to: mask(to) },
+        opts
+          ? `[${channel}:console] message of ${text.length} characters`
+          : `[${channel}:console] ${text}`,
+      );
     },
   };
 }
@@ -148,7 +165,7 @@ export function createSenders(
     get enabled() {
       return pick(channel).enabled;
     },
-    send: (to, text) => pick(channel).send(to, text),
+    send: (to, text, opts) => pick(channel).send(to, text, opts),
   });
   return { sms: dynamic('sms'), email: dynamic('email') };
 }

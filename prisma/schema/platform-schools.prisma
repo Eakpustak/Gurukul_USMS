@@ -54,8 +54,11 @@ model School {
 
   notificationRows Notification[]
 
-  noticeRows     Notice[]
-  noticeReadRows NoticeRead[]
+  noticeRows          Notice[]
+  noticeReadRows      NoticeRead[]
+  smsTemplateRows     SmsTemplate[]
+  messageRows         Message[]
+  messageDeliveryRows MessageDelivery[]
 
   schoolEventRows SchoolEvent[]
 

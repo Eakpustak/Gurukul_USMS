@@ -337,6 +337,30 @@ export const studentsRepo = {
     return rows.map((r) => r.userId!);
   },
 
+  /** Active students enrolled now (active) in these sections, with their guardians' contacts. */
+  guardiansInSections(db: Q, sectionIds: string[]) {
+    return db.enrollment.findMany({
+      where: { sectionId: { in: sectionIds }, status: 'active', student: { status: 'active' } },
+      orderBy: [{ sectionId: 'asc' }, { rollNo: { sort: 'asc', nulls: 'last' } }],
+      select: {
+        sectionId: true,
+        student: {
+          select: {
+            id: true,
+            firstName: true,
+            guardians: {
+              orderBy: [{ isPrimary: 'desc' }, { guardianId: 'asc' }],
+              select: {
+                isPrimary: true,
+                guardian: { select: { id: true, name: true, phone: true, email: true } },
+              },
+            },
+          },
+        },
+      },
+    });
+  },
+
   /** Is this login a guardian of this active student? */
   async isGuardianOf(db: Q, userId: string, studentId: string) {
     const n = await db.studentGuardian.count({
