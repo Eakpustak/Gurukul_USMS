@@ -1,12 +1,18 @@
 import { Link, useNavigate, useSearch } from '@tanstack/react-router';
 import { Megaphone, Pin, Plus } from 'lucide-react';
-import { COMMUNICATION_PERMISSIONS, NOTICE_STATUSES, type NoticeStatus } from '@usms/shared';
+import {
+  COMMUNICATION_FLAGS,
+  COMMUNICATION_PERMISSIONS,
+  NOTICE_STATUSES,
+  type NoticeStatus,
+} from '@usms/shared';
 import { Badge, Button, Card, EmptyState, ErrorState, Skeleton } from '@usms/ui';
-import { useCan } from '../../../lib/bootstrap';
+import { useCan, useFlag } from '../../../lib/bootstrap';
 import { formatDate, timeAgo } from '../../../lib/format';
 import { useNoticeInbox, useNoticeManage } from '../api';
 import { audienceText } from '../audience';
 import { NoticeDialog } from '../compose';
+import { MessagesTab } from '../messages';
 
 const PAGE: string = '/notices';
 const STATUS_LABEL: Record<NoticeStatus, string> = {
@@ -15,13 +21,21 @@ const STATUS_LABEL: Record<NoticeStatus, string> = {
   archived: 'Archived',
 };
 
-type Search = { tab?: 'manage'; status?: NoticeStatus; new?: string };
+type Search = { tab?: 'manage' | 'messages'; status?: NoticeStatus; new?: string };
 
 export default function NoticesPage() {
   const manager = useCan(COMMUNICATION_PERMISSIONS.noticeManage);
+  const sender = useCan(COMMUNICATION_PERMISSIONS.messageSend);
+  const messagesOn = useFlag(COMMUNICATION_FLAGS.messages);
+  const showMessages = sender && messagesOn;
   const search = useSearch({ strict: false }) as Search;
   const navigate = useNavigate();
-  const tab = manager && search.tab === 'manage' ? 'manage' : 'inbox';
+  const tab =
+    manager && search.tab === 'manage'
+      ? 'manage'
+      : showMessages && search.tab === 'messages'
+        ? 'messages'
+        : 'inbox';
   const status = NOTICE_STATUSES.includes(search.status as NoticeStatus)
     ? search.status
     : undefined;
@@ -47,7 +61,7 @@ export default function NoticesPage() {
       </header>
 
       <Card className="overflow-hidden">
-        {manager ? (
+        {manager || showMessages ? (
           <div
             role="tablist"
             aria-label="Notices"
@@ -55,22 +69,27 @@ export default function NoticesPage() {
           >
             {(
               [
-                ['inbox', 'For you'],
-                ['manage', 'All notices'],
+                ['inbox', 'For you', true],
+                ['manage', 'All notices', manager],
+                ['messages', 'SMS & email', showMessages],
               ] as const
-            ).map(([key, label]) => (
-              <TabButton
-                key={key}
-                on={tab === key}
-                onClick={() => go(key === 'manage' ? { tab: 'manage' } : {})}
-              >
-                {label}
-              </TabButton>
-            ))}
+            )
+              .filter(([, , shown]) => shown)
+              .map(([key, label]) => (
+                <TabButton
+                  key={key}
+                  on={tab === key}
+                  onClick={() => go(key === 'inbox' ? {} : { tab: key })}
+                >
+                  {label}
+                </TabButton>
+              ))}
           </div>
         ) : null}
         {tab === 'manage' ? (
           <ManageList status={status} onStatus={(s) => go({ tab: 'manage', status: s })} />
+        ) : tab === 'messages' ? (
+          <MessagesTab />
         ) : (
           <Inbox />
         )}

@@ -7,13 +7,17 @@ import { inflateSync } from 'node:zlib';
 export function pdfText(pdf: Buffer): string {
   const src = pdf.toString('latin1');
   const out: string[] = [];
-  const re = /stream\r?\n([\s\S]*?)\r?\nendstream/g;
+  // Each stream is read by its /Length: compressed bytes may end in \r or \n themselves, so the
+  // EOL before `endstream` can't be told apart from the data.
+  const re = /\/Length (\d+)[^>]*>>\s*stream\r?\n/g;
   for (let m = re.exec(src); m; m = re.exec(src)) {
+    const start = m.index + m[0].length;
+    const raw = src.slice(start, start + Number(m[1]));
     let body: string;
     try {
-      body = inflateSync(Buffer.from(m[1]!, 'latin1')).toString('latin1');
+      body = inflateSync(Buffer.from(raw, 'latin1')).toString('latin1');
     } catch {
-      body = m[1]!;
+      body = raw;
     }
     for (const run of body.matchAll(/\[([^\]]*)\]\s*TJ/g)) {
       const hex = [...run[1]!.matchAll(/<([0-9a-fA-F]*)>/g)].map((h) => h[1]).join('');

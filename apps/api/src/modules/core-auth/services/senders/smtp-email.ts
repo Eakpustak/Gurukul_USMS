@@ -23,12 +23,12 @@ export function smtpEmail(
   });
   return {
     enabled: true,
-    async send(to, text) {
+    async send(to, text, sendOpts) {
       try {
         await transport.sendMail({
           from: opts.from,
           to,
-          subject: 'Your EakPustak Gurukul sign-in code',
+          subject: sendOpts?.subject ?? 'Your EakPustak Gurukul sign-in code',
           text,
         });
       } catch (err) {

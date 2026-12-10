@@ -13,6 +13,7 @@ import { createPrisma, type Db } from '../../apps/api/src/platform/db/index.js';
 import { buildApp } from '../../apps/api/src/app.js';
 import { provisionSchools } from '../../apps/api/src/provision.js';
 import { tenant } from '../../apps/api/src/platform/tenant.js';
+import { Services } from '../../apps/api/src/platform/services.js';
 import { hashPassword } from '../../apps/api/src/modules/core-auth/index.js';
 import {
   GRADE_PRESETS,
@@ -184,6 +185,7 @@ export async function seedDemoSchool(databaseUrl: string, filesDir: string) {
             'fees.late_fine',
             'exams.parent_results',
             'exams.parent_hall_tickets',
+            'communication.messages',
           ],
         },
       },
@@ -499,6 +501,64 @@ export async function seedDemoSchool(databaseUrl: string, filesDir: string) {
         publish: false,
       }),
     );
+    // ---------- SMS & email to parents ----------
+    await soft('sms templates and messages', async () => {
+      const holiday = await api('office', 'POST', '/notices/messages/templates', {
+        name: 'School closed',
+        dltTemplateId: '1107170012345678901',
+        senderId: 'GRKLSC',
+        body: 'Dear parent, the school is closed on {#var#} for {#var#}. Classes resume the next day. - {#var#}',
+      });
+      await api('office', 'POST', '/notices/messages/templates', {
+        name: 'PTM reminder',
+        dltTemplateId: '1107170012345678902',
+        senderId: 'GRKLSC',
+        body: 'Dear parent, the parent-teacher meeting for {#var#} ({#var#}) is on {#var#}. Please meet the class teacher. - {#var#}',
+      });
+      const sent = await api('office', 'POST', '/notices/messages', {
+        channel: 'sms',
+        audience: 'parents',
+        templateId: holiday.id,
+        slots: [
+          { kind: 'text', value: 'Monday' },
+          { kind: 'text', value: 'Guru Nanak Jayanti' },
+          { kind: 'school_name' },
+        ],
+      });
+      // Wait for the (in-memory) sends to finish before the shots.
+      for (let i = 0; i < 100; i++) {
+        const m = await api('office', 'GET', `/notices/messages/${sent.message.id}`);
+        if (m.status === 'done') break;
+        await new Promise((r) => setTimeout(r, 100));
+      }
+      // The demo school sends on its own accounts (the console's school setup).
+      await db.message.updateMany({ where: { schoolId: school.id }, data: { account: 'school' } });
+      await db.platformService.create({
+        data: {
+          schoolId: school.id,
+          kind: 'sms',
+          settings: { url: 'https://sms.example.in/send' },
+        },
+      });
+      await soft('demo email account', () =>
+        db.platformService.create({
+          data: {
+            schoolId: school.id,
+            kind: 'email',
+            settings: {
+              host: 'smtp.example.in',
+              port: 465,
+              secure: true,
+              user: 'office@example.in',
+              from: `"${DEMO_SCHOOL}" <office@example.in>`,
+            },
+            secret: Services.seal(ctx.secrets, 'demo-only'),
+          },
+        }),
+      );
+      await ctx.services.reload();
+    });
+
     // A few parents have read the first notice.
     const events = [
       {

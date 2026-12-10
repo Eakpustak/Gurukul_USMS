@@ -1,5 +1,12 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { NoticeCreate, NoticeStatus, NoticeUpdate } from '@usms/shared';
+import type {
+  MessageCreate,
+  NoticeCreate,
+  NoticeStatus,
+  NoticeUpdate,
+  SmsTemplateCreate,
+  SmsTemplateUpdate,
+} from '@usms/shared';
 import { api, unwrap } from '../../lib/api';
 import { notificationsKey } from '../../lib/queries';
 
@@ -87,5 +94,93 @@ export function useMarkNoticeRead() {
       void qc.invalidateQueries({ queryKey: [...noticesKey, 'inbox'] });
       void qc.invalidateQueries({ queryKey: notificationsKey });
     },
+  });
+}
+
+/* ------------------------------------------------ messages by SMS / email */
+
+const messagesKey = [...noticesKey, 'messages'] as const;
+
+export function useMessageChannels(enabled: boolean) {
+  return useQuery({
+    queryKey: [...messagesKey, 'channels'],
+    enabled,
+    queryFn: () => unwrap(api.GET('/api/v1/notices/messages/channels')),
+  });
+}
+
+export function useSmsTemplates(enabled: boolean) {
+  return useQuery({
+    queryKey: [...messagesKey, 'templates'],
+    enabled,
+    queryFn: () => unwrap(api.GET('/api/v1/notices/messages/templates')),
+  });
+}
+
+export function useSaveSmsTemplate(id?: string) {
+  const done = useInvalidate();
+  return useMutation({
+    mutationFn: (body: SmsTemplateCreate | SmsTemplateUpdate) =>
+      id
+        ? unwrap(
+            api.PATCH('/api/v1/notices/messages/templates/{id}', {
+              params: { path: { id } },
+              body: body as never,
+            }),
+          )
+        : unwrap(api.POST('/api/v1/notices/messages/templates', { body: body as never })),
+    onSuccess: done,
+  });
+}
+
+export function useDeleteSmsTemplate() {
+  const done = useInvalidate();
+  return useMutation({
+    mutationFn: (id: string) =>
+      unwrap(api.DELETE('/api/v1/notices/messages/templates/{id}', { params: { path: { id } } })),
+    onSuccess: done,
+  });
+}
+
+export function useMessages(noticeId: string | undefined, enabled: boolean) {
+  return useQuery({
+    queryKey: [...messagesKey, 'list', noticeId ?? 'all'],
+    enabled,
+    queryFn: () =>
+      unwrap(
+        api.GET('/api/v1/notices/messages', { params: { query: noticeId ? { noticeId } : {} } }),
+      ),
+  });
+}
+
+export function useMessage(id: string | undefined) {
+  return useQuery({
+    queryKey: [...messagesKey, 'detail', id],
+    enabled: Boolean(id),
+    queryFn: () =>
+      unwrap(api.GET('/api/v1/notices/messages/{id}', { params: { path: { id: id! } } })),
+    // While it is going out, look again now and then (SSE also refreshes it).
+    refetchInterval: (q) => (q.state.data?.status === 'sending' ? 3000 : false),
+  });
+}
+
+/** `preview: true` only counts; otherwise it sends. */
+export function useSendMessage() {
+  const done = useInvalidate();
+  return useMutation({
+    mutationFn: (body: MessageCreate) =>
+      unwrap(api.POST('/api/v1/notices/messages', { body: body as never })),
+    onSuccess: (res) => {
+      if (res.message) done();
+    },
+  });
+}
+
+export function useRetryMessage(id: string) {
+  const done = useInvalidate();
+  return useMutation({
+    mutationFn: () =>
+      unwrap(api.POST('/api/v1/notices/messages/{id}/retry', { params: { path: { id } } })),
+    onSuccess: done,
   });
 }

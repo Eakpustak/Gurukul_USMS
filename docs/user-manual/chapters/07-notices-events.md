@@ -15,6 +15,31 @@ Everyone sees their notices under **For you**, newest first, with unread ones ma
 
 ![Notices with unread marks](../images/notices.png)
 
+### Sending by SMS or email
+
+Not every parent uses the app. **SMS & email** on the Notices page lets the office send a message to parents' phones or inboxes as well. Your school can use its own SMS or email account, which EakPustak adds for you, or send on EakPustak's account, billed monthly or on prepaid credits as agreed with EakPustak. Ask EakPustak to switch this on. The tab shows which of SMS and email are ready and, on EakPustak's account, how many credits are left or what this month has cost so far.
+
+SMS in India must use a template approved on your DLT portal. Before your first SMS, add each approved template under **SMS templates** with **Add template**. Copy the DLT template id, the sender id and the exact approved text, keeping every `{#var#}` where it is. Once a template has been used, its text can't be changed; switch it off and add a new one instead.
+
+![SMS & email: what's ready, your templates and what was sent](../images/messages.png)
+
+To send a message:
+
+1. Click **New message**, or **Send** under _SMS & email_ on a published notice to parents (the email is then filled in from the notice).
+2. Choose **SMS** or **Email**, then **All parents** or **Parents of chosen classes**.
+3. Choose **Primary guardian** (one per child, the cheapest) or **All guardians**.
+4. For SMS, pick the template and fill each slot: your own text, or **Child's first name**, **Class and section** or **School name**, which are filled in for each family. For email, write a subject and the message.
+5. Click **Check who gets it**. You see how many messages will go out, who has no mobile number or email, how many SMS parts each takes (charged per part) and the first message as it will read. On EakPustak's account you also see what it costs, or how many credits it uses. If there aren't enough credits, nothing is sent; ask EakPustak for more.
+6. Click **Send**.
+
+Each mobile number or email address gets one copy, so brothers and sisters don't make a family pay twice. If a slot holds the child's name, each child gets their own SMS.
+
+![Checking who gets a message before sending](../images/message-new.png)
+
+Click a message in the list to see each parent, the number or email it went to, and whether it was **Sent** or **Failed** with the reason. **Send failed again** retries only the failed ones. _Sent_ means your SMS or email provider accepted the message.
+
+> **Tip:** keep guardians' mobile numbers and emails up to date on the student's page, and mark one guardian as primary. Messages to the primary guardian cost half as much as messages to everyone.
+
 ## School events
 
 **Events** is the school's calendar of events by month: annual day, PTMs, exams, trips, along with the holidays from the school calendar.

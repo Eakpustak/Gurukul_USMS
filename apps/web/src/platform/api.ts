@@ -5,6 +5,8 @@ import type {
   BillingPlanPut,
   BillingProductCreate,
   BillingSettingsPut,
+  MessagingCreditCreate,
+  MessagingPlanPut,
   PlatformLoginResult,
   PlatformOperator,
   PlatformSchool,
@@ -377,6 +379,51 @@ export function usePaymentActions(invoiceId: string) {
           }),
         ),
       onSuccess: done,
+    }),
+  };
+}
+
+/* ------------------------------------------- messages on EakPustak's account */
+
+const MESSAGING = ['platform', 'messaging'] as const;
+
+export const useMessaging = (schoolId: string) =>
+  useQuery({
+    queryKey: [...MESSAGING, schoolId],
+    queryFn: () =>
+      unwrap(
+        client.GET('/api/v1/platform/schools/{id}/messaging', {
+          params: { path: { id: schoolId } },
+        }),
+      ),
+  });
+
+export function useMessagingActions(schoolId: string) {
+  const qc = useQueryClient();
+  const params = { path: { id: schoolId } };
+  const onSuccess = () => qc.invalidateQueries({ queryKey: [...MESSAGING, schoolId] });
+  return {
+    save: useMutation({
+      mutationFn: (body: MessagingPlanPut) =>
+        unwrap(
+          client.PUT('/api/v1/platform/schools/{id}/messaging', { params, body: body as never }),
+        ),
+      onSuccess,
+    }),
+    remove: useMutation({
+      mutationFn: () =>
+        unwrap(client.DELETE('/api/v1/platform/schools/{id}/messaging', { params })),
+      onSuccess,
+    }),
+    credits: useMutation({
+      mutationFn: (body: MessagingCreditCreate) =>
+        unwrap(
+          client.POST('/api/v1/platform/schools/{id}/messaging/credits', {
+            params,
+            body: body as never,
+          }),
+        ),
+      onSuccess,
     }),
   };
 }

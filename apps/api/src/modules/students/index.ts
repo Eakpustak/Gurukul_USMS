@@ -69,6 +69,42 @@ export function parentsInSections(db: Db, sectionIds: string[]): Promise<string[
   return studentsRepo.parentsInSections(db, sectionIds);
 }
 
+export interface ChildContacts {
+  studentId: string;
+  firstName: string;
+  sectionId: string;
+  /** Primary guardian first, then the others. */
+  guardians: Array<{
+    guardianId: string;
+    name: string;
+    /** 10 digits, or "" when missing. */
+    phone: string;
+    email: string | null;
+    isPrimary: boolean;
+  }>;
+}
+
+/**
+ * For messages to parents: children actively enrolled in these sections now, by section and
+ * roll no., with every guardian's name, mobile and email (primary first).
+ */
+export async function guardiansInSections(db: Db, sectionIds: string[]): Promise<ChildContacts[]> {
+  if (!sectionIds.length) return [];
+  const rows = await studentsRepo.guardiansInSections(db, sectionIds);
+  return rows.map((r) => ({
+    studentId: r.student.id,
+    firstName: r.student.firstName,
+    sectionId: r.sectionId,
+    guardians: r.student.guardians.map((g) => ({
+      guardianId: g.guardian.id,
+      name: g.guardian.name,
+      phone: g.guardian.phone,
+      email: g.guardian.email,
+      isPrimary: g.isPrimary,
+    })),
+  }));
+}
+
 export interface StudentPlacement {
   studentId: string;
   name: string;

@@ -89,7 +89,7 @@ REST + OpenAPI 3.1, generated from Zod schemas. Base: `/api/v1`. Interactive doc
 
 **fees** — `/fees/heads` `/fees/structures` `/fees/concessions` · `GET /fees/students/:id/ledger` · `POST /fees/invoices/generate` · `POST /fees/payments` (idempotent) · `POST /fees/payments/:id/cancel` · `GET /fees/payments/:id/receipt` (PDF) · `POST /fees/online/orders` · `POST /fees/online/webhook` (signature-verified, no auth) · `GET /fees/reports/{collection,dues,defaulters,day-end}` · `POST /fees/reminders`
 
-**communication** — `/notices` (+`/:id/read`) · `/broadcasts` (+`/:id/send`, `/deliveries`) · `/templates` · `/messages` · `/ptm/slots` `/ptm/bookings` · `POST /alerts/emergency`
+**communication** — ✅ `/notices` (+`/:id/read`) · ✅ messages (slice 3, flag `communication.messages`): `GET /notices/messages/channels` · `GET|POST /notices/messages/templates` · `PATCH|DELETE /notices/messages/templates/:id` · `GET|POST /notices/messages` (`preview: true` counts only) · `GET /notices/messages/:id` · `POST /notices/messages/:id/retry` · ✅ console (slice 4): `GET|PUT|DELETE /platform/schools/:id/messaging`, `POST /platform/schools/:id/messaging/credits` · planned: monthly usage invoice, WhatsApp, delivery reports, `/ptm/slots` `/ptm/bookings` · `POST /alerts/emergency` (see `docs/modules/communication.md`)
 
 **admissions** — `/admissions/enquiries` `/admissions/applications` (+`/:id/stage`, `/:id/convert`) · `/admissions/seat-matrix` · public: `POST /public/admissions/enquiry` (rate-limited, captcha)
 

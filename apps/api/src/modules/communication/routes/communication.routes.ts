@@ -3,6 +3,17 @@ import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import {
   COMMUNICATION_PERMISSIONS,
+  MessageChannelsSchema,
+  MessageCreateSchema,
+  MessageIdParamsSchema,
+  MessageListQuerySchema,
+  MessageListSchema,
+  MessagePreviewSchema,
+  MessageSchema,
+  SmsTemplateCreateSchema,
+  SmsTemplateListSchema,
+  SmsTemplateSchema,
+  SmsTemplateUpdateSchema,
   NoticeAudiencesSchema,
   NoticeCreateSchema,
   NoticeIdParamsSchema,
@@ -15,6 +26,7 @@ import {
 import type { PlatformContext } from '../../../platform/context.js';
 import { auditMeta } from '../../../platform/http/meta.js';
 import { communicationService } from '../services/communication.service.js';
+import { messagesService } from '../services/messages.service.js';
 
 const P = COMMUNICATION_PERMISSIONS;
 const tags = ['communication'];
@@ -30,6 +42,146 @@ export async function communicationRoutes(app: FastifyInstance, ctx: PlatformCon
     onRequest: [ctx.guards.authenticate],
     preValidation: [ctx.guards.requirePermission(P.noticeManage)],
   };
+  const send = {
+    onRequest: [ctx.guards.authenticate],
+    preValidation: [ctx.guards.requirePermission(P.messageSend)],
+  };
+  const messages = messagesService(ctx, app.log);
+  const TemplateParams = z.object({ id: z.uuid() });
+
+  /* ---------------------------------------- messages by SMS / email (slice 3) */
+
+  r.get(
+    '/messages/channels',
+    {
+      ...send,
+      schema: {
+        tags,
+        summary: 'Which channels the school can send on, and why not',
+        response: { 200: MessageChannelsSchema },
+      },
+    },
+    () => messages.channels(),
+  );
+
+  r.get(
+    '/messages/templates',
+    {
+      ...send,
+      schema: {
+        tags,
+        summary: "The school's DLT SMS templates",
+        response: { 200: SmsTemplateListSchema },
+      },
+    },
+    () => messages.templates(),
+  );
+
+  r.post(
+    '/messages/templates',
+    {
+      ...send,
+      schema: {
+        tags,
+        summary: 'Add a DLT-approved SMS template',
+        body: SmsTemplateCreateSchema,
+        response: { 201: SmsTemplateSchema },
+      },
+    },
+    async (req, reply) => {
+      reply.code(201);
+      return messages.createTemplate(req.body, auditMeta(req));
+    },
+  );
+
+  r.patch(
+    '/messages/templates/:id',
+    {
+      ...send,
+      schema: {
+        tags,
+        summary: 'Change a template (once used: name and on / off only)',
+        params: TemplateParams,
+        body: SmsTemplateUpdateSchema,
+        response: { 200: SmsTemplateSchema },
+      },
+    },
+    (req) => messages.updateTemplate(req.params.id, req.body, auditMeta(req)),
+  );
+
+  r.delete(
+    '/messages/templates/:id',
+    {
+      ...send,
+      schema: {
+        tags,
+        summary: 'Delete a template that was never used',
+        params: TemplateParams,
+        response: { 200: z.object({ ok: z.literal(true) }) },
+      },
+    },
+    (req) => messages.removeTemplate(req.params.id, auditMeta(req)),
+  );
+
+  r.get(
+    '/messages',
+    {
+      ...send,
+      schema: {
+        tags,
+        summary: 'Messages sent, newest first, with delivery counts',
+        querystring: MessageListQuerySchema,
+        response: { 200: MessageListSchema },
+      },
+    },
+    (req) => messages.list(req.query),
+  );
+
+  r.post(
+    '/messages',
+    {
+      ...send,
+      schema: {
+        tags,
+        summary: 'Preview, or send an SMS / email to parents',
+        body: MessageCreateSchema,
+        response: {
+          200: z.object({ preview: MessagePreviewSchema, message: MessageSchema.nullable() }),
+        },
+      },
+    },
+    (req) => messages.send(req.body, auditMeta(req)),
+  );
+
+  r.get(
+    '/messages/:id',
+    {
+      ...send,
+      schema: {
+        tags,
+        summary: 'One message with its delivery log',
+        params: MessageIdParamsSchema,
+        response: { 200: MessageSchema },
+      },
+    },
+    (req) => messages.detail(req.params.id),
+  );
+
+  r.post(
+    '/messages/:id/retry',
+    {
+      ...send,
+      schema: {
+        tags,
+        summary: 'Send the failed ones again',
+        params: MessageIdParamsSchema,
+        response: { 200: MessageSchema },
+      },
+    },
+    (req) => messages.retry(req.params.id, auditMeta(req)),
+  );
+
+  /* ------------------------------------------------------------- notices */
 
   r.get(
     '',

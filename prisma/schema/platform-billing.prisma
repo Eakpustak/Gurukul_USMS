@@ -148,3 +148,72 @@ model BillingPayment {
   @@index([invoiceId])
   @@map("platform_billing_payments")
 }
+
+/// Messages on EakPustak's account for a school (communication.md §13 (19)–(25)): billed per
+/// use (monthly usage invoice) or on prepaid credit packs. No row = only the school's own
+/// accounts can send.
+model MessagingPlan {
+  schoolId     String   @id @map("school_id") @db.Uuid
+  school       School   @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  /// billed | credits (DB check).
+  mode         String
+  /// billed: paise per SMS part and per email, before GST.
+  smsPartPaise Int      @default(0) @map("sms_part_paise")
+  emailPaise   Int      @default(0) @map("email_paise")
+  /// credits: credits per email (an SMS part is always 1 credit).
+  emailCredits Int      @default(0) @map("email_credits")
+  note         String?
+  updatedBy    String?  @map("updated_by") @db.Uuid
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@map("platform_messaging_plans")
+}
+
+/// Credit ledger, append-only: packs and corrections by operators, holds when a message is
+/// sent and releases when it settles. Balance = sum of credits. Kept after a purge (no FK).
+model MessagingCredit {
+  id         String   @id @default(uuid(7)) @db.Uuid
+  schoolId   String   @map("school_id") @db.Uuid
+  /// pack | adjust | hold | release (DB check).
+  kind       String
+  /// Signed: packs and releases add, holds take away.
+  credits    Int
+  messageId  String?  @map("message_id") @db.Uuid
+  /// pack: what the school paid, paise (for the record; not an invoice).
+  pricePaise Int?     @map("price_paise")
+  reference  String?
+  note       String?
+  createdBy  String?  @map("created_by") @db.Uuid
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  @@index([schoolId, createdAt])
+  @@index([messageId])
+  @@map("platform_messaging_credits")
+}
+
+/// What one message on EakPustak's account used once settled: units sent and their price.
+/// The monthly usage invoice (billed) and the console read it. Kept after a purge (no FK).
+model MessagingUsage {
+  messageId   String   @id @map("message_id") @db.Uuid
+  schoolId    String   @map("school_id") @db.Uuid
+  /// sms | email
+  channel     String
+  /// billed | credits
+  mode        String
+  /// SMS parts or emails sent.
+  units       Int
+  /// billed: paise per unit; credits: credits per unit.
+  unitPrice   Int      @map("unit_price")
+  /// billed: units × price (paise); credits: 0.
+  amountPaise Int      @map("amount_paise")
+  /// credits: credits used; billed: 0.
+  credits     Int
+  /// First day of the IST month the message was sent in.
+  month       DateTime @db.Date
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@index([schoolId, month])
+  @@map("platform_messaging_usage")
+}

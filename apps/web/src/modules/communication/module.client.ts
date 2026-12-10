@@ -22,6 +22,12 @@ export default defineClientModule({
       component: () => import('./routes/NoticesPage'),
     },
     {
+      path: '/notices/messages/$id',
+      title: 'Message',
+      permission: P.messageSend,
+      component: () => import('./routes/MessagePage'),
+    },
+    {
       path: '/notices/$id',
       title: 'Notice',
       permission: P.noticeRead,

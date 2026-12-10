@@ -1,7 +1,13 @@
 import { Link, useNavigate, useParams } from '@tanstack/react-router';
 import { ArrowLeft, Archive, Megaphone, Pin, Send, Trash2, Pencil } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { todayIst, type Notice } from '@usms/shared';
+import {
+  COMMUNICATION_FLAGS,
+  COMMUNICATION_PERMISSIONS,
+  PARENT_AUDIENCES,
+  todayIst,
+  type Notice,
+} from '@usms/shared';
 import {
   Badge,
   Button,
@@ -16,8 +22,10 @@ import {
   Switch,
   toast,
 } from '@usms/ui';
+import { useCan, useFlag } from '../../../lib/bootstrap';
 import { formatDate, formatIst, timeAgo } from '../../../lib/format';
 import {
+  useMessageChannels,
   useMarkNoticeRead,
   useNotice,
   useNoticeAction,
@@ -26,6 +34,7 @@ import {
 } from '../api';
 import { audienceText } from '../audience';
 import { NoticeDialog } from '../compose';
+import { MessageDialog, MessageList } from '../messages';
 
 const LIST: string = '/notices';
 
@@ -115,10 +124,39 @@ function NoticeView({ n }: { n: Notice }) {
       {n.canManage ? (
         <aside className="flex flex-col gap-4">
           <ManagePanel n={n} />
+          <SendPanel n={n} />
           {n.receipts ? <Receipts r={n.receipts} /> : null}
         </aside>
       ) : null}
     </div>
+  );
+}
+
+/** Published parent notices: send them by SMS / email too, and see what went out. */
+function SendPanel({ n }: { n: Notice }) {
+  const sender = useCan(COMMUNICATION_PERMISSIONS.messageSend);
+  const on = useFlag(COMMUNICATION_FLAGS.messages);
+  const can = sender && on && n.status === 'published' && PARENT_AUDIENCES.includes(n.audience);
+  const channels = useMessageChannels(can);
+  const [open, setOpen] = useState(false);
+  if (!can) return null;
+  const ready = channels.data && (channels.data.sms.available || channels.data.email.available);
+  return (
+    <Card className="flex flex-col gap-3 p-4">
+      <div className="flex items-center justify-between gap-2">
+        <h2 className="font-semibold">SMS & email</h2>
+        <Button size="sm" variant="outline" disabled={!ready} onClick={() => setOpen(true)}>
+          <Send className="size-4" /> Send
+        </Button>
+      </div>
+      {channels.data && !ready ? (
+        <p className="text-xs text-muted">{channels.data.sms.reason}</p>
+      ) : null}
+      <MessageList noticeId={n.id} />
+      {open && channels.data ? (
+        <MessageDialog open channels={channels.data} notice={n} onClose={() => setOpen(false)} />
+      ) : null}
+    </Card>
   );
 }
 

@@ -5,6 +5,9 @@ import {
   BillingCatalogueSchema,
   BillingPlanPutSchema,
   BillingPlanResultSchema,
+  MessagingCreditCreateSchema,
+  MessagingPlanPutSchema,
+  MessagingViewSchema,
   BillingProductCreateSchema,
   BillingProductParamsSchema,
   BillingProductSchema,
@@ -47,6 +50,7 @@ import type { PlatformContext } from '../platform/context.js';
 import { AppError, errors } from '../platform/errors/index.js';
 import { billingService } from './billing.js';
 import { invoiceService } from './invoices.js';
+import { messagingService } from './messaging.js';
 import { PLATFORM_SESSION_HOURS, platformService, type OperatorPrincipal } from './service.js';
 
 export const PLATFORM_COOKIE = 'usms_platform';
@@ -69,6 +73,7 @@ const BEFORE_PASSWORD = new Set([`${PREFIX}/me`, `${PREFIX}/me/password`, `${PRE
 export function platformAdminRoutes(ctx: PlatformContext) {
   const svc = platformService(ctx);
   const billing = billingService(ctx);
+  const messaging = messagingService(ctx);
   const invoices = invoiceService(ctx);
   const rateLimit = { max: ctx.config.AUTH_RATE_LIMIT_PER_MIN, timeWindow: '1 minute' };
   const where = (req: FastifyRequest) => ({ ip: req.ip ?? null });
@@ -577,6 +582,64 @@ export function platformAdminRoutes(ctx: PlatformContext) {
             await billing.removePlan(req.operator!, req.params.id, where(req));
             return reply.code(204).send();
           },
+        );
+
+        r.get(
+          '/schools/:id/messaging',
+          {
+            ...signedIn,
+            schema: {
+              tags,
+              summary: 'Messages on EakPustak’s account: the school’s plan, credits and this month',
+              params: PlatformSchoolParamsSchema,
+              response: { 200: MessagingViewSchema },
+            },
+          },
+          (req) => messaging.view(req.params.id),
+        );
+
+        r.put(
+          '/schools/:id/messaging',
+          {
+            ...signedIn,
+            schema: {
+              tags,
+              summary: 'Let a school send on EakPustak’s account: billed per use or on credits',
+              params: PlatformSchoolParamsSchema,
+              body: MessagingPlanPutSchema,
+              response: { 200: MessagingViewSchema },
+            },
+          },
+          (req) => messaging.savePlan(req.operator!, req.params.id, req.body, where(req)),
+        );
+
+        r.delete(
+          '/schools/:id/messaging',
+          {
+            ...signedIn,
+            schema: {
+              tags,
+              summary: 'Back to the school’s own accounts only (credits are kept)',
+              params: PlatformSchoolParamsSchema,
+              response: { 200: MessagingViewSchema },
+            },
+          },
+          (req) => messaging.removePlan(req.operator!, req.params.id, where(req)),
+        );
+
+        r.post(
+          '/schools/:id/messaging/credits',
+          {
+            ...signedIn,
+            schema: {
+              tags,
+              summary: 'Record a credit pack the school bought, or a correction',
+              params: PlatformSchoolParamsSchema,
+              body: MessagingCreditCreateSchema,
+              response: { 200: MessagingViewSchema },
+            },
+          },
+          (req) => messaging.addCredits(req.operator!, req.params.id, req.body, where(req)),
         );
 
         r.get(
