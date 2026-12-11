@@ -8,7 +8,7 @@ export default defineModule<PlatformContext>({
   name: 'Admissions',
   description:
     'Enquiries and applications for the new session, by class, from first call to offer.',
-  version: '0.1.0',
+  version: '0.2.0',
   group: 'lifecycle',
   icon: 'user-plus',
   defaultEnabled: false,
@@ -19,6 +19,10 @@ export default defineModule<PlatformContext>({
     {
       key: ADMISSIONS_PERMISSIONS.write,
       description: 'Record enquiries and applications and move them between stages',
+    },
+    {
+      key: ADMISSIONS_PERMISSIONS.seats,
+      description: 'Set seats and the test stage per class, and offer beyond the seats',
     },
   ],
   flags: [],

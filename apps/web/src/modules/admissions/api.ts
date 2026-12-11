@@ -5,6 +5,7 @@ import type {
   ApplicationCreate,
   ApplicationMove,
   ApplicationUpdate,
+  SeatsPut,
 } from '@usms/shared';
 import { api, unwrap } from '../../lib/api';
 
@@ -74,6 +75,23 @@ export function useApplicationAction() {
           ) as never;
       }
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: [...admissionsKey, 'list'] }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: admissionsKey }),
+  });
+}
+
+export function useSeats(yearId: string | undefined) {
+  return useQuery({
+    queryKey: [...admissionsKey, 'seats', yearId],
+    enabled: !!yearId,
+    queryFn: () =>
+      unwrap(api.GET('/api/v1/admissions/seats', { params: { query: { yearId: yearId! } } })),
+  });
+}
+
+export function useSaveSeats() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: SeatsPut) => unwrap(api.PUT('/api/v1/admissions/seats', { body })),
+    onSuccess: () => qc.invalidateQueries({ queryKey: admissionsKey }),
   });
 }

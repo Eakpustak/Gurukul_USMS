@@ -1,4 +1,4 @@
-import { Plus, Search, UserPlus } from 'lucide-react';
+import { Armchair, Plus, Search, UserPlus } from 'lucide-react';
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import {
   ADMISSIONS_PERMISSIONS,
@@ -11,6 +11,7 @@ import {
   type AdmissionOptions,
   type AdmissionStage,
   type Application,
+  type Seats,
 } from '@usms/shared';
 import {
   Badge,
@@ -23,6 +24,7 @@ import {
   Field,
   Input,
   Skeleton,
+  Switch,
   cn,
   inputClass,
   toast,
@@ -30,7 +32,13 @@ import {
 import { ApiError } from '../../../lib/api';
 import { useCan } from '../../../lib/bootstrap';
 import { formatIst, timeAgo } from '../../../lib/format';
-import { useAdmissionOptions, useApplicationAction, useApplications } from '../api';
+import {
+  useAdmissionOptions,
+  useApplicationAction,
+  useApplications,
+  useSaveSeats,
+  useSeats,
+} from '../api';
 
 /**
  * Admissions register (admissions.md §4): enquiries and applications of a year by stage, with
@@ -126,6 +134,7 @@ export default function AdmissionsPage() {
         </Card>
       ) : (
         <>
+          {yearId ? <SeatsCard yearId={yearId} classId={classId} onPickClass={setClassId} /> : null}
           <div className="flex flex-wrap items-end gap-3">
             <Field label="Year">
               {(p) => (
@@ -566,6 +575,9 @@ function ApplicationSheet({
   const [note, setNote] = useState('');
   const [editing, setEditing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  /** The last offer was refused because the class's seats are taken. */
+  const [full, setFull] = useState(false);
+  const canSeats = useCan(ADMISSIONS_PERMISSIONS.seats);
   const reopening = a.stage === 'rejected' || a.stage === 'withdrawn';
   const rows = useMemo(
     () =>
@@ -583,16 +595,26 @@ function ApplicationSheet({
     [a],
   );
 
-  const move = (stage: AdmissionStage) => {
+  const move = (stage: AdmissionStage, beyondSeats = false) => {
     setError(null);
+    setFull(false);
     act.mutate(
-      { kind: 'move', id: a.id, body: { stage, note: note.trim() || null } as never },
+      {
+        kind: 'move',
+        id: a.id,
+        body: { stage, note: note.trim() || null, beyondSeats } as never,
+      },
       {
         onSuccess: (x) => {
-          toast.success(`${x.number}: ${ADMISSION_STAGE_LABEL[x.stage]}`);
+          toast.success(`${x.number}: ${ADMISSION_STAGE_LABEL[x.stage]}`, {
+            description: beyondSeats ? 'Offered beyond the class’s seats.' : undefined,
+          });
           setNote('');
         },
-        onError: (err) => setError(fieldErrors(err).note ?? err.message),
+        onError: (err) => {
+          setFull(err instanceof ApiError && err.problem.reason === 'seats_full');
+          setError(fieldErrors(err).note ?? err.message);
+        },
       },
     );
   };
@@ -620,6 +642,12 @@ function ApplicationSheet({
             {a.stageNote ? (
               <p className="rounded-[var(--radius-input)] bg-surface-2 p-3">{a.stageNote}</p>
             ) : null}
+            <p className="text-muted">
+              <Armchair aria-hidden className="mr-1.5 inline size-4 align-[-3px]" />
+              {a.seats.total === null
+                ? `${a.classLabel}: no seat limit set · ${a.seats.offered} offered`
+                : `${a.classLabel}: ${a.seats.offered} of ${a.seats.total} seats offered`}
+            </p>
             <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5">
               {rows.map(([k, v]) => (
                 <div key={k} className="contents">
@@ -660,9 +688,19 @@ function ApplicationSheet({
                   ))}
                 </div>
                 {error ? (
-                  <p role="alert" className="text-danger">
-                    {error}
-                  </p>
+                  <div role="alert" className="flex flex-col items-start gap-2 text-danger">
+                    <p>{error}</p>
+                    {full && canSeats ? (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        loading={act.isPending}
+                        onClick={() => move('offered', true)}
+                      >
+                        Offer beyond seats
+                      </Button>
+                    ) : null}
+                  </div>
                 ) : null}
                 <div>
                   <Button variant="outline" size="sm" onClick={() => setEditing(true)}>
@@ -682,5 +720,205 @@ function ApplicationSheet({
         application={a}
       />
     </>
+  );
+}
+
+/** Seats and where each class stands for the year; the principal sets seats and tests. */
+function SeatsCard({
+  yearId,
+  classId,
+  onPickClass,
+}: {
+  yearId: string;
+  classId: string;
+  onPickClass: (id: string) => void;
+}) {
+  const seats = useSeats(yearId);
+  const [editing, setEditing] = useState(false);
+  if (seats.isError)
+    return <ErrorState detail={seats.error.message} onRetry={() => void seats.refetch()} />;
+  if (!seats.data) return <Skeleton className="h-28" />;
+  const s = seats.data;
+  if (!s.classes.length) return null;
+  return (
+    <Card className="overflow-hidden p-0">
+      <div className="flex items-center justify-between gap-3 px-4 pt-3">
+        <h2 className="text-sm font-medium">Seats</h2>
+        {s.canManage ? (
+          <Button variant="outline" size="sm" onClick={() => setEditing(true)}>
+            Set seats and tests
+          </Button>
+        ) : null}
+      </div>
+      <div className="overflow-x-auto">
+        <table className="w-full min-w-[560px] text-sm">
+          <thead className="text-left text-xs text-muted">
+            <tr>
+              <th className="px-4 py-2 font-medium">Class</th>
+              <th className="px-3 py-2 font-medium">Offered</th>
+              <th className="px-3 py-2 font-medium">Waitlisted</th>
+              <th className="px-3 py-2 font-medium">In progress</th>
+              <th className="px-4 py-2 font-medium">Test / interview</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-border">
+            {s.classes.map((c) => {
+              const over = c.seats !== null && c.offered > c.seats;
+              const left = c.seats === null ? null : Math.max(c.seats - c.offered, 0);
+              return (
+                <tr key={c.classId} className={cn(classId === c.classId && 'bg-brand/5')}>
+                  <td className="px-4 py-2">
+                    <button
+                      type="button"
+                      aria-pressed={classId === c.classId}
+                      className="font-medium text-brand-text underline-offset-2 hover:underline"
+                      onClick={() => onPickClass(classId === c.classId ? '' : c.classId)}
+                    >
+                      {c.label}
+                    </button>
+                  </td>
+                  <td className="px-3 py-2 tabular-nums">
+                    {c.seats === null ? (
+                      <span>
+                        {c.offered} <span className="text-muted">· no limit</span>
+                      </span>
+                    ) : (
+                      <span className={cn(over && 'text-warning')}>
+                        {c.offered} of {c.seats}
+                        <span className="text-muted">
+                          {over ? ` · ${c.offered - c.seats} over` : ` · ${left} left`}
+                        </span>
+                      </span>
+                    )}
+                  </td>
+                  <td className="px-3 py-2 tabular-nums">{c.waitlisted}</td>
+                  <td className="px-3 py-2 tabular-nums">{c.inProgress}</td>
+                  <td className="px-4 py-2 text-muted">{c.test ? 'Yes' : 'No'}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+      {s.canManage ? (
+        <SeatsDialog open={editing} onClose={() => setEditing(false)} seats={s} />
+      ) : null}
+    </Card>
+  );
+}
+
+function SeatsDialog({
+  open,
+  onClose,
+  seats,
+}: {
+  open: boolean;
+  onClose: () => void;
+  seats: Seats;
+}) {
+  const save = useSaveSeats();
+  const initial = () =>
+    Object.fromEntries(
+      seats.classes.map((c) => [
+        c.classId,
+        { seats: c.seats === null ? '' : String(c.seats), test: c.test },
+      ]),
+    );
+  const [rows, setRows] = useState<Record<string, { seats: string; test: boolean }>>(initial);
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  useEffect(() => {
+    if (!open) return;
+    setRows(initial());
+    setErrors({});
+    // Reset only when the dialog opens.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
+
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    const bad: Record<string, string> = {};
+    const classes = seats.classes.map((c) => {
+      const raw = rows[c.classId]!.seats.trim();
+      const n = raw === '' ? null : Number(raw);
+      if (n !== null && (!Number.isInteger(n) || n < 0 || n > 2000))
+        bad[c.classId] = 'Whole seats, 0 to 2,000';
+      return { classId: c.classId, seats: n, test: rows[c.classId]!.test };
+    });
+    setErrors(bad);
+    if (Object.keys(bad).length) return;
+    save.mutate(
+      { yearId: seats.yearId, classes },
+      {
+        onSuccess: () => {
+          toast.success('Seats saved');
+          onClose();
+        },
+        onError: (err) => toast.error(err.message),
+      },
+    );
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={(o) => (o ? undefined : onClose())}>
+      <DialogContent
+        variant="sheet"
+        className="sm:max-w-lg"
+        title="Seats and tests"
+        description="Seats for new admissions per class. Leave blank for no limit. Offers beyond the seats need the principal."
+      >
+        <form onSubmit={submit} noValidate className="flex flex-col gap-4">
+          <table className="w-full text-sm">
+            <thead className="text-left text-xs text-muted">
+              <tr>
+                <th className="py-2 font-medium">Class</th>
+                <th className="py-2 font-medium">Seats</th>
+                <th className="py-2 font-medium">Test / interview</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border">
+              {seats.classes.map((c) => {
+                const r = rows[c.classId]!;
+                const set = (v: Partial<typeof r>) =>
+                  setRows((x) => ({ ...x, [c.classId]: { ...x[c.classId]!, ...v } }));
+                return (
+                  <tr key={c.classId}>
+                    <td className="py-2 pr-3">{c.label}</td>
+                    <td className="py-2 pr-3">
+                      <Input
+                        aria-label={`Seats in ${c.label}`}
+                        aria-invalid={!!errors[c.classId]}
+                        inputMode="numeric"
+                        placeholder="No limit"
+                        className="w-28"
+                        value={r.seats}
+                        onChange={(e) => set({ seats: e.target.value })}
+                      />
+                      {errors[c.classId] ? (
+                        <p className="mt-1 text-xs text-danger">{errors[c.classId]}</p>
+                      ) : null}
+                    </td>
+                    <td className="py-2">
+                      <Switch
+                        aria-label={`Test or interview for ${c.label}`}
+                        checked={r.test}
+                        onCheckedChange={(v) => set({ test: v })}
+                      />
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+          <div className="flex justify-end gap-2">
+            <Button type="button" variant="outline" onClick={onClose}>
+              Cancel
+            </Button>
+            <Button type="submit" variant="primary" loading={save.isPending}>
+              Save
+            </Button>
+          </div>
+        </form>
+      </DialogContent>
+    </Dialog>
   );
 }

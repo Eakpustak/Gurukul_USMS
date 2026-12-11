@@ -29,12 +29,20 @@ When a parent walks in or calls, click **New enquiry**: the class wanted, the ch
 Open an application to move it along. You only see the moves that make sense from where it is:
 
 - **Enquiry** → **Mark applied** once the form is filled in.
-- **Applied** → **Test / interview**, **Offer a seat** or **Waitlist**.
+- **Applied** → **Test / interview** (if the class has one), **Offer a seat** or **Waitlist**.
 - **Reject** or **Withdrawn** when it isn't going ahead. A rejected or withdrawn application can be reopened, with a note saying why.
 
 Add a note with any move, for example the interview time; it shows with the stage. The tabs at the top count how many are at each stage, and you can filter by class or search by name, number or mobile. Only the office and the principal see admissions.
 
-> **Coming next:** seats per class, turning an admitted child into a student without typing it again, an online form for parents, and form and admission fees.
+### Seats and tests
+
+The **Seats** card at the top shows, for each class, how many seats are offered and how many are left, how many are waitlisted and how many are still in progress. Click a class to see only its applications.
+
+The principal clicks **Set seats and tests** to enter the seats for each class (leave it blank for no limit) and to turn **Test / interview** on for the classes that test or interview their applicants. Classes without it go straight from Applied to an offer or the waitlist.
+
+When every seat in a class is offered, the app won't make another offer; waitlist the child instead. The principal can still make the offer with **Offer beyond seats**, and that is recorded. Offers that are withdrawn free their seat again.
+
+> **Coming next:** turning an admitted child into a student without typing it again, an online form for parents, and form and admission fees.
 
 ## The student profile
 

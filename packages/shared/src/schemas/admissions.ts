@@ -7,6 +7,8 @@ export const ADMISSIONS_PERMISSIONS = {
   read: 'admissions:application:read',
   /** Record enquiries and applications, edit them and move them between stages. */
   write: 'admissions:application:write',
+  /** Set seats and the test stage per class, and offer beyond the seats (principal). */
+  seats: 'admissions:seats:manage',
 } as const;
 
 /** Stages an application goes through (admissions.md §13 (2), (5)); Admitted comes in slice 3. */
@@ -42,6 +44,9 @@ export const ADMISSION_MOVES: Record<AdmissionStage, readonly AdmissionStage[]> 
 };
 export const canMove = (from: AdmissionStage, to: AdmissionStage) =>
   ADMISSION_MOVES[from].includes(to);
+/** Moves from a stage for a class; Test / interview only where the class has it (§13 (2)). */
+export const movesFor = (from: AdmissionStage, test: boolean) =>
+  ADMISSION_MOVES[from].filter((s) => s !== 'test' || test);
 
 export const ADMISSION_SOURCES = ['walk_in', 'phone', 'online'] as const;
 export type AdmissionSource = (typeof ADMISSION_SOURCES)[number];
@@ -89,6 +94,8 @@ export type ApplicationUpdate = z.input<typeof ApplicationUpdateSchema>;
 export const ApplicationMoveSchema = z.object({
   stage: z.enum(ADMISSION_STAGES),
   note: opt(Note),
+  /** Offer although the class's seats are taken: principal only (§13 (3), (8)). */
+  beyondSeats: z.boolean().default(false),
 });
 export type ApplicationMove = z.input<typeof ApplicationMoveSchema>;
 
@@ -124,6 +131,8 @@ export const ApplicationSchema = z.object({
   stageChangedBy: z.string().nullable(),
   /** Stages it can move to now. */
   moves: z.array(z.enum(ADMISSION_STAGES)),
+  /** Seats of its class for the year (null: no limit set) and how many are offered. */
+  seats: z.object({ total: z.number().int().nullable(), offered: z.number().int() }),
   createdAt: z.string(),
 });
 export type Application = z.infer<typeof ApplicationSchema>;
@@ -152,3 +161,46 @@ export const AdmissionOptionsSchema = z.object({
   ),
 });
 export type AdmissionOptions = z.infer<typeof AdmissionOptionsSchema>;
+
+/** Seats and the test stage per class for a year (admissions.md §13 (3), (8)–(11)). */
+export const SeatsQuerySchema = z.object({ yearId: z.uuid() });
+export const SeatsSchema = z.object({
+  yearId: z.uuid(),
+  /** Whether this user can change seats and offer beyond them. */
+  canManage: z.boolean(),
+  classes: z.array(
+    z.object({
+      classId: z.uuid(),
+      label: z.string(),
+      /** null: no limit set. */
+      seats: z.number().int().nullable(),
+      test: z.boolean(),
+      offered: z.number().int(),
+      waitlisted: z.number().int(),
+      /** Enquiry, Applied and Test / interview. */
+      inProgress: z.number().int(),
+    }),
+  ),
+});
+export type Seats = z.infer<typeof SeatsSchema>;
+
+export const SeatsPutSchema = z.object({
+  yearId: z.uuid(),
+  classes: z
+    .array(
+      z.object({
+        classId: z.uuid(),
+        seats: z
+          .number({ error: 'Enter a number of seats' })
+          .int('Whole seats only')
+          .min(0, 'Seats can’t be negative')
+          .max(2000, 'Up to 2,000 seats')
+          .nullable(),
+        test: z.boolean(),
+      }),
+    )
+    .min(1)
+    .max(100)
+    .refine((v) => new Set(v.map((c) => c.classId)).size === v.length, 'Each class once'),
+});
+export type SeatsPut = z.input<typeof SeatsPutSchema>;

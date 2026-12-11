@@ -25715,6 +25715,10 @@ export interface paths {
                                 stageChangedAt: string;
                                 stageChangedBy: string | null;
                                 moves: ("enquiry" | "applied" | "test" | "offered" | "waitlisted" | "rejected" | "withdrawn")[];
+                                seats: {
+                                    total: number | null;
+                                    offered: number;
+                                };
                                 createdAt: string;
                             }[];
                             counts: {
@@ -25810,6 +25814,10 @@ export interface paths {
                             stageChangedAt: string;
                             stageChangedBy: string | null;
                             moves: ("enquiry" | "applied" | "test" | "offered" | "waitlisted" | "rejected" | "withdrawn")[];
+                            seats: {
+                                total: number | null;
+                                offered: number;
+                            };
                             createdAt: string;
                         };
                     };
@@ -25875,6 +25883,10 @@ export interface paths {
                             stageChangedAt: string;
                             stageChangedBy: string | null;
                             moves: ("enquiry" | "applied" | "test" | "offered" | "waitlisted" | "rejected" | "withdrawn")[];
+                            seats: {
+                                total: number | null;
+                                offered: number;
+                            };
                             createdAt: string;
                         };
                     };
@@ -25950,6 +25962,10 @@ export interface paths {
                             stageChangedAt: string;
                             stageChangedBy: string | null;
                             moves: ("enquiry" | "applied" | "test" | "offered" | "waitlisted" | "rejected" | "withdrawn")[];
+                            seats: {
+                                total: number | null;
+                                offered: number;
+                            };
                             createdAt: string;
                         };
                     };
@@ -25983,6 +25999,8 @@ export interface paths {
                         /** @enum {string} */
                         stage: "enquiry" | "applied" | "test" | "offered" | "waitlisted" | "rejected" | "withdrawn";
                         note?: string | null;
+                        /** @default false */
+                        beyondSeats?: boolean;
                     };
                 };
             };
@@ -26021,12 +26039,115 @@ export interface paths {
                             stageChangedAt: string;
                             stageChangedBy: string | null;
                             moves: ("enquiry" | "applied" | "test" | "offered" | "waitlisted" | "rejected" | "withdrawn")[];
+                            seats: {
+                                total: number | null;
+                                offered: number;
+                            };
                             createdAt: string;
                         };
                     };
                 };
             };
         };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admissions/seats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Seats, test stage and counts per class for a year */
+        get: {
+            parameters: {
+                query: {
+                    yearId: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            yearId: string;
+                            canManage: boolean;
+                            classes: {
+                                /** Format: uuid */
+                                classId: string;
+                                label: string;
+                                seats: number | null;
+                                test: boolean;
+                                offered: number;
+                                waitlisted: number;
+                                inProgress: number;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        /** Set seats and the test stage per class (principal) */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        yearId: string;
+                        classes: {
+                            /** Format: uuid */
+                            classId: string;
+                            seats: number | null;
+                            test: boolean;
+                        }[];
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            yearId: string;
+                            canManage: boolean;
+                            classes: {
+                                /** Format: uuid */
+                                classId: string;
+                                label: string;
+                                seats: number | null;
+                                test: boolean;
+                                offered: number;
+                                waitlisted: number;
+                                inProgress: number;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;

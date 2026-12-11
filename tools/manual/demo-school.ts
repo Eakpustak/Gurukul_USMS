@@ -1243,6 +1243,15 @@ export async function seedDemoSchool(databaseUrl: string, filesDir: string) {
         name: string;
       }>;
       const classOf = (n: string) => cls.find((c) => c.name === n)!.id;
+      await api('principal', 'PUT', '/admissions/seats', {
+        yearId: next.id,
+        classes: [
+          { classId: classOf('1'), seats: 40, test: true },
+          { classId: classOf('2'), seats: 5, test: false },
+          { classId: classOf('6'), seats: 1, test: false },
+          { classId: classOf('9'), seats: null, test: true },
+        ],
+      });
       const apps: Array<[string, string, string, string, string, string[]]> = [
         ['Ishita', 'Panda', '1', 'Rashmi Panda', '9437000101', ['applied', 'test', 'offered']],
         ['Kabir', 'Sahoo', '1', 'Manoj Sahoo', '9437000102', ['applied', 'test']],

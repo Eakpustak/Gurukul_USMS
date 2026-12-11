@@ -10,6 +10,9 @@ import {
   ApplicationMoveSchema,
   ApplicationSchema,
   ApplicationUpdateSchema,
+  SeatsPutSchema,
+  SeatsQuerySchema,
+  SeatsSchema,
 } from '@usms/shared';
 import type { PlatformContext } from '../../../platform/context.js';
 import { auditMeta } from '../../../platform/http/meta.js';
@@ -111,6 +114,35 @@ export async function admissionsRoutes(app: FastifyInstance, ctx: PlatformContex
         response: { 200: ApplicationSchema },
       },
     },
-    (req) => svc.move(req.params.id, req.body, auditMeta(req)),
+    (req) => svc.move(req.principal!, req.params.id, req.body, auditMeta(req)),
+  );
+
+  r.get(
+    '/seats',
+    {
+      ...read,
+      schema: {
+        tags,
+        summary: 'Seats, test stage and counts per class for a year',
+        querystring: SeatsQuerySchema,
+        response: { 200: SeatsSchema },
+      },
+    },
+    (req) => svc.seats(req.principal!, req.query.yearId),
+  );
+
+  r.put(
+    '/seats',
+    {
+      onRequest: [ctx.guards.authenticate],
+      preValidation: [ctx.guards.requirePermission(P.seats)],
+      schema: {
+        tags,
+        summary: 'Set seats and the test stage per class (principal)',
+        body: SeatsPutSchema,
+        response: { 200: SeatsSchema },
+      },
+    },
+    (req) => svc.setSeats(req.principal!, req.body, auditMeta(req)),
   );
 }

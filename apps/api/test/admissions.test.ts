@@ -91,10 +91,18 @@ beforeAll(async () => {
   const next = await classesOf(nextYear, ['1', '6']);
   cls.next1 = next.find((c) => c.name === '1')!.id;
   cls.next6 = next.find((c) => c.name === '6')!.id;
+  // Class 1 interviews its applicants (slice 2); other classes don't.
+  await ok(
+    api('PUT', '/admissions/seats', principal, {
+      yearId: nextYear,
+      classes: [{ classId: cls.next1, seats: null, test: true }],
+    }),
+  );
 });
 
 afterAll(async () => {
   await t.db.admissionApplication.deleteMany();
+  await t.db.admissionClassPlan.deleteMany();
   await resetSchoolData(t.db);
   await t.close();
 });
@@ -271,5 +279,150 @@ describe('admissions — register (slice 1)', () => {
     });
     expect(audit.after).toMatchObject({ changed: ['classId', 'guardianEmail', 'previousSchool'] });
     expect(JSON.stringify(audit)).not.toMatch(/sunita@|Little Stars/);
+  });
+});
+
+describe('admissions — seats and the test stage per class (slice 2)', () => {
+  const add = async (firstName: string, classId = cls.next1) =>
+    (
+      await ok(
+        api(
+          'POST',
+          '/admissions/applications',
+          office,
+          enquiry({ firstName, classId, stage: 'applied', guardianName: `${firstName} Parent` }),
+        ),
+        201,
+      )
+    ).id as string;
+  const move = (id: string, body: object, token = office) =>
+    api('POST', `/admissions/applications/${id}/stage`, token, body);
+  const seatsOf = async (token = office) =>
+    (await ok(api('GET', `/admissions/seats?yearId=${nextYear}`, token))) as {
+      canManage: boolean;
+      classes: Array<{
+        classId: string;
+        label: string;
+        seats: number | null;
+        test: boolean;
+        offered: number;
+        waitlisted: number;
+        inProgress: number;
+      }>;
+    };
+
+  it('lists every class of the year; only the principal sets seats and tests', async () => {
+    const office6 = await seatsOf();
+    expect(office6.canManage).toBe(false);
+    expect(office6.classes.map((c) => [c.label, c.seats, c.test])).toEqual([
+      ['Class 1', null, true],
+      ['Class 6', null, false],
+    ]);
+    expect((await seatsOf(principal)).canManage).toBe(true);
+    const put = (body: object, token = principal) => api('PUT', '/admissions/seats', token, body);
+    expect(
+      (
+        await put(
+          { yearId: nextYear, classes: [{ classId: cls.next1, seats: 1, test: true }] },
+          office,
+        )
+      ).statusCode,
+    ).toBe(403);
+    expect((await api('GET', `/admissions/seats?yearId=${nextYear}`, teacher)).statusCode).toBe(
+      403,
+    );
+    expect(
+      await paths(
+        put({ yearId: nextYear, classes: [{ classId: cls.next1, seats: -1, test: true }] }),
+      ),
+    ).toEqual(['classes.0.seats']);
+    expect(
+      await paths(
+        put({ yearId: nextYear, classes: [{ classId: cls.this6, seats: 5, test: false }] }),
+      ),
+    ).toEqual(['classes.0.classId']);
+    const saved = await ok(
+      put({
+        yearId: nextYear,
+        classes: [
+          { classId: cls.next1, seats: 1, test: true },
+          { classId: cls.next6, seats: null, test: false },
+        ],
+      }),
+    );
+    expect(saved.classes[0]).toMatchObject({ seats: 1, test: true });
+    // Only the class that changed is audited.
+    const audit = await t.db.auditLog.findFirstOrThrow({
+      where: { action: 'admissions.seats.update' },
+      orderBy: { at: 'desc' },
+    });
+    expect(audit.after).toEqual({ classes: [{ classId: cls.next1, seats: 1, test: true }] });
+  });
+
+  it('Test / interview only where the class has it', async () => {
+    const six = await add('Farhan', cls.next6);
+    const a = await ok(api('GET', `/admissions/applications/${six}`, office));
+    expect(a.moves).toEqual(['offered', 'waitlisted', 'rejected', 'withdrawn']);
+    expect((await move(six, { stage: 'test' })).statusCode).toBe(409);
+    const one = await add('Gauri');
+    expect((await ok(api('GET', `/admissions/applications/${one}`, office))).moves).toContain(
+      'test',
+    );
+  });
+
+  it('an offer beyond the seats is refused unless the principal makes it', async () => {
+    const first = await add('Hari');
+    const second = await add('Ira');
+    const offered = await ok(move(first, { stage: 'offered' }));
+    expect(offered.seats).toEqual({ total: 1, offered: 1 });
+
+    const full = await move(second, { stage: 'offered' });
+    expect(full.statusCode).toBe(409);
+    expect(full.json()).toMatchObject({ reason: 'seats_full', seats: 1, offered: 1 });
+    expect((await move(second, { stage: 'offered', beyondSeats: true })).statusCode).toBe(403);
+    expect((await ok(api('GET', `/admissions/applications/${second}`, office))).stage).toBe(
+      'applied',
+    );
+
+    const over = await ok(move(second, { stage: 'offered', beyondSeats: true }, principal));
+    expect(over.seats).toEqual({ total: 1, offered: 2 });
+    const audit = await t.db.auditLog.findFirstOrThrow({
+      where: { action: 'admissions.application.move', entityId: second },
+      orderBy: { at: 'desc' },
+    });
+    expect(audit.after).toMatchObject({ stage: 'offered', beyondSeats: true });
+
+    const c1 = (await seatsOf()).classes.find((c) => c.classId === cls.next1)!;
+    expect(c1).toMatchObject({ seats: 1, offered: 2 });
+
+    // Freeing a seat lets the office offer again.
+    await ok(move(second, { stage: 'withdrawn' }));
+    await ok(move(first, { stage: 'waitlisted' }));
+    expect((await ok(move(first, { stage: 'offered' }))).stage).toBe('offered');
+  });
+
+  it('an offered application can’t change into a class with no seats left', async () => {
+    await ok(
+      api('PUT', '/admissions/seats', principal, {
+        yearId: nextYear,
+        classes: [{ classId: cls.next6, seats: 0, test: false }],
+      }),
+    );
+    const [hari] = (
+      await ok(api('GET', `/admissions/applications?yearId=${nextYear}&q=hari`, office))
+    ).data;
+    const res = await api('PATCH', `/admissions/applications/${hari.id}`, office, {
+      classId: cls.next6,
+    });
+    expect(res.statusCode).toBe(409);
+    expect(res.json().reason).toBe('seats_full');
+    // Not offered: free to change class.
+    const [ira] = (
+      await ok(api('GET', `/admissions/applications?yearId=${nextYear}&q=ira`, office))
+    ).data;
+    expect(
+      (await ok(api('PATCH', `/admissions/applications/${ira.id}`, office, { classId: cls.next6 })))
+        .classLabel,
+    ).toBe('Class 6');
   });
 });

@@ -48,3 +48,26 @@ model AdmissionApplication {
   @@index([schoolId, yearId, classId])
   @@map("adm_applications")
 }
+
+/// Seats and the test stage of a class for a year (admissions.md §13 (3), (8)–(11)).
+/// No row: no seat limit and no test stage.
+model AdmissionClassPlan {
+  id          String       @id @default(uuid(7)) @db.Uuid
+  /// Owning school (ADR-020). Filled from the tenant context; RLS enforces it.
+  schoolId    String       @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school      School       @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  yearId      String       @map("year_id") @db.Uuid
+  year        AcademicYear @relation(fields: [yearId], references: [id], onDelete: Restrict)
+  classId     String       @map("class_id") @db.Uuid
+  schoolClass SchoolClass  @relation(fields: [classId], references: [id], onDelete: Restrict)
+  /// Seats for new admissions; null = no limit (DB check 0–2000).
+  seats       Int?
+  /// Whether applications for this class go through Test / interview.
+  test        Boolean      @default(false)
+  updatedBy   String?      @map("updated_by") @db.Uuid
+  createdAt   DateTime     @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt   DateTime     @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@unique([schoolId, yearId, classId])
+  @@map("adm_class_plans")
+}
