@@ -1286,6 +1286,19 @@ export async function seedDemoSchool(databaseUrl: string, filesDir: string) {
             ...(stage === 'withdrawn' ? { note: 'Family moving to Pune' } : {}),
           });
       }
+      // Ishita's parents accepted: admitted into next year's Class 1-A.
+      const opts = await api('office', 'GET', '/admissions/options');
+      const c1 = opts.years
+        .find((x: { id: string }) => x.id === next.id)
+        .classes.find((c: { id: string }) => c.id === classOf('1'));
+      const [ishita] = (
+        await api('office', 'GET', `/admissions/applications?yearId=${next.id}&q=ishita`)
+      ).data;
+      await api('office', 'POST', `/admissions/applications/${ishita.id}/admit`, {
+        sectionId: c1.sections[0].id,
+        gender: 'female',
+        dob: `${y - 5}-08-14`,
+      });
     });
 
     // Let after-commit work (notifications) finish.

@@ -8,7 +8,7 @@ export default defineModule<PlatformContext>({
   name: 'Admissions',
   description:
     'Enquiries and applications for the new session, by class, from first call to offer.',
-  version: '0.2.0',
+  version: '0.3.0',
   group: 'lifecycle',
   icon: 'user-plus',
   defaultEnabled: false,

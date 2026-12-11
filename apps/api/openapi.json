@@ -74331,11 +74331,33 @@
                                 },
                                 "label": {
                                   "type": "string"
+                                },
+                                "sections": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "id": {
+                                        "type": "string",
+                                        "format": "uuid",
+                                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                      },
+                                      "name": {
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "id",
+                                      "name"
+                                    ],
+                                    "additionalProperties": false
+                                  }
                                 }
                               },
                               "required": [
                                 "id",
-                                "label"
+                                "label",
+                                "sections"
                               ],
                               "additionalProperties": false
                             }
@@ -74387,6 +74409,7 @@
                 "applied",
                 "test",
                 "offered",
+                "admitted",
                 "waitlisted",
                 "rejected",
                 "withdrawn"
@@ -74457,6 +74480,7 @@
                               "applied",
                               "test",
                               "offered",
+                              "admitted",
                               "waitlisted",
                               "rejected",
                               "withdrawn"
@@ -74558,6 +74582,7 @@
                                 "applied",
                                 "test",
                                 "offered",
+                                "admitted",
                                 "waitlisted",
                                 "rejected",
                                 "withdrawn"
@@ -74583,13 +74608,31 @@
                                 "type": "integer",
                                 "minimum": -9007199254740991,
                                 "maximum": 9007199254740991
+                              },
+                              "admitted": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
                               }
                             },
                             "required": [
                               "total",
-                              "offered"
+                              "offered",
+                              "admitted"
                             ],
                             "additionalProperties": false
+                          },
+                          "studentId": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
                           },
                           "createdAt": {
                             "type": "string"
@@ -74618,6 +74661,7 @@
                           "stageChangedBy",
                           "moves",
                           "seats",
+                          "studentId",
                           "createdAt"
                         ],
                         "additionalProperties": false
@@ -74651,6 +74695,11 @@
                           "minimum": -9007199254740991,
                           "maximum": 9007199254740991
                         },
+                        "admitted": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
                         "waitlisted": {
                           "type": "integer",
                           "minimum": -9007199254740991,
@@ -74673,6 +74722,7 @@
                         "applied",
                         "test",
                         "offered",
+                        "admitted",
                         "waitlisted",
                         "rejected",
                         "withdrawn"
@@ -74839,6 +74889,7 @@
                         "applied",
                         "test",
                         "offered",
+                        "admitted",
                         "waitlisted",
                         "rejected",
                         "withdrawn"
@@ -74940,6 +74991,7 @@
                           "applied",
                           "test",
                           "offered",
+                          "admitted",
                           "waitlisted",
                           "rejected",
                           "withdrawn"
@@ -74965,13 +75017,31 @@
                           "type": "integer",
                           "minimum": -9007199254740991,
                           "maximum": 9007199254740991
+                        },
+                        "admitted": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
                         }
                       },
                       "required": [
                         "total",
-                        "offered"
+                        "offered",
+                        "admitted"
                       ],
                       "additionalProperties": false
+                    },
+                    "studentId": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     },
                     "createdAt": {
                       "type": "string"
@@ -75000,6 +75070,7 @@
                     "stageChangedBy",
                     "moves",
                     "seats",
+                    "studentId",
                     "createdAt"
                   ],
                   "additionalProperties": false
@@ -75064,6 +75135,7 @@
                         "applied",
                         "test",
                         "offered",
+                        "admitted",
                         "waitlisted",
                         "rejected",
                         "withdrawn"
@@ -75165,6 +75237,7 @@
                           "applied",
                           "test",
                           "offered",
+                          "admitted",
                           "waitlisted",
                           "rejected",
                           "withdrawn"
@@ -75190,13 +75263,31 @@
                           "type": "integer",
                           "minimum": -9007199254740991,
                           "maximum": 9007199254740991
+                        },
+                        "admitted": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
                         }
                       },
                       "required": [
                         "total",
-                        "offered"
+                        "offered",
+                        "admitted"
                       ],
                       "additionalProperties": false
+                    },
+                    "studentId": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     },
                     "createdAt": {
                       "type": "string"
@@ -75225,6 +75316,7 @@
                     "stageChangedBy",
                     "moves",
                     "seats",
+                    "studentId",
                     "createdAt"
                   ],
                   "additionalProperties": false
@@ -75365,6 +75457,7 @@
                         "applied",
                         "test",
                         "offered",
+                        "admitted",
                         "waitlisted",
                         "rejected",
                         "withdrawn"
@@ -75466,6 +75559,7 @@
                           "applied",
                           "test",
                           "offered",
+                          "admitted",
                           "waitlisted",
                           "rejected",
                           "withdrawn"
@@ -75491,13 +75585,31 @@
                           "type": "integer",
                           "minimum": -9007199254740991,
                           "maximum": 9007199254740991
+                        },
+                        "admitted": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
                         }
                       },
                       "required": [
                         "total",
-                        "offered"
+                        "offered",
+                        "admitted"
                       ],
                       "additionalProperties": false
+                    },
+                    "studentId": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     },
                     "createdAt": {
                       "type": "string"
@@ -75526,6 +75638,7 @@
                     "stageChangedBy",
                     "moves",
                     "seats",
+                    "studentId",
                     "createdAt"
                   ],
                   "additionalProperties": false
@@ -75556,6 +75669,7 @@
                       "applied",
                       "test",
                       "offered",
+                      "admitted",
                       "waitlisted",
                       "rejected",
                       "withdrawn"
@@ -75627,6 +75741,7 @@
                         "applied",
                         "test",
                         "offered",
+                        "admitted",
                         "waitlisted",
                         "rejected",
                         "withdrawn"
@@ -75728,6 +75843,7 @@
                           "applied",
                           "test",
                           "offered",
+                          "admitted",
                           "waitlisted",
                           "rejected",
                           "withdrawn"
@@ -75753,13 +75869,31 @@
                           "type": "integer",
                           "minimum": -9007199254740991,
                           "maximum": 9007199254740991
+                        },
+                        "admitted": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
                         }
                       },
                       "required": [
                         "total",
-                        "offered"
+                        "offered",
+                        "admitted"
                       ],
                       "additionalProperties": false
+                    },
+                    "studentId": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     },
                     "createdAt": {
                       "type": "string"
@@ -75788,6 +75922,311 @@
                     "stageChangedBy",
                     "moves",
                     "seats",
+                    "studentId",
+                    "createdAt"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admissions/applications/{id}/admit": {
+      "post": {
+        "summary": "Admit an offered application: make the student (needs students:student:manage)",
+        "tags": [
+          "admissions"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "sectionId": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                  },
+                  "rollNo": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 999
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "admissionNo": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "admittedOn": {
+                    "type": "string",
+                    "format": "date",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                  },
+                  "gender": {
+                    "type": "string",
+                    "enum": [
+                      "male",
+                      "female",
+                      "other"
+                    ]
+                  },
+                  "dob": {
+                    "type": "string",
+                    "format": "date",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                  }
+                },
+                "required": [
+                  "sectionId",
+                  "gender",
+                  "dob"
+                ]
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "number": {
+                      "type": "string"
+                    },
+                    "yearId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "classId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "classLabel": {
+                      "type": "string"
+                    },
+                    "stage": {
+                      "type": "string",
+                      "enum": [
+                        "enquiry",
+                        "applied",
+                        "test",
+                        "offered",
+                        "admitted",
+                        "waitlisted",
+                        "rejected",
+                        "withdrawn"
+                      ]
+                    },
+                    "source": {
+                      "type": "string",
+                      "enum": [
+                        "walk_in",
+                        "phone",
+                        "online"
+                      ]
+                    },
+                    "firstName": {
+                      "type": "string"
+                    },
+                    "lastName": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "dob": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "gender": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "male",
+                            "female",
+                            "other"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "previousSchool": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "guardianName": {
+                      "type": "string"
+                    },
+                    "guardianRelation": {
+                      "type": "string",
+                      "enum": [
+                        "father",
+                        "mother",
+                        "guardian",
+                        "grandparent",
+                        "other"
+                      ]
+                    },
+                    "guardianPhone": {
+                      "type": "string"
+                    },
+                    "guardianEmail": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "note": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "stageNote": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "stageChangedAt": {
+                      "type": "string"
+                    },
+                    "stageChangedBy": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "moves": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "enquiry",
+                          "applied",
+                          "test",
+                          "offered",
+                          "admitted",
+                          "waitlisted",
+                          "rejected",
+                          "withdrawn"
+                        ]
+                      }
+                    },
+                    "seats": {
+                      "type": "object",
+                      "properties": {
+                        "total": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "offered": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "admitted": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        }
+                      },
+                      "required": [
+                        "total",
+                        "offered",
+                        "admitted"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "studentId": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "createdAt": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "number",
+                    "yearId",
+                    "classId",
+                    "classLabel",
+                    "stage",
+                    "source",
+                    "firstName",
+                    "lastName",
+                    "dob",
+                    "gender",
+                    "previousSchool",
+                    "guardianName",
+                    "guardianRelation",
+                    "guardianPhone",
+                    "guardianEmail",
+                    "note",
+                    "stageNote",
+                    "stageChangedAt",
+                    "stageChangedBy",
+                    "moves",
+                    "seats",
+                    "studentId",
                     "createdAt"
                   ],
                   "additionalProperties": false
@@ -75865,6 +76304,11 @@
                             "minimum": -9007199254740991,
                             "maximum": 9007199254740991
                           },
+                          "admitted": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
                           "waitlisted": {
                             "type": "integer",
                             "minimum": -9007199254740991,
@@ -75882,6 +76326,7 @@
                           "seats",
                           "test",
                           "offered",
+                          "admitted",
                           "waitlisted",
                           "inProgress"
                         ],
@@ -76011,6 +76456,11 @@
                             "minimum": -9007199254740991,
                             "maximum": 9007199254740991
                           },
+                          "admitted": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
                           "waitlisted": {
                             "type": "integer",
                             "minimum": -9007199254740991,
@@ -76028,6 +76478,7 @@
                           "seats",
                           "test",
                           "offered",
+                          "admitted",
                           "waitlisted",
                           "inProgress"
                         ],

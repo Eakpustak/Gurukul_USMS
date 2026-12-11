@@ -109,10 +109,15 @@ export const admissionsRepo = {
     return m;
   },
 
-  /** Offers in a class, counted one move at a time so two offers can't take the last seat. */
-  async offeredLocked(tx: Tx, yearId: string, classId: string) {
+  /**
+   * Seats taken in a class (offered or admitted), counted one move at a time so two offers
+   * can't take the last seat.
+   */
+  async takenLocked(tx: Tx, yearId: string, classId: string) {
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`adm_seats:${yearId}:${classId}`}))`;
-    return tx.admissionApplication.count({ where: { yearId, classId, stage: 'offered' } });
+    return tx.admissionApplication.count({
+      where: { yearId, classId, stage: { in: ['offered', 'admitted'] } },
+    });
   },
 
   names(db: Q, ids: string[]) {

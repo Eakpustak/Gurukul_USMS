@@ -141,6 +141,8 @@ Constraints: `fees_payments.idempotency_key` unique; **receipts never hard-delet
 
 **Slice 2 (migration `admission_seats`):** `adm_class_plans(id, school_id, year_id → academic_years restrict, class_id → classes restrict, seats (null = no limit; check 0–2000), test default false, updated_by, timestamps)`, unique (school_id, year_id, class_id), RLS. Offers are counted under an advisory lock per year and class.
 
+**Slice 3 (migration `admission_admitted`):** `adm_applications.student_id` (unique; no FK, students is another module), stage `admitted` added to the check, check `(stage = 'admitted') = (student_id IS NOT NULL)`. Offered and admitted both take a seat.
+
 ### diary (`dia_*`)
 
 **Implemented (slice 1, migration `diary`):** `dia_pages(id, school_id, academic_year_id → academic_years restrict, section_id → sections restrict, date, status check draft|published, published_at (check: set when published), published_by, created_by, timestamps)`, unique (school_id, section_id, date) · `dia_lines(id, school_id, page_id → dia_pages restrict, kind check classwork|reminder|remark, subject_id → subjects restrict (check: classwork needs one), text 2–1000 (never audited), edited, removed_at, removed_by, created_by, updated_by, timestamps)` · `dia_line_revisions(id, school_id, line_id → dia_lines restrict, text, action check edited|removed, changed_by, created_at)`, written only once a page is published, never updated. All with RLS.

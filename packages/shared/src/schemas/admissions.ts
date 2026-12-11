@@ -1,5 +1,13 @@
 import { z } from 'zod';
-import { GENDERS, IndianMobileSchema, RELATIONS, opt, personName, todayIst } from './students.js';
+import {
+  AdmissionNoSchema,
+  GENDERS,
+  IndianMobileSchema,
+  RELATIONS,
+  opt,
+  personName,
+  todayIst,
+} from './students.js';
 
 /** Admissions (docs/modules/admissions.md). */
 export const ADMISSIONS_PERMISSIONS = {
@@ -11,12 +19,13 @@ export const ADMISSIONS_PERMISSIONS = {
   seats: 'admissions:seats:manage',
 } as const;
 
-/** Stages an application goes through (admissions.md §13 (2), (5)); Admitted comes in slice 3. */
+/** Stages an application goes through (admissions.md §13 (2), (5), (12)). */
 export const ADMISSION_STAGES = [
   'enquiry',
   'applied',
   'test',
   'offered',
+  'admitted',
   'waitlisted',
   'rejected',
   'withdrawn',
@@ -27,6 +36,7 @@ export const ADMISSION_STAGE_LABEL: Record<AdmissionStage, string> = {
   applied: 'Applied',
   test: 'Test / interview',
   offered: 'Offered',
+  admitted: 'Admitted',
   waitlisted: 'Waitlisted',
   rejected: 'Rejected',
   withdrawn: 'Withdrawn',
@@ -39,6 +49,8 @@ export const ADMISSION_MOVES: Record<AdmissionStage, readonly AdmissionStage[]> 
   test: ['offered', 'waitlisted', 'rejected', 'withdrawn'],
   waitlisted: ['offered', 'rejected', 'withdrawn'],
   offered: ['waitlisted', 'withdrawn'],
+  /** Final: reached only by admitting (making the student), never by a move. */
+  admitted: [],
   rejected: ['applied'],
   withdrawn: ['applied'],
 };
@@ -131,8 +143,14 @@ export const ApplicationSchema = z.object({
   stageChangedBy: z.string().nullable(),
   /** Stages it can move to now. */
   moves: z.array(z.enum(ADMISSION_STAGES)),
-  /** Seats of its class for the year (null: no limit set) and how many are offered. */
-  seats: z.object({ total: z.number().int().nullable(), offered: z.number().int() }),
+  /** Seats of its class for the year (null: no limit set); offers and admissions take seats. */
+  seats: z.object({
+    total: z.number().int().nullable(),
+    offered: z.number().int(),
+    admitted: z.number().int(),
+  }),
+  /** The student made from it, once admitted. */
+  studentId: z.uuid().nullable(),
   createdAt: z.string(),
 });
 export type Application = z.infer<typeof ApplicationSchema>;
@@ -156,7 +174,13 @@ export const AdmissionOptionsSchema = z.object({
       id: z.uuid(),
       label: z.string(),
       isCurrent: z.boolean(),
-      classes: z.array(z.object({ id: z.uuid(), label: z.string() })),
+      classes: z.array(
+        z.object({
+          id: z.uuid(),
+          label: z.string(),
+          sections: z.array(z.object({ id: z.uuid(), name: z.string() })),
+        }),
+      ),
     }),
   ),
 });
@@ -176,6 +200,7 @@ export const SeatsSchema = z.object({
       seats: z.number().int().nullable(),
       test: z.boolean(),
       offered: z.number().int(),
+      admitted: z.number().int(),
       waitlisted: z.number().int(),
       /** Enquiry, Applied and Test / interview. */
       inProgress: z.number().int(),
@@ -204,3 +229,20 @@ export const SeatsPutSchema = z.object({
     .refine((v) => new Set(v.map((c) => c.classId)).size === v.length, 'Each class once'),
 });
 export type SeatsPut = z.input<typeof SeatsPutSchema>;
+
+/**
+ * Admit an offered application: the student is made from it with these details (admissions.md
+ * §13 (12)–(16)). Names and the parent come from the application.
+ */
+export const ApplicationAdmitSchema = z.object({
+  sectionId: z.uuid({ error: 'Choose the section' }),
+  rollNo: z.number().int().min(1).max(999).nullable().optional(),
+  /** Blank → the next admission number. */
+  admissionNo: opt(AdmissionNoSchema),
+  admittedOn: z.iso.date().optional(),
+  gender: z.enum(GENDERS, { error: 'Choose a gender' }),
+  dob: z.iso
+    .date({ error: 'Enter the date of birth' })
+    .refine((d) => d <= todayIst(), 'Date of birth is in the future'),
+});
+export type ApplicationAdmit = z.input<typeof ApplicationAdmitSchema>;

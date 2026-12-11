@@ -1,7 +1,10 @@
-import { Armchair, Plus, Search, UserPlus } from 'lucide-react';
+import { Link } from '@tanstack/react-router';
+import { Armchair, GraduationCap, Plus, Search, UserPlus } from 'lucide-react';
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import {
   ADMISSIONS_PERMISSIONS,
+  STUDENTS_PERMISSIONS,
+  todayIst,
   ADMISSION_SOURCE_LABEL,
   ADMISSION_STAGES,
   ADMISSION_STAGE_LABEL,
@@ -51,6 +54,7 @@ const STAGE_TONE: Record<AdmissionStage, Tone> = {
   applied: 'brand',
   test: 'brand',
   offered: 'success',
+  admitted: 'success',
   waitlisted: 'warning',
   rejected: 'danger',
   withdrawn: 'neutral',
@@ -61,10 +65,14 @@ const MOVE_LABEL: Record<AdmissionStage, string> = {
   applied: 'Mark applied',
   test: 'Test / interview',
   offered: 'Offer a seat',
+  admitted: 'Admit',
   waitlisted: 'Waitlist',
   rejected: 'Reject',
   withdrawn: 'Withdrawn',
 };
+
+// Module routes are registered at runtime, so their paths aren't in the router's literal types.
+const STUDENT_PROFILE = (id: string): string => `/students/${id}`;
 
 const fullName = (a: { firstName: string; lastName: string | null }) =>
   [a.firstName, a.lastName].filter(Boolean).join(' ');
@@ -578,6 +586,8 @@ function ApplicationSheet({
   /** The last offer was refused because the class's seats are taken. */
   const [full, setFull] = useState(false);
   const canSeats = useCan(ADMISSIONS_PERMISSIONS.seats);
+  const canAdmit = useCan(STUDENTS_PERMISSIONS.studentManage);
+  const [admitting, setAdmitting] = useState(false);
   const reopening = a.stage === 'rejected' || a.stage === 'withdrawn';
   const rows = useMemo(
     () =>
@@ -621,7 +631,7 @@ function ApplicationSheet({
 
   return (
     <>
-      <Dialog open={!editing} onOpenChange={(o) => (o ? undefined : onClose())}>
+      <Dialog open={!editing && !admitting} onOpenChange={(o) => (o ? undefined : onClose())}>
         <DialogContent
           variant="sheet"
           className="sm:max-w-lg"
@@ -645,9 +655,21 @@ function ApplicationSheet({
             <p className="text-muted">
               <Armchair aria-hidden className="mr-1.5 inline size-4 align-[-3px]" />
               {a.seats.total === null
-                ? `${a.classLabel}: no seat limit set · ${a.seats.offered} offered`
-                : `${a.classLabel}: ${a.seats.offered} of ${a.seats.total} seats offered`}
+                ? `${a.classLabel}: no seat limit set · ${a.seats.offered} offered, ${a.seats.admitted} admitted`
+                : `${a.classLabel}: ${a.seats.offered + a.seats.admitted} of ${a.seats.total} seats taken (${a.seats.offered} offered, ${a.seats.admitted} admitted)`}
             </p>
+            {a.studentId ? (
+              <p>
+                <GraduationCap aria-hidden className="mr-1.5 inline size-4 align-[-3px]" />
+                Admitted as a student.{' '}
+                <Link
+                  to={STUDENT_PROFILE(a.studentId)}
+                  className="font-medium text-brand-text underline underline-offset-2"
+                >
+                  Open the profile
+                </Link>
+              </p>
+            ) : null}
             <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5">
               {rows.map(([k, v]) => (
                 <div key={k} className="contents">
@@ -656,7 +678,19 @@ function ApplicationSheet({
                 </div>
               ))}
             </dl>
-            {canWrite ? (
+            {canWrite && a.stage === 'offered' && canAdmit ? (
+              <section className="flex flex-col items-start gap-2 border-t border-border pt-4">
+                <h3 className="font-medium">Admit</h3>
+                <p className="text-muted">
+                  Make the student in a section of {a.classLabel} for {year.label}, with this
+                  parent. Complete the rest on the student’s profile.
+                </p>
+                <Button variant="primary" size="sm" onClick={() => setAdmitting(true)}>
+                  <GraduationCap aria-hidden /> Admit as student
+                </Button>
+              </section>
+            ) : null}
+            {canWrite && a.stage !== 'admitted' ? (
               <section className="flex flex-col gap-3 border-t border-border pt-4">
                 <h3 className="font-medium">Move it on</h3>
                 <Field
@@ -719,6 +753,12 @@ function ApplicationSheet({
         defaultClassId={a.classId}
         application={a}
       />
+      <AdmitDialog
+        open={admitting}
+        onClose={() => setAdmitting(false)}
+        application={a}
+        year={year}
+      />
     </>
   );
 }
@@ -755,7 +795,8 @@ function SeatsCard({
           <thead className="text-left text-xs text-muted">
             <tr>
               <th className="px-4 py-2 font-medium">Class</th>
-              <th className="px-3 py-2 font-medium">Offered</th>
+              <th className="px-3 py-2 font-medium">Seats taken</th>
+              <th className="px-3 py-2 font-medium">Admitted</th>
               <th className="px-3 py-2 font-medium">Waitlisted</th>
               <th className="px-3 py-2 font-medium">In progress</th>
               <th className="px-4 py-2 font-medium">Test / interview</th>
@@ -763,8 +804,9 @@ function SeatsCard({
           </thead>
           <tbody className="divide-y divide-border">
             {s.classes.map((c) => {
-              const over = c.seats !== null && c.offered > c.seats;
-              const left = c.seats === null ? null : Math.max(c.seats - c.offered, 0);
+              const taken = c.offered + c.admitted;
+              const over = c.seats !== null && taken > c.seats;
+              const left = c.seats === null ? null : Math.max(c.seats - taken, 0);
               return (
                 <tr key={c.classId} className={cn(classId === c.classId && 'bg-brand/5')}>
                   <td className="px-4 py-2">
@@ -780,17 +822,18 @@ function SeatsCard({
                   <td className="px-3 py-2 tabular-nums">
                     {c.seats === null ? (
                       <span>
-                        {c.offered} <span className="text-muted">· no limit</span>
+                        {taken} <span className="text-muted">· no limit</span>
                       </span>
                     ) : (
                       <span className={cn(over && 'text-warning')}>
-                        {c.offered} of {c.seats}
+                        {taken} of {c.seats}
                         <span className="text-muted">
-                          {over ? ` · ${c.offered - c.seats} over` : ` · ${left} left`}
+                          {over ? ` · ${taken - c.seats} over` : ` · ${left} left`}
                         </span>
                       </span>
                     )}
                   </td>
+                  <td className="px-3 py-2 tabular-nums">{c.admitted}</td>
                   <td className="px-3 py-2 tabular-nums">{c.waitlisted}</td>
                   <td className="px-3 py-2 tabular-nums">{c.inProgress}</td>
                   <td className="px-4 py-2 text-muted">{c.test ? 'Yes' : 'No'}</td>
@@ -915,6 +958,150 @@ function SeatsDialog({
             </Button>
             <Button type="submit" variant="primary" loading={save.isPending}>
               Save
+            </Button>
+          </div>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+/** Admit an offered application: the student is made in a section of its class (slice 3). */
+function AdmitDialog({
+  open,
+  onClose,
+  application: a,
+  year,
+}: {
+  open: boolean;
+  onClose: () => void;
+  application: Application;
+  year: Year;
+}) {
+  const act = useApplicationAction();
+  const sections = year.classes.find((c) => c.id === a.classId)?.sections ?? [];
+  const initial = () => ({
+    sectionId: sections.length === 1 ? sections[0]!.id : '',
+    rollNo: '',
+    admissionNo: '',
+    admittedOn: todayIst(),
+    gender: a.gender ?? '',
+    dob: a.dob ?? '',
+  });
+  const [f, setF] = useState(initial);
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [formError, setFormError] = useState<string | null>(null);
+  useEffect(() => {
+    if (!open) return;
+    setF(initial());
+    setErrors({});
+    setFormError(null);
+    // Reset only when the dialog opens.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
+  const set = (k: keyof ReturnType<typeof initial>) => (e: { target: { value: string } }) =>
+    setF((x) => ({ ...x, [k]: e.target.value }));
+
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    const roll = f.rollNo.trim() ? Number(f.rollNo) : null;
+    if (!f.sectionId) return setErrors({ sectionId: 'Choose the section' });
+    act.mutate(
+      {
+        kind: 'admit',
+        id: a.id,
+        body: {
+          sectionId: f.sectionId,
+          rollNo: roll,
+          admissionNo: f.admissionNo.trim() || null,
+          admittedOn: f.admittedOn || undefined,
+          gender: f.gender,
+          dob: f.dob,
+        } as never,
+      },
+      {
+        onSuccess: (x) => {
+          toast.success(`${fullName(x)} admitted`, {
+            description: `${x.classLabel}, ${year.label}. Complete the rest on the profile.`,
+          });
+          onClose();
+        },
+        onError: (err) => {
+          const fe = fieldErrors(err);
+          setErrors(fe);
+          setFormError(Object.keys(fe).length ? null : err.message);
+        },
+      },
+    );
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={(o) => (o ? undefined : onClose())}>
+      <DialogContent
+        variant="sheet"
+        className="sm:max-w-lg"
+        title={`Admit ${fullName(a)}`}
+        description={`Makes the student in ${a.classLabel} for ${year.label}, with ${a.guardianName} as the main contact. A parent already on file with the same name and mobile is linked, so brothers and sisters stay together.`}
+      >
+        <form onSubmit={submit} noValidate className="flex flex-col gap-4">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label="Section" error={errors.sectionId ?? errors['enrollment.sectionId']}>
+              {(p) => (
+                <select
+                  {...p}
+                  className={inputClass}
+                  value={f.sectionId}
+                  onChange={set('sectionId')}
+                >
+                  <option value="">Choose…</option>
+                  {sections.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {a.classLabel}-{s.name}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </Field>
+            <Field label="Roll no." hint="Optional" error={errors.rollNo}>
+              {(p) => (
+                <Input {...p} inputMode="numeric" value={f.rollNo} onChange={set('rollNo')} />
+              )}
+            </Field>
+            <Field label="Date of birth" error={errors.dob ?? errors['student.dob']}>
+              {(p) => <Input {...p} type="date" value={f.dob} onChange={set('dob')} />}
+            </Field>
+            <Field label="Gender" error={errors.gender}>
+              {(p) => (
+                <select {...p} className={inputClass} value={f.gender} onChange={set('gender')}>
+                  <option value="">Choose…</option>
+                  {Object.entries(GENDER_LABEL).map(([k, v]) => (
+                    <option key={k} value={k}>
+                      {v}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </Field>
+            <Field label="Admission no." hint="Blank: the next number" error={errors.admissionNo}>
+              {(p) => <Input {...p} value={f.admissionNo} onChange={set('admissionNo')} />}
+            </Field>
+            <Field label="Admitted on" error={errors.admittedOn}>
+              {(p) => (
+                <Input {...p} type="date" value={f.admittedOn} onChange={set('admittedOn')} />
+              )}
+            </Field>
+          </div>
+          {formError ? (
+            <p role="alert" className="text-sm text-danger">
+              {formError}
+            </p>
+          ) : null}
+          <div className="flex justify-end gap-2">
+            <Button type="button" variant="outline" onClick={onClose}>
+              Cancel
+            </Button>
+            <Button type="submit" variant="primary" loading={act.isPending}>
+              Admit as student
             </Button>
           </div>
         </form>

@@ -25643,6 +25643,11 @@ export interface paths {
                                     /** Format: uuid */
                                     id: string;
                                     label: string;
+                                    sections: {
+                                        /** Format: uuid */
+                                        id: string;
+                                        name: string;
+                                    }[];
                                 }[];
                             }[];
                         };
@@ -25670,7 +25675,7 @@ export interface paths {
             parameters: {
                 query: {
                     yearId: string;
-                    stage?: "enquiry" | "applied" | "test" | "offered" | "waitlisted" | "rejected" | "withdrawn";
+                    stage?: "enquiry" | "applied" | "test" | "offered" | "admitted" | "waitlisted" | "rejected" | "withdrawn";
                     classId?: string;
                     q?: string;
                 };
@@ -25697,7 +25702,7 @@ export interface paths {
                                 classId: string;
                                 classLabel: string;
                                 /** @enum {string} */
-                                stage: "enquiry" | "applied" | "test" | "offered" | "waitlisted" | "rejected" | "withdrawn";
+                                stage: "enquiry" | "applied" | "test" | "offered" | "admitted" | "waitlisted" | "rejected" | "withdrawn";
                                 /** @enum {string} */
                                 source: "walk_in" | "phone" | "online";
                                 firstName: string;
@@ -25714,11 +25719,13 @@ export interface paths {
                                 stageNote: string | null;
                                 stageChangedAt: string;
                                 stageChangedBy: string | null;
-                                moves: ("enquiry" | "applied" | "test" | "offered" | "waitlisted" | "rejected" | "withdrawn")[];
+                                moves: ("enquiry" | "applied" | "test" | "offered" | "admitted" | "waitlisted" | "rejected" | "withdrawn")[];
                                 seats: {
                                     total: number | null;
                                     offered: number;
+                                    admitted: number;
                                 };
+                                studentId: string | null;
                                 createdAt: string;
                             }[];
                             counts: {
@@ -25727,6 +25734,7 @@ export interface paths {
                                 applied: number;
                                 test: number;
                                 offered: number;
+                                admitted: number;
                                 waitlisted: number;
                                 rejected: number;
                                 withdrawn: number;
@@ -25796,7 +25804,7 @@ export interface paths {
                             classId: string;
                             classLabel: string;
                             /** @enum {string} */
-                            stage: "enquiry" | "applied" | "test" | "offered" | "waitlisted" | "rejected" | "withdrawn";
+                            stage: "enquiry" | "applied" | "test" | "offered" | "admitted" | "waitlisted" | "rejected" | "withdrawn";
                             /** @enum {string} */
                             source: "walk_in" | "phone" | "online";
                             firstName: string;
@@ -25813,11 +25821,13 @@ export interface paths {
                             stageNote: string | null;
                             stageChangedAt: string;
                             stageChangedBy: string | null;
-                            moves: ("enquiry" | "applied" | "test" | "offered" | "waitlisted" | "rejected" | "withdrawn")[];
+                            moves: ("enquiry" | "applied" | "test" | "offered" | "admitted" | "waitlisted" | "rejected" | "withdrawn")[];
                             seats: {
                                 total: number | null;
                                 offered: number;
+                                admitted: number;
                             };
+                            studentId: string | null;
                             createdAt: string;
                         };
                     };
@@ -25865,7 +25875,7 @@ export interface paths {
                             classId: string;
                             classLabel: string;
                             /** @enum {string} */
-                            stage: "enquiry" | "applied" | "test" | "offered" | "waitlisted" | "rejected" | "withdrawn";
+                            stage: "enquiry" | "applied" | "test" | "offered" | "admitted" | "waitlisted" | "rejected" | "withdrawn";
                             /** @enum {string} */
                             source: "walk_in" | "phone" | "online";
                             firstName: string;
@@ -25882,11 +25892,13 @@ export interface paths {
                             stageNote: string | null;
                             stageChangedAt: string;
                             stageChangedBy: string | null;
-                            moves: ("enquiry" | "applied" | "test" | "offered" | "waitlisted" | "rejected" | "withdrawn")[];
+                            moves: ("enquiry" | "applied" | "test" | "offered" | "admitted" | "waitlisted" | "rejected" | "withdrawn")[];
                             seats: {
                                 total: number | null;
                                 offered: number;
+                                admitted: number;
                             };
+                            studentId: string | null;
                             createdAt: string;
                         };
                     };
@@ -25944,7 +25956,7 @@ export interface paths {
                             classId: string;
                             classLabel: string;
                             /** @enum {string} */
-                            stage: "enquiry" | "applied" | "test" | "offered" | "waitlisted" | "rejected" | "withdrawn";
+                            stage: "enquiry" | "applied" | "test" | "offered" | "admitted" | "waitlisted" | "rejected" | "withdrawn";
                             /** @enum {string} */
                             source: "walk_in" | "phone" | "online";
                             firstName: string;
@@ -25961,11 +25973,13 @@ export interface paths {
                             stageNote: string | null;
                             stageChangedAt: string;
                             stageChangedBy: string | null;
-                            moves: ("enquiry" | "applied" | "test" | "offered" | "waitlisted" | "rejected" | "withdrawn")[];
+                            moves: ("enquiry" | "applied" | "test" | "offered" | "admitted" | "waitlisted" | "rejected" | "withdrawn")[];
                             seats: {
                                 total: number | null;
                                 offered: number;
+                                admitted: number;
                             };
+                            studentId: string | null;
                             createdAt: string;
                         };
                     };
@@ -25997,7 +26011,7 @@ export interface paths {
                 content: {
                     "application/json": {
                         /** @enum {string} */
-                        stage: "enquiry" | "applied" | "test" | "offered" | "waitlisted" | "rejected" | "withdrawn";
+                        stage: "enquiry" | "applied" | "test" | "offered" | "admitted" | "waitlisted" | "rejected" | "withdrawn";
                         note?: string | null;
                         /** @default false */
                         beyondSeats?: boolean;
@@ -26021,7 +26035,7 @@ export interface paths {
                             classId: string;
                             classLabel: string;
                             /** @enum {string} */
-                            stage: "enquiry" | "applied" | "test" | "offered" | "waitlisted" | "rejected" | "withdrawn";
+                            stage: "enquiry" | "applied" | "test" | "offered" | "admitted" | "waitlisted" | "rejected" | "withdrawn";
                             /** @enum {string} */
                             source: "walk_in" | "phone" | "online";
                             firstName: string;
@@ -26038,11 +26052,101 @@ export interface paths {
                             stageNote: string | null;
                             stageChangedAt: string;
                             stageChangedBy: string | null;
-                            moves: ("enquiry" | "applied" | "test" | "offered" | "waitlisted" | "rejected" | "withdrawn")[];
+                            moves: ("enquiry" | "applied" | "test" | "offered" | "admitted" | "waitlisted" | "rejected" | "withdrawn")[];
                             seats: {
                                 total: number | null;
                                 offered: number;
+                                admitted: number;
                             };
+                            studentId: string | null;
+                            createdAt: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admissions/applications/{id}/admit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Admit an offered application: make the student (needs students:student:manage) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        sectionId: string;
+                        rollNo?: number | null;
+                        admissionNo?: string | null;
+                        /** Format: date */
+                        admittedOn?: string;
+                        /** @enum {string} */
+                        gender: "male" | "female" | "other";
+                        /** Format: date */
+                        dob: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            number: string;
+                            /** Format: uuid */
+                            yearId: string;
+                            /** Format: uuid */
+                            classId: string;
+                            classLabel: string;
+                            /** @enum {string} */
+                            stage: "enquiry" | "applied" | "test" | "offered" | "admitted" | "waitlisted" | "rejected" | "withdrawn";
+                            /** @enum {string} */
+                            source: "walk_in" | "phone" | "online";
+                            firstName: string;
+                            lastName: string | null;
+                            dob: string | null;
+                            gender: ("male" | "female" | "other") | null;
+                            previousSchool: string | null;
+                            guardianName: string;
+                            /** @enum {string} */
+                            guardianRelation: "father" | "mother" | "guardian" | "grandparent" | "other";
+                            guardianPhone: string;
+                            guardianEmail: string | null;
+                            note: string | null;
+                            stageNote: string | null;
+                            stageChangedAt: string;
+                            stageChangedBy: string | null;
+                            moves: ("enquiry" | "applied" | "test" | "offered" | "admitted" | "waitlisted" | "rejected" | "withdrawn")[];
+                            seats: {
+                                total: number | null;
+                                offered: number;
+                                admitted: number;
+                            };
+                            studentId: string | null;
                             createdAt: string;
                         };
                     };
@@ -26091,6 +26195,7 @@ export interface paths {
                                 seats: number | null;
                                 test: boolean;
                                 offered: number;
+                                admitted: number;
                                 waitlisted: number;
                                 inProgress: number;
                             }[];
@@ -26139,6 +26244,7 @@ export interface paths {
                                 seats: number | null;
                                 test: boolean;
                                 offered: number;
+                                admitted: number;
                                 waitlisted: number;
                                 inProgress: number;
                             }[];

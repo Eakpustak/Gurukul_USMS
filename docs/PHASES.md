@@ -98,7 +98,7 @@ Legend: ✅ exit criteria · 📦 deliverables
 
 📦
 
-- `admissions` pipeline (enquiry → admitted), public form, seat matrix, convert-to-student (rules decided 2026-12-11 in `admissions.md §13`; slice 1 done: office register of enquiries and applications per year and class, stages with notes and counts; slice 2 done: seats per class with the principal's override, test stage per class; next: convert to student, public form, form and admission fees)
+- `admissions` pipeline (enquiry → admitted), public form, seat matrix, convert-to-student (rules decided 2026-12-11 in `admissions.md §13`; slice 1 done: office register of enquiries and applications per year and class, stages with notes and counts; slice 2 done: seats per class with the principal's override, test stage per class; slice 3 done: admit as student (next year's children admitted now); next: public form, form and admission fees)
 - `certificates` (Bonafide/TC/Character, QR verify, approval); RTE/scholarship tracking and configurable board/grade settings
 - Admission fee hook to `fees`
   ✅ Exit: new session admissions run fully inside USMS.

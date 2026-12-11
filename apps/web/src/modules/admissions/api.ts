@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type {
   AdmissionStage,
   Application,
+  ApplicationAdmit,
   ApplicationCreate,
   ApplicationMove,
   ApplicationUpdate,
@@ -47,7 +48,8 @@ export function useApplications(q: {
 type Action =
   | { kind: 'create'; body: ApplicationCreate }
   | { kind: 'update'; id: string; body: ApplicationUpdate }
-  | { kind: 'move'; id: string; body: ApplicationMove };
+  | { kind: 'move'; id: string; body: ApplicationMove }
+  | { kind: 'admit'; id: string; body: ApplicationAdmit };
 
 /** Every change answers with the application; the register and counts are refetched. */
 export function useApplicationAction() {
@@ -62,6 +64,13 @@ export function useApplicationAction() {
         case 'update':
           return unwrap(
             api.PATCH('/api/v1/admissions/applications/{id}', {
+              params: { path: { id: a.id } },
+              body: a.body as never,
+            }),
+          ) as never;
+        case 'admit':
+          return unwrap(
+            api.POST('/api/v1/admissions/applications/{id}/admit', {
               params: { path: { id: a.id } },
               body: a.body as never,
             }),

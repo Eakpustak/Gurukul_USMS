@@ -17,6 +17,8 @@ const placementInclude = {
 
 export interface StudentFilter {
   yearId: string | null;
+  /** Start of that year: students placed only in a later year (admitted ahead) show that place. */
+  joiningAfter?: Date;
   q?: string;
   classId?: string;
   sectionId?: string;
@@ -87,7 +89,18 @@ export const studentsRepo = {
         take: pageSize,
         include: {
           enrollments: {
-            where: f.yearId ? { academicYearId: f.yearId } : { id: { in: [] } },
+            where: f.yearId
+              ? f.joiningAfter
+                ? {
+                    OR: [
+                      { academicYearId: f.yearId },
+                      { academicYear: { startDate: { gt: f.joiningAfter } } },
+                    ],
+                  }
+                : { academicYearId: f.yearId }
+              : { id: { in: [] } },
+            // This year's place first, else the next year they join in.
+            orderBy: { academicYear: { startDate: 'asc' } },
             include: placementInclude,
           },
           guardians: {

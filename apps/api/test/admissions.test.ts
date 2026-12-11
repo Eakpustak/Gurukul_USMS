@@ -28,8 +28,12 @@ const addDays = (iso: string, n: number) => {
   d.setUTCDate(d.getUTCDate() + n);
   return d.toISOString().slice(0, 10);
 };
-const api = (method: 'GET' | 'POST' | 'PATCH', url: string, token: string, payload?: object) =>
-  t.app.inject({ method, url: `/api/v1${url}`, headers: bearer(token), payload });
+const api = (
+  method: 'GET' | 'POST' | 'PATCH' | 'PUT',
+  url: string,
+  token: string,
+  payload?: object,
+) => t.app.inject({ method, url: `/api/v1${url}`, headers: bearer(token), payload });
 const ok = async (p: ReturnType<typeof api>, code = 200) => {
   const res = await p;
   expect(res.statusCode, res.body).toBe(code);
@@ -374,18 +378,18 @@ describe('admissions — seats and the test stage per class (slice 2)', () => {
     const first = await add('Hari');
     const second = await add('Ira');
     const offered = await ok(move(first, { stage: 'offered' }));
-    expect(offered.seats).toEqual({ total: 1, offered: 1 });
+    expect(offered.seats).toEqual({ total: 1, offered: 1, admitted: 0 });
 
     const full = await move(second, { stage: 'offered' });
     expect(full.statusCode).toBe(409);
-    expect(full.json()).toMatchObject({ reason: 'seats_full', seats: 1, offered: 1 });
+    expect(full.json()).toMatchObject({ reason: 'seats_full', seats: 1, taken: 1 });
     expect((await move(second, { stage: 'offered', beyondSeats: true })).statusCode).toBe(403);
     expect((await ok(api('GET', `/admissions/applications/${second}`, office))).stage).toBe(
       'applied',
     );
 
     const over = await ok(move(second, { stage: 'offered', beyondSeats: true }, principal));
-    expect(over.seats).toEqual({ total: 1, offered: 2 });
+    expect(over.seats).toEqual({ total: 1, offered: 2, admitted: 0 });
     const audit = await t.db.auditLog.findFirstOrThrow({
       where: { action: 'admissions.application.move', entityId: second },
       orderBy: { at: 'desc' },
@@ -424,5 +428,180 @@ describe('admissions — seats and the test stage per class (slice 2)', () => {
       (await ok(api('PATCH', `/admissions/applications/${ira.id}`, office, { classId: cls.next6 })))
         .classLabel,
     ).toBe('Class 6');
+  });
+});
+
+describe('admissions — admit as a student (slice 3)', () => {
+  let sectionOf: (classId: string) => string;
+  const find = async (q: string) =>
+    (await ok(api('GET', `/admissions/applications?yearId=${nextYear}&q=${q}`, office)))
+      .data[0] as {
+      id: string;
+      stage: string;
+    };
+  const admit = (id: string, body: object, token = office) =>
+    api('POST', `/admissions/applications/${id}/admit`, token, body);
+
+  beforeAll(async () => {
+    const o = await ok(api('GET', '/admissions/options', office));
+    const classes = o.years.find((y: { id: string }) => y.id === nextYear).classes as Array<{
+      id: string;
+      sections: Array<{ id: string; name: string }>;
+    }>;
+    sectionOf = (classId) => classes.find((c) => c.id === classId)!.sections[0]!.id;
+  });
+
+  it('only an offered application, into a section of its class, with gender and birth date', async () => {
+    const gauri = await find('gauri');
+    expect(gauri.stage).toBe('applied');
+    expect(
+      (
+        await admit(gauri.id, {
+          sectionId: sectionOf(cls.next1),
+          gender: 'female',
+          dob: '2021-01-05',
+        })
+      ).statusCode,
+    ).toBe(409);
+    const hari = await find('hari');
+    expect(hari.stage).toBe('offered');
+    expect(
+      await paths(
+        admit(hari.id, { sectionId: sectionOf(cls.next6), gender: 'male', dob: '2021-01-05' }),
+      ),
+    ).toEqual(['sectionId']);
+    expect(
+      await paths(admit(hari.id, { sectionId: sectionOf(cls.next1), dob: '2021-01-05' })),
+    ).toEqual(['gender']);
+    expect(
+      (
+        await admit(
+          hari.id,
+          { sectionId: sectionOf(cls.next1), gender: 'male', dob: '2021-01-05' },
+          teacher,
+        )
+      ).statusCode,
+    ).toBe(403);
+  });
+
+  it('makes the student in next year’s section with the parent, and marks it Admitted', async () => {
+    const hari = await find('hari');
+    const a = await ok(
+      admit(hari.id, {
+        sectionId: sectionOf(cls.next1),
+        gender: 'male',
+        dob: '2021-01-05',
+        rollNo: 7,
+      }),
+    );
+    expect(a).toMatchObject({
+      stage: 'admitted',
+      moves: [],
+      seats: { total: 1, offered: 0, admitted: 1 },
+    });
+    expect(a.studentId).toEqual(expect.any(String));
+
+    const st = await ok(api('GET', `/students/${a.studentId}`, office));
+    expect(st).toMatchObject({ firstName: 'Hari', gender: 'male', dob: '2021-01-05' });
+    expect(st.placements).toHaveLength(1);
+    expect(st.placements[0]).toMatchObject({ yearId: nextYear, classLabel: 'Class 1', rollNo: 7 });
+    expect(st.guardians[0]).toMatchObject({
+      name: 'Hari Parent',
+      phone: '9876543210',
+      isPrimary: true,
+    });
+
+    // On the students list now, with the class they join next year.
+    const list = await ok(api('GET', '/students?q=hari', office));
+    expect(list.data[0].placement).toMatchObject({ yearId: nextYear, classLabel: 'Class 1' });
+
+    // Final: no moves, edits or second admission; the admitted child keeps the seat.
+    expect(
+      (await admit(a.id, { sectionId: sectionOf(cls.next1), gender: 'male', dob: '2021-01-05' }))
+        .statusCode,
+    ).toBe(409);
+    expect(
+      (await api('POST', `/admissions/applications/${a.id}/stage`, office, { stage: 'withdrawn' }))
+        .statusCode,
+    ).toBe(409);
+    expect(
+      (await api('PATCH', `/admissions/applications/${a.id}`, office, { note: 'x' })).statusCode,
+    ).toBe(409);
+    const gauri = await find('gauri');
+    const full = await api('POST', `/admissions/applications/${gauri.id}/stage`, office, {
+      stage: 'offered',
+    });
+    expect(full.json()).toMatchObject({ reason: 'seats_full', taken: 1 });
+    // Admitted is never a move.
+    expect(
+      (
+        await api('POST', `/admissions/applications/${gauri.id}/stage`, office, {
+          stage: 'admitted',
+        })
+      ).statusCode,
+    ).toBe(409);
+
+    const audit = await t.db.auditLog.findFirstOrThrow({
+      where: { action: 'admissions.application.admit', entityId: a.id },
+    });
+    expect(audit.after).toMatchObject({ stage: 'admitted', studentId: a.studentId });
+    expect(JSON.stringify(audit)).not.toMatch(/Hari|98765/);
+    expect(
+      await t.db.auditLog.count({
+        where: { action: 'students.student.admit', entityId: a.studentId },
+      }),
+    ).toBe(1);
+  });
+
+  it('a brother or sister links to the same parent', async () => {
+    const j = await ok(
+      api(
+        'POST',
+        '/admissions/applications',
+        office,
+        enquiry({
+          firstName: 'Jaya',
+          classId: cls.next6,
+          stage: 'applied',
+          guardianName: 'Hari Parent',
+        }),
+      ),
+      201,
+    );
+    await ok(
+      api('POST', `/admissions/applications/${j.id}/stage`, principal, {
+        stage: 'offered',
+        beyondSeats: true,
+      }),
+    );
+    const a = await ok(
+      admit(j.id, { sectionId: sectionOf(cls.next6), gender: 'female', dob: '2019-03-02' }),
+    );
+    const st = await ok(api('GET', `/students/${a.studentId}`, office));
+    expect(st.guardians[0].siblings.map((x: { name: string }) => x.name)).toEqual(['Hari Mishra']);
+  });
+
+  it('nothing is made for an application that isn’t offered', async () => {
+    const before = await t.db.student.count();
+    const k = await ok(
+      api(
+        'POST',
+        '/admissions/applications',
+        office,
+        enquiry({
+          firstName: 'Kiran',
+          classId: cls.next6,
+          stage: 'applied',
+          guardianPhone: '9000000011',
+        }),
+      ),
+      201,
+    );
+    // A stale admit: the application is not offered by the time it runs.
+    expect(
+      (await admit(k.id, { sectionId: sectionOf(cls.next6), gender: 'male', dob: '2020-01-01' }))
+        .statusCode,
+    ).toBe(409);
+    expect(await t.db.student.count()).toBe(before);
   });
 });

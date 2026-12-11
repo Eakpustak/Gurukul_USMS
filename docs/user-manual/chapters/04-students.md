@@ -42,7 +42,13 @@ The principal clicks **Set seats and tests** to enter the seats for each class (
 
 When every seat in a class is offered, the app won't make another offer; waitlist the child instead. The principal can still make the offer with **Offer beyond seats**, and that is recorded. Offers that are withdrawn free their seat again.
 
-> **Coming next:** turning an admitted child into a student without typing it again, an online form for parents, and form and admission fees.
+### Admitting the child
+
+When the parents accept the offer, open the application and click **Admit as student**. Choose the section, and check the date of birth and gender; the roll number is optional and the admission number is filled in for you if you leave it blank. The child and parent come from the application, so nothing is typed twice. If the parent is already on file with the same name and mobile (an older brother or sister), the children are linked to the same parent.
+
+The application shows **Admitted**, with a link to the student's profile, where you can add the rest of the details. A child admitted for next session is placed in next session's class only: they appear in **Students** with "joins" and the year, but not on this year's attendance registers or fees.
+
+> **Coming next:** an online form for parents, and form and admission fees.
 
 ## The student profile
 

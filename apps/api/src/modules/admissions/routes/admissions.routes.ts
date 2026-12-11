@@ -3,6 +3,7 @@ import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import {
   ADMISSIONS_PERMISSIONS as P,
   AdmissionOptionsSchema,
+  ApplicationAdmitSchema,
   ApplicationCreateSchema,
   ApplicationIdParamsSchema,
   ApplicationListQuerySchema,
@@ -115,6 +116,21 @@ export async function admissionsRoutes(app: FastifyInstance, ctx: PlatformContex
       },
     },
     (req) => svc.move(req.principal!, req.params.id, req.body, auditMeta(req)),
+  );
+
+  r.post(
+    '/applications/:id/admit',
+    {
+      ...write,
+      schema: {
+        tags,
+        summary: 'Admit an offered application: make the student (needs students:student:manage)',
+        params: ApplicationIdParamsSchema,
+        body: ApplicationAdmitSchema,
+        response: { 200: ApplicationSchema },
+      },
+    },
+    (req) => svc.admit(req.principal!, req.params.id, req.body, auditMeta(req)),
   );
 
   r.get(

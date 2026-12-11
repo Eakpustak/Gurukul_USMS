@@ -13,7 +13,8 @@ model AdmissionApplication {
   schoolClass      SchoolClass  @relation(fields: [classId], references: [id], onDelete: Restrict)
   /// Number within the year: shown as A-0001.
   seq              Int
-  /// enquiry | applied | test | offered | waitlisted | rejected | withdrawn (DB check).
+  /// enquiry | applied | test | offered | admitted | waitlisted | rejected | withdrawn (DB check).
+  /// admitted ⇔ student_id is set (DB check).
   stage            String       @default("enquiry")
   /// walk_in | phone | online (DB check).
   source           String       @default("walk_in")
@@ -36,6 +37,8 @@ model AdmissionApplication {
   note             String?
   /// The note given with the last move.
   stageNote        String?      @map("stage_note")
+  /// The student made from it (students module; no FK across modules).
+  studentId        String?      @unique @map("student_id") @db.Uuid
   stageChangedAt   DateTime     @default(now()) @map("stage_changed_at") @db.Timestamptz
   stageChangedBy   String?      @map("stage_changed_by") @db.Uuid
   createdBy        String?      @map("created_by") @db.Uuid
