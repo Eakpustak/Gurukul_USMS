@@ -38,6 +38,8 @@ Each mobile number or email address gets one copy, so brothers and sisters don't
 
 Click a message in the list to see each parent, the number or email it went to, and whether it was **Sent** or **Failed** with the reason. **Send failed again** retries only the failed ones. _Sent_ means your SMS or email provider accepted the message.
 
+If your SMS provider sends delivery reports, an SMS then shows **Delivered** once it reached the phone, or **Not delivered** with the provider's reason (for example a phone that stayed switched off). The top of the message counts how many were delivered, and **Show** can list only those, or only the ones not delivered. Reports can take a few minutes, sometimes hours, to arrive. A message that isn't delivered still counts as sent, because the provider charges for it once it has accepted it. Ask EakPustak to set up delivery reports for your SMS account.
+
 > **Tip:** keep guardians' mobile numbers and emails up to date on the student's page, and mark one guardian as primary. Messages to the primary guardian cost half as much as messages to everyone.
 
 ## School events
