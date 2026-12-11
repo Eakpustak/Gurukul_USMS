@@ -2,8 +2,10 @@ import { Link, useParams } from '@tanstack/react-router';
 import { ArrowLeft, Mail, MessageSquareText, RotateCcw } from 'lucide-react';
 import { useState } from 'react';
 import {
+  DELIVERY_REPORTS,
   DELIVERY_STATUSES,
   MESSAGE_CHANNEL_LABEL,
+  type DeliveryReport,
   type DeliveryStatus,
   type Message,
 } from '@usms/shared';
@@ -21,6 +23,13 @@ const STATUS: Record<
   sent: { label: 'Sent', tone: 'success' },
   failed: { label: 'Failed', tone: 'danger' },
 };
+
+/** The provider's report on a sent SMS (slice 6), shown in place of Sent. */
+const REPORT: Record<DeliveryReport, { label: string; tone: 'success' | 'warning' }> = {
+  delivered: { label: 'Delivered', tone: 'success' },
+  undelivered: { label: 'Not delivered', tone: 'warning' },
+};
+type Filter = DeliveryStatus | DeliveryReport | 'all';
 
 export default function MessagePage() {
   const { id } = useParams({ strict: false }) as { id?: string };
@@ -57,7 +66,7 @@ export default function MessagePage() {
 function MessageView({ m }: { m: Message }) {
   const audiences = useNoticeAudiences(m.audience === 'sections');
   const retry = useRetryMessage(m.id);
-  const [filter, setFilter] = useState<DeliveryStatus | 'all'>('all');
+  const [filter, setFilter] = useState<Filter>('all');
   const Icon = m.channel === 'sms' ? MessageSquareText : Mail;
   const names = new Map(
     audiences.data?.classes.flatMap((c) =>
@@ -68,7 +77,11 @@ function MessageView({ m }: { m: Message }) {
     m.audience === 'parents'
       ? 'All parents'
       : `Parents of ${m.audienceSections.map((id) => names.get(id) ?? 'an old section').join(', ')}`;
-  const rows = filter === 'all' ? m.deliveries : m.deliveries.filter((d) => d.status === filter);
+  const rows =
+    filter === 'all'
+      ? m.deliveries
+      : m.deliveries.filter((d) => d.status === filter || d.report === filter);
+  const reported = m.counts.delivered + m.counts.undelivered > 0;
 
   return (
     <div className="flex flex-col gap-6">
@@ -119,7 +132,7 @@ function MessageView({ m }: { m: Message }) {
             <select
               id="delivery-filter"
               value={filter}
-              onChange={(e) => setFilter(e.target.value as DeliveryStatus | 'all')}
+              onChange={(e) => setFilter(e.target.value as Filter)}
               className="h-9 rounded-[var(--radius-input)] border border-border bg-surface-1 px-2 text-sm"
             >
               <option value="all">All</option>
@@ -128,6 +141,13 @@ function MessageView({ m }: { m: Message }) {
                   {STATUS[s].label}
                 </option>
               ))}
+              {reported
+                ? DELIVERY_REPORTS.map((r) => (
+                    <option key={r} value={r}>
+                      {REPORT[r].label}
+                    </option>
+                  ))
+                : null}
             </select>
             {m.counts.failed ? (
               <Button
@@ -165,9 +185,17 @@ function MessageView({ m }: { m: Message }) {
                     </td>
                     <td className="px-4 py-2.5 text-muted">{d.about}</td>
                     <td className="px-4 py-2.5">
-                      <Badge tone={STATUS[d.status].tone}>{STATUS[d.status].label}</Badge>
+                      {d.report ? (
+                        <Badge tone={REPORT[d.report].tone}>{REPORT[d.report].label}</Badge>
+                      ) : (
+                        <Badge tone={STATUS[d.status].tone}>{STATUS[d.status].label}</Badge>
+                      )}
                       {d.error ? (
-                        <span className="mt-1 block text-xs text-danger">{d.error}</span>
+                        <span
+                          className={`mt-1 block text-xs ${d.report === 'undelivered' ? 'text-warning' : 'text-danger'}`}
+                        >
+                          {d.error}
+                        </span>
                       ) : null}
                       {d.sentAt ? (
                         <span className="mt-1 block text-xs text-muted">{formatIst(d.sentAt)}</span>

@@ -10867,6 +10867,8 @@ export interface paths {
                                     queued: number;
                                     sent: number;
                                     failed: number;
+                                    delivered: number;
+                                    undelivered: number;
                                 };
                                 createdBy: string | null;
                                 createdAt: string;
@@ -10972,6 +10974,8 @@ export interface paths {
                                     queued: number;
                                     sent: number;
                                     failed: number;
+                                    delivered: number;
+                                    undelivered: number;
                                 };
                                 createdBy: string | null;
                                 createdAt: string;
@@ -10989,6 +10993,8 @@ export interface paths {
                                     status: "queued" | "sending" | "sent" | "failed";
                                     error: string | null;
                                     sentAt: string | null;
+                                    report: ("delivered" | "undelivered") | null;
+                                    reportedAt: string | null;
                                 }[];
                             } | null;
                         };
@@ -11048,6 +11054,8 @@ export interface paths {
                                 queued: number;
                                 sent: number;
                                 failed: number;
+                                delivered: number;
+                                undelivered: number;
                             };
                             createdBy: string | null;
                             createdAt: string;
@@ -11065,6 +11073,8 @@ export interface paths {
                                 status: "queued" | "sending" | "sent" | "failed";
                                 error: string | null;
                                 sentAt: string | null;
+                                report: ("delivered" | "undelivered") | null;
+                                reportedAt: string | null;
                             }[];
                         };
                     };
@@ -11127,6 +11137,8 @@ export interface paths {
                                 queued: number;
                                 sent: number;
                                 failed: number;
+                                delivered: number;
+                                undelivered: number;
                             };
                             createdBy: string | null;
                             createdAt: string;
@@ -11144,7 +11156,59 @@ export interface paths {
                                 status: "queued" | "sending" | "sent" | "failed";
                                 error: string | null;
                                 sentAt: string | null;
+                                report: ("delivered" | "undelivered") | null;
+                                reportedAt: string | null;
                             }[];
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/notices/messages/reports/{school}/{delivery}/{sig}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** SMS delivery report from the gateway (signed link sent with each SMS) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: string;
+                    delivery: string;
+                    sig: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        status: "delivered" | "undelivered";
+                        error?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            ok: boolean;
                         };
                     };
                 };

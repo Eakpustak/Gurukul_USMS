@@ -219,6 +219,15 @@ export type MessageAccount = (typeof MESSAGE_ACCOUNTS)[number];
 
 export const DELIVERY_STATUSES = ['queued', 'sending', 'sent', 'failed'] as const;
 export type DeliveryStatus = (typeof DELIVERY_STATUSES)[number];
+/** What an SMS provider reports after accepting a message (slice 6). */
+export const DELIVERY_REPORTS = ['delivered', 'undelivered'] as const;
+export type DeliveryReport = (typeof DELIVERY_REPORTS)[number];
+/** Body of `POST <callbackUrl>` from the SMS gateway. */
+export const DeliveryReportBodySchema = z.object({
+  status: z.enum(DELIVERY_REPORTS),
+  /** The provider's short reason when not delivered (never the text). */
+  error: z.string().trim().max(200).optional(),
+});
 
 /** The variable marker of a DLT template, exactly as registered. */
 export const DLT_VAR = '{#var#}';
@@ -436,6 +445,9 @@ const deliveryCounts = z.object({
   queued: z.number().int(),
   sent: z.number().int(),
   failed: z.number().int(),
+  /** Of the sent ones, what the provider reported back (slice 6); the rest have no report yet. */
+  delivered: z.number().int(),
+  undelivered: z.number().int(),
 });
 
 export const MessageSummarySchema = z.object({
@@ -476,6 +488,9 @@ export const MessageDeliverySchema = z.object({
   status: z.enum(DELIVERY_STATUSES),
   error: z.string().nullable(),
   sentAt: z.string().nullable(),
+  /** The provider's delivery report for a sent SMS, when one came (slice 6). */
+  report: z.enum(DELIVERY_REPORTS).nullable(),
+  reportedAt: z.string().nullable(),
 });
 export const MessageSchema = MessageSummarySchema.extend({
   /** SMS: the template text; email: the body. */

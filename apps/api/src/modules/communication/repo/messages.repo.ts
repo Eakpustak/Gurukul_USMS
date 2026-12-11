@@ -98,6 +98,44 @@ export const messagesRepo = {
     return out;
   },
 
+  /** Delivery reports per message: delivered / undelivered (slice 6). */
+  async reports(db: Q, messageIds: string[]) {
+    const out = new Map<string, { delivered: number; undelivered: number }>();
+    if (!messageIds.length) return out;
+    const rows = await db.messageDelivery.groupBy({
+      by: ['messageId', 'report'],
+      where: { messageId: { in: messageIds }, report: { not: null } },
+      _count: { _all: true },
+    });
+    for (const r of rows) {
+      const c = out.get(r.messageId) ?? { delivered: 0, undelivered: 0 };
+      c[r.report as 'delivered' | 'undelivered'] = r._count._all;
+      out.set(r.messageId, c);
+    }
+    return out;
+  },
+
+  /**
+   * Records a provider's report on one delivery. Delivered is final; undelivered can still turn
+   * into delivered (providers retry). Returns the message id, or null when nothing changed.
+   */
+  async report(
+    db: Q,
+    id: string,
+    data: { report: 'delivered' | 'undelivered'; error: string | null },
+  ) {
+    const r = await db.messageDelivery.updateMany({
+      where: {
+        id,
+        OR: [{ report: null }, ...(data.report === 'delivered' ? [{ report: 'undelivered' }] : [])],
+      },
+      data: { report: data.report, reportedAt: new Date(), error: data.error },
+    });
+    if (!r.count) return null;
+    const d = await db.messageDelivery.findUnique({ where: { id }, select: { messageId: true } });
+    return d?.messageId ?? null;
+  },
+
   names(db: Q, ids: string[]) {
     if (!ids.length) return Promise.resolve(new Map<string, string>());
     return db.user

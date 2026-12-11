@@ -447,6 +447,8 @@ export function DeliveryCounts({ m }: { m: MessageSummary }) {
       </span>
       {c.queued ? <Badge tone="brand">{c.queued} going out</Badge> : null}
       {c.failed ? <Badge tone="danger">{c.failed} failed</Badge> : null}
+      {c.delivered ? <Badge tone="success">{c.delivered} delivered</Badge> : null}
+      {c.undelivered ? <Badge tone="warning">{c.undelivered} not delivered</Badge> : null}
     </span>
   );
 }

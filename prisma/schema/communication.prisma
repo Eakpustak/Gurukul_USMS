@@ -168,6 +168,10 @@ model MessageDelivery {
   parts      Int            @default(1) @db.SmallInt
   /// Short reason from the provider (never the text).
   error      String?
+  /// Provider's delivery report for a sent SMS (slice 6): delivered | undelivered (DB check).
+  /// Informational: billing stays on "sent" = accepted by the provider (§13 (17), (23)).
+  report     String?
+  reportedAt DateTime?      @map("reported_at") @db.Timestamptz
   attempts   Int            @default(0) @db.SmallInt
   sentAt     DateTime?      @map("sent_at") @db.Timestamptz
   updatedAt  DateTime       @default(now()) @updatedAt @map("updated_at") @db.Timestamptz

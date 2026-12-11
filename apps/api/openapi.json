@@ -30019,13 +30019,25 @@
                                 "type": "integer",
                                 "minimum": -9007199254740991,
                                 "maximum": 9007199254740991
+                              },
+                              "delivered": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              "undelivered": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
                               }
                             },
                             "required": [
                               "total",
                               "queued",
                               "sent",
-                              "failed"
+                              "failed",
+                              "delivered",
+                              "undelivered"
                             ],
                             "additionalProperties": false
                           },
@@ -30455,13 +30467,25 @@
                                   "type": "integer",
                                   "minimum": -9007199254740991,
                                   "maximum": 9007199254740991
+                                },
+                                "delivered": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                "undelivered": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
                                 }
                               },
                               "required": [
                                 "total",
                                 "queued",
                                 "sent",
-                                "failed"
+                                "failed",
+                                "delivered",
+                                "undelivered"
                               ],
                               "additionalProperties": false
                             },
@@ -30534,6 +30558,26 @@
                                       "string",
                                       "null"
                                     ]
+                                  },
+                                  "report": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "enum": [
+                                          "delivered",
+                                          "undelivered"
+                                        ]
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "reportedAt": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
                                   }
                                 },
                                 "required": [
@@ -30543,7 +30587,9 @@
                                   "about",
                                   "status",
                                   "error",
-                                  "sentAt"
+                                  "sentAt",
+                                  "report",
+                                  "reportedAt"
                                 ],
                                 "additionalProperties": false
                               }
@@ -30700,13 +30746,25 @@
                           "type": "integer",
                           "minimum": -9007199254740991,
                           "maximum": 9007199254740991
+                        },
+                        "delivered": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "undelivered": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
                         }
                       },
                       "required": [
                         "total",
                         "queued",
                         "sent",
-                        "failed"
+                        "failed",
+                        "delivered",
+                        "undelivered"
                       ],
                       "additionalProperties": false
                     },
@@ -30779,6 +30837,26 @@
                               "string",
                               "null"
                             ]
+                          },
+                          "report": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "delivered",
+                                  "undelivered"
+                                ]
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "reportedAt": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           }
                         },
                         "required": [
@@ -30788,7 +30866,9 @@
                           "about",
                           "status",
                           "error",
-                          "sentAt"
+                          "sentAt",
+                          "report",
+                          "reportedAt"
                         ],
                         "additionalProperties": false
                       }
@@ -30933,13 +31013,25 @@
                           "type": "integer",
                           "minimum": -9007199254740991,
                           "maximum": 9007199254740991
+                        },
+                        "delivered": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "undelivered": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
                         }
                       },
                       "required": [
                         "total",
                         "queued",
                         "sent",
-                        "failed"
+                        "failed",
+                        "delivered",
+                        "undelivered"
                       ],
                       "additionalProperties": false
                     },
@@ -31012,6 +31104,26 @@
                               "string",
                               "null"
                             ]
+                          },
+                          "report": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "delivered",
+                                  "undelivered"
+                                ]
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "reportedAt": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           }
                         },
                         "required": [
@@ -31021,7 +31133,9 @@
                           "about",
                           "status",
                           "error",
-                          "sentAt"
+                          "sentAt",
+                          "report",
+                          "reportedAt"
                         ],
                         "additionalProperties": false
                       }
@@ -31045,6 +31159,92 @@
                     "subject",
                     "noticeTitle",
                     "deliveries"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/notices/messages/reports/{school}/{delivery}/{sig}": {
+      "post": {
+        "summary": "SMS delivery report from the gateway (signed link sent with each SMS)",
+        "tags": [
+          "communication"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "delivered",
+                      "undelivered"
+                    ]
+                  },
+                  "error": {
+                    "type": "string",
+                    "maxLength": 200
+                  }
+                },
+                "required": [
+                  "status"
+                ]
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 40
+            },
+            "in": "path",
+            "name": "school",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "delivery",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 64
+            },
+            "in": "path",
+            "name": "sig",
+            "required": true
+          }
+        ],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "ok"
                   ],
                   "additionalProperties": false
                 }

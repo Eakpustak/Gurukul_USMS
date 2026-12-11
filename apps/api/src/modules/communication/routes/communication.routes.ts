@@ -1,7 +1,8 @@
-import type { FastifyInstance } from 'fastify';
+import type { FastifyInstance, FastifyRequest } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import {
+  DeliveryReportBodySchema,
   COMMUNICATION_PERMISSIONS,
   MessageChannelsSchema,
   MessageCreateSchema,
@@ -25,6 +26,7 @@ import {
 } from '@usms/shared';
 import type { PlatformContext } from '../../../platform/context.js';
 import { auditMeta } from '../../../platform/http/meta.js';
+import { tenant } from '../../../platform/tenant.js';
 import { communicationService } from '../services/communication.service.js';
 import { messagesService } from '../services/messages.service.js';
 
@@ -179,6 +181,35 @@ export async function communicationRoutes(app: FastifyInstance, ctx: PlatformCon
       },
     },
     (req) => messages.retry(req.params.id, auditMeta(req)),
+  );
+
+  // SMS delivery reports (slice 6): no session; the signed link names the school and the
+  // delivery, so the gateway reports on that message only.
+  r.post(
+    '/messages/reports/:school/:delivery/:sig',
+    {
+      onRequest: [
+        async (req: FastifyRequest) => {
+          const { school } = req.params as { school: string };
+          const s = await ctx.schools.bySlug(school);
+          tenant.store()!.schoolId = s?.status === 'active' ? s.id : null;
+        },
+      ],
+      bodyLimit: 4 * 1024,
+      schema: {
+        tags,
+        summary: 'SMS delivery report from the gateway (signed link sent with each SMS)',
+        security: [],
+        params: z.object({
+          school: z.string().max(40),
+          delivery: z.uuid(),
+          sig: z.string().max(64),
+        }),
+        body: DeliveryReportBodySchema,
+        response: { 200: z.object({ ok: z.boolean() }) },
+      },
+    },
+    (req) => messages.report(req.params.school, req.params.delivery, req.params.sig, req.body),
   );
 
   /* ------------------------------------------------------------- notices */
