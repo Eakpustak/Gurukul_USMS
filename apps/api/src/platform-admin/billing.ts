@@ -379,6 +379,7 @@ export function billingService(ctx: PlatformContext) {
           email: body.email ?? null,
           gstRateBp: body.gstRateBp,
           sac: body.sac,
+          messagingSac: body.messagingSac ?? null,
           invoicePrefix: body.invoicePrefix,
           updatedBy: who.operatorId,
         };

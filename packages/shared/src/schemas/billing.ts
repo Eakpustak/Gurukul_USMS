@@ -220,6 +220,14 @@ export const BillingSettingsPutSchema = z
       .string()
       .trim()
       .regex(/^99\d{4}$/, 'A 6-digit SAC for services (starts with 99)'),
+    /** SAC on the monthly messaging usage invoice; none = no usage invoice is raised. */
+    messagingSac: z
+      .string()
+      .trim()
+      .regex(/^99\d{4}$/, 'A 6-digit SAC for services (starts with 99)')
+      .nullable()
+      .optional()
+      .or(z.literal('').transform(() => null)),
     /** Invoice numbers are <prefix>/<yy-yy>/<nnnn>: at most 16 characters, as GST requires. */
     invoicePrefix: z
       .string()
@@ -244,6 +252,7 @@ export const BillingSettingsSchema = z.object({
       email: z.string().nullable(),
       gstRateBp: z.number().int(),
       sac: z.string(),
+      messagingSac: z.string().nullable(),
       invoicePrefix: z.string(),
       updatedAt: z.string(),
     })
@@ -268,6 +277,28 @@ export interface InvoiceLineInput {
 const divRound = (num: number, den: number) => Math.floor((2 * num + den) / (2 * den));
 
 /**
+ * GST on a total taxable value, as CGST + SGST (half the rate each, each rounded) within
+ * EakPustak's state or IGST outside it; then the total rounded to the rupee (half up), the
+ * difference shown as round-off.
+ */
+function taxOn(taxablePaise: number, gstRateBp: number, kind: 'intra' | 'inter') {
+  const half = divRound(taxablePaise * gstRateBp, 20_000);
+  const cgstPaise = kind === 'intra' ? half : 0;
+  const sgstPaise = kind === 'intra' ? half : 0;
+  const igstPaise = kind === 'inter' ? divRound(taxablePaise * gstRateBp, 10_000) : 0;
+  const exact = taxablePaise + cgstPaise + sgstPaise + igstPaise;
+  const totalPaise = divRound(exact, 100) * 100;
+  return {
+    taxablePaise,
+    cgstPaise,
+    sgstPaise,
+    igstPaise,
+    roundOffPaise: totalPaise - exact,
+    totalPaise,
+  };
+}
+
+/**
  * The money on one invoice, all in integer paise. Each line is students × price per student;
  * GST on the total taxable value, as CGST + SGST (half the rate each, each rounded) within
  * EakPustak's state or IGST outside it; then the total is rounded to the rupee (half up) and
@@ -280,23 +311,38 @@ export function invoiceAmounts(
   kind: 'intra' | 'inter',
 ) {
   const items = lines.map((l) => ({ ...l, amountPaise: l.unitPaise * students }));
-  const taxablePaise = items.reduce((s, l) => s + l.amountPaise, 0);
-  const half = divRound(taxablePaise * gstRateBp, 20_000);
-  const cgstPaise = kind === 'intra' ? half : 0;
-  const sgstPaise = kind === 'intra' ? half : 0;
-  const igstPaise = kind === 'inter' ? divRound(taxablePaise * gstRateBp, 10_000) : 0;
-  const exact = taxablePaise + cgstPaise + sgstPaise + igstPaise;
-  const totalPaise = divRound(exact, 100) * 100;
-  return {
-    items,
-    taxablePaise,
-    cgstPaise,
-    sgstPaise,
-    igstPaise,
-    roundOffPaise: totalPaise - exact,
-    totalPaise,
-  };
+  const taxable = items.reduce((s, l) => s + l.amountPaise, 0);
+  return { items, ...taxOn(taxable, gstRateBp, kind) };
 }
+
+/* ── Messaging usage invoices (communication.md §13 (26)–(30)): one a month per school ── */
+
+export const USAGE_LINE_KINDS = ['sms', 'email'] as const;
+export type UsageLineKind = (typeof USAGE_LINE_KINDS)[number];
+
+export interface UsageLineInput {
+  name: string;
+  kind: UsageLineKind;
+  /** SMS parts or emails. */
+  quantity: number;
+  /** Per SMS part / email, before GST. */
+  unitPaise: number;
+}
+
+/** The money on a usage invoice: each line quantity × price, then GST as on yearly invoices. */
+export function usageInvoiceAmounts(
+  lines: readonly UsageLineInput[],
+  gstRateBp: number,
+  kind: 'intra' | 'inter',
+) {
+  const items = lines.map((l) => ({ ...l, amountPaise: l.unitPaise * l.quantity }));
+  const taxable = items.reduce((s, l) => s + l.amountPaise, 0);
+  return { items, ...taxOn(taxable, gstRateBp, kind) };
+}
+
+/** "2026-11-01" → "November 2026". */
+export const monthLabel = (isoDate: string) =>
+  `${MONTH_NAMES[Number(isoDate.slice(5, 7)) - 1]} ${isoDate.slice(0, 4)}`;
 
 /** Indian financial year of an ISO date: 2026-12-07 → "26-27", 2027-03-31 → "26-27". */
 export function financialYear(isoDate: string): string {
@@ -361,13 +407,19 @@ export function rupeesInWords(rupees: number): string {
   return parts.join(' ');
 }
 
+export const INVOICE_KINDS = ['yearly', 'messaging'] as const;
+export type InvoiceKind = (typeof INVOICE_KINDS)[number];
+
 export const InvoiceSchema = z.object({
   id: z.uuid(),
   number: z.string(),
   schoolId: z.uuid(),
   schoolName: z.string(),
+  /** yearly = app, per student per year; messaging = SMS / email usage for one month. */
+  kind: z.enum(INVOICE_KINDS),
   /** Invoice date (ISO): the count date, or the day raised if the server missed it. */
   issuedOn: z.string(),
+  /** yearly: the count date; messaging: the first day of the month billed. */
   countDate: z.string(),
   dueOn: z.string(),
   students: z.number().int(),
@@ -389,7 +441,9 @@ export const InvoiceSchema = z.object({
   lines: z.array(
     z.object({
       name: z.string(),
-      kind: z.enum(BILLING_KINDS),
+      kind: z.enum([...BILLING_KINDS, ...USAGE_LINE_KINDS]),
+      /** Messaging lines: SMS parts or emails (yearly lines use the invoice's students). */
+      quantity: z.number().int().optional(),
       unitPaise: z.number().int(),
       amountPaise: z.number().int(),
     }),
@@ -414,8 +468,15 @@ export type Invoice = z.infer<typeof InvoiceSchema>;
 
 export const InvoiceListSchema = z.object({
   data: z.array(InvoiceSchema),
-  /** Why plans can't be invoiced right now (no invoice details, no bill-to), per school. */
-  blocked: z.array(z.object({ schoolId: z.uuid(), schoolName: z.string(), reason: z.string() })),
+  /** Why plans or messaging usage can't be invoiced right now (no invoice details, no bill-to). */
+  blocked: z.array(
+    z.object({
+      schoolId: z.uuid(),
+      schoolName: z.string(),
+      kind: z.enum(INVOICE_KINDS),
+      reason: z.string(),
+    }),
+  ),
 });
 export const InvoiceListQuerySchema = z.object({ schoolId: z.uuid().optional() });
 export const InvoiceParamsSchema = z.object({ id: z.uuid() });

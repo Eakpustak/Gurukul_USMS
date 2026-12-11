@@ -1213,6 +1213,8 @@ export interface paths {
                                 /** Format: uuid */
                                 schoolId: string;
                                 schoolName: string;
+                                /** @enum {string} */
+                                kind: "yearly" | "messaging";
                                 issuedOn: string;
                                 countDate: string;
                                 dueOn: string;
@@ -1235,7 +1237,8 @@ export interface paths {
                                 lines: {
                                     name: string;
                                     /** @enum {string} */
-                                    kind: "package" | "addon";
+                                    kind: "package" | "addon" | "sms" | "email";
+                                    quantity?: number;
                                     unitPaise: number;
                                     amountPaise: number;
                                 }[];
@@ -1259,6 +1262,8 @@ export interface paths {
                                 /** Format: uuid */
                                 schoolId: string;
                                 schoolName: string;
+                                /** @enum {string} */
+                                kind: "yearly" | "messaging";
                                 reason: string;
                             }[];
                         };
@@ -1306,6 +1311,8 @@ export interface paths {
                             /** Format: uuid */
                             schoolId: string;
                             schoolName: string;
+                            /** @enum {string} */
+                            kind: "yearly" | "messaging";
                             issuedOn: string;
                             countDate: string;
                             dueOn: string;
@@ -1328,7 +1335,8 @@ export interface paths {
                             lines: {
                                 name: string;
                                 /** @enum {string} */
-                                kind: "package" | "addon";
+                                kind: "package" | "addon" | "sms" | "email";
+                                quantity?: number;
                                 unitPaise: number;
                                 amountPaise: number;
                             }[];
@@ -1682,6 +1690,7 @@ export interface paths {
                                 email: string | null;
                                 gstRateBp: number;
                                 sac: string;
+                                messagingSac: string | null;
                                 invoicePrefix: string;
                                 updatedAt: string;
                             } | null;
@@ -1708,6 +1717,7 @@ export interface paths {
                         email?: (string | null) | "";
                         gstRateBp: number;
                         sac: string;
+                        messagingSac?: (string | null) | "";
                         invoicePrefix: string;
                     };
                 };
@@ -1728,6 +1738,7 @@ export interface paths {
                                 email: string | null;
                                 gstRateBp: number;
                                 sac: string;
+                                messagingSac: string | null;
                                 invoicePrefix: string;
                                 updatedAt: string;
                             } | null;

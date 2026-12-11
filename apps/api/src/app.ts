@@ -38,7 +38,7 @@ import { SetupGuide } from './platform/setup.js';
 import { Services } from './platform/services.js';
 import { Messaging } from './platform/messaging.js';
 import { platformAdminRoutes } from './platform-admin/routes.js';
-import { raiseDueInvoices } from './platform-admin/invoices.js';
+import { raiseDueInvoices, raiseUsageInvoices } from './platform-admin/invoices.js';
 import { purgeDeletedSchools } from './platform-admin/service.js';
 
 export interface BuildOptions {
@@ -148,6 +148,9 @@ export async function buildApp({
   await app.register(platformAdminRoutes(ctx));
   ctx.scheduler.everyTick('platform.purge-deleted-schools', (now) => purgeDeletedSchools(ctx, now));
   ctx.scheduler.everyTick('platform.billing.raise-invoices', (now) => raiseDueInvoices(ctx, now));
+  ctx.scheduler.everyTick('platform.billing.raise-usage-invoices', (now) =>
+    raiseUsageInvoices(ctx, now),
+  );
 
   // Every module's routes are always mounted; non-core ones are wrapped with requireModule
   // so a disabled module answers 403 MODULE_DISABLED (MODULES.md §3, defence in depth).

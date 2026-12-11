@@ -2312,6 +2312,13 @@
                           "schoolName": {
                             "type": "string"
                           },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "yearly",
+                              "messaging"
+                            ]
+                          },
                           "issuedOn": {
                             "type": "string"
                           },
@@ -2404,8 +2411,15 @@
                                   "type": "string",
                                   "enum": [
                                     "package",
-                                    "addon"
+                                    "addon",
+                                    "sms",
+                                    "email"
                                   ]
+                                },
+                                "quantity": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
                                 },
                                 "unitPaise": {
                                   "type": "integer",
@@ -2507,6 +2521,7 @@
                           "number",
                           "schoolId",
                           "schoolName",
+                          "kind",
                           "issuedOn",
                           "countDate",
                           "dueOn",
@@ -2541,6 +2556,13 @@
                           "schoolName": {
                             "type": "string"
                           },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "yearly",
+                              "messaging"
+                            ]
+                          },
                           "reason": {
                             "type": "string"
                           }
@@ -2548,6 +2570,7 @@
                         "required": [
                           "schoolId",
                           "schoolName",
+                          "kind",
                           "reason"
                         ],
                         "additionalProperties": false
@@ -2607,6 +2630,13 @@
                     },
                     "schoolName": {
                       "type": "string"
+                    },
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "yearly",
+                        "messaging"
+                      ]
                     },
                     "issuedOn": {
                       "type": "string"
@@ -2700,8 +2730,15 @@
                             "type": "string",
                             "enum": [
                               "package",
-                              "addon"
+                              "addon",
+                              "sms",
+                              "email"
                             ]
+                          },
+                          "quantity": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
                           },
                           "unitPaise": {
                             "type": "integer",
@@ -2803,6 +2840,7 @@
                     "number",
                     "schoolId",
                     "schoolName",
+                    "kind",
                     "issuedOn",
                     "countDate",
                     "dueOn",
@@ -3744,6 +3782,12 @@
                             "sac": {
                               "type": "string"
                             },
+                            "messagingSac": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
                             "invoicePrefix": {
                               "type": "string"
                             },
@@ -3759,6 +3803,7 @@
                             "email",
                             "gstRateBp",
                             "sac",
+                            "messagingSac",
                             "invoicePrefix",
                             "updatedAt"
                           ],
@@ -3839,6 +3884,27 @@
                     "type": "string",
                     "pattern": "^99\\d{4}$"
                   },
+                  "messagingSac": {
+                    "anyOf": [
+                      {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "pattern": "^99\\d{4}$"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      {
+                        "type": "string",
+                        "enum": [
+                          ""
+                        ]
+                      }
+                    ]
+                  },
                   "invoicePrefix": {
                     "type": "string",
                     "pattern": "^[A-Z0-9]{1,5}$"
@@ -3896,6 +3962,12 @@
                             "sac": {
                               "type": "string"
                             },
+                            "messagingSac": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
                             "invoicePrefix": {
                               "type": "string"
                             },
@@ -3911,6 +3983,7 @@
                             "email",
                             "gstRateBp",
                             "sac",
+                            "messagingSac",
                             "invoicePrefix",
                             "updatedAt"
                           ],

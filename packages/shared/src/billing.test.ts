@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { financialYear, invoiceAmounts, lastCountDate, rupeesInWords } from './schemas/billing.js';
+import {
+  financialYear,
+  invoiceAmounts,
+  lastCountDate,
+  monthLabel,
+  rupeesInWords,
+  usageInvoiceAmounts,
+} from './schemas/billing.js';
 
 describe('invoice amounts', () => {
   const lines = [
@@ -24,6 +31,29 @@ describe('invoice amounts', () => {
     expect(a.cgstPaise + a.sgstPaise).toBe(0);
     expect(a.totalPaise).toBe(82_763_00);
     expect(invoiceAmounts(lines, 0, 1800, 'inter').totalPaise).toBe(0);
+  });
+});
+
+describe('messaging usage invoice amounts', () => {
+  it('quantity × price per line, then GST and rounding as on yearly invoices', () => {
+    const a = usageInvoiceAmounts(
+      [
+        { name: 'SMS', kind: 'sms', quantity: 1234, unitPaise: 23 },
+        { name: 'Email', kind: 'email', quantity: 7, unitPaise: 5 },
+      ],
+      1800,
+      'inter',
+    );
+    expect(a.items.map((i) => i.amountPaise)).toEqual([283_82, 35]);
+    expect(a.taxablePaise).toBe(284_17);
+    expect(a.igstPaise).toBe(51_15); // 51.1506 → 51.15
+    expect(a.cgstPaise + a.sgstPaise).toBe(0);
+    expect(a.totalPaise).toBe(335_00);
+    expect(a.roundOffPaise).toBe(335_00 - (284_17 + 51_15));
+  });
+  it('names the month', () => {
+    expect(monthLabel('2026-11-01')).toBe('November 2026');
+    expect(monthLabel('2027-01-01')).toBe('January 2027');
   });
 });
 
