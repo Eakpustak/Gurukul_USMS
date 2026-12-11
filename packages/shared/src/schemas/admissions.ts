@@ -17,6 +17,8 @@ export const ADMISSIONS_PERMISSIONS = {
   write: 'admissions:application:write',
   /** Set seats and the test stage per class, and offer beyond the seats (principal). */
   seats: 'admissions:seats:manage',
+  /** Turn the public online form on or off and set its year, intro and consent text (principal). */
+  form: 'admissions:form:manage',
 } as const;
 
 /** Stages an application goes through (admissions.md §13 (2), (5), (12)). */
@@ -151,6 +153,8 @@ export const ApplicationSchema = z.object({
   }),
   /** The student made from it, once admitted. */
   studentId: z.uuid().nullable(),
+  /** Online form: the consent wording the parent agreed to, and when. */
+  consent: z.object({ text: z.string(), at: z.string() }).nullable(),
   createdAt: z.string(),
 });
 export type Application = z.infer<typeof ApplicationSchema>;
@@ -246,3 +250,83 @@ export const ApplicationAdmitSchema = z.object({
     .refine((d) => d <= todayIst(), 'Date of birth is in the future'),
 });
 export type ApplicationAdmit = z.input<typeof ApplicationAdmitSchema>;
+
+/* ------------------------------------------------- public online form (slice 4) */
+
+/** Limits on the public form (admissions.md §13 (17)–(23)). */
+export const FORM_CODE_TTL_MIN = 10;
+export const FORM_CODE_TRIES = 3;
+export const FORM_CODES_PER_PHONE_HOUR = 3;
+export const FORM_CODES_PER_IP_HOUR = 10;
+export const FORM_APPLICATIONS_PER_PHONE_YEAR = 3;
+
+/** Default consent; `{school}` becomes the school's name. Schools may write their own. */
+export const DEFAULT_ADMISSION_CONSENT =
+  'I agree that {school} may use these details to process this admission and to contact me about it.';
+export const consentFor = (text: string | null | undefined, school: string) =>
+  (text?.trim() || DEFAULT_ADMISSION_CONSENT).replaceAll('{school}', school);
+
+export const FormSettingsSchema = z.object({
+  enabled: z.boolean(),
+  /** The year the form takes applications for (this year or a later one). */
+  yearId: z.uuid().nullable(),
+  /** Shown above the form, e.g. last date and documents to bring. */
+  intro: z.string().nullable(),
+  /** The school's own consent wording; null = the default. */
+  consentText: z.string().nullable(),
+  /** The wording parents see now ({school} filled in). */
+  consentShown: z.string(),
+  /** Path of the public page on the school's address. */
+  path: z.string(),
+  canManage: z.boolean(),
+});
+export type FormSettings = z.infer<typeof FormSettingsSchema>;
+
+export const FormSettingsPutSchema = z
+  .object({
+    enabled: z.boolean(),
+    yearId: z.uuid().nullable(),
+    intro: opt(z.string().trim().max(1000, 'Up to 1,000 characters')),
+    consentText: opt(
+      z.string().trim().min(20, 'At least 20 characters').max(1000, 'Up to 1,000 characters'),
+    ),
+  })
+  .refine((v) => !v.enabled || !!v.yearId, { path: ['yearId'], message: 'Choose the year' });
+export type FormSettingsPut = z.input<typeof FormSettingsPutSchema>;
+
+/** What the public page shows (no sign-in). */
+export const PublicFormSchema = z.object({
+  school: z.string(),
+  year: z.string(),
+  intro: z.string().nullable(),
+  consent: z.string(),
+  classes: z.array(z.object({ id: z.uuid(), label: z.string() })),
+  codeLength: z.number().int(),
+});
+export type PublicForm = z.infer<typeof PublicFormSchema>;
+
+export const PublicCodeRequestSchema = z.object({ phone: IndianMobileSchema });
+export const PublicCodeSentSchema = z.object({ ok: z.literal(true), expiresIn: z.number().int() });
+
+export const PublicApplicationSchema = z.object({
+  phone: IndianMobileSchema,
+  code: z
+    .string()
+    .trim()
+    .regex(/^\d{4,8}$/, 'Enter the code from the SMS'),
+  classId: z.uuid({ error: 'Choose the class' }),
+  firstName: personName,
+  lastName: opt(personName),
+  dob: z.iso
+    .date({ error: 'Enter the date of birth' })
+    .refine((d) => d <= todayIst(), 'Date of birth is in the future'),
+  gender: z.enum(GENDERS, { error: 'Choose a gender' }),
+  guardianName: personName,
+  guardianRelation: z.enum(RELATIONS, { error: 'Choose the relation' }),
+  guardianEmail: opt(z.email('Enter an email')),
+  previousSchool: opt(z.string().trim().max(120, 'Up to 120 characters')),
+  note: opt(Note),
+  consent: z.literal(true, { error: 'Tick the box to agree' }),
+});
+export type PublicApplication = z.input<typeof PublicApplicationSchema>;
+export const PublicApplicationDoneSchema = z.object({ number: z.string(), classLabel: z.string() });

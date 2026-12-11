@@ -138,6 +138,8 @@ model School {
 
   admissionApplications AdmissionApplication[]
   admissionClassPlans   AdmissionClassPlan[]
+  admissionSettings     AdmissionSettings?
+  admissionFormCodes    AdmissionFormCode[]
 
   staffLeaveTypes StaffLeaveType[]
   staffLeaves     StaffLeave[]

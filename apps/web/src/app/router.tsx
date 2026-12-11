@@ -103,9 +103,21 @@ const moduleRoutes = clientModules.flatMap((m) =>
   ),
 );
 
+// Public module pages (no sign-in, no shell): the page checks with its API that it is open.
+const publicModuleRoutes = clientModules.flatMap((m) =>
+  (m.publicRoutes ?? []).map((r) =>
+    createRoute({
+      getParentRoute: () => rootRoute,
+      path: r.path,
+      component: lazyRouteComponent(r.component),
+    }),
+  ),
+);
+
 const routeTree = rootRoute.addChildren([
   loginRoute,
   platformRoute,
+  ...publicModuleRoutes,
   appRoute.addChildren([
     dashboardRoute,
     modulesRoute,

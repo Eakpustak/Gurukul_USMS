@@ -11,6 +11,13 @@ import {
   ApplicationMoveSchema,
   ApplicationSchema,
   ApplicationUpdateSchema,
+  FormSettingsPutSchema,
+  FormSettingsSchema,
+  PublicApplicationDoneSchema,
+  PublicApplicationSchema,
+  PublicCodeRequestSchema,
+  PublicCodeSentSchema,
+  PublicFormSchema,
   SeatsPutSchema,
   SeatsQuerySchema,
   SeatsSchema,
@@ -18,11 +25,17 @@ import {
 import type { PlatformContext } from '../../../platform/context.js';
 import { auditMeta } from '../../../platform/http/meta.js';
 import { admissionsService } from '../services/admissions.service.js';
+import { formService } from '../services/form.service.js';
 
 /** Admissions (admissions.md §6): the office register of enquiries and applications. */
 export async function admissionsRoutes(app: FastifyInstance, ctx: PlatformContext) {
   const r = app.withTypeProvider<ZodTypeProvider>();
   const svc = admissionsService(ctx);
+  const form = formService(ctx, app.log);
+  // The public form has no sign-in: the school comes from its address; a tight rate limit too.
+  const open = {
+    config: { rateLimit: { max: ctx.config.AUTH_RATE_LIMIT_PER_MIN, timeWindow: '1 minute' } },
+  };
   const tags = ['admissions'];
   const read = {
     onRequest: [ctx.guards.authenticate],
@@ -131,6 +144,78 @@ export async function admissionsRoutes(app: FastifyInstance, ctx: PlatformContex
       },
     },
     (req) => svc.admit(req.principal!, req.params.id, req.body, auditMeta(req)),
+  );
+
+  r.get(
+    '/form',
+    {
+      ...read,
+      schema: {
+        tags,
+        summary: 'The public online form’s settings',
+        response: { 200: FormSettingsSchema },
+      },
+    },
+    (req) => form.settings(req.principal!),
+  );
+
+  r.put(
+    '/form',
+    {
+      onRequest: [ctx.guards.authenticate],
+      preValidation: [ctx.guards.requirePermission(P.form)],
+      schema: {
+        tags,
+        summary: 'Turn the public online form on or off; year, intro, consent (principal)',
+        body: FormSettingsPutSchema,
+        response: { 200: FormSettingsSchema },
+      },
+    },
+    (req) => form.setSettings(req.principal!, req.body, auditMeta(req)),
+  );
+
+  r.get(
+    '/public/form',
+    {
+      ...open,
+      schema: {
+        tags,
+        summary: 'Public: the school’s open admission form (no sign-in; 404 when closed)',
+        security: [],
+        response: { 200: PublicFormSchema },
+      },
+    },
+    () => form.publicForm(),
+  );
+
+  r.post(
+    '/public/code',
+    {
+      ...open,
+      schema: {
+        tags,
+        summary: 'Public: send a code to the parent’s mobile',
+        security: [],
+        body: PublicCodeRequestSchema,
+        response: { 200: PublicCodeSentSchema },
+      },
+    },
+    (req) => form.sendCode(req.body.phone, req.ip ?? null),
+  );
+
+  r.post(
+    '/public/applications',
+    {
+      ...open,
+      schema: {
+        tags,
+        summary: 'Public: apply with the mobile code and consent',
+        security: [],
+        body: PublicApplicationSchema,
+        response: { 201: PublicApplicationDoneSchema },
+      },
+    },
+    async (req, reply) => reply.code(201).send(await form.apply(req.body, auditMeta(req))),
   );
 
   r.get(

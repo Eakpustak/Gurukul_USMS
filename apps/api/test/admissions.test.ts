@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { todayIst } from '@usms/shared';
+import { smsOutbox } from '../src/modules/core-auth/index.js';
 import {
   bearer,
   createTestApp,
@@ -107,6 +108,8 @@ beforeAll(async () => {
 afterAll(async () => {
   await t.db.admissionApplication.deleteMany();
   await t.db.admissionClassPlan.deleteMany();
+  await t.db.admissionSettings.deleteMany();
+  await t.db.admissionFormCode.deleteMany();
   await resetSchoolData(t.db);
   await t.close();
 });
@@ -603,5 +606,151 @@ describe('admissions — admit as a student (slice 3)', () => {
         .statusCode,
     ).toBe(409);
     expect(await t.db.student.count()).toBe(before);
+  });
+});
+
+describe('admissions — public online form (slice 4)', () => {
+  const pub = (method: 'GET' | 'POST', url: string, payload?: object, ip = '10.0.0.1') =>
+    t.app.inject({ method, url: `/api/v1/admissions/public${url}`, payload, remoteAddress: ip });
+  const lastCode = (phone: string) =>
+    smsOutbox
+      .filter((m) => m.to === phone)
+      .at(-1)!
+      .text.slice(0, 6);
+  const ageCodes = () =>
+    t.db.$executeRaw`UPDATE adm_form_codes SET created_at = created_at - interval '2 hours'`;
+  const child = (over: object = {}) => ({
+    phone: '9811111111',
+    classId: cls.next1,
+    firstName: 'Meera',
+    lastName: 'Jena',
+    dob: '2021-02-03',
+    gender: 'female',
+    guardianName: 'Anil Jena',
+    guardianRelation: 'father',
+    consent: true,
+    ...over,
+  });
+  const apply = async (over: object = {}) => {
+    const phone = (over as { phone?: string }).phone ?? '9811111111';
+    expect((await pub('POST', '/code', { phone })).statusCode).toBe(200);
+    return pub('POST', '/applications', child({ code: lastCode(phone), ...over }));
+  };
+
+  it('is closed until the principal opens it for a year', async () => {
+    expect((await pub('GET', '/form')).statusCode).toBe(404);
+    expect((await pub('POST', '/code', { phone: '9811111111' })).statusCode).toBe(404);
+    const s = await ok(api('GET', '/admissions/form', office));
+    expect(s).toMatchObject({ enabled: false, canManage: false, path: '/apply' });
+    expect(s.consentShown).toMatch(/^I agree that .+ may use these details/);
+    const put = (body: object, token = principal) => api('PUT', '/admissions/form', token, body);
+    expect((await put({ enabled: true, yearId: nextYear }, office)).statusCode).toBe(403);
+    expect(await paths(put({ enabled: true, yearId: null }))).toEqual(['yearId']);
+    expect(await paths(put({ enabled: true, yearId: pastYear }))).toEqual(['yearId']);
+    expect(await paths(put({ enabled: true, yearId: nextYear, consentText: 'Too short' }))).toEqual(
+      ['consentText'],
+    );
+    const saved = await ok(
+      put({
+        enabled: true,
+        yearId: nextYear,
+        intro: 'Bring the birth certificate to the office.',
+        consentText: 'I agree that {school} may keep these details to process this admission.',
+      }),
+    );
+    expect(saved.consentShown).not.toContain('{school}');
+    const form = await ok(pub('GET', '/form'));
+    expect(form).toMatchObject({
+      year: (await ok(api('GET', '/admissions/options', office))).years[1].label,
+      intro: 'Bring the birth certificate to the office.',
+      consent: saved.consentShown,
+      codeLength: 6,
+    });
+    expect(form.classes.map((c: { label: string }) => c.label)).toEqual(['Class 1', 'Class 6']);
+  });
+
+  it('a parent applies with the mobile code and consent; the office is told', async () => {
+    smsOutbox.length = 0;
+    const bad = await pub('POST', '/applications', child({ code: '000000', consent: false }));
+    expect(bad.statusCode).toBe(400);
+    expect((await pub('POST', '/code', { phone: '9811111111' })).statusCode).toBe(200);
+    expect(smsOutbox.at(-1)!.text).toMatch(/code to apply for admission at/);
+    expect(await paths(pub('POST', '/applications', child({ code: '000000' })))).toEqual(['code']);
+    const res = await pub('POST', '/applications', child({ code: lastCode('9811111111') }));
+    expect(res.statusCode, res.body).toBe(201);
+    expect(res.json()).toMatchObject({ classLabel: 'Class 1' });
+    const number = res.json().number as string;
+    // The code works once.
+    expect(
+      await paths(
+        pub('POST', '/applications', child({ code: lastCode('9811111111'), firstName: 'Ravi' })),
+      ),
+    ).toEqual(['code']);
+
+    const [a] = (
+      await ok(api('GET', `/admissions/applications?yearId=${nextYear}&q=${number}`, office))
+    ).data;
+    expect(a).toMatchObject({
+      stage: 'applied',
+      source: 'online',
+      guardianPhone: '9811111111',
+      dob: '2021-02-03',
+    });
+    expect(a.consent.text).toMatch(/may keep these details/);
+    const note = await t.db.notification.findFirst({
+      where: { type: 'admissions.application.online' },
+      orderBy: { createdAt: 'desc' },
+    });
+    expect(note?.title).toBe(`Online application ${number}`);
+    expect(JSON.stringify(note)).not.toMatch(/Meera|Jena/);
+    const audit = await t.db.auditLog.findFirstOrThrow({
+      where: { action: 'admissions.application.create', entityId: a.id },
+    });
+    expect(audit.actorId).toBeNull();
+    expect(JSON.stringify(audit)).not.toMatch(/Meera|98111/);
+  });
+
+  it('three wrong tries spend the code', async () => {
+    await ageCodes();
+    expect((await pub('POST', '/code', { phone: '9822222222' })).statusCode).toBe(200);
+    const right = lastCode('9822222222');
+    for (let i = 0; i < 3; i++)
+      await pub(
+        'POST',
+        '/applications',
+        child({ phone: '9822222222', code: right === '111111' ? '222222' : '111111' }),
+      );
+    expect(
+      await paths(pub('POST', '/applications', child({ phone: '9822222222', code: right }))),
+    ).toEqual(['code']);
+  });
+
+  it('limits codes per mobile and per address, applications per mobile, and repeats', async () => {
+    await ageCodes();
+    for (let i = 0; i < 3; i++)
+      expect((await pub('POST', '/code', { phone: '9833333333' })).statusCode).toBe(200);
+    expect((await pub('POST', '/code', { phone: '9833333333' })).statusCode).toBe(429);
+    await ageCodes();
+    for (let i = 0; i < 10; i++)
+      expect(
+        (await pub('POST', '/code', { phone: `97000000${String(i).padStart(2, '0')}` }, '10.9.9.9'))
+          .statusCode,
+      ).toBe(200);
+    expect((await pub('POST', '/code', { phone: '9700000099' }, '10.9.9.9')).statusCode).toBe(429);
+
+    // The same child again from the same mobile.
+    await ageCodes();
+    const again = await apply();
+    expect(again.statusCode).toBe(409);
+    // Two more children are fine (three in all), a fourth isn't.
+    expect((await apply({ firstName: 'Neel', classId: cls.next6 })).statusCode).toBe(201);
+    expect((await apply({ firstName: 'Ojas' })).statusCode).toBe(201);
+    await ageCodes();
+    expect((await apply({ firstName: 'Pari' })).statusCode).toBe(409);
+  });
+
+  it('closing the form closes the public page', async () => {
+    await ok(api('PUT', '/admissions/form', principal, { enabled: false, yearId: nextYear }));
+    expect((await pub('GET', '/form')).statusCode).toBe(404);
   });
 });

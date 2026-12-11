@@ -48,7 +48,19 @@ When the parents accept the offer, open the application and click **Admit as stu
 
 The application shows **Admitted**, with a link to the student's profile, where you can add the rest of the details. A child admitted for next session is placed in next session's class only: they appear in **Students** with "joins" and the year, but not on this year's attendance registers or fees.
 
-> **Coming next:** an online form for parents, and form and admission fees.
+### The online admission form
+
+Parents can apply from their phone. The principal clicks **Set up** on the **Online form** card, turns on **Take applications online**, chooses the year, and can add a note for parents (last date, documents to bring). Parents agree to a consent before sending; you can write your own wording or keep the default.
+
+Share the link shown on the card (**Copy link**) on your website, WhatsApp or a poster. Parents choose the class, fill in the child's and their own details, get a code by SMS to confirm their mobile, tick the consent and send. They see their application number straight away.
+
+![The online admission form on a phone](../images/admissions-apply.png)
+
+Online applications arrive in the register as **Applied**, marked _Online form_, and the office and principal get a note in the app. The application shows the consent the parent agreed to and when. To stop misuse, one mobile can ask for 3 codes an hour and send up to 3 applications a year, and the same child can't be sent twice for the same class. Turn the form off when admissions close.
+
+> **Note:** SMS codes use your school's SMS setup. If SMS isn't set up, parents are asked to contact the office.
+
+> **Coming next:** form and admission fees.
 
 ## The student profile
 

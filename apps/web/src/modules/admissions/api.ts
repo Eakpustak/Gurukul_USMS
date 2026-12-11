@@ -6,6 +6,7 @@ import type {
   ApplicationCreate,
   ApplicationMove,
   ApplicationUpdate,
+  FormSettingsPut,
   SeatsPut,
 } from '@usms/shared';
 import { api, unwrap } from '../../lib/api';
@@ -102,5 +103,21 @@ export function useSaveSeats() {
   return useMutation({
     mutationFn: (body: SeatsPut) => unwrap(api.PUT('/api/v1/admissions/seats', { body })),
     onSuccess: () => qc.invalidateQueries({ queryKey: admissionsKey }),
+  });
+}
+
+export function useFormSettings() {
+  return useQuery({
+    queryKey: [...admissionsKey, 'form'],
+    queryFn: () => unwrap(api.GET('/api/v1/admissions/form')),
+  });
+}
+
+export function useSaveFormSettings() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: FormSettingsPut) =>
+      unwrap(api.PUT('/api/v1/admissions/form', { body: body as never })),
+    onSuccess: () => qc.invalidateQueries({ queryKey: [...admissionsKey, 'form'] }),
   });
 }

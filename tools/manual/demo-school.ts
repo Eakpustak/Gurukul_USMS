@@ -1286,6 +1286,14 @@ export async function seedDemoSchool(databaseUrl: string, filesDir: string) {
             ...(stage === 'withdrawn' ? { note: 'Family moving to Pune' } : {}),
           });
       }
+      // The online form is open for next year.
+      await api('principal', 'PUT', '/admissions/form', {
+        enabled: true,
+        yearId: next.id,
+        intro:
+          'Admissions are open till 31 January. Bring the birth certificate and two photos when the school calls you.',
+        consentText: null,
+      });
       // Ishita's parents accepted: admitted into next year's Class 1-A.
       const opts = await api('office', 'GET', '/admissions/options');
       const c1 = opts.years

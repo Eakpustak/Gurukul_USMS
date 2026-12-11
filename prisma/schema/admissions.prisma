@@ -37,6 +37,9 @@ model AdmissionApplication {
   note             String?
   /// The note given with the last move.
   stageNote        String?      @map("stage_note")
+  /// Online form: the exact consent wording the parent agreed to, and when (both or neither).
+  consentText      String?      @map("consent_text")
+  consentedAt      DateTime?    @map("consented_at") @db.Timestamptz
   /// The student made from it (students module; no FK across modules).
   studentId        String?      @unique @map("student_id") @db.Uuid
   stageChangedAt   DateTime     @default(now()) @map("stage_changed_at") @db.Timestamptz
@@ -73,4 +76,43 @@ model AdmissionClassPlan {
 
   @@unique([schoolId, yearId, classId])
   @@map("adm_class_plans")
+}
+
+/// Admissions settings of a school: the public online form (admissions.md §13 (17)–(23)).
+model AdmissionSettings {
+  id          String        @id @default(uuid(7)) @db.Uuid
+  /// Owning school (ADR-020). One row per school.
+  schoolId    String        @unique @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school      School        @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  formEnabled Boolean       @default(false) @map("form_enabled")
+  formYearId  String?       @map("form_year_id") @db.Uuid
+  formYear    AcademicYear? @relation(fields: [formYearId], references: [id], onDelete: Restrict)
+  intro       String?
+  /// The school's own consent wording; null = the default.
+  consentText String?       @map("consent_text")
+  updatedBy   String?       @map("updated_by") @db.Uuid
+  createdAt   DateTime      @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt   DateTime      @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@map("adm_settings")
+}
+
+/// Mobile codes for the public form (hashed; kept 30 days for the limits, then deleted).
+model AdmissionFormCode {
+  id        String    @id @default(uuid(7)) @db.Uuid
+  schoolId  String    @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school    School    @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  /// @pii 10-digit mobile.
+  phone     String
+  codeHash  String    @map("code_hash")
+  attempts  Int       @default(0)
+  expiresAt DateTime  @map("expires_at") @db.Timestamptz
+  usedAt    DateTime? @map("used_at") @db.Timestamptz
+  /// @pii requester's IP, for the per-IP limit.
+  ip        String?
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz
+
+  @@index([schoolId, phone, createdAt])
+  @@index([schoolId, ip, createdAt])
+  @@map("adm_form_codes")
 }

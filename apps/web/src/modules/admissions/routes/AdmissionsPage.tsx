@@ -1,5 +1,5 @@
 import { Link } from '@tanstack/react-router';
-import { Armchair, GraduationCap, Plus, Search, UserPlus } from 'lucide-react';
+import { Armchair, Copy, Globe, GraduationCap, Plus, Search, UserPlus } from 'lucide-react';
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import {
   ADMISSIONS_PERMISSIONS,
@@ -14,6 +14,8 @@ import {
   type AdmissionOptions,
   type AdmissionStage,
   type Application,
+  DEFAULT_ADMISSION_CONSENT,
+  type FormSettings,
   type Seats,
 } from '@usms/shared';
 import {
@@ -39,6 +41,8 @@ import {
   useAdmissionOptions,
   useApplicationAction,
   useApplications,
+  useFormSettings,
+  useSaveFormSettings,
   useSaveSeats,
   useSeats,
 } from '../api';
@@ -142,6 +146,7 @@ export default function AdmissionsPage() {
         </Card>
       ) : (
         <>
+          <OnlineFormCard years={opts.data.years} />
           {yearId ? <SeatsCard yearId={yearId} classId={classId} onPickClass={setClassId} /> : null}
           <div className="flex flex-wrap items-end gap-3">
             <Field label="Year">
@@ -600,6 +605,7 @@ function ApplicationSheet({
         ['Mobile', a.guardianPhone],
         ['Email', a.guardianEmail],
         ['Came by', ADMISSION_SOURCE_LABEL[a.source]],
+        ['Consent', a.consent ? `Agreed ${formatIst(a.consent.at)}: “${a.consent.text}”` : null],
         ['Note', a.note],
       ].filter((r): r is [string, string] => !!r[1]),
     [a],
@@ -1102,6 +1108,197 @@ function AdmitDialog({
             </Button>
             <Button type="submit" variant="primary" loading={act.isPending}>
               Admit as student
+            </Button>
+          </div>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+/** The public online form: open or closed, its link, and the principal's settings (slice 4). */
+function OnlineFormCard({ years }: { years: AdmissionOptions['years'] }) {
+  const q = useFormSettings();
+  const [editing, setEditing] = useState(false);
+  if (!q.data) return null;
+  const s = q.data;
+  const url = `${window.location.origin}${s.path}`;
+  const year = years.find((y) => y.id === s.yearId);
+  return (
+    <Card className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+      <div className="flex min-w-0 items-start gap-3">
+        <Globe aria-hidden className="mt-0.5 size-5 shrink-0 text-muted" />
+        <div className="min-w-0 text-sm">
+          <p className="font-medium">
+            Online form:{' '}
+            {s.enabled && year ? (
+              <span className="text-success">open for {year.label}</span>
+            ) : (
+              <span className="text-muted">closed</span>
+            )}
+          </p>
+          {s.enabled ? (
+            <p className="truncate text-muted">
+              Parents apply at <span className="font-mono text-text">{url}</span>
+            </p>
+          ) : (
+            <p className="text-muted">Parents can apply from their phone once it is open.</p>
+          )}
+        </div>
+      </div>
+      <div className="flex gap-2">
+        {s.enabled ? (
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() =>
+              void navigator.clipboard.writeText(url).then(() => toast.success('Link copied'))
+            }
+          >
+            <Copy aria-hidden /> Copy link
+          </Button>
+        ) : null}
+        {s.canManage ? (
+          <Button variant="outline" size="sm" onClick={() => setEditing(true)}>
+            Set up
+          </Button>
+        ) : null}
+      </div>
+      {s.canManage ? (
+        <FormSettingsDialog
+          open={editing}
+          onClose={() => setEditing(false)}
+          settings={s}
+          years={years}
+        />
+      ) : null}
+    </Card>
+  );
+}
+
+function FormSettingsDialog({
+  open,
+  onClose,
+  settings: s,
+  years,
+}: {
+  open: boolean;
+  onClose: () => void;
+  settings: FormSettings;
+  years: AdmissionOptions['years'];
+}) {
+  const save = useSaveFormSettings();
+  const initial = () => ({
+    enabled: s.enabled,
+    yearId: s.yearId ?? years.find((y) => !y.isCurrent)?.id ?? years[0]?.id ?? '',
+    intro: s.intro ?? '',
+    consentText: s.consentText ?? '',
+  });
+  const [f, setF] = useState(initial);
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  useEffect(() => {
+    if (!open) return;
+    setF(initial());
+    setErrors({});
+    // Reset only when the dialog opens.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
+
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    save.mutate(
+      {
+        enabled: f.enabled,
+        yearId: f.yearId || null,
+        intro: f.intro.trim() || null,
+        consentText: f.consentText.trim() || null,
+      },
+      {
+        onSuccess: (x) => {
+          toast.success(x.enabled ? 'Online form is open' : 'Online form is closed');
+          onClose();
+        },
+        onError: (err) => {
+          const fe = fieldErrors(err);
+          setErrors(fe);
+          if (!Object.keys(fe).length) toast.error(err.message);
+        },
+      },
+    );
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={(o) => (o ? undefined : onClose())}>
+      <DialogContent
+        variant="sheet"
+        className="sm:max-w-lg"
+        title="Online admission form"
+        description="Parents fill it in from their phone. Their mobile is checked with an SMS code, and they agree to the consent below. Applications arrive here as Applied."
+      >
+        <form onSubmit={submit} noValidate className="flex flex-col gap-4">
+          <label className="flex items-center justify-between gap-3 text-sm">
+            <span className="font-medium">Take applications online</span>
+            <Switch
+              checked={f.enabled}
+              onCheckedChange={(v) => setF((x) => ({ ...x, enabled: v }))}
+            />
+          </label>
+          <Field label="For the year" error={errors.yearId}>
+            {(p) => (
+              <select
+                {...p}
+                className={inputClass}
+                value={f.yearId}
+                onChange={(e) => setF((x) => ({ ...x, yearId: e.target.value }))}
+              >
+                {years.map((y) => (
+                  <option key={y.id} value={y.id}>
+                    {y.label}
+                    {y.isCurrent ? ' (this year)' : ''}
+                  </option>
+                ))}
+              </select>
+            )}
+          </Field>
+          <Field
+            label="Note at the top"
+            hint="Optional: last date, documents to bring, office hours"
+            error={errors.intro}
+          >
+            {(p) => (
+              <textarea
+                {...p}
+                rows={3}
+                maxLength={1000}
+                className={inputClass}
+                value={f.intro}
+                onChange={(e) => setF((x) => ({ ...x, intro: e.target.value }))}
+              />
+            )}
+          </Field>
+          <Field
+            label="Consent parents agree to"
+            hint="Leave blank for the default. {school} becomes your school’s name."
+            error={errors.consentText}
+          >
+            {(p) => (
+              <textarea
+                {...p}
+                rows={3}
+                maxLength={1000}
+                placeholder={DEFAULT_ADMISSION_CONSENT}
+                className={inputClass}
+                value={f.consentText}
+                onChange={(e) => setF((x) => ({ ...x, consentText: e.target.value }))}
+              />
+            )}
+          </Field>
+          <div className="flex justify-end gap-2">
+            <Button type="button" variant="outline" onClick={onClose}>
+              Cancel
+            </Button>
+            <Button type="submit" variant="primary" loading={save.isPending}>
+              Save
             </Button>
           </div>
         </form>

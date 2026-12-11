@@ -17,6 +17,15 @@ export interface ClientRoute {
   component: () => Promise<{ default: ComponentType }>;
 }
 
+/**
+ * A page anyone can open without signing in (e.g. the admissions form), outside the app shell.
+ * The page itself asks its public API whether it is open: the module may be off for the school.
+ */
+export interface ClientPublicRoute {
+  path: string;
+  component: () => Promise<{ default: ComponentType }>;
+}
+
 export interface ClientWidget {
   title: string;
   /** Bento footprint (DESIGN §5): 1×1, 2×1, 2×2. */
@@ -60,6 +69,7 @@ export interface ClientModule {
   key: string;
   nav?: ClientNavItem[];
   routes?: ClientRoute[];
+  publicRoutes?: ClientPublicRoute[];
   widgets?: Record<string, ClientWidget>;
   childCards?: Record<string, ClientChildCard>;
   studentPanels?: Record<string, ClientStudentPanel>;

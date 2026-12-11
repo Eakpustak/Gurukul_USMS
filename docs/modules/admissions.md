@@ -1,9 +1,9 @@
 # Module: `admissions` — Admissions
 
-- **Status:** In progress (slices 1–3)
-- **Phase:** 6 · **Owner:** EakPustak · **Version:** 0.3.0
+- **Status:** In progress (slices 1–4)
+- **Phase:** 6 · **Owner:** EakPustak · **Version:** 0.4.0
 - **Group:** lifecycle
-- **Depends on:** `academics`, `students`, `core.settings`, `core.notifications`, `core.rbac` · **Optional with:** `fees` (later slices)
+- **Depends on:** `academics`, `students`, `core.settings`, `core.notifications`, `core.rbac`, `core.auth` (SMS sender) · **Optional with:** `fees` (later slices)
 
 ## 1. Purpose
 
@@ -37,20 +37,29 @@ Run the new session's admissions inside the app instead of a register and a spre
 - Next year's admissions are made now: the student is placed in next year's section only, so they are not on this year's registers, attendance or fees. The Students list shows their class with "joins 2027-28".
 - Admitted is final: no more moves or edits (change the student's profile); admitted children keep their seat.
 
-**Out (for now):** the public form with a mobile code and consent (slice 4), the form fee and the admission fee (slice 5), notifications to parents, documents and photos, interviews scheduling, reports.
+**In (slice 4, public online form):**
+
+- The principal opens the **online form** for a year (this one or a later one), with an optional note at the top and the school's own consent wording (blank = the default). The register shows whether it is open and the link (`/apply` on the school's address) to share.
+- Parents open `/apply` without signing in, choose the class, give the child's name, date of birth and gender, their own name, relation and (optional) email, previous school and a note, get an **SMS code** on their mobile, tick the **consent** and send. The application arrives as **Applied** (Online form) with the wording they agreed to and when; the office and principal get an in-app note (number and class only).
+- Limits (§13 (20)): codes 3 per mobile and 10 per address an hour, valid 10 minutes with 3 tries; up to 3 applications per mobile a year; the same child, mobile and class only once.
+
+**Out (for now):** erasing details of applications that never became students (slice 5), the form fee and the admission fee (slice 6), notifications to parents, documents and photos, interviews scheduling, reports.
 
 ## 4. Screens
 
-| Screen                       | Role(s)                                                                  | Notes                                                                                                                                                                                                                                                                                                   |
-| ---------------------------- | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Admissions (`/admissions`)   | `admissions:application:read` (principal, office)                        | Year picker (current and later years). Stage tabs with counts (All, Enquiry, Applied, Test / interview, Offered, Admitted, Waitlisted, Rejected, Withdrawn). Class filter, search. Table: number, child, class, parent and mobile, stage, last moved. **New enquiry** (`admissions:application:write`). |
-| Application sheet            | read; edit and moves with write                                          | Details form; stage buttons for the moves allowed from where it is (§13 (5)), each with an optional note; when and who last moved it. Its class's seats and offers; **Offer beyond seats** for the principal when an offer is refused for seats.                                                        |
-| Seats card (on the register) | read; **Set seats and tests** with `admissions:seats:manage` (principal) | Per class: offered of seats (left or over), waitlisted, in progress, test on or off. Dialog: seats (blank = no limit) and a test switch per class.                                                                                                                                                      |
+| Screen                             | Role(s)                                                                  | Notes                                                                                                                                                                                                                                                                                                   |
+| ---------------------------------- | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Admissions (`/admissions`)         | `admissions:application:read` (principal, office)                        | Year picker (current and later years). Stage tabs with counts (All, Enquiry, Applied, Test / interview, Offered, Admitted, Waitlisted, Rejected, Withdrawn). Class filter, search. Table: number, child, class, parent and mobile, stage, last moved. **New enquiry** (`admissions:application:write`). |
+| Application sheet                  | read; edit and moves with write                                          | Details form; stage buttons for the moves allowed from where it is (§13 (5)), each with an optional note; when and who last moved it. Its class's seats and offers; **Offer beyond seats** for the principal when an offer is refused for seats.                                                        |
+| Online form card (on the register) | read; **Set up** with `admissions:form:manage` (principal)               | Open or closed, for which year, the link with **Copy link**. Dialog: on/off, year, note at the top, consent (blank = default).                                                                                                                                                                          |
+| Apply (`/apply`, public)           | anyone, no sign-in                                                       | School and year, the note, the form (child, parent, mobile with **Send code**), the consent tick, **Send application** → the application number. Mobile-first.                                                                                                                                          |
+| Seats card (on the register)       | read; **Set seats and tests** with `admissions:seats:manage` (principal) | Per class: offered of seats (left or over), waitlisted, in progress, test on or off. Dialog: seats (blank = no limit) and a test switch per class.                                                                                                                                                      |
 
 ## 5. Data
 
 - **`adm_applications`** (RLS): `id`, `school_id`, `year_id` → `academic_years`, `class_id` → `classes` (of that year), `seq` (unique per school and year), `stage` (enquiry | applied | test | offered | waitlisted | rejected | withdrawn; DB check), `source` (walk_in | phone | online), child `first_name`, `last_name`, `dob`, `gender`, `previous_school`, parent `guardian_name`, `guardian_relation`, `guardian_phone` (10 digits), `guardian_email`, `note`, `stage_note`, `stage_changed_at`, `stage_changed_by`, `created_by`, `updated_by`, timestamps. Child and parent fields are `@pii`. Indexes (school, year, stage), (school, year, class).
 - **`adm_class_plans`** (RLS, slice 2): `id`, `school_id`, `year_id` → `academic_years`, `class_id` → `classes`, `seats` (null = no limit; check 0–2000), `test` (default false), `updated_by`, timestamps; unique (school, year, class). No row = no limit and no test.
+- Slice 4: `adm_applications.consent_text`, `consented_at` (both or neither; online needs them). **`adm_settings`** (one per school): `form_enabled`, `form_year_id` → `academic_years`, `intro`, `consent_text`. **`adm_form_codes`**: `phone`, `code_hash` (HMAC), `attempts`, `expires_at`, `used_at`, `ip`, `created_at`; for the limits, deleted after 30 days (slice 5's daily job).
 - Slice 3: `adm_applications.student_id` (unique, no FK across modules), stage `admitted`; check admitted ⇔ student_id set.
 
 ## 6. API
@@ -63,12 +72,17 @@ Run the new session's admissions inside the app instead of a register and a spre
 | `PATCH /api/v1/admissions/applications/:id`                  | write                             | Details only (not the stage, year or number).                                                                                                                                                                                                        |
 | `POST /api/v1/admissions/applications/:id/stage`             | write                             | `{ stage, note?, beyondSeats? }`; 409 when the move isn't allowed from where it is, Test / interview is off for the class, or the seats are all offered (`reason: 'seats_full'`, `seats`, `offered`). `beyondSeats` needs `admissions:seats:manage`. |
 | `POST /api/v1/admissions/applications/:id/admit`             | write + `students:student:manage` | `ApplicationAdmit` `{ sectionId, rollNo?, admissionNo?, admittedOn?, gender, dob }` → `Application` (Admitted, `studentId`). 409 unless Offered; 400 for a section of another class. Uses the students public API `admitStudent`.                    |
+| `GET /api/v1/admissions/form`                                | read                              | `FormSettings`: open or not, year, intro, own consent, the wording shown, `path`, `canManage`.                                                                                                                                                       |
+| `PUT /api/v1/admissions/form`                                | form                              | `{ enabled, yearId, intro?, consentText? }` (principal); audited without the texts.                                                                                                                                                                  |
+| `GET /api/v1/admissions/public/form`                         | none                              | Public (school from the address): school, year, intro, consent, classes; 404 when closed or the module is off.                                                                                                                                       |
+| `POST /api/v1/admissions/public/code`                        | none                              | `{ phone }` → SMS code; 429 over the limits, 503 when the school can't send SMS.                                                                                                                                                                     |
+| `POST /api/v1/admissions/public/applications`                | none                              | `PublicApplication` (code, details, `consent: true`) → 201 `{ number, classLabel }`; 400 `code` for a wrong / used / expired code; 409 for a repeat or over 3 a year.                                                                                |
 | `GET /api/v1/admissions/seats?yearId`                        | read                              | `Seats`: per class seats, test, offered, waitlisted, in progress; `canManage`.                                                                                                                                                                       |
 | `PUT /api/v1/admissions/seats`                               | seats                             | `{ yearId, classes: [{ classId, seats, test }] }`; audits the classes that changed.                                                                                                                                                                  |
 
 ## 7. Permissions
 
-`admissions:application:read` and `admissions:application:write`: principal and office (`admin_staff`). `admissions:seats:manage` (set seats and tests, offer beyond the seats): principal. Super Admin has all. Teachers, accountants and parents have none.
+`admissions:application:read` and `admissions:application:write`: principal and office (`admin_staff`). `admissions:seats:manage` (set seats and tests, offer beyond the seats): principal. `admissions:form:manage` (open the online form, its year, note and consent): principal. The public form needs no sign-in. Super Admin has all. Teachers, accountants and parents have none.
 
 ## 8. Events
 
@@ -106,6 +120,19 @@ Applied in slice 1 (2026-12-11):
 6. Applications are for a year from the current one on and a class of that year, so next year's classes must exist (year rollover) before taking applications for them.
 7. Numbers run per school and year from A-0001 and never change.
 
+Decided 2026-12-11 for the online form (slice 4) and erasure (slice 5):
+
+17. **Consent:** the school's own wording, with a default (`I agree that {school} may use these details to process this admission and to contact me about it.`). The exact wording shown and the time are stored with each online application.
+18. **Fields:** required class, child's name, date of birth, gender, parent's name, relation and mobile (checked by an SMS code); optional email, previous school and a note. Everything else is collected on admission.
+19. **Erasure:** child and parent details of applications that never became students (rejected, withdrawn, or still open) are erased one year after their admission year ends; the number, class, stage and dates stay for counts (slice 5).
+20. **Limits:** codes 3 per mobile and 10 per address an hour, valid 10 minutes, 3 tries; up to 3 online applications per mobile a year; the same child (name), mobile and class only once.
+
+Applied in slice 4:
+
+21. The form is for one year at a time (this year or a later one), with all that year's classes. It closes by itself (404) when the module is off, the form is off or the year has ended.
+22. Online applications arrive as Applied, source Online form; the office and principal get an in-app note with the number and class only. The audit has no actor and no names.
+23. Code SMS go through the school's SMS setup (as sign-in codes). Unlike sign-in, a code request answers 429 over the limits and 503 when SMS can't be sent, since a code here reveals nothing about who is registered.
+
 Applied in slice 3 (decided 2026-12-11):
 
 12. An offered child for a later year is **admitted now** into that year's section (product owner's choice): the student exists from today, placed only in that year, so this year's registers, attendance and fees don't include them; the Students list shows "joins <year>".
@@ -123,6 +150,7 @@ Applied in slice 2 (2026-12-11):
 
 ## 14. Changelog
 
+- 0.4.0 — slice 4: public online form with SMS code, school consent, limits; Online form card.
 - 0.3.0 — slice 3: admit an offered application as a student (current or later year), Admitted stage.
 - 0.2.0 — slice 2: seats per class with the principal's override, Test / interview per class.
 - 0.1.0 — slice 1: office register of enquiries and applications per year and class, stages with notes, counts per stage, audited.

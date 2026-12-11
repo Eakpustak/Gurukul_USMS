@@ -25726,6 +25726,10 @@ export interface paths {
                                     admitted: number;
                                 };
                                 studentId: string | null;
+                                consent: {
+                                    text: string;
+                                    at: string;
+                                } | null;
                                 createdAt: string;
                             }[];
                             counts: {
@@ -25828,6 +25832,10 @@ export interface paths {
                                 admitted: number;
                             };
                             studentId: string | null;
+                            consent: {
+                                text: string;
+                                at: string;
+                            } | null;
                             createdAt: string;
                         };
                     };
@@ -25899,6 +25907,10 @@ export interface paths {
                                 admitted: number;
                             };
                             studentId: string | null;
+                            consent: {
+                                text: string;
+                                at: string;
+                            } | null;
                             createdAt: string;
                         };
                     };
@@ -25980,6 +25992,10 @@ export interface paths {
                                 admitted: number;
                             };
                             studentId: string | null;
+                            consent: {
+                                text: string;
+                                at: string;
+                            } | null;
                             createdAt: string;
                         };
                     };
@@ -26059,6 +26075,10 @@ export interface paths {
                                 admitted: number;
                             };
                             studentId: string | null;
+                            consent: {
+                                text: string;
+                                at: string;
+                            } | null;
                             createdAt: string;
                         };
                     };
@@ -26147,7 +26167,247 @@ export interface paths {
                                 admitted: number;
                             };
                             studentId: string | null;
+                            consent: {
+                                text: string;
+                                at: string;
+                            } | null;
                             createdAt: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admissions/form": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The public online form’s settings */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            enabled: boolean;
+                            yearId: string | null;
+                            intro: string | null;
+                            consentText: string | null;
+                            consentShown: string;
+                            path: string;
+                            canManage: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        /** Turn the public online form on or off; year, intro, consent (principal) */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        enabled: boolean;
+                        yearId: string | null;
+                        intro?: string | null;
+                        consentText?: string | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            enabled: boolean;
+                            yearId: string | null;
+                            intro: string | null;
+                            consentText: string | null;
+                            consentShown: string;
+                            path: string;
+                            canManage: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admissions/public/form": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Public: the school’s open admission form (no sign-in; 404 when closed) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            school: string;
+                            year: string;
+                            intro: string | null;
+                            consent: string;
+                            classes: {
+                                /** Format: uuid */
+                                id: string;
+                                label: string;
+                            }[];
+                            codeLength: number;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admissions/public/code": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Public: send a code to the parent’s mobile */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        phone: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            ok: true;
+                            expiresIn: number;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admissions/public/applications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Public: apply with the mobile code and consent */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        phone: string;
+                        code: string;
+                        /** Format: uuid */
+                        classId: string;
+                        firstName: string;
+                        lastName?: string | null;
+                        /** Format: date */
+                        dob: string;
+                        /** @enum {string} */
+                        gender: "male" | "female" | "other";
+                        guardianName: string;
+                        /** @enum {string} */
+                        guardianRelation: "father" | "mother" | "guardian" | "grandparent" | "other";
+                        guardianEmail?: string | null;
+                        previousSchool?: string | null;
+                        note?: string | null;
+                        /** @enum {boolean} */
+                        consent: true;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            number: string;
+                            classLabel: string;
                         };
                     };
                 };

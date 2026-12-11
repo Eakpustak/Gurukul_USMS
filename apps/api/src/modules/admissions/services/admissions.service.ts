@@ -128,6 +128,10 @@ export function admissionsService(ctx: PlatformContext) {
           admitted: counts.get(r.classId)?.get('admitted') ?? 0,
         },
         studentId: r.studentId,
+        consent:
+          r.consentText && r.consentedAt
+            ? { text: r.consentText, at: r.consentedAt.toISOString() }
+            : null,
         createdAt: r.createdAt.toISOString(),
       };
     });
