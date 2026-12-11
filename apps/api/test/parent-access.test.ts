@@ -318,8 +318,10 @@ describe('parent sign-in methods (per school)', () => {
     expect(res.statusCode, res.body).toBe(200);
     expect(res.json().parentMethods).toEqual(['phone_otp', 'email_otp', 'email_password']);
     expect((await api('GET', '/auth/methods')).json().parent).toHaveLength(3);
+    // The newest one: the audit log is append-only, so other test files leave rows behind.
     const audit = await t.db.auditLog.findFirstOrThrow({
       where: { action: 'auth.sign-in.update' },
+      orderBy: [{ at: 'desc' }, { id: 'desc' }],
     });
     expect(audit.after).toEqual({
       parentMethods: ['phone_otp', 'email_otp', 'email_password'],
