@@ -1,0 +1,79 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import type {
+  AdmissionStage,
+  Application,
+  ApplicationCreate,
+  ApplicationMove,
+  ApplicationUpdate,
+} from '@usms/shared';
+import { api, unwrap } from '../../lib/api';
+
+export const admissionsKey = ['admissions'] as const;
+
+export function useAdmissionOptions() {
+  return useQuery({
+    queryKey: [...admissionsKey, 'options'],
+    queryFn: () => unwrap(api.GET('/api/v1/admissions/options')),
+  });
+}
+
+export function useApplications(q: {
+  yearId: string | undefined;
+  stage?: AdmissionStage;
+  classId?: string;
+  q?: string;
+}) {
+  return useQuery({
+    queryKey: [...admissionsKey, 'list', q],
+    enabled: !!q.yearId,
+    placeholderData: (prev) => prev,
+    queryFn: () =>
+      unwrap(
+        api.GET('/api/v1/admissions/applications', {
+          params: {
+            query: {
+              yearId: q.yearId!,
+              ...(q.stage ? { stage: q.stage } : {}),
+              ...(q.classId ? { classId: q.classId } : {}),
+              ...(q.q ? { q: q.q } : {}),
+            },
+          },
+        }),
+      ),
+  });
+}
+
+type Action =
+  | { kind: 'create'; body: ApplicationCreate }
+  | { kind: 'update'; id: string; body: ApplicationUpdate }
+  | { kind: 'move'; id: string; body: ApplicationMove };
+
+/** Every change answers with the application; the register and counts are refetched. */
+export function useApplicationAction() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (a: Action): Promise<Application> => {
+      switch (a.kind) {
+        case 'create':
+          return unwrap(
+            api.POST('/api/v1/admissions/applications', { body: a.body as never }),
+          ) as never;
+        case 'update':
+          return unwrap(
+            api.PATCH('/api/v1/admissions/applications/{id}', {
+              params: { path: { id: a.id } },
+              body: a.body as never,
+            }),
+          ) as never;
+        case 'move':
+          return unwrap(
+            api.POST('/api/v1/admissions/applications/{id}/stage', {
+              params: { path: { id: a.id } },
+              body: a.body as never,
+            }),
+          ) as never;
+      }
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: [...admissionsKey, 'list'] }),
+  });
+}

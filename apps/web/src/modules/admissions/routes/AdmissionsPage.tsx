@@ -1,0 +1,686 @@
+import { Plus, Search, UserPlus } from 'lucide-react';
+import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import {
+  ADMISSIONS_PERMISSIONS,
+  ADMISSION_SOURCE_LABEL,
+  ADMISSION_STAGES,
+  ADMISSION_STAGE_LABEL,
+  GENDER_LABEL,
+  RELATIONS,
+  RELATION_LABEL,
+  type AdmissionOptions,
+  type AdmissionStage,
+  type Application,
+} from '@usms/shared';
+import {
+  Badge,
+  Button,
+  Card,
+  Dialog,
+  DialogContent,
+  EmptyState,
+  ErrorState,
+  Field,
+  Input,
+  Skeleton,
+  cn,
+  inputClass,
+  toast,
+} from '@usms/ui';
+import { ApiError } from '../../../lib/api';
+import { useCan } from '../../../lib/bootstrap';
+import { formatIst, timeAgo } from '../../../lib/format';
+import { useAdmissionOptions, useApplicationAction, useApplications } from '../api';
+
+/**
+ * Admissions register (admissions.md §4): enquiries and applications of a year by stage, with
+ * counts; a new enquiry, and one application's details and moves in a sheet.
+ */
+
+type Tone = 'neutral' | 'brand' | 'success' | 'warning' | 'danger';
+const STAGE_TONE: Record<AdmissionStage, Tone> = {
+  enquiry: 'neutral',
+  applied: 'brand',
+  test: 'brand',
+  offered: 'success',
+  waitlisted: 'warning',
+  rejected: 'danger',
+  withdrawn: 'neutral',
+};
+/** Button wording for a move to each stage. */
+const MOVE_LABEL: Record<AdmissionStage, string> = {
+  enquiry: 'Enquiry',
+  applied: 'Mark applied',
+  test: 'Test / interview',
+  offered: 'Offer a seat',
+  waitlisted: 'Waitlist',
+  rejected: 'Reject',
+  withdrawn: 'Withdrawn',
+};
+
+const fullName = (a: { firstName: string; lastName: string | null }) =>
+  [a.firstName, a.lastName].filter(Boolean).join(' ');
+
+/** Next year's admissions by default: the first year after the current one, if there is one. */
+const defaultYear = (o: AdmissionOptions) => {
+  const i = o.years.findIndex((y) => y.isCurrent);
+  return (o.years[i + 1] ?? o.years[i] ?? o.years[0])?.id ?? '';
+};
+
+export default function AdmissionsPage() {
+  const opts = useAdmissionOptions();
+  const canWrite = useCan(ADMISSIONS_PERMISSIONS.write);
+  const [yearId, setYearId] = useState('');
+  const [stage, setStage] = useState<AdmissionStage | 'all'>('all');
+  const [classId, setClassId] = useState('');
+  const [search, setSearch] = useState('');
+  const [q, setQ] = useState('');
+  const [adding, setAdding] = useState(false);
+  const [openId, setOpenId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (opts.data && !yearId) setYearId(defaultYear(opts.data));
+  }, [opts.data, yearId]);
+  // Search after a short pause in typing.
+  useEffect(() => {
+    const h = setTimeout(() => setQ(search.trim()), 250);
+    return () => clearTimeout(h);
+  }, [search]);
+
+  const year = opts.data?.years.find((y) => y.id === yearId);
+  const list = useApplications({
+    yearId: yearId || undefined,
+    ...(stage !== 'all' ? { stage } : {}),
+    ...(classId ? { classId } : {}),
+    ...(q ? { q } : {}),
+  });
+  const open = list.data?.data.find((a) => a.id === openId) ?? null;
+
+  if (opts.isError)
+    return <ErrorState detail={opts.error.message} onRetry={() => void opts.refetch()} />;
+
+  return (
+    <div className="flex flex-col gap-6">
+      <header className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="text-[2rem] font-semibold leading-tight">Admissions</h1>
+          <p className="text-sm text-muted">
+            Enquiries and applications for a year, from the first call to an offer.
+          </p>
+        </div>
+        {canWrite && year?.classes.length ? (
+          <Button variant="primary" onClick={() => setAdding(true)}>
+            <Plus aria-hidden /> New enquiry
+          </Button>
+        ) : null}
+      </header>
+
+      {!opts.data ? (
+        <Skeleton className="h-64" />
+      ) : !opts.data.years.length ? (
+        <Card>
+          <EmptyState icon={<UserPlus />} title="No academic year yet">
+            Add this year in Settings → Academic years, then the coming year when you start taking
+            admissions for it.
+          </EmptyState>
+        </Card>
+      ) : (
+        <>
+          <div className="flex flex-wrap items-end gap-3">
+            <Field label="Year">
+              {(p) => (
+                <select
+                  {...p}
+                  className={cn(inputClass, 'w-40')}
+                  value={yearId}
+                  onChange={(e) => {
+                    setYearId(e.target.value);
+                    setClassId('');
+                  }}
+                >
+                  {opts.data.years.map((y) => (
+                    <option key={y.id} value={y.id}>
+                      {y.label}
+                      {y.isCurrent ? ' (this year)' : ''}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </Field>
+            <Field label="Class">
+              {(p) => (
+                <select
+                  {...p}
+                  className={cn(inputClass, 'w-40')}
+                  value={classId}
+                  onChange={(e) => setClassId(e.target.value)}
+                >
+                  <option value="">All classes</option>
+                  {year?.classes.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.label}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </Field>
+            <div className="relative min-w-56 flex-1">
+              <label className="sr-only" htmlFor="adm-search">
+                Search
+              </label>
+              <Search
+                aria-hidden
+                className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted"
+              />
+              <Input
+                id="adm-search"
+                className="pl-9"
+                placeholder="Name, A-0012 or mobile"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+              />
+            </div>
+          </div>
+
+          <div role="tablist" aria-label="Stage" className="flex flex-wrap gap-1.5">
+            {(['all', ...ADMISSION_STAGES] as const).map((s) => {
+              const n = list.data?.counts[s];
+              return (
+                <button
+                  key={s}
+                  type="button"
+                  role="tab"
+                  aria-selected={stage === s}
+                  onClick={() => setStage(s)}
+                  className={cn(
+                    'rounded-full border px-3 py-1 text-sm transition-colors',
+                    stage === s
+                      ? 'border-brand bg-brand/10 text-text'
+                      : 'border-border text-muted hover:text-text',
+                  )}
+                >
+                  {s === 'all' ? 'All' : ADMISSION_STAGE_LABEL[s]}
+                  {n !== undefined ? <span className="ml-1.5 tabular-nums">{n}</span> : null}
+                </button>
+              );
+            })}
+          </div>
+
+          <Card className="overflow-hidden p-0">
+            {list.isError ? (
+              <ErrorState detail={list.error.message} onRetry={() => void list.refetch()} />
+            ) : !list.data ? (
+              <Skeleton className="m-4 h-40" />
+            ) : list.data.data.length === 0 ? (
+              <EmptyState icon={<UserPlus />} title="Nothing here yet">
+                {year && !year.classes.length
+                  ? `${year.label} has no classes yet. Set up its classes first (Classes → year rollover).`
+                  : q || stage !== 'all' || classId
+                    ? 'No application matches. Try another stage, class or search.'
+                    : 'Record each enquiry as it comes in, from a walk-in or a phone call.'}
+              </EmptyState>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[720px] text-sm">
+                  <thead className="border-b border-border text-left text-xs text-muted">
+                    <tr>
+                      <th className="px-4 py-2.5 font-medium">No.</th>
+                      <th className="px-3 py-2.5 font-medium">Child</th>
+                      <th className="px-3 py-2.5 font-medium">Class</th>
+                      <th className="px-3 py-2.5 font-medium">Parent</th>
+                      <th className="px-3 py-2.5 font-medium">Stage</th>
+                      <th className="px-4 py-2.5 font-medium">Last moved</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-border">
+                    {list.data.data.map((a) => (
+                      <tr key={a.id} className="hover:bg-surface-2/50">
+                        <td className="px-4 py-2.5 font-mono text-xs">{a.number}</td>
+                        <td className="px-3 py-2.5">
+                          <button
+                            type="button"
+                            className="font-medium text-brand-text underline-offset-2 hover:underline"
+                            onClick={() => setOpenId(a.id)}
+                          >
+                            {fullName(a)}
+                          </button>
+                        </td>
+                        <td className="px-3 py-2.5">{a.classLabel}</td>
+                        <td className="px-3 py-2.5">
+                          <span className="block">{a.guardianName}</span>
+                          <span className="tabular-nums text-xs text-muted">{a.guardianPhone}</span>
+                        </td>
+                        <td className="px-3 py-2.5">
+                          <Badge tone={STAGE_TONE[a.stage]}>{ADMISSION_STAGE_LABEL[a.stage]}</Badge>
+                        </td>
+                        <td className="px-4 py-2.5 text-muted">
+                          <time dateTime={a.stageChangedAt} title={formatIst(a.stageChangedAt)}>
+                            {timeAgo(a.stageChangedAt)}
+                          </time>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </Card>
+        </>
+      )}
+
+      {year ? (
+        <ApplicationForm
+          open={adding}
+          onClose={() => setAdding(false)}
+          year={year}
+          defaultClassId={classId}
+        />
+      ) : null}
+      {open && year ? (
+        <ApplicationSheet
+          application={open}
+          year={year}
+          canWrite={canWrite}
+          onClose={() => setOpenId(null)}
+        />
+      ) : null}
+    </div>
+  );
+}
+
+type Year = AdmissionOptions['years'][number];
+
+interface Form {
+  classId: string;
+  firstName: string;
+  lastName: string;
+  dob: string;
+  gender: string;
+  previousSchool: string;
+  guardianName: string;
+  guardianRelation: string;
+  guardianPhone: string;
+  guardianEmail: string;
+  note: string;
+  source: 'walk_in' | 'phone';
+  stage: 'enquiry' | 'applied';
+}
+
+const formOf = (a: Application | null, classId: string): Form => ({
+  classId: a?.classId ?? classId,
+  firstName: a?.firstName ?? '',
+  lastName: a?.lastName ?? '',
+  dob: a?.dob ?? '',
+  gender: a?.gender ?? '',
+  previousSchool: a?.previousSchool ?? '',
+  guardianName: a?.guardianName ?? '',
+  guardianRelation: a?.guardianRelation ?? 'mother',
+  guardianPhone: a?.guardianPhone ?? '',
+  guardianEmail: a?.guardianEmail ?? '',
+  note: a?.note ?? '',
+  source: 'walk_in',
+  stage: 'enquiry',
+});
+
+/** Problems from the server, by field. */
+const fieldErrors = (err: unknown) =>
+  Object.fromEntries(
+    (
+      (err instanceof ApiError ? (err.problem.errors ?? []) : []) as Array<{
+        path?: string;
+        message: string;
+      }>
+    ).map((x) => [String(x.path ?? '').replace(/^\/?body[./]?/, ''), x.message]),
+  );
+
+/** New enquiry, or changing an application's details. */
+function ApplicationForm({
+  open,
+  onClose,
+  year,
+  defaultClassId,
+  application = null,
+}: {
+  open: boolean;
+  onClose: () => void;
+  year: Year;
+  defaultClassId: string;
+  application?: Application | null;
+}) {
+  const act = useApplicationAction();
+  const [f, setF] = useState<Form>(() => formOf(application, defaultClassId));
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [formError, setFormError] = useState<string | null>(null);
+  useEffect(() => {
+    if (!open) return;
+    setF(formOf(application, defaultClassId));
+    setErrors({});
+    setFormError(null);
+    // Reset only when the dialog opens.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
+  const set = (k: keyof Form) => (e: { target: { value: string } }) =>
+    setF((x) => ({ ...x, [k]: e.target.value }));
+
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    const details = {
+      classId: f.classId,
+      firstName: f.firstName,
+      lastName: f.lastName,
+      dob: f.dob,
+      gender: f.gender,
+      previousSchool: f.previousSchool,
+      guardianName: f.guardianName,
+      guardianRelation: f.guardianRelation as Application['guardianRelation'],
+      guardianPhone: f.guardianPhone,
+      guardianEmail: f.guardianEmail,
+      note: f.note,
+    };
+    const done = {
+      onSuccess: (a: Application) => {
+        toast.success(application ? 'Saved' : `${a.number} recorded`, {
+          description: `${fullName(a)}, ${a.classLabel}`,
+        });
+        onClose();
+      },
+      onError: (err: Error) => {
+        const fe = fieldErrors(err);
+        setErrors(fe);
+        setFormError(Object.keys(fe).length ? null : err.message);
+      },
+    };
+    if (!f.classId) {
+      setErrors({ classId: 'Choose the class' });
+      return;
+    }
+    if (application)
+      act.mutate({ kind: 'update', id: application.id, body: details as never }, done);
+    else
+      act.mutate(
+        {
+          kind: 'create',
+          body: { ...details, yearId: year.id, source: f.source, stage: f.stage } as never,
+        },
+        done,
+      );
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={(o) => (o ? undefined : onClose())}>
+      <DialogContent
+        variant="sheet"
+        className="sm:max-w-xl"
+        title={application ? `Change ${application.number}` : 'New enquiry'}
+        description={`Admissions for ${year.label}. Only the office and the principal see these details.`}
+      >
+        <form onSubmit={submit} noValidate className="flex flex-col gap-4">
+          <Field label="Class wanted" error={errors.classId}>
+            {(p) => (
+              <select {...p} className={inputClass} value={f.classId} onChange={set('classId')}>
+                <option value="">Choose…</option>
+                {year.classes.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.label}
+                  </option>
+                ))}
+              </select>
+            )}
+          </Field>
+          <fieldset className="grid gap-4 sm:grid-cols-2">
+            <legend className="mb-2 text-sm font-medium">Child</legend>
+            <Field label="First name" error={errors.firstName}>
+              {(p) => <Input {...p} autoFocus value={f.firstName} onChange={set('firstName')} />}
+            </Field>
+            <Field label="Last name" hint="Optional" error={errors.lastName}>
+              {(p) => <Input {...p} value={f.lastName} onChange={set('lastName')} />}
+            </Field>
+            <Field label="Date of birth" hint="Optional" error={errors.dob}>
+              {(p) => <Input {...p} type="date" value={f.dob} onChange={set('dob')} />}
+            </Field>
+            <Field label="Gender" hint="Optional" error={errors.gender}>
+              {(p) => (
+                <select {...p} className={inputClass} value={f.gender} onChange={set('gender')}>
+                  <option value="">—</option>
+                  {Object.entries(GENDER_LABEL).map(([k, v]) => (
+                    <option key={k} value={k}>
+                      {v}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </Field>
+            <div className="sm:col-span-2">
+              <Field label="Previous school" hint="Optional" error={errors.previousSchool}>
+                {(p) => <Input {...p} value={f.previousSchool} onChange={set('previousSchool')} />}
+              </Field>
+            </div>
+          </fieldset>
+          <fieldset className="grid gap-4 sm:grid-cols-2">
+            <legend className="mb-2 text-sm font-medium">Parent or guardian</legend>
+            <Field label="Name" error={errors.guardianName}>
+              {(p) => <Input {...p} value={f.guardianName} onChange={set('guardianName')} />}
+            </Field>
+            <Field label="Relation" error={errors.guardianRelation}>
+              {(p) => (
+                <select
+                  {...p}
+                  className={inputClass}
+                  value={f.guardianRelation}
+                  onChange={set('guardianRelation')}
+                >
+                  {RELATIONS.map((r) => (
+                    <option key={r} value={r}>
+                      {RELATION_LABEL[r]}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </Field>
+            <Field label="Mobile" error={errors.guardianPhone}>
+              {(p) => (
+                <Input
+                  {...p}
+                  inputMode="tel"
+                  autoComplete="off"
+                  value={f.guardianPhone}
+                  onChange={set('guardianPhone')}
+                />
+              )}
+            </Field>
+            <Field label="Email" hint="Optional" error={errors.guardianEmail}>
+              {(p) => (
+                <Input
+                  {...p}
+                  type="email"
+                  value={f.guardianEmail}
+                  onChange={set('guardianEmail')}
+                />
+              )}
+            </Field>
+          </fieldset>
+          {!application ? (
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field label="Came by">
+                {(p) => (
+                  <select {...p} className={inputClass} value={f.source} onChange={set('source')}>
+                    <option value="walk_in">{ADMISSION_SOURCE_LABEL.walk_in}</option>
+                    <option value="phone">{ADMISSION_SOURCE_LABEL.phone}</option>
+                  </select>
+                )}
+              </Field>
+              <Field label="Stage">
+                {(p) => (
+                  <select {...p} className={inputClass} value={f.stage} onChange={set('stage')}>
+                    <option value="enquiry">Enquiry only</option>
+                    <option value="applied">Applied (form filled in)</option>
+                  </select>
+                )}
+              </Field>
+            </div>
+          ) : null}
+          <Field label="Note" hint="Optional" error={errors.note}>
+            {(p) => (
+              <textarea
+                {...p}
+                rows={2}
+                maxLength={500}
+                className={inputClass}
+                value={f.note}
+                onChange={set('note')}
+              />
+            )}
+          </Field>
+          {formError ? (
+            <p role="alert" className="text-sm text-danger">
+              {formError}
+            </p>
+          ) : null}
+          <div className="flex justify-end gap-2">
+            <Button type="button" variant="outline" onClick={onClose}>
+              Cancel
+            </Button>
+            <Button type="submit" variant="primary" loading={act.isPending}>
+              {application ? 'Save' : 'Record enquiry'}
+            </Button>
+          </div>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+/** One application: its details, where it stands, and the moves from there. */
+function ApplicationSheet({
+  application: a,
+  year,
+  canWrite,
+  onClose,
+}: {
+  application: Application;
+  year: Year;
+  canWrite: boolean;
+  onClose: () => void;
+}) {
+  const act = useApplicationAction();
+  const [note, setNote] = useState('');
+  const [editing, setEditing] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const reopening = a.stage === 'rejected' || a.stage === 'withdrawn';
+  const rows = useMemo(
+    () =>
+      [
+        ['Class wanted', a.classLabel],
+        ['Date of birth', a.dob],
+        ['Gender', a.gender ? GENDER_LABEL[a.gender] : null],
+        ['Previous school', a.previousSchool],
+        ['Parent', `${a.guardianName} (${RELATION_LABEL[a.guardianRelation]})`],
+        ['Mobile', a.guardianPhone],
+        ['Email', a.guardianEmail],
+        ['Came by', ADMISSION_SOURCE_LABEL[a.source]],
+        ['Note', a.note],
+      ].filter((r): r is [string, string] => !!r[1]),
+    [a],
+  );
+
+  const move = (stage: AdmissionStage) => {
+    setError(null);
+    act.mutate(
+      { kind: 'move', id: a.id, body: { stage, note: note.trim() || null } as never },
+      {
+        onSuccess: (x) => {
+          toast.success(`${x.number}: ${ADMISSION_STAGE_LABEL[x.stage]}`);
+          setNote('');
+        },
+        onError: (err) => setError(fieldErrors(err).note ?? err.message),
+      },
+    );
+  };
+
+  return (
+    <>
+      <Dialog open={!editing} onOpenChange={(o) => (o ? undefined : onClose())}>
+        <DialogContent
+          variant="sheet"
+          className="sm:max-w-lg"
+          title={`${a.number} · ${fullName(a)}`}
+          description={`${a.classLabel}, ${year.label}`}
+        >
+          <div className="flex flex-col gap-5 text-sm">
+            <div className="flex flex-wrap items-center gap-2">
+              <Badge tone={STAGE_TONE[a.stage]}>{ADMISSION_STAGE_LABEL[a.stage]}</Badge>
+              <span className="text-muted">
+                since{' '}
+                <time dateTime={a.stageChangedAt} title={formatIst(a.stageChangedAt)}>
+                  {timeAgo(a.stageChangedAt)}
+                </time>
+                {a.stageChangedBy ? ` · ${a.stageChangedBy}` : ''}
+              </span>
+            </div>
+            {a.stageNote ? (
+              <p className="rounded-[var(--radius-input)] bg-surface-2 p-3">{a.stageNote}</p>
+            ) : null}
+            <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5">
+              {rows.map(([k, v]) => (
+                <div key={k} className="contents">
+                  <dt className="text-muted">{k}</dt>
+                  <dd className="break-words">{v}</dd>
+                </div>
+              ))}
+            </dl>
+            {canWrite ? (
+              <section className="flex flex-col gap-3 border-t border-border pt-4">
+                <h3 className="font-medium">Move it on</h3>
+                <Field
+                  label={reopening ? 'Why it is reopened' : 'Note'}
+                  hint={reopening ? 'Needed to reopen' : 'Optional: shown with the stage'}
+                >
+                  {(p) => (
+                    <textarea
+                      {...p}
+                      rows={2}
+                      maxLength={500}
+                      className={inputClass}
+                      value={note}
+                      onChange={(e) => setNote(e.target.value)}
+                    />
+                  )}
+                </Field>
+                <div className="flex flex-wrap gap-2">
+                  {a.moves.map((s) => (
+                    <Button
+                      key={s}
+                      variant={s === 'rejected' || s === 'withdrawn' ? 'outline' : 'primary'}
+                      size="sm"
+                      loading={act.isPending && act.variables?.kind === 'move'}
+                      onClick={() => move(s)}
+                    >
+                      {reopening && s === 'applied' ? 'Reopen' : MOVE_LABEL[s]}
+                    </Button>
+                  ))}
+                </div>
+                {error ? (
+                  <p role="alert" className="text-danger">
+                    {error}
+                  </p>
+                ) : null}
+                <div>
+                  <Button variant="outline" size="sm" onClick={() => setEditing(true)}>
+                    Change details
+                  </Button>
+                </div>
+              </section>
+            ) : null}
+          </div>
+        </DialogContent>
+      </Dialog>
+      <ApplicationForm
+        open={editing}
+        onClose={() => setEditing(false)}
+        year={year}
+        defaultClassId={a.classId}
+        application={a}
+      />
+    </>
+  );
+}

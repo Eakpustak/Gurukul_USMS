@@ -74288,6 +74288,1371 @@
           }
         }
       }
+    },
+    "/api/v1/admissions/options": {
+      "get": {
+        "summary": "Years open for admissions, with their classes",
+        "tags": [
+          "admissions"
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "years": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "label": {
+                            "type": "string"
+                          },
+                          "isCurrent": {
+                            "type": "boolean"
+                          },
+                          "classes": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                },
+                                "label": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "label"
+                              ],
+                              "additionalProperties": false
+                            }
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "label",
+                          "isCurrent",
+                          "classes"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "years"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admissions/applications": {
+      "get": {
+        "summary": "Applications of a year, with counts per stage",
+        "tags": [
+          "admissions"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "query",
+            "name": "yearId",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "enquiry",
+                "applied",
+                "test",
+                "offered",
+                "waitlisted",
+                "rejected",
+                "withdrawn"
+              ]
+            },
+            "in": "query",
+            "name": "stage",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "query",
+            "name": "classId",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 60
+            },
+            "in": "query",
+            "name": "q",
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "number": {
+                            "type": "string"
+                          },
+                          "yearId": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "classId": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "classLabel": {
+                            "type": "string"
+                          },
+                          "stage": {
+                            "type": "string",
+                            "enum": [
+                              "enquiry",
+                              "applied",
+                              "test",
+                              "offered",
+                              "waitlisted",
+                              "rejected",
+                              "withdrawn"
+                            ]
+                          },
+                          "source": {
+                            "type": "string",
+                            "enum": [
+                              "walk_in",
+                              "phone",
+                              "online"
+                            ]
+                          },
+                          "firstName": {
+                            "type": "string"
+                          },
+                          "lastName": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "dob": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "gender": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "male",
+                                  "female",
+                                  "other"
+                                ]
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "previousSchool": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "guardianName": {
+                            "type": "string"
+                          },
+                          "guardianRelation": {
+                            "type": "string",
+                            "enum": [
+                              "father",
+                              "mother",
+                              "guardian",
+                              "grandparent",
+                              "other"
+                            ]
+                          },
+                          "guardianPhone": {
+                            "type": "string"
+                          },
+                          "guardianEmail": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "note": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "stageNote": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "stageChangedAt": {
+                            "type": "string"
+                          },
+                          "stageChangedBy": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "moves": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "enum": [
+                                "enquiry",
+                                "applied",
+                                "test",
+                                "offered",
+                                "waitlisted",
+                                "rejected",
+                                "withdrawn"
+                              ]
+                            }
+                          },
+                          "createdAt": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "number",
+                          "yearId",
+                          "classId",
+                          "classLabel",
+                          "stage",
+                          "source",
+                          "firstName",
+                          "lastName",
+                          "dob",
+                          "gender",
+                          "previousSchool",
+                          "guardianName",
+                          "guardianRelation",
+                          "guardianPhone",
+                          "guardianEmail",
+                          "note",
+                          "stageNote",
+                          "stageChangedAt",
+                          "stageChangedBy",
+                          "moves",
+                          "createdAt"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "counts": {
+                      "type": "object",
+                      "properties": {
+                        "all": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "enquiry": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "applied": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "test": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "offered": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "waitlisted": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "rejected": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "withdrawn": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        }
+                      },
+                      "required": [
+                        "all",
+                        "enquiry",
+                        "applied",
+                        "test",
+                        "offered",
+                        "waitlisted",
+                        "rejected",
+                        "withdrawn"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "counts"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Record an enquiry or application",
+        "tags": [
+          "admissions"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "yearId": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                  },
+                  "classId": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                  },
+                  "firstName": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 60,
+                    "pattern": "^[\\p{L}\\p{M} .'-]+$"
+                  },
+                  "lastName": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "dob": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "gender": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "previousSchool": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "guardianName": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 60,
+                    "pattern": "^[\\p{L}\\p{M} .'-]+$"
+                  },
+                  "guardianRelation": {
+                    "default": "mother",
+                    "type": "string",
+                    "enum": [
+                      "father",
+                      "mother",
+                      "guardian",
+                      "grandparent",
+                      "other"
+                    ]
+                  },
+                  "guardianPhone": {
+                    "type": "string"
+                  },
+                  "guardianEmail": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "note": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "source": {
+                    "default": "walk_in",
+                    "type": "string",
+                    "enum": [
+                      "walk_in",
+                      "phone"
+                    ]
+                  },
+                  "stage": {
+                    "default": "enquiry",
+                    "type": "string",
+                    "enum": [
+                      "enquiry",
+                      "applied"
+                    ]
+                  }
+                },
+                "required": [
+                  "yearId",
+                  "classId",
+                  "firstName",
+                  "guardianName",
+                  "guardianPhone"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "number": {
+                      "type": "string"
+                    },
+                    "yearId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "classId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "classLabel": {
+                      "type": "string"
+                    },
+                    "stage": {
+                      "type": "string",
+                      "enum": [
+                        "enquiry",
+                        "applied",
+                        "test",
+                        "offered",
+                        "waitlisted",
+                        "rejected",
+                        "withdrawn"
+                      ]
+                    },
+                    "source": {
+                      "type": "string",
+                      "enum": [
+                        "walk_in",
+                        "phone",
+                        "online"
+                      ]
+                    },
+                    "firstName": {
+                      "type": "string"
+                    },
+                    "lastName": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "dob": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "gender": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "male",
+                            "female",
+                            "other"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "previousSchool": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "guardianName": {
+                      "type": "string"
+                    },
+                    "guardianRelation": {
+                      "type": "string",
+                      "enum": [
+                        "father",
+                        "mother",
+                        "guardian",
+                        "grandparent",
+                        "other"
+                      ]
+                    },
+                    "guardianPhone": {
+                      "type": "string"
+                    },
+                    "guardianEmail": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "note": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "stageNote": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "stageChangedAt": {
+                      "type": "string"
+                    },
+                    "stageChangedBy": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "moves": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "enquiry",
+                          "applied",
+                          "test",
+                          "offered",
+                          "waitlisted",
+                          "rejected",
+                          "withdrawn"
+                        ]
+                      }
+                    },
+                    "createdAt": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "number",
+                    "yearId",
+                    "classId",
+                    "classLabel",
+                    "stage",
+                    "source",
+                    "firstName",
+                    "lastName",
+                    "dob",
+                    "gender",
+                    "previousSchool",
+                    "guardianName",
+                    "guardianRelation",
+                    "guardianPhone",
+                    "guardianEmail",
+                    "note",
+                    "stageNote",
+                    "stageChangedAt",
+                    "stageChangedBy",
+                    "moves",
+                    "createdAt"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admissions/applications/{id}": {
+      "get": {
+        "summary": "One application",
+        "tags": [
+          "admissions"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "number": {
+                      "type": "string"
+                    },
+                    "yearId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "classId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "classLabel": {
+                      "type": "string"
+                    },
+                    "stage": {
+                      "type": "string",
+                      "enum": [
+                        "enquiry",
+                        "applied",
+                        "test",
+                        "offered",
+                        "waitlisted",
+                        "rejected",
+                        "withdrawn"
+                      ]
+                    },
+                    "source": {
+                      "type": "string",
+                      "enum": [
+                        "walk_in",
+                        "phone",
+                        "online"
+                      ]
+                    },
+                    "firstName": {
+                      "type": "string"
+                    },
+                    "lastName": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "dob": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "gender": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "male",
+                            "female",
+                            "other"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "previousSchool": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "guardianName": {
+                      "type": "string"
+                    },
+                    "guardianRelation": {
+                      "type": "string",
+                      "enum": [
+                        "father",
+                        "mother",
+                        "guardian",
+                        "grandparent",
+                        "other"
+                      ]
+                    },
+                    "guardianPhone": {
+                      "type": "string"
+                    },
+                    "guardianEmail": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "note": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "stageNote": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "stageChangedAt": {
+                      "type": "string"
+                    },
+                    "stageChangedBy": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "moves": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "enquiry",
+                          "applied",
+                          "test",
+                          "offered",
+                          "waitlisted",
+                          "rejected",
+                          "withdrawn"
+                        ]
+                      }
+                    },
+                    "createdAt": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "number",
+                    "yearId",
+                    "classId",
+                    "classLabel",
+                    "stage",
+                    "source",
+                    "firstName",
+                    "lastName",
+                    "dob",
+                    "gender",
+                    "previousSchool",
+                    "guardianName",
+                    "guardianRelation",
+                    "guardianPhone",
+                    "guardianEmail",
+                    "note",
+                    "stageNote",
+                    "stageChangedAt",
+                    "stageChangedBy",
+                    "moves",
+                    "createdAt"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "summary": "Change an application’s details",
+        "tags": [
+          "admissions"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "classId": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                  },
+                  "firstName": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 60,
+                    "pattern": "^[\\p{L}\\p{M} .'-]+$"
+                  },
+                  "lastName": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "dob": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "gender": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "previousSchool": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "guardianName": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 60,
+                    "pattern": "^[\\p{L}\\p{M} .'-]+$"
+                  },
+                  "guardianRelation": {
+                    "type": "string",
+                    "enum": [
+                      "father",
+                      "mother",
+                      "guardian",
+                      "grandparent",
+                      "other"
+                    ]
+                  },
+                  "guardianPhone": {
+                    "type": "string"
+                  },
+                  "guardianEmail": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "note": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "number": {
+                      "type": "string"
+                    },
+                    "yearId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "classId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "classLabel": {
+                      "type": "string"
+                    },
+                    "stage": {
+                      "type": "string",
+                      "enum": [
+                        "enquiry",
+                        "applied",
+                        "test",
+                        "offered",
+                        "waitlisted",
+                        "rejected",
+                        "withdrawn"
+                      ]
+                    },
+                    "source": {
+                      "type": "string",
+                      "enum": [
+                        "walk_in",
+                        "phone",
+                        "online"
+                      ]
+                    },
+                    "firstName": {
+                      "type": "string"
+                    },
+                    "lastName": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "dob": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "gender": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "male",
+                            "female",
+                            "other"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "previousSchool": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "guardianName": {
+                      "type": "string"
+                    },
+                    "guardianRelation": {
+                      "type": "string",
+                      "enum": [
+                        "father",
+                        "mother",
+                        "guardian",
+                        "grandparent",
+                        "other"
+                      ]
+                    },
+                    "guardianPhone": {
+                      "type": "string"
+                    },
+                    "guardianEmail": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "note": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "stageNote": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "stageChangedAt": {
+                      "type": "string"
+                    },
+                    "stageChangedBy": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "moves": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "enquiry",
+                          "applied",
+                          "test",
+                          "offered",
+                          "waitlisted",
+                          "rejected",
+                          "withdrawn"
+                        ]
+                      }
+                    },
+                    "createdAt": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "number",
+                    "yearId",
+                    "classId",
+                    "classLabel",
+                    "stage",
+                    "source",
+                    "firstName",
+                    "lastName",
+                    "dob",
+                    "gender",
+                    "previousSchool",
+                    "guardianName",
+                    "guardianRelation",
+                    "guardianPhone",
+                    "guardianEmail",
+                    "note",
+                    "stageNote",
+                    "stageChangedAt",
+                    "stageChangedBy",
+                    "moves",
+                    "createdAt"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admissions/applications/{id}/stage": {
+      "post": {
+        "summary": "Move an application to another stage",
+        "tags": [
+          "admissions"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "stage": {
+                    "type": "string",
+                    "enum": [
+                      "enquiry",
+                      "applied",
+                      "test",
+                      "offered",
+                      "waitlisted",
+                      "rejected",
+                      "withdrawn"
+                    ]
+                  },
+                  "note": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                },
+                "required": [
+                  "stage"
+                ]
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "number": {
+                      "type": "string"
+                    },
+                    "yearId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "classId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "classLabel": {
+                      "type": "string"
+                    },
+                    "stage": {
+                      "type": "string",
+                      "enum": [
+                        "enquiry",
+                        "applied",
+                        "test",
+                        "offered",
+                        "waitlisted",
+                        "rejected",
+                        "withdrawn"
+                      ]
+                    },
+                    "source": {
+                      "type": "string",
+                      "enum": [
+                        "walk_in",
+                        "phone",
+                        "online"
+                      ]
+                    },
+                    "firstName": {
+                      "type": "string"
+                    },
+                    "lastName": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "dob": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "gender": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "male",
+                            "female",
+                            "other"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "previousSchool": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "guardianName": {
+                      "type": "string"
+                    },
+                    "guardianRelation": {
+                      "type": "string",
+                      "enum": [
+                        "father",
+                        "mother",
+                        "guardian",
+                        "grandparent",
+                        "other"
+                      ]
+                    },
+                    "guardianPhone": {
+                      "type": "string"
+                    },
+                    "guardianEmail": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "note": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "stageNote": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "stageChangedAt": {
+                      "type": "string"
+                    },
+                    "stageChangedBy": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "moves": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "enquiry",
+                          "applied",
+                          "test",
+                          "offered",
+                          "waitlisted",
+                          "rejected",
+                          "withdrawn"
+                        ]
+                      }
+                    },
+                    "createdAt": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "number",
+                    "yearId",
+                    "classId",
+                    "classLabel",
+                    "stage",
+                    "source",
+                    "firstName",
+                    "lastName",
+                    "dob",
+                    "gender",
+                    "previousSchool",
+                    "guardianName",
+                    "guardianRelation",
+                    "guardianPhone",
+                    "guardianEmail",
+                    "note",
+                    "stageNote",
+                    "stageChangedAt",
+                    "stageChangedBy",
+                    "moves",
+                    "createdAt"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "security": [

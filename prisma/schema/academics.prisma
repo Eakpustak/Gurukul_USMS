@@ -26,7 +26,8 @@ model SchoolClass {
   examResultClasses ExamResultClass[]
 
   // (academic_year_id, name, stream) is unique with NULLS NOT DISTINCT — see the migration SQL.
-  libraryTargets LibraryResourceTarget[]
+  libraryTargets        LibraryResourceTarget[]
+  admissionApplications AdmissionApplication[]
 
   @@index([academicYearId, sortOrder])
   @@map("classes")

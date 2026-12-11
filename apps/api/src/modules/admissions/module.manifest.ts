@@ -1,0 +1,29 @@
+import { defineModule } from '@usms/module-kit';
+import { ADMISSIONS_PERMISSIONS } from '@usms/shared';
+import type { PlatformContext } from '../../platform/context.js';
+import { admissionsRoutes } from './routes/admissions.routes.js';
+
+export default defineModule<PlatformContext>({
+  key: 'admissions',
+  name: 'Admissions',
+  description:
+    'Enquiries and applications for the new session, by class, from first call to offer.',
+  version: '0.1.0',
+  group: 'lifecycle',
+  icon: 'user-plus',
+  defaultEnabled: false,
+  dependsOn: ['academics', 'students', 'core.settings', 'core.notifications', 'core.rbac'],
+  pages: 1,
+  permissions: [
+    { key: ADMISSIONS_PERMISSIONS.read, description: 'See the admissions register' },
+    {
+      key: ADMISSIONS_PERMISSIONS.write,
+      description: 'Record enquiries and applications and move them between stages',
+    },
+  ],
+  flags: [],
+  widgets: [],
+  events: { publishes: [], subscribes: [] },
+  contract: { probe: { method: 'GET', url: '/api/v1/admissions/options' } },
+  routes: admissionsRoutes,
+});

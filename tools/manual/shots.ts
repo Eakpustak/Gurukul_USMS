@@ -134,6 +134,7 @@ const SHOTS: Shot[] = [
       `await click('Check who gets it'); await wait(900);`,
   },
   { name: 'events', who: 'office', path: () => '/events' },
+  { name: 'admissions', who: 'office', path: () => '/admissions', height: 900 },
   { name: 'homework', who: 'meena', path: (c) => `/homework?section=${c.ids.s8A}` },
   {
     name: 'homework-set',

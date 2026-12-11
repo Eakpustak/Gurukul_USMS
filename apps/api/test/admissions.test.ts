@@ -1,0 +1,275 @@
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { todayIst } from '@usms/shared';
+import {
+  bearer,
+  createTestApp,
+  createUser,
+  login,
+  resetSchoolData,
+  setModule,
+  type TestApp,
+} from './helpers.js';
+
+/** Admissions slice 1: the office register of enquiries and applications (admissions.md). */
+let t: TestApp;
+let admin: string;
+let office: string;
+let principal: string;
+let teacher: string;
+let accountant: string;
+let thisYear: string;
+let nextYear: string;
+let pastYear: string;
+const cls = {} as Record<'next1' | 'next6' | 'this6', string>;
+
+const TODAY = todayIst();
+const addDays = (iso: string, n: number) => {
+  const d = new Date(`${iso}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+};
+const api = (method: 'GET' | 'POST' | 'PATCH', url: string, token: string, payload?: object) =>
+  t.app.inject({ method, url: `/api/v1${url}`, headers: bearer(token), payload });
+const ok = async (p: ReturnType<typeof api>, code = 200) => {
+  const res = await p;
+  expect(res.statusCode, res.body).toBe(code);
+  return res.json();
+};
+const paths = async (p: ReturnType<typeof api>) => {
+  const res = await p;
+  expect(res.statusCode, res.body).toBe(400);
+  return res.json().errors.map((e: { path: string }) => e.path);
+};
+const year = (label: string, start: string, end: string, makeCurrent = false) =>
+  ok(
+    api('POST', '/academic-years', admin, { label, startDate: start, endDate: end, makeCurrent }),
+    201,
+  );
+const classesOf = async (yearId: string, names: string[]) => {
+  await ok(
+    api('POST', '/academics/classes/quick-setup', admin, {
+      yearId,
+      classes: names.map((name) => ({ name, sections: ['A'] })),
+    }),
+  );
+  return (await ok(api('GET', `/academics/classes?yearId=${yearId}`, admin))).data as Array<{
+    id: string;
+    name: string;
+  }>;
+};
+const enquiry = (over: object = {}) => ({
+  yearId: nextYear,
+  classId: cls.next1,
+  firstName: 'Aarav',
+  lastName: 'Mishra',
+  dob: '2021-06-10',
+  gender: 'male',
+  guardianName: 'Sunita Mishra',
+  guardianRelation: 'mother',
+  guardianPhone: '+91 98765 43210',
+  source: 'phone',
+  ...over,
+});
+
+beforeAll(async () => {
+  t = await createTestApp();
+  for (const m of ['academics', 'students', 'admissions']) await setModule(t, m, true);
+  await resetSchoolData(t.db);
+  admin = (await login(t.app, (await createUser(t.db, 'super_admin')).email)).token;
+  office = (await login(t.app, (await createUser(t.db, 'admin_staff')).email)).token;
+  principal = (await login(t.app, (await createUser(t.db, 'principal')).email)).token;
+  teacher = (await login(t.app, (await createUser(t.db, 'class_teacher')).email)).token;
+  accountant = (await login(t.app, (await createUser(t.db, 'accountant')).email)).token;
+
+  const start = addDays(TODAY, -100);
+  const y = Number(start.slice(0, 4));
+  const label = (n: number) => `${n}-${String((n + 1) % 100).padStart(2, '0')}`;
+  pastYear = (await year(label(y - 1), addDays(start, -365), addDays(start, -1))).id;
+  thisYear = (await year(label(y), start, addDays(start, 364), true)).id;
+  nextYear = (await year(label(y + 1), addDays(start, 365), addDays(start, 729))).id;
+  cls.this6 = (await classesOf(thisYear, ['6'])).find((c) => c.name === '6')!.id;
+  const next = await classesOf(nextYear, ['1', '6']);
+  cls.next1 = next.find((c) => c.name === '1')!.id;
+  cls.next6 = next.find((c) => c.name === '6')!.id;
+});
+
+afterAll(async () => {
+  await t.db.admissionApplication.deleteMany();
+  await resetSchoolData(t.db);
+  await t.close();
+});
+
+describe('admissions — register (slice 1)', () => {
+  it('offers this year and later ones with their classes; office and principal only', async () => {
+    const o = await ok(api('GET', '/admissions/options', office));
+    expect(o.years.map((x: { id: string }) => x.id)).toEqual([thisYear, nextYear]);
+    expect(o.years[1].classes.map((c: { label: string }) => c.label)).toEqual([
+      'Class 1',
+      'Class 6',
+    ]);
+    await ok(api('GET', '/admissions/options', principal));
+    expect((await api('GET', '/admissions/options', teacher)).statusCode).toBe(403);
+    expect((await api('GET', '/admissions/options', accountant)).statusCode).toBe(403);
+  });
+
+  it('the office records an enquiry: numbered per year, mobile tidied, counts updated', async () => {
+    const a = await ok(api('POST', '/admissions/applications', office, enquiry()), 201);
+    expect(a).toMatchObject({
+      number: 'A-0001',
+      classLabel: 'Class 1',
+      stage: 'enquiry',
+      source: 'phone',
+      guardianPhone: '9876543210',
+      moves: ['applied', 'rejected', 'withdrawn'],
+    });
+    const b = await ok(
+      api(
+        'POST',
+        '/admissions/applications',
+        principal,
+        enquiry({
+          firstName: 'Bina',
+          guardianName: 'Ravi Das',
+          classId: cls.next6,
+          stage: 'applied',
+          guardianPhone: '9123456780',
+        }),
+      ),
+      201,
+    );
+    expect(b.number).toBe('A-0002');
+    // Another year starts at A-0001 again.
+    const c = await ok(
+      api(
+        'POST',
+        '/admissions/applications',
+        office,
+        enquiry({ yearId: thisYear, classId: cls.this6, firstName: 'Chirag' }),
+      ),
+      201,
+    );
+    expect(c.number).toBe('A-0001');
+
+    const list = await ok(api('GET', `/admissions/applications?yearId=${nextYear}`, office));
+    expect(list.counts).toMatchObject({ all: 2, enquiry: 1, applied: 1, offered: 0 });
+    expect(list.data.map((x: { firstName: string }) => x.firstName).sort()).toEqual([
+      'Aarav',
+      'Bina',
+    ]);
+    const applied = await ok(
+      api('GET', `/admissions/applications?yearId=${nextYear}&stage=applied`, office),
+    );
+    expect(applied.data.map((x: { firstName: string }) => x.firstName)).toEqual(['Bina']);
+    expect(applied.counts.all).toBe(2);
+    for (const q of ['aarav', 'A-0001', '43210', 'sunita'])
+      expect(
+        (await ok(api('GET', `/admissions/applications?yearId=${nextYear}&q=${q}`, office))).data,
+        q,
+      ).toHaveLength(1);
+    const byClass = await ok(
+      api('GET', `/admissions/applications?yearId=${nextYear}&classId=${cls.next6}`, office),
+    );
+    expect(byClass.counts).toMatchObject({ all: 1, applied: 1 });
+  });
+
+  it('checks the year, class, mobile and date of birth; teachers can’t record', async () => {
+    expect(
+      await paths(api('POST', '/admissions/applications', office, enquiry({ yearId: pastYear }))),
+    ).toEqual(['yearId']);
+    expect(
+      await paths(api('POST', '/admissions/applications', office, enquiry({ classId: cls.this6 }))),
+    ).toEqual(['classId']);
+    expect(
+      await paths(
+        api('POST', '/admissions/applications', office, enquiry({ guardianPhone: '12345' })),
+      ),
+    ).toEqual(['guardianPhone']);
+    expect(
+      await paths(
+        api('POST', '/admissions/applications', office, enquiry({ dob: addDays(TODAY, 3) })),
+      ),
+    ).toEqual(['dob']);
+    // Online applications come from the public form only.
+    expect(
+      (await api('POST', '/admissions/applications', office, enquiry({ source: 'online' })))
+        .statusCode,
+    ).toBe(400);
+    expect((await api('POST', '/admissions/applications', teacher, enquiry())).statusCode).toBe(
+      403,
+    );
+  });
+
+  it('moves follow the stages; reopening needs a note; every move is audited without names', async () => {
+    const list = await ok(
+      api('GET', `/admissions/applications?yearId=${nextYear}&q=aarav`, office),
+    );
+    const id = list.data[0].id as string;
+    const move = (stage: string, note?: string, token = office) =>
+      api('POST', `/admissions/applications/${id}/stage`, token, {
+        stage,
+        ...(note ? { note } : {}),
+      });
+
+    // Enquiry can't jump to Offered.
+    expect((await move('offered')).statusCode).toBe(409);
+    expect((await ok(move('applied'))).stage).toBe('applied');
+    const tested = await ok(move('test', 'Interview on Saturday 10 am'));
+    expect(tested).toMatchObject({ stage: 'test', stageNote: 'Interview on Saturday 10 am' });
+    expect(tested.stageChangedBy).toEqual(expect.any(String));
+    expect((await ok(move('waitlisted'))).moves).toEqual(['offered', 'rejected', 'withdrawn']);
+    expect((await ok(move('offered', undefined, principal))).moves).toEqual([
+      'waitlisted',
+      'withdrawn',
+    ]);
+    expect((await move('rejected')).statusCode).toBe(409);
+    await ok(move('withdrawn', 'Family moved to Pune'));
+    expect(await paths(move('applied'))).toEqual(['note']);
+    expect((await ok(move('applied', 'They are staying after all'))).stage).toBe('applied');
+    expect((await move('test', undefined, teacher)).statusCode).toBe(403);
+
+    const trail = await t.db.auditLog.findMany({
+      where: { entity: 'admission_application', entityId: id },
+      orderBy: { at: 'asc' },
+    });
+    expect(trail.map((a) => a.action)).toEqual([
+      'admissions.application.create',
+      ...Array(6).fill('admissions.application.move'),
+    ]);
+    const text = JSON.stringify(trail);
+    expect(text).not.toMatch(/Aarav|Mishra|Sunita|98765|Pune|Saturday/);
+    expect(trail.at(-1)!.after).toMatchObject({
+      number: 'A-0001',
+      stage: 'applied',
+      withNote: true,
+    });
+  });
+
+  it('details can be changed (not the stage); the audit keeps which fields, not their values', async () => {
+    const [a] = (
+      await ok(api('GET', `/admissions/applications?yearId=${nextYear}&q=aarav`, office))
+    ).data;
+    const changed = await ok(
+      api('PATCH', `/admissions/applications/${a.id}`, office, {
+        classId: cls.next6,
+        guardianEmail: 'sunita@example.in',
+        previousSchool: 'Little Stars Play School',
+      }),
+    );
+    expect(changed).toMatchObject({
+      classLabel: 'Class 6',
+      guardianEmail: 'sunita@example.in',
+      stage: 'applied',
+    });
+    expect(
+      await paths(api('PATCH', `/admissions/applications/${a.id}`, office, { classId: cls.this6 })),
+    ).toEqual(['classId']);
+    expect((await api('PATCH', `/admissions/applications/${a.id}`, office, {})).statusCode).toBe(
+      400,
+    );
+    const audit = await t.db.auditLog.findFirstOrThrow({
+      where: { action: 'admissions.application.update', entityId: a.id },
+    });
+    expect(audit.after).toMatchObject({ changed: ['classId', 'guardianEmail', 'previousSchool'] });
+    expect(JSON.stringify(audit)).not.toMatch(/sunita@|Little Stars/);
+  });
+});
