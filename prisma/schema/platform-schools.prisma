@@ -136,6 +136,9 @@ model School {
   diaryLineRevisions DiaryLineRevision[]
   diaryAcks          DiaryAck[]
 
+  admissionApplications AdmissionApplication[]
+  admissionClassPlans   AdmissionClassPlan[]
+
   staffLeaveTypes StaffLeaveType[]
   staffLeaves     StaffLeave[]
   messagingPlan   MessagingPlan?

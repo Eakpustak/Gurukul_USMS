@@ -4,12 +4,15 @@ import {
   gstKind,
   invoiceAmounts,
   lastCountDate,
+  monthLabel,
+  usageInvoiceAmounts,
   type BillingPayment,
   type BillingPaymentClearSchema,
   type BillingPaymentCreateSchema,
   type Invoice,
   type InvoiceBalance,
   type InvoiceLineInput,
+  type UsageLineInput,
 } from '@usms/shared';
 import type { z } from 'zod';
 import type { PlatformContext } from '../platform/context.js';
@@ -85,6 +88,7 @@ export function invoiceView(r: InvoiceRow, payments: readonly PaymentRow[] = [])
     number: r.number,
     schoolId: r.schoolId,
     schoolName: r.schoolName,
+    kind: r.kind as Invoice['kind'],
     issuedOn: iso(r.issuedOn),
     countDate: iso(r.countDate),
     dueOn: iso(r.dueOn),
@@ -104,6 +108,43 @@ export function invoiceView(r: InvoiceRow, payments: readonly PaymentRow[] = [])
     createdAt: r.createdAt.toISOString(),
   };
 }
+
+type InvoiceData = Omit<
+  Parameters<Db['billingInvoice']['create']>[0]['data'],
+  'number' | 'financialYear' | 'seq'
+>;
+type Tx = Parameters<Parameters<Db['$transaction']>[0]>[0];
+
+/**
+ * Creates an invoice with the next number of the financial year of `issuedOn`, one numberer at a
+ * time across instances (advisory lock), so numbers have no gaps or repeats. Yearly and messaging
+ * invoices share the series (communication.md §13 (20)).
+ */
+async function createNumbered(tx: Tx, prefix: string, issuedOn: string, data: InvoiceData) {
+  const fy = financialYear(issuedOn);
+  await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext('platform_billing_invoice_no'))`;
+  const last = await tx.billingInvoice.aggregate({
+    where: { financialYear: fy },
+    _max: { seq: true },
+  });
+  const seq = (last._max.seq ?? 0) + 1;
+  return tx.billingInvoice.create({
+    data: {
+      ...data,
+      number: `${prefix}/${fy}/${String(seq).padStart(4, '0')}`,
+      financialYear: fy,
+      seq,
+    },
+  });
+}
+
+const supplierOf = (s: NonNullable<Awaited<ReturnType<Db['billingSettings']['findUnique']>>>) => ({
+  legalName: s.legalName,
+  gstin: s.gstin,
+  stateCode: s.stateCode,
+  address: s.address,
+  email: s.email,
+});
 
 /**
  * Plans and why each can't be invoiced yet, if it can't: no invoice details, or no bill-to.
@@ -151,7 +192,13 @@ export async function raiseDueInvoices(ctx: PlatformContext, now = new Date()) {
       const countDate = lastCountDate(today, x.plan.countMonth, x.plan.countDay);
       if (countDate < iso(x.plan.billingStartsOn)) continue;
       const exists = await db.billingInvoice.findUnique({
-        where: { schoolId_countDate: { schoolId: x.school.id, countDate: asDate(countDate) } },
+        where: {
+          schoolId_kind_countDate: {
+            schoolId: x.school.id,
+            kind: 'yearly',
+            countDate: asDate(countDate),
+          },
+        },
         select: { id: true },
       });
       if (!exists) due.push({ ...x, countDate });
@@ -180,58 +227,210 @@ export async function raiseDueInvoices(ctx: PlatformContext, now = new Date()) {
         settings.gstRateBp,
         gstKind(settings.stateCode, billTo.stateCode),
       );
-      const fy = financialYear(today);
       try {
-        const row = await db.$transaction(async (tx) => {
-          // One numberer at a time across instances, so numbers have no gaps or repeats.
-          await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext('platform_billing_invoice_no'))`;
-          const last = await tx.billingInvoice.aggregate({
-            where: { financialYear: fy },
-            _max: { seq: true },
-          });
-          const seq = (last._max.seq ?? 0) + 1;
-          return tx.billingInvoice.create({
-            data: {
-              number: `${settings.invoicePrefix}/${fy}/${String(seq).padStart(4, '0')}`,
-              financialYear: fy,
-              seq,
-              schoolId: school.id,
-              schoolSlug: school.slug,
-              schoolName: school.name,
-              countDate: asDate(countDate),
-              issuedOn: asDate(today),
-              dueOn: asDate(addDays(today, GRACE_DAYS)),
-              students,
-              supplier: {
-                legalName: settings.legalName,
-                gstin: settings.gstin,
-                stateCode: settings.stateCode,
-                address: settings.address,
-                email: settings.email,
-              },
-              billTo,
-              sac: settings.sac,
-              gstRateBp: settings.gstRateBp,
-              lines: money.items.map(({ name, kind, unitPaise, amountPaise }) => ({
-                name,
-                kind,
-                unitPaise,
-                amountPaise,
-              })),
-              taxablePaise: money.taxablePaise,
-              cgstPaise: money.cgstPaise,
-              sgstPaise: money.sgstPaise,
-              igstPaise: money.igstPaise,
-              roundOffPaise: money.roundOffPaise,
-              totalPaise: money.totalPaise,
-            },
-          });
-        });
+        const row = await db.$transaction((tx) =>
+          createNumbered(tx, settings.invoicePrefix, today, {
+            kind: 'yearly',
+            schoolId: school.id,
+            schoolSlug: school.slug,
+            schoolName: school.name,
+            countDate: asDate(countDate),
+            issuedOn: asDate(today),
+            dueOn: asDate(addDays(today, GRACE_DAYS)),
+            students,
+            supplier: supplierOf(settings),
+            billTo,
+            sac: settings.sac,
+            gstRateBp: settings.gstRateBp,
+            lines: money.items.map(({ name, kind, unitPaise, amountPaise }) => ({
+              name,
+              kind,
+              unitPaise,
+              amountPaise,
+            })),
+            taxablePaise: money.taxablePaise,
+            cgstPaise: money.cgstPaise,
+            sgstPaise: money.sgstPaise,
+            igstPaise: money.igstPaise,
+            roundOffPaise: money.roundOffPaise,
+            totalPaise: money.totalPaise,
+          }),
+        );
         await platformRepo.audit(db, {
           operatorId: null,
           action: 'platform.billing.invoice.raise',
           schoolId: school.id,
           detail: { number: row.number, students, totalPaise: row.totalPaise },
+          ip: null,
+        });
+        raised.push(invoiceView(row));
+      } catch (e) {
+        if (isUniqueViolation(e)) continue; // another instance raised it first
+        throw e;
+      }
+    }
+    return raised;
+  });
+}
+
+/** First day of the IST month `n` months before the one containing `isoDay`. */
+const monthStart = (isoDay: string, back: number) => {
+  const y = Number(isoDay.slice(0, 4));
+  const m = Number(isoDay.slice(5, 7)) - 1 - back;
+  const d = new Date(Date.UTC(y, m, 1));
+  return iso(d);
+};
+
+/**
+ * Messaging usage still to invoice: billed messages with a price whose sent units aren't all on
+ * an invoice yet, and per school why it can't be invoiced, if it can't. Schools being deleted or
+ * erased are never invoiced.
+ */
+async function usageWithBlocks(db: Db, upTo?: string) {
+  const [settings, rows, plans, schools] = await Promise.all([
+    db.billingSettings.findUnique({ where: { id: 1 } }),
+    db.messagingUsage.findMany({
+      where: {
+        mode: 'billed',
+        unitPrice: { gt: 0 },
+        units: { gt: db.messagingUsage.fields.invoicedUnits },
+        ...(upTo ? { month: { lte: asDate(upTo) } } : {}),
+      },
+      orderBy: [{ month: 'asc' }, { channel: 'desc' }, { unitPrice: 'asc' }],
+    }),
+    db.billingPlan.findMany({
+      select: {
+        schoolId: true,
+        billToName: true,
+        billToAddress: true,
+        billToState: true,
+        billToGstin: true,
+      },
+    }),
+    platformRepo.schools(db),
+  ]);
+  const planOf = new Map(plans.map((p) => [p.schoolId, p]));
+  const byId = new Map(schools.map((s) => [s.id, s]));
+  const pending = new Map<string, typeof rows>();
+  for (const r of rows) pending.set(r.schoolId, [...(pending.get(r.schoolId) ?? []), r]);
+  return {
+    settings,
+    schools: [...pending].flatMap(([schoolId, usage]) => {
+      const school = byId.get(schoolId);
+      if (!school || school.deleteAfter) return [];
+      const plan = planOf.get(schoolId);
+      const reason = !settings
+        ? 'Invoice details aren’t set up (Billing → Invoice details)'
+        : !settings.messagingSac
+          ? 'No SAC for messaging yet (Billing → Invoice details)'
+          : !plan?.billToName || !plan.billToAddress || !plan.billToState
+            ? 'Messages to invoice but no bill-to: give the school a billing plan with a bill-to'
+            : null;
+      return [{ school, plan, usage, reason }];
+    }),
+  };
+}
+
+/**
+ * Raises the monthly messaging usage invoices that are due (communication.md §13 (26)–(30)).
+ * From the 2nd of each month (IST) the month before is billed, so a send on the last day has
+ * settled. Each school's invoice for that month holds every billed SMS part and email not on an
+ * invoice yet, from that month or before (a failed send sent again later, or months the server
+ * missed), one line per month, channel and price. Nothing is raised for a school with nothing to
+ * pay. Idempotent and safe on many instances: one invoice per school and month (unique key), the
+ * usage marked invoiced in the same transaction. Returns the invoices raised.
+ */
+export async function raiseUsageInvoices(ctx: PlatformContext, now = new Date()) {
+  const db = ctx.db;
+  return tenant.platform(async () => {
+    const today = istDay(now);
+    const period = monthStart(today, Number(today.slice(8, 10)) >= 2 ? 1 : 2);
+    const { settings, schools } = await usageWithBlocks(db, period);
+    if (!settings?.messagingSac) return [];
+    const sac = settings.messagingSac;
+    const raised: Invoice[] = [];
+    for (const { school, plan, usage, reason } of schools) {
+      if (reason || !plan) continue;
+      const exists = await db.billingInvoice.findUnique({
+        where: {
+          schoolId_kind_countDate: {
+            schoolId: school.id,
+            kind: 'messaging',
+            countDate: asDate(period),
+          },
+        },
+        select: { id: true },
+      });
+      if (exists) continue; // what's left waits for next month's invoice
+      const lines: UsageLineInput[] = [];
+      for (const r of usage) {
+        const month = iso(r.month);
+        const channel = r.channel as 'sms' | 'email';
+        const name = `${channel === 'sms' ? 'SMS, per part' : 'Email'} · ${monthLabel(month)}`;
+        const line = lines.find((l) => l.name === name && l.unitPaise === r.unitPrice);
+        const qty = r.units - r.invoicedUnits;
+        if (line) line.quantity += qty;
+        else lines.push({ name, kind: channel, quantity: qty, unitPaise: r.unitPrice });
+      }
+      const billTo = {
+        name: plan.billToName!,
+        address: plan.billToAddress!,
+        stateCode: plan.billToState!,
+        gstin: plan.billToGstin,
+      };
+      const money = usageInvoiceAmounts(
+        lines,
+        settings.gstRateBp,
+        gstKind(settings.stateCode, billTo.stateCode),
+      );
+      if (money.taxablePaise <= 0) continue;
+      try {
+        const row = await db.$transaction(async (tx) => {
+          const inv = await createNumbered(tx, settings.invoicePrefix, today, {
+            kind: 'messaging',
+            schoolId: school.id,
+            schoolSlug: school.slug,
+            schoolName: school.name,
+            countDate: asDate(period),
+            issuedOn: asDate(today),
+            dueOn: asDate(addDays(today, GRACE_DAYS)),
+            students: 0,
+            supplier: supplierOf(settings),
+            billTo,
+            sac,
+            gstRateBp: settings.gstRateBp,
+            lines: money.items.map(({ name, kind, quantity, unitPaise, amountPaise }) => ({
+              name,
+              kind,
+              quantity,
+              unitPaise,
+              amountPaise,
+            })),
+            taxablePaise: money.taxablePaise,
+            cgstPaise: money.cgstPaise,
+            sgstPaise: money.sgstPaise,
+            igstPaise: money.igstPaise,
+            roundOffPaise: money.roundOffPaise,
+            totalPaise: money.totalPaise,
+          });
+          // Exactly the units read are now invoiced; any sent meanwhile stay for next month.
+          for (const r of usage)
+            await tx.messagingUsage.update({
+              where: { messageId: r.messageId },
+              data: { invoicedUnits: r.units },
+            });
+          return inv;
+        });
+        await platformRepo.audit(db, {
+          operatorId: null,
+          action: 'platform.billing.invoice.raise',
+          schoolId: school.id,
+          detail: {
+            number: row.number,
+            kind: 'messaging',
+            month: period.slice(0, 7),
+            totalPaise: row.totalPaise,
+          },
           ip: null,
         });
         raised.push(invoiceView(row));
@@ -250,7 +449,7 @@ export function invoiceService(ctx: PlatformContext) {
   return {
     list: (schoolId?: string) =>
       tenant.platform(async () => {
-        const [rows, { plans }] = await Promise.all([
+        const [rows, { plans }, usage] = await Promise.all([
           db.billingInvoice.findMany({
             where: schoolId ? { schoolId } : {},
             include: { payments: true },
@@ -258,12 +457,20 @@ export function invoiceService(ctx: PlatformContext) {
             take: 500,
           }),
           plansWithBlocks(db),
+          usageWithBlocks(db),
         ]);
+        const blocked =
+          (kind: Invoice['kind']) =>
+          (x: (typeof plans)[number] | (typeof usage.schools)[number]) =>
+            x.reason && (!schoolId || x.school.id === schoolId)
+              ? [{ schoolId: x.school.id, schoolName: x.school.name, kind, reason: x.reason }]
+              : [];
         return {
           data: rows.map((r) => invoiceView(r, r.payments)),
-          blocked: plans
-            .filter((x) => x.reason && (!schoolId || x.school.id === schoolId))
-            .map((x) => ({ schoolId: x.school.id, schoolName: x.school.name, reason: x.reason! })),
+          blocked: [
+            ...plans.flatMap(blocked('yearly')),
+            ...usage.schools.flatMap(blocked('messaging')),
+          ],
         };
       }),
     get: (id: string) =>

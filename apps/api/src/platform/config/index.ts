@@ -36,6 +36,14 @@ const EnvSchema = z.object({
     .default('default'),
   /** Schools are reached at `<slug>.<BASE_DOMAIN>`, e.g. BASE_DOMAIN=gurukul.app. Optional. */
   BASE_DOMAIN: z.string().optional(),
+  /**
+   * The API's public origin, e.g. https://gurukul.app, for callbacks from providers that run
+   * without a request (SMS delivery reports). Unset: no delivery reports are asked for.
+   */
+  PUBLIC_API_URL: z
+    .url()
+    .transform((v) => v.replace(/\/+$/, ''))
+    .optional(),
   /** Where uploaded files live (local driver). A Docker volume in production. */
   FILES_DIR: z.string().default('./data/files'),
   /**

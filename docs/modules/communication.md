@@ -1,7 +1,7 @@
 # Module: `communication` — Communication
 
 - **Status:** In progress
-- **Phase:** 2 (messages: 5) · **Owner:** EakPustak · **Version:** 0.4.0
+- **Phase:** 2 (messages: 5) · **Owner:** EakPustak · **Version:** 0.6.0
 - **Group:** comms
 - **Depends on:** `academics` (sections), `students` (who's in a section, guardians' contacts), `core.settings` (current year, school name) · **Uses:** `core.notifications` (new-notice alerts), `core.rbac` (audience by role), `core.auth` (SMS / email senders), platform services (the school's own accounts, ADR-025)
 
@@ -49,7 +49,17 @@ Replace the staff-room notice board and the WhatsApp forward. The office or the 
 - A school without its own account then sends on EakPustak's (the platform default). Its own account always comes first.
 - The office sees **credits left** or **this month's cost** on the SMS & email tab, and in **Check who gets it** the cost (about ₹X before GST) or the credits it uses of those left.
 
-**Out (for now):** the monthly usage invoice (slice 5), schools buying packs online, student audiences and individual targeting, attachments (`core.files`), rich text, scheduled publishing, acknowledgement with versions (P1), WhatsApp, delivery reports from the provider (DLR callbacks: "Sent" = accepted by the provider), staff messages, PTM, emergency alert.
+**In (slice 5, monthly usage invoice):**
+
+- From the 2nd of each month (IST), every school on a **billed** plan with something to pay gets a **GST invoice for last month's messages**: one line per month, channel and price (SMS parts, emails), in the same invoice series and payments flow as the yearly app invoice (console Billing → Invoices). It carries the **messaging SAC** set in Invoice details; the yearly invoice keeps its own SAC.
+- Nothing is raised for a month with nothing to pay, and nothing while the messaging SAC or the school's bill-to (its billing plan) is missing: the console lists those schools and the reason.
+
+**In (slice 6, SMS delivery reports):**
+
+- The delivery log shows **Delivered** or **Not delivered** (with the provider's reason) for each SMS once the provider reports back, and the message shows _n_ delivered / _m_ not delivered; the log can be filtered by them.
+- Works with any gateway: each SMS is sent with a `ref` and a signed `callbackUrl`, and the gateway (or a small relay in front of the provider) posts the provider's report there. Needs `PUBLIC_API_URL` on the server; without it messages show only Sent, as before.
+
+**Out (for now):** schools buying packs online, invoices for credit packs (recorded only), email delivery reports, sending undelivered ones again, student audiences and individual targeting, attachments (`core.files`), rich text, scheduled publishing, acknowledgement with versions (P1), WhatsApp, staff messages, PTM, emergency alert.
 
 **Rules:**
 
@@ -76,6 +86,20 @@ Replace the staff-room notice board and the WhatsApp forward. The office or the 
 - The account is fixed per message: if it changes before a delivery goes out (own account added or removed, plan taken away), that delivery fails instead of moving to another account.
 - Removing a plan keeps the credits for later. The credit ledger is append-only; usage and credits are kept after a school is erased.
 
+**Rules for the monthly usage invoice (slice 5, §13 (26)–(30)):**
+
+- Raised by a platform job on every scheduler tick from the 2nd of the month for the month before (a send on the last day has settled by then); one invoice per school and month billed (unique key), safe on many instances.
+- It holds every billed unit not on an invoice yet from that month or earlier, each month named on its line: failed sends sent again after their month was invoiced, or months the server missed. Each usage row records `invoiced_units`, set in the same transaction as the invoice, so a unit is invoiced once.
+- A message's mode and price are **fixed when it is first settled**; settling again (Send failed again) only adds units at that price. Messages priced at ₹0 never go on an invoice.
+- GST, rounding to the rupee, the 30 days to pay, numbering, append-only rows and payments are the yearly invoice's (ADR-026 (6)–(12)). `students` is 0 and `count_date` is the first day of the month billed.
+
+**Rules for SMS delivery reports (slice 6, §13 (31)–(34)):**
+
+- The gateway gets `ref` (the delivery id) and `callbackUrl` = `PUBLIC_API_URL` + `/api/v1/notices/messages/reports/<school>/<delivery>/<sig>`, where `sig` is an HMAC of school and delivery with a key derived from the server secret for this purpose. It reports with `POST <callbackUrl>` and JSON `{ "status": "delivered" | "undelivered", "error"?: "short reason" }`; no session or token. A wrong signature or school is a 404; another body is a 400.
+- **Delivered is final**; Not delivered can still become Delivered (providers retry). Reports arriving late, even after the message finished, are recorded. The status stays **Sent**: a report is an extra column, not a new status.
+- Reports change nothing about money or retries: EakPustak's account bills and holds credits on what the provider **accepted** (§13 (17), (23)), and **Send failed again** is still for failed ones only.
+- Reports aren't audited (like delivery statuses); the log keeps the time of the latest report.
+
 ## 4. Screens
 
 | Screen                                 | Role(s)                 | Notes                                                                                                                                                                     |
@@ -101,7 +125,7 @@ Mobile-first reading, keyboard-friendly composing. Empty, loading and error stat
 - **`comm_messages`**: `id`, `school_id`, `channel` (enum `MessageChannel` sms | email), `notice_id` → comm_notices (set null), `template_id` → comm_sms_templates (restrict), `slots` (jsonb fills as sent), `subject` (email), `body` (`@pii`; SMS template text / email body), `audience` (parents | sections), `audience_sections` uuid[], `recipients` (primary | all), `account` (school | env), `total` (> 0), `status` (enum `MessageStatus` sending | done), `created_by`, `created_at`, `finished_at`. Checks: SMS has a template, email a subject; sections audience has sections. Index `(school_id, created_at DESC)`, `(notice_id)`.
 - **`comm_message_deliveries`**: `id`, `school_id`, `message_id` → comm_messages (cascade), `guardian_id` (no FK across modules), `to` (`@pii` number / email), `name` (`@pii`), `about` (`@pii` "Asha (Class 5 A)"), `text` (`@pii` filled SMS; null for email), `status` (enum `DeliveryStatus` queued | sending | sent | failed), `error` (≤ 200), `attempts`, `sent_at`, `updated_at`. Index `(message_id, status)`, `(school_id, status)`.
 - All three have `school_id` + RLS (ADR-020). Slice 4 adds `comm_message_deliveries.parts` (1–20) and `account` eakpustak.
-- Platform tables (slice 4, no RLS, `usms_app` has no access): **`platform_messaging_plans`** (`school_id` PK → schools cascade, `mode` billed | credits, `sms_part_paise`, `email_paise`, `email_credits`, `note`), **`platform_messaging_credits`** (append-only ledger: `kind` pack | adjust | hold | release with signed `credits`, `message_id` for holds / releases, `price_paise` and `reference` for packs, `note` required on corrections; no FK to schools), **`platform_messaging_usage`** (one row per message on EakPustak's account: `channel`, `mode`, `units` sent, `unit_price`, `amount_paise`, `credits`, `month`; no FK to schools).
+- Platform tables (slice 4, no RLS, `usms_app` has no access): **`platform_messaging_plans`** (`school_id` PK → schools cascade, `mode` billed | credits, `sms_part_paise`, `email_paise`, `email_credits`, `note`), **`platform_messaging_credits`** (append-only ledger: `kind` pack | adjust | hold | release with signed `credits`, `message_id` for holds / releases, `price_paise` and `reference` for packs, `note` required on corrections; no FK to schools), **`platform_messaging_usage`** (one row per message on EakPustak's account: `channel`, `mode`, `units` sent, `unit_price`, `amount_paise`, `credits`, `month`, `invoiced_units` (slice 5); no FK to schools). Monthly usage invoices are rows of `platform_billing_invoices` with `kind` = messaging (slice 5).
 
 ## 6. API
 
@@ -162,9 +186,9 @@ Super Admin has everything. Existing roles receive the defaults once at boot. Te
 
 ## 10. Jobs / integrations
 
-- **Delivery loop** (slice 3): after a send commits, the API instance sends that school's queued deliveries in batches of 25 through `core.auth`'s senders (SMS gateway `POST { to, text, templateId, senderId }`, SMTP with the subject).
+- **Delivery loop** (slice 3): after a send commits, the API instance sends that school's queued deliveries in batches of 25 through `core.auth`'s senders (SMS gateway `POST { to, text, templateId, senderId, ref?, callbackUrl? }`, SMTP with the subject).
 - **Scheduler tick** `communication.messages` (every tick, every school with the module on): stuck sends (> 10 min) back in the queue or failed after 3 tries; leftover queues picked up after a restart.
-- Providers: the generic HTTPS SMS gateway and SMTP (ADR-025 services). Delivery reports (DLR webhooks) and WhatsApp later.
+- Providers: the generic HTTPS SMS gateway and SMTP (ADR-025 services). SMS delivery reports through the gateway's signed callback (slice 6); WhatsApp later.
 
 ## 11. Dashboard widgets & ⌘K commands
 
@@ -214,7 +238,29 @@ Applied in slice 4 (2026-12-10):
 24. Operator corrections need a reason and can't take the balance below zero; the ledger is append-only. Removing a plan keeps the credits.
 25. The account is fixed per message; a delivery whose account changed before it went out fails rather than move to another account. Usage counts in the IST month the message was sent.
 
+SMS delivery reports (slice 6, 2026-12-11; provider-neutral, as rule (12)):
+
+31. Delivery reports come through the generic gateway's signed callback, so any provider works behind a relay; provider-specific adapters can be added later.
+32. A report is shown next to Sent and never changes billing, credits or what Send failed again sends.
+33. Delivered is final; Not delivered may turn into Delivered.
+34. Without `PUBLIC_API_URL` no report is asked for and nothing changes.
+
+Monthly usage invoice (product owner, 2026-12-11; slice 5):
+
+26. **Its own SAC.** The usage invoice carries a messaging SAC set in the console's Invoice details (same GST rate); none is raised until it is set.
+27. **From the 2nd, no ₹0 invoices.** Last month is invoiced from the 2nd of the month (IST); a school with nothing to pay gets no invoice. 30 days to pay, as the yearly invoice.
+
+Applied in slice 5 (2026-12-11):
+
+28. One invoice per school per month billed, one line per month × channel × price; units missed earlier (sent again later, or a missed month) go on the next invoice under their own month.
+29. A message's mode and price are fixed at its first settlement, so units already invoiced are never repriced.
+30. Blocked while invoice details, the messaging SAC or the school's billing plan bill-to is missing; schools being deleted aren't invoiced. Credit packs aren't invoiced here (recorded with the amount paid only).
+
 ## 14. Changelog
+
+- 0.6.0 — slice 6: SMS delivery reports through a signed callback on the generic gateway (`ref`, `callbackUrl`, `PUBLIC_API_URL`), Delivered / Not delivered in the delivery log and counts.
+
+- 0.5.0 — slice 5: monthly GST invoice for billed messages on EakPustak's account (messaging SAC, from the 2nd, no ₹0 invoices), in the yearly invoice series with the same payments; a message's price fixed at its first settlement.
 
 - 0.4.0 — slice 4: messages on EakPustak's account on a per-school plan (billed per SMS part / email, or credit packs), credits held and settled per message, cost and credits in the preview and on the tab; console Messaging card.
 - 0.3.0 — slice 3: SMS (DLT templates) and email messages to parents on the school's own accounts, preview, delivery log, send failed again (flag `communication.messages`).

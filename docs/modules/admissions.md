@@ -1,0 +1,128 @@
+# Module: `admissions` — Admissions
+
+- **Status:** In progress (slices 1–3)
+- **Phase:** 6 · **Owner:** EakPustak · **Version:** 0.3.0
+- **Group:** lifecycle
+- **Depends on:** `academics`, `students`, `core.settings`, `core.notifications`, `core.rbac` · **Optional with:** `fees` (later slices)
+
+## 1. Purpose
+
+Run the new session's admissions inside the app instead of a register and a spreadsheet. Every enquiry and application for the coming year is recorded once, moves through the school's stages, and is visible by class. Later slices add seats per class, the public form, form and admission fees, and turning an admitted child into a student without typing them in again.
+
+## 2. Users & stories
+
+- As the **office**, I want to note an enquiry from a walk-in or a phone call (child, class wanted, parent's number), so that nobody is forgotten.
+- As the **office**, I want to move an application along (applied, test, offered, waitlisted, rejected, withdrawn) with a note, so that everyone sees where it stands.
+- As the **principal**, I want to see how many applications each class has at each stage, so that I can plan the new session.
+
+## 3. Scope
+
+**In (slice 1, office register):**
+
+- **Applications** for an academic year and one of that year's classes: the child (name, date of birth, gender, previous school), one parent or guardian (name, relation, mobile, email), where it came from (walk-in, phone, online later), a note.
+- Each gets a number per year, **A-0001** onwards.
+- **Stages**: Enquiry → Applied → Test / interview → Offered, or Waitlisted, Rejected, Withdrawn (see §13 (5)). Each move can carry a note. Admitted comes with turning an application into a student (slice 3).
+- **Register**: year picker, counts per stage, filter by stage and class, search by name, number or mobile; open one to edit it or move it.
+- Office and principal only. Every create, edit and move is audited (no child or parent names in the audit detail).
+
+**In (slice 2, seats and tests):**
+
+- **Seats per class** for the year, set by the principal (blank = no limit). The register shows each class's offers against its seats, the waitlist and those still in progress; click a class to filter by it.
+- An offer when the class's seats are all offered is refused; the principal can **Offer beyond seats** (audited).
+- **Test / interview** is switched on per class; classes without it skip that stage.
+
+**In (slice 3, admit as a student):**
+
+- **Admit as student** on an Offered application (office and principal, who also manage students): section of its class for the year, roll no., admission no. (blank = next), admitted on, gender and date of birth. The student is made with the application's child and parent (main contact; a parent on file with the same name and mobile is linked, so siblings stay together), placed in that year's section, and the application becomes **Admitted** in the same step.
+- Next year's admissions are made now: the student is placed in next year's section only, so they are not on this year's registers, attendance or fees. The Students list shows their class with "joins 2027-28".
+- Admitted is final: no more moves or edits (change the student's profile); admitted children keep their seat.
+
+**Out (for now):** the public form with a mobile code and consent (slice 4), the form fee and the admission fee (slice 5), notifications to parents, documents and photos, interviews scheduling, reports.
+
+## 4. Screens
+
+| Screen                       | Role(s)                                                                  | Notes                                                                                                                                                                                                                                                                                                   |
+| ---------------------------- | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Admissions (`/admissions`)   | `admissions:application:read` (principal, office)                        | Year picker (current and later years). Stage tabs with counts (All, Enquiry, Applied, Test / interview, Offered, Admitted, Waitlisted, Rejected, Withdrawn). Class filter, search. Table: number, child, class, parent and mobile, stage, last moved. **New enquiry** (`admissions:application:write`). |
+| Application sheet            | read; edit and moves with write                                          | Details form; stage buttons for the moves allowed from where it is (§13 (5)), each with an optional note; when and who last moved it. Its class's seats and offers; **Offer beyond seats** for the principal when an offer is refused for seats.                                                        |
+| Seats card (on the register) | read; **Set seats and tests** with `admissions:seats:manage` (principal) | Per class: offered of seats (left or over), waitlisted, in progress, test on or off. Dialog: seats (blank = no limit) and a test switch per class.                                                                                                                                                      |
+
+## 5. Data
+
+- **`adm_applications`** (RLS): `id`, `school_id`, `year_id` → `academic_years`, `class_id` → `classes` (of that year), `seq` (unique per school and year), `stage` (enquiry | applied | test | offered | waitlisted | rejected | withdrawn; DB check), `source` (walk_in | phone | online), child `first_name`, `last_name`, `dob`, `gender`, `previous_school`, parent `guardian_name`, `guardian_relation`, `guardian_phone` (10 digits), `guardian_email`, `note`, `stage_note`, `stage_changed_at`, `stage_changed_by`, `created_by`, `updated_by`, timestamps. Child and parent fields are `@pii`. Indexes (school, year, stage), (school, year, class).
+- **`adm_class_plans`** (RLS, slice 2): `id`, `school_id`, `year_id` → `academic_years`, `class_id` → `classes`, `seats` (null = no limit; check 0–2000), `test` (default false), `updated_by`, timestamps; unique (school, year, class). No row = no limit and no test.
+- Slice 3: `adm_applications.student_id` (unique, no FK across modules), stage `admitted`; check admitted ⇔ student_id set.
+
+## 6. API
+
+| Method & path                                                | Permission                        | Notes                                                                                                                                                                                                                                                |
+| ------------------------------------------------------------ | --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /api/v1/admissions/options`                             | read                              | Years from the current one on, each with its classes. Toggle-contract probe.                                                                                                                                                                         |
+| `GET /api/v1/admissions/applications?yearId&stage&classId&q` | read                              | `{ data: Application[], counts: { all, enquiry, … } }`; counts ignore the stage filter.                                                                                                                                                              |
+| `POST /api/v1/admissions/applications`                       | write                             | `ApplicationInput` → 201 `Application`. Starts at Enquiry or Applied.                                                                                                                                                                                |
+| `PATCH /api/v1/admissions/applications/:id`                  | write                             | Details only (not the stage, year or number).                                                                                                                                                                                                        |
+| `POST /api/v1/admissions/applications/:id/stage`             | write                             | `{ stage, note?, beyondSeats? }`; 409 when the move isn't allowed from where it is, Test / interview is off for the class, or the seats are all offered (`reason: 'seats_full'`, `seats`, `offered`). `beyondSeats` needs `admissions:seats:manage`. |
+| `POST /api/v1/admissions/applications/:id/admit`             | write + `students:student:manage` | `ApplicationAdmit` `{ sectionId, rollNo?, admissionNo?, admittedOn?, gender, dob }` → `Application` (Admitted, `studentId`). 409 unless Offered; 400 for a section of another class. Uses the students public API `admitStudent`.                    |
+| `GET /api/v1/admissions/seats?yearId`                        | read                              | `Seats`: per class seats, test, offered, waitlisted, in progress; `canManage`.                                                                                                                                                                       |
+| `PUT /api/v1/admissions/seats`                               | seats                             | `{ yearId, classes: [{ classId, seats, test }] }`; audits the classes that changed.                                                                                                                                                                  |
+
+## 7. Permissions
+
+`admissions:application:read` and `admissions:application:write`: principal and office (`admin_staff`). `admissions:seats:manage` (set seats and tests, offer beyond the seats): principal. Super Admin has all. Teachers, accountants and parents have none.
+
+## 8. Events
+
+None of its own. Admitting goes through the students public API `admitStudent`, which publishes `students.student.admitted` as the Admit form does.
+
+## 9. Flags & settings
+
+The module is off until the school turns it on. Seats and the test stage per class and year live in `adm_class_plans` (slice 2).
+
+## 10. Jobs / integrations
+
+None.
+
+## 11. Dashboard widgets & ⌘K commands
+
+⌘K "Admissions" opens the register (nav). Widgets later.
+
+## 12. Acceptance criteria
+
+- The office records an enquiry for a class of next year; it gets the next number and shows under Enquiry with the counts updated.
+- Moves follow §13 (5); a move that isn't allowed is refused and changes nothing.
+- A teacher or parent can't see or change applications; another school's applications are never visible.
+- The audit log has each create, edit and move without names or numbers.
+
+## 13. Rules decided (product owner, 2026-12-11)
+
+1. **Applying:** a **public online form** per school (a link or QR code; the parent's mobile verified by a code; a consent tick) **and** the office entering walk-ins and calls. The school switches the public form on.
+2. **Stages chosen by the school:** Enquiry → Applied → (Test / interview, which the school turns on per class) → Offered → Admitted, or Waitlisted, Rejected, Withdrawn.
+3. **Seats per class:** an offer beyond a class's seats for the year is **blocked unless the principal approves**; the rest go on the waitlist.
+4. **Fees:** an optional **form fee** paid when applying (at the counter, or online on the public form through the school's payment gateway), and the **admission fee raised as a due** when the child is admitted (the fee rules in `fees.md §13`).
+
+Applied in slice 1 (2026-12-11):
+
+5. Moves: Enquiry → Applied, Rejected, Withdrawn · Applied → Test / interview, Offered, Waitlisted, Rejected, Withdrawn · Test / interview → Offered, Waitlisted, Rejected, Withdrawn · Waitlisted → Offered, Rejected, Withdrawn · Offered → Waitlisted, Withdrawn · Rejected and Withdrawn → Applied (reopened, with a note). Admitted only by making the student (slice 3).
+6. Applications are for a year from the current one on and a class of that year, so next year's classes must exist (year rollover) before taking applications for them.
+7. Numbers run per school and year from A-0001 and never change.
+
+Applied in slice 3 (decided 2026-12-11):
+
+12. An offered child for a later year is **admitted now** into that year's section (product owner's choice): the student exists from today, placed only in that year, so this year's registers, attendance and fees don't include them; the Students list shows "joins <year>".
+13. The student is made from the application's child and parent (main contact, relation, mobile, email); gender and date of birth are confirmed on admitting. The rest is completed on the student's profile.
+14. Same rules as the Admit form: admission number (blank = next in the series), sibling linking by the parent's name and mobile, audit `students.student.admit`, event `students.student.admitted`.
+15. Admitted is final and reached only by admitting; it keeps its seat. The application keeps the student's id.
+16. Admitting needs `admissions:application:write` and `students:student:manage`.
+
+Applied in slice 2 (2026-12-11):
+
+8. The principal sets each class's seats for the year (`admissions:seats:manage`); blank means no limit. Seats can be set below the offers already made: the register shows the class as over.
+9. Offers count against the seats (Admitted joins them in slice 3). When they're all taken an offer is refused with a reason; the principal approves by making the offer beyond the seats, which the audit log marks. Waitlisted applications don't take a seat.
+10. An offered application can't change into a class with no seats left; waitlist it first or add seats.
+11. Test / interview is off for a class until the principal turns it on; without it the move isn't offered or allowed. Applications already at the test stage can still move on when it's turned off.
+
+## 14. Changelog
+
+- 0.3.0 — slice 3: admit an offered application as a student (current or later year), Admitted stage.
+- 0.2.0 — slice 2: seats per class with the principal's override, Test / interview per class.
+- 0.1.0 — slice 1: office register of enquiries and applications per year and class, stages with notes, counts per stage, audited.

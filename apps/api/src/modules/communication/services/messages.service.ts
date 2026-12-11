@@ -32,6 +32,7 @@ import { createSenders } from '../../core-auth/index.js';
 import { academicYearOn, getSchoolContact } from '../../core-settings/index.js';
 import { guardiansInSections, type ChildContacts } from '../../students/index.js';
 import { communicationRepo } from '../repo/communication.repo.js';
+import { createReportLinks } from './report-link.js';
 import { messagesRepo, type MessageRow, type TemplateRow } from '../repo/messages.repo.js';
 
 type MessageCreateInput = z.output<typeof MessageCreateSchema>;
@@ -64,6 +65,7 @@ const draining = new Map<string, { again: boolean }>();
 export function messagesService(ctx: PlatformContext, log: FastifyBaseLogger) {
   const senders = createSenders(ctx.services, ctx.config, log);
   const changed = (id: string) => ctx.sse.broadcast('communication.changed', { id });
+  const reportLinks = createReportLinks(ctx.config.JWT_SECRET);
 
   function requireFlag() {
     if (!ctx.registry.flag(COMMUNICATION_FLAGS.messages)) {
@@ -277,6 +279,9 @@ export function messagesService(ctx: PlatformContext, log: FastifyBaseLogger) {
   async function drain() {
     await ctx.services.refresh();
     const plan = await schoolPlan();
+    // Delivery reports need a public address for the gateway to call back (slice 6).
+    const base = ctx.config.PUBLIC_API_URL;
+    const slug = base ? (await ctx.schools.byId(tenant.requireSchoolId()))?.slug : undefined;
     for (;;) {
       const batch = await messagesRepo.queued(ctx.db, BATCH);
       if (!batch.length) return;
@@ -298,6 +303,9 @@ export function messagesService(ctx: PlatformContext, log: FastifyBaseLogger) {
             await senders.sms.send(d.to, d.text ?? '', {
               dltTemplateId: m.template?.dltTemplateId,
               dltSenderId: m.template?.senderId,
+              ...(base && slug
+                ? { ref: d.id, callbackUrl: `${base}${reportLinks.path(slug, d.id)}` }
+                : {}),
             });
           } else {
             await senders.email.send(d.to, m.body, { subject: m.subject ?? undefined });
@@ -373,11 +381,10 @@ export function messagesService(ctx: PlatformContext, log: FastifyBaseLogger) {
   /* ------------------------------------------------------------------ log */
 
   async function summaries(rows: MessageRow[] | Awaited<ReturnType<typeof messagesRepo.list>>) {
-    const [counts, names] = await Promise.all([
-      messagesRepo.counts(
-        ctx.db,
-        rows.map((m) => m.id),
-      ),
+    const ids = rows.map((m) => m.id);
+    const [counts, reports, names] = await Promise.all([
+      messagesRepo.counts(ctx.db, ids),
+      messagesRepo.reports(ctx.db, ids),
       messagesRepo.names(
         ctx.db,
         rows.flatMap((m) => (m.createdBy ? [m.createdBy] : [])),
@@ -395,7 +402,13 @@ export function messagesService(ctx: PlatformContext, log: FastifyBaseLogger) {
         title: m.channel === 'sms' ? (m.template?.name ?? 'SMS') : (m.subject ?? ''),
         noticeId: m.noticeId,
         status: m.status,
-        counts: { total: m.total, queued: c.queued + c.sending, sent: c.sent, failed: c.failed },
+        counts: {
+          total: m.total,
+          queued: c.queued + c.sending,
+          sent: c.sent,
+          failed: c.failed,
+          ...(reports.get(m.id) ?? { delivered: 0, undelivered: 0 }),
+        },
         createdBy: m.createdBy ? (names.get(m.createdBy) ?? null) : null,
         createdAt: m.createdAt.toISOString(),
         finishedAt: m.finishedAt?.toISOString() ?? null,
@@ -423,12 +436,36 @@ export function messagesService(ctx: PlatformContext, log: FastifyBaseLogger) {
         status: d.status,
         error: d.error,
         sentAt: d.sentAt?.toISOString() ?? null,
+        report: (d.report as 'delivered' | 'undelivered' | null) ?? null,
+        reportedAt: d.reportedAt?.toISOString() ?? null,
       })),
     };
   }
 
   return {
     channels,
+
+    /**
+     * A gateway's delivery report for one SMS (slice 6), through the signed link sent with it.
+     * Runs in the school named by the link; a bad signature or unknown school is a 404, so the
+     * link can't be guessed. Billing is unchanged: it counts what the provider accepted.
+     */
+    async report(
+      school: string,
+      deliveryId: string,
+      sig: string,
+      body: { status: 'delivered' | 'undelivered'; error?: string | undefined },
+    ) {
+      if (!tenant.store()?.schoolId || !reportLinks.verify(school, deliveryId, sig))
+        throw errors.notFound('Delivery');
+      const messageId = await messagesRepo.report(ctx.db, deliveryId, {
+        report: body.status,
+        error:
+          body.status === 'undelivered' ? (body.error?.slice(0, 200) ?? 'Not delivered') : null,
+      });
+      if (messageId) changed(messageId);
+      return { ok: true };
+    },
 
     async templates(): Promise<{ data: SmsTemplate[] }> {
       requireFlag();

@@ -26,7 +26,14 @@ let sec5B: string;
 /** A stand-in SMS gateway: records what it gets; numbers in `refuse` get a 500. */
 let gateway: Server;
 let gatewayUrl: string;
-const received: Array<{ to: string; text: string; templateId?: string; senderId?: string }> = [];
+const received: Array<{
+  to: string;
+  text: string;
+  templateId?: string;
+  senderId?: string;
+  ref?: string;
+  callbackUrl?: string;
+}> = [];
 const refuse = new Set<string>();
 
 const api = (
@@ -292,7 +299,14 @@ describe('sending an SMS', () => {
     });
     expect(res.statusCode, res.body).toBe(200);
     const m = await settled(res.json().message.id);
-    expect(m.counts).toEqual({ total: 3, queued: 0, sent: 3, failed: 0 });
+    expect(m.counts).toEqual({
+      total: 3,
+      queued: 0,
+      sent: 3,
+      failed: 0,
+      delivered: 0,
+      undelivered: 0,
+    });
     expect(m.account).toBe('school');
     expect(received.map((r) => r.to).sort()).toEqual(['9876500411', '9876500411', '9876500422']);
     expect(
@@ -323,7 +337,14 @@ describe('sending an SMS', () => {
     });
     expect(res.statusCode, res.body).toBe(200);
     const m = await settled(res.json().message.id);
-    expect(m.counts).toEqual({ total: 2, queued: 0, sent: 1, failed: 1 });
+    expect(m.counts).toEqual({
+      total: 2,
+      queued: 0,
+      sent: 1,
+      failed: 1,
+      delivered: 0,
+      undelivered: 0,
+    });
     const failed = m.deliveries.find((d: { status: string }) => d.status === 'failed');
     expect(failed).toMatchObject({ to: '9876500412', name: 'Suresh Rao' });
     expect(failed.error).toMatch(/500/);
@@ -332,7 +353,14 @@ describe('sending an SMS', () => {
     const again = await api('POST', `/notices/messages/${m.id}/retry`, office);
     expect(again.statusCode, again.body).toBe(200);
     const done = await settled(m.id);
-    expect(done.counts).toEqual({ total: 2, queued: 0, sent: 2, failed: 0 });
+    expect(done.counts).toEqual({
+      total: 2,
+      queued: 0,
+      sent: 2,
+      failed: 0,
+      delivered: 0,
+      undelivered: 0,
+    });
     expect((await api('POST', `/notices/messages/${m.id}/retry`, office)).statusCode).toBe(409);
   });
 
@@ -400,5 +428,102 @@ describe('sending an email', () => {
 
     const list = await api('GET', `/notices/messages?noticeId=${n.json().id}`, office);
     expect(list.json().data.map((x: { id: string }) => x.id)).toEqual([m.id]);
+  });
+});
+
+describe('SMS delivery reports (slice 6)', () => {
+  beforeAll(async () => {
+    const on = await api('PATCH', `/notices/messages/templates/${template.id}`, office, {
+      active: true,
+    });
+    expect(on.statusCode, on.body).toBe(200);
+  });
+
+  it('each SMS carries a signed callback; the gateway reports delivered / undelivered', async () => {
+    await schoolSms();
+    const config = t.ctx.config as { PUBLIC_API_URL?: string };
+    config.PUBLIC_API_URL = 'https://api.test';
+    try {
+      const res = await api('POST', '/notices/messages', office, {
+        channel: 'sms',
+        audience: 'sections',
+        audienceSections: [sec5A],
+        recipients: 'all',
+        templateId: template.id,
+        slots: [
+          { kind: 'text', value: 'Friday' },
+          { kind: 'text', value: 'Sports day' },
+          { kind: 'school_name' },
+        ],
+      });
+      expect(res.statusCode, res.body).toBe(200);
+      const m = await settled(res.json().message.id);
+      expect(received).toHaveLength(2);
+      const byTo = new Map(received.map((r) => [r.to, r]));
+      for (const r of received) {
+        expect(r.ref).toBeDefined();
+        expect(r.callbackUrl).toMatch(
+          new RegExp(`^https://api\\.test/api/v1/notices/messages/reports/[a-z0-9-]+/${r.ref}/`),
+        );
+      }
+      const path = (to: string) => new URL(byTo.get(to)!.callbackUrl!).pathname;
+      const report = (url: string, payload: object) =>
+        t.app.inject({ method: 'POST', url, payload });
+
+      // No session needed, but the link must be the signed one for that delivery.
+      const meena = path('9876500411');
+      const suresh = path('9876500412');
+      expect(
+        (await report(meena.replace(/[^/]+$/, 'forged'), { status: 'delivered' })).statusCode,
+      ).toBe(404);
+      const other = suresh.split('/');
+      const swapped = meena.split('/');
+      swapped[swapped.length - 2] = other[other.length - 2]!; // Suresh's delivery, Meena's signature
+      expect((await report(swapped.join('/'), { status: 'delivered' })).statusCode).toBe(404);
+      expect((await report(meena, { status: 'read' })).statusCode).toBe(400);
+
+      expect((await report(meena, { status: 'delivered' })).statusCode).toBe(200);
+      const r2 = await report(suresh, { status: 'undelivered', error: 'Handset switched off' });
+      expect(r2.statusCode, r2.body).toBe(200);
+      let v = (await api('GET', `/notices/messages/${m.id}`, office)).json();
+      expect(v.counts).toMatchObject({ sent: 2, delivered: 1, undelivered: 1 });
+      expect(v.deliveries.find((d: { to: string }) => d.to === '9876500412')).toMatchObject({
+        status: 'sent',
+        report: 'undelivered',
+        error: 'Handset switched off',
+      });
+
+      // Undelivered can become delivered (the provider retried); delivered is final.
+      await report(suresh, { status: 'delivered' });
+      await report(meena, { status: 'undelivered' });
+      v = (await api('GET', `/notices/messages/${m.id}`, office)).json();
+      expect(v.counts).toMatchObject({ sent: 2, delivered: 2, undelivered: 0 });
+      expect(v.deliveries.every((d: { error: string | null }) => d.error === null)).toBe(true);
+      expect(v.deliveries[0].reportedAt).toEqual(expect.any(String));
+
+      // A report never resends anything or changes what was sent.
+      expect((await api('POST', `/notices/messages/${m.id}/retry`, office)).statusCode).toBe(409);
+    } finally {
+      delete config.PUBLIC_API_URL;
+    }
+  });
+
+  it('without PUBLIC_API_URL no callback is asked for', async () => {
+    await schoolSms();
+    const res = await api('POST', '/notices/messages', office, {
+      channel: 'sms',
+      audience: 'sections',
+      audienceSections: [sec5A],
+      templateId: template.id,
+      slots: [
+        { kind: 'text', value: 'Friday' },
+        { kind: 'text', value: 'PTM' },
+        { kind: 'school_name' },
+      ],
+    });
+    expect(res.statusCode, res.body).toBe(200);
+    await settled(res.json().message.id);
+    expect(received.length).toBeGreaterThan(0);
+    expect(received.every((r) => r.ref === undefined && r.callbackUrl === undefined)).toBe(true);
   });
 });

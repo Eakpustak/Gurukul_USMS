@@ -335,7 +335,12 @@ export default function StudentsPage() {
                   </thead>
                   <tbody>
                     {data.data.map((s) => (
-                      <Row key={s.id} s={s} onOpen={() => void navigate({ to: profile(s.id) })} />
+                      <Row
+                        key={s.id}
+                        s={s}
+                        yearId={data.year?.id}
+                        onOpen={() => void navigate({ to: profile(s.id) })}
+                      />
                     ))}
                   </tbody>
                 </table>
@@ -373,7 +378,15 @@ export default function StudentsPage() {
   );
 }
 
-function Row({ s, onOpen }: { s: StudentListItem; onOpen: () => void }) {
+function Row({
+  s,
+  yearId,
+  onOpen,
+}: {
+  s: StudentListItem;
+  yearId: string | undefined;
+  onOpen: () => void;
+}) {
   return (
     <tr
       onClick={onOpen}
@@ -403,7 +416,12 @@ function Row({ s, onOpen }: { s: StudentListItem; onOpen: () => void }) {
       </td>
       <td className="whitespace-nowrap px-4">
         {s.placement ? (
-          `${s.placement.classLabel}-${s.placement.sectionName}`
+          <>
+            {`${s.placement.classLabel}-${s.placement.sectionName}`}
+            {yearId && s.placement.yearId !== yearId ? (
+              <span className="ml-1.5 text-xs text-muted">joins {s.placement.yearLabel}</span>
+            ) : null}
+          </>
         ) : (
           <span className="text-muted">Not placed</span>
         )}

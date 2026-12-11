@@ -74,6 +74,8 @@ model BillingSettings {
   /// Basis points: 1800 = 18 %.
   gstRateBp     Int      @map("gst_rate_bp")
   sac           String
+  /// SAC on the monthly messaging usage invoice (communication.md §13 (26)); none until set.
+  messagingSac  String?  @map("messaging_sac")
   invoicePrefix String   @map("invoice_prefix")
   updatedBy     String?  @map("updated_by") @db.Uuid
   updatedAt     DateTime @updatedAt @map("updated_at") @db.Timestamptz
@@ -81,7 +83,8 @@ model BillingSettings {
   @@map("platform_billing_settings")
 }
 
-/// A GST invoice to a school (ADR-026 (7)): one per school per count date. Everything printed is
+/// A GST invoice to a school: yearly (ADR-026 (7)), one per school per count date, or messaging
+/// usage (communication.md §13 (26)–(30)), one per school per month billed. Everything printed is
 /// copied in, so it reads the same whatever changes later. No foreign key to the school: invoices
 /// are kept after a school is erased (ADR-026 (8)).
 model BillingInvoice {
@@ -93,9 +96,13 @@ model BillingInvoice {
   schoolId      String           @map("school_id") @db.Uuid
   schoolSlug    String           @map("school_slug")
   schoolName    String           @map("school_name")
+  /// yearly | messaging (DB check).
+  kind          String           @default("yearly")
+  /// yearly: the count date; messaging: the first day of the month billed.
   countDate     DateTime         @map("count_date") @db.Date
   issuedOn      DateTime         @map("issued_on") @db.Date
   dueOn         DateTime         @map("due_on") @db.Date
+  /// yearly: students counted; messaging: 0.
   students      Int
   /// { legalName, gstin, stateCode, address, email }
   supplier      Json
@@ -103,7 +110,7 @@ model BillingInvoice {
   billTo        Json             @map("bill_to")
   sac           String
   gstRateBp     Int              @map("gst_rate_bp")
-  /// [{ name, kind, unitPaise, amountPaise }]
+  /// [{ name, kind, unitPaise, amountPaise, quantity? }]; quantity on messaging lines only.
   lines         Json
   taxablePaise  Int              @map("taxable_paise")
   cgstPaise     Int              @map("cgst_paise")
@@ -114,7 +121,7 @@ model BillingInvoice {
   createdAt     DateTime         @default(now()) @map("created_at") @db.Timestamptz
   payments      BillingPayment[]
 
-  @@unique([schoolId, countDate])
+  @@unique([schoolId, kind, countDate])
   @@unique([financialYear, seq])
   @@index([issuedOn])
   @@map("platform_billing_invoices")
@@ -195,25 +202,28 @@ model MessagingCredit {
 /// What one message on EakPustak's account used once settled: units sent and their price.
 /// The monthly usage invoice (billed) and the console read it. Kept after a purge (no FK).
 model MessagingUsage {
-  messageId   String   @id @map("message_id") @db.Uuid
-  schoolId    String   @map("school_id") @db.Uuid
+  messageId     String   @id @map("message_id") @db.Uuid
+  schoolId      String   @map("school_id") @db.Uuid
   /// sms | email
-  channel     String
+  channel       String
   /// billed | credits
-  mode        String
+  mode          String
   /// SMS parts or emails sent.
-  units       Int
+  units         Int
   /// billed: paise per unit; credits: credits per unit.
-  unitPrice   Int      @map("unit_price")
+  unitPrice     Int      @map("unit_price")
   /// billed: units × price (paise); credits: 0.
-  amountPaise Int      @map("amount_paise")
+  amountPaise   Int      @map("amount_paise")
   /// credits: credits used; billed: 0.
-  credits     Int
+  credits       Int
   /// First day of the IST month the message was sent in.
-  month       DateTime @db.Date
-  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz
-  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz
+  month         DateTime @db.Date
+  /// billed: units already on a monthly invoice; the rest goes on the next one.
+  invoicedUnits Int      @default(0) @map("invoiced_units")
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt     DateTime @updatedAt @map("updated_at") @db.Timestamptz
 
   @@index([schoolId, month])
+  @@index([mode, month])
   @@map("platform_messaging_usage")
 }

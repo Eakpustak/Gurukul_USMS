@@ -1213,6 +1213,8 @@ export interface paths {
                                 /** Format: uuid */
                                 schoolId: string;
                                 schoolName: string;
+                                /** @enum {string} */
+                                kind: "yearly" | "messaging";
                                 issuedOn: string;
                                 countDate: string;
                                 dueOn: string;
@@ -1235,7 +1237,8 @@ export interface paths {
                                 lines: {
                                     name: string;
                                     /** @enum {string} */
-                                    kind: "package" | "addon";
+                                    kind: "package" | "addon" | "sms" | "email";
+                                    quantity?: number;
                                     unitPaise: number;
                                     amountPaise: number;
                                 }[];
@@ -1259,6 +1262,8 @@ export interface paths {
                                 /** Format: uuid */
                                 schoolId: string;
                                 schoolName: string;
+                                /** @enum {string} */
+                                kind: "yearly" | "messaging";
                                 reason: string;
                             }[];
                         };
@@ -1306,6 +1311,8 @@ export interface paths {
                             /** Format: uuid */
                             schoolId: string;
                             schoolName: string;
+                            /** @enum {string} */
+                            kind: "yearly" | "messaging";
                             issuedOn: string;
                             countDate: string;
                             dueOn: string;
@@ -1328,7 +1335,8 @@ export interface paths {
                             lines: {
                                 name: string;
                                 /** @enum {string} */
-                                kind: "package" | "addon";
+                                kind: "package" | "addon" | "sms" | "email";
+                                quantity?: number;
                                 unitPaise: number;
                                 amountPaise: number;
                             }[];
@@ -1682,6 +1690,7 @@ export interface paths {
                                 email: string | null;
                                 gstRateBp: number;
                                 sac: string;
+                                messagingSac: string | null;
                                 invoicePrefix: string;
                                 updatedAt: string;
                             } | null;
@@ -1708,6 +1717,7 @@ export interface paths {
                         email?: (string | null) | "";
                         gstRateBp: number;
                         sac: string;
+                        messagingSac?: (string | null) | "";
                         invoicePrefix: string;
                     };
                 };
@@ -1728,6 +1738,7 @@ export interface paths {
                                 email: string | null;
                                 gstRateBp: number;
                                 sac: string;
+                                messagingSac: string | null;
                                 invoicePrefix: string;
                                 updatedAt: string;
                             } | null;
@@ -10856,6 +10867,8 @@ export interface paths {
                                     queued: number;
                                     sent: number;
                                     failed: number;
+                                    delivered: number;
+                                    undelivered: number;
                                 };
                                 createdBy: string | null;
                                 createdAt: string;
@@ -10961,6 +10974,8 @@ export interface paths {
                                     queued: number;
                                     sent: number;
                                     failed: number;
+                                    delivered: number;
+                                    undelivered: number;
                                 };
                                 createdBy: string | null;
                                 createdAt: string;
@@ -10978,6 +10993,8 @@ export interface paths {
                                     status: "queued" | "sending" | "sent" | "failed";
                                     error: string | null;
                                     sentAt: string | null;
+                                    report: ("delivered" | "undelivered") | null;
+                                    reportedAt: string | null;
                                 }[];
                             } | null;
                         };
@@ -11037,6 +11054,8 @@ export interface paths {
                                 queued: number;
                                 sent: number;
                                 failed: number;
+                                delivered: number;
+                                undelivered: number;
                             };
                             createdBy: string | null;
                             createdAt: string;
@@ -11054,6 +11073,8 @@ export interface paths {
                                 status: "queued" | "sending" | "sent" | "failed";
                                 error: string | null;
                                 sentAt: string | null;
+                                report: ("delivered" | "undelivered") | null;
+                                reportedAt: string | null;
                             }[];
                         };
                     };
@@ -11116,6 +11137,8 @@ export interface paths {
                                 queued: number;
                                 sent: number;
                                 failed: number;
+                                delivered: number;
+                                undelivered: number;
                             };
                             createdBy: string | null;
                             createdAt: string;
@@ -11133,7 +11156,59 @@ export interface paths {
                                 status: "queued" | "sending" | "sent" | "failed";
                                 error: string | null;
                                 sentAt: string | null;
+                                report: ("delivered" | "undelivered") | null;
+                                reportedAt: string | null;
                             }[];
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/notices/messages/reports/{school}/{delivery}/{sig}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** SMS delivery report from the gateway (signed link sent with each SMS) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: string;
+                    delivery: string;
+                    sig: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        status: "delivered" | "undelivered";
+                        error?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            ok: boolean;
                         };
                     };
                 };
@@ -25528,6 +25603,656 @@ export interface paths {
             };
         };
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admissions/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Years open for admissions, with their classes */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            years: {
+                                /** Format: uuid */
+                                id: string;
+                                label: string;
+                                isCurrent: boolean;
+                                classes: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    label: string;
+                                    sections: {
+                                        /** Format: uuid */
+                                        id: string;
+                                        name: string;
+                                    }[];
+                                }[];
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admissions/applications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Applications of a year, with counts per stage */
+        get: {
+            parameters: {
+                query: {
+                    yearId: string;
+                    stage?: "enquiry" | "applied" | "test" | "offered" | "admitted" | "waitlisted" | "rejected" | "withdrawn";
+                    classId?: string;
+                    q?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                /** Format: uuid */
+                                id: string;
+                                number: string;
+                                /** Format: uuid */
+                                yearId: string;
+                                /** Format: uuid */
+                                classId: string;
+                                classLabel: string;
+                                /** @enum {string} */
+                                stage: "enquiry" | "applied" | "test" | "offered" | "admitted" | "waitlisted" | "rejected" | "withdrawn";
+                                /** @enum {string} */
+                                source: "walk_in" | "phone" | "online";
+                                firstName: string;
+                                lastName: string | null;
+                                dob: string | null;
+                                gender: ("male" | "female" | "other") | null;
+                                previousSchool: string | null;
+                                guardianName: string;
+                                /** @enum {string} */
+                                guardianRelation: "father" | "mother" | "guardian" | "grandparent" | "other";
+                                guardianPhone: string;
+                                guardianEmail: string | null;
+                                note: string | null;
+                                stageNote: string | null;
+                                stageChangedAt: string;
+                                stageChangedBy: string | null;
+                                moves: ("enquiry" | "applied" | "test" | "offered" | "admitted" | "waitlisted" | "rejected" | "withdrawn")[];
+                                seats: {
+                                    total: number | null;
+                                    offered: number;
+                                    admitted: number;
+                                };
+                                studentId: string | null;
+                                createdAt: string;
+                            }[];
+                            counts: {
+                                all: number;
+                                enquiry: number;
+                                applied: number;
+                                test: number;
+                                offered: number;
+                                admitted: number;
+                                waitlisted: number;
+                                rejected: number;
+                                withdrawn: number;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Record an enquiry or application */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        yearId: string;
+                        /** Format: uuid */
+                        classId: string;
+                        firstName: string;
+                        lastName?: string | null;
+                        dob?: string | null;
+                        gender?: string | null;
+                        previousSchool?: string | null;
+                        guardianName: string;
+                        /**
+                         * @default mother
+                         * @enum {string}
+                         */
+                        guardianRelation?: "father" | "mother" | "guardian" | "grandparent" | "other";
+                        guardianPhone: string;
+                        guardianEmail?: string | null;
+                        note?: string | null;
+                        /**
+                         * @default walk_in
+                         * @enum {string}
+                         */
+                        source?: "walk_in" | "phone";
+                        /**
+                         * @default enquiry
+                         * @enum {string}
+                         */
+                        stage?: "enquiry" | "applied";
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            number: string;
+                            /** Format: uuid */
+                            yearId: string;
+                            /** Format: uuid */
+                            classId: string;
+                            classLabel: string;
+                            /** @enum {string} */
+                            stage: "enquiry" | "applied" | "test" | "offered" | "admitted" | "waitlisted" | "rejected" | "withdrawn";
+                            /** @enum {string} */
+                            source: "walk_in" | "phone" | "online";
+                            firstName: string;
+                            lastName: string | null;
+                            dob: string | null;
+                            gender: ("male" | "female" | "other") | null;
+                            previousSchool: string | null;
+                            guardianName: string;
+                            /** @enum {string} */
+                            guardianRelation: "father" | "mother" | "guardian" | "grandparent" | "other";
+                            guardianPhone: string;
+                            guardianEmail: string | null;
+                            note: string | null;
+                            stageNote: string | null;
+                            stageChangedAt: string;
+                            stageChangedBy: string | null;
+                            moves: ("enquiry" | "applied" | "test" | "offered" | "admitted" | "waitlisted" | "rejected" | "withdrawn")[];
+                            seats: {
+                                total: number | null;
+                                offered: number;
+                                admitted: number;
+                            };
+                            studentId: string | null;
+                            createdAt: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admissions/applications/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One application */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            number: string;
+                            /** Format: uuid */
+                            yearId: string;
+                            /** Format: uuid */
+                            classId: string;
+                            classLabel: string;
+                            /** @enum {string} */
+                            stage: "enquiry" | "applied" | "test" | "offered" | "admitted" | "waitlisted" | "rejected" | "withdrawn";
+                            /** @enum {string} */
+                            source: "walk_in" | "phone" | "online";
+                            firstName: string;
+                            lastName: string | null;
+                            dob: string | null;
+                            gender: ("male" | "female" | "other") | null;
+                            previousSchool: string | null;
+                            guardianName: string;
+                            /** @enum {string} */
+                            guardianRelation: "father" | "mother" | "guardian" | "grandparent" | "other";
+                            guardianPhone: string;
+                            guardianEmail: string | null;
+                            note: string | null;
+                            stageNote: string | null;
+                            stageChangedAt: string;
+                            stageChangedBy: string | null;
+                            moves: ("enquiry" | "applied" | "test" | "offered" | "admitted" | "waitlisted" | "rejected" | "withdrawn")[];
+                            seats: {
+                                total: number | null;
+                                offered: number;
+                                admitted: number;
+                            };
+                            studentId: string | null;
+                            createdAt: string;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Change an application’s details */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        classId?: string;
+                        firstName?: string;
+                        lastName?: string | null;
+                        dob?: string | null;
+                        gender?: string | null;
+                        previousSchool?: string | null;
+                        guardianName?: string;
+                        /** @enum {string} */
+                        guardianRelation?: "father" | "mother" | "guardian" | "grandparent" | "other";
+                        guardianPhone?: string;
+                        guardianEmail?: string | null;
+                        note?: string | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            number: string;
+                            /** Format: uuid */
+                            yearId: string;
+                            /** Format: uuid */
+                            classId: string;
+                            classLabel: string;
+                            /** @enum {string} */
+                            stage: "enquiry" | "applied" | "test" | "offered" | "admitted" | "waitlisted" | "rejected" | "withdrawn";
+                            /** @enum {string} */
+                            source: "walk_in" | "phone" | "online";
+                            firstName: string;
+                            lastName: string | null;
+                            dob: string | null;
+                            gender: ("male" | "female" | "other") | null;
+                            previousSchool: string | null;
+                            guardianName: string;
+                            /** @enum {string} */
+                            guardianRelation: "father" | "mother" | "guardian" | "grandparent" | "other";
+                            guardianPhone: string;
+                            guardianEmail: string | null;
+                            note: string | null;
+                            stageNote: string | null;
+                            stageChangedAt: string;
+                            stageChangedBy: string | null;
+                            moves: ("enquiry" | "applied" | "test" | "offered" | "admitted" | "waitlisted" | "rejected" | "withdrawn")[];
+                            seats: {
+                                total: number | null;
+                                offered: number;
+                                admitted: number;
+                            };
+                            studentId: string | null;
+                            createdAt: string;
+                        };
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/api/v1/admissions/applications/{id}/stage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Move an application to another stage */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        stage: "enquiry" | "applied" | "test" | "offered" | "admitted" | "waitlisted" | "rejected" | "withdrawn";
+                        note?: string | null;
+                        /** @default false */
+                        beyondSeats?: boolean;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            number: string;
+                            /** Format: uuid */
+                            yearId: string;
+                            /** Format: uuid */
+                            classId: string;
+                            classLabel: string;
+                            /** @enum {string} */
+                            stage: "enquiry" | "applied" | "test" | "offered" | "admitted" | "waitlisted" | "rejected" | "withdrawn";
+                            /** @enum {string} */
+                            source: "walk_in" | "phone" | "online";
+                            firstName: string;
+                            lastName: string | null;
+                            dob: string | null;
+                            gender: ("male" | "female" | "other") | null;
+                            previousSchool: string | null;
+                            guardianName: string;
+                            /** @enum {string} */
+                            guardianRelation: "father" | "mother" | "guardian" | "grandparent" | "other";
+                            guardianPhone: string;
+                            guardianEmail: string | null;
+                            note: string | null;
+                            stageNote: string | null;
+                            stageChangedAt: string;
+                            stageChangedBy: string | null;
+                            moves: ("enquiry" | "applied" | "test" | "offered" | "admitted" | "waitlisted" | "rejected" | "withdrawn")[];
+                            seats: {
+                                total: number | null;
+                                offered: number;
+                                admitted: number;
+                            };
+                            studentId: string | null;
+                            createdAt: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admissions/applications/{id}/admit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Admit an offered application: make the student (needs students:student:manage) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        sectionId: string;
+                        rollNo?: number | null;
+                        admissionNo?: string | null;
+                        /** Format: date */
+                        admittedOn?: string;
+                        /** @enum {string} */
+                        gender: "male" | "female" | "other";
+                        /** Format: date */
+                        dob: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            number: string;
+                            /** Format: uuid */
+                            yearId: string;
+                            /** Format: uuid */
+                            classId: string;
+                            classLabel: string;
+                            /** @enum {string} */
+                            stage: "enquiry" | "applied" | "test" | "offered" | "admitted" | "waitlisted" | "rejected" | "withdrawn";
+                            /** @enum {string} */
+                            source: "walk_in" | "phone" | "online";
+                            firstName: string;
+                            lastName: string | null;
+                            dob: string | null;
+                            gender: ("male" | "female" | "other") | null;
+                            previousSchool: string | null;
+                            guardianName: string;
+                            /** @enum {string} */
+                            guardianRelation: "father" | "mother" | "guardian" | "grandparent" | "other";
+                            guardianPhone: string;
+                            guardianEmail: string | null;
+                            note: string | null;
+                            stageNote: string | null;
+                            stageChangedAt: string;
+                            stageChangedBy: string | null;
+                            moves: ("enquiry" | "applied" | "test" | "offered" | "admitted" | "waitlisted" | "rejected" | "withdrawn")[];
+                            seats: {
+                                total: number | null;
+                                offered: number;
+                                admitted: number;
+                            };
+                            studentId: string | null;
+                            createdAt: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admissions/seats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Seats, test stage and counts per class for a year */
+        get: {
+            parameters: {
+                query: {
+                    yearId: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            yearId: string;
+                            canManage: boolean;
+                            classes: {
+                                /** Format: uuid */
+                                classId: string;
+                                label: string;
+                                seats: number | null;
+                                test: boolean;
+                                offered: number;
+                                admitted: number;
+                                waitlisted: number;
+                                inProgress: number;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        /** Set seats and the test stage per class (principal) */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        yearId: string;
+                        classes: {
+                            /** Format: uuid */
+                            classId: string;
+                            seats: number | null;
+                            test: boolean;
+                        }[];
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            yearId: string;
+                            canManage: boolean;
+                            classes: {
+                                /** Format: uuid */
+                                classId: string;
+                                label: string;
+                                seats: number | null;
+                                test: boolean;
+                                offered: number;
+                                admitted: number;
+                                waitlisted: number;
+                                inProgress: number;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
         post?: never;
         delete?: never;
         options?: never;

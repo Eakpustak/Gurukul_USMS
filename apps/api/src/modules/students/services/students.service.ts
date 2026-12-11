@@ -125,11 +125,12 @@ export function studentsService(ctx: PlatformContext) {
     sectionId: string,
     rollNo: number | null | undefined,
     studentId?: string,
+    yearLabel = 'the current academic year',
   ) => {
     const placement = await getSectionPlacement(ctx.db, sectionId);
     if (!placement) throw errors.notFound('Section');
     if (placement.yearId !== yearId) {
-      throw errors.conflict("That section isn't in the current academic year.");
+      throw errors.conflict(`That section isn't in ${yearLabel}.`);
     }
     if (rollNo) {
       const holder = await studentsRepo.rollHolder(ctx.db, sectionId, rollNo);
@@ -437,10 +438,12 @@ export function studentsService(ctx: PlatformContext) {
       if (visible !== 'all' && (!year || visible.length === 0)) {
         return { year, total: 0, page: q.page, pageSize: q.pageSize, data: [], scope };
       }
+      const start = year ? (await getAcademicYear(ctx.db, year.id))?.startDate : undefined;
       const { total, rows } = await studentsRepo.list(
         ctx.db,
         {
           yearId: year?.id ?? null,
+          ...(start ? { joiningAfter: new Date(`${start}T00:00:00Z`) } : {}),
           q: q.q,
           classId: q.classId,
           sectionId: q.sectionId,
@@ -505,10 +508,26 @@ export function studentsService(ctx: PlatformContext) {
     /** Admission: student + guardians + this year's section in one transaction. */
     async admit(body: z.output<typeof AdmissionSchema>, meta: AuditRequestMeta) {
       const year = await currentYear();
+      const id = await this.admitInto(year, body, meta);
+      return detailOrFail(id);
+    },
+
+    /**
+     * Admission into a given year (the current one, or a later one for admissions, slice 3 of
+     * admissions.md). `then` runs in the same transaction with the new student's id.
+     */
+    async admitInto(
+      year: { id: string; label: string },
+      body: z.output<typeof AdmissionSchema>,
+      meta: AuditRequestMeta,
+      then?: (tx: Tx, studentId: string) => Promise<void>,
+    ): Promise<string> {
       const placement = await checkPlacement(
         year.id,
         body.enrollment.sectionId,
         body.enrollment.rollNo,
+        undefined,
+        year.label,
       );
       const s = body.student;
       await checkUniqueIds({
@@ -541,10 +560,11 @@ export function studentsService(ctx: PlatformContext) {
           sectionId: placement.sectionId,
           yearId: year.id,
         });
+        if (then) await then(tx, student.id);
         return student.id;
       });
       changed();
-      return detailOrFail(id);
+      return id;
     },
 
     async update(id: string, patch: z.output<typeof StudentPatchSchema>, meta: AuditRequestMeta) {

@@ -1,8 +1,25 @@
 // Public API of students — the ONLY file other modules may import (MODULES.md §5).
 // Search and bulk import are offered through ctx.search / ctx.imports (see routes).
-import { classLabel, fullName } from '@usms/shared';
+import { classLabel, fullName, type AdmissionData } from '@usms/shared';
+import type { AuditRequestMeta, PlatformContext, Tx } from '../../platform/context.js';
 import type { Db } from '../../platform/db/index.js';
 import { studentsRepo } from './repo/students.repo.js';
+import { studentsService } from './services/students.service.js';
+
+/**
+ * Admit a student into a year's section (the current year or a later one): the same checks,
+ * numbering, sibling linking, audit and event as the Admit form. `then` runs in the same
+ * transaction with the new student's id (admissions marks its application Admitted there).
+ */
+export function admitStudent(
+  ctx: PlatformContext,
+  year: { id: string; label: string },
+  body: AdmissionData,
+  meta: AuditRequestMeta,
+  then?: (tx: Tx, studentId: string) => Promise<void>,
+): Promise<string> {
+  return studentsService(ctx).admitInto(year, body, meta, then);
+}
 
 export interface RosterStudent {
   studentId: string;

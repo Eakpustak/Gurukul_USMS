@@ -3,7 +3,8 @@ import { createTestApp, type TestApp } from './helpers.js';
 import { tenant } from '../src/platform/tenant.js';
 import { gstinCheckChar } from '@usms/shared';
 import { upsertOperator } from '../src/platform-admin/service.js';
-import { raiseDueInvoices } from '../src/platform-admin/invoices.js';
+import { raiseDueInvoices, raiseUsageInvoices } from '../src/platform-admin/invoices.js';
+import { randomUUID } from 'node:crypto';
 
 /**
  * Platform billing (ADR-026): slice 1 catalogue of packages / add-ons and each school's plan;
@@ -44,6 +45,7 @@ const product = (kind: 'package' | 'addon', name: string, modules: string[], pri
 let schoolId: string;
 let invSchoolId = '';
 let firstInvoiceId = '';
+let usageSchoolId = '';
 const plan = (body: object) => call('PUT', `/schools/${schoolId}/plan`, body);
 const base = {
   addons: [],
@@ -86,8 +88,9 @@ beforeAll(async () => {
 afterAll(async () => {
   await tenant.platform(async () => {
     await t.db.billingPlan.deleteMany({
-      where: { schoolId: { in: [schoolId, invSchoolId].filter(Boolean) } },
+      where: { schoolId: { in: [schoolId, invSchoolId, usageSchoolId].filter(Boolean) } },
     });
+    if (usageSchoolId) await t.db.messagingPlan.deleteMany({ where: { schoolId: usageSchoolId } });
     await t.db.billingProduct.deleteMany({ where: { name: { endsWith: tag } } });
     await t.db.billingSettings.deleteMany({});
   });
@@ -585,5 +588,127 @@ describe('platform billing — payments recorded by hand', () => {
     const actions = trail.map((e: { action: string }) => e.action);
     for (const a of ['record', 'clear', 'void'])
       expect(actions).toContain(`platform.billing.payment.${a}`);
+  });
+});
+
+describe('platform billing — monthly messaging usage invoices', () => {
+  it('bills last month’s SMS / email from the 2nd, at the price each message was sent at', async () => {
+    const made = await ok(
+      call('POST', '/schools', {
+        slug: `usage-${tag}`,
+        name: 'Usage School',
+        adminName: 'Owner Three',
+        adminEmail: `owner.usage.${tag}@school.test`,
+      }),
+      201,
+    );
+    usageSchoolId = made.school.id;
+    const mine = <T extends { schoolId: string }>(r: T[]) =>
+      r.filter((i) => i.schoolId === usageSchoolId);
+    const at = (day: string) => new Date(`${day}T06:00:00Z`);
+    const settle = (messageId: string, channel: 'sms' | 'email', sentOn: string, units: number) =>
+      t.ctx.messaging.settle(usageSchoolId, { messageId, channel, createdAt: at(sentOn), units });
+    const blockedFor = async () =>
+      (await ok(call('GET', `/billing/invoices?schoolId=${usageSchoolId}`))).blocked;
+
+    await ok(
+      call('PUT', `/schools/${usageSchoolId}/messaging`, {
+        mode: 'billed',
+        smsPartPaise: 25,
+        emailPaise: 10,
+      }),
+    );
+    const [a, b, c, free] = [randomUUID(), randomUUID(), randomUUID(), randomUUID()];
+    await settle(a, 'sms', '2027-09-15', 300);
+    await settle(b, 'email', '2027-09-20', 50);
+
+    // No messaging SAC, then no bill-to (no billing plan): listed, nothing raised.
+    const { settings } = await ok(call('GET', '/billing/settings'));
+    const { updatedAt: _u, messagingSac: _m, ...details } = settings;
+    await ok(call('PUT', '/billing/settings', { ...details, messagingSac: null }));
+    expect(await blockedFor()).toEqual([
+      expect.objectContaining({ kind: 'messaging', reason: expect.stringContaining('SAC') }),
+    ]);
+    expect(mine(await raiseUsageInvoices(t.ctx, at('2027-10-02')))).toEqual([]);
+    expect(
+      await paths(call('PUT', '/billing/settings', { ...details, messagingSac: '12' })),
+    ).toEqual(['messagingSac']);
+    await ok(call('PUT', '/billing/settings', { ...details, messagingSac: '998414' }));
+    expect(await blockedFor()).toEqual([
+      expect.objectContaining({ kind: 'messaging', reason: expect.stringContaining('bill-to') }),
+    ]);
+    expect(mine(await raiseUsageInvoices(t.ctx, at('2027-10-02')))).toEqual([]);
+    const pkg = await product('package', 'Usage pack', ['academics', 'students'], 100_00);
+    await ok(
+      call('PUT', `/schools/${usageSchoolId}/plan`, {
+        ...base,
+        packageId: pkg.id,
+        billingStartsOn: '2030-04-01',
+        billTo: { ...base.billTo, name: 'Usage School Trust' },
+      }),
+    );
+    expect(await blockedFor()).toEqual([]);
+
+    // On the 1st the month before isn't billed yet; from the 2nd it is.
+    expect(mine(await raiseUsageInvoices(t.ctx, at('2027-10-01')))).toEqual([]);
+    const [sep] = mine(await raiseUsageInvoices(t.ctx, at('2027-10-02')));
+    expect(sep).toMatchObject({
+      kind: 'messaging',
+      countDate: '2027-09-01',
+      issuedOn: '2027-10-02',
+      dueOn: '2027-11-01',
+      students: 0,
+      sac: '998414',
+      billTo: { name: 'Usage School Trust', stateCode: '21' },
+      // Same state as EakPustak (Odisha): CGST + SGST 9 % each on ₹80.
+      taxablePaise: 80_00,
+      cgstPaise: 7_20,
+      sgstPaise: 7_20,
+      igstPaise: 0,
+      roundOffPaise: -40,
+      totalPaise: 94_00,
+    });
+    expect(sep!.number).toMatch(/^EP\/27-28\/\d{4}$/);
+    expect(sep!.lines).toEqual([
+      {
+        name: 'SMS, per part · September 2027',
+        kind: 'sms',
+        quantity: 300,
+        unitPaise: 25,
+        amountPaise: 75_00,
+      },
+      {
+        name: 'Email · September 2027',
+        kind: 'email',
+        quantity: 50,
+        unitPaise: 10,
+        amountPaise: 5_00,
+      },
+    ]);
+    expect(mine(await raiseUsageInvoices(t.ctx, at('2027-10-05')))).toEqual([]);
+
+    // Sent in October before a price rise; then September's failed SMS are sent again after it:
+    // each message keeps the price it was first settled at, and only the new parts are billed.
+    await settle(c, 'sms', '2027-10-03', 4);
+    await ok(
+      call('PUT', `/schools/${usageSchoolId}/messaging`, {
+        mode: 'billed',
+        smsPartPaise: 50,
+        emailPaise: 0,
+      }),
+    );
+    await settle(a, 'sms', '2027-09-15', 320);
+    await settle(free, 'email', '2027-10-20', 40); // free emails: never invoiced
+    const [oct] = mine(await raiseUsageInvoices(t.ctx, at('2027-11-02')));
+    expect(oct).toMatchObject({ countDate: '2027-10-01', taxablePaise: 6_00, totalPaise: 7_00 });
+    expect(oct!.lines.map((l) => [l.name, l.quantity, l.unitPaise])).toEqual([
+      ['SMS, per part · September 2027', 20, 25],
+      ['SMS, per part · October 2027', 4, 25],
+    ]);
+
+    // Nothing to pay in November: no ₹0 invoice.
+    expect(mine(await raiseUsageInvoices(t.ctx, at('2027-12-02')))).toEqual([]);
+    const { data } = await ok(call('GET', `/billing/invoices?schoolId=${usageSchoolId}`));
+    expect(data.map((i: { number: string }) => i.number)).toEqual([oct!.number, sep!.number]);
   });
 });

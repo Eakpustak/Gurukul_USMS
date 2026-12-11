@@ -74,7 +74,9 @@ model AcademicYear {
 
   libraryResources LibraryResource[]
 
-  diaryPages DiaryPage[]
+  diaryPages            DiaryPage[]
+  admissionApplications AdmissionApplication[]
+  admissionClassPlans   AdmissionClassPlan[]
 
   staffLeaves StaffLeave[]
 

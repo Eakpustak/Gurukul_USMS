@@ -4,7 +4,8 @@ import { maskPhone } from './mask.js';
 
 /**
  * Generic SMS gateway: `POST <url>` with JSON `{ to, text }` (plus `templateId` / `senderId`
- * for DLT-registered messages) and an optional bearer token.
+ * for DLT-registered messages, `ref` and `callbackUrl` when a delivery report is wanted) and an
+ * optional bearer token. The report is `POST <callbackUrl>` with `{ status, error? }`.
  * Fits a small relay in front of any provider (MSG91, Fast2SMS, an Android gateway…).
  * Never logs the message text (it holds the code) or the full number.
  */
@@ -26,6 +27,8 @@ export function httpSms(
           text,
           ...(sendOpts?.dltTemplateId ? { templateId: sendOpts.dltTemplateId } : {}),
           ...(sendOpts?.dltSenderId ? { senderId: sendOpts.dltSenderId } : {}),
+          ...(sendOpts?.ref ? { ref: sendOpts.ref } : {}),
+          ...(sendOpts?.callbackUrl ? { callbackUrl: sendOpts.callbackUrl } : {}),
         }),
         signal: AbortSignal.timeout(opts.timeoutMs ?? 10_000),
       });

@@ -3,6 +3,7 @@ import {
   GST_STATES,
   INVOICE_STATUS_LABEL,
   formatPaise,
+  monthLabel,
   rupeesInWords,
   type Invoice,
 } from '@usms/shared';
@@ -12,14 +13,20 @@ import { useInvoices } from './api';
 import { PaymentsPanel, STATUS_TONE } from './PaymentsPanel';
 
 /**
- * Invoices (ADR-026 (7)): raised by the server on each school's count date, one a year. The
- * list shows what is blocking a plan from being invoiced; an invoice opens as a printable page.
+ * Invoices: the yearly app invoice raised on each school's count date (ADR-026 (7)), and the
+ * monthly messaging usage invoice raised from the 2nd for the month before (communication.md
+ * §13 (26)–(30)). The list shows what is blocking an invoice; an invoice opens as a printable page.
  */
 
 const day = new Intl.DateTimeFormat('en-IN', { dateStyle: 'medium', timeZone: 'UTC' });
 const fmt = (iso: string) => day.format(new Date(`${iso}T00:00:00Z`));
 const state = (code: string) => GST_STATES[code as keyof typeof GST_STATES] ?? code;
 const pct = (bp: number) => `${bp / 100}%`;
+/** What an invoice is for, in a few words. */
+const forWhat = (i: Invoice) =>
+  i.kind === 'messaging'
+    ? `Messages, ${monthLabel(i.countDate)}`
+    : `App, ${i.students} ${i.students === 1 ? 'student' : 'students'}`;
 
 export function InvoicesCard({ onOpen }: { onOpen: (inv: Invoice) => void }) {
   const q = useInvoices();
@@ -38,15 +45,17 @@ export function InvoicesCard({ onOpen }: { onOpen: (inv: Invoice) => void }) {
           {q.data.blocked.length ? (
             <ul className="flex flex-col gap-1 border-b border-border bg-warning/10 px-4 py-3 text-sm">
               {q.data.blocked.map((b) => (
-                <li key={b.schoolId}>
-                  <span className="font-medium">{b.schoolName}</span> can't be invoiced: {b.reason}
+                <li key={`${b.schoolId}-${b.kind}`}>
+                  <span className="font-medium">{b.schoolName}</span>
+                  {b.kind === 'messaging' ? "'s messages" : ''} can't be invoiced: {b.reason}
                 </li>
               ))}
             </ul>
           ) : null}
           {q.data.data.length === 0 ? (
             <EmptyState icon={<FileText />} title="No invoices yet">
-              Each school on a plan gets one invoice a year, raised on its count date.
+              Each school on a plan gets one invoice a year, raised on its count date, and one a
+              month for messages billed on EakPustak's account.
             </EmptyState>
           ) : (
             <div className="overflow-x-auto">
@@ -56,7 +65,7 @@ export function InvoicesCard({ onOpen }: { onOpen: (inv: Invoice) => void }) {
                     <th className="px-4 py-2.5 font-medium">Invoice</th>
                     <th className="px-3 py-2.5 font-medium">School</th>
                     <th className="px-3 py-2.5 font-medium">Date</th>
-                    <th className="px-3 py-2.5 text-right font-medium">Students</th>
+                    <th className="px-3 py-2.5 font-medium">For</th>
                     <th className="px-3 py-2.5 text-right font-medium">Total</th>
                     <th className="px-3 py-2.5 font-medium">Due</th>
                     <th className="px-4 py-2.5 font-medium">Status</th>
@@ -76,7 +85,7 @@ export function InvoicesCard({ onOpen }: { onOpen: (inv: Invoice) => void }) {
                       </td>
                       <td className="px-3 py-3">{i.schoolName}</td>
                       <td className="px-3 py-3">{fmt(i.issuedOn)}</td>
-                      <td className="px-3 py-3 text-right tabular-nums">{i.students}</td>
+                      <td className="px-3 py-3 text-muted">{forWhat(i)}</td>
                       <td className="px-3 py-3 text-right tabular-nums">
                         {formatPaise(i.totalPaise)}
                       </td>
@@ -173,10 +182,19 @@ export function InvoicePage({ invoice: i, onBack }: { invoice: Invoice; onBack: 
             <dd>
               {state(i.billTo.stateCode)} ({i.billTo.stateCode})
             </dd>
-            <dt className="text-muted">Students counted</dt>
-            <dd>
-              {i.students} on {fmt(i.countDate)}
-            </dd>
+            {i.kind === 'messaging' ? (
+              <>
+                <dt className="text-muted">Messages sent in</dt>
+                <dd>{monthLabel(i.countDate)}</dd>
+              </>
+            ) : (
+              <>
+                <dt className="text-muted">Students counted</dt>
+                <dd>
+                  {i.students} on {fmt(i.countDate)}
+                </dd>
+              </>
+            )}
             <dt className="text-muted">SAC</dt>
             <dd className="font-mono">{i.sac}</dd>
           </dl>
@@ -187,22 +205,28 @@ export function InvoicePage({ invoice: i, onBack }: { invoice: Invoice; onBack: 
           <thead>
             <tr className="border-b border-border text-xs text-muted">
               <th className="h-9 font-medium">Description</th>
-              <th className="h-9 text-right font-medium">Students</th>
-              <th className="h-9 text-right font-medium">Rate per student</th>
+              <th className="h-9 text-right font-medium">
+                {i.kind === 'messaging' ? 'Quantity' : 'Students'}
+              </th>
+              <th className="h-9 text-right font-medium">
+                {i.kind === 'messaging' ? 'Rate' : 'Rate per student'}
+              </th>
               <th className="h-9 text-right font-medium">Taxable value</th>
             </tr>
           </thead>
           <tbody>
-            {i.lines.map((l) => (
-              <tr key={l.name} className="border-b border-border/60 last:border-0">
+            {i.lines.map((l, n) => (
+              <tr key={n} className="border-b border-border/60 last:border-0">
                 <td className="h-9">
                   {l.name}
-                  <span className="text-muted">
-                    {' '}
-                    · {l.kind === 'package' ? 'package' : 'add-on'}, academic year
-                  </span>
+                  {l.kind === 'package' || l.kind === 'addon' ? (
+                    <span className="text-muted">
+                      {' '}
+                      · {l.kind === 'package' ? 'package' : 'add-on'}, academic year
+                    </span>
+                  ) : null}
                 </td>
-                <td className="text-right tabular-nums">{i.students}</td>
+                <td className="text-right tabular-nums">{l.quantity ?? i.students}</td>
                 <td className="text-right tabular-nums">{formatPaise(l.unitPaise)}</td>
                 <td className="text-right tabular-nums">{formatPaise(l.amountPaise)}</td>
               </tr>

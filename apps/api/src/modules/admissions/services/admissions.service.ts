@@ -1,0 +1,462 @@
+import type { z } from 'zod';
+import {
+  AdmissionSchema,
+  STUDENTS_PERMISSIONS,
+  ADMISSIONS_PERMISSIONS as P,
+  ADMISSION_STAGES,
+  ADMISSION_STAGE_LABEL,
+  applicationNo,
+  canMove,
+  classLabel,
+  movesFor,
+  todayIst,
+  type AdmissionOptions,
+  type AdmissionStage,
+  type Application,
+  type ApplicationAdmitSchema,
+  type ApplicationCreateSchema,
+  type ApplicationList,
+  type ApplicationListQuerySchema,
+  type ApplicationMoveSchema,
+  type ApplicationUpdateSchema,
+  type Seats,
+  type SeatsPutSchema,
+} from '@usms/shared';
+import { scopeFor } from '../../../platform/auth/scopes.js';
+import type { AuditRequestMeta, PlatformContext, Principal } from '../../../platform/context.js';
+import { AppError, errors } from '../../../platform/errors/index.js';
+import { listYearClasses } from '../../academics/index.js';
+import { getAcademicYear, listAcademicYears } from '../../core-settings/index.js';
+import { admitStudent } from '../../students/index.js';
+import {
+  admissionsRepo,
+  fromDbDate,
+  toDbDate,
+  type ApplicationRow,
+} from '../repo/admissions.repo.js';
+
+type Create = z.output<typeof ApplicationCreateSchema>;
+type Update = z.output<typeof ApplicationUpdateSchema>;
+type Move = z.output<typeof ApplicationMoveSchema>;
+type ListQuery = z.output<typeof ApplicationListQuerySchema>;
+type SeatsPut = z.output<typeof SeatsPutSchema>;
+type Admit = z.output<typeof ApplicationAdmitSchema>;
+
+const invalid = (path: string, message: string) =>
+  new AppError('VALIDATION_ERROR', 400, message, { errors: [{ path, message }] });
+
+/** What the audit log keeps: never the child's or parent's name, number or email. */
+const auditOf = (a: {
+  seq: number;
+  yearId: string;
+  classId: string;
+  stage: string;
+  source: string;
+}) => ({
+  number: applicationNo(a.seq),
+  yearId: a.yearId,
+  classId: a.classId,
+  stage: a.stage,
+  source: a.source,
+});
+
+/** 409 with a reason the page can act on: the principal may offer beyond the seats. */
+const seatsFull = (seats: number, taken: number, then: string) =>
+  new AppError(
+    'CONFLICT',
+    409,
+    `All ${seats} seats are taken${taken > seats ? ` (${taken} offered or admitted)` : ''}. ${then}`,
+    { reason: 'seats_full', seats, taken },
+  );
+const admittedAlready = () =>
+  errors.conflict('Already admitted: change the student’s profile instead.');
+
+export function admissionsService(ctx: PlatformContext) {
+  /** Years from the current one on (by start date), each with its classes. */
+  async function openYears() {
+    const years = await listAcademicYears(ctx.db);
+    const withDates = await Promise.all(years.map((y) => getAcademicYear(ctx.db, y.id)));
+    const current = withDates.find((y) => y?.isCurrent);
+    const today = todayIst();
+    const from = current?.startDate ?? today;
+    return withDates
+      .filter((y): y is NonNullable<typeof y> => !!y && (y.isCurrent || y.startDate >= from))
+      .sort((a, b) => a.startDate.localeCompare(b.startDate));
+  }
+
+  async function view(rows: ApplicationRow[]): Promise<Application[]> {
+    const years = [...new Set(rows.map((r) => r.yearId))];
+    const [names, ...perYear] = await Promise.all([
+      admissionsRepo.names(
+        ctx.db,
+        rows.flatMap((r) => (r.stageChangedBy ? [r.stageChangedBy] : [])),
+      ),
+      ...years.map((y) =>
+        Promise.all([admissionsRepo.plans(ctx.db, y), admissionsRepo.byClass(ctx.db, y)]),
+      ),
+    ]);
+    const of = new Map(years.map((y, i) => [y, perYear[i]!]));
+    return rows.map((r) => {
+      const stage = r.stage as AdmissionStage;
+      const [plans, counts] = of.get(r.yearId)!;
+      const plan = plans.get(r.classId);
+      return {
+        id: r.id,
+        number: applicationNo(r.seq),
+        yearId: r.yearId,
+        classId: r.classId,
+        classLabel: classLabel(r.schoolClass.name, r.schoolClass.stream),
+        stage,
+        source: r.source as Application['source'],
+        firstName: r.firstName,
+        lastName: r.lastName,
+        dob: r.dob ? fromDbDate(r.dob) : null,
+        gender: (r.gender as Application['gender']) ?? null,
+        previousSchool: r.previousSchool,
+        guardianName: r.guardianName,
+        guardianRelation: r.guardianRelation as Application['guardianRelation'],
+        guardianPhone: r.guardianPhone,
+        guardianEmail: r.guardianEmail,
+        note: r.note,
+        stageNote: r.stageNote,
+        stageChangedAt: r.stageChangedAt.toISOString(),
+        stageChangedBy: r.stageChangedBy ? (names.get(r.stageChangedBy) ?? null) : null,
+        moves: movesFor(stage, plan?.test ?? false),
+        seats: {
+          total: plan?.seats ?? null,
+          offered: counts.get(r.classId)?.get('offered') ?? 0,
+          admitted: counts.get(r.classId)?.get('admitted') ?? 0,
+        },
+        studentId: r.studentId,
+        createdAt: r.createdAt.toISOString(),
+      };
+    });
+  }
+
+  /** The class must belong to the application's year. */
+  async function checkClass(yearId: string, classId: string) {
+    const classes = await listYearClasses(ctx.db, yearId);
+    if (!classes.some((c) => c.id === classId))
+      throw invalid('classId', 'Choose a class of this year');
+  }
+
+  async function one(id: string) {
+    const row = await admissionsRepo.find(ctx.db, id);
+    if (!row) throw errors.notFound('Application');
+    return (await view([row]))[0]!;
+  }
+
+  return {
+    async options(): Promise<AdmissionOptions> {
+      const years = await openYears();
+      return {
+        years: await Promise.all(
+          years.map(async (y) => ({
+            id: y.id,
+            label: y.label,
+            isCurrent: y.isCurrent,
+            classes: (await listYearClasses(ctx.db, y.id)).map((c) => ({
+              id: c.id,
+              label: c.label,
+              sections: c.sections,
+            })),
+          })),
+        ),
+      };
+    },
+
+    async list(q: ListQuery): Promise<ApplicationList> {
+      const [rows, counts] = await Promise.all([
+        admissionsRepo.list(ctx.db, q),
+        admissionsRepo.counts(ctx.db, q.yearId, q.classId),
+      ]);
+      const per = Object.fromEntries(
+        ADMISSION_STAGES.map((s) => [s, counts.get(s) ?? 0]),
+      ) as Record<AdmissionStage, number>;
+      return {
+        data: await view(rows),
+        counts: { all: Object.values(per).reduce((a, b) => a + b, 0), ...per },
+      };
+    },
+
+    get: one,
+
+    async create(body: Create, meta: AuditRequestMeta): Promise<Application> {
+      const years = await openYears();
+      if (!years.some((y) => y.id === body.yearId))
+        throw invalid('yearId', 'Choose this year or a later one');
+      await checkClass(body.yearId, body.classId);
+      const row = await ctx.db.$transaction(async (tx) => {
+        const seq = await admissionsRepo.nextSeq(tx, body.yearId);
+        const a = await admissionsRepo.create(tx, {
+          yearId: body.yearId,
+          classId: body.classId,
+          seq,
+          stage: body.stage,
+          source: body.source,
+          firstName: body.firstName,
+          lastName: body.lastName ?? null,
+          dob: body.dob ? toDbDate(body.dob) : null,
+          gender: body.gender ?? null,
+          previousSchool: body.previousSchool ?? null,
+          guardianName: body.guardianName,
+          guardianRelation: body.guardianRelation,
+          guardianPhone: body.guardianPhone,
+          guardianEmail: body.guardianEmail ?? null,
+          note: body.note ?? null,
+          stageChangedBy: meta.actorId,
+          createdBy: meta.actorId,
+          updatedBy: meta.actorId,
+        });
+        await ctx.audit.record(tx, meta, {
+          action: 'admissions.application.create',
+          entity: 'admission_application',
+          entityId: a.id,
+          after: auditOf(a),
+        });
+        return a;
+      });
+      return (await view([row]))[0]!;
+    },
+
+    async update(id: string, body: Update, meta: AuditRequestMeta): Promise<Application> {
+      const before = await admissionsRepo.find(ctx.db, id);
+      if (!before) throw errors.notFound('Application');
+      if (before.stage === 'admitted') throw admittedAlready();
+      if (body.classId && body.classId !== before.classId)
+        await checkClass(before.yearId, body.classId);
+      await ctx.db.$transaction(async (tx) => {
+        const [locked] = await admissionsRepo.lock(tx, id);
+        if (!locked) throw errors.notFound('Application');
+        if (locked.stage === 'admitted') throw admittedAlready();
+        // An offer takes a seat in its class: it can't move into a class with none left (§13 (10)).
+        if (locked.stage === 'offered' && body.classId && body.classId !== before.classId) {
+          const seats = (await admissionsRepo.plans(tx, before.yearId)).get(body.classId)?.seats;
+          const offered = await admissionsRepo.takenLocked(tx, before.yearId, body.classId);
+          if (seats != null && offered >= seats)
+            throw seatsFull(
+              seats,
+              offered,
+              'Move it to Waitlisted first, or add seats to that class.',
+            );
+        }
+        const data: Record<string, unknown> = { updatedBy: meta.actorId };
+        for (const [k, v] of Object.entries(body)) {
+          if (v === undefined) continue;
+          data[k] = k === 'dob' ? (v ? toDbDate(v as string) : null) : v;
+        }
+        const after = await admissionsRepo.update(tx, id, data);
+        await ctx.audit.record(tx, meta, {
+          action: 'admissions.application.update',
+          entity: 'admission_application',
+          entityId: id,
+          before: auditOf(before),
+          // Which details changed, never their values.
+          after: {
+            ...auditOf(after),
+            changed: Object.keys(body)
+              .filter((k) => k in data)
+              .sort(),
+          },
+        });
+      });
+      return one(id);
+    },
+
+    async move(
+      who: Principal,
+      id: string,
+      body: Move,
+      meta: AuditRequestMeta,
+    ): Promise<Application> {
+      let beyond = false;
+      await ctx.db.$transaction(async (tx) => {
+        const [locked] = await admissionsRepo.lock(tx, id);
+        if (!locked) throw errors.notFound('Application');
+        const from = locked.stage as AdmissionStage;
+        if (from === 'admitted') throw admittedAlready();
+        if (body.stage === 'admitted')
+          throw errors.conflict('Admit it with Admit as student: that makes the student.');
+        if (!canMove(from, body.stage))
+          throw errors.conflict(
+            `An application at ${ADMISSION_STAGE_LABEL[from]} can't move to ${ADMISSION_STAGE_LABEL[body.stage]}.`,
+          );
+        if (body.stage === 'applied' && (from === 'rejected' || from === 'withdrawn') && !body.note)
+          throw invalid('note', 'Say why it is reopened');
+        const row = (await admissionsRepo.find(tx, id))!;
+        const plan = (await admissionsRepo.plans(tx, row.yearId)).get(row.classId);
+        if (body.stage === 'test' && !plan?.test)
+          throw errors.conflict(
+            `${classLabel(row.schoolClass.name, row.schoolClass.stream)} has no test or interview. The principal can turn it on under Seats.`,
+          );
+        if (body.stage === 'offered' && plan?.seats != null) {
+          const offered = await admissionsRepo.takenLocked(tx, row.yearId, row.classId);
+          if (offered >= plan.seats) {
+            if (!body.beyondSeats)
+              throw seatsFull(
+                plan.seats,
+                offered,
+                'Waitlist it, or the principal can offer beyond the seats.',
+              );
+            if (!scopeFor(who, P.seats)) throw errors.forbidden(P.seats);
+            beyond = true;
+          }
+        }
+        const after = await admissionsRepo.update(tx, id, {
+          stage: body.stage,
+          stageNote: body.note ?? null,
+          stageChangedAt: new Date(),
+          stageChangedBy: meta.actorId,
+          updatedBy: meta.actorId,
+        });
+        await ctx.audit.record(tx, meta, {
+          action: 'admissions.application.move',
+          entity: 'admission_application',
+          entityId: id,
+          before: { stage: from },
+          // The note can name people: it stays on the application, not in the audit log.
+          after: {
+            ...auditOf(after),
+            withNote: !!body.note,
+            ...(beyond ? { beyondSeats: true } : {}),
+          },
+        });
+      });
+      return one(id);
+    },
+
+    /**
+     * Admit an offered application: the student is made from it in its year's section, and it
+     * becomes Admitted in the same transaction (admissions.md §13 (12)–(16)).
+     */
+    async admit(who: Principal, id: string, body: Admit, meta: AuditRequestMeta) {
+      if (!scopeFor(who, STUDENTS_PERMISSIONS.studentManage))
+        throw errors.forbidden(STUDENTS_PERMISSIONS.studentManage);
+      const a = await admissionsRepo.find(ctx.db, id);
+      if (!a) throw errors.notFound('Application');
+      if (a.stage === 'admitted') throw admittedAlready();
+      if (a.stage !== 'offered')
+        throw errors.conflict(
+          'Only an offered application can be admitted. Offer it a seat first.',
+        );
+      const year = (await openYears()).find((y) => y.id === a.yearId);
+      if (!year) throw errors.conflict('Its academic year has ended.');
+      const cls = (await listYearClasses(ctx.db, a.yearId)).find((c) => c.id === a.classId);
+      if (!cls?.sections.some((s) => s.id === body.sectionId))
+        throw invalid('sectionId', `Choose a section of ${cls?.label ?? 'its class'}`);
+      const data = AdmissionSchema.safeParse({
+        admissionNo: body.admissionNo ?? null,
+        admittedOn: body.admittedOn,
+        student: {
+          firstName: a.firstName,
+          lastName: a.lastName,
+          gender: body.gender,
+          dob: body.dob,
+          previousSchool: a.previousSchool,
+        },
+        guardians: [
+          {
+            name: a.guardianName,
+            phone: a.guardianPhone,
+            email: a.guardianEmail,
+            relation: a.guardianRelation,
+            isPrimary: true,
+          },
+        ],
+        enrollment: { sectionId: body.sectionId, rollNo: body.rollNo ?? null },
+      });
+      if (!data.success)
+        throw new AppError('VALIDATION_ERROR', 400, 'Check the application’s details first.', {
+          errors: data.error.issues.map((i) => ({ path: i.path.join('.'), message: i.message })),
+        });
+      await admitStudent(ctx, year, data.data, meta, async (tx, studentId) => {
+        const [locked] = await admissionsRepo.lock(tx, id);
+        // Someone else moved or admitted it meanwhile: nothing is made.
+        if (locked?.stage !== 'offered')
+          throw errors.conflict('It was moved meanwhile. Open it again.');
+        const after = await admissionsRepo.update(tx, id, {
+          stage: 'admitted',
+          studentId,
+          stageNote: null,
+          stageChangedAt: new Date(),
+          stageChangedBy: meta.actorId,
+          updatedBy: meta.actorId,
+        });
+        await ctx.audit.record(tx, meta, {
+          action: 'admissions.application.admit',
+          entity: 'admission_application',
+          entityId: id,
+          before: { stage: 'offered' },
+          after: { ...auditOf(after), studentId, sectionId: body.sectionId },
+        });
+      });
+      return one(id);
+    },
+
+    async seats(who: Principal, yearId: string): Promise<Seats> {
+      const years = await openYears();
+      if (!years.some((y) => y.id === yearId)) throw errors.notFound('Academic year');
+      const [classes, plans, counts] = await Promise.all([
+        listYearClasses(ctx.db, yearId),
+        admissionsRepo.plans(ctx.db, yearId),
+        admissionsRepo.byClass(ctx.db, yearId),
+      ]);
+      return {
+        yearId,
+        canManage: !!scopeFor(who, P.seats),
+        classes: classes.map((c) => {
+          const n = (s: AdmissionStage) => counts.get(c.id)?.get(s) ?? 0;
+          return {
+            classId: c.id,
+            label: c.label,
+            seats: plans.get(c.id)?.seats ?? null,
+            test: plans.get(c.id)?.test ?? false,
+            offered: n('offered'),
+            admitted: n('admitted'),
+            waitlisted: n('waitlisted'),
+            inProgress: n('enquiry') + n('applied') + n('test'),
+          };
+        }),
+      };
+    },
+
+    async setSeats(who: Principal, body: SeatsPut, meta: AuditRequestMeta): Promise<Seats> {
+      const years = await openYears();
+      if (!years.some((y) => y.id === body.yearId))
+        throw invalid('yearId', 'Choose this year or a later one');
+      const classes = new Set((await listYearClasses(ctx.db, body.yearId)).map((c) => c.id));
+      body.classes.forEach((c, i) => {
+        if (!classes.has(c.classId))
+          throw invalid(`classes.${i}.classId`, 'Choose a class of this year');
+      });
+      await ctx.db.$transaction(async (tx) => {
+        const before = await admissionsRepo.plans(tx, body.yearId);
+        const changed = body.classes.filter((c) => {
+          const b = before.get(c.classId);
+          return (b?.seats ?? null) !== c.seats || (b?.test ?? false) !== c.test;
+        });
+        for (const c of changed)
+          await admissionsRepo.upsertPlan(tx, body.yearId, c.classId, {
+            seats: c.seats,
+            test: c.test,
+            updatedBy: meta.actorId,
+          });
+        if (changed.length)
+          await ctx.audit.record(tx, meta, {
+            action: 'admissions.seats.update',
+            entity: 'admission_class_plan',
+            entityId: body.yearId,
+            before: {
+              classes: changed.map((c) => ({
+                classId: c.classId,
+                seats: before.get(c.classId)?.seats ?? null,
+                test: before.get(c.classId)?.test ?? false,
+              })),
+            },
+            after: { classes: changed },
+          });
+      });
+      return this.seats(who, body.yearId);
+    },
+  };
+}

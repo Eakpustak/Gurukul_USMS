@@ -23,6 +23,10 @@ export interface SendOptions {
   dltTemplateId?: string;
   /** SMS: the DLT sender id (header), e.g. EKPSTK. */
   dltSenderId?: string;
+  /** SMS: our id for this message, echoed back by delivery reports. */
+  ref?: string;
+  /** SMS: where the gateway posts the delivery report (signed link for this message). */
+  callbackUrl?: string;
 }
 
 export type Channel = 'sms' | 'email';

@@ -94,21 +94,25 @@ export class Messaging {
     m: { messageId: string; channel: 'sms' | 'email'; createdAt: Date; units: number },
   ): Promise<void> {
     return this.P(async () => {
-      const plan = await this.db.messagingPlan.findUnique({ where: { schoolId } });
-      // Plan removed meanwhile: settle on the last price recorded for the message, else free.
+      // A message's mode and price are fixed when it is first settled, so sending failed ones
+      // again later can't reprice units already on an invoice (communication.md §13 (29)).
+      // First time: the plan's price now; with no plan, free.
       const before = await this.db.messagingUsage.findUnique({ where: { messageId: m.messageId } });
-      const mode = (plan?.mode ?? before?.mode ?? 'credits') as MessagingMode;
-      const price = plan
-        ? unitPrice(
-            {
-              mode,
-              smsPartPaise: plan.smsPartPaise,
-              emailPaise: plan.emailPaise,
-              emailCredits: plan.emailCredits,
-            },
-            m.channel,
-          )
-        : (before?.unitPrice ?? 0);
+      const plan = before ? null : await this.db.messagingPlan.findUnique({ where: { schoolId } });
+      const mode = (before?.mode ?? plan?.mode ?? 'credits') as MessagingMode;
+      const price = before
+        ? before.unitPrice
+        : plan
+          ? unitPrice(
+              {
+                mode,
+                smsPartPaise: plan.smsPartPaise,
+                emailPaise: plan.emailPaise,
+                emailCredits: plan.emailCredits,
+              },
+              m.channel,
+            )
+          : 0;
       // Credits: whatever the message holds beyond what it used goes back (or is taken).
       const net = await this.db.messagingCredit.aggregate({
         where: { messageId: m.messageId },

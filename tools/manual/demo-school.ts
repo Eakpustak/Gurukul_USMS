@@ -1226,6 +1226,81 @@ export async function seedDemoSchool(databaseUrl: string, filesDir: string) {
       await api('parent', 'POST', `/diary/children/${aarav}/pages/${t.id}/seen`);
     });
 
+    await soft('admissions', async () => {
+      // Next year's classes, and enquiries and applications for them at every stage.
+      const next = await api('admin', 'POST', '/academic-years', {
+        label: `${y + 1}-${String((y + 2) % 100).padStart(2, '0')}`,
+        startDate: `${y + 1}-04-01`,
+        endDate: `${y + 2}-03-31`,
+      });
+      await api('admin', 'POST', '/academics/classes/quick-setup', {
+        yearId: next.id,
+        classes: ['1', '2', '6', '9'].map((name) => ({ name, sections: ['A'] })),
+      });
+      const cls = (await api('admin', 'GET', `/academics/classes?yearId=${next.id}`))
+        .data as Array<{
+        id: string;
+        name: string;
+      }>;
+      const classOf = (n: string) => cls.find((c) => c.name === n)!.id;
+      await api('principal', 'PUT', '/admissions/seats', {
+        yearId: next.id,
+        classes: [
+          { classId: classOf('1'), seats: 40, test: true },
+          { classId: classOf('2'), seats: 5, test: false },
+          { classId: classOf('6'), seats: 1, test: false },
+          { classId: classOf('9'), seats: null, test: true },
+        ],
+      });
+      const apps: Array<[string, string, string, string, string, string[]]> = [
+        ['Ishita', 'Panda', '1', 'Rashmi Panda', '9437000101', ['applied', 'test', 'offered']],
+        ['Kabir', 'Sahoo', '1', 'Manoj Sahoo', '9437000102', ['applied', 'test']],
+        ['Anaya', 'Rath', '1', 'Priya Rath', '9437000103', []],
+        ['Vihaan', 'Dash', '2', 'Sanjay Dash', '9437000104', ['applied']],
+        ['Saanvi', 'Mohanty', '6', 'Lipika Mohanty', '9437000105', ['applied', 'waitlisted']],
+        [
+          'Arjun',
+          'Behera',
+          '6',
+          'Ramesh Behera',
+          '9437000106',
+          ['applied', 'offered', 'withdrawn'],
+        ],
+        ['Diya', 'Nayak', '9', 'Smita Nayak', '9437000107', ['applied']],
+      ];
+      for (const [firstName, lastName, cl, guardianName, guardianPhone, moves] of apps) {
+        const a = await api('office', 'POST', '/admissions/applications', {
+          yearId: next.id,
+          classId: classOf(cl),
+          firstName,
+          lastName,
+          guardianName,
+          guardianRelation: 'mother',
+          guardianPhone,
+          source: moves.length ? 'walk_in' : 'phone',
+        });
+        for (const stage of moves)
+          await api('office', 'POST', `/admissions/applications/${a.id}/stage`, {
+            stage,
+            ...(stage === 'test' ? { note: 'Interview on Saturday at 10 am' } : {}),
+            ...(stage === 'withdrawn' ? { note: 'Family moving to Pune' } : {}),
+          });
+      }
+      // Ishita's parents accepted: admitted into next year's Class 1-A.
+      const opts = await api('office', 'GET', '/admissions/options');
+      const c1 = opts.years
+        .find((x: { id: string }) => x.id === next.id)
+        .classes.find((c: { id: string }) => c.id === classOf('1'));
+      const [ishita] = (
+        await api('office', 'GET', `/admissions/applications?yearId=${next.id}&q=ishita`)
+      ).data;
+      await api('office', 'POST', `/admissions/applications/${ishita.id}/admit`, {
+        sectionId: c1.sections[0].id,
+        gender: 'female',
+        dob: `${y - 5}-08-14`,
+      });
+    });
+
     // Let after-commit work (notifications) finish.
     while ((await ctx.events.dispatchOnce()) > 0);
 

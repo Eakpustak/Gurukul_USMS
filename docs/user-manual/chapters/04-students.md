@@ -18,6 +18,38 @@
 
 > **Note:** For privacy, the app keeps only the last 4 digits of an Aadhaar number, never the full number or a copy of the card.
 
+## Admissions for the new session
+
+**Admissions** keeps every enquiry and application for the coming session in one place, instead of a register. Ask EakPustak to switch it on. The year's classes must be set up first (see _Promoting students to the next year_).
+
+When a parent walks in or calls, click **New enquiry**: the class wanted, the child's name, and a parent's name and mobile number are enough. You can add the date of birth, previous school, email and a note, now or later. Each one gets a number for the year, **A-0001** onwards.
+
+![The admissions register for the coming session](../images/admissions.png)
+
+Open an application to move it along. You only see the moves that make sense from where it is:
+
+- **Enquiry** → **Mark applied** once the form is filled in.
+- **Applied** → **Test / interview** (if the class has one), **Offer a seat** or **Waitlist**.
+- **Reject** or **Withdrawn** when it isn't going ahead. A rejected or withdrawn application can be reopened, with a note saying why.
+
+Add a note with any move, for example the interview time; it shows with the stage. The tabs at the top count how many are at each stage, and you can filter by class or search by name, number or mobile. Only the office and the principal see admissions.
+
+### Seats and tests
+
+The **Seats** card at the top shows, for each class, how many seats are offered and how many are left, how many are waitlisted and how many are still in progress. Click a class to see only its applications.
+
+The principal clicks **Set seats and tests** to enter the seats for each class (leave it blank for no limit) and to turn **Test / interview** on for the classes that test or interview their applicants. Classes without it go straight from Applied to an offer or the waitlist.
+
+When every seat in a class is offered, the app won't make another offer; waitlist the child instead. The principal can still make the offer with **Offer beyond seats**, and that is recorded. Offers that are withdrawn free their seat again.
+
+### Admitting the child
+
+When the parents accept the offer, open the application and click **Admit as student**. Choose the section, and check the date of birth and gender; the roll number is optional and the admission number is filled in for you if you leave it blank. The child and parent come from the application, so nothing is typed twice. If the parent is already on file with the same name and mobile (an older brother or sister), the children are linked to the same parent.
+
+The application shows **Admitted**, with a link to the student's profile, where you can add the rest of the details. A child admitted for next session is placed in next session's class only: they appear in **Students** with "joins" and the year, but not on this year's attendance registers or fees.
+
+> **Coming next:** an online form for parents, and form and admission fees.
+
 ## The student profile
 
 The profile shows the student's details, their parents (tap to call or email), class history, and panels for attendance, fees and results, depending on what you're allowed to see. From here the office can:

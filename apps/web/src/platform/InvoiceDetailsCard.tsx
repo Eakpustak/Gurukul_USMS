@@ -42,6 +42,7 @@ const FIELDS = [
   'email',
   'gstRateBp',
   'sac',
+  'messagingSac',
   'invoicePrefix',
 ];
 
@@ -91,6 +92,12 @@ export function InvoiceDetailsCard() {
             <dd>
               {bpToPercent(s.gstRateBp)} % · SAC {s.sac}
             </dd>
+            <dt className="text-muted">Messaging SAC</dt>
+            <dd>
+              {s.messagingSac ?? (
+                <span className="text-muted">Not set: no monthly messaging invoices</span>
+              )}
+            </dd>
             <dt className="text-muted">Invoice numbers</dt>
             <dd className="font-mono">{s.invoicePrefix}/26-27/0001</dd>
           </dl>
@@ -115,6 +122,7 @@ function SettingsForm({ settings, onDone }: { settings: BillingSettings; onDone:
     email: '',
     rate: '',
     sac: '',
+    messagingSac: '',
     invoicePrefix: '',
   });
   const [rateError, setRateError] = useState<string>();
@@ -128,6 +136,7 @@ function SettingsForm({ settings, onDone }: { settings: BillingSettings; onDone:
         email: settings.email ?? '',
         rate: bpToPercent(settings.gstRateBp),
         sac: settings.sac,
+        messagingSac: settings.messagingSac ?? '',
         invoicePrefix: settings.invoicePrefix,
       });
   }, [settings]);
@@ -192,7 +201,7 @@ function SettingsForm({ settings, onDone }: { settings: BillingSettings; onDone:
       <Field label="Registered address" error={err('address')}>
         {(p) => <Input {...p} value={f.address} onChange={set('address')} />}
       </Field>
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Field label="GST rate (%)" error={rateError ?? err('gstRateBp')}>
           {(p) => (
             <Input
@@ -213,6 +222,22 @@ function SettingsForm({ settings, onDone }: { settings: BillingSettings; onDone:
               className="font-mono"
               value={f.sac}
               onChange={set('sac')}
+            />
+          )}
+        </Field>
+        <Field
+          label="Messaging SAC"
+          hint="For monthly SMS / email invoices; leave empty for none"
+          error={err('messagingSac')}
+        >
+          {(p) => (
+            <Input
+              {...p}
+              inputMode="numeric"
+              maxLength={6}
+              className="font-mono"
+              value={f.messagingSac}
+              onChange={set('messagingSac')}
             />
           )}
         </Field>
