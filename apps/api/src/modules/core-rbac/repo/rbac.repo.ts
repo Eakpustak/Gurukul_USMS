@@ -166,6 +166,14 @@ export const rbacRepo = {
     return tx.permission.findMany({ where: { key: { in: keys } }, select: { key: true } });
   },
 
+  /** Users with this role, any status, by name. */
+  roleHolders(db: Db | Tx, roleKey: string) {
+    return db.user.findMany({
+      where: { roles: { some: { role: { key: roleKey } } } },
+      orderBy: { name: 'asc' },
+      select: { id: true, name: true, email: true, status: true, mustChangePassword: true },
+    });
+  },
   rolesByKeys(db: Db | Tx, keys: string[]) {
     return db.role.findMany({
       where: { key: { in: keys } },

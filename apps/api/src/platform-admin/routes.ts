@@ -31,6 +31,10 @@ import {
   PlatformPasswordSchema,
   PlatformSchoolCreateSchema,
   PlatformSchoolCreatedSchema,
+  PlatformAdminParamsSchema,
+  PlatformAdminResetResultSchema,
+  PlatformAdminResetSchema,
+  PlatformSchoolAdminsSchema,
   PlatformSchoolDeleteSchema,
   PlatformSchoolParamsSchema,
   PlatformSchoolSchema,
@@ -352,6 +356,44 @@ export function platformAdminRoutes(ctx: PlatformContext) {
             },
           },
           (req) => svc.deleteSchool(req.operator!, req.params.id, req.body, where(req)),
+        );
+
+        r.get(
+          '/schools/:id/admins',
+          {
+            ...signedIn,
+            schema: {
+              tags,
+              summary: 'A school’s Super Admin accounts (name and email), for a password reset',
+              params: PlatformSchoolParamsSchema,
+              response: { 200: PlatformSchoolAdminsSchema },
+            },
+          },
+          (req) => svc.schoolAdmins(req.params.id),
+        );
+
+        r.post(
+          '/schools/:id/admins/:userId/reset',
+          {
+            ...signedIn,
+            config: { rateLimit },
+            schema: {
+              tags,
+              summary:
+                'Give a school’s Super Admin a new temporary password (operator re-enters theirs)',
+              params: PlatformAdminParamsSchema,
+              body: PlatformAdminResetSchema,
+              response: { 200: PlatformAdminResetResultSchema },
+            },
+          },
+          (req) =>
+            svc.resetSchoolAdmin(
+              req.operator!,
+              req.params.id,
+              req.params.userId,
+              req.body,
+              where(req),
+            ),
         );
 
         r.post(

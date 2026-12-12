@@ -23,7 +23,7 @@ import {
   temporaryPassword,
   verifyPassword,
 } from '../modules/core-auth/index.js';
-import { grantSchoolOwner } from '../modules/core-rbac/index.js';
+import { grantSchoolOwner, schoolOwners } from '../modules/core-rbac/index.js';
 import { setupProgress } from '../modules/core-settings/index.js';
 import { billingService } from './billing.js';
 import { platformRepo } from './repo/platform.repo.js';
@@ -189,6 +189,33 @@ export function platformService(ctx: PlatformContext) {
           updatedAt: r.updatedAt.toISOString(),
         }
       : null;
+  }
+
+  /**
+   * The operator proves it's them again before a step that can't be undone or that opens a
+   * school's account: their password, and the authenticator code when it's on.
+   */
+  async function confirmOperator(
+    who: OperatorPrincipal,
+    body: { password: string; code?: string },
+  ) {
+    const op = (await platformRepo.operator(db, who.operatorId))!;
+    if (!(await verifyPassword(op.passwordHash, body.password)))
+      throw new AppError('VALIDATION_ERROR', 400, 'Your password isn’t right.', {
+        errors: [{ path: 'password', message: 'Not your password' }],
+      });
+    if (op.totpEnabled && op.totpSecret) {
+      const step = verifyTotp(
+        ctx.secrets.open(op.totpSecret, AAD),
+        body.code ?? '',
+        op.totpLastStep,
+      );
+      if (step === null)
+        throw new AppError('VALIDATION_ERROR', 400, 'Enter the code from your authenticator app.', {
+          errors: [{ path: 'code', message: 'Not the code the app shows now' }],
+        });
+      await platformRepo.updateOperator(db, op.id, { totpLastStep: step });
+    }
   }
 
   return {
@@ -552,28 +579,7 @@ export function platformService(ctx: PlatformContext) {
           throw new AppError('VALIDATION_ERROR', 400, 'Type the school’s address to confirm.', {
             errors: [{ path: 'confirm', message: `Type ${school.slug}` }],
           });
-        const op = (await platformRepo.operator(db, who.operatorId))!;
-        if (!(await verifyPassword(op.passwordHash, body.password)))
-          throw new AppError('VALIDATION_ERROR', 400, 'Your password isn’t right.', {
-            errors: [{ path: 'password', message: 'Not your password' }],
-          });
-        if (op.totpEnabled && op.totpSecret) {
-          const step = verifyTotp(
-            ctx.secrets.open(op.totpSecret, AAD),
-            body.code ?? '',
-            op.totpLastStep,
-          );
-          if (step === null)
-            throw new AppError(
-              'VALIDATION_ERROR',
-              400,
-              'Enter the code from your authenticator app.',
-              {
-                errors: [{ path: 'code', message: 'Not the code the app shows now' }],
-              },
-            );
-          await platformRepo.updateOperator(db, op.id, { totpLastStep: step });
-        }
+        await confirmOperator(who, body);
         const deleteAfter = new Date(Date.now() + DELETE_GRACE_DAYS * 86_400_000);
         await platformRepo.markForDelete(db, id, deleteAfter, who.operatorId);
         await audit(who.operatorId, 'platform.school.delete', w, {
@@ -582,6 +588,58 @@ export function platformService(ctx: PlatformContext) {
         });
         ctx.schools.invalidate();
         return (await schoolsView()).find((s) => s.id === id)!;
+      }),
+
+    /** A school's Super Admin accounts, for a password reset (ADR-025 (8)). */
+    schoolAdmins: (id: string) =>
+      P(async () => {
+        const school = await platformRepo.school(db, id);
+        if (!school) throw errors.notFound('School');
+        const data = await tenant.run(id, () => schoolOwners(db));
+        return { data };
+      }),
+
+    /**
+     * Gives one of a school's Super Admins a new temporary password (ADR-025 (8)): shown once,
+     * changed at their next sign-in; they are signed out everywhere, unlocked and re-enabled.
+     * The operator re-enters their password (and code); the school's own audit log shows it.
+     */
+    resetSchoolAdmin: (
+      who: OperatorPrincipal,
+      id: string,
+      userId: string,
+      body: { password: string; code?: string },
+      w: Where,
+    ) =>
+      P(async () => {
+        const school = await platformRepo.school(db, id);
+        if (!school) throw errors.notFound('School');
+        if (school.deleteAfter)
+          throw errors.conflict('This school is being deleted. Restore it first.');
+        const admin = (await tenant.run(id, () => schoolOwners(db))).find((u) => u.id === userId);
+        if (!admin) throw errors.notFound('Super Admin');
+        await confirmOperator(who, body);
+        const reset = await tenant.run(id, () =>
+          db.$transaction(async (tx) => {
+            const r = await accounts.resetLogin(tx, userId);
+            await ctx.audit.record(
+              tx,
+              { actorId: null, actorRole: 'platform', ip: w.ip, ua: null, requestId: null },
+              {
+                action: 'school.owner.reset',
+                entity: 'user',
+                entityId: userId,
+                after: { email: admin.email, by: 'platform' },
+              },
+            );
+            return r;
+          }),
+        );
+        await audit(who.operatorId, 'platform.school.admin_reset', w, {
+          schoolId: id,
+          detail: { adminEmail: admin.email },
+        });
+        return { email: admin.email, temporaryPassword: reset.temporaryPassword };
       }),
 
     restoreSchool: (who: OperatorPrincipal, id: string, w: Where) =>
