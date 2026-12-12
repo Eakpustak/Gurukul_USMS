@@ -20,6 +20,47 @@ Fees cover the whole money trail: what each class pays, when it's due, concessio
 
 ![Concessions waiting for approval](../images/concessions.png)
 
+### RTE students
+
+If your school admits children on free seats under the RTE Act, switch on **RTE & scholarships** in Modules. The **RTE** page is the school's RTE register.
+
+1. The principal clicks **Choose** under **Fees RTE covers** and ticks the fees RTE pays for, usually tuition. Fees named "tuition" come ticked.
+2. The office clicks **Mark as RTE**, finds the student, and enters the date the seat was allotted and the allotment or lottery number from the state portal.
+3. The app asks for an **RTE concession** of 100 % off those fees for this year, like any concession. If your school approves concessions, the principal approves it under **Concessions**. Other fees, such as transport, stay payable.
+4. At the start of each new year, click **Apply RTE concession** so every RTE student gets that year's concession **before you raise dues**. The register shows who still has none.
+
+A concession only comes off dues raised after it is approved. If dues were already raised, ask for a reduction under **Charges & reductions**. **End RTE** keeps the record as ended; a concession already given stays until the principal cancels it.
+
+![The RTE register](../images/rte.png)
+
+#### Claiming RTE money back from the state
+
+The state pays your school back for each RTE child. The **Reimbursement** tab on the RTE page keeps track of what you claimed and what came in. These are not fee receipts and never change any student's fees.
+
+1. The principal clicks **Set rates** and types the state's amount per child for the year. A class with a different amount can have its own.
+2. The office clicks **New claim** and gives it a name, such as "First installment". The claim lists every child who was on the RTE register at any time that year, at their rate.
+3. Untick any child the state won't accept, and say why. You can change a child's amount, for example to claim half the year in each installment. A child already on another claim that year is marked **Also on C-1**.
+4. When you have sent it on the state portal, click **Mark as sent** with the date and the portal reference. The children and amounts can't change after this.
+5. When money comes, open the claim and **Record payment** with the date, amount and UTR. The state often pays in parts; the claim shows what is still to come and becomes **Received in full** when it is all in. A payment typed by mistake is **voided** with a reason.
+6. If the state won't pay the rest, the principal clicks **Close short** with a reason. A claim with no money received can be cancelled.
+
+The top of the page shows the year's totals: claimed, received and still to come.
+
+![RTE reimbursement claims](../images/rte-claims.png)
+
+#### Scholarships
+
+The **Scholarships** tab on the RTE page keeps track of scholarships your students apply for, RTE or not, from the application to the money. They never change a student's fees.
+
+1. Click **Schemes** and add the scholarships your students apply for: the name, who gives it, the usual amount, the last date to apply, and whether the money goes to the parent's bank account or the school.
+2. When a student applies, click **Add scholarship**, find the student, choose the scheme and type the application number from the portal.
+3. Open a scholarship to move it on: **Verified** once the school has checked the form, **Sanctioned** with the amount, then **Money received** with the date, amount, UTR and who got it. **Rejected** and **Withdrawn** need a reason. A rejected scholarship can be applied for again.
+4. The accountant can see scholarships and record money received.
+
+Each year is kept apart: a renewal next year is added again for that year. Filter by scheme or step to see who still has to apply or who is waiting for money.
+
+![Scholarships](../images/rte-scholarships.png)
+
 ## 4. Raising dues
 
 When an installment is due, **Raise dues** charges each student what they owe, after concessions. Students who joined after the due date, or left, are listed separately. Each student's dues and balance appear on their profile.

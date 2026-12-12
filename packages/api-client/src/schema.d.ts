@@ -25867,6 +25867,10 @@ export interface paths {
                                 guardianEmail: string | null;
                                 note: string | null;
                                 stageNote: string | null;
+                                rte: {
+                                    ref: string | null;
+                                    allottedOn: string | null;
+                                } | null;
                                 stageChangedAt: string;
                                 stageChangedBy: string | null;
                                 moves: ("enquiry" | "applied" | "test" | "offered" | "admitted" | "waitlisted" | "rejected" | "withdrawn")[];
@@ -25874,6 +25878,10 @@ export interface paths {
                                     total: number | null;
                                     offered: number;
                                     admitted: number;
+                                    rte: {
+                                        total: number;
+                                        taken: number;
+                                    } | null;
                                 };
                                 studentId: string | null;
                                 formFee: {
@@ -25940,6 +25948,9 @@ export interface paths {
                         guardianPhone: string;
                         guardianEmail?: string | null;
                         note?: string | null;
+                        rte?: boolean;
+                        rteRef?: string | null;
+                        rteAllottedOn?: string | null;
                         /**
                          * @default walk_in
                          * @enum {string}
@@ -25985,6 +25996,10 @@ export interface paths {
                             guardianEmail: string | null;
                             note: string | null;
                             stageNote: string | null;
+                            rte: {
+                                ref: string | null;
+                                allottedOn: string | null;
+                            } | null;
                             stageChangedAt: string;
                             stageChangedBy: string | null;
                             moves: ("enquiry" | "applied" | "test" | "offered" | "admitted" | "waitlisted" | "rejected" | "withdrawn")[];
@@ -25992,6 +26007,10 @@ export interface paths {
                                 total: number | null;
                                 offered: number;
                                 admitted: number;
+                                rte: {
+                                    total: number;
+                                    taken: number;
+                                } | null;
                             };
                             studentId: string | null;
                             formFee: {
@@ -26072,6 +26091,10 @@ export interface paths {
                             guardianEmail: string | null;
                             note: string | null;
                             stageNote: string | null;
+                            rte: {
+                                ref: string | null;
+                                allottedOn: string | null;
+                            } | null;
                             stageChangedAt: string;
                             stageChangedBy: string | null;
                             moves: ("enquiry" | "applied" | "test" | "offered" | "admitted" | "waitlisted" | "rejected" | "withdrawn")[];
@@ -26079,6 +26102,10 @@ export interface paths {
                                 total: number | null;
                                 offered: number;
                                 admitted: number;
+                                rte: {
+                                    total: number;
+                                    taken: number;
+                                } | null;
                             };
                             studentId: string | null;
                             formFee: {
@@ -26134,6 +26161,9 @@ export interface paths {
                         guardianPhone?: string;
                         guardianEmail?: string | null;
                         note?: string | null;
+                        rte?: boolean;
+                        rteRef?: string | null;
+                        rteAllottedOn?: string | null;
                     };
                 };
             };
@@ -26169,6 +26199,10 @@ export interface paths {
                             guardianEmail: string | null;
                             note: string | null;
                             stageNote: string | null;
+                            rte: {
+                                ref: string | null;
+                                allottedOn: string | null;
+                            } | null;
                             stageChangedAt: string;
                             stageChangedBy: string | null;
                             moves: ("enquiry" | "applied" | "test" | "offered" | "admitted" | "waitlisted" | "rejected" | "withdrawn")[];
@@ -26176,6 +26210,10 @@ export interface paths {
                                 total: number | null;
                                 offered: number;
                                 admitted: number;
+                                rte: {
+                                    total: number;
+                                    taken: number;
+                                } | null;
                             };
                             studentId: string | null;
                             formFee: {
@@ -26264,6 +26302,10 @@ export interface paths {
                             guardianEmail: string | null;
                             note: string | null;
                             stageNote: string | null;
+                            rte: {
+                                ref: string | null;
+                                allottedOn: string | null;
+                            } | null;
                             stageChangedAt: string;
                             stageChangedBy: string | null;
                             moves: ("enquiry" | "applied" | "test" | "offered" | "admitted" | "waitlisted" | "rejected" | "withdrawn")[];
@@ -26271,6 +26313,10 @@ export interface paths {
                                 total: number | null;
                                 offered: number;
                                 admitted: number;
+                                rte: {
+                                    total: number;
+                                    taken: number;
+                                } | null;
                             };
                             studentId: string | null;
                             formFee: {
@@ -26368,6 +26414,10 @@ export interface paths {
                             guardianEmail: string | null;
                             note: string | null;
                             stageNote: string | null;
+                            rte: {
+                                ref: string | null;
+                                allottedOn: string | null;
+                            } | null;
                             stageChangedAt: string;
                             stageChangedBy: string | null;
                             moves: ("enquiry" | "applied" | "test" | "offered" | "admitted" | "waitlisted" | "rejected" | "withdrawn")[];
@@ -26375,6 +26425,10 @@ export interface paths {
                                 total: number | null;
                                 offered: number;
                                 admitted: number;
+                                rte: {
+                                    total: number;
+                                    taken: number;
+                                } | null;
                             };
                             studentId: string | null;
                             formFee: {
@@ -26467,6 +26521,10 @@ export interface paths {
                             guardianEmail: string | null;
                             note: string | null;
                             stageNote: string | null;
+                            rte: {
+                                ref: string | null;
+                                allottedOn: string | null;
+                            } | null;
                             stageChangedAt: string;
                             stageChangedBy: string | null;
                             moves: ("enquiry" | "applied" | "test" | "offered" | "admitted" | "waitlisted" | "rejected" | "withdrawn")[];
@@ -26474,6 +26532,10 @@ export interface paths {
                                 total: number | null;
                                 offered: number;
                                 admitted: number;
+                                rte: {
+                                    total: number;
+                                    taken: number;
+                                } | null;
                             };
                             studentId: string | null;
                             formFee: {
@@ -26954,6 +27016,7 @@ export interface paths {
                             /** Format: uuid */
                             yearId: string;
                             canManage: boolean;
+                            rteOn: boolean;
                             classes: {
                                 /** Format: uuid */
                                 classId: string;
@@ -26961,6 +27024,8 @@ export interface paths {
                                 seats: number | null;
                                 test: boolean;
                                 formFeePaise: number | null;
+                                rteSeats: number | null;
+                                rteTaken: number;
                                 offered: number;
                                 admitted: number;
                                 waitlisted: number;
@@ -26990,6 +27055,7 @@ export interface paths {
                             seats: number | null;
                             test: boolean;
                             formFeePaise?: number | null;
+                            rteSeats?: number | null;
                         }[];
                     };
                 };
@@ -27005,6 +27071,7 @@ export interface paths {
                             /** Format: uuid */
                             yearId: string;
                             canManage: boolean;
+                            rteOn: boolean;
                             classes: {
                                 /** Format: uuid */
                                 classId: string;
@@ -27012,6 +27079,8 @@ export interface paths {
                                 seats: number | null;
                                 test: boolean;
                                 formFeePaise: number | null;
+                                rteSeats: number | null;
+                                rteTaken: number;
                                 offered: number;
                                 admitted: number;
                                 waitlisted: number;
@@ -28580,6 +28649,1709 @@ export interface paths {
         };
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rte": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The RTE register with each student’s RTE concession for a year */
+        get: {
+            parameters: {
+                query?: {
+                    yearId?: string;
+                    ended?: boolean;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            year: {
+                                /** Format: uuid */
+                                id: string;
+                                label: string;
+                            } | null;
+                            years: {
+                                /** Format: uuid */
+                                id: string;
+                                label: string;
+                                isCurrent: boolean;
+                            }[];
+                            data: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                studentId: string;
+                                name: string;
+                                admissionNo: string;
+                                classLabel: string | null;
+                                /** Format: date */
+                                allottedOn: string;
+                                allotmentRef: string | null;
+                                note: string | null;
+                                endedOn: string | null;
+                                endReason: string | null;
+                                /** @enum {string} */
+                                concession: "off" | "none" | "pending" | "approved";
+                                createdBy: string | null;
+                            }[];
+                            settings: {
+                                headIds: string[];
+                            };
+                            heads: {
+                                id: string;
+                                name: string;
+                            }[];
+                            feesOn: boolean;
+                            counts: {
+                                current: number;
+                                ended: number;
+                            };
+                            canManage: boolean;
+                            canSettings: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Mark a student as RTE and ask for this year’s RTE concession */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        studentId: string;
+                        /** Format: date */
+                        allottedOn: string;
+                        allotmentRef?: string;
+                        note?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            student: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                studentId: string;
+                                name: string;
+                                admissionNo: string;
+                                classLabel: string | null;
+                                /** Format: date */
+                                allottedOn: string;
+                                allotmentRef: string | null;
+                                note: string | null;
+                                endedOn: string | null;
+                                endReason: string | null;
+                                /** @enum {string} */
+                                concession: "off" | "none" | "pending" | "approved";
+                                createdBy: string | null;
+                            };
+                            concession: {
+                                /** @enum {boolean} */
+                                ok: true;
+                                /** @enum {string} */
+                                status: "pending" | "approved";
+                            } | {
+                                /** @enum {boolean} */
+                                ok: false;
+                                /** @enum {string} */
+                                reason: "not_on_roll" | "no_class" | "no_heads" | "already" | "off" | "no_settings";
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rte/{id}/end": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** End a student’s RTE record (it stays on the register as ended) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: date */
+                        endedOn: string;
+                        reason: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            /** Format: uuid */
+                            studentId: string;
+                            name: string;
+                            admissionNo: string;
+                            classLabel: string | null;
+                            /** Format: date */
+                            allottedOn: string;
+                            allotmentRef: string | null;
+                            note: string | null;
+                            endedOn: string | null;
+                            endReason: string | null;
+                            /** @enum {string} */
+                            concession: "off" | "none" | "pending" | "approved";
+                            createdBy: string | null;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rte/apply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ask for the RTE concession for every RTE student without one that year */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        yearId: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            requested: number;
+                            skipped: {
+                                /** Format: uuid */
+                                studentId: string;
+                                name: string;
+                                /** @enum {string} */
+                                reason: "not_on_roll" | "no_class" | "no_heads" | "already";
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rte/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Choose the fee heads RTE covers */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        headIds: string[];
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            headIds: string[];
+                        };
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rte/claims": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A year’s RTE reimbursement claims, totals and the state’s rate per child */
+        get: {
+            parameters: {
+                query?: {
+                    yearId?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            year: {
+                                /** Format: uuid */
+                                id: string;
+                                label: string;
+                            } | null;
+                            years: {
+                                /** Format: uuid */
+                                id: string;
+                                label: string;
+                                isCurrent: boolean;
+                            }[];
+                            rates: {
+                                defaultPaise: number | null;
+                                classes: {
+                                    /** Format: uuid */
+                                    classId: string;
+                                    label: string;
+                                    amountPaise: number | null;
+                                }[];
+                            };
+                            data: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                yearId: string;
+                                number: string;
+                                name: string;
+                                /** @enum {string} */
+                                status: "draft" | "submitted" | "received" | "closed" | "cancelled";
+                                children: number;
+                                totalPaise: number;
+                                receivedPaise: number;
+                                outstandingPaise: number;
+                                submittedOn: string | null;
+                                submittedRef: string | null;
+                                createdAt: string;
+                            }[];
+                            totals: {
+                                claimedPaise: number;
+                                receivedPaise: number;
+                                outstandingPaise: number;
+                            };
+                            canManage: boolean;
+                            canClose: boolean;
+                            canRates: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Start a draft claim of the year’s RTE children at the state’s rate */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        yearId: string;
+                        name: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            /** Format: uuid */
+                            yearId: string;
+                            number: string;
+                            name: string;
+                            /** @enum {string} */
+                            status: "draft" | "submitted" | "received" | "closed" | "cancelled";
+                            children: number;
+                            totalPaise: number;
+                            receivedPaise: number;
+                            outstandingPaise: number;
+                            submittedOn: string | null;
+                            submittedRef: string | null;
+                            createdAt: string;
+                            yearLabel: string;
+                            lines: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                studentId: string;
+                                name: string;
+                                admissionNo: string;
+                                classLabel: string | null;
+                                amountPaise: number;
+                                included: boolean;
+                                excludeReason: string | null;
+                                otherClaims: string[];
+                            }[];
+                            payments: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: date */
+                                receivedOn: string;
+                                amountPaise: number;
+                                reference: string | null;
+                                note: string | null;
+                                createdBy: string | null;
+                                createdAt: string;
+                                voidedAt: string | null;
+                                voidReason: string | null;
+                            }[];
+                            closeReason: string | null;
+                            cancelReason: string | null;
+                            createdBy: string | null;
+                            submittedBy: string | null;
+                            closedBy: string | null;
+                            canManage: boolean;
+                            canClose: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rte/rates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set the state’s rate per child for a year, and any class’s own */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        yearId: string;
+                        defaultPaise: number | null;
+                        classes: {
+                            /** Format: uuid */
+                            classId: string;
+                            amountPaise: number | null;
+                        }[];
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            defaultPaise: number | null;
+                            classes: {
+                                /** Format: uuid */
+                                classId: string;
+                                label: string;
+                                amountPaise: number | null;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rte/claims/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One claim */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            /** Format: uuid */
+                            yearId: string;
+                            number: string;
+                            name: string;
+                            /** @enum {string} */
+                            status: "draft" | "submitted" | "received" | "closed" | "cancelled";
+                            children: number;
+                            totalPaise: number;
+                            receivedPaise: number;
+                            outstandingPaise: number;
+                            submittedOn: string | null;
+                            submittedRef: string | null;
+                            createdAt: string;
+                            yearLabel: string;
+                            lines: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                studentId: string;
+                                name: string;
+                                admissionNo: string;
+                                classLabel: string | null;
+                                amountPaise: number;
+                                included: boolean;
+                                excludeReason: string | null;
+                                otherClaims: string[];
+                            }[];
+                            payments: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: date */
+                                receivedOn: string;
+                                amountPaise: number;
+                                reference: string | null;
+                                note: string | null;
+                                createdBy: string | null;
+                                createdAt: string;
+                                voidedAt: string | null;
+                                voidReason: string | null;
+                            }[];
+                            closeReason: string | null;
+                            cancelReason: string | null;
+                            createdBy: string | null;
+                            submittedBy: string | null;
+                            closedBy: string | null;
+                            canManage: boolean;
+                            canClose: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rte/claims/{id}/lines/{lineId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Leave a child out, put them back or change their amount (drafts) */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                    lineId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        included?: boolean;
+                        excludeReason?: string;
+                        amountPaise?: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            /** Format: uuid */
+                            yearId: string;
+                            number: string;
+                            name: string;
+                            /** @enum {string} */
+                            status: "draft" | "submitted" | "received" | "closed" | "cancelled";
+                            children: number;
+                            totalPaise: number;
+                            receivedPaise: number;
+                            outstandingPaise: number;
+                            submittedOn: string | null;
+                            submittedRef: string | null;
+                            createdAt: string;
+                            yearLabel: string;
+                            lines: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                studentId: string;
+                                name: string;
+                                admissionNo: string;
+                                classLabel: string | null;
+                                amountPaise: number;
+                                included: boolean;
+                                excludeReason: string | null;
+                                otherClaims: string[];
+                            }[];
+                            payments: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: date */
+                                receivedOn: string;
+                                amountPaise: number;
+                                reference: string | null;
+                                note: string | null;
+                                createdBy: string | null;
+                                createdAt: string;
+                                voidedAt: string | null;
+                                voidReason: string | null;
+                            }[];
+                            closeReason: string | null;
+                            cancelReason: string | null;
+                            createdBy: string | null;
+                            submittedBy: string | null;
+                            closedBy: string | null;
+                            canManage: boolean;
+                            canClose: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/api/v1/rte/claims/{id}/submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mark a draft claim as sent to the state */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: date */
+                        submittedOn: string;
+                        reference?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            /** Format: uuid */
+                            yearId: string;
+                            number: string;
+                            name: string;
+                            /** @enum {string} */
+                            status: "draft" | "submitted" | "received" | "closed" | "cancelled";
+                            children: number;
+                            totalPaise: number;
+                            receivedPaise: number;
+                            outstandingPaise: number;
+                            submittedOn: string | null;
+                            submittedRef: string | null;
+                            createdAt: string;
+                            yearLabel: string;
+                            lines: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                studentId: string;
+                                name: string;
+                                admissionNo: string;
+                                classLabel: string | null;
+                                amountPaise: number;
+                                included: boolean;
+                                excludeReason: string | null;
+                                otherClaims: string[];
+                            }[];
+                            payments: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: date */
+                                receivedOn: string;
+                                amountPaise: number;
+                                reference: string | null;
+                                note: string | null;
+                                createdBy: string | null;
+                                createdAt: string;
+                                voidedAt: string | null;
+                                voidReason: string | null;
+                            }[];
+                            closeReason: string | null;
+                            cancelReason: string | null;
+                            createdBy: string | null;
+                            submittedBy: string | null;
+                            closedBy: string | null;
+                            canManage: boolean;
+                            canClose: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rte/claims/{id}/payments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Record money the state paid on a claim */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: date */
+                        receivedOn: string;
+                        amountPaise: number;
+                        reference?: string;
+                        note?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            /** Format: uuid */
+                            yearId: string;
+                            number: string;
+                            name: string;
+                            /** @enum {string} */
+                            status: "draft" | "submitted" | "received" | "closed" | "cancelled";
+                            children: number;
+                            totalPaise: number;
+                            receivedPaise: number;
+                            outstandingPaise: number;
+                            submittedOn: string | null;
+                            submittedRef: string | null;
+                            createdAt: string;
+                            yearLabel: string;
+                            lines: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                studentId: string;
+                                name: string;
+                                admissionNo: string;
+                                classLabel: string | null;
+                                amountPaise: number;
+                                included: boolean;
+                                excludeReason: string | null;
+                                otherClaims: string[];
+                            }[];
+                            payments: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: date */
+                                receivedOn: string;
+                                amountPaise: number;
+                                reference: string | null;
+                                note: string | null;
+                                createdBy: string | null;
+                                createdAt: string;
+                                voidedAt: string | null;
+                                voidReason: string | null;
+                            }[];
+                            closeReason: string | null;
+                            cancelReason: string | null;
+                            createdBy: string | null;
+                            submittedBy: string | null;
+                            closedBy: string | null;
+                            canManage: boolean;
+                            canClose: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rte/claims/{id}/payments/{paymentId}/void": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Void a payment recorded by mistake */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                    paymentId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        reason: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            /** Format: uuid */
+                            yearId: string;
+                            number: string;
+                            name: string;
+                            /** @enum {string} */
+                            status: "draft" | "submitted" | "received" | "closed" | "cancelled";
+                            children: number;
+                            totalPaise: number;
+                            receivedPaise: number;
+                            outstandingPaise: number;
+                            submittedOn: string | null;
+                            submittedRef: string | null;
+                            createdAt: string;
+                            yearLabel: string;
+                            lines: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                studentId: string;
+                                name: string;
+                                admissionNo: string;
+                                classLabel: string | null;
+                                amountPaise: number;
+                                included: boolean;
+                                excludeReason: string | null;
+                                otherClaims: string[];
+                            }[];
+                            payments: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: date */
+                                receivedOn: string;
+                                amountPaise: number;
+                                reference: string | null;
+                                note: string | null;
+                                createdBy: string | null;
+                                createdAt: string;
+                                voidedAt: string | null;
+                                voidReason: string | null;
+                            }[];
+                            closeReason: string | null;
+                            cancelReason: string | null;
+                            createdBy: string | null;
+                            submittedBy: string | null;
+                            closedBy: string | null;
+                            canManage: boolean;
+                            canClose: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rte/claims/{id}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Close a claim short of what was claimed (principal) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        reason: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            /** Format: uuid */
+                            yearId: string;
+                            number: string;
+                            name: string;
+                            /** @enum {string} */
+                            status: "draft" | "submitted" | "received" | "closed" | "cancelled";
+                            children: number;
+                            totalPaise: number;
+                            receivedPaise: number;
+                            outstandingPaise: number;
+                            submittedOn: string | null;
+                            submittedRef: string | null;
+                            createdAt: string;
+                            yearLabel: string;
+                            lines: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                studentId: string;
+                                name: string;
+                                admissionNo: string;
+                                classLabel: string | null;
+                                amountPaise: number;
+                                included: boolean;
+                                excludeReason: string | null;
+                                otherClaims: string[];
+                            }[];
+                            payments: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: date */
+                                receivedOn: string;
+                                amountPaise: number;
+                                reference: string | null;
+                                note: string | null;
+                                createdBy: string | null;
+                                createdAt: string;
+                                voidedAt: string | null;
+                                voidReason: string | null;
+                            }[];
+                            closeReason: string | null;
+                            cancelReason: string | null;
+                            createdBy: string | null;
+                            submittedBy: string | null;
+                            closedBy: string | null;
+                            canManage: boolean;
+                            canClose: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rte/claims/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel a draft, or a sent claim with nothing received */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        reason: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            /** Format: uuid */
+                            yearId: string;
+                            number: string;
+                            name: string;
+                            /** @enum {string} */
+                            status: "draft" | "submitted" | "received" | "closed" | "cancelled";
+                            children: number;
+                            totalPaise: number;
+                            receivedPaise: number;
+                            outstandingPaise: number;
+                            submittedOn: string | null;
+                            submittedRef: string | null;
+                            createdAt: string;
+                            yearLabel: string;
+                            lines: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                studentId: string;
+                                name: string;
+                                admissionNo: string;
+                                classLabel: string | null;
+                                amountPaise: number;
+                                included: boolean;
+                                excludeReason: string | null;
+                                otherClaims: string[];
+                            }[];
+                            payments: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: date */
+                                receivedOn: string;
+                                amountPaise: number;
+                                reference: string | null;
+                                note: string | null;
+                                createdBy: string | null;
+                                createdAt: string;
+                                voidedAt: string | null;
+                                voidReason: string | null;
+                            }[];
+                            closeReason: string | null;
+                            cancelReason: string | null;
+                            createdBy: string | null;
+                            submittedBy: string | null;
+                            closedBy: string | null;
+                            canManage: boolean;
+                            canClose: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rte/scholarships": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A year’s scholarships with the school’s schemes */
+        get: {
+            parameters: {
+                query?: {
+                    yearId?: string;
+                    schemeId?: string;
+                    status?: "applied" | "verified" | "sanctioned" | "received" | "rejected" | "withdrawn";
+                    q?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            year: {
+                                /** Format: uuid */
+                                id: string;
+                                label: string;
+                            } | null;
+                            years: {
+                                /** Format: uuid */
+                                id: string;
+                                label: string;
+                                isCurrent: boolean;
+                            }[];
+                            schemes: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                /** @enum {string} */
+                                giver: "state" | "central" | "trust" | "other";
+                                amountPaise: number | null;
+                                applyBy: string | null;
+                                /** @enum {string} */
+                                paysTo: "parent" | "school";
+                                active: boolean;
+                            }[];
+                            data: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                schemeId: string;
+                                schemeName: string;
+                                /** Format: uuid */
+                                studentId: string;
+                                name: string;
+                                admissionNo: string;
+                                classLabel: string | null;
+                                rte: boolean;
+                                /** Format: uuid */
+                                yearId: string;
+                                /** @enum {string} */
+                                status: "applied" | "verified" | "sanctioned" | "received" | "rejected" | "withdrawn";
+                                applicationNo: string | null;
+                                /** Format: date */
+                                appliedOn: string;
+                                verifiedOn: string | null;
+                                sanctionedPaise: number | null;
+                                sanctionedOn: string | null;
+                                receivedPaise: number | null;
+                                receivedOn: string | null;
+                                receivedRef: string | null;
+                                paidTo: ("parent" | "school") | null;
+                                reason: string | null;
+                                note: string | null;
+                                updatedAt: string;
+                            }[];
+                            counts: {
+                                [key: string]: number;
+                            };
+                            totals: {
+                                sanctionedPaise: number;
+                                receivedPaise: number;
+                            };
+                            canManage: boolean;
+                            canReceive: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Record a student’s scholarship application for a year */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        schemeId: string;
+                        /** Format: uuid */
+                        studentId: string;
+                        /** Format: uuid */
+                        yearId: string;
+                        /** Format: date */
+                        appliedOn: string;
+                        applicationNo?: string;
+                        note?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            /** Format: uuid */
+                            schemeId: string;
+                            schemeName: string;
+                            /** Format: uuid */
+                            studentId: string;
+                            name: string;
+                            admissionNo: string;
+                            classLabel: string | null;
+                            rte: boolean;
+                            /** Format: uuid */
+                            yearId: string;
+                            /** @enum {string} */
+                            status: "applied" | "verified" | "sanctioned" | "received" | "rejected" | "withdrawn";
+                            applicationNo: string | null;
+                            /** Format: date */
+                            appliedOn: string;
+                            verifiedOn: string | null;
+                            sanctionedPaise: number | null;
+                            sanctionedOn: string | null;
+                            receivedPaise: number | null;
+                            receivedOn: string | null;
+                            receivedRef: string | null;
+                            paidTo: ("parent" | "school") | null;
+                            reason: string | null;
+                            note: string | null;
+                            updatedAt: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rte/schemes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add a scholarship scheme */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        name: string;
+                        /** @enum {string} */
+                        giver: "state" | "central" | "trust" | "other";
+                        amountPaise?: number | null;
+                        applyBy?: string | null;
+                        /** @enum {string} */
+                        paysTo: "parent" | "school";
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            name: string;
+                            /** @enum {string} */
+                            giver: "state" | "central" | "trust" | "other";
+                            amountPaise: number | null;
+                            applyBy: string | null;
+                            /** @enum {string} */
+                            paysTo: "parent" | "school";
+                            active: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rte/schemes/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Change or switch off a scholarship scheme */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        name?: string;
+                        /** @enum {string} */
+                        giver?: "state" | "central" | "trust" | "other";
+                        amountPaise?: number | null;
+                        applyBy?: string | null;
+                        /** @enum {string} */
+                        paysTo?: "parent" | "school";
+                        active?: boolean;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            name: string;
+                            /** @enum {string} */
+                            giver: "state" | "central" | "trust" | "other";
+                            amountPaise: number | null;
+                            applyBy: string | null;
+                            /** @enum {string} */
+                            paysTo: "parent" | "school";
+                            active: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/api/v1/rte/scholarships/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Change a scholarship’s application number or note */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        applicationNo?: string;
+                        note?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            /** Format: uuid */
+                            schemeId: string;
+                            schemeName: string;
+                            /** Format: uuid */
+                            studentId: string;
+                            name: string;
+                            admissionNo: string;
+                            classLabel: string | null;
+                            rte: boolean;
+                            /** Format: uuid */
+                            yearId: string;
+                            /** @enum {string} */
+                            status: "applied" | "verified" | "sanctioned" | "received" | "rejected" | "withdrawn";
+                            applicationNo: string | null;
+                            /** Format: date */
+                            appliedOn: string;
+                            verifiedOn: string | null;
+                            sanctionedPaise: number | null;
+                            sanctionedOn: string | null;
+                            receivedPaise: number | null;
+                            receivedOn: string | null;
+                            receivedRef: string | null;
+                            paidTo: ("parent" | "school") | null;
+                            reason: string | null;
+                            note: string | null;
+                            updatedAt: string;
+                        };
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/api/v1/rte/scholarships/{id}/move": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Move a scholarship: verified, sanctioned, rejected or withdrawn */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        to: "verified" | "sanctioned" | "rejected" | "withdrawn";
+                        /** Format: date */
+                        on?: string;
+                        amountPaise?: number;
+                        reason?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            /** Format: uuid */
+                            schemeId: string;
+                            schemeName: string;
+                            /** Format: uuid */
+                            studentId: string;
+                            name: string;
+                            admissionNo: string;
+                            classLabel: string | null;
+                            rte: boolean;
+                            /** Format: uuid */
+                            yearId: string;
+                            /** @enum {string} */
+                            status: "applied" | "verified" | "sanctioned" | "received" | "rejected" | "withdrawn";
+                            applicationNo: string | null;
+                            /** Format: date */
+                            appliedOn: string;
+                            verifiedOn: string | null;
+                            sanctionedPaise: number | null;
+                            sanctionedOn: string | null;
+                            receivedPaise: number | null;
+                            receivedOn: string | null;
+                            receivedRef: string | null;
+                            paidTo: ("parent" | "school") | null;
+                            reason: string | null;
+                            note: string | null;
+                            updatedAt: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rte/scholarships/{id}/receive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Record a sanctioned scholarship’s money as received */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: date */
+                        receivedOn: string;
+                        amountPaise: number;
+                        reference?: string;
+                        /** @enum {string} */
+                        paidTo: "parent" | "school";
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            /** Format: uuid */
+                            schemeId: string;
+                            schemeName: string;
+                            /** Format: uuid */
+                            studentId: string;
+                            name: string;
+                            admissionNo: string;
+                            classLabel: string | null;
+                            rte: boolean;
+                            /** Format: uuid */
+                            yearId: string;
+                            /** @enum {string} */
+                            status: "applied" | "verified" | "sanctioned" | "received" | "rejected" | "withdrawn";
+                            applicationNo: string | null;
+                            /** Format: date */
+                            appliedOn: string;
+                            verifiedOn: string | null;
+                            sanctionedPaise: number | null;
+                            sanctionedOn: string | null;
+                            receivedPaise: number | null;
+                            receivedOn: string | null;
+                            receivedRef: string | null;
+                            paidTo: ("parent" | "school") | null;
+                            reason: string | null;
+                            note: string | null;
+                            updatedAt: string;
+                        };
+                    };
+                };
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;

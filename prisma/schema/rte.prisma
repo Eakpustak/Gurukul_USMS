@@ -1,0 +1,194 @@
+// rte — tables owned by this module. Prefix: rte_*
+// FKs only to shared-kernel tables (MODULES.md §5). Run `pnpm db:migrate:dev` after adding models.
+//
+// Every table belongs to a school (ADR-020). Add to each model:
+//   schoolId String @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+//   school   School @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+// (+ the back-relation on School), make unique keys per school (@@unique([schoolId, …])), and
+// append to the migration:
+//   ALTER TABLE "<t>" ENABLE ROW LEVEL SECURITY;
+//   CREATE POLICY "school_isolation" ON "<t>" USING ("school_id" = app_school_id())
+//     WITH CHECK ("school_id" = app_school_id());
+// test/tenancy.test.ts fails for any table without them.
+
+/// A student on an RTE seat (rte.md §5). One open record (ended_on null) per student; ended
+/// records stay. Never deleted (REVOKE in the migration).
+model RteStudent {
+  id           String    @id @default(uuid(7)) @db.Uuid
+  /// Owning school (ADR-020). Filled from the tenant context; RLS enforces it.
+  schoolId     String    @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school       School    @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  /// The student (students module; no FK across modules).
+  studentId    String    @map("student_id") @db.Uuid
+  /// The day the seat was allotted (state lottery / admission).
+  allottedOn   DateTime  @map("allotted_on") @db.Date
+  /// Allotment or lottery reference from the state portal.
+  allotmentRef String?   @map("allotment_ref")
+  note         String?
+  endedOn      DateTime? @map("ended_on") @db.Date
+  endReason    String?   @map("end_reason")
+  createdBy    String?   @map("created_by") @db.Uuid
+  endedBy      String?   @map("ended_by") @db.Uuid
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt    DateTime  @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@index([schoolId, studentId])
+  @@map("rte_students")
+}
+
+/// The school's RTE settings (one row per school): the fee heads RTE covers.
+model RteSettings {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  schoolId  String   @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school    School   @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  headIds   String[] @map("head_ids") @db.Uuid
+  updatedBy String?  @map("updated_by") @db.Uuid
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@unique([schoolId])
+  @@map("rte_settings")
+}
+
+/// The state's RTE reimbursement rate per child for a year (rte.md §13 (12)): one for the year
+/// (class_id null) and optionally one per class. Unique per year + class (index in the migration).
+model RteRate {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  schoolId    String   @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school      School   @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  yearId      String   @map("year_id") @db.Uuid
+  classId     String?  @map("class_id") @db.Uuid
+  amountPaise Int      @map("amount_paise")
+  updatedBy   String?  @map("updated_by") @db.Uuid
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@map("rte_rates")
+}
+
+/// A reimbursement claim to the state for a year (rte.md §13 (12)–(18)). Never deleted.
+model RteClaim {
+  id            String            @id @default(uuid(7)) @db.Uuid
+  schoolId      String            @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school        School            @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  yearId        String            @map("year_id") @db.Uuid
+  seq           Int
+  name          String
+  /// draft | submitted | received | closed | cancelled
+  status        String            @default("draft")
+  totalPaise    Int               @default(0) @map("total_paise")
+  receivedPaise Int               @default(0) @map("received_paise")
+  submittedOn   DateTime?         @map("submitted_on") @db.Date
+  submittedRef  String?           @map("submitted_ref")
+  submittedBy   String?           @map("submitted_by") @db.Uuid
+  closeReason   String?           @map("close_reason")
+  closedBy      String?           @map("closed_by") @db.Uuid
+  closedAt      DateTime?         @map("closed_at") @db.Timestamptz
+  cancelReason  String?           @map("cancel_reason")
+  cancelledBy   String?           @map("cancelled_by") @db.Uuid
+  cancelledAt   DateTime?         @map("cancelled_at") @db.Timestamptz
+  createdBy     String?           @map("created_by") @db.Uuid
+  updatedBy     String?           @map("updated_by") @db.Uuid
+  createdAt     DateTime          @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt     DateTime          @updatedAt @map("updated_at") @db.Timestamptz
+  lines         RteClaimLine[]
+  payments      RteClaimPayment[]
+
+  @@unique([schoolId, yearId, seq])
+  @@map("rte_claims")
+}
+
+/// One child on a claim: the amount claimed, or left out with a reason.
+model RteClaimLine {
+  id            String   @id @default(uuid(7)) @db.Uuid
+  schoolId      String   @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school        School   @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  claimId       String   @map("claim_id") @db.Uuid
+  claim         RteClaim @relation(fields: [claimId], references: [id], onDelete: Restrict)
+  studentId     String   @map("student_id") @db.Uuid
+  classLabel    String?  @map("class_label")
+  amountPaise   Int      @map("amount_paise")
+  included      Boolean  @default(true)
+  excludeReason String?  @map("exclude_reason")
+  updatedBy     String?  @map("updated_by") @db.Uuid
+  updatedAt     DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@unique([schoolId, claimId, studentId])
+  @@index([schoolId, studentId])
+  @@map("rte_claim_lines")
+}
+
+/// Money the state paid against a claim. Never changed; voided with a reason.
+model RteClaimPayment {
+  id          String    @id @default(uuid(7)) @db.Uuid
+  schoolId    String    @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school      School    @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  claimId     String    @map("claim_id") @db.Uuid
+  claim       RteClaim  @relation(fields: [claimId], references: [id], onDelete: Restrict)
+  receivedOn  DateTime  @map("received_on") @db.Date
+  amountPaise Int       @map("amount_paise")
+  reference   String?
+  note        String?
+  createdBy   String?   @map("created_by") @db.Uuid
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  voidedAt    DateTime? @map("voided_at") @db.Timestamptz
+  voidedBy    String?   @map("voided_by") @db.Uuid
+  voidReason  String?   @map("void_reason")
+
+  @@index([schoolId, claimId])
+  @@map("rte_claim_payments")
+}
+
+/// A scholarship scheme the school follows up (rte.md §13 (19)). Switched off, never deleted.
+model RteScheme {
+  id           String           @id @default(uuid(7)) @db.Uuid
+  schoolId     String           @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school       School           @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  name         String
+  /// state | central | trust | other
+  giver        String
+  /// The usual amount per student (changeable per student), or null.
+  amountPaise  Int?             @map("amount_paise")
+  applyBy      DateTime?        @map("apply_by") @db.Date
+  /// parent | school
+  paysTo       String           @default("parent") @map("pays_to")
+  active       Boolean          @default(true)
+  createdBy    String?          @map("created_by") @db.Uuid
+  updatedBy    String?          @map("updated_by") @db.Uuid
+  createdAt    DateTime         @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt    DateTime         @updatedAt @map("updated_at") @db.Timestamptz
+  scholarships RteScholarship[]
+
+  @@map("rte_schemes")
+}
+
+/// A student's scholarship under a scheme for a year (rte.md §13 (20)–(25)). Never deleted.
+model RteScholarship {
+  id              String    @id @default(uuid(7)) @db.Uuid
+  schoolId        String    @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school          School    @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  schemeId        String    @map("scheme_id") @db.Uuid
+  scheme          RteScheme @relation(fields: [schemeId], references: [id], onDelete: Restrict)
+  studentId       String    @map("student_id") @db.Uuid
+  yearId          String    @map("year_id") @db.Uuid
+  /// applied | verified | sanctioned | received | rejected | withdrawn
+  status          String    @default("applied")
+  applicationNo   String?   @map("application_no")
+  appliedOn       DateTime  @map("applied_on") @db.Date
+  verifiedOn      DateTime? @map("verified_on") @db.Date
+  sanctionedPaise Int?      @map("sanctioned_paise")
+  sanctionedOn    DateTime? @map("sanctioned_on") @db.Date
+  receivedPaise   Int?      @map("received_paise")
+  receivedOn      DateTime? @map("received_on") @db.Date
+  receivedRef     String?   @map("received_ref")
+  /// parent | school, once received
+  paidTo          String?   @map("paid_to")
+  reason          String?
+  note            String?
+  createdBy       String?   @map("created_by") @db.Uuid
+  updatedBy       String?   @map("updated_by") @db.Uuid
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt       DateTime  @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@index([schoolId, yearId, status], map: "rte_scholarships_year_idx")
+  @@index([schoolId, studentId], map: "rte_scholarships_student_idx")
+  @@map("rte_scholarships")
+}

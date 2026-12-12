@@ -65,6 +65,7 @@ import { HOMEWORK_PERMISSIONS } from './schemas/homework.js';
 import { LIBRARY_PERMISSIONS } from './schemas/library.js';
 import { ADMISSIONS_PERMISSIONS } from './schemas/admissions.js';
 import { CERTIFICATES_PERMISSIONS } from './schemas/certificates.js';
+import { RTE_PERMISSIONS } from './schemas/rte.js';
 import { DIARY_PERMISSIONS } from './schemas/diary.js';
 import { STAFF_LEAVE_PERMISSIONS } from './schemas/leave.js';
 
@@ -149,6 +150,15 @@ export const SYSTEM_ROLES: readonly SystemRoleSeed[] = [
       all(CERTIFICATES_PERMISSIONS.read),
       all(CERTIFICATES_PERMISSIONS.request),
       all(CERTIFICATES_PERMISSIONS.approve),
+      all(RTE_PERMISSIONS.read),
+      all(RTE_PERMISSIONS.manage),
+      all(RTE_PERMISSIONS.settings),
+      all(RTE_PERMISSIONS.claimRead),
+      all(RTE_PERMISSIONS.claimManage),
+      all(RTE_PERMISSIONS.claimClose),
+      all(RTE_PERMISSIONS.scholarshipRead),
+      all(RTE_PERMISSIONS.scholarshipManage),
+      all(RTE_PERMISSIONS.scholarshipReceive),
       all(STAFF_LEAVE_PERMISSIONS.read),
       all(STAFF_LEAVE_PERMISSIONS.apply),
       all(STAFF_LEAVE_PERMISSIONS.approve),
@@ -212,6 +222,13 @@ export const SYSTEM_ROLES: readonly SystemRoleSeed[] = [
       all(ADMISSIONS_PERMISSIONS.write),
       all(CERTIFICATES_PERMISSIONS.read),
       all(CERTIFICATES_PERMISSIONS.request),
+      all(RTE_PERMISSIONS.read),
+      all(RTE_PERMISSIONS.manage),
+      all(RTE_PERMISSIONS.claimRead),
+      all(RTE_PERMISSIONS.claimManage),
+      all(RTE_PERMISSIONS.scholarshipRead),
+      all(RTE_PERMISSIONS.scholarshipManage),
+      all(RTE_PERMISSIONS.scholarshipReceive),
       all(STAFF_LEAVE_PERMISSIONS.read),
       all(STAFF_LEAVE_PERMISSIONS.apply),
       all(STAFF_LEAVE_PERMISSIONS.typeManage),
@@ -231,6 +248,11 @@ export const SYSTEM_ROLES: readonly SystemRoleSeed[] = [
       all(FEES_PERMISSIONS.structureWrite),
       all(FEES_PERMISSIONS.concessionRead),
       all(FEES_PERMISSIONS.concessionWrite),
+      all(RTE_PERMISSIONS.read),
+      all(RTE_PERMISSIONS.claimRead),
+      all(RTE_PERMISSIONS.claimManage),
+      all(RTE_PERMISSIONS.scholarshipRead),
+      all(RTE_PERMISSIONS.scholarshipReceive),
       all(FEES_PERMISSIONS.duesRead),
       all(FEES_PERMISSIONS.duesRaise),
       all(FEES_PERMISSIONS.reportRead),

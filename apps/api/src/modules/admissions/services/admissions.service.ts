@@ -25,12 +25,18 @@ import {
   type SeatsPutSchema,
 } from '@usms/shared';
 import { scopeFor } from '../../../platform/auth/scopes.js';
-import type { AuditRequestMeta, PlatformContext, Principal } from '../../../platform/context.js';
+import type {
+  AuditRequestMeta,
+  PlatformContext,
+  Principal,
+  Tx,
+} from '../../../platform/context.js';
 import { AppError, errors } from '../../../platform/errors/index.js';
 import { listYearClasses } from '../../academics/index.js';
 import { getAcademicYear, listAcademicYears } from '../../core-settings/index.js';
 import { formFeeReceipts, takeFormFee } from '../../fees/index.js';
 import { admitStudent } from '../../students/index.js';
+import { markRte } from '../../rte/index.js';
 import {
   admissionsRepo,
   fromDbDate,
@@ -65,11 +71,11 @@ const auditOf = (a: {
 });
 
 /** 409 with a reason the page can act on: the principal may offer beyond the seats. */
-const seatsFull = (seats: number, taken: number, then: string) =>
+const seatsFull = (seats: number, taken: number, then: string, kind = '') =>
   new AppError(
     'CONFLICT',
     409,
-    `All ${seats} seats are taken${taken > seats ? ` (${taken} offered or admitted)` : ''}. ${then}`,
+    `All ${seats} ${kind}seats are taken${taken > seats ? ` (${taken} offered or admitted)` : ''}. ${then}`,
     { reason: 'seats_full', seats, taken },
   );
 const admittedAlready = () =>
@@ -105,13 +111,17 @@ export function admissionsService(ctx: PlatformContext) {
         rows.flatMap((r) => (r.stageChangedBy ? [r.stageChangedBy] : [])),
       ),
       ...years.map((y) =>
-        Promise.all([admissionsRepo.plans(ctx.db, y), admissionsRepo.byClass(ctx.db, y)]),
+        Promise.all([
+          admissionsRepo.plans(ctx.db, y),
+          admissionsRepo.byClass(ctx.db, y),
+          admissionsRepo.rteTaken(ctx.db, y),
+        ]),
       ),
     ]);
     const of = new Map(years.map((y, i) => [y, perYear[i]!]));
     return rows.map((r) => {
       const stage = r.stage as AdmissionStage;
-      const [plans, counts] = of.get(r.yearId)!;
+      const [plans, counts, rteTaken] = of.get(r.yearId)!;
       const plan = plans.get(r.classId);
       return {
         id: r.id,
@@ -133,6 +143,9 @@ export function admissionsService(ctx: PlatformContext) {
         guardianEmail: r.guardianEmail,
         note: r.note,
         stageNote: r.stageNote,
+        rte: r.rte
+          ? { ref: r.rteRef, allottedOn: r.rteAllottedOn ? fromDbDate(r.rteAllottedOn) : null }
+          : null,
         stageChangedAt: r.stageChangedAt.toISOString(),
         stageChangedBy: r.stageChangedBy ? (names.get(r.stageChangedBy) ?? null) : null,
         moves: r.erasedAt ? [] : movesFor(stage, plan?.test ?? false),
@@ -140,6 +153,10 @@ export function admissionsService(ctx: PlatformContext) {
           total: plan?.seats ?? null,
           offered: counts.get(r.classId)?.get('offered') ?? 0,
           admitted: counts.get(r.classId)?.get('admitted') ?? 0,
+          rte:
+            rteOn() && plan?.rteSeats != null
+              ? { total: plan.rteSeats, taken: rteTaken.get(r.classId) ?? 0 }
+              : null,
         },
         studentId: r.studentId,
         formFee: {
@@ -160,6 +177,52 @@ export function admissionsService(ctx: PlatformContext) {
     const classes = await listYearClasses(ctx.db, yearId);
     if (!classes.some((c) => c.id === classId))
       throw invalid('classId', 'Choose a class of this year');
+  }
+
+  const rteOn = () => ctx.registry.isEnabled('rte');
+
+  /**
+   * The seats an offer of this application takes from, with how many are taken (locked). With
+   * the RTE module on and RTE seats kept, RTE applications fill only those and others only the
+   * rest (rte.md §13 (3)); otherwise all share the class's seats.
+   */
+  async function seatsFor(tx: Tx, yearId: string, classId: string, rte: boolean) {
+    const plan = (await admissionsRepo.plans(tx, yearId)).get(classId);
+    if (!rteOn() || plan?.rteSeats == null) {
+      if (plan?.seats == null) return null;
+      return {
+        limit: plan.seats,
+        taken: await admissionsRepo.takenLocked(tx, yearId, classId),
+        kind: '',
+      };
+    }
+    const limit = rte ? plan.rteSeats : plan.seats == null ? null : plan.seats - plan.rteSeats;
+    if (limit == null) return null;
+    return {
+      limit,
+      taken: await admissionsRepo.takenLocked(tx, yearId, classId, rte),
+      kind: rte ? 'RTE ' : 'general ',
+    };
+  }
+
+  /** RTE details on an application need the RTE module (rte.md §13 (3)). */
+  function rteFields(body: {
+    rte?: boolean;
+    rteRef?: string | null;
+    rteAllottedOn?: string | null;
+  }) {
+    if (body.rte === undefined && body.rteRef === undefined && body.rteAllottedOn === undefined)
+      return {};
+    if (body.rte && !rteOn())
+      throw errors.conflict('Turn on RTE & scholarships to keep RTE seats.');
+    if (body.rte === false) return { rte: false, rteRef: null, rteAllottedOn: null };
+    return {
+      ...(body.rte !== undefined ? { rte: body.rte } : {}),
+      ...(body.rteRef !== undefined ? { rteRef: body.rteRef ?? null } : {}),
+      ...(body.rteAllottedOn !== undefined
+        ? { rteAllottedOn: body.rteAllottedOn ? toDbDate(body.rteAllottedOn) : null }
+        : {}),
+    };
   }
 
   async function one(id: string) {
@@ -208,6 +271,9 @@ export function admissionsService(ctx: PlatformContext) {
       if (!years.some((y) => y.id === body.yearId))
         throw invalid('yearId', 'Choose this year or a later one');
       await checkClass(body.yearId, body.classId);
+      const rte = rteFields(body);
+      if (!body.rte && (body.rteRef || body.rteAllottedOn))
+        throw invalid('rte', 'Tick RTE seat to keep allotment details');
       const row = await ctx.db.$transaction(async (tx) => {
         const seq = await admissionsRepo.nextSeq(tx, body.yearId);
         const a = await admissionsRepo.create(tx, {
@@ -226,6 +292,7 @@ export function admissionsService(ctx: PlatformContext) {
           guardianPhone: body.guardianPhone,
           guardianEmail: body.guardianEmail ?? null,
           note: body.note ?? null,
+          ...rte,
           stageChangedBy: meta.actorId,
           createdBy: meta.actorId,
           updatedBy: meta.actorId,
@@ -254,19 +321,26 @@ export function admissionsService(ctx: PlatformContext) {
         if (locked.stage === 'admitted') throw admittedAlready();
         if (locked.erased_at) throw erasedAlready();
         // An offer takes a seat in its class: it can't move into a class with none left (§13 (10)).
-        if (locked.stage === 'offered' && body.classId && body.classId !== before.classId) {
-          const seats = (await admissionsRepo.plans(tx, before.yearId)).get(body.classId)?.seats;
-          const offered = await admissionsRepo.takenLocked(tx, before.yearId, body.classId);
-          if (seats != null && offered >= seats)
+        const rte = body.rte ?? before.rte;
+        // An offer that changes class or RTE takes a seat of the new kind (rte.md §13 (3)).
+        if (
+          locked.stage === 'offered' &&
+          ((body.classId && body.classId !== before.classId) || rte !== before.rte)
+        ) {
+          const s = await seatsFor(tx, before.yearId, body.classId ?? before.classId, rte);
+          if (s && s.taken >= s.limit)
             throw seatsFull(
-              seats,
-              offered,
+              s.limit,
+              s.taken,
               'Move it to Waitlisted first, or add seats to that class.',
+              s.kind,
             );
         }
-        const data: Record<string, unknown> = { updatedBy: meta.actorId };
+        const data: Record<string, unknown> = { updatedBy: meta.actorId, ...rteFields(body) };
+        if (!rte && (body.rteRef || body.rteAllottedOn))
+          throw invalid('rte', 'Tick RTE seat to keep allotment details');
         for (const [k, v] of Object.entries(body)) {
-          if (v === undefined) continue;
+          if (v === undefined || k.startsWith('rte')) continue;
           data[k] = k === 'dob' ? (v ? toDbDate(v as string) : null) : v;
         }
         const after = await admissionsRepo.update(tx, id, data);
@@ -314,14 +388,16 @@ export function admissionsService(ctx: PlatformContext) {
           throw errors.conflict(
             `${classLabel(row.schoolClass.name, row.schoolClass.stream)} has no test or interview. The principal can turn it on under Seats.`,
           );
-        if (body.stage === 'offered' && plan?.seats != null) {
-          const offered = await admissionsRepo.takenLocked(tx, row.yearId, row.classId);
-          if (offered >= plan.seats) {
+        const s =
+          body.stage === 'offered' ? await seatsFor(tx, row.yearId, row.classId, row.rte) : null;
+        if (s) {
+          if (s.taken >= s.limit) {
             if (!body.beyondSeats)
               throw seatsFull(
-                plan.seats,
-                offered,
+                s.limit,
+                s.taken,
                 'Waitlist it, or the principal can offer beyond the seats.',
+                s.kind,
               );
             if (!scopeFor(who, P.seats)) throw errors.forbidden(P.seats);
             beyond = true;
@@ -416,6 +492,24 @@ export function admissionsService(ctx: PlatformContext) {
           after: { ...auditOf(after), studentId, sectionId: body.sectionId },
         });
       });
+      // An RTE seat: on the RTE register for its year, with that year's RTE concession asked for.
+      if (a.rte && rteOn()) {
+        const admitted = await admissionsRepo.find(ctx.db, id);
+        if (admitted?.studentId)
+          await markRte(
+            ctx,
+            {
+              studentId: admitted.studentId,
+              yearId: a.yearId,
+              allottedOn: a.rteAllottedOn
+                ? fromDbDate(a.rteAllottedOn)
+                : (body.admittedOn ?? todayIst()),
+              allotmentRef: a.rteRef,
+              note: `Admitted from application ${applicationNo(a.seq)}`,
+            },
+            meta,
+          );
+      }
       return one(id);
     },
 
@@ -457,14 +551,16 @@ export function admissionsService(ctx: PlatformContext) {
     async seats(who: Principal, yearId: string): Promise<Seats> {
       const years = await openYears();
       if (!years.some((y) => y.id === yearId)) throw errors.notFound('Academic year');
-      const [classes, plans, counts] = await Promise.all([
+      const [classes, plans, counts, rteTaken] = await Promise.all([
         listYearClasses(ctx.db, yearId),
         admissionsRepo.plans(ctx.db, yearId),
         admissionsRepo.byClass(ctx.db, yearId),
+        admissionsRepo.rteTaken(ctx.db, yearId),
       ]);
       return {
         yearId,
         canManage: !!scopeFor(who, P.seats),
+        rteOn: rteOn(),
         classes: classes.map((c) => {
           const n = (s: AdmissionStage) => counts.get(c.id)?.get(s) ?? 0;
           return {
@@ -473,6 +569,8 @@ export function admissionsService(ctx: PlatformContext) {
             seats: plans.get(c.id)?.seats ?? null,
             test: plans.get(c.id)?.test ?? false,
             formFeePaise: plans.get(c.id)?.formFeePaise ?? null,
+            rteSeats: plans.get(c.id)?.rteSeats ?? null,
+            rteTaken: rteTaken.get(c.id) ?? 0,
             offered: n('offered'),
             admitted: n('admitted'),
             waitlisted: n('waitlisted'),
@@ -493,20 +591,27 @@ export function admissionsService(ctx: PlatformContext) {
       });
       await ctx.db.$transaction(async (tx) => {
         const before = await admissionsRepo.plans(tx, body.yearId);
-        // A form fee left out stays as it is.
+        // A form fee or RTE seats left out stay as they are.
         const wanted = body.classes.map((c) => ({
           ...c,
           formFeePaise:
             c.formFeePaise === undefined
               ? (before.get(c.classId)?.formFeePaise ?? null)
               : c.formFeePaise,
+          rteSeats:
+            c.rteSeats === undefined ? (before.get(c.classId)?.rteSeats ?? null) : c.rteSeats,
         }));
+        wanted.forEach((c, i) => {
+          if (c.rteSeats != null && c.seats != null && c.rteSeats > c.seats)
+            throw invalid(`classes.${i}.rteSeats`, 'More RTE seats than seats');
+        });
         const changed = wanted.filter((c) => {
           const b = before.get(c.classId);
           return (
             (b?.seats ?? null) !== c.seats ||
             (b?.test ?? false) !== c.test ||
-            (b?.formFeePaise ?? null) !== c.formFeePaise
+            (b?.formFeePaise ?? null) !== c.formFeePaise ||
+            (b?.rteSeats ?? null) !== c.rteSeats
           );
         });
         for (const c of changed)
@@ -514,6 +619,7 @@ export function admissionsService(ctx: PlatformContext) {
             seats: c.seats,
             test: c.test,
             formFeePaise: c.formFeePaise,
+            rteSeats: c.rteSeats,
             updatedBy: meta.actorId,
           });
         if (changed.length)
@@ -527,6 +633,7 @@ export function admissionsService(ctx: PlatformContext) {
                 seats: before.get(c.classId)?.seats ?? null,
                 test: before.get(c.classId)?.test ?? false,
                 formFeePaise: before.get(c.classId)?.formFeePaise ?? null,
+                rteSeats: before.get(c.classId)?.rteSeats ?? null,
               })),
             },
             after: { classes: changed },

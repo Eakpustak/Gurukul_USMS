@@ -17,6 +17,7 @@ import diary from './diary/module.client';
 import leave from './leave/module.client';
 import admissions from './admissions/module.client';
 import certificates from './certificates/module.client';
+import rte from './rte/module.client';
 
 export const clientModules: ClientModule[] = [
   demo,
@@ -36,5 +37,6 @@ export const clientModules: ClientModule[] = [
   leave,
   admissions,
   certificates,
+  rte,
   // @gen:module-insert
 ];

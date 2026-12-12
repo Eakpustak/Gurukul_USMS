@@ -1251,7 +1251,7 @@ export async function seedDemoSchool(databaseUrl: string, filesDir: string) {
       await api('principal', 'PUT', '/admissions/seats', {
         yearId: next.id,
         classes: [
-          { classId: classOf('1'), seats: 40, test: true, formFeePaise: 50_000 },
+          { classId: classOf('1'), seats: 40, test: true, formFeePaise: 50_000, rteSeats: 10 },
           { classId: classOf('2'), seats: 5, test: false, formFeePaise: 50_000 },
           { classId: classOf('6'), seats: 1, test: false, formFeePaise: 75_000 },
           { classId: classOf('9'), seats: null, test: true, formFeePaise: null },
@@ -1272,6 +1272,8 @@ export async function seedDemoSchool(databaseUrl: string, filesDir: string) {
           ['applied', 'offered', 'withdrawn'],
         ],
         ['Diya', 'Nayak', '9', 'Smita Nayak', '9437000107', ['applied']],
+        // An RTE seat allotted by the state (RTE slice 2).
+        ['Reyansh', 'Jena', '1', 'Kalpana Jena', '9437000108', ['applied', 'offered']],
       ];
       for (const [firstName, lastName, cl, guardianName, guardianPhone, moves] of apps) {
         const a = await api('office', 'POST', '/admissions/applications', {
@@ -1283,6 +1285,9 @@ export async function seedDemoSchool(databaseUrl: string, filesDir: string) {
           guardianRelation: 'mother',
           guardianPhone,
           source: moves.length ? 'walk_in' : 'phone',
+          ...(firstName === 'Reyansh'
+            ? { rte: true, rteRef: 'RTE/OD/2026/04417', rteAllottedOn: addDays(today, -3) }
+            : {}),
         });
         for (const stage of moves)
           await api('office', 'POST', `/admissions/applications/${a.id}/stage`, {
@@ -1292,7 +1297,7 @@ export async function seedDemoSchool(databaseUrl: string, filesDir: string) {
           });
         // Form fees taken at the counter (slice 6) for those who applied in person.
         // (Class 9 has no form fee.)
-        if (moves.length && !moves.includes('withdrawn') && cl !== '9')
+        if (moves.length && !moves.includes('withdrawn') && cl !== '9' && firstName !== 'Reyansh')
           await api('office', 'POST', `/admissions/applications/${a.id}/form-fee`, {
             mode: firstName === 'Kabir' ? 'upi' : 'cash',
             idempotencyKey: randomUUID(),
@@ -1384,6 +1389,96 @@ export async function seedDemoSchool(databaseUrl: string, filesDir: string) {
           issueNow: true,
         })
       ).id;
+    });
+
+    // RTE: tuition covered, three students on RTE seats, one concession approved (rte slice 1).
+    await soft('rte', async () => {
+      await api('principal', 'PUT', '/rte/settings', { headIds: [tuition] });
+      const seats: Array<[string, number, string]> = [
+        [roster[s6A]![5]!, -400, 'RTE/2025/0412'],
+        [roster[s6A]![6]!, -400, 'RTE/2025/0415'],
+        [roster[s8A]![7]!, -760, 'RTE/2024/0208'],
+      ];
+      for (const [studentId, days, allotmentRef] of seats) {
+        const d = new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10);
+        await api('office', 'POST', '/rte', { studentId, allottedOn: d, allotmentRef });
+      }
+      const pending = await api('principal', 'GET', '/fees/concessions?status=pending');
+      const rteOne = (pending.data as Array<{ id: string; kind: string }>).find(
+        (c) => c.kind === 'rte',
+      );
+      if (rteOne)
+        await api('principal', 'POST', `/fees/concessions/${rteOne.id}/decide`, {
+          decision: 'approve',
+        });
+
+      // Reimbursement (rte slice 3): the state's rate, a claim sent and part paid, a draft.
+      await api('principal', 'PUT', '/rte/rates', { yearId, defaultPaise: 1_250_000, classes: [] });
+      const first = await api('office', 'POST', '/rte/claims', {
+        yearId,
+        name: 'First installment',
+      });
+      const sentOn = addDays(today, -40);
+      await api('office', 'POST', `/rte/claims/${first.id}/submit`, {
+        submittedOn: sentOn,
+        reference: 'RTE-PORTAL/2026/1183',
+      });
+      await api('accountant', 'POST', `/rte/claims/${first.id}/payments`, {
+        receivedOn: addDays(today, -12),
+        amountPaise: Math.round(first.totalPaise / 2),
+        reference: 'PFMS UTR 5521098834',
+      });
+      await api('office', 'POST', '/rte/claims', { yearId, name: 'Second installment' });
+
+      // Scholarships (rte slice 4): two schemes, students at different steps.
+      const preMatric = await api('office', 'POST', '/rte/schemes', {
+        name: 'Pre-matric scholarship (state)',
+        giver: 'state',
+        amountPaise: 300_000,
+        applyBy: addDays(today, 20),
+        paysTo: 'parent',
+      });
+      const merit = await api('office', 'POST', '/rte/schemes', {
+        name: 'Green Valley Trust merit award',
+        giver: 'trust',
+        amountPaise: 500_000,
+        paysTo: 'school',
+      });
+      const kids: Array<[string, string, string, string[]]> = [
+        [roster[s6A]![5]!, preMatric.id, 'OD/PM/26/10441', ['verified', 'sanctioned', 'received']],
+        [roster[s6A]![6]!, preMatric.id, 'OD/PM/26/10458', ['verified', 'sanctioned']],
+        [roster[s6A]![2]!, preMatric.id, 'OD/PM/26/10502', ['verified']],
+        [roster[s8A]![7]!, preMatric.id, 'OD/PM/26/09987', []],
+        [roster[s8A]![1]!, merit.id, 'GVT-2026-04', ['sanctioned']],
+        [roster[s6A]![3]!, preMatric.id, 'OD/PM/26/10513', ['rejected']],
+      ];
+      for (const [studentId, schemeId, applicationNo, steps] of kids) {
+        const sc = await api('office', 'POST', '/rte/scholarships', {
+          schemeId,
+          studentId,
+          yearId,
+          appliedOn: addDays(today, -45),
+          applicationNo,
+        });
+        for (const to of steps) {
+          if (to === 'received')
+            await api('accountant', 'POST', `/rte/scholarships/${sc.id}/receive`, {
+              receivedOn: addDays(today, -3),
+              amountPaise: 300_000,
+              paidTo: 'parent',
+              reference: 'DBT 2026112844',
+            });
+          else
+            await api('office', 'POST', `/rte/scholarships/${sc.id}/move`, {
+              to,
+              on: addDays(today, to === 'verified' ? -30 : -15),
+              ...(to === 'sanctioned'
+                ? { amountPaise: schemeId === merit.id ? 500_000 : 300_000 }
+                : {}),
+              ...(to === 'rejected' ? { reason: 'Income certificate missing' } : {}),
+            });
+        }
+      }
     });
 
     // Let after-commit work (notifications) finish.

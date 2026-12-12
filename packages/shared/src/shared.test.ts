@@ -17,6 +17,7 @@ import { DIARY_PERMISSIONS } from './schemas/diary.js';
 import { ADMISSIONS_PERMISSIONS } from './schemas/admissions.js';
 import { STAFF_LEAVE_PERMISSIONS } from './schemas/leave.js';
 import { CERTIFICATES_PERMISSIONS } from './schemas/certificates.js';
+import { RTE_PERMISSIONS } from './schemas/rte.js';
 import { FlagKeySchema, ModuleKeySchema } from './schemas/modules.js';
 
 describe('permissions', () => {
@@ -43,6 +44,7 @@ describe('permissions', () => {
       ...Object.values(STAFF_LEAVE_PERMISSIONS),
       ...Object.values(ADMISSIONS_PERMISSIONS),
       ...Object.values(CERTIFICATES_PERMISSIONS),
+      ...Object.values(RTE_PERMISSIONS),
     ]);
     for (const r of SYSTEM_ROLES) {
       if (r.grants === '*') continue;

@@ -370,7 +370,7 @@ describe('admissions — seats and the test stage per class (slice 2)', () => {
       orderBy: { at: 'desc' },
     });
     expect(audit.after).toEqual({
-      classes: [{ classId: cls.next1, seats: 1, test: true, formFeePaise: null }],
+      classes: [{ classId: cls.next1, seats: 1, test: true, formFeePaise: null, rteSeats: null }],
     });
   });
 
@@ -389,7 +389,7 @@ describe('admissions — seats and the test stage per class (slice 2)', () => {
     const first = await add('Hari');
     const second = await add('Ira');
     const offered = await ok(move(first, { stage: 'offered' }));
-    expect(offered.seats).toEqual({ total: 1, offered: 1, admitted: 0 });
+    expect(offered.seats).toEqual({ total: 1, offered: 1, admitted: 0, rte: null });
 
     const full = await move(second, { stage: 'offered' });
     expect(full.statusCode).toBe(409);
@@ -400,7 +400,7 @@ describe('admissions — seats and the test stage per class (slice 2)', () => {
     );
 
     const over = await ok(move(second, { stage: 'offered', beyondSeats: true }, principal));
-    expect(over.seats).toEqual({ total: 1, offered: 2, admitted: 0 });
+    expect(over.seats).toEqual({ total: 1, offered: 2, admitted: 0, rte: null });
     const audit = await t.db.auditLog.findFirstOrThrow({
       where: { action: 'admissions.application.move', entityId: second },
       orderBy: { at: 'desc' },

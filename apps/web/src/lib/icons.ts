@@ -1,5 +1,6 @@
 import {
   Award,
+  HeartHandshake,
   Bell,
   Blocks,
   CalendarCheck,
@@ -42,6 +43,7 @@ const ICONS: Record<string, LucideIcon> = {
   'book-open-text': BookOpenText,
   'user-plus': UserPlus,
   award: Award,
+  'heart-handshake': HeartHandshake,
   'id-card': IdCard,
   'key-round': KeyRound,
   lamp: Lamp,

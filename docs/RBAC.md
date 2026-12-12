@@ -81,6 +81,13 @@ User ──< UserRole >── Role ──< RolePermission(permission, scope) >�
 | Events: view                               | ✓   | ✓         | ✓     | ✓    | ✓       | ✓   | own¹   | —       |
 | Certificates: view, prepare                | ✓   | ✓         | ✓     | —    | —       | —   | —      | —       |
 | Certificates: issue, decline, cancel, copy | ✓   | ✓         | —     | —    | —       | —   | —      | —       |
+| RTE register: view                         | ✓   | ✓         | ✓     | ✓    | —       | —   | —      | —       |
+| RTE: mark / end, ask concession            | ✓   | ✓         | ✓     | —    | —       | —   | —      | —       |
+| RTE: covered fee heads, state's rate       | ✓   | ✓         | —     | —    | —       | —   | —      | —       |
+| RTE claims: view, prepare, record payments | ✓   | ✓         | ✓     | ✓    | —       | —   | —      | —       |
+| RTE claims: close short                    | ✓   | ✓         | —     | —    | —       | —   | —      | —       |
+| Scholarships: view, record money received  | ✓   | ✓         | ✓     | ✓    | —       | —   | —      | —       |
+| Scholarships: schemes, add, move           | ✓   | ✓         | ✓     | —    | —       | —   | —      | —       |
 | Reports: finance                           | ✓   | ✓         | —     | ✓    | —       | —   | —      | —       |
 | Data import/export                         | ✓   | —         | ✓     | —    | —       | —   | —      | —       |
 

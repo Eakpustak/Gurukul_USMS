@@ -149,6 +149,14 @@ const SHOTS: Shot[] = [
     path: (c) => `/certificates/${c.ids.tcId}/print`,
     height: 1500,
   },
+  { name: 'rte', who: 'office', path: () => '/rte' },
+  {
+    name: 'rte-claims',
+    who: 'office',
+    path: () => '/rte/claims',
+    act: () => `await click('C-1 · First installment'); await wait(900);`,
+  },
+  { name: 'rte-scholarships', who: 'office', path: () => '/rte/scholarships' },
   {
     name: 'certificate-fee',
     who: 'office',

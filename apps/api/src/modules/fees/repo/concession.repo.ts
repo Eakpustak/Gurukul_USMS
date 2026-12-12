@@ -99,6 +99,20 @@ export const concessionRepo = {
     });
   },
 
+  /** Waiting or approved RTE concessions of a year for these students (rte module). */
+  rteInYear(db: Q, yearId: string, studentIds: string[]) {
+    return db.feeConcession.findMany({
+      where: {
+        academicYearId: yearId,
+        kind: 'rte',
+        status: { in: ['pending', 'approved'] },
+        studentId: { in: studentIds },
+      },
+      orderBy: { createdAt: 'asc' },
+      select: { id: true, studentId: true, status: true },
+    });
+  },
+
   /** Is a head named by any concession (any status)? Then it can't be deleted. */
   countForHead(db: Q, headId: string) {
     return db.feeConcessionHead.count({ where: { headId } });
