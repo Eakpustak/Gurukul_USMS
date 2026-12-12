@@ -23,7 +23,7 @@ model Certificate {
   academicYear       AcademicYear @relation(fields: [academicYearId], references: [id], onDelete: Restrict)
   /// The student (students module; no FK across modules).
   studentId          String       @map("student_id") @db.Uuid
-  /// bonafide | character | tc (DB check)
+  /// bonafide | character | tc | fee (DB check)
   type               String
   /// requested | issued | declined | cancelled (DB check)
   status             String       @default("requested")
@@ -32,7 +32,7 @@ model Certificate {
   /// Character and TC: excellent | very_good | good | satisfactory (required).
   conduct            String?
   remark             String?
-  /// @pii TC: the office's typed fields (reason, last exam, promotion, …; certificates.md §5).
+  /// @pii TC: the office's typed fields; fee: the period and tuition heads (certificates.md §5).
   details            Json?
   /// TC: the leaving date (the student is marked Left on it when issued).
   leftOn             DateTime?    @map("left_on") @db.Date

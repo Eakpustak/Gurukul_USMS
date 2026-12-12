@@ -2,6 +2,7 @@ import {
   CONDUCT_LABEL,
   TC_PROMOTION_LABEL,
   dateInWords,
+  formatPaise,
   type CertificateContent,
   type CertificateType,
 } from '@usms/shared';
@@ -26,6 +27,15 @@ export function certificateText(type: CertificateType, c: CertificateContent): s
       `${p.He} ${p.was} admitted on ${formatDate(c.admittedOn)}, and ${p.his} date of birth as per the school's records is ${formatDate(c.dob)}.`,
       `This certificate is issued on request for ${c.purpose ? lowerFirst(c.purpose) : 'the purpose stated'}.`,
     ];
+  if (type === 'fee' && c.fee) {
+    const f = c.fee;
+    return [
+      `This is to certify that ${who}, admission no. ${c.admissionNo}${c.classLabel ? `, ${c.classLabel}` : ''}, paid the school the fees below in ${f.period.label} (${formatDate(f.period.from)} to ${formatDate(f.period.to)}).`,
+      f.tuitionPaise
+        ? `Of this, ${formatPaise(f.tuitionPaise)} is tuition fees.`
+        : 'None of it is tuition fees.',
+    ];
+  }
   if (type === 'tc')
     return [
       `Transfer certificate for ${who}, admission no. ${c.admissionNo}, leaving on ${c.leftOn ? formatDate(c.leftOn) : '—'}${c.classLabel ? ` from ${c.classLabel}` : ''}.`,

@@ -20,6 +20,7 @@ import {
   SAMPLE_BELL_SCHEDULE,
   fromMinutes,
   toMinutes,
+  financialYearOf,
   todayIst,
   type BellSchedule,
 } from '../../packages/shared/src/index.js';
@@ -710,6 +711,7 @@ export async function seedDemoSchool(databaseUrl: string, filesDir: string) {
     ] as const;
     let p = 0;
     let receiptId = '';
+    let cashPayer = '';
     let dueStudent = '';
     for (const studentId of all) {
       const fees = await api(
@@ -739,7 +741,10 @@ export async function seedDemoSchool(databaseUrl: string, filesDir: string) {
             ? { reference: String(700100 + p), bankName: 'SBI', instrumentDate: today }
             : {}),
         });
-        if (!receiptId && mode === 'cash') receiptId = paid.id;
+        if (!receiptId && mode === 'cash') {
+          receiptId = paid.id;
+          cashPayer = studentId;
+        }
       });
     }
 
@@ -1319,6 +1324,7 @@ export async function seedDemoSchool(databaseUrl: string, filesDir: string) {
     // Certificates: one issued by the principal, two waiting for her (certificates slice 1).
     let certId = '';
     let tcId = '';
+    let feeCertId = '';
     await soft('certificates', async () => {
       certId = (
         await api('principal', 'POST', '/certificates', {
@@ -1359,6 +1365,26 @@ export async function seedDemoSchool(databaseUrl: string, filesDir: string) {
       });
       tcId = tc.id;
     });
+    await soft('fee certificate', async () => {
+      // For the student who paid cash at the counter, tuition heads as the app suggests them.
+      const fy = financialYearOf(todayIst());
+      const pv = await api(
+        'office',
+        'GET',
+        `/certificates/preview?studentId=${cashPayer}&type=fee&fy=${fy}`,
+      );
+      const tuitionHeadIds = (pv.content.fee.heads as Array<{ headId: string; tuition: boolean }>)
+        .filter((h) => h.tuition)
+        .map((h) => h.headId);
+      feeCertId = (
+        await api('principal', 'POST', '/certificates', {
+          studentId: cashPayer,
+          type: 'fee',
+          fee: { fy, tuitionHeadIds },
+          issueNow: true,
+        })
+      ).id;
+    });
 
     // Let after-commit work (notifications) finish.
     while ((await ctx.events.dispatchOnce()) > 0);
@@ -1376,6 +1402,7 @@ export async function seedDemoSchool(databaseUrl: string, filesDir: string) {
         resultId,
         certId,
         tcId,
+        feeCertId,
       },
       dueStudent: names.get(dueStudent) ?? 'Aarav',
     };

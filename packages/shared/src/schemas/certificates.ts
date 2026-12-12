@@ -11,18 +11,20 @@ export const CERTIFICATES_PERMISSIONS = {
   approve: 'certificates:certificate:approve',
 } as const;
 
-export const CERTIFICATE_TYPES = ['bonafide', 'character', 'tc'] as const;
+export const CERTIFICATE_TYPES = ['bonafide', 'character', 'tc', 'fee'] as const;
 export type CertificateType = (typeof CERTIFICATE_TYPES)[number];
 export const CERTIFICATE_TYPE_LABEL: Record<CertificateType, string> = {
   bonafide: 'Bonafide certificate',
   character: 'Character certificate',
   tc: 'Transfer certificate',
+  fee: 'Fee certificate',
 };
 /** Number prefix per type (certificates.md §13 (5)). */
 export const CERTIFICATE_PREFIX: Record<CertificateType, string> = {
   bonafide: 'BC',
   character: 'CC',
   tc: 'TC',
+  fee: 'FC',
 };
 
 export const CERTIFICATE_STATUSES = ['requested', 'issued', 'declined', 'cancelled'] as const;
@@ -117,6 +119,77 @@ export const TcAutoSchema = z.object({
 });
 export type TcAuto = z.infer<typeof TcAutoSchema>;
 
+/** Fee certificate period (§13 (20)): a financial year by its first year, or an academic year. */
+export const FeeCertificateInputSchema = z
+  .object({
+    /** Financial year starting 1 April of this year (2026 → FY 2026-27). */
+    fy: z.number().int().min(2000).max(2100).nullish(),
+    yearId: z.uuid().nullish(),
+    /** Heads whose total is stated as tuition fees (the 80C claim). */
+    tuitionHeadIds: z.array(z.uuid()).max(50).default([]),
+  })
+  .refine((v) => Boolean(v.fy) !== Boolean(v.yearId), {
+    message: 'Choose a financial year or an academic year',
+    path: ['fy'],
+  });
+export type FeeCertificateInput = z.input<typeof FeeCertificateInputSchema>;
+
+export const FeePeriodSchema = z.object({
+  kind: z.enum(['fy', 'academic']),
+  /** "FY 2026-27" or the academic year's label. */
+  label: z.string(),
+  from: IsoDateSchema,
+  to: IsoDateSchema,
+});
+export type FeePeriod = z.infer<typeof FeePeriodSchema>;
+/** A fee certificate's stored fields. */
+export const FeeDetailsStoredSchema = z.object({
+  period: FeePeriodSchema,
+  tuitionHeadIds: z.array(z.string()),
+});
+export type FeeDetails = z.infer<typeof FeeDetailsStoredSchema>;
+
+/** "FY 2026-27": 1 April 2026 to 31 March 2027. */
+export const financialYearPeriod = (startYear: number): FeePeriod => ({
+  kind: 'fy',
+  label: `FY ${startYear}-${String((startYear + 1) % 100).padStart(2, '0')}`,
+  from: `${startYear}-04-01`,
+  to: `${startYear + 1}-03-31`,
+});
+/** The financial year a date falls in, by its first year. */
+export const financialYearOf = (ymd: string) => {
+  const [y, m] = ymd.split('-').map(Number) as [number, number];
+  return m >= 4 ? y : y - 1;
+};
+
+/** What a fee certificate prints: money received in the period (§13 (21)). */
+export const FeeContentSchema = z.object({
+  period: FeePeriodSchema,
+  receipts: z.array(
+    z.object({
+      receiptNo: z.string(),
+      paidOn: IsoDateSchema,
+      amountPaise: z.number().int(),
+      feePaise: z.number().int(),
+    }),
+  ),
+  heads: z.array(
+    z.object({
+      headId: z.string(),
+      name: z.string(),
+      paise: z.number().int(),
+      tuition: z.boolean(),
+    }),
+  ),
+  tuitionPaise: z.number().int(),
+  finesPaise: z.number().int(),
+  chargesPaise: z.number().int(),
+  advancePaise: z.number().int(),
+  convenienceFeePaise: z.number().int(),
+  totalPaise: z.number().int(),
+});
+export type FeeContent = z.infer<typeof FeeContentSchema>;
+
 /** What a certificate prints (frozen when issued, certificates.md §13 (6)). */
 export const CertificateContentSchema = z.object({
   studentName: z.string(),
@@ -139,6 +212,8 @@ export const CertificateContentSchema = z.object({
     .object({ auto: TcAutoSchema, details: TcDetailsStoredSchema.nullable() })
     .nullable()
     .default(null),
+  /** Fee certificate only. */
+  fee: FeeContentSchema.nullable().default(null),
 });
 export type CertificateContent = z.infer<typeof CertificateContentSchema>;
 
@@ -221,6 +296,8 @@ export const CertificateListSchema = z.object({
   }),
   canRequest: z.boolean(),
   canApprove: z.boolean(),
+  /** Academic years, newest first (the fee certificate's period). */
+  years: z.array(z.object({ id: z.uuid(), label: z.string(), isCurrent: z.boolean() })),
 });
 export type CertificateList = z.infer<typeof CertificateListSchema>;
 
@@ -229,6 +306,9 @@ export const CertificatePreviewQuerySchema = z.object({
   type: z.enum(CERTIFICATE_TYPES),
   /** TC: the leaving date (default today, or the date the student left). */
   leftOn: IsoDateSchema.optional(),
+  /** Fee certificate: a financial year by its first year, or an academic year. */
+  fy: z.coerce.number().int().min(2000).max(2100).optional(),
+  periodYearId: z.uuid().optional(),
 });
 export const CertificatePreviewSchema = z.object({
   content: CertificateContentSchema,
@@ -246,6 +326,8 @@ export const CertificateCreateSchema = z
     /** TC: the leaving date and the office's fields. */
     leftOn: IsoDateSchema.nullish(),
     tc: TcDetailsSchema.nullish(),
+    /** Fee certificate: the period and tuition heads. */
+    fee: FeeCertificateInputSchema.nullish(),
     /** The principal issues their own at once (§13 (8)). */
     issueNow: z.boolean().optional(),
     /** The principal issues a TC although fees are owed (§13 (3)). */
@@ -254,7 +336,9 @@ export const CertificateCreateSchema = z
   .superRefine((b, c) => {
     if (b.type === 'bonafide' && !b.purpose)
       c.addIssue({ code: 'custom', path: ['purpose'], message: 'Enter what it is for' });
-    if (b.type !== 'bonafide' && !b.conduct)
+    if (b.type === 'fee' && !b.fee)
+      c.addIssue({ code: 'custom', path: ['fee'], message: 'Choose the period' });
+    if ((b.type === 'character' || b.type === 'tc') && !b.conduct)
       c.addIssue({ code: 'custom', path: ['conduct'], message: 'Choose the conduct' });
     if (b.type === 'tc' && !b.leftOn)
       c.addIssue({ code: 'custom', path: ['leftOn'], message: 'Enter the leaving date' });

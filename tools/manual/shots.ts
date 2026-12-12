@@ -149,6 +149,12 @@ const SHOTS: Shot[] = [
     path: (c) => `/certificates/${c.ids.tcId}/print`,
     height: 1500,
   },
+  {
+    name: 'certificate-fee',
+    who: 'office',
+    path: (c) => `/certificates/${c.ids.feeCertId}/print`,
+    height: 1200,
+  },
   { name: 'homework', who: 'meena', path: (c) => `/homework?section=${c.ids.s8A}` },
   {
     name: 'homework-set',

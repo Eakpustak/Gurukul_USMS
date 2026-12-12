@@ -6,7 +6,9 @@ import {
   CERTIFICATE_PREFIX,
   CERTIFICATE_TYPE_LABEL,
   CertificateContentSchema,
+  FeeDetailsStoredSchema,
   TcDetailsStoredSchema,
+  financialYearPeriod,
   formatPaise,
   shortName,
   todayIst,
@@ -19,6 +21,8 @@ import {
   type CertificatePreview,
   type CertificateType,
   type CertificateVerify,
+  type FeeDetails,
+  type FeePeriod,
   type TcAuto,
   type TcDetails,
 } from '@usms/shared';
@@ -37,9 +41,10 @@ import { usersHolding } from '../../core-rbac/index.js';
 import {
   getAcademicYear,
   getSchoolContact,
+  listAcademicYears,
   resolveAcademicYear,
 } from '../../core-settings/index.js';
-import { transferDues } from '../../fees/index.js';
+import { feesPaid, transferDues } from '../../fees/index.js';
 import {
   certificateStudent,
   markStudentLeft,
@@ -56,6 +61,16 @@ type Extra = {
   remark: string | null;
   leftOn: string | null;
   details: TcDetails | null;
+  /** `tuitionHeadIds` null: not chosen yet (a preview). */
+  fee: (Omit<FeeDetails, 'tuitionHeadIds'> & { tuitionHeadIds: string[] | null }) | null;
+};
+const NO_EXTRA: Extra = {
+  purpose: null,
+  conduct: null,
+  remark: null,
+  leftOn: null,
+  details: null,
+  fee: null,
 };
 
 const ymd = (d: Date | null) => (d ? d.toISOString().slice(0, 10) : null);
@@ -89,7 +104,8 @@ const extraOf = (r: CertificateRow): Extra => ({
   conduct: r.conduct,
   remark: r.remark,
   leftOn: ymd(r.leftOn),
-  details: r.details ? TcDetailsStoredSchema.parse(r.details) : null,
+  details: r.type === 'tc' && r.details ? TcDetailsStoredSchema.parse(r.details) : null,
+  fee: r.type === 'fee' && r.details ? FeeDetailsStoredSchema.parse(r.details) : null,
 });
 
 /**
@@ -143,6 +159,7 @@ function baseContent(
     conduct: x.conduct,
     remark: x.remark,
     tc: null,
+    fee: null,
   });
 }
 
@@ -154,6 +171,18 @@ export function certificatesService(ctx: PlatformContext) {
     const y = await resolveAcademicYear(q);
     if (!y) throw errors.conflict('Set up the current academic year first.');
     return y;
+  }
+
+  /** A fee certificate's period (§13 (20)): a financial year or an academic year. */
+  async function periodOf(f: { fy?: number | null; yearId?: string | null }): Promise<FeePeriod> {
+    if (f.fy) {
+      const p = financialYearPeriod(f.fy);
+      if (p.from > todayIst()) throw errors.conflict(`${p.label} hasn’t started yet.`);
+      return p;
+    }
+    const y = f.yearId ? await getAcademicYear(db, f.yearId) : null;
+    if (!y) throw errors.notFound('Academic year');
+    return { kind: 'academic', label: y.label, from: y.startDate, to: y.endDate };
   }
 
   /** The enrolment a TC's records come from: the student's last one. */
@@ -213,6 +242,36 @@ export function certificatesService(ctx: PlatformContext) {
   ): Promise<{ content: CertificateContent; dues: CertificateDues | null } | string> {
     const base = baseContent(s, type, year, x);
     if (typeof base === 'string') return base;
+    if (type === 'fee') {
+      if (!ctx.registry.isEnabled('fees'))
+        return 'Fees aren’t kept in the app, so it can’t make a fee certificate.';
+      const f = x.fee;
+      if (!f) return 'Choose the period.';
+      const paid = await feesPaid(ctx, db, s.studentId, f.period.from, f.period.to);
+      if (!paid.totalPaise) return `No fees were received for this student in ${f.period.label}.`;
+      // Not chosen yet (a preview): heads named "tuition" are taken as tuition.
+      const tuition = new Set(
+        f.tuitionHeadIds ?? paid.heads.filter((h) => /tuition/i.test(h.name)).map((h) => h.headId),
+      );
+      const heads = paid.heads.map((h) => ({ ...h, tuition: tuition.has(h.headId) }));
+      return {
+        content: {
+          ...base,
+          fee: {
+            period: f.period,
+            receipts: paid.receipts,
+            heads,
+            tuitionPaise: heads.filter((h) => h.tuition).reduce((t, h) => t + h.paise, 0),
+            finesPaise: paid.finesPaise,
+            chargesPaise: paid.chargesPaise,
+            advancePaise: paid.advancePaise,
+            convenienceFeePaise: paid.convenienceFeePaise,
+            totalPaise: paid.totalPaise,
+          },
+        },
+        dues: null,
+      };
+    }
     if (type !== 'tc') return { content: base, dues: null };
     const leftOn = x.leftOn ?? s.leftOn ?? todayIst();
     const dues = await duesOf(db, s, leftOn);
@@ -391,22 +450,29 @@ export function certificatesService(ctx: PlatformContext) {
         counts: await repo.counts(db),
         canRequest: principal.permissions.has(P.request),
         canApprove: principal.permissions.has(P.approve),
+        years: await listAcademicYears(db),
       };
     },
 
     async preview(
       studentId: string,
       type: CertificateType,
-      leftOn?: string,
+      q: { leftOn?: string; fy?: number; periodYearId?: string },
     ): Promise<CertificatePreview> {
       const s = await certificateStudent(db, studentId);
       if (!s) throw errors.notFound('Student');
+      if (type === 'fee' && !q.fy && !q.periodYearId) throw errors.conflict('Choose the period.');
+      const fee =
+        type === 'fee'
+          ? {
+              period: await periodOf({ fy: q.fy, yearId: q.periodYearId }),
+              tuitionHeadIds: null,
+            }
+          : null;
       const c = await contentNow(s, type, await currentYear(db), {
-        purpose: null,
-        conduct: null,
-        remark: null,
-        leftOn: leftOn ?? null,
-        details: null,
+        ...NO_EXTRA,
+        leftOn: q.leftOn ?? null,
+        fee,
       });
       if (typeof c === 'string') throw errors.conflict(c);
       return c;
@@ -425,12 +491,20 @@ export function certificatesService(ctx: PlatformContext) {
       const tc = body.type === 'tc';
       const extra: Extra = {
         purpose: body.type === 'bonafide' ? (body.purpose ?? null) : null,
-        conduct: body.type !== 'bonafide' ? (body.conduct ?? null) : null,
-        remark: body.type !== 'bonafide' ? (body.remark ?? null) : null,
+        conduct: tc || body.type === 'character' ? (body.conduct ?? null) : null,
+        remark: body.type === 'bonafide' ? null : (body.remark ?? null),
         leftOn: tc ? (body.leftOn ?? null) : null,
         details: tc ? (body.tc ?? null) : null,
+        fee:
+          body.type === 'fee' && body.fee
+            ? { period: await periodOf(body.fee), tuitionHeadIds: body.fee.tuitionHeadIds }
+            : null,
       };
-      const check = baseContent(s, body.type, year, extra);
+      // Fee certificates are checked whole (something was paid in the period).
+      const check =
+        body.type === 'fee'
+          ? await contentNow(s, body.type, year, extra)
+          : baseContent(s, body.type, year, extra);
       if (typeof check === 'string') throw errors.conflict(check);
       if (tc && (await repo.liveTc(db, s.studentId)))
         throw errors.conflict(
@@ -447,7 +521,7 @@ export function certificatesService(ctx: PlatformContext) {
           conduct: extra.conduct,
           remark: extra.remark,
           leftOn: extra.leftOn ? new Date(`${extra.leftOn}T00:00:00Z`) : null,
-          details: extra.details ?? undefined,
+          details: extra.details ?? extra.fee ?? undefined,
           requestedBy: principal.userId,
         });
         await ctx.audit.record(tx, meta, {

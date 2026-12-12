@@ -8,7 +8,7 @@ export default defineModule<PlatformContext>({
   name: 'Certificates',
   description:
     'Bonafide, Character and Transfer certificates from the student record: office prepares, principal issues, QR to verify.',
-  version: '0.2.0',
+  version: '0.3.0',
   group: 'lifecycle',
   icon: 'award',
   defaultEnabled: false,

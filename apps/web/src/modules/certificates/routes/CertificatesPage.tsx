@@ -9,6 +9,7 @@ import {
   CONDUCT_LABEL,
   TC_PROMOTIONS,
   TC_PROMOTION_LABEL,
+  financialYearOf,
   formatPaise,
   todayIst,
   type Certificate,
@@ -245,6 +246,7 @@ export default function CertificatesPage() {
       {list.data ? (
         <NewCertificate
           open={adding}
+          years={list.data.years}
           canApprove={list.data.canApprove}
           onClose={() => setAdding(false)}
           onDone={(c) => {
@@ -274,11 +276,13 @@ interface Picked {
 
 function NewCertificate({
   open,
+  years,
   canApprove,
   onClose,
   onDone,
 }: {
   open: boolean;
+  years: Array<{ id: string; label: string; isCurrent: boolean }>;
   canApprove: boolean;
   onClose: () => void;
   onDone: (c: Certificate) => void;
@@ -294,7 +298,21 @@ function NewCertificate({
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [tc, setTc] = useState<TcForm>(() => emptyTc());
   const [duesReason, setDuesReason] = useState('');
-  const preview = usePreview(student?.id, type, type === 'tc' ? tc.leftOn || undefined : undefined);
+  // Fee certificate period: "fy:2026" or "year:<id>" (§13 (20)).
+  const thisFy = financialYearOf(todayIst());
+  const [period, setPeriod] = useState(`fy:${thisFy}`);
+  const [tuition, setTuition] = useState<Set<string> | null>(null);
+  const periodQuery = period.startsWith('fy:')
+    ? { fy: Number(period.slice(3)) }
+    : { periodYearId: period.slice(5) };
+  const preview = usePreview(
+    student?.id,
+    type,
+    type === 'tc' ? { leftOn: tc.leftOn || undefined } : type === 'fee' ? periodQuery : {},
+  );
+  const feeHeads = preview.data?.content.fee?.heads ?? [];
+  // Until the office changes them, the heads the app suggests as tuition.
+  const tuitionIds = tuition ?? new Set(feeHeads.filter((h) => h.tuition).map((h) => h.headId));
   const act = useCertificateAction();
   const auto = preview.data?.content.tc?.auto ?? null;
   const owed = preview.data?.dues?.owedPaise ?? 0;
@@ -309,6 +327,8 @@ function NewCertificate({
       setErrors({});
       setTc(emptyTc());
       setDuesReason('');
+      setPeriod(`fy:${financialYearOf(todayIst())}`);
+      setTuition(null);
     }
   }, [open]);
   const setT = (k: keyof TcForm) => (e: { target: { value: string } }) =>
@@ -319,7 +339,7 @@ function NewCertificate({
     const next: Record<string, string> = {};
     if (!student) next.studentId = 'Choose the student';
     if (type === 'bonafide' && purpose.trim().length < 3) next.purpose = 'Enter what it is for';
-    if (type !== 'bonafide' && !conduct) next.conduct = 'Choose the conduct';
+    if ((type === 'character' || type === 'tc') && !conduct) next.conduct = 'Choose the conduct';
     if (type === 'tc') {
       if (!tc.leftOn) next.leftOn = 'Enter the leaving date';
       if (tc.reason.trim().length < 3) next['tc.reason'] = 'Enter the reason for leaving';
@@ -339,6 +359,13 @@ function NewCertificate({
             ? { purpose }
             : { conduct: conduct as Conduct, remark: remark.trim() || null }),
           ...(type === 'tc' ? { leftOn: tc.leftOn, tc: tcBody(tc, auto) } : {}),
+          ...(type === 'fee'
+            ? {
+                fee: period.startsWith('fy:')
+                  ? { fy: Number(period.slice(3)), tuitionHeadIds: [...tuitionIds] }
+                  : { yearId: period.slice(5), tuitionHeadIds: [...tuitionIds] },
+              }
+            : {}),
           ...(issueNow && owed > 0 ? { duesReason } : {}),
           issueNow,
         },
@@ -464,7 +491,25 @@ function NewCertificate({
             </Field>
           )}
 
-          {type === 'bonafide' ? (
+          {type === 'fee' ? (
+            <FeeFields
+              period={period}
+              setPeriod={(v) => {
+                setPeriod(v);
+                setTuition(null);
+              }}
+              thisFy={thisFy}
+              years={years}
+              heads={feeHeads}
+              tuition={tuitionIds}
+              toggle={(id) => {
+                const next = new Set(tuitionIds);
+                if (next.has(id)) next.delete(id);
+                else next.add(id);
+                setTuition(next);
+              }}
+            />
+          ) : type === 'bonafide' ? (
             <Field
               label="What it is for"
               hint="E.g. Opening a bank account, Passport"
@@ -768,6 +813,81 @@ function TcFields({
       {askPaidUpTo
         ? text('duesPaidUpTo', 'Fees paid up to (optional)', 'E.g. March 2027', 60)
         : null}
+    </fieldset>
+  );
+}
+
+/** Fee certificate: the period and which heads are tuition (§13 (20), (21)). */
+function FeeFields({
+  period,
+  setPeriod,
+  thisFy,
+  years,
+  heads,
+  tuition,
+  toggle,
+}: {
+  period: string;
+  setPeriod: (v: string) => void;
+  thisFy: number;
+  years: Array<{ id: string; label: string; isCurrent: boolean }>;
+  heads: Array<{ headId: string; name: string; paise: number }>;
+  tuition: Set<string>;
+  toggle: (headId: string) => void;
+}) {
+  const fyLabel = (y: number) => `Financial year ${y}-${String((y + 1) % 100).padStart(2, '0')}`;
+  return (
+    <fieldset className="flex flex-col gap-4">
+      <legend className="mb-1.5 text-sm font-medium">Fee certificate</legend>
+      <Field
+        label="Period"
+        hint="The financial year (April to March) is what the income tax claim needs"
+      >
+        {(p) => (
+          <select
+            {...p}
+            className={inputClass}
+            value={period}
+            onChange={(e) => setPeriod(e.target.value)}
+          >
+            {[thisFy, thisFy - 1, thisFy - 2].map((y) => (
+              <option key={y} value={`fy:${y}`}>
+                {fyLabel(y)}
+              </option>
+            ))}
+            {years.map((y) => (
+              <option key={y.id} value={`year:${y.id}`}>
+                Academic year {y.label}
+                {y.isCurrent ? ' (this year)' : ''}
+              </option>
+            ))}
+          </select>
+        )}
+      </Field>
+      {heads.length ? (
+        <div className="flex flex-col gap-1.5">
+          <p className="text-sm font-medium">Which fees are tuition fees?</p>
+          <p className="text-xs text-muted">
+            Their total is stated separately, for the parent’s tax claim.
+          </p>
+          <ul className="flex flex-col gap-1">
+            {heads.map((h) => (
+              <li key={h.headId}>
+                <label className="flex items-center gap-2 text-sm">
+                  <input
+                    type="checkbox"
+                    className="accent-[var(--color-brand)]"
+                    checked={tuition.has(h.headId)}
+                    onChange={() => toggle(h.headId)}
+                  />
+                  {h.name}
+                  <span className="text-muted tabular-nums">{formatPaise(h.paise)}</span>
+                </label>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
     </fieldset>
   );
 }

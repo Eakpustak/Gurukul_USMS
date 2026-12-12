@@ -157,6 +157,8 @@ Constraints: `fees_payments.idempotency_key` unique; **receipts never hard-delet
 
 **Slice 2 (migration `transfer_certificates`):** `type` adds `tc`; `details` jsonb (@pii, the office's TC fields), `left_on` date (check `cer_certificates_tc`: tc ⇔ `left_on` and `details` set), `dues_paise` (TCs only, ≥ 0) and `dues_override_reason` (only when `dues_paise` > 0); `conduct` required for character and tc. Partial unique index `cer_certificates_one_tc` (school, student) where tc and requested or issued. `cer_copies(id, school_id, certificate_id → cer_certificates restrict, copy_no > 0 unique per certificate, reason, issued_by, issued_at)`, `UPDATE` and `DELETE` revoked, RLS.
 
+**Slice 3 (migration `fee_certificates`):** `type` adds `fee`; check `cer_certificates_tc` becomes: tc ⇔ `left_on`, and tc or fee ⇔ `details` (a fee certificate's period and tuition heads).
+
 ### diary (`dia_*`)
 
 **Implemented (slice 1, migration `diary`):** `dia_pages(id, school_id, academic_year_id → academic_years restrict, section_id → sections restrict, date, status check draft|published, published_at (check: set when published), published_by, created_by, timestamps)`, unique (school_id, section_id, date) · `dia_lines(id, school_id, page_id → dia_pages restrict, kind check classwork|reminder|remark, subject_id → subjects restrict (check: classwork needs one), text 2–1000 (never audited), edited, removed_at, removed_by, created_by, updated_by, timestamps)` · `dia_line_revisions(id, school_id, line_id → dia_lines restrict, text, action check edited|removed, changed_by, created_at)`, written only once a page is published, never updated. All with RLS.

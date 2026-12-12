@@ -53,7 +53,7 @@ export async function certificatesRoutes(app: FastifyInstance, ctx: PlatformCont
         response: { 200: CertificatePreviewSchema },
       },
     },
-    (req) => svc.preview(req.query.studentId, req.query.type, req.query.leftOn),
+    (req) => svc.preview(req.query.studentId, req.query.type, req.query),
   );
 
   r.post(
