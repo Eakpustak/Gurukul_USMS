@@ -276,6 +276,20 @@ export const studentsRepo = {
   },
 
   /** Students with their enrolment (if any) in one academic year. */
+  /** Active → left on a date, with the year's enrolment (a TC). False when not active. */
+  async markLeft(tx: Tx, studentId: string, leftOn: string, yearId: string, by: string | null) {
+    const r = await tx.student.updateMany({
+      where: { id: studentId, status: 'active' },
+      data: { status: 'left', leftOn: new Date(`${leftOn}T00:00:00Z`), updatedBy: by },
+    });
+    if (!r.count) return false;
+    await tx.enrollment.updateMany({
+      where: { studentId, academicYearId: yearId, status: 'active' },
+      data: { status: 'left' },
+    });
+    return true;
+  },
+
   /** Everything a certificate prints, with every enrolment (newest year first). */
   forCertificate(db: Q, studentId: string) {
     return db.student.findUnique({
@@ -289,6 +303,9 @@ export const studentsRepo = {
         gender: true,
         dob: true,
         status: true,
+        category: true,
+        apaarId: true,
+        udisePen: true,
         admittedOn: true,
         leftOn: true,
         guardians: {

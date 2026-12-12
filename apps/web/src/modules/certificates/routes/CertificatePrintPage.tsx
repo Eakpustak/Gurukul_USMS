@@ -1,4 +1,4 @@
-import { Link, useParams } from '@tanstack/react-router';
+import { Link, useParams, useSearch } from '@tanstack/react-router';
 import { ArrowLeft, Printer } from 'lucide-react';
 import QRCode from 'qrcode';
 import { useEffect, useState } from 'react';
@@ -7,7 +7,7 @@ import { Button, ErrorState, Skeleton } from '@usms/ui';
 import { ApiError } from '../../../lib/api';
 import { formatDate } from '../../../lib/format';
 import { useCertificate } from '../api';
-import { certificateText } from '../wording';
+import { certificateText, tcRows } from '../wording';
 
 // Module routes are registered at runtime, so they aren't in the router's typed path union.
 const REGISTER: string = '/certificates';
@@ -33,6 +33,7 @@ function useQr(path: string | null) {
 /** An issued certificate on A4, with the school's letterhead and a QR to verify it. */
 export default function CertificatePrintPage() {
   const { id } = useParams({ strict: false }) as { id?: string };
+  const { copy } = useSearch({ strict: false }) as { copy?: string | number };
   const q = useCertificate(id);
   const qr = useQr(q.data?.verifyPath ?? null);
 
@@ -64,6 +65,10 @@ export default function CertificatePrintPage() {
     );
   const cancelled = c.status === 'cancelled';
   const s = c.school;
+  // A duplicate copy (§13 (14)): same number, marked DUPLICATE with the copy's date.
+  const dup = copy ? (c.copies.find((x) => x.copyNo === Number(copy)) ?? null) : null;
+  const issuedOn = todayIst(new Date(c.decidedAt));
+  const tc = c.type === 'tc' && c.content.tc ? c.content : null;
 
   return (
     <div className="flex flex-col gap-4">
@@ -85,6 +90,13 @@ export default function CertificatePrintPage() {
           >
             CANCELLED
           </span>
+        ) : dup ? (
+          <span
+            aria-hidden
+            className="pointer-events-none absolute inset-0 flex items-center justify-center text-7xl font-bold tracking-widest text-neutral-500/20 [transform:rotate(-24deg)]"
+          >
+            DUPLICATE
+          </span>
         ) : null}
         <header className="flex flex-col items-center gap-0.5 border-b-2 border-neutral-800 pb-4 text-center">
           <h1 className="text-2xl font-semibold">{s.name}</h1>
@@ -104,30 +116,72 @@ export default function CertificatePrintPage() {
           <span>
             No. <span className="font-mono font-medium">{c.number}</span>
           </span>
-          <span>Date: {formatDate(todayIst(new Date(c.decidedAt)))}</span>
+          <span>
+            Date: {formatDate(issuedOn)}
+            {dup
+              ? ` · Duplicate copy ${dup.copyNo}, ${formatDate(todayIst(new Date(dup.issuedAt)))}`
+              : ''}
+          </span>
         </div>
 
         <h2 className="mt-8 text-center text-xl font-semibold uppercase tracking-[0.2em] underline underline-offset-8">
           {CERTIFICATE_TYPE_LABEL[c.type]}
         </h2>
 
-        <div className="mt-10 flex flex-col gap-5 text-justify">
-          {certificateText(c.type, c.content).map((line) => (
-            <p key={line}>{line}</p>
-          ))}
-        </div>
+        {tc ? (
+          <>
+            <p className="mt-6 flex flex-wrap justify-between gap-x-6 text-sm">
+              <span>Admission no. {tc.admissionNo}</span>
+              {tc.tc!.auto.apaarId ? <span>APAAR ID {tc.tc!.auto.apaarId}</span> : null}
+              {tc.tc!.auto.udisePen ? <span>PEN {tc.tc!.auto.udisePen}</span> : null}
+            </p>
+            <table className="mt-4 w-full border-collapse text-[13px] leading-snug">
+              <tbody>
+                {tcRows(tc, issuedOn).map(([label, value], i) => (
+                  <tr key={label} className="border-b border-neutral-300 align-top">
+                    <td className="w-8 py-1.5 pr-2 tabular-nums">{i + 1}.</td>
+                    <td className="w-[46%] py-1.5 pr-3">{label}</td>
+                    <td className="py-1.5 font-medium">{value}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </>
+        ) : (
+          <div className="mt-10 flex flex-col gap-5 text-justify">
+            {certificateText(c.type, c.content).map((line) => (
+              <p key={line}>{line}</p>
+            ))}
+          </div>
+        )}
 
-        <footer className="mt-auto flex items-end justify-between gap-6 pt-16">
+        {tc ? (
+          <div className="mt-auto flex items-end justify-between gap-6 pt-12">
+            {['Class teacher', 'Checked by', 'Principal'].map((who) => (
+              <div key={who} className="text-center text-sm">
+                <div className="mb-1 h-10 w-40 border-b border-neutral-800" />
+                {who}
+              </div>
+            ))}
+          </div>
+        ) : null}
+        <footer className={`flex items-end justify-between gap-6 ${tc ? 'pt-6' : 'mt-auto pt-16'}`}>
           <div className="flex items-end gap-3">
-            {qr ? <img src={qr} alt="" className="size-24" /> : <div className="size-24" />}
-            <p className="max-w-[16rem] text-xs text-neutral-600">
+            {qr ? (
+              <img src={qr} alt="" className="size-24 shrink-0" />
+            ) : (
+              <div className="size-24 shrink-0" />
+            )}
+            <p className="w-48 text-xs text-neutral-600">
               Scan to check this certificate with the school.
             </p>
           </div>
-          <div className="text-center text-sm">
-            <div className="mb-1 h-12 w-48 border-b border-neutral-800" />
-            Principal
-          </div>
+          {tc ? null : (
+            <div className="text-center text-sm">
+              <div className="mb-1 h-12 w-48 border-b border-neutral-800" />
+              Principal
+            </div>
+          )}
         </footer>
       </article>
     </div>

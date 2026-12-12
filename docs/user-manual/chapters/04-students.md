@@ -107,7 +107,24 @@ Every certificate carries a QR code. A bank, embassy or another school can scan 
 
 > **Tip:** If a certificate went out with a mistake, the principal opens it and clicks **Cancel certificate** with the reason, then issues a new one. The QR code on the old one will show it as cancelled, and its number is never used again.
 
-> **Coming next:** Transfer certificates.
+### Transfer certificates
+
+When a student leaves, the office makes the Transfer certificate (TC) the same way: **New certificate → Transfer certificate**, then the student.
+
+1. Enter the **Leaving date** and the date the parent applied, the reason for leaving, the last exam with its result, whether the student failed in the same class, whether they qualify for promotion (and to which class), and the conduct. Nationality, fee concession, NCC / Scout / Guide and games are there too.
+2. Everything else on the usual TC form comes from the student's record: parents' names, category, date of first admission and class, date of birth in figures and words, class last studied, subjects, working days and days present this year up to the leaving date, and the month fees are paid up to. If your school doesn't keep attendance or fees in the app, you type those yourself.
+3. The box underneath lists any **fees owed by the leaving date** (instalments and late fines that fell due by then; instalments due later don't count).
+4. **Send to the principal.** When the principal clicks **Issue**, the TC gets its number (TC/2026-27/0001) and the student is marked **Left** on the leaving date. If fees are still owed, the principal must type a reason to issue it anyway; the reason is kept with the TC.
+
+![A transfer certificate ready to print](../images/certificate-tc.png)
+
+A student can have only one TC at a time. If one was issued by mistake, the principal cancels it and a new one can be made; cancelling doesn't bring the student back, so reactivate them on their profile if they are staying.
+
+### Duplicate copies
+
+If a parent loses a certificate, the principal opens it and clicks **Duplicate copy**, with the reason. The copy prints marked DUPLICATE, with the same number and the copy's date, and every copy is listed on the certificate.
+
+> **Coming next:** Fee certificates.
 
 ## Importing students from Excel
 

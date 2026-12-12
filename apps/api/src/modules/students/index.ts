@@ -310,13 +310,20 @@ export interface CertificateStudent {
   gender: 'male' | 'female' | 'other';
   dob: string;
   status: string;
+  category: string | null;
+  apaarId: string | null;
+  udisePen: string | null;
   admittedOn: string;
   leftOn: string | null;
+  /** Father's and mother's names, when on file. */
+  father: string | null;
+  mother: string | null;
   /** The parent to name: primary guardian if father or mother, else father, mother, primary. */
   parent: { name: string; relation: string } | null;
   /** Enrolments, newest year first. */
   enrolments: Array<{
     yearId: string;
+    sectionId: string;
     yearLabel: string;
     classLabel: string;
     sectionName: string;
@@ -348,15 +355,51 @@ export async function certificateStudent(
     gender: r.gender as CertificateStudent['gender'],
     dob: ymd(r.dob),
     status: r.status,
+    category: r.category,
+    apaarId: r.apaarId,
+    udisePen: r.udisePen,
     admittedOn: ymd(r.admittedOn),
     leftOn: r.leftOn ? ymd(r.leftOn) : null,
     parent: pick ? { name: pick.guardian.name, relation: pick.relation } : null,
+    father: gs.find((g) => g.relation === 'father')?.guardian.name ?? null,
+    mother: gs.find((g) => g.relation === 'mother')?.guardian.name ?? null,
     enrolments: r.enrollments.map((e) => ({
       yearId: e.academicYear.id,
+      sectionId: e.section.id,
       yearLabel: e.academicYear.label,
       classLabel: classLabel(e.section.schoolClass.name, e.section.schoolClass.stream),
       sectionName: e.section.name,
       status: e.status,
     })),
   };
+}
+
+/**
+ * Mark an active student Left on a date (a Transfer Certificate issued, certificates.md §13 (12)),
+ * in the caller's transaction: status, leaving date, their enrolment in that year, audit.
+ * A student who isn't active is left as they are (returns false).
+ */
+export async function markStudentLeft(
+  ctx: PlatformContext,
+  tx: Tx,
+  input: { studentId: string; leftOn: string; yearId: string },
+  meta: AuditRequestMeta,
+): Promise<boolean> {
+  const done = await studentsRepo.markLeft(
+    tx,
+    input.studentId,
+    input.leftOn,
+    input.yearId,
+    meta.actorId,
+  );
+  if (!done) return false;
+  await ctx.audit.record(tx, meta, {
+    action: 'students.student.update',
+    entity: 'student',
+    entityId: input.studentId,
+    before: { status: 'active' },
+    after: { status: 'left', leftOn: input.leftOn, by: 'certificates.tc' },
+  });
+  ctx.sse.broadcast('students.changed', {});
+  return true;
 }

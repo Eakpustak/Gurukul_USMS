@@ -40,15 +40,16 @@ export function useCertificate(id: string | undefined) {
   });
 }
 
-export function usePreview(studentId: string | undefined, type: CertificateType) {
+export function usePreview(studentId: string | undefined, type: CertificateType, leftOn?: string) {
   return useQuery({
-    queryKey: [...certificatesKey, 'preview', studentId, type],
+    queryKey: [...certificatesKey, 'preview', studentId, type, leftOn],
+    placeholderData: (prev) => prev,
     enabled: !!studentId,
     retry: false,
     queryFn: () =>
       unwrap(
         api.GET('/api/v1/certificates/preview', {
-          params: { query: { studentId: studentId!, type } },
+          params: { query: { studentId: studentId!, type, ...(leftOn ? { leftOn } : {}) } },
         }),
       ),
   });
@@ -66,7 +67,8 @@ export function useStudentSearch(q: string) {
 
 type Action =
   | { kind: 'create'; body: CertificateCreate }
-  | { kind: 'issue'; id: string }
+  | { kind: 'issue'; id: string; duesReason?: string | null }
+  | { kind: 'copy'; id: string; reason: string }
   | { kind: 'decline'; id: string; reason: string }
   | { kind: 'cancel'; id: string; reason: string };
 
@@ -80,7 +82,17 @@ export function useCertificateAction() {
           return unwrap(api.POST('/api/v1/certificates', { body: a.body as never })) as never;
         case 'issue':
           return unwrap(
-            api.POST('/api/v1/certificates/{id}/issue', { params: { path: { id: a.id } } }),
+            api.POST('/api/v1/certificates/{id}/issue', {
+              params: { path: { id: a.id } },
+              body: { duesReason: a.duesReason ?? null },
+            }),
+          ) as never;
+        case 'copy':
+          return unwrap(
+            api.POST('/api/v1/certificates/{id}/copies', {
+              params: { path: { id: a.id } },
+              body: { reason: a.reason },
+            }),
           ) as never;
         case 'decline':
           return unwrap(

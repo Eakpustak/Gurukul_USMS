@@ -4,7 +4,10 @@ import type { Db, Prisma } from '../../../platform/db/index.js';
 
 type Q = Db | Tx;
 
-const withYear = { academicYear: { select: { id: true, label: true } } } as const;
+const withYear = {
+  academicYear: { select: { id: true, label: true } },
+  copies: { orderBy: { copyNo: 'asc' } },
+} as const;
 export type CertificateRow = Prisma.CertificateGetPayload<{ include: typeof withYear }>;
 
 /** Prisma queries for `cer_certificates` (certificates.md §5). */
@@ -62,6 +65,25 @@ export const certificatesRepo = {
       _max: { seq: true },
     });
     return (r._max.seq ?? 0) + 1;
+  },
+
+  /** The student's TC waiting or issued (one at a time, §13 (12)). */
+  liveTc(db: Q, studentId: string) {
+    return db.certificate.findFirst({
+      where: { studentId, type: 'tc', status: { in: ['requested', 'issued'] } },
+      select: { id: true, status: true },
+    });
+  },
+
+  /** A duplicate copy, numbered after the last one (the certificate is locked). */
+  async addCopy(tx: Tx, certificateId: string, reason: string, by: string) {
+    const r = await tx.certificateCopy.aggregate({
+      where: { certificateId },
+      _max: { copyNo: true },
+    });
+    return tx.certificateCopy.create({
+      data: { certificateId, copyNo: (r._max.copyNo ?? 0) + 1, reason, issuedBy: by },
+    });
   },
 
   /** Display names of the people who requested / decided. */

@@ -5,6 +5,8 @@ import { onlineService, type Origins } from './services/online.service.js';
 import { paymentsService } from './services/payments.service.js';
 
 export { FORM_FEE_PAID } from './services/online.service.js';
+/** Fees owed by a leaving date, for a Transfer Certificate (certificates.md §13 (13)). */
+export { transferDues } from './services/transfer.js';
 export type { Origins } from './services/online.service.js';
 
 /**

@@ -1,19 +1,26 @@
 import { randomBytes } from 'node:crypto';
 import type { z } from 'zod';
 import {
+  CATEGORY_LABEL,
   CERTIFICATES_PERMISSIONS as P,
   CERTIFICATE_PREFIX,
   CERTIFICATE_TYPE_LABEL,
   CertificateContentSchema,
+  TcDetailsStoredSchema,
+  formatPaise,
   shortName,
   todayIst,
   type Certificate,
   type CertificateContent,
   type CertificateCreateSchema,
+  type CertificateDues,
   type CertificateList,
   type CertificateListQuerySchema,
+  type CertificatePreview,
   type CertificateType,
   type CertificateVerify,
+  type TcAuto,
+  type TcDetails,
 } from '@usms/shared';
 import type {
   AuditRequestMeta,
@@ -22,15 +29,42 @@ import type {
   Tx,
 } from '../../../platform/context.js';
 import type { Db } from '../../../platform/db/index.js';
-import { errors } from '../../../platform/errors/index.js';
+import { AppError, errors } from '../../../platform/errors/index.js';
+import { sectionSubjects } from '../../academics/index.js';
+import { attendanceTotals } from '../../attendance/index.js';
 import { notify } from '../../core-notifications/index.js';
 import { usersHolding } from '../../core-rbac/index.js';
-import { getSchoolContact, resolveAcademicYear } from '../../core-settings/index.js';
-import { certificateStudent, type CertificateStudent } from '../../students/index.js';
+import {
+  getAcademicYear,
+  getSchoolContact,
+  resolveAcademicYear,
+} from '../../core-settings/index.js';
+import { transferDues } from '../../fees/index.js';
+import {
+  certificateStudent,
+  markStudentLeft,
+  type CertificateStudent,
+} from '../../students/index.js';
 import { certificatesRepo as repo, type CertificateRow } from '../repo/certificates.repo.js';
 
 type Create = z.output<typeof CertificateCreateSchema>;
 type ListQuery = z.output<typeof CertificateListQuerySchema>;
+type Year = { id: string; label: string };
+type Extra = {
+  purpose: string | null;
+  conduct: string | null;
+  remark: string | null;
+  leftOn: string | null;
+  details: TcDetails | null;
+};
+
+const ymd = (d: Date | null) => (d ? d.toISOString().slice(0, 10) : null);
+const iso = (d: Date | null) => (d ? d.toISOString() : null);
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const longDate = (d: string) => {
+  const [y, m, day] = d.split('-').map(Number) as [number, number, number];
+  return `${day} ${MONTHS[m - 1]} ${y}`;
+};
 
 /** What the audit log keeps: never the student's name or details. */
 const auditOf = (c: CertificateRow) => ({
@@ -39,6 +73,7 @@ const auditOf = (c: CertificateRow) => ({
   number: c.number,
   studentId: c.studentId,
   academicYearId: c.academicYearId,
+  ...(c.type === 'tc' ? { leftOn: ymd(c.leftOn) } : {}),
 });
 
 /** `BC/2026-27/0001` (certificates.md §13 (5)). */
@@ -48,17 +83,24 @@ const numberOf = (type: CertificateType, yearLabel: string, seq: number) =>
 /** Random, unguessable code for the QR (§13 (9)). */
 const newCode = () => randomBytes(16).toString('base64url');
 
-const iso = (d: Date | null) => (d ? d.toISOString() : null);
+/** A row's fields as stored. */
+const extraOf = (r: CertificateRow): Extra => ({
+  purpose: r.purpose,
+  conduct: r.conduct,
+  remark: r.remark,
+  leftOn: ymd(r.leftOn),
+  details: r.details ? TcDetailsStoredSchema.parse(r.details) : null,
+});
 
 /**
- * What a certificate would print now, or the reason it can't be made (§13 (7)).
- * Bonafide: enrolled and active this year. Character: any enrolment, current or left.
+ * What a certificate would print now (without the TC's own records), or why it can't be made
+ * (§13 (7), (12)). Bonafide: enrolled and active this year. Character and TC: any enrolment.
  */
-function contentFor(
+function baseContent(
   s: CertificateStudent,
   type: CertificateType,
-  year: { id: string; label: string },
-  extra: { purpose: string | null; conduct: string | null; remark: string | null },
+  year: Year,
+  x: Extra,
 ): CertificateContent | string {
   const parentRel = (relation: string): 'son' | 'daughter' | 'ward' =>
     relation === 'father' || relation === 'mother'
@@ -71,7 +113,7 @@ function contentFor(
   const parent = s.parent ? { relation: parentRel(s.parent.relation), name: s.parent.name } : null;
   let classLabel: string | null;
   if (type === 'bonafide') {
-    const e = s.enrolments.find((x) => x.yearId === year.id);
+    const e = s.enrolments.find((e) => e.yearId === year.id);
     if (s.status !== 'active' || !e || e.status !== 'active')
       return `A bonafide certificate is only for a student studying here in ${year.label}.`;
     classLabel = `${e.classLabel} ${e.sectionName}`;
@@ -79,6 +121,13 @@ function contentFor(
     const last = s.enrolments[0];
     if (!last) return 'This student has never been placed in a class.';
     classLabel = last.classLabel;
+  }
+  if (type === 'tc') {
+    if (!['active', 'left', 'graduated'].includes(s.status))
+      return 'A transfer certificate is for a student studying here or who has left.';
+    if (x.leftOn && x.leftOn < s.admittedOn)
+      return 'The leaving date is before the student was admitted.';
+    if (x.leftOn && x.leftOn > todayIst()) return 'The leaving date can’t be in the future.';
   }
   return CertificateContentSchema.parse({
     studentName: s.name,
@@ -89,10 +138,11 @@ function contentFor(
     classLabel,
     yearLabel: year.label,
     admittedOn: s.admittedOn,
-    leftOn: type === 'character' ? s.leftOn : null,
-    purpose: extra.purpose,
-    conduct: extra.conduct,
-    remark: extra.remark,
+    leftOn: type === 'character' ? s.leftOn : type === 'tc' ? x.leftOn : null,
+    purpose: x.purpose,
+    conduct: x.conduct,
+    remark: x.remark,
+    tc: null,
   });
 }
 
@@ -106,26 +156,103 @@ export function certificatesService(ctx: PlatformContext) {
     return y;
   }
 
+  /** The enrolment a TC's records come from: the student's last one. */
+  const tcYear = (s: CertificateStudent) => s.enrolments[0] ?? null;
+
+  /** Fees owed by the leaving date (§13 (13)); null when fees aren't kept here. */
+  async function duesOf(q: Db | Tx, s: CertificateStudent, leftOn: string) {
+    const e = tcYear(s);
+    if (!e || !ctx.registry.isEnabled('fees')) return null;
+    return transferDues(ctx, q, s.studentId, e.yearId, leftOn);
+  }
+
+  /** What the app fills in on a TC from its records (§13 (11)). */
+  async function tcAuto(
+    s: CertificateStudent,
+    leftOn: string,
+    dues: CertificateDues | null,
+  ): Promise<TcAuto> {
+    const e = tcYear(s)!;
+    const first = s.enrolments.at(-1)!;
+    let workingDays: number | null = null;
+    let daysPresent: number | null = null;
+    if (ctx.registry.isEnabled('attendance')) {
+      const y = await getAcademicYear(db, e.yearId);
+      if (y) {
+        const t = (await attendanceTotals(db, [s.studentId], y.startDate, leftOn)).get(s.studentId);
+        if (t && t.days > 0) {
+          workingDays = t.days;
+          daysPresent = t.attended;
+        }
+      }
+    }
+    return {
+      father: s.father,
+      mother: s.mother,
+      category: s.category
+        ? (CATEGORY_LABEL[s.category as keyof typeof CATEGORY_LABEL] ?? s.category)
+        : null,
+      firstAdmission: { date: s.admittedOn, classLabel: first.classLabel },
+      subjects: (await sectionSubjects(db, e.sectionId)).map((x) => x.name),
+      workingDays,
+      daysPresent,
+      duesPaidUpTo: dues?.paidUpTo
+        ? `${dues.paidUpTo.name} (due ${longDate(dues.paidUpTo.dueOn)})`
+        : null,
+      apaarId: s.apaarId,
+      udisePen: s.udisePen,
+    };
+  }
+
+  /** The whole content now (a TC with its records), or why it can't be made. */
+  async function contentNow(
+    s: CertificateStudent,
+    type: CertificateType,
+    year: Year,
+    x: Extra,
+  ): Promise<{ content: CertificateContent; dues: CertificateDues | null } | string> {
+    const base = baseContent(s, type, year, x);
+    if (typeof base === 'string') return base;
+    if (type !== 'tc') return { content: base, dues: null };
+    const leftOn = x.leftOn ?? s.leftOn ?? todayIst();
+    const dues = await duesOf(db, s, leftOn);
+    return {
+      content: {
+        ...base,
+        leftOn,
+        tc: { auto: await tcAuto(s, leftOn, dues), details: x.details },
+      },
+      dues,
+    };
+  }
+
   async function shapeAll(rows: CertificateRow[], withContent: boolean): Promise<Certificate[]> {
     const names = await repo.names(
       db,
-      rows.flatMap((r) => [r.requestedBy, r.decidedBy, r.cancelledBy]),
+      rows.flatMap((r) => [
+        r.requestedBy,
+        r.decidedBy,
+        r.cancelledBy,
+        ...r.copies.map((c) => c.issuedBy),
+      ]),
     );
     const students = new Map<string, CertificateStudent | null>();
     for (const id of new Set(rows.map((r) => r.studentId)))
       students.set(id, await certificateStudent(db, id));
-    return rows.map((r) => {
+    const out: Certificate[] = [];
+    for (const r of rows) {
       const s = students.get(r.studentId) ?? null;
       let content: CertificateContent | null = null;
+      let dues: CertificateDues | null = null;
       if (withContent) {
         if (r.content) content = CertificateContentSchema.parse(r.content);
         else if (s) {
-          const c = contentFor(s, r.type as CertificateType, r.academicYear, r);
-          content = typeof c === 'string' ? null : c;
+          const c = await contentNow(s, r.type as CertificateType, r.academicYear, extraOf(r));
+          if (typeof c !== 'string') ({ content, dues } = c);
         }
       }
       const frozen = r.content ? CertificateContentSchema.parse(r.content) : null;
-      return {
+      out.push({
         id: r.id,
         type: r.type as CertificateType,
         status: r.status as Certificate['status'],
@@ -139,6 +266,18 @@ export function certificatesService(ctx: PlatformContext) {
         purpose: r.purpose,
         conduct: r.conduct as Certificate['conduct'],
         remark: r.remark,
+        leftOn: ymd(r.leftOn),
+        dues: r.status === 'requested' ? dues : null,
+        issuedWithDues:
+          r.duesPaise && r.duesOverrideReason
+            ? { paise: r.duesPaise, reason: r.duesOverrideReason }
+            : null,
+        copies: r.copies.map((c) => ({
+          copyNo: c.copyNo,
+          reason: c.reason,
+          issuedBy: c.issuedBy ? (names.get(c.issuedBy) ?? null) : null,
+          issuedAt: c.issuedAt.toISOString(),
+        })),
         requestedBy: r.requestedBy ? (names.get(r.requestedBy) ?? null) : null,
         requestedAt: r.requestedAt.toISOString(),
         decidedBy: r.decidedBy ? (names.get(r.decidedBy) ?? null) : null,
@@ -150,8 +289,9 @@ export function certificatesService(ctx: PlatformContext) {
         verifyPath: r.verifyCode ? `/verify/${r.verifyCode}` : null,
         content,
         school: null,
-      };
-    });
+      });
+    }
+    return out;
   }
 
   const one = async (r: CertificateRow): Promise<Certificate> => {
@@ -174,28 +314,62 @@ export function certificatesService(ctx: PlatformContext) {
     return c;
   }
 
-  /** Requested → Issued: number, verify code, what prints frozen (§13 (5), (6)). */
-  async function issueIn(tx: Tx, c: CertificateRow, by: string, meta: AuditRequestMeta) {
+  /**
+   * Requested → Issued: number, verify code, what prints frozen (§13 (5), (6)). A TC first
+   * checks the fees owed by the leaving date (the principal's reason when any, §13 (3), (13))
+   * and marks an active student Left on that date (§13 (12)).
+   */
+  async function issueIn(
+    tx: Tx,
+    c: CertificateRow,
+    by: string,
+    duesReason: string | null,
+    meta: AuditRequestMeta,
+  ) {
     const s = await certificateStudent(tx as unknown as Db, c.studentId);
     if (!s) throw errors.notFound('Student');
-    const content = contentFor(s, c.type as CertificateType, c.academicYear, c);
-    if (typeof content === 'string') throw errors.conflict(content);
+    const now = await contentNow(s, c.type as CertificateType, c.academicYear, extraOf(c));
+    if (typeof now === 'string') throw errors.conflict(now);
+    const owed = now.dues?.owedPaise ?? 0;
+    if (owed > 0 && !duesReason)
+      throw new AppError(
+        'CONFLICT',
+        409,
+        `${formatPaise(owed)} in fees is owed by the leaving date. Collect it first, or give a reason to issue the TC anyway.`,
+        { reason: 'dues_owed', owedPaise: owed },
+      );
     const seq = await repo.nextSeq(tx, c.type, c.academicYearId);
     const after = await repo.update(tx, c.id, {
       status: 'issued',
       seq,
       number: numberOf(c.type as CertificateType, c.academicYear.label, seq),
       verifyCode: newCode(),
-      content,
+      content: now.content,
       decidedBy: by,
       decidedAt: new Date(),
+      ...(c.type === 'tc'
+        ? { duesPaise: owed, duesOverrideReason: owed > 0 ? duesReason : null }
+        : {}),
     });
+    let markedLeft = false;
+    if (c.type === 'tc')
+      markedLeft = await markStudentLeft(
+        ctx,
+        tx,
+        { studentId: c.studentId, leftOn: now.content.leftOn!, yearId: tcYear(s)!.yearId },
+        meta,
+      );
     await ctx.audit.record(tx, meta, {
       action: 'certificates.certificate.issue',
       entity: 'certificate',
       entityId: c.id,
       before: auditOf(c),
-      after: auditOf(after),
+      after: {
+        ...auditOf(after),
+        ...(c.type === 'tc'
+          ? { duesPaise: owed, duesReason: owed > 0 ? duesReason : null, markedLeft }
+          : {}),
+      },
     });
     return after;
   }
@@ -220,13 +394,19 @@ export function certificatesService(ctx: PlatformContext) {
       };
     },
 
-    async preview(studentId: string, type: CertificateType): Promise<CertificateContent> {
+    async preview(
+      studentId: string,
+      type: CertificateType,
+      leftOn?: string,
+    ): Promise<CertificatePreview> {
       const s = await certificateStudent(db, studentId);
       if (!s) throw errors.notFound('Student');
-      const c = contentFor(s, type, await currentYear(db), {
+      const c = await contentNow(s, type, await currentYear(db), {
         purpose: null,
         conduct: null,
         remark: null,
+        leftOn: leftOn ?? null,
+        details: null,
       });
       if (typeof c === 'string') throw errors.conflict(c);
       return c;
@@ -242,13 +422,20 @@ export function certificatesService(ctx: PlatformContext) {
       const year = await currentYear(db);
       const s = await certificateStudent(db, body.studentId);
       if (!s) throw errors.notFound('Student');
-      const extra = {
+      const tc = body.type === 'tc';
+      const extra: Extra = {
         purpose: body.type === 'bonafide' ? (body.purpose ?? null) : null,
-        conduct: body.type === 'character' ? (body.conduct ?? null) : null,
-        remark: body.type === 'character' ? (body.remark ?? null) : null,
+        conduct: body.type !== 'bonafide' ? (body.conduct ?? null) : null,
+        remark: body.type !== 'bonafide' ? (body.remark ?? null) : null,
+        leftOn: tc ? (body.leftOn ?? null) : null,
+        details: tc ? (body.tc ?? null) : null,
       };
-      const check = contentFor(s, body.type, year, extra);
+      const check = baseContent(s, body.type, year, extra);
       if (typeof check === 'string') throw errors.conflict(check);
+      if (tc && (await repo.liveTc(db, s.studentId)))
+        throw errors.conflict(
+          'This student already has a transfer certificate waiting or issued. Cancel it first to make a new one.',
+        );
       const issueNow = Boolean(body.issueNow);
       if (issueNow && !principal.permissions.has(P.approve)) throw errors.forbidden(P.approve);
       const row = await db.$transaction(async (tx) => {
@@ -256,7 +443,11 @@ export function certificatesService(ctx: PlatformContext) {
           academicYearId: year.id,
           studentId: s.studentId,
           type: body.type,
-          ...extra,
+          purpose: extra.purpose,
+          conduct: extra.conduct,
+          remark: extra.remark,
+          leftOn: extra.leftOn ? new Date(`${extra.leftOn}T00:00:00Z`) : null,
+          details: extra.details ?? undefined,
           requestedBy: principal.userId,
         });
         await ctx.audit.record(tx, meta, {
@@ -266,7 +457,7 @@ export function certificatesService(ctx: PlatformContext) {
           after: auditOf(c),
         });
         // The principal's own can be issued at once (§13 (8)); others wait for the principal.
-        if (issueNow) c = await issueIn(tx, c, principal.userId, meta);
+        if (issueNow) c = await issueIn(tx, c, principal.userId, body.duesReason ?? null, meta);
         else {
           const approvers = (await usersHolding(tx, P.approve))
             .map((u) => u.id)
@@ -286,12 +477,17 @@ export function certificatesService(ctx: PlatformContext) {
       return one(row);
     },
 
-    async issue(principal: Principal, id: string, meta: AuditRequestMeta) {
+    async issue(
+      principal: Principal,
+      id: string,
+      duesReason: string | null,
+      meta: AuditRequestMeta,
+    ) {
       const row = await db.$transaction(async (tx) => {
         const c = await locked(tx, id);
         if (c.status !== 'requested')
           throw errors.conflict('Only a requested certificate can be issued.');
-        const after = await issueIn(tx, c, principal.userId, meta);
+        const after = await issueIn(tx, c, principal.userId, duesReason, meta);
         if (c.requestedBy && c.requestedBy !== principal.userId)
           await notify(tx, {
             userIds: [c.requestedBy],
@@ -359,6 +555,24 @@ export function certificatesService(ctx: PlatformContext) {
           after: { ...auditOf(after), reason },
         });
         return after;
+      });
+      return one(row);
+    },
+
+    /** A duplicate copy of an issued certificate, same number (§13 (14)). */
+    async copy(principal: Principal, id: string, reason: string, meta: AuditRequestMeta) {
+      const row = await db.$transaction(async (tx) => {
+        const c = await locked(tx, id);
+        if (c.status !== 'issued')
+          throw errors.conflict('Only an issued certificate can have a duplicate copy.');
+        const copy = await repo.addCopy(tx, id, reason, principal.userId);
+        await ctx.audit.record(tx, meta, {
+          action: 'certificates.certificate.copy',
+          entity: 'certificate',
+          entityId: id,
+          after: { ...auditOf(c), copyNo: copy.copyNo, reason },
+        });
+        return (await repo.find(tx, id))!;
       });
       return one(row);
     },

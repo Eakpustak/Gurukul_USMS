@@ -26945,7 +26945,7 @@ export interface paths {
             parameters: {
                 query?: {
                     status?: "requested" | "issued" | "declined" | "cancelled";
-                    type?: "bonafide" | "character";
+                    type?: "bonafide" | "character" | "tc";
                     q?: string;
                 };
                 header?: never;
@@ -26965,7 +26965,7 @@ export interface paths {
                                 /** Format: uuid */
                                 id: string;
                                 /** @enum {string} */
-                                type: "bonafide" | "character";
+                                type: "bonafide" | "character" | "tc";
                                 /** @enum {string} */
                                 status: "requested" | "issued" | "declined" | "cancelled";
                                 number: string | null;
@@ -26979,6 +26979,32 @@ export interface paths {
                                 purpose: string | null;
                                 conduct: ("excellent" | "very_good" | "good" | "satisfactory") | null;
                                 remark: string | null;
+                                leftOn: string | null;
+                                dues: {
+                                    owedPaise: number;
+                                    items: {
+                                        name: string;
+                                        /** Format: date */
+                                        dueOn: string;
+                                        outstandingPaise: number;
+                                        finePaise: number;
+                                    }[];
+                                    paidUpTo: {
+                                        name: string;
+                                        /** Format: date */
+                                        dueOn: string;
+                                    } | null;
+                                } | null;
+                                issuedWithDues: {
+                                    paise: number;
+                                    reason: string;
+                                } | null;
+                                copies: {
+                                    copyNo: number;
+                                    reason: string;
+                                    issuedBy: string | null;
+                                    issuedAt: string;
+                                }[];
                                 requestedBy: string | null;
                                 requestedAt: string;
                                 decidedBy: string | null;
@@ -27008,6 +27034,42 @@ export interface paths {
                                     purpose: string | null;
                                     conduct: ("excellent" | "very_good" | "good" | "satisfactory") | null;
                                     remark: string | null;
+                                    /** @default null */
+                                    tc: {
+                                        auto: {
+                                            father: string | null;
+                                            mother: string | null;
+                                            category: string | null;
+                                            firstAdmission: {
+                                                /** Format: date */
+                                                date: string;
+                                                classLabel: string | null;
+                                            };
+                                            subjects: string[];
+                                            workingDays: number | null;
+                                            daysPresent: number | null;
+                                            duesPaidUpTo: string | null;
+                                            apaarId: string | null;
+                                            udisePen: string | null;
+                                        };
+                                        details: {
+                                            reason: string;
+                                            nationality: string;
+                                            lastExam: string;
+                                            failed: string;
+                                            /** @enum {string} */
+                                            promotion: "yes" | "no" | "na";
+                                            promotedTo?: string | null;
+                                            concession: string;
+                                            ncc?: string | null;
+                                            games?: string | null;
+                                            /** Format: date */
+                                            applicationDate: string;
+                                            workingDays?: number | null;
+                                            daysPresent?: number | null;
+                                            duesPaidUpTo?: string | null;
+                                        } | null;
+                                    } | null;
                                 } | null;
                                 school: {
                                     name: string;
@@ -27044,11 +27106,30 @@ export interface paths {
                         /** Format: uuid */
                         studentId: string;
                         /** @enum {string} */
-                        type: "bonafide" | "character";
+                        type: "bonafide" | "character" | "tc";
                         purpose?: string | null;
                         conduct?: ("excellent" | "very_good" | "good" | "satisfactory") | null;
                         remark?: string | null;
+                        leftOn?: string | null;
+                        tc?: {
+                            reason: string;
+                            nationality?: string;
+                            lastExam: string;
+                            failed?: string;
+                            /** @enum {string} */
+                            promotion: "yes" | "no" | "na";
+                            promotedTo?: string | null;
+                            concession?: string;
+                            ncc?: string | null;
+                            games?: string | null;
+                            /** Format: date */
+                            applicationDate: string;
+                            workingDays?: number | null;
+                            daysPresent?: number | null;
+                            duesPaidUpTo?: string | null;
+                        } | null;
                         issueNow?: boolean;
+                        duesReason?: string | null;
                     };
                 };
             };
@@ -27063,7 +27144,7 @@ export interface paths {
                             /** Format: uuid */
                             id: string;
                             /** @enum {string} */
-                            type: "bonafide" | "character";
+                            type: "bonafide" | "character" | "tc";
                             /** @enum {string} */
                             status: "requested" | "issued" | "declined" | "cancelled";
                             number: string | null;
@@ -27077,6 +27158,32 @@ export interface paths {
                             purpose: string | null;
                             conduct: ("excellent" | "very_good" | "good" | "satisfactory") | null;
                             remark: string | null;
+                            leftOn: string | null;
+                            dues: {
+                                owedPaise: number;
+                                items: {
+                                    name: string;
+                                    /** Format: date */
+                                    dueOn: string;
+                                    outstandingPaise: number;
+                                    finePaise: number;
+                                }[];
+                                paidUpTo: {
+                                    name: string;
+                                    /** Format: date */
+                                    dueOn: string;
+                                } | null;
+                            } | null;
+                            issuedWithDues: {
+                                paise: number;
+                                reason: string;
+                            } | null;
+                            copies: {
+                                copyNo: number;
+                                reason: string;
+                                issuedBy: string | null;
+                                issuedAt: string;
+                            }[];
                             requestedBy: string | null;
                             requestedAt: string;
                             decidedBy: string | null;
@@ -27106,6 +27213,42 @@ export interface paths {
                                 purpose: string | null;
                                 conduct: ("excellent" | "very_good" | "good" | "satisfactory") | null;
                                 remark: string | null;
+                                /** @default null */
+                                tc: {
+                                    auto: {
+                                        father: string | null;
+                                        mother: string | null;
+                                        category: string | null;
+                                        firstAdmission: {
+                                            /** Format: date */
+                                            date: string;
+                                            classLabel: string | null;
+                                        };
+                                        subjects: string[];
+                                        workingDays: number | null;
+                                        daysPresent: number | null;
+                                        duesPaidUpTo: string | null;
+                                        apaarId: string | null;
+                                        udisePen: string | null;
+                                    };
+                                    details: {
+                                        reason: string;
+                                        nationality: string;
+                                        lastExam: string;
+                                        failed: string;
+                                        /** @enum {string} */
+                                        promotion: "yes" | "no" | "na";
+                                        promotedTo?: string | null;
+                                        concession: string;
+                                        ncc?: string | null;
+                                        games?: string | null;
+                                        /** Format: date */
+                                        applicationDate: string;
+                                        workingDays?: number | null;
+                                        daysPresent?: number | null;
+                                        duesPaidUpTo?: string | null;
+                                    } | null;
+                                } | null;
                             } | null;
                             school: {
                                 name: string;
@@ -27132,12 +27275,13 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** What a certificate for a student would print now */
+        /** What a certificate for a student would print now (TC: with fees owed) */
         get: {
             parameters: {
                 query: {
                     studentId: string;
-                    type: "bonafide" | "character";
+                    type: "bonafide" | "character" | "tc";
+                    leftOn?: string;
                 };
                 header?: never;
                 path?: never;
@@ -27152,25 +27296,78 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
-                            studentName: string;
-                            /** @enum {string} */
-                            gender: "male" | "female" | "other";
-                            /** Format: date */
-                            dob: string;
-                            admissionNo: string;
-                            parent: {
+                            content: {
+                                studentName: string;
                                 /** @enum {string} */
-                                relation: "son" | "daughter" | "ward";
-                                name: string;
+                                gender: "male" | "female" | "other";
+                                /** Format: date */
+                                dob: string;
+                                admissionNo: string;
+                                parent: {
+                                    /** @enum {string} */
+                                    relation: "son" | "daughter" | "ward";
+                                    name: string;
+                                } | null;
+                                classLabel: string | null;
+                                yearLabel: string;
+                                /** Format: date */
+                                admittedOn: string;
+                                leftOn: string | null;
+                                purpose: string | null;
+                                conduct: ("excellent" | "very_good" | "good" | "satisfactory") | null;
+                                remark: string | null;
+                                /** @default null */
+                                tc: {
+                                    auto: {
+                                        father: string | null;
+                                        mother: string | null;
+                                        category: string | null;
+                                        firstAdmission: {
+                                            /** Format: date */
+                                            date: string;
+                                            classLabel: string | null;
+                                        };
+                                        subjects: string[];
+                                        workingDays: number | null;
+                                        daysPresent: number | null;
+                                        duesPaidUpTo: string | null;
+                                        apaarId: string | null;
+                                        udisePen: string | null;
+                                    };
+                                    details: {
+                                        reason: string;
+                                        nationality: string;
+                                        lastExam: string;
+                                        failed: string;
+                                        /** @enum {string} */
+                                        promotion: "yes" | "no" | "na";
+                                        promotedTo?: string | null;
+                                        concession: string;
+                                        ncc?: string | null;
+                                        games?: string | null;
+                                        /** Format: date */
+                                        applicationDate: string;
+                                        workingDays?: number | null;
+                                        daysPresent?: number | null;
+                                        duesPaidUpTo?: string | null;
+                                    } | null;
+                                } | null;
+                            };
+                            dues: {
+                                owedPaise: number;
+                                items: {
+                                    name: string;
+                                    /** Format: date */
+                                    dueOn: string;
+                                    outstandingPaise: number;
+                                    finePaise: number;
+                                }[];
+                                paidUpTo: {
+                                    name: string;
+                                    /** Format: date */
+                                    dueOn: string;
+                                } | null;
                             } | null;
-                            classLabel: string | null;
-                            yearLabel: string;
-                            /** Format: date */
-                            admittedOn: string;
-                            leftOn: string | null;
-                            purpose: string | null;
-                            conduct: ("excellent" | "very_good" | "good" | "satisfactory") | null;
-                            remark: string | null;
                         };
                     };
                 };
@@ -27213,7 +27410,7 @@ export interface paths {
                             /** Format: uuid */
                             id: string;
                             /** @enum {string} */
-                            type: "bonafide" | "character";
+                            type: "bonafide" | "character" | "tc";
                             /** @enum {string} */
                             status: "requested" | "issued" | "declined" | "cancelled";
                             number: string | null;
@@ -27227,6 +27424,32 @@ export interface paths {
                             purpose: string | null;
                             conduct: ("excellent" | "very_good" | "good" | "satisfactory") | null;
                             remark: string | null;
+                            leftOn: string | null;
+                            dues: {
+                                owedPaise: number;
+                                items: {
+                                    name: string;
+                                    /** Format: date */
+                                    dueOn: string;
+                                    outstandingPaise: number;
+                                    finePaise: number;
+                                }[];
+                                paidUpTo: {
+                                    name: string;
+                                    /** Format: date */
+                                    dueOn: string;
+                                } | null;
+                            } | null;
+                            issuedWithDues: {
+                                paise: number;
+                                reason: string;
+                            } | null;
+                            copies: {
+                                copyNo: number;
+                                reason: string;
+                                issuedBy: string | null;
+                                issuedAt: string;
+                            }[];
                             requestedBy: string | null;
                             requestedAt: string;
                             decidedBy: string | null;
@@ -27256,6 +27479,42 @@ export interface paths {
                                 purpose: string | null;
                                 conduct: ("excellent" | "very_good" | "good" | "satisfactory") | null;
                                 remark: string | null;
+                                /** @default null */
+                                tc: {
+                                    auto: {
+                                        father: string | null;
+                                        mother: string | null;
+                                        category: string | null;
+                                        firstAdmission: {
+                                            /** Format: date */
+                                            date: string;
+                                            classLabel: string | null;
+                                        };
+                                        subjects: string[];
+                                        workingDays: number | null;
+                                        daysPresent: number | null;
+                                        duesPaidUpTo: string | null;
+                                        apaarId: string | null;
+                                        udisePen: string | null;
+                                    };
+                                    details: {
+                                        reason: string;
+                                        nationality: string;
+                                        lastExam: string;
+                                        failed: string;
+                                        /** @enum {string} */
+                                        promotion: "yes" | "no" | "na";
+                                        promotedTo?: string | null;
+                                        concession: string;
+                                        ncc?: string | null;
+                                        games?: string | null;
+                                        /** Format: date */
+                                        applicationDate: string;
+                                        workingDays?: number | null;
+                                        daysPresent?: number | null;
+                                        duesPaidUpTo?: string | null;
+                                    } | null;
+                                } | null;
                             } | null;
                             school: {
                                 name: string;
@@ -27286,7 +27545,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Issue a requested certificate (principal) */
+        /** Issue a requested certificate (principal; a TC with fees owed needs a reason) */
         post: {
             parameters: {
                 query?: never;
@@ -27296,7 +27555,13 @@ export interface paths {
                 };
                 cookie?: never;
             };
-            requestBody?: never;
+            requestBody: {
+                content: {
+                    "application/json": {
+                        duesReason?: string | null;
+                    } | null;
+                };
+            };
             responses: {
                 /** @description Default Response */
                 200: {
@@ -27308,7 +27573,7 @@ export interface paths {
                             /** Format: uuid */
                             id: string;
                             /** @enum {string} */
-                            type: "bonafide" | "character";
+                            type: "bonafide" | "character" | "tc";
                             /** @enum {string} */
                             status: "requested" | "issued" | "declined" | "cancelled";
                             number: string | null;
@@ -27322,6 +27587,32 @@ export interface paths {
                             purpose: string | null;
                             conduct: ("excellent" | "very_good" | "good" | "satisfactory") | null;
                             remark: string | null;
+                            leftOn: string | null;
+                            dues: {
+                                owedPaise: number;
+                                items: {
+                                    name: string;
+                                    /** Format: date */
+                                    dueOn: string;
+                                    outstandingPaise: number;
+                                    finePaise: number;
+                                }[];
+                                paidUpTo: {
+                                    name: string;
+                                    /** Format: date */
+                                    dueOn: string;
+                                } | null;
+                            } | null;
+                            issuedWithDues: {
+                                paise: number;
+                                reason: string;
+                            } | null;
+                            copies: {
+                                copyNo: number;
+                                reason: string;
+                                issuedBy: string | null;
+                                issuedAt: string;
+                            }[];
                             requestedBy: string | null;
                             requestedAt: string;
                             decidedBy: string | null;
@@ -27351,6 +27642,42 @@ export interface paths {
                                 purpose: string | null;
                                 conduct: ("excellent" | "very_good" | "good" | "satisfactory") | null;
                                 remark: string | null;
+                                /** @default null */
+                                tc: {
+                                    auto: {
+                                        father: string | null;
+                                        mother: string | null;
+                                        category: string | null;
+                                        firstAdmission: {
+                                            /** Format: date */
+                                            date: string;
+                                            classLabel: string | null;
+                                        };
+                                        subjects: string[];
+                                        workingDays: number | null;
+                                        daysPresent: number | null;
+                                        duesPaidUpTo: string | null;
+                                        apaarId: string | null;
+                                        udisePen: string | null;
+                                    };
+                                    details: {
+                                        reason: string;
+                                        nationality: string;
+                                        lastExam: string;
+                                        failed: string;
+                                        /** @enum {string} */
+                                        promotion: "yes" | "no" | "na";
+                                        promotedTo?: string | null;
+                                        concession: string;
+                                        ncc?: string | null;
+                                        games?: string | null;
+                                        /** Format: date */
+                                        applicationDate: string;
+                                        workingDays?: number | null;
+                                        daysPresent?: number | null;
+                                        duesPaidUpTo?: string | null;
+                                    } | null;
+                                } | null;
                             } | null;
                             school: {
                                 name: string;
@@ -27407,7 +27734,7 @@ export interface paths {
                             /** Format: uuid */
                             id: string;
                             /** @enum {string} */
-                            type: "bonafide" | "character";
+                            type: "bonafide" | "character" | "tc";
                             /** @enum {string} */
                             status: "requested" | "issued" | "declined" | "cancelled";
                             number: string | null;
@@ -27421,6 +27748,32 @@ export interface paths {
                             purpose: string | null;
                             conduct: ("excellent" | "very_good" | "good" | "satisfactory") | null;
                             remark: string | null;
+                            leftOn: string | null;
+                            dues: {
+                                owedPaise: number;
+                                items: {
+                                    name: string;
+                                    /** Format: date */
+                                    dueOn: string;
+                                    outstandingPaise: number;
+                                    finePaise: number;
+                                }[];
+                                paidUpTo: {
+                                    name: string;
+                                    /** Format: date */
+                                    dueOn: string;
+                                } | null;
+                            } | null;
+                            issuedWithDues: {
+                                paise: number;
+                                reason: string;
+                            } | null;
+                            copies: {
+                                copyNo: number;
+                                reason: string;
+                                issuedBy: string | null;
+                                issuedAt: string;
+                            }[];
                             requestedBy: string | null;
                             requestedAt: string;
                             decidedBy: string | null;
@@ -27450,6 +27803,42 @@ export interface paths {
                                 purpose: string | null;
                                 conduct: ("excellent" | "very_good" | "good" | "satisfactory") | null;
                                 remark: string | null;
+                                /** @default null */
+                                tc: {
+                                    auto: {
+                                        father: string | null;
+                                        mother: string | null;
+                                        category: string | null;
+                                        firstAdmission: {
+                                            /** Format: date */
+                                            date: string;
+                                            classLabel: string | null;
+                                        };
+                                        subjects: string[];
+                                        workingDays: number | null;
+                                        daysPresent: number | null;
+                                        duesPaidUpTo: string | null;
+                                        apaarId: string | null;
+                                        udisePen: string | null;
+                                    };
+                                    details: {
+                                        reason: string;
+                                        nationality: string;
+                                        lastExam: string;
+                                        failed: string;
+                                        /** @enum {string} */
+                                        promotion: "yes" | "no" | "na";
+                                        promotedTo?: string | null;
+                                        concession: string;
+                                        ncc?: string | null;
+                                        games?: string | null;
+                                        /** Format: date */
+                                        applicationDate: string;
+                                        workingDays?: number | null;
+                                        daysPresent?: number | null;
+                                        duesPaidUpTo?: string | null;
+                                    } | null;
+                                } | null;
                             } | null;
                             school: {
                                 name: string;
@@ -27506,7 +27895,7 @@ export interface paths {
                             /** Format: uuid */
                             id: string;
                             /** @enum {string} */
-                            type: "bonafide" | "character";
+                            type: "bonafide" | "character" | "tc";
                             /** @enum {string} */
                             status: "requested" | "issued" | "declined" | "cancelled";
                             number: string | null;
@@ -27520,6 +27909,32 @@ export interface paths {
                             purpose: string | null;
                             conduct: ("excellent" | "very_good" | "good" | "satisfactory") | null;
                             remark: string | null;
+                            leftOn: string | null;
+                            dues: {
+                                owedPaise: number;
+                                items: {
+                                    name: string;
+                                    /** Format: date */
+                                    dueOn: string;
+                                    outstandingPaise: number;
+                                    finePaise: number;
+                                }[];
+                                paidUpTo: {
+                                    name: string;
+                                    /** Format: date */
+                                    dueOn: string;
+                                } | null;
+                            } | null;
+                            issuedWithDues: {
+                                paise: number;
+                                reason: string;
+                            } | null;
+                            copies: {
+                                copyNo: number;
+                                reason: string;
+                                issuedBy: string | null;
+                                issuedAt: string;
+                            }[];
                             requestedBy: string | null;
                             requestedAt: string;
                             decidedBy: string | null;
@@ -27549,6 +27964,203 @@ export interface paths {
                                 purpose: string | null;
                                 conduct: ("excellent" | "very_good" | "good" | "satisfactory") | null;
                                 remark: string | null;
+                                /** @default null */
+                                tc: {
+                                    auto: {
+                                        father: string | null;
+                                        mother: string | null;
+                                        category: string | null;
+                                        firstAdmission: {
+                                            /** Format: date */
+                                            date: string;
+                                            classLabel: string | null;
+                                        };
+                                        subjects: string[];
+                                        workingDays: number | null;
+                                        daysPresent: number | null;
+                                        duesPaidUpTo: string | null;
+                                        apaarId: string | null;
+                                        udisePen: string | null;
+                                    };
+                                    details: {
+                                        reason: string;
+                                        nationality: string;
+                                        lastExam: string;
+                                        failed: string;
+                                        /** @enum {string} */
+                                        promotion: "yes" | "no" | "na";
+                                        promotedTo?: string | null;
+                                        concession: string;
+                                        ncc?: string | null;
+                                        games?: string | null;
+                                        /** Format: date */
+                                        applicationDate: string;
+                                        workingDays?: number | null;
+                                        daysPresent?: number | null;
+                                        duesPaidUpTo?: string | null;
+                                    } | null;
+                                } | null;
+                            } | null;
+                            school: {
+                                name: string;
+                                address: string | null;
+                                phone: string | null;
+                                affiliationNo: string | null;
+                                udiseCode: string | null;
+                            } | null;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/certificates/{id}/copies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Record a duplicate copy of an issued certificate (principal) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        reason: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            /** @enum {string} */
+                            type: "bonafide" | "character" | "tc";
+                            /** @enum {string} */
+                            status: "requested" | "issued" | "declined" | "cancelled";
+                            number: string | null;
+                            student: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                admissionNo: string;
+                            };
+                            yearLabel: string;
+                            purpose: string | null;
+                            conduct: ("excellent" | "very_good" | "good" | "satisfactory") | null;
+                            remark: string | null;
+                            leftOn: string | null;
+                            dues: {
+                                owedPaise: number;
+                                items: {
+                                    name: string;
+                                    /** Format: date */
+                                    dueOn: string;
+                                    outstandingPaise: number;
+                                    finePaise: number;
+                                }[];
+                                paidUpTo: {
+                                    name: string;
+                                    /** Format: date */
+                                    dueOn: string;
+                                } | null;
+                            } | null;
+                            issuedWithDues: {
+                                paise: number;
+                                reason: string;
+                            } | null;
+                            copies: {
+                                copyNo: number;
+                                reason: string;
+                                issuedBy: string | null;
+                                issuedAt: string;
+                            }[];
+                            requestedBy: string | null;
+                            requestedAt: string;
+                            decidedBy: string | null;
+                            decidedAt: string | null;
+                            declineReason: string | null;
+                            cancelledBy: string | null;
+                            cancelledAt: string | null;
+                            cancelReason: string | null;
+                            verifyPath: string | null;
+                            content: {
+                                studentName: string;
+                                /** @enum {string} */
+                                gender: "male" | "female" | "other";
+                                /** Format: date */
+                                dob: string;
+                                admissionNo: string;
+                                parent: {
+                                    /** @enum {string} */
+                                    relation: "son" | "daughter" | "ward";
+                                    name: string;
+                                } | null;
+                                classLabel: string | null;
+                                yearLabel: string;
+                                /** Format: date */
+                                admittedOn: string;
+                                leftOn: string | null;
+                                purpose: string | null;
+                                conduct: ("excellent" | "very_good" | "good" | "satisfactory") | null;
+                                remark: string | null;
+                                /** @default null */
+                                tc: {
+                                    auto: {
+                                        father: string | null;
+                                        mother: string | null;
+                                        category: string | null;
+                                        firstAdmission: {
+                                            /** Format: date */
+                                            date: string;
+                                            classLabel: string | null;
+                                        };
+                                        subjects: string[];
+                                        workingDays: number | null;
+                                        daysPresent: number | null;
+                                        duesPaidUpTo: string | null;
+                                        apaarId: string | null;
+                                        udisePen: string | null;
+                                    };
+                                    details: {
+                                        reason: string;
+                                        nationality: string;
+                                        lastExam: string;
+                                        failed: string;
+                                        /** @enum {string} */
+                                        promotion: "yes" | "no" | "na";
+                                        promotedTo?: string | null;
+                                        concession: string;
+                                        ncc?: string | null;
+                                        games?: string | null;
+                                        /** Format: date */
+                                        applicationDate: string;
+                                        workingDays?: number | null;
+                                        daysPresent?: number | null;
+                                        duesPaidUpTo?: string | null;
+                                    } | null;
+                                } | null;
                             } | null;
                             school: {
                                 name: string;
@@ -27596,7 +28208,7 @@ export interface paths {
                         "application/json": {
                             school: string;
                             /** @enum {string} */
-                            type: "bonafide" | "character";
+                            type: "bonafide" | "character" | "tc";
                             number: string;
                             /** Format: date */
                             issuedOn: string;

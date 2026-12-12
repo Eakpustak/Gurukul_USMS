@@ -1,9 +1,9 @@
 # Module: `certificates` — Certificates
 
-- **Status:** In progress (slice 1)
-- **Phase:** 6 · **Owner:** EakPustak · **Version:** 0.1.0
+- **Status:** In progress (slices 1–2)
+- **Phase:** 6 · **Owner:** EakPustak · **Version:** 0.2.0
 - **Group:** lifecycle
-- **Depends on:** `students`, `academics`, `core.settings`, `core.notifications`, `core.rbac` · **Optional with:** —
+- **Depends on:** `students`, `academics`, `core.settings`, `core.notifications`, `core.rbac` · **Optional with:** `fees` (dues on a TC), `attendance` (days on a TC)
 
 ## 1. Purpose
 
@@ -25,34 +25,46 @@ Schools write Bonafide, Character and Transfer certificates by hand or in a word
 - **Register** (`/certificates`): tabs To approve / Issued / All, filter by type, search by student or number; **Print** an issued one (A4, browser print / Save as PDF) with the school's name, address, signature line and the QR.
 - **Verify** (`/verify/:code`, public): school, certificate type and number, issue date, valid or cancelled, and the student's first name with the surname's initial. Nothing else (§13 (4)).
 
-**Out (for now):** Transfer Certificate (slice 2, with the fee check §13 (3)), Fee certificate, custom templates, parents asking for certificates, signature images and the school seal, RTE / scholarship tracking.
+**In (slice 2, Transfer Certificate and duplicates):**
+
+- **Transfer certificate** for a student studying here or who has left: the office enters the **leaving date**, the date the parent applied, the reason, the last exam and result, whether failed, promotion (and to which class), nationality, fee concession, NCC / Scout / Guide, games, conduct and remarks. The app fills in the rest from its records: father's and mother's names, category, first admission date and class, date of birth in figures and words, class last studied, subjects of that class, working days and days present this year up to the leaving date (attendance), fees paid up to (the last installment paid in full), APAAR ID and PEN. Where the app has no attendance or fees, the office types those.
+- **Fees owed by the leaving date** (§13 (13)) show on the request; the principal's **Issue** is refused while anything is owed, unless they give a reason (kept on the TC and in the audit log). Issuing marks an active student **Left** on the leaving date (their enrolment too). One TC waiting or issued per student; a cancelled one can be replaced.
+- **Duplicate copy** of any issued certificate (principal, with a reason): prints marked DUPLICATE with the same number and the copy's date; copies are numbered and listed on the certificate.
+- Print: the TC prints as the usual numbered table with signature lines for the class teacher, the checker and the principal, and the QR.
+
+**Out (for now):** Fee certificate, custom templates, parents asking for certificates, signature images and the school seal, RTE / scholarship tracking.
 
 ## 4. Screens
 
-| Screen                            | Role(s)                                                 | Notes                                                                                                                                                                                                                |
-| --------------------------------- | ------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Certificates (`/certificates`)    | `certificates:certificate:read` (principal, office)     | Tabs **To approve** (count), **Issued**, **All**; type filter; search. Table: number (or "Requested"), type, student, purpose / conduct, status, when, by. **New certificate** (`certificates:certificate:request`). |
-| New certificate (dialog)          | request                                                 | Type; student (search, left students too for Character); Bonafide: purpose; Character: conduct + remark. Shows the details that will print (class, parent, dates) before sending.                                    |
-| Certificate sheet                 | read; **Issue** / **Decline** / **Cancel** with approve | The details as they will print or were printed; status history; **Print** when issued.                                                                                                                               |
-| Print (`/certificates/:id/print`) | read                                                    | A4: school header, title, number and date, the certificate text, signature line "Principal", QR code with the verify link. Issued only; a cancelled one prints with CANCELLED across it.                             |
-| Verify (`/verify/:code`, public)  | anyone                                                  | Valid (green) or Cancelled (red) or Not found; the minimal details (§13 (4)). Mobile-first.                                                                                                                          |
+| Screen                            | Role(s)                                                 | Notes                                                                                                                                                                                                                                     |
+| --------------------------------- | ------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Certificates (`/certificates`)    | `certificates:certificate:read` (principal, office)     | Tabs **To approve** (count), **Issued**, **All**; type filter; search. Table: number (or "Requested"), type, student, purpose / conduct, status, when, by. **New certificate** (`certificates:certificate:request`).                      |
+| New certificate (dialog)          | request                                                 | Type; student (search, left students too for Character); Bonafide: purpose; Character: conduct + remark. Shows the details that will print (class, parent, dates) before sending.                                                         |
+| Certificate sheet                 | read; **Issue** / **Decline** / **Cancel** with approve | The details as they will print or were printed; status history; **Print** when issued.                                                                                                                                                    |
+| Print (`/certificates/:id/print`) | read                                                    | A4: school header, title, number and date, the certificate text, signature line "Principal", QR code with the verify link. Issued only; a cancelled one prints with CANCELLED across it.                                                  |
+| TC fields (New certificate)       | request                                                 | Leaving date, applied on, reason, last exam, failed, promotion, nationality, concession, NCC, games; days present and "paid up to" only when the app has none. Fees owed listed; the principal's reason for **Issue now** with fees owed. |
+| Duplicate copy (sheet)            | approve                                                 | Reason → copy n; each copy prints with DUPLICATE (`/certificates/:id/print?copy=n`).                                                                                                                                                      |
+| Verify (`/verify/:code`, public)  | anyone                                                  | Valid (green) or Cancelled (red) or Not found; the minimal details (§13 (4)). Mobile-first.                                                                                                                                               |
 
 ## 5. Data
 
 - **`cer_certificates`** (RLS): `id`, `school_id`, `academic_year_id` → `academic_years` (the year it is for / issued in), `student_id` (students; no FK across modules), `type` (bonafide | character; check), `status` (requested | issued | declined | cancelled; check), `purpose` (bonafide, required; check), `conduct` (excellent | very_good | good | satisfactory; character, required; check), `remark`, `seq` and `number` (`BC/2026-27/0001`, `CC/2026-27/0001`: per school, type and year; set exactly when issued or cancelled), `verify_code` (random, unique; set when issued), `content` (jsonb snapshot of what prints, @pii; set when issued), `requested_by`, `requested_at`, `decided_by`, `decided_at`, `decline_reason` (check: declined ⇔ set), `cancelled_by`, `cancelled_at`, `cancel_reason` (check: cancelled ⇔ set), timestamps. Unique (school, number), (verify_code). Indexes (school, status), (school, student_id).
 
+- Slice 2 (migration `transfer_certificates`): `cer_certificates.type` adds `tc` (number `TC/<year>/0001`); `details` (jsonb, @pii: the office's TC fields), `left_on` (check: tc ⇔ `left_on` and `details`), `dues_paise` (TCs: owed when issued) and `dues_override_reason` (only with `dues_paise` > 0); `conduct` required for character and tc. Partial unique index: one TC requested or issued per student. **`cer_copies`** (RLS, no update or delete): `certificate_id`, `copy_no` (unique per certificate), `reason`, `issued_by`, `issued_at`.
+
 ## 6. API
 
-| Method & path                                     | Permission | Notes                                                                                                                                                           |
-| ------------------------------------------------- | ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET /api/v1/certificates?status&type&q`          | read       | `{ data: Certificate[], counts: { requested, issued, all }, canRequest, canApprove }`. Toggle-contract probe.                                                   |
-| `GET /api/v1/certificates/preview?studentId&type` | request    | What would print now (`CertificateContent`); 409 when the student can't have it (Bonafide: not enrolled and active this year).                                  |
-| `POST /api/v1/certificates`                       | request    | `{ studentId, type, purpose?, conduct?, remark? }` → 201 `Certificate` (Requested; the principal's own `issueNow: true` issues it at once).                     |
-| `GET /api/v1/certificates/:id`                    | read       | `Certificate` with `content` (issued: the frozen copy; requested: as it would print now).                                                                       |
-| `POST /api/v1/certificates/:id/issue`             | approve    | Requested → Issued: number, verify code, content frozen. 409 otherwise.                                                                                         |
-| `POST /api/v1/certificates/:id/decline`           | approve    | `{ reason }`; Requested → Declined.                                                                                                                             |
-| `POST /api/v1/certificates/:id/cancel`            | approve    | `{ reason }`; Issued → Cancelled.                                                                                                                               |
-| `GET /api/v1/certificates/verify/:code`           | none       | Public (school from the address): `{ school, type, number, issuedOn, status: valid \| cancelled, student: "Aarav M." }`; 404 for an unknown code. Rate-limited. |
+| Method & path                                            | Permission | Notes                                                                                                                                                                                 |
+| -------------------------------------------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /api/v1/certificates?status&type&q`                 | read       | `{ data: Certificate[], counts: { requested, issued, all }, canRequest, canApprove }`. Toggle-contract probe.                                                                         |
+| `GET /api/v1/certificates/preview?studentId&type&leftOn` | request    | `{ content, dues }`: what would print now; a TC with its records and the fees owed by `leftOn`; 409 when the student can't have it.                                                   |
+| `POST /api/v1/certificates`                              | request    | `{ studentId, type, purpose?, conduct?, remark? }` → 201 `Certificate` (Requested; the principal's own `issueNow: true` issues it at once).                                           |
+| `GET /api/v1/certificates/:id`                           | read       | `Certificate` with `content` (issued: the frozen copy; requested: as it would print now).                                                                                             |
+| `POST /api/v1/certificates/:id/issue`                    | approve    | `{ duesReason? }`. Requested → Issued: number, verify code, content frozen; a TC marks the student Left. 409 `reason: 'dues_owed'` (`owedPaise`) without a reason when fees are owed. |
+| `POST /api/v1/certificates/:id/copies`                   | approve    | `{ reason }` → a duplicate copy of an issued certificate (`copies[]`).                                                                                                                |
+| `POST /api/v1/certificates/:id/decline`                  | approve    | `{ reason }`; Requested → Declined.                                                                                                                                                   |
+| `POST /api/v1/certificates/:id/cancel`                   | approve    | `{ reason }`; Issued → Cancelled.                                                                                                                                                     |
+| `GET /api/v1/certificates/verify/:code`                  | none       | Public (school from the address): `{ school, type, number, issuedOn, status: valid \| cancelled, student: "Aarav M." }`; 404 for an unknown code. Rate-limited.                       |
 
 ## 7. Permissions
 
@@ -68,7 +80,7 @@ The module is off until the school turns it on.
 
 ## 10. Jobs / integrations
 
-None. Uses the students public API `certificateStudent`.
+None. Uses the students public API `certificateStudent` and `markStudentLeft`, academics `sectionSubjects`, and, when on, fees `transferDues` and attendance `attendanceTotals`.
 
 ## 11. Dashboard widgets & ⌘K commands
 
@@ -88,6 +100,21 @@ None. Uses the students public API `certificateStudent`.
 2. **Approval:** the office prepares; the principal approves, which gives the number and makes it printable with the signature. Every certificate is audited.
 3. **TC and dues:** a TC is refused while the student owes fees, unless the principal issues it anyway with a reason (audited). (Slice 2.)
 4. **Verification page:** school, certificate type and number, issue date, valid or cancelled, and the student's name with only the surname's initial. No date of birth, parents or class.
+
+Decided for slice 2 (product owner, 2026-12-12):
+
+11. **TC format:** the usual board layout (CBSE / state style), filled from the record where the app has it (student details, first admission, subjects, attendance, fees paid up to); the office types the rest.
+12. **Leaving:** the office enters the leaving date and reason on the TC request; when the principal issues it, the student is marked Left on that date. A student already marked Left can get one too.
+13. **Dues check:** what blocks a TC is what was due on or before the leaving date (installments, charges, carried and opening balances) plus running and charged late fines on them; installments due later don't count. The principal can issue anyway with a reason.
+14. **Lost TC:** the principal prints a copy marked DUPLICATE with the same number and the copy's date; every copy is recorded and audited. One original only.
+
+Applied in slice 2 (2026-12-12):
+
+15. A TC can be made for an active, left or graduated student; the leaving date is not before admission and not in the future. A student already left keeps their own leaving date on their record.
+16. A TC's records come from the student's last enrolment (its year for attendance and fees, its section for subjects); its number is from the current year's series.
+17. Dues are checked again when the principal issues (what the request showed may have changed); the amount owed is kept on the TC.
+18. Cancelling a TC doesn't bring the student back; the office reactivates them on their profile if it was a mistake.
+19. Duplicates are for any issued certificate, never a cancelled one; the QR and number stay the same.
 
 Applied in slice 1 (2026-12-12):
 

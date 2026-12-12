@@ -2,7 +2,8 @@ import type { FastifyInstance } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import {
   CERTIFICATES_PERMISSIONS as P,
-  CertificateContentSchema,
+  CertificateIssueSchema,
+  CertificatePreviewSchema,
   CertificateCreateSchema,
   CertificateIdParamsSchema,
   CertificateListQuerySchema,
@@ -47,12 +48,12 @@ export async function certificatesRoutes(app: FastifyInstance, ctx: PlatformCont
       ...guard(P.request),
       schema: {
         tags,
-        summary: 'What a certificate for a student would print now',
+        summary: 'What a certificate for a student would print now (TC: with fees owed)',
         querystring: CertificatePreviewQuerySchema,
-        response: { 200: CertificateContentSchema },
+        response: { 200: CertificatePreviewSchema },
       },
     },
-    (req) => svc.preview(req.query.studentId, req.query.type),
+    (req) => svc.preview(req.query.studentId, req.query.type, req.query.leftOn),
   );
 
   r.post(
@@ -90,12 +91,13 @@ export async function certificatesRoutes(app: FastifyInstance, ctx: PlatformCont
       ...guard(P.approve),
       schema: {
         tags,
-        summary: 'Issue a requested certificate (principal)',
+        summary: 'Issue a requested certificate (principal; a TC with fees owed needs a reason)',
         params: CertificateIdParamsSchema,
+        body: CertificateIssueSchema,
         response: { 200: CertificateSchema },
       },
     },
-    (req) => svc.issue(req.principal!, req.params.id, auditMeta(req)),
+    (req) => svc.issue(req.principal!, req.params.id, req.body?.duesReason ?? null, auditMeta(req)),
   );
 
   r.post(
@@ -126,6 +128,21 @@ export async function certificatesRoutes(app: FastifyInstance, ctx: PlatformCont
       },
     },
     (req) => svc.cancel(req.principal!, req.params.id, req.body.reason, auditMeta(req)),
+  );
+
+  r.post(
+    '/:id/copies',
+    {
+      ...guard(P.approve),
+      schema: {
+        tags,
+        summary: 'Record a duplicate copy of an issued certificate (principal)',
+        params: CertificateIdParamsSchema,
+        body: CertificateReasonSchema,
+        response: { 200: CertificateSchema },
+      },
+    },
+    (req) => svc.copy(req.principal!, req.params.id, req.body.reason, auditMeta(req)),
   );
 
   // Public: the QR's verify page (no sign-in; the school comes from the address).
