@@ -12,6 +12,9 @@ import {
   Plug,
   Plus,
   ShieldCheck,
+  MoreHorizontal,
+  Pause,
+  Play,
   Trash2,
 } from 'lucide-react';
 import { formatPaise, type PlatformSchool } from '@usms/shared';
@@ -26,6 +29,9 @@ import {
   Field,
   Input,
   Logo,
+  Menu,
+  MenuItem,
+  MenuSeparator,
   RequestIdChip,
   Skeleton,
   ThemeSwitch,
@@ -467,7 +473,7 @@ function Schools() {
         </Card>
       ) : (
         <Card className="overflow-x-auto p-0">
-          <table className="w-full min-w-[980px] text-sm">
+          <table className="w-full min-w-[760px] text-sm">
             <thead className="border-b border-border text-left text-xs uppercase tracking-wide text-muted">
               <tr>
                 <th className="px-4 py-2.5 font-medium">School</th>
@@ -522,32 +528,8 @@ function Schools() {
                   <td className="px-3 py-3 text-muted">
                     {s.lastSignInAt ? dateTime.format(new Date(s.lastSignInAt)) : 'Never'}
                   </td>
-                  <td className="px-4 py-3">
-                    <div className="flex justify-end gap-1">
-                      <Button
-                        variant="ghost"
-                        size="icon-sm"
-                        aria-label={`Rename ${s.name}`}
-                        onClick={() => setRenaming(s)}
-                      >
-                        <Pencil aria-hidden />
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="icon-sm"
-                        aria-label={`Services for ${s.name}`}
-                        onClick={() => setServicesOf(s)}
-                      >
-                        <Plug aria-hidden />
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="icon-sm"
-                        aria-label={`Billing plan for ${s.name}`}
-                        onClick={() => setPlanOf(s)}
-                      >
-                        <IndianRupee aria-hidden />
-                      </Button>
+                  <td className="px-3 py-3">
+                    <div className="flex items-center justify-end gap-1">
                       {s.deleteAfter ? (
                         <Button
                           variant="outline"
@@ -562,49 +544,64 @@ function Schools() {
                         >
                           Restore
                         </Button>
-                      ) : (
-                        <>
-                          {s.status === 'active' ? (
-                            <Button variant="ghost" size="sm" onClick={() => setPausing(s)}>
-                              Suspend
-                            </Button>
-                          ) : (
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              loading={update.isPending && update.variables?.id === s.id}
-                              onClick={() =>
-                                update.mutate(
-                                  { id: s.id, status: 'active' },
-                                  {
-                                    onSuccess: () => toast.success(`${s.name} is active again`),
-                                    onError: (e) => toast.error(problem(e).message),
-                                  },
-                                )
-                              }
+                      ) : null}
+                      <Menu
+                        trigger={
+                          <Button
+                            variant="ghost"
+                            size="icon-sm"
+                            aria-label={`Manage ${s.name}`}
+                            loading={update.isPending && update.variables?.id === s.id}
+                          >
+                            <MoreHorizontal aria-hidden />
+                          </Button>
+                        }
+                      >
+                        <MenuItem icon={<Pencil />} onSelect={() => setRenaming(s)}>
+                          Rename
+                        </MenuItem>
+                        <MenuItem icon={<Plug />} onSelect={() => setServicesOf(s)}>
+                          Services
+                        </MenuItem>
+                        <MenuItem icon={<IndianRupee />} onSelect={() => setPlanOf(s)}>
+                          Billing plan
+                        </MenuItem>
+                        {s.deleteAfter ? null : (
+                          <>
+                            <MenuItem icon={<KeyRound />} onSelect={() => setResetting(s)}>
+                              New Super Admin password
+                            </MenuItem>
+                            <MenuSeparator />
+                            {s.status === 'active' ? (
+                              <MenuItem icon={<Pause />} onSelect={() => setPausing(s)}>
+                                Suspend
+                              </MenuItem>
+                            ) : (
+                              <MenuItem
+                                icon={<Play />}
+                                onSelect={() =>
+                                  update.mutate(
+                                    { id: s.id, status: 'active' },
+                                    {
+                                      onSuccess: () => toast.success(`${s.name} is active again`),
+                                      onError: (e) => toast.error(problem(e).message),
+                                    },
+                                  )
+                                }
+                              >
+                                Reactivate
+                              </MenuItem>
+                            )}
+                            <MenuItem
+                              icon={<Trash2 />}
+                              tone="danger"
+                              onSelect={() => setDeleting(s)}
                             >
-                              Reactivate
-                            </Button>
-                          )}
-                          <Button
-                            variant="ghost"
-                            size="icon-sm"
-                            aria-label={`New password for ${s.name}'s Super Admin`}
-                            title="New password for the Super Admin"
-                            onClick={() => setResetting(s)}
-                          >
-                            <KeyRound aria-hidden />
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="icon-sm"
-                            aria-label={`Delete ${s.name}`}
-                            onClick={() => setDeleting(s)}
-                          >
-                            <Trash2 aria-hidden />
-                          </Button>
-                        </>
-                      )}
+                              Delete school
+                            </MenuItem>
+                          </>
+                        )}
+                      </Menu>
                     </div>
                   </td>
                 </tr>
