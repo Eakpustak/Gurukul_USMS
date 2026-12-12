@@ -78,8 +78,9 @@ const MOVE_LABEL: Record<AdmissionStage, string> = {
 // Module routes are registered at runtime, so their paths aren't in the router's literal types.
 const STUDENT_PROFILE = (id: string): string => `/students/${id}`;
 
-const fullName = (a: { firstName: string; lastName: string | null }) =>
-  [a.firstName, a.lastName].filter(Boolean).join(' ');
+/** Erased applications (§13 (19)) keep no names. */
+const fullName = (a: { firstName: string | null; lastName: string | null }) =>
+  [a.firstName, a.lastName].filter(Boolean).join(' ') || 'Details erased';
 
 /** Next year's admissions by default: the first year after the current one, if there is one. */
 const defaultYear = (o: AdmissionOptions) => {
@@ -269,7 +270,7 @@ export default function AdmissionsPage() {
                         </td>
                         <td className="px-3 py-2.5">{a.classLabel}</td>
                         <td className="px-3 py-2.5">
-                          <span className="block">{a.guardianName}</span>
+                          <span className="block">{a.guardianName ?? '—'}</span>
                           <span className="tabular-nums text-xs text-muted">{a.guardianPhone}</span>
                         </td>
                         <td className="px-3 py-2.5">
@@ -601,7 +602,12 @@ function ApplicationSheet({
         ['Date of birth', a.dob],
         ['Gender', a.gender ? GENDER_LABEL[a.gender] : null],
         ['Previous school', a.previousSchool],
-        ['Parent', `${a.guardianName} (${RELATION_LABEL[a.guardianRelation]})`],
+        [
+          'Parent',
+          a.guardianName && a.guardianRelation
+            ? `${a.guardianName} (${RELATION_LABEL[a.guardianRelation]})`
+            : null,
+        ],
         ['Mobile', a.guardianPhone],
         ['Email', a.guardianEmail],
         ['Came by', ADMISSION_SOURCE_LABEL[a.source]],
@@ -676,6 +682,13 @@ function ApplicationSheet({
                 </Link>
               </p>
             ) : null}
+            {a.erasedAt ? (
+              <p className="rounded-[var(--radius-input)] bg-surface-2 p-3 text-muted">
+                The child’s and parent’s details were erased on {formatIst(a.erasedAt)}, a year
+                after its admission year ended. Its number, class, stage and dates are kept for the
+                counts.
+              </p>
+            ) : null}
             <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5">
               {rows.map(([k, v]) => (
                 <div key={k} className="contents">
@@ -696,7 +709,7 @@ function ApplicationSheet({
                 </Button>
               </section>
             ) : null}
-            {canWrite && a.stage !== 'admitted' ? (
+            {canWrite && a.stage !== 'admitted' && !a.erasedAt ? (
               <section className="flex flex-col gap-3 border-t border-border pt-4">
                 <h3 className="font-medium">Move it on</h3>
                 <Field

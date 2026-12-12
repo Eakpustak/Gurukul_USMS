@@ -70,6 +70,9 @@ const seatsFull = (seats: number, taken: number, then: string) =>
   );
 const admittedAlready = () =>
   errors.conflict('Already admitted: change the student’s profile instead.');
+/** §13 (19): an erased application keeps its number, class and stage only, and stays as it is. */
+const erasedAlready = () =>
+  errors.conflict('Its details were erased a year after its admission year ended.');
 
 export function admissionsService(ctx: PlatformContext) {
   /** Years from the current one on (by start date), each with its classes. */
@@ -109,6 +112,7 @@ export function admissionsService(ctx: PlatformContext) {
         stage,
         source: r.source as Application['source'],
         firstName: r.firstName,
+        erasedAt: r.erasedAt?.toISOString() ?? null,
         lastName: r.lastName,
         dob: r.dob ? fromDbDate(r.dob) : null,
         gender: (r.gender as Application['gender']) ?? null,
@@ -121,7 +125,7 @@ export function admissionsService(ctx: PlatformContext) {
         stageNote: r.stageNote,
         stageChangedAt: r.stageChangedAt.toISOString(),
         stageChangedBy: r.stageChangedBy ? (names.get(r.stageChangedBy) ?? null) : null,
-        moves: movesFor(stage, plan?.test ?? false),
+        moves: r.erasedAt ? [] : movesFor(stage, plan?.test ?? false),
         seats: {
           total: plan?.seats ?? null,
           offered: counts.get(r.classId)?.get('offered') ?? 0,
@@ -227,12 +231,14 @@ export function admissionsService(ctx: PlatformContext) {
       const before = await admissionsRepo.find(ctx.db, id);
       if (!before) throw errors.notFound('Application');
       if (before.stage === 'admitted') throw admittedAlready();
+      if (before.erasedAt) throw erasedAlready();
       if (body.classId && body.classId !== before.classId)
         await checkClass(before.yearId, body.classId);
       await ctx.db.$transaction(async (tx) => {
         const [locked] = await admissionsRepo.lock(tx, id);
         if (!locked) throw errors.notFound('Application');
         if (locked.stage === 'admitted') throw admittedAlready();
+        if (locked.erased_at) throw erasedAlready();
         // An offer takes a seat in its class: it can't move into a class with none left (§13 (10)).
         if (locked.stage === 'offered' && body.classId && body.classId !== before.classId) {
           const seats = (await admissionsRepo.plans(tx, before.yearId)).get(body.classId)?.seats;
@@ -279,6 +285,7 @@ export function admissionsService(ctx: PlatformContext) {
         if (!locked) throw errors.notFound('Application');
         const from = locked.stage as AdmissionStage;
         if (from === 'admitted') throw admittedAlready();
+        if (locked.erased_at) throw erasedAlready();
         if (body.stage === 'admitted')
           throw errors.conflict('Admit it with Admit as student: that makes the student.');
         if (!canMove(from, body.stage))
@@ -339,6 +346,7 @@ export function admissionsService(ctx: PlatformContext) {
       const a = await admissionsRepo.find(ctx.db, id);
       if (!a) throw errors.notFound('Application');
       if (a.stage === 'admitted') throw admittedAlready();
+      if (a.erasedAt) throw erasedAlready();
       if (a.stage !== 'offered')
         throw errors.conflict(
           'Only an offered application can be admitted. Offer it a seat first.',

@@ -25705,15 +25705,15 @@ export interface paths {
                                 stage: "enquiry" | "applied" | "test" | "offered" | "admitted" | "waitlisted" | "rejected" | "withdrawn";
                                 /** @enum {string} */
                                 source: "walk_in" | "phone" | "online";
-                                firstName: string;
+                                firstName: string | null;
+                                erasedAt: string | null;
                                 lastName: string | null;
                                 dob: string | null;
                                 gender: ("male" | "female" | "other") | null;
                                 previousSchool: string | null;
-                                guardianName: string;
-                                /** @enum {string} */
-                                guardianRelation: "father" | "mother" | "guardian" | "grandparent" | "other";
-                                guardianPhone: string;
+                                guardianName: string | null;
+                                guardianRelation: ("father" | "mother" | "guardian" | "grandparent" | "other") | null;
+                                guardianPhone: string | null;
                                 guardianEmail: string | null;
                                 note: string | null;
                                 stageNote: string | null;
@@ -25811,15 +25811,15 @@ export interface paths {
                             stage: "enquiry" | "applied" | "test" | "offered" | "admitted" | "waitlisted" | "rejected" | "withdrawn";
                             /** @enum {string} */
                             source: "walk_in" | "phone" | "online";
-                            firstName: string;
+                            firstName: string | null;
+                            erasedAt: string | null;
                             lastName: string | null;
                             dob: string | null;
                             gender: ("male" | "female" | "other") | null;
                             previousSchool: string | null;
-                            guardianName: string;
-                            /** @enum {string} */
-                            guardianRelation: "father" | "mother" | "guardian" | "grandparent" | "other";
-                            guardianPhone: string;
+                            guardianName: string | null;
+                            guardianRelation: ("father" | "mother" | "guardian" | "grandparent" | "other") | null;
+                            guardianPhone: string | null;
                             guardianEmail: string | null;
                             note: string | null;
                             stageNote: string | null;
@@ -25886,15 +25886,15 @@ export interface paths {
                             stage: "enquiry" | "applied" | "test" | "offered" | "admitted" | "waitlisted" | "rejected" | "withdrawn";
                             /** @enum {string} */
                             source: "walk_in" | "phone" | "online";
-                            firstName: string;
+                            firstName: string | null;
+                            erasedAt: string | null;
                             lastName: string | null;
                             dob: string | null;
                             gender: ("male" | "female" | "other") | null;
                             previousSchool: string | null;
-                            guardianName: string;
-                            /** @enum {string} */
-                            guardianRelation: "father" | "mother" | "guardian" | "grandparent" | "other";
-                            guardianPhone: string;
+                            guardianName: string | null;
+                            guardianRelation: ("father" | "mother" | "guardian" | "grandparent" | "other") | null;
+                            guardianPhone: string | null;
                             guardianEmail: string | null;
                             note: string | null;
                             stageNote: string | null;
@@ -25971,15 +25971,15 @@ export interface paths {
                             stage: "enquiry" | "applied" | "test" | "offered" | "admitted" | "waitlisted" | "rejected" | "withdrawn";
                             /** @enum {string} */
                             source: "walk_in" | "phone" | "online";
-                            firstName: string;
+                            firstName: string | null;
+                            erasedAt: string | null;
                             lastName: string | null;
                             dob: string | null;
                             gender: ("male" | "female" | "other") | null;
                             previousSchool: string | null;
-                            guardianName: string;
-                            /** @enum {string} */
-                            guardianRelation: "father" | "mother" | "guardian" | "grandparent" | "other";
-                            guardianPhone: string;
+                            guardianName: string | null;
+                            guardianRelation: ("father" | "mother" | "guardian" | "grandparent" | "other") | null;
+                            guardianPhone: string | null;
                             guardianEmail: string | null;
                             note: string | null;
                             stageNote: string | null;
@@ -26054,15 +26054,15 @@ export interface paths {
                             stage: "enquiry" | "applied" | "test" | "offered" | "admitted" | "waitlisted" | "rejected" | "withdrawn";
                             /** @enum {string} */
                             source: "walk_in" | "phone" | "online";
-                            firstName: string;
+                            firstName: string | null;
+                            erasedAt: string | null;
                             lastName: string | null;
                             dob: string | null;
                             gender: ("male" | "female" | "other") | null;
                             previousSchool: string | null;
-                            guardianName: string;
-                            /** @enum {string} */
-                            guardianRelation: "father" | "mother" | "guardian" | "grandparent" | "other";
-                            guardianPhone: string;
+                            guardianName: string | null;
+                            guardianRelation: ("father" | "mother" | "guardian" | "grandparent" | "other") | null;
+                            guardianPhone: string | null;
                             guardianEmail: string | null;
                             note: string | null;
                             stageNote: string | null;
@@ -26146,15 +26146,15 @@ export interface paths {
                             stage: "enquiry" | "applied" | "test" | "offered" | "admitted" | "waitlisted" | "rejected" | "withdrawn";
                             /** @enum {string} */
                             source: "walk_in" | "phone" | "online";
-                            firstName: string;
+                            firstName: string | null;
+                            erasedAt: string | null;
                             lastName: string | null;
                             dob: string | null;
                             gender: ("male" | "female" | "other") | null;
                             previousSchool: string | null;
-                            guardianName: string;
-                            /** @enum {string} */
-                            guardianRelation: "father" | "mother" | "guardian" | "grandparent" | "other";
-                            guardianPhone: string;
+                            guardianName: string | null;
+                            guardianRelation: ("father" | "mother" | "guardian" | "grandparent" | "other") | null;
+                            guardianPhone: string | null;
                             guardianEmail: string | null;
                             note: string | null;
                             stageNote: string | null;

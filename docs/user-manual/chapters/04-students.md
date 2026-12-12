@@ -60,6 +60,10 @@ Online applications arrive in the register as **Applied**, marked _Online form_,
 
 > **Note:** SMS codes use your school's SMS setup. If SMS isn't set up, parents are asked to contact the office.
 
+### Old applications are erased
+
+Applications that never became students (still open, waitlisted, rejected or withdrawn) keep the child's and parent's details for a year after their admission year ends. After that, the app erases the names, date of birth, mobile, email and notes by itself; the application number, class and stage stay, so your counts don't change. An erased application shows **Details erased** and can't be changed. Admitted children keep everything on their student profile.
+
 > **Coming next:** form and admission fees.
 
 ## The student profile

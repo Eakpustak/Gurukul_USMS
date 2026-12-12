@@ -26,12 +26,16 @@ import type { PlatformContext } from '../../../platform/context.js';
 import { auditMeta } from '../../../platform/http/meta.js';
 import { admissionsService } from '../services/admissions.service.js';
 import { formService } from '../services/form.service.js';
+import { ERASE_JOB, erasureService } from '../services/erasure.service.js';
 
 /** Admissions (admissions.md §6): the office register of enquiries and applications. */
 export async function admissionsRoutes(app: FastifyInstance, ctx: PlatformContext) {
   const r = app.withTypeProvider<ZodTypeProvider>();
   const svc = admissionsService(ctx);
   const form = formService(ctx, app.log);
+  // Daily housekeeping (03:00 IST), once per school and day: erasure and old form codes.
+  const erasure = erasureService(ctx);
+  ctx.scheduler.daily(ERASE_JOB, 'admissions', (log) => erasure.daily(log).then(() => {}), 3);
   // The public form has no sign-in: the school comes from its address; a tight rate limit too.
   const open = {
     config: { rateLimit: { max: ctx.config.AUTH_RATE_LIMIT_PER_MIN, timeWindow: '1 minute' } },

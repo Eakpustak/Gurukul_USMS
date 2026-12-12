@@ -1,6 +1,9 @@
+import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { todayIst } from '@usms/shared';
 import { smsOutbox } from '../src/modules/core-auth/index.js';
+import { yearBefore } from '../src/modules/admissions/services/erasure.service.js';
+import { tenant } from '../src/platform/tenant.js';
 import {
   bearer,
   createTestApp,
@@ -752,5 +755,146 @@ describe('admissions — public online form (slice 4)', () => {
   it('closing the form closes the public page', async () => {
     await ok(api('PUT', '/admissions/form', principal, { enabled: false, yearId: nextYear }));
     expect((await pub('GET', '/form')).statusCode).toBe(404);
+  });
+});
+
+describe('admissions — erasure a year after the year ends (slice 5)', () => {
+  let oldYear: string;
+  let oldClass: string;
+  const ids = {} as Record<'rejected' | 'open' | 'admitted' | 'recent', string>;
+  const app = (yearId: string, classId: string, seq: number, over: object = {}) =>
+    t.db.admissionApplication.create({
+      data: {
+        schoolId: t.schoolId,
+        yearId,
+        classId,
+        seq,
+        stage: 'applied',
+        firstName: 'Kabir',
+        lastName: 'Rao',
+        dob: new Date('2019-01-05'),
+        gender: 'male',
+        previousSchool: 'Little Steps',
+        guardianName: 'Lata Rao',
+        guardianRelation: 'mother',
+        guardianPhone: '9822222222',
+        guardianEmail: 'lata@example.com',
+        note: 'Wants the bus',
+        stageNote: 'Called Lata',
+        ...over,
+      },
+    });
+  const run = () => tenant.run(t.schoolId, () => t.ctx.scheduler.runNow('admissions.erase'));
+
+  beforeAll(async () => {
+    // A year that ended more than a year ago (the other past year ended ~100 days ago).
+    const y = Number(addDays(TODAY, -830).slice(0, 4));
+    oldYear = (
+      await year(
+        `${y}-${String((y + 1) % 100).padStart(2, '0')}`,
+        addDays(TODAY, -830),
+        addDays(TODAY, -466),
+      )
+    ).id;
+    oldClass = (await classesOf(oldYear, ['3']))[0]!.id;
+    const pastClass = (await classesOf(pastYear, ['3']))[0]!.id;
+    ids.rejected = (await app(oldYear, oldClass, 1, { stage: 'rejected' })).id;
+    ids.open = (await app(oldYear, oldClass, 2)).id;
+    ids.admitted = (
+      await app(oldYear, oldClass, 3, { stage: 'admitted', studentId: randomUUID() })
+    ).id;
+    ids.recent = (await app(pastYear, pastClass, 1, { stage: 'withdrawn' })).id;
+  });
+
+  it('a year back from a date, 29 February included', () => {
+    expect(yearBefore('2028-04-01').toISOString().slice(0, 10)).toBe('2027-04-01');
+    expect(yearBefore('2028-02-29').toISOString().slice(0, 10)).toBe('2027-02-28');
+  });
+
+  it('erases child and parent details of the old year’s applications that were never admitted', async () => {
+    await run();
+    const rows = await t.db.admissionApplication.findMany({
+      where: { id: { in: Object.values(ids) } },
+    });
+    const by = new Map(rows.map((r) => [r.id, r]));
+    for (const id of [ids.rejected, ids.open]) {
+      const r = by.get(id)!;
+      expect(r.erasedAt).not.toBeNull();
+      expect(r).toMatchObject({
+        firstName: null,
+        lastName: null,
+        dob: null,
+        gender: null,
+        previousSchool: null,
+        guardianName: null,
+        guardianRelation: null,
+        guardianPhone: null,
+        guardianEmail: null,
+        note: null,
+        stageNote: null,
+        yearId: oldYear,
+        classId: oldClass,
+      });
+    }
+    expect(by.get(ids.rejected)!.stage).toBe('rejected');
+    // Admitted children and a year that ended less than a year ago keep everything.
+    expect(by.get(ids.admitted)).toMatchObject({ erasedAt: null, firstName: 'Kabir' });
+    expect(by.get(ids.recent)).toMatchObject({ erasedAt: null, guardianPhone: '9822222222' });
+
+    const audit = await t.db.auditLog.findFirstOrThrow({
+      where: { action: 'admissions.application.erase' },
+    });
+    expect(audit.actorId).toBeNull();
+    expect(JSON.stringify(audit.after)).not.toMatch(/Kabir|Lata|98222/);
+    expect(audit.after).toEqual({ years: [{ yearId: oldYear, count: 2 }] });
+
+    // Running again changes nothing and logs nothing.
+    await run();
+    expect(await t.db.auditLog.count({ where: { action: 'admissions.application.erase' } })).toBe(
+      1,
+    );
+  });
+
+  it('the register shows it as erased, with no moves; it can’t be changed or moved', async () => {
+    const list = await ok(api('GET', `/admissions/applications?yearId=${oldYear}`, office));
+    const a = list.data.find((x: { id: string }) => x.id === ids.open);
+    expect(a).toMatchObject({ number: 'A-0002', firstName: null, guardianPhone: null, moves: [] });
+    expect(a.erasedAt).toEqual(expect.any(String));
+    expect(list.counts).toMatchObject({ all: 3, applied: 1, rejected: 1, admitted: 1 });
+    // Searching by the old mobile finds only the admitted one.
+    expect(
+      (await ok(api('GET', `/admissions/applications?yearId=${oldYear}&q=9822222222`, office)))
+        .data,
+    ).toHaveLength(1);
+    expect(
+      (await api('PATCH', `/admissions/applications/${ids.open}`, office, { note: 'x' }))
+        .statusCode,
+    ).toBe(409);
+    expect(
+      (
+        await api('POST', `/admissions/applications/${ids.rejected}/stage`, office, {
+          stage: 'applied',
+          note: 'Reopen',
+        })
+      ).statusCode,
+    ).toBe(409);
+  });
+
+  it('deletes public form codes older than 30 days', async () => {
+    await t.db.admissionFormCode.deleteMany();
+    const code = (days: number) =>
+      t.db.admissionFormCode.create({
+        data: {
+          schoolId: t.schoolId,
+          phone: '9844444444',
+          codeHash: 'x',
+          expiresAt: new Date(),
+          createdAt: new Date(Date.now() - days * 86_400_000),
+        },
+      });
+    await code(31);
+    const kept = await code(29);
+    await run();
+    expect((await t.db.admissionFormCode.findMany()).map((c) => c.id)).toEqual([kept.id]);
   });
 });

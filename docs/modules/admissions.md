@@ -1,7 +1,7 @@
 # Module: `admissions` — Admissions
 
-- **Status:** In progress (slices 1–4)
-- **Phase:** 6 · **Owner:** EakPustak · **Version:** 0.4.0
+- **Status:** In progress (slices 1–5)
+- **Phase:** 6 · **Owner:** EakPustak · **Version:** 0.5.0
 - **Group:** lifecycle
 - **Depends on:** `academics`, `students`, `core.settings`, `core.notifications`, `core.rbac`, `core.auth` (SMS sender) · **Optional with:** `fees` (later slices)
 
@@ -43,7 +43,13 @@ Run the new session's admissions inside the app instead of a register and a spre
 - Parents open `/apply` without signing in, choose the class, give the child's name, date of birth and gender, their own name, relation and (optional) email, previous school and a note, get an **SMS code** on their mobile, tick the **consent** and send. The application arrives as **Applied** (Online form) with the wording they agreed to and when; the office and principal get an in-app note (number and class only).
 - Limits (§13 (20)): codes 3 per mobile and 10 per address an hour, valid 10 minutes with 3 tries; up to 3 applications per mobile a year; the same child, mobile and class only once.
 
-**Out (for now):** erasing details of applications that never became students (slice 5), the form fee and the admission fee (slice 6), notifications to parents, documents and photos, interviews scheduling, reports.
+**In (slice 5, erasure):**
+
+- Once a year has passed since an admission year ended, a nightly run erases the child's and parent's details of its applications that never became students (still open, waitlisted, rejected or withdrawn). The number, class, stage, how it came, the consent wording and time, and the dates stay, so the counts are unchanged. Admitted applications keep everything (the student has it).
+- An erased application shows **Details erased** with the date, and can't be changed or moved.
+- The same run deletes the online form's mobile codes after 30 days.
+
+**Out (for now):** the form fee and the admission fee (slice 6), notifications to parents, documents and photos, interviews scheduling, reports.
 
 ## 4. Screens
 
@@ -60,6 +66,7 @@ Run the new session's admissions inside the app instead of a register and a spre
 - **`adm_applications`** (RLS): `id`, `school_id`, `year_id` → `academic_years`, `class_id` → `classes` (of that year), `seq` (unique per school and year), `stage` (enquiry | applied | test | offered | waitlisted | rejected | withdrawn; DB check), `source` (walk_in | phone | online), child `first_name`, `last_name`, `dob`, `gender`, `previous_school`, parent `guardian_name`, `guardian_relation`, `guardian_phone` (10 digits), `guardian_email`, `note`, `stage_note`, `stage_changed_at`, `stage_changed_by`, `created_by`, `updated_by`, timestamps. Child and parent fields are `@pii`. Indexes (school, year, stage), (school, year, class).
 - **`adm_class_plans`** (RLS, slice 2): `id`, `school_id`, `year_id` → `academic_years`, `class_id` → `classes`, `seats` (null = no limit; check 0–2000), `test` (default false), `updated_by`, timestamps; unique (school, year, class). No row = no limit and no test.
 - Slice 4: `adm_applications.consent_text`, `consented_at` (both or neither; online needs them). **`adm_settings`** (one per school): `form_enabled`, `form_year_id` → `academic_years`, `intro`, `consent_text`. **`adm_form_codes`**: `phone`, `code_hash` (HMAC), `attempts`, `expires_at`, `used_at`, `ip`, `created_at`; for the limits, deleted after 30 days (slice 5's daily job).
+- Slice 5: `adm_applications.erased_at`; child and parent columns are null once erased (`first_name`, `guardian_name`, `guardian_relation`, `guardian_phone` are nullable). Checks: not erased ⇒ the required details are there; erased ⇒ every detail column is null and the stage isn't admitted.
 - Slice 3: `adm_applications.student_id` (unique, no FK across modules), stage `admitted`; check admitted ⇔ student_id set.
 
 ## 6. API
@@ -94,7 +101,7 @@ The module is off until the school turns it on. Seats and the test stage per cla
 
 ## 10. Jobs / integrations
 
-None.
+- **`admissions.erase`**, daily per school after 03:00 IST (platform scheduler, ADR-022): erases the details of applications never admitted whose year ended more than a year ago (§13 (19), (24)–(27)), and deletes `adm_form_codes` older than 30 days. Idempotent; doesn't run while the module is off.
 
 ## 11. Dashboard widgets & ⌘K commands
 
@@ -127,6 +134,13 @@ Decided 2026-12-11 for the online form (slice 4) and erasure (slice 5):
 19. **Erasure:** child and parent details of applications that never became students (rejected, withdrawn, or still open) are erased one year after their admission year ends; the number, class, stage and dates stay for counts (slice 5).
 20. **Limits:** codes 3 per mobile and 10 per address an hour, valid 10 minutes, 3 tries; up to 3 online applications per mobile a year; the same child (name), mobile and class only once.
 
+Applied in slice 5 (2026-12-12):
+
+24. "A year after the year ends": the run erases applications of years whose end date is more than a year before today (IST); a 29 February counts back to 28 February.
+25. Erased: child first and last name, date of birth, gender, previous school; parent name, relation, mobile, email; the note and the last move's note. Kept: number, year, class, stage, source, consent wording and time, who moved it last and when, created and changed dates, and `erased_at`.
+26. Erased applications can't be changed, moved or admitted (409); the register shows Details erased. Audit logs and notifications already hold no names, so nothing else is erased.
+27. One audit entry per school and run (`admissions.application.erase`, no actor) with the count per year; none when nothing was erased.
+
 Applied in slice 4:
 
 21. The form is for one year at a time (this year or a later one), with all that year's classes. It closes by itself (404) when the module is off, the form is off or the year has ended.
@@ -150,6 +164,7 @@ Applied in slice 2 (2026-12-11):
 
 ## 14. Changelog
 
+- 0.5.0 — slice 5: nightly erasure of applications never admitted a year after their year ends; old form codes deleted.
 - 0.4.0 — slice 4: public online form with SMS code, school consent, limits; Online form card.
 - 0.3.0 — slice 3: admit an offered application as a student (current or later year), Admitted stage.
 - 0.2.0 — slice 2: seats per class with the principal's override, Test / interview per class.

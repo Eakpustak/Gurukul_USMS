@@ -74495,7 +74495,16 @@
                             ]
                           },
                           "firstName": {
-                            "type": "string"
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "erasedAt": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           },
                           "lastName": {
                             "type": [
@@ -74531,20 +74540,33 @@
                             ]
                           },
                           "guardianName": {
-                            "type": "string"
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           },
                           "guardianRelation": {
-                            "type": "string",
-                            "enum": [
-                              "father",
-                              "mother",
-                              "guardian",
-                              "grandparent",
-                              "other"
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "father",
+                                  "mother",
+                                  "guardian",
+                                  "grandparent",
+                                  "other"
+                                ]
+                              },
+                              {
+                                "type": "null"
+                              }
                             ]
                           },
                           "guardianPhone": {
-                            "type": "string"
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           },
                           "guardianEmail": {
                             "type": [
@@ -74670,6 +74692,7 @@
                           "stage",
                           "source",
                           "firstName",
+                          "erasedAt",
                           "lastName",
                           "dob",
                           "gender",
@@ -74928,7 +74951,16 @@
                       ]
                     },
                     "firstName": {
-                      "type": "string"
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "erasedAt": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "lastName": {
                       "type": [
@@ -74964,20 +74996,33 @@
                       ]
                     },
                     "guardianName": {
-                      "type": "string"
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "guardianRelation": {
-                      "type": "string",
-                      "enum": [
-                        "father",
-                        "mother",
-                        "guardian",
-                        "grandparent",
-                        "other"
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "father",
+                            "mother",
+                            "guardian",
+                            "grandparent",
+                            "other"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
                       ]
                     },
                     "guardianPhone": {
-                      "type": "string"
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "guardianEmail": {
                       "type": [
@@ -75103,6 +75148,7 @@
                     "stage",
                     "source",
                     "firstName",
+                    "erasedAt",
                     "lastName",
                     "dob",
                     "gender",
@@ -75198,7 +75244,16 @@
                       ]
                     },
                     "firstName": {
-                      "type": "string"
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "erasedAt": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "lastName": {
                       "type": [
@@ -75234,20 +75289,33 @@
                       ]
                     },
                     "guardianName": {
-                      "type": "string"
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "guardianRelation": {
-                      "type": "string",
-                      "enum": [
-                        "father",
-                        "mother",
-                        "guardian",
-                        "grandparent",
-                        "other"
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "father",
+                            "mother",
+                            "guardian",
+                            "grandparent",
+                            "other"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
                       ]
                     },
                     "guardianPhone": {
-                      "type": "string"
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "guardianEmail": {
                       "type": [
@@ -75373,6 +75441,7 @@
                     "stage",
                     "source",
                     "firstName",
+                    "erasedAt",
                     "lastName",
                     "dob",
                     "gender",
@@ -75544,7 +75613,16 @@
                       ]
                     },
                     "firstName": {
-                      "type": "string"
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "erasedAt": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "lastName": {
                       "type": [
@@ -75580,20 +75658,33 @@
                       ]
                     },
                     "guardianName": {
-                      "type": "string"
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "guardianRelation": {
-                      "type": "string",
-                      "enum": [
-                        "father",
-                        "mother",
-                        "guardian",
-                        "grandparent",
-                        "other"
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "father",
+                            "mother",
+                            "guardian",
+                            "grandparent",
+                            "other"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
                       ]
                     },
                     "guardianPhone": {
-                      "type": "string"
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "guardianEmail": {
                       "type": [
@@ -75719,6 +75810,7 @@
                     "stage",
                     "source",
                     "firstName",
+                    "erasedAt",
                     "lastName",
                     "dob",
                     "gender",
@@ -75852,7 +75944,16 @@
                       ]
                     },
                     "firstName": {
-                      "type": "string"
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "erasedAt": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "lastName": {
                       "type": [
@@ -75888,20 +75989,33 @@
                       ]
                     },
                     "guardianName": {
-                      "type": "string"
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "guardianRelation": {
-                      "type": "string",
-                      "enum": [
-                        "father",
-                        "mother",
-                        "guardian",
-                        "grandparent",
-                        "other"
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "father",
+                            "mother",
+                            "guardian",
+                            "grandparent",
+                            "other"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
                       ]
                     },
                     "guardianPhone": {
-                      "type": "string"
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "guardianEmail": {
                       "type": [
@@ -76027,6 +76141,7 @@
                     "stage",
                     "source",
                     "firstName",
+                    "erasedAt",
                     "lastName",
                     "dob",
                     "gender",
@@ -76180,7 +76295,16 @@
                       ]
                     },
                     "firstName": {
-                      "type": "string"
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "erasedAt": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "lastName": {
                       "type": [
@@ -76216,20 +76340,33 @@
                       ]
                     },
                     "guardianName": {
-                      "type": "string"
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "guardianRelation": {
-                      "type": "string",
-                      "enum": [
-                        "father",
-                        "mother",
-                        "guardian",
-                        "grandparent",
-                        "other"
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "father",
+                            "mother",
+                            "guardian",
+                            "grandparent",
+                            "other"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
                       ]
                     },
                     "guardianPhone": {
-                      "type": "string"
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "guardianEmail": {
                       "type": [
@@ -76355,6 +76492,7 @@
                     "stage",
                     "source",
                     "firstName",
+                    "erasedAt",
                     "lastName",
                     "dob",
                     "gender",

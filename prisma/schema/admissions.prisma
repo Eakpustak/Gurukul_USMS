@@ -19,7 +19,8 @@ model AdmissionApplication {
   /// walk_in | phone | online (DB check).
   source           String       @default("walk_in")
   /// @pii
-  firstName        String       @map("first_name")
+  /// Null once erased (erased_at).
+  firstName        String?      @map("first_name")
   /// @pii
   lastName         String?      @map("last_name")
   /// @pii
@@ -27,10 +28,10 @@ model AdmissionApplication {
   gender           String?
   previousSchool   String?      @map("previous_school")
   /// @pii
-  guardianName     String       @map("guardian_name")
-  guardianRelation String       @map("guardian_relation")
+  guardianName     String?      @map("guardian_name")
+  guardianRelation String?      @map("guardian_relation")
   /// @pii 10-digit mobile.
-  guardianPhone    String       @map("guardian_phone")
+  guardianPhone    String?      @map("guardian_phone")
   /// @pii
   guardianEmail    String?      @map("guardian_email")
   /// @pii free text from the office.
@@ -42,6 +43,9 @@ model AdmissionApplication {
   consentedAt      DateTime?    @map("consented_at") @db.Timestamptz
   /// The student made from it (students module; no FK across modules).
   studentId        String?      @unique @map("student_id") @db.Uuid
+  /// When the child and parent details were erased (§13 (19)): never admitted, a year after its
+  /// year ended. Number, class, stage, source, consent and dates stay. DB checks keep it whole.
+  erasedAt         DateTime?    @map("erased_at") @db.Timestamptz
   stageChangedAt   DateTime     @default(now()) @map("stage_changed_at") @db.Timestamptz
   stageChangedBy   String?      @map("stage_changed_by") @db.Uuid
   createdBy        String?      @map("created_by") @db.Uuid

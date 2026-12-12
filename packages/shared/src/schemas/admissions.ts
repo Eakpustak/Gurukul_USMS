@@ -129,14 +129,17 @@ export const ApplicationSchema = z.object({
   classLabel: z.string(),
   stage: z.enum(ADMISSION_STAGES),
   source: z.enum(ADMISSION_SOURCES),
-  firstName: z.string(),
+  /** Child and parent details are null once erased (`erasedAt`). */
+  firstName: z.string().nullable(),
+  /** When the details were erased (§13 (19)): never admitted, a year after its year ended. */
+  erasedAt: z.string().nullable(),
   lastName: z.string().nullable(),
   dob: z.string().nullable(),
   gender: z.enum(GENDERS).nullable(),
   previousSchool: z.string().nullable(),
-  guardianName: z.string(),
-  guardianRelation: z.enum(RELATIONS),
-  guardianPhone: z.string(),
+  guardianName: z.string().nullable(),
+  guardianRelation: z.enum(RELATIONS).nullable(),
+  guardianPhone: z.string().nullable(),
   guardianEmail: z.string().nullable(),
   note: z.string().nullable(),
   /** The note given with the last move. */
