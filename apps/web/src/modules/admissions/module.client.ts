@@ -19,6 +19,7 @@ export default defineClientModule({
       component: () => import('./routes/AdmissionsPage'),
     },
   ],
+  publicRoutes: [{ path: '/apply', component: () => import('./routes/ApplyPage') }],
   widgets: {},
   commands: [
     {

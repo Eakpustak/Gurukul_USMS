@@ -1,4 +1,5 @@
 import {
+  Award,
   Bell,
   Blocks,
   CalendarCheck,
@@ -40,6 +41,7 @@ const ICONS: Record<string, LucideIcon> = {
   'graduation-cap': GraduationCap,
   'book-open-text': BookOpenText,
   'user-plus': UserPlus,
+  award: Award,
   'id-card': IdCard,
   'key-round': KeyRound,
   lamp: Lamp,

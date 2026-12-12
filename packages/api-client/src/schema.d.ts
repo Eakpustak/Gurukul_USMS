@@ -13734,7 +13734,13 @@ export interface paths {
                                     name: string;
                                     admissionNo: string;
                                     classLabel: string | null;
-                                };
+                                } | null;
+                                form: {
+                                    /** Format: uuid */
+                                    applicationId: string;
+                                    forText: string;
+                                    receivedFrom: string | null;
+                                } | null;
                                 /** Format: uuid */
                                 yearId: string;
                                 /** @enum {string} */
@@ -13833,7 +13839,13 @@ export interface paths {
                                 name: string;
                                 admissionNo: string;
                                 classLabel: string | null;
-                            };
+                            } | null;
+                            form: {
+                                /** Format: uuid */
+                                applicationId: string;
+                                forText: string;
+                                receivedFrom: string | null;
+                            } | null;
                             /** Format: uuid */
                             yearId: string;
                             /** @enum {string} */
@@ -13923,7 +13935,13 @@ export interface paths {
                                 name: string;
                                 admissionNo: string;
                                 classLabel: string | null;
-                            };
+                            } | null;
+                            form: {
+                                /** Format: uuid */
+                                applicationId: string;
+                                forText: string;
+                                receivedFrom: string | null;
+                            } | null;
                             /** Format: uuid */
                             yearId: string;
                             /** @enum {string} */
@@ -14015,7 +14033,13 @@ export interface paths {
                                 name: string;
                                 admissionNo: string;
                                 classLabel: string | null;
-                            };
+                            } | null;
+                            form: {
+                                /** Format: uuid */
+                                applicationId: string;
+                                forText: string;
+                                receivedFrom: string | null;
+                            } | null;
                             /** Format: uuid */
                             yearId: string;
                             /** @enum {string} */
@@ -14117,7 +14141,13 @@ export interface paths {
                                 name: string;
                                 admissionNo: string;
                                 classLabel: string | null;
-                            };
+                            } | null;
+                            form: {
+                                /** Format: uuid */
+                                applicationId: string;
+                                forText: string;
+                                receivedFrom: string | null;
+                            } | null;
                             /** Format: uuid */
                             yearId: string;
                             /** @enum {string} */
@@ -14215,7 +14245,13 @@ export interface paths {
                                 name: string;
                                 admissionNo: string;
                                 classLabel: string | null;
-                            };
+                            } | null;
+                            form: {
+                                /** Format: uuid */
+                                applicationId: string;
+                                forText: string;
+                                receivedFrom: string | null;
+                            } | null;
                             /** Format: uuid */
                             yearId: string;
                             /** @enum {string} */
@@ -14313,7 +14349,13 @@ export interface paths {
                                 name: string;
                                 admissionNo: string;
                                 classLabel: string | null;
-                            };
+                            } | null;
+                            form: {
+                                /** Format: uuid */
+                                applicationId: string;
+                                forText: string;
+                                receivedFrom: string | null;
+                            } | null;
                             /** Format: uuid */
                             yearId: string;
                             /** @enum {string} */
@@ -14405,7 +14447,13 @@ export interface paths {
                                 name: string;
                                 admissionNo: string;
                                 classLabel: string | null;
-                            };
+                            } | null;
+                            form: {
+                                /** Format: uuid */
+                                applicationId: string;
+                                forText: string;
+                                receivedFrom: string | null;
+                            } | null;
                             /** Format: uuid */
                             yearId: string;
                             /** @enum {string} */
@@ -15421,7 +15469,13 @@ export interface paths {
                                 name: string;
                                 admissionNo: string;
                                 classLabel: string | null;
-                            };
+                            } | null;
+                            form: {
+                                /** Format: uuid */
+                                applicationId: string;
+                                forText: string;
+                                receivedFrom: string | null;
+                            } | null;
                             /** Format: uuid */
                             yearId: string;
                             /** @enum {string} */
@@ -17430,7 +17484,7 @@ export interface paths {
                                     name: string;
                                     admissionNo: string;
                                     classLabel: string | null;
-                                };
+                                } | null;
                                 /** @enum {string} */
                                 provider: "razorpay" | "cashfree" | "phonepe";
                                 installments: string[];
@@ -25705,15 +25759,15 @@ export interface paths {
                                 stage: "enquiry" | "applied" | "test" | "offered" | "admitted" | "waitlisted" | "rejected" | "withdrawn";
                                 /** @enum {string} */
                                 source: "walk_in" | "phone" | "online";
-                                firstName: string;
+                                firstName: string | null;
+                                erasedAt: string | null;
                                 lastName: string | null;
                                 dob: string | null;
                                 gender: ("male" | "female" | "other") | null;
                                 previousSchool: string | null;
-                                guardianName: string;
-                                /** @enum {string} */
-                                guardianRelation: "father" | "mother" | "guardian" | "grandparent" | "other";
-                                guardianPhone: string;
+                                guardianName: string | null;
+                                guardianRelation: ("father" | "mother" | "guardian" | "grandparent" | "other") | null;
+                                guardianPhone: string | null;
                                 guardianEmail: string | null;
                                 note: string | null;
                                 stageNote: string | null;
@@ -25726,6 +25780,22 @@ export interface paths {
                                     admitted: number;
                                 };
                                 studentId: string | null;
+                                formFee: {
+                                    amountPaise: number | null;
+                                    receipt: {
+                                        /** Format: uuid */
+                                        paymentId: string;
+                                        receiptNo: string;
+                                        amountPaise: number;
+                                        /** @enum {string} */
+                                        mode: "cash" | "upi" | "card" | "online";
+                                        paidAt: string;
+                                    } | null;
+                                };
+                                consent: {
+                                    text: string;
+                                    at: string;
+                                } | null;
                                 createdAt: string;
                             }[];
                             counts: {
@@ -25807,15 +25877,15 @@ export interface paths {
                             stage: "enquiry" | "applied" | "test" | "offered" | "admitted" | "waitlisted" | "rejected" | "withdrawn";
                             /** @enum {string} */
                             source: "walk_in" | "phone" | "online";
-                            firstName: string;
+                            firstName: string | null;
+                            erasedAt: string | null;
                             lastName: string | null;
                             dob: string | null;
                             gender: ("male" | "female" | "other") | null;
                             previousSchool: string | null;
-                            guardianName: string;
-                            /** @enum {string} */
-                            guardianRelation: "father" | "mother" | "guardian" | "grandparent" | "other";
-                            guardianPhone: string;
+                            guardianName: string | null;
+                            guardianRelation: ("father" | "mother" | "guardian" | "grandparent" | "other") | null;
+                            guardianPhone: string | null;
                             guardianEmail: string | null;
                             note: string | null;
                             stageNote: string | null;
@@ -25828,6 +25898,22 @@ export interface paths {
                                 admitted: number;
                             };
                             studentId: string | null;
+                            formFee: {
+                                amountPaise: number | null;
+                                receipt: {
+                                    /** Format: uuid */
+                                    paymentId: string;
+                                    receiptNo: string;
+                                    amountPaise: number;
+                                    /** @enum {string} */
+                                    mode: "cash" | "upi" | "card" | "online";
+                                    paidAt: string;
+                                } | null;
+                            };
+                            consent: {
+                                text: string;
+                                at: string;
+                            } | null;
                             createdAt: string;
                         };
                     };
@@ -25878,15 +25964,15 @@ export interface paths {
                             stage: "enquiry" | "applied" | "test" | "offered" | "admitted" | "waitlisted" | "rejected" | "withdrawn";
                             /** @enum {string} */
                             source: "walk_in" | "phone" | "online";
-                            firstName: string;
+                            firstName: string | null;
+                            erasedAt: string | null;
                             lastName: string | null;
                             dob: string | null;
                             gender: ("male" | "female" | "other") | null;
                             previousSchool: string | null;
-                            guardianName: string;
-                            /** @enum {string} */
-                            guardianRelation: "father" | "mother" | "guardian" | "grandparent" | "other";
-                            guardianPhone: string;
+                            guardianName: string | null;
+                            guardianRelation: ("father" | "mother" | "guardian" | "grandparent" | "other") | null;
+                            guardianPhone: string | null;
                             guardianEmail: string | null;
                             note: string | null;
                             stageNote: string | null;
@@ -25899,6 +25985,22 @@ export interface paths {
                                 admitted: number;
                             };
                             studentId: string | null;
+                            formFee: {
+                                amountPaise: number | null;
+                                receipt: {
+                                    /** Format: uuid */
+                                    paymentId: string;
+                                    receiptNo: string;
+                                    amountPaise: number;
+                                    /** @enum {string} */
+                                    mode: "cash" | "upi" | "card" | "online";
+                                    paidAt: string;
+                                } | null;
+                            };
+                            consent: {
+                                text: string;
+                                at: string;
+                            } | null;
                             createdAt: string;
                         };
                     };
@@ -25959,15 +26061,15 @@ export interface paths {
                             stage: "enquiry" | "applied" | "test" | "offered" | "admitted" | "waitlisted" | "rejected" | "withdrawn";
                             /** @enum {string} */
                             source: "walk_in" | "phone" | "online";
-                            firstName: string;
+                            firstName: string | null;
+                            erasedAt: string | null;
                             lastName: string | null;
                             dob: string | null;
                             gender: ("male" | "female" | "other") | null;
                             previousSchool: string | null;
-                            guardianName: string;
-                            /** @enum {string} */
-                            guardianRelation: "father" | "mother" | "guardian" | "grandparent" | "other";
-                            guardianPhone: string;
+                            guardianName: string | null;
+                            guardianRelation: ("father" | "mother" | "guardian" | "grandparent" | "other") | null;
+                            guardianPhone: string | null;
                             guardianEmail: string | null;
                             note: string | null;
                             stageNote: string | null;
@@ -25980,6 +26082,22 @@ export interface paths {
                                 admitted: number;
                             };
                             studentId: string | null;
+                            formFee: {
+                                amountPaise: number | null;
+                                receipt: {
+                                    /** Format: uuid */
+                                    paymentId: string;
+                                    receiptNo: string;
+                                    amountPaise: number;
+                                    /** @enum {string} */
+                                    mode: "cash" | "upi" | "card" | "online";
+                                    paidAt: string;
+                                } | null;
+                            };
+                            consent: {
+                                text: string;
+                                at: string;
+                            } | null;
                             createdAt: string;
                         };
                     };
@@ -26038,15 +26156,15 @@ export interface paths {
                             stage: "enquiry" | "applied" | "test" | "offered" | "admitted" | "waitlisted" | "rejected" | "withdrawn";
                             /** @enum {string} */
                             source: "walk_in" | "phone" | "online";
-                            firstName: string;
+                            firstName: string | null;
+                            erasedAt: string | null;
                             lastName: string | null;
                             dob: string | null;
                             gender: ("male" | "female" | "other") | null;
                             previousSchool: string | null;
-                            guardianName: string;
-                            /** @enum {string} */
-                            guardianRelation: "father" | "mother" | "guardian" | "grandparent" | "other";
-                            guardianPhone: string;
+                            guardianName: string | null;
+                            guardianRelation: ("father" | "mother" | "guardian" | "grandparent" | "other") | null;
+                            guardianPhone: string | null;
                             guardianEmail: string | null;
                             note: string | null;
                             stageNote: string | null;
@@ -26059,6 +26177,22 @@ export interface paths {
                                 admitted: number;
                             };
                             studentId: string | null;
+                            formFee: {
+                                amountPaise: number | null;
+                                receipt: {
+                                    /** Format: uuid */
+                                    paymentId: string;
+                                    receiptNo: string;
+                                    amountPaise: number;
+                                    /** @enum {string} */
+                                    mode: "cash" | "upi" | "card" | "online";
+                                    paidAt: string;
+                                } | null;
+                            };
+                            consent: {
+                                text: string;
+                                at: string;
+                            } | null;
                             createdAt: string;
                         };
                     };
@@ -26126,15 +26260,15 @@ export interface paths {
                             stage: "enquiry" | "applied" | "test" | "offered" | "admitted" | "waitlisted" | "rejected" | "withdrawn";
                             /** @enum {string} */
                             source: "walk_in" | "phone" | "online";
-                            firstName: string;
+                            firstName: string | null;
+                            erasedAt: string | null;
                             lastName: string | null;
                             dob: string | null;
                             gender: ("male" | "female" | "other") | null;
                             previousSchool: string | null;
-                            guardianName: string;
-                            /** @enum {string} */
-                            guardianRelation: "father" | "mother" | "guardian" | "grandparent" | "other";
-                            guardianPhone: string;
+                            guardianName: string | null;
+                            guardianRelation: ("father" | "mother" | "guardian" | "grandparent" | "other") | null;
+                            guardianPhone: string | null;
                             guardianEmail: string | null;
                             note: string | null;
                             stageNote: string | null;
@@ -26147,7 +26281,543 @@ export interface paths {
                                 admitted: number;
                             };
                             studentId: string | null;
+                            formFee: {
+                                amountPaise: number | null;
+                                receipt: {
+                                    /** Format: uuid */
+                                    paymentId: string;
+                                    receiptNo: string;
+                                    amountPaise: number;
+                                    /** @enum {string} */
+                                    mode: "cash" | "upi" | "card" | "online";
+                                    paidAt: string;
+                                } | null;
+                            };
+                            consent: {
+                                text: string;
+                                at: string;
+                            } | null;
                             createdAt: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admissions/applications/{id}/form-fee": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Take the class’s admission form fee at the counter (needs fees:payment:collect) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        mode: "cash" | "upi" | "card";
+                        reference?: string | null;
+                        /** Format: uuid */
+                        idempotencyKey: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            number: string;
+                            /** Format: uuid */
+                            yearId: string;
+                            /** Format: uuid */
+                            classId: string;
+                            classLabel: string;
+                            /** @enum {string} */
+                            stage: "enquiry" | "applied" | "test" | "offered" | "admitted" | "waitlisted" | "rejected" | "withdrawn";
+                            /** @enum {string} */
+                            source: "walk_in" | "phone" | "online";
+                            firstName: string | null;
+                            erasedAt: string | null;
+                            lastName: string | null;
+                            dob: string | null;
+                            gender: ("male" | "female" | "other") | null;
+                            previousSchool: string | null;
+                            guardianName: string | null;
+                            guardianRelation: ("father" | "mother" | "guardian" | "grandparent" | "other") | null;
+                            guardianPhone: string | null;
+                            guardianEmail: string | null;
+                            note: string | null;
+                            stageNote: string | null;
+                            stageChangedAt: string;
+                            stageChangedBy: string | null;
+                            moves: ("enquiry" | "applied" | "test" | "offered" | "admitted" | "waitlisted" | "rejected" | "withdrawn")[];
+                            seats: {
+                                total: number | null;
+                                offered: number;
+                                admitted: number;
+                            };
+                            studentId: string | null;
+                            formFee: {
+                                amountPaise: number | null;
+                                receipt: {
+                                    /** Format: uuid */
+                                    paymentId: string;
+                                    receiptNo: string;
+                                    amountPaise: number;
+                                    /** @enum {string} */
+                                    mode: "cash" | "upi" | "card" | "online";
+                                    paidAt: string;
+                                } | null;
+                            };
+                            consent: {
+                                text: string;
+                                at: string;
+                            } | null;
+                            createdAt: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admissions/form": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The public online form’s settings */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            enabled: boolean;
+                            yearId: string | null;
+                            intro: string | null;
+                            consentText: string | null;
+                            consentShown: string;
+                            path: string;
+                            canManage: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        /** Turn the public online form on or off; year, intro, consent (principal) */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        enabled: boolean;
+                        yearId: string | null;
+                        intro?: string | null;
+                        consentText?: string | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            enabled: boolean;
+                            yearId: string | null;
+                            intro: string | null;
+                            consentText: string | null;
+                            consentShown: string;
+                            path: string;
+                            canManage: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admissions/public/form": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Public: the school’s open admission form (no sign-in; 404 when closed) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            school: string;
+                            year: string;
+                            intro: string | null;
+                            consent: string;
+                            classes: {
+                                /** Format: uuid */
+                                id: string;
+                                label: string;
+                                formFeePaise: number | null;
+                                payOnline: boolean;
+                                onlineFeePaise: number;
+                            }[];
+                            codeLength: number;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admissions/public/code": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Public: send a code to the parent’s mobile */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        phone: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            ok: true;
+                            expiresIn: number;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admissions/public/applications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Public: apply with the mobile code and consent */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        phone: string;
+                        code: string;
+                        /** Format: uuid */
+                        classId: string;
+                        firstName: string;
+                        lastName?: string | null;
+                        /** Format: date */
+                        dob: string;
+                        /** @enum {string} */
+                        gender: "male" | "female" | "other";
+                        guardianName: string;
+                        /** @enum {string} */
+                        guardianRelation: "father" | "mother" | "guardian" | "grandparent" | "other";
+                        guardianEmail?: string | null;
+                        previousSchool?: string | null;
+                        note?: string | null;
+                        /** @enum {boolean} */
+                        consent: true;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            status: "sent";
+                            number: string;
+                            classLabel: string;
+                            formFeeDuePaise: number | null;
+                        } | {
+                            /** @enum {string} */
+                            status: "pay";
+                            /** Format: uuid */
+                            submissionId: string;
+                            classLabel: string;
+                            checkout: {
+                                /** Format: uuid */
+                                orderId: string;
+                                /** @enum {string} */
+                                provider: "razorpay" | "cashfree" | "phonepe";
+                                duesPaise: number;
+                                feePaise: number;
+                                totalPaise: number;
+                                installments: string[];
+                                checkout: {
+                                    keyId: string;
+                                    token: string | null;
+                                    sandbox: boolean;
+                                    providerOrderId: string;
+                                    amountPaise: number;
+                                    /** @enum {string} */
+                                    currency: "INR";
+                                    name: string;
+                                    description: string;
+                                };
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admissions/public/payments/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Public: where a form waiting for its fee stands (pending, sent, failed) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            status: "pending" | "sent" | "failed";
+                            number: string | null;
+                            classLabel: string;
+                            receiptNo: string | null;
+                            failureReason: string | null;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Public: open the form fee checkout again for a form waiting for it */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            status: "sent";
+                            number: string;
+                            classLabel: string;
+                            formFeeDuePaise: number | null;
+                        } | {
+                            /** @enum {string} */
+                            status: "pay";
+                            /** Format: uuid */
+                            submissionId: string;
+                            classLabel: string;
+                            checkout: {
+                                /** Format: uuid */
+                                orderId: string;
+                                /** @enum {string} */
+                                provider: "razorpay" | "cashfree" | "phonepe";
+                                duesPaise: number;
+                                feePaise: number;
+                                totalPaise: number;
+                                installments: string[];
+                                checkout: {
+                                    keyId: string;
+                                    token: string | null;
+                                    sandbox: boolean;
+                                    providerOrderId: string;
+                                    amountPaise: number;
+                                    /** @enum {string} */
+                                    currency: "INR";
+                                    name: string;
+                                    description: string;
+                                };
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admissions/public/payments/{id}/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Public: the checkout ended; verify the form fee with the gateway */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        providerPaymentId?: string;
+                        signature?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            status: "pending" | "sent" | "failed";
+                            number: string | null;
+                            classLabel: string;
+                            receiptNo: string | null;
+                            failureReason: string | null;
                         };
                     };
                 };
@@ -26194,6 +26864,7 @@ export interface paths {
                                 label: string;
                                 seats: number | null;
                                 test: boolean;
+                                formFeePaise: number | null;
                                 offered: number;
                                 admitted: number;
                                 waitlisted: number;
@@ -26222,6 +26893,7 @@ export interface paths {
                             classId: string;
                             seats: number | null;
                             test: boolean;
+                            formFeePaise?: number | null;
                         }[];
                     };
                 };
@@ -26243,6 +26915,7 @@ export interface paths {
                                 label: string;
                                 seats: number | null;
                                 test: boolean;
+                                formFeePaise: number | null;
                                 offered: number;
                                 admitted: number;
                                 waitlisted: number;
@@ -26253,6 +26926,689 @@ export interface paths {
                 };
             };
         };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/certificates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Certificates register with counts */
+        get: {
+            parameters: {
+                query?: {
+                    status?: "requested" | "issued" | "declined" | "cancelled";
+                    type?: "bonafide" | "character";
+                    q?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                /** Format: uuid */
+                                id: string;
+                                /** @enum {string} */
+                                type: "bonafide" | "character";
+                                /** @enum {string} */
+                                status: "requested" | "issued" | "declined" | "cancelled";
+                                number: string | null;
+                                student: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                    admissionNo: string;
+                                };
+                                yearLabel: string;
+                                purpose: string | null;
+                                conduct: ("excellent" | "very_good" | "good" | "satisfactory") | null;
+                                remark: string | null;
+                                requestedBy: string | null;
+                                requestedAt: string;
+                                decidedBy: string | null;
+                                decidedAt: string | null;
+                                declineReason: string | null;
+                                cancelledBy: string | null;
+                                cancelledAt: string | null;
+                                cancelReason: string | null;
+                                verifyPath: string | null;
+                                content: {
+                                    studentName: string;
+                                    /** @enum {string} */
+                                    gender: "male" | "female" | "other";
+                                    /** Format: date */
+                                    dob: string;
+                                    admissionNo: string;
+                                    parent: {
+                                        /** @enum {string} */
+                                        relation: "son" | "daughter" | "ward";
+                                        name: string;
+                                    } | null;
+                                    classLabel: string | null;
+                                    yearLabel: string;
+                                    /** Format: date */
+                                    admittedOn: string;
+                                    leftOn: string | null;
+                                    purpose: string | null;
+                                    conduct: ("excellent" | "very_good" | "good" | "satisfactory") | null;
+                                    remark: string | null;
+                                } | null;
+                                school: {
+                                    name: string;
+                                    address: string | null;
+                                    phone: string | null;
+                                    affiliationNo: string | null;
+                                    udiseCode: string | null;
+                                } | null;
+                            }[];
+                            counts: {
+                                requested: number;
+                                issued: number;
+                                all: number;
+                            };
+                            canRequest: boolean;
+                            canApprove: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Prepare a certificate for the principal (or issue your own at once) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        studentId: string;
+                        /** @enum {string} */
+                        type: "bonafide" | "character";
+                        purpose?: string | null;
+                        conduct?: ("excellent" | "very_good" | "good" | "satisfactory") | null;
+                        remark?: string | null;
+                        issueNow?: boolean;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            /** @enum {string} */
+                            type: "bonafide" | "character";
+                            /** @enum {string} */
+                            status: "requested" | "issued" | "declined" | "cancelled";
+                            number: string | null;
+                            student: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                admissionNo: string;
+                            };
+                            yearLabel: string;
+                            purpose: string | null;
+                            conduct: ("excellent" | "very_good" | "good" | "satisfactory") | null;
+                            remark: string | null;
+                            requestedBy: string | null;
+                            requestedAt: string;
+                            decidedBy: string | null;
+                            decidedAt: string | null;
+                            declineReason: string | null;
+                            cancelledBy: string | null;
+                            cancelledAt: string | null;
+                            cancelReason: string | null;
+                            verifyPath: string | null;
+                            content: {
+                                studentName: string;
+                                /** @enum {string} */
+                                gender: "male" | "female" | "other";
+                                /** Format: date */
+                                dob: string;
+                                admissionNo: string;
+                                parent: {
+                                    /** @enum {string} */
+                                    relation: "son" | "daughter" | "ward";
+                                    name: string;
+                                } | null;
+                                classLabel: string | null;
+                                yearLabel: string;
+                                /** Format: date */
+                                admittedOn: string;
+                                leftOn: string | null;
+                                purpose: string | null;
+                                conduct: ("excellent" | "very_good" | "good" | "satisfactory") | null;
+                                remark: string | null;
+                            } | null;
+                            school: {
+                                name: string;
+                                address: string | null;
+                                phone: string | null;
+                                affiliationNo: string | null;
+                                udiseCode: string | null;
+                            } | null;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/certificates/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What a certificate for a student would print now */
+        get: {
+            parameters: {
+                query: {
+                    studentId: string;
+                    type: "bonafide" | "character";
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            studentName: string;
+                            /** @enum {string} */
+                            gender: "male" | "female" | "other";
+                            /** Format: date */
+                            dob: string;
+                            admissionNo: string;
+                            parent: {
+                                /** @enum {string} */
+                                relation: "son" | "daughter" | "ward";
+                                name: string;
+                            } | null;
+                            classLabel: string | null;
+                            yearLabel: string;
+                            /** Format: date */
+                            admittedOn: string;
+                            leftOn: string | null;
+                            purpose: string | null;
+                            conduct: ("excellent" | "very_good" | "good" | "satisfactory") | null;
+                            remark: string | null;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/certificates/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One certificate with what it prints */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            /** @enum {string} */
+                            type: "bonafide" | "character";
+                            /** @enum {string} */
+                            status: "requested" | "issued" | "declined" | "cancelled";
+                            number: string | null;
+                            student: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                admissionNo: string;
+                            };
+                            yearLabel: string;
+                            purpose: string | null;
+                            conduct: ("excellent" | "very_good" | "good" | "satisfactory") | null;
+                            remark: string | null;
+                            requestedBy: string | null;
+                            requestedAt: string;
+                            decidedBy: string | null;
+                            decidedAt: string | null;
+                            declineReason: string | null;
+                            cancelledBy: string | null;
+                            cancelledAt: string | null;
+                            cancelReason: string | null;
+                            verifyPath: string | null;
+                            content: {
+                                studentName: string;
+                                /** @enum {string} */
+                                gender: "male" | "female" | "other";
+                                /** Format: date */
+                                dob: string;
+                                admissionNo: string;
+                                parent: {
+                                    /** @enum {string} */
+                                    relation: "son" | "daughter" | "ward";
+                                    name: string;
+                                } | null;
+                                classLabel: string | null;
+                                yearLabel: string;
+                                /** Format: date */
+                                admittedOn: string;
+                                leftOn: string | null;
+                                purpose: string | null;
+                                conduct: ("excellent" | "very_good" | "good" | "satisfactory") | null;
+                                remark: string | null;
+                            } | null;
+                            school: {
+                                name: string;
+                                address: string | null;
+                                phone: string | null;
+                                affiliationNo: string | null;
+                                udiseCode: string | null;
+                            } | null;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/certificates/{id}/issue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Issue a requested certificate (principal) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            /** @enum {string} */
+                            type: "bonafide" | "character";
+                            /** @enum {string} */
+                            status: "requested" | "issued" | "declined" | "cancelled";
+                            number: string | null;
+                            student: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                admissionNo: string;
+                            };
+                            yearLabel: string;
+                            purpose: string | null;
+                            conduct: ("excellent" | "very_good" | "good" | "satisfactory") | null;
+                            remark: string | null;
+                            requestedBy: string | null;
+                            requestedAt: string;
+                            decidedBy: string | null;
+                            decidedAt: string | null;
+                            declineReason: string | null;
+                            cancelledBy: string | null;
+                            cancelledAt: string | null;
+                            cancelReason: string | null;
+                            verifyPath: string | null;
+                            content: {
+                                studentName: string;
+                                /** @enum {string} */
+                                gender: "male" | "female" | "other";
+                                /** Format: date */
+                                dob: string;
+                                admissionNo: string;
+                                parent: {
+                                    /** @enum {string} */
+                                    relation: "son" | "daughter" | "ward";
+                                    name: string;
+                                } | null;
+                                classLabel: string | null;
+                                yearLabel: string;
+                                /** Format: date */
+                                admittedOn: string;
+                                leftOn: string | null;
+                                purpose: string | null;
+                                conduct: ("excellent" | "very_good" | "good" | "satisfactory") | null;
+                                remark: string | null;
+                            } | null;
+                            school: {
+                                name: string;
+                                address: string | null;
+                                phone: string | null;
+                                affiliationNo: string | null;
+                                udiseCode: string | null;
+                            } | null;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/certificates/{id}/decline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Decline a requested certificate (principal) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        reason: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            /** @enum {string} */
+                            type: "bonafide" | "character";
+                            /** @enum {string} */
+                            status: "requested" | "issued" | "declined" | "cancelled";
+                            number: string | null;
+                            student: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                admissionNo: string;
+                            };
+                            yearLabel: string;
+                            purpose: string | null;
+                            conduct: ("excellent" | "very_good" | "good" | "satisfactory") | null;
+                            remark: string | null;
+                            requestedBy: string | null;
+                            requestedAt: string;
+                            decidedBy: string | null;
+                            decidedAt: string | null;
+                            declineReason: string | null;
+                            cancelledBy: string | null;
+                            cancelledAt: string | null;
+                            cancelReason: string | null;
+                            verifyPath: string | null;
+                            content: {
+                                studentName: string;
+                                /** @enum {string} */
+                                gender: "male" | "female" | "other";
+                                /** Format: date */
+                                dob: string;
+                                admissionNo: string;
+                                parent: {
+                                    /** @enum {string} */
+                                    relation: "son" | "daughter" | "ward";
+                                    name: string;
+                                } | null;
+                                classLabel: string | null;
+                                yearLabel: string;
+                                /** Format: date */
+                                admittedOn: string;
+                                leftOn: string | null;
+                                purpose: string | null;
+                                conduct: ("excellent" | "very_good" | "good" | "satisfactory") | null;
+                                remark: string | null;
+                            } | null;
+                            school: {
+                                name: string;
+                                address: string | null;
+                                phone: string | null;
+                                affiliationNo: string | null;
+                                udiseCode: string | null;
+                            } | null;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/certificates/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel an issued certificate (principal) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        reason: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            /** @enum {string} */
+                            type: "bonafide" | "character";
+                            /** @enum {string} */
+                            status: "requested" | "issued" | "declined" | "cancelled";
+                            number: string | null;
+                            student: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                admissionNo: string;
+                            };
+                            yearLabel: string;
+                            purpose: string | null;
+                            conduct: ("excellent" | "very_good" | "good" | "satisfactory") | null;
+                            remark: string | null;
+                            requestedBy: string | null;
+                            requestedAt: string;
+                            decidedBy: string | null;
+                            decidedAt: string | null;
+                            declineReason: string | null;
+                            cancelledBy: string | null;
+                            cancelledAt: string | null;
+                            cancelReason: string | null;
+                            verifyPath: string | null;
+                            content: {
+                                studentName: string;
+                                /** @enum {string} */
+                                gender: "male" | "female" | "other";
+                                /** Format: date */
+                                dob: string;
+                                admissionNo: string;
+                                parent: {
+                                    /** @enum {string} */
+                                    relation: "son" | "daughter" | "ward";
+                                    name: string;
+                                } | null;
+                                classLabel: string | null;
+                                yearLabel: string;
+                                /** Format: date */
+                                admittedOn: string;
+                                leftOn: string | null;
+                                purpose: string | null;
+                                conduct: ("excellent" | "very_good" | "good" | "satisfactory") | null;
+                                remark: string | null;
+                            } | null;
+                            school: {
+                                name: string;
+                                address: string | null;
+                                phone: string | null;
+                                affiliationNo: string | null;
+                                udiseCode: string | null;
+                            } | null;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/certificates/verify/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Check a certificate from its QR code (public, minimal details) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    code: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            school: string;
+                            /** @enum {string} */
+                            type: "bonafide" | "character";
+                            number: string;
+                            /** Format: date */
+                            issuedOn: string;
+                            /** @enum {string} */
+                            status: "valid" | "cancelled";
+                            student: string;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;

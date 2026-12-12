@@ -77,7 +77,8 @@ export function bankService(ctx: PlatformContext) {
   ) {
     const byYear = new Map<string, string[]>();
     for (const r of receipts)
-      byYear.set(r.academicYearId, [...(byYear.get(r.academicYearId) ?? []), r.studentId]);
+      if (r.studentId)
+        byYear.set(r.academicYearId, [...(byYear.get(r.academicYearId) ?? []), r.studentId]);
     const students = new Map<string, string>();
     for (const [yearId, ids] of byYear)
       for (const [id, s] of await studentsInYear(ctx.db, ids, yearId)) students.set(id, s.name);
@@ -92,7 +93,7 @@ export function bankService(ctx: PlatformContext) {
         date: ymd(new Date(r.paidAt!.getTime() + 5.5 * 3_600_000)),
         amountPaise: r.amountPaise + r.feePaise,
         mode: r.mode,
-        label: `${r.receiptNo} · ${students.get(r.studentId) ?? 'Student'} · ${PAYMENT_MODE_LABEL[r.mode as PaymentMode]}`,
+        label: `${r.receiptNo} · ${r.studentId ? (students.get(r.studentId) ?? 'Student') : (r.forText ?? 'Admission form')} · ${PAYMENT_MODE_LABEL[r.mode as PaymentMode]}`,
         reference: r.reference,
       })),
       ...deposits.map((d) => ({

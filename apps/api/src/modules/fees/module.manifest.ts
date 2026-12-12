@@ -8,7 +8,7 @@ export default defineModule<PlatformContext>({
   name: 'Fees & Payments',
   description:
     'Fee heads, structures, installments, concessions, dues, counter and online collection with receipts, the student ledger and day-end cashbook.',
-  version: '0.18.0',
+  version: '0.20.0',
   group: 'money',
   icon: 'wallet',
   defaultEnabled: false,
@@ -100,7 +100,7 @@ export default defineModule<PlatformContext>({
     },
   ],
   widgets: ['fees.today'],
-  events: { publishes: [], subscribes: [] },
+  events: { publishes: ['fees.form_fee.paid'], subscribes: [] },
   contract: { probe: { method: 'GET', url: '/api/v1/fees/heads' } },
   routes: feesRoutes,
 });

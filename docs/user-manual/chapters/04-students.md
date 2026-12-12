@@ -34,11 +34,15 @@ Open an application to move it along. You only see the moves that make sense fro
 
 Add a note with any move, for example the interview time; it shows with the stage. The tabs at the top count how many are at each stage, and you can filter by class or search by name, number or mobile. Only the office and the principal see admissions.
 
-### Seats and tests
+### Seats, tests and form fees
 
 The **Seats** card at the top shows, for each class, how many seats are offered and how many are left, how many are waitlisted and how many are still in progress. Click a class to see only its applications.
 
-The principal clicks **Set seats and tests** to enter the seats for each class (leave it blank for no limit) and to turn **Test / interview** on for the classes that test or interview their applicants. Classes without it go straight from Applied to an offer or the waitlist.
+The principal clicks **Set seats, tests and fees** to enter the seats for each class (leave it blank for no limit), to turn **Test / interview** on for the classes that test or interview their applicants, and to set the **form fee** in rupees (leave it blank for none). Classes without a test go straight from Applied to an offer or the waitlist.
+
+### Taking the form fee
+
+When a parent pays the form fee, open the application and, under **Form fee**, choose Cash, UPI or Card (a UPI or card transaction id is optional) and click **Take**. The receipt is numbered from your school's fee receipt series and counts in your day book and the fee collection report, under _Admission forms_. Click the receipt number to print it. The receipt names the parent who paid and the application number, not the child. The form fee is not refundable; if a receipt was made by mistake, the principal cancels it from the **Fee counter** with a reason, and you can take it again. Only staff who collect fees can take form fees. The admission fee isn't taken here: it is charged in the child's first installment once they are admitted, like any new student.
 
 When every seat in a class is offered, the app won't make another offer; waitlist the child instead. The principal can still make the offer with **Offer beyond seats**, and that is recorded. Offers that are withdrawn free their seat again.
 
@@ -48,7 +52,25 @@ When the parents accept the offer, open the application and click **Admit as stu
 
 The application shows **Admitted**, with a link to the student's profile, where you can add the rest of the details. A child admitted for next session is placed in next session's class only: they appear in **Students** with "joins" and the year, but not on this year's attendance registers or fees.
 
-> **Coming next:** an online form for parents, and form and admission fees.
+### The online admission form
+
+Parents can apply from their phone. The principal clicks **Set up** on the **Online form** card, turns on **Take applications online**, chooses the year, and can add a note for parents (last date, documents to bring). Parents agree to a consent before sending; you can write your own wording or keep the default.
+
+Share the link shown on the card (**Copy link**) on your website, WhatsApp or a poster. Parents choose the class, fill in the child's and their own details, get a code by SMS to confirm their mobile, tick the consent and send. They see their application number straight away.
+
+![The online admission form on a phone](../images/admissions-apply.png)
+
+Online applications arrive in the register as **Applied**, marked _Online form_, and the office and principal get a note in the app. The application shows the consent the parent agreed to and when. To stop misuse, one mobile can ask for 3 codes an hour and send up to 3 applications a year, and the same child can't be sent twice for the same class. Turn the form off when admissions close.
+
+> **Note:** SMS codes use your school's SMS setup. If SMS isn't set up, parents are asked to contact the office.
+
+### Old applications are erased
+
+Applications that never became students (still open, waitlisted, rejected or withdrawn) keep the child's and parent's details for a year after their admission year ends. After that, the app erases the names, date of birth, mobile, email and notes by itself; the application number, class and stage stay, so your counts don't change. An erased application shows **Details erased** and can't be changed. Admitted children keep everything on their student profile.
+
+### Form fees on the online form
+
+If your school takes fees online (**Fees → Online payments**, set up by the principal), parents applying for a class with a form fee pay it on the form itself: they see the fee (and your online charge, if you pass it on) and the button **Pay and send**. The application reaches your register only once the payment has gone through, with the receipt already on it. If the payment fails or the parent closes the payment page, nothing is sent; they can try again. Without online payments, the application is sent as usual and the parent is told to pay the form fee at the office.
 
 ## The student profile
 
@@ -65,6 +87,27 @@ The profile shows the student's details, their parents (tap to call or email), c
 **Students → ID cards** prints a section's cards, 10 to an A4 sheet at the standard card size, with photo, admission number, class, blood group, parent's phone and the school's details. Use your browser's print dialog, or "Save as PDF" for a file. The QR code holds only the admission number.
 
 ![ID cards ready to print](../images/id-cards.png)
+
+## Certificates
+
+**Certificates** makes Bonafide and Character certificates from the student's record, so nothing is typed by hand, and keeps a numbered register of every certificate the school gives out. Your school turns this on in **Modules**.
+
+1. The office clicks **New certificate**, chooses **Bonafide certificate** or **Character certificate** and finds the student (students who have left can have a Character certificate).
+2. For a Bonafide certificate, enter what it is for ("Opening a bank account", "Passport application"). For a Character certificate, choose the conduct and add a remark if you like. The box underneath shows exactly what will print.
+3. **Send to the principal.** The principal is told, opens it under **To approve** and clicks **Issue** (or **Decline** with a reason). The principal can also make one and **Issue now**.
+4. Once issued it gets its number, such as BC/2026-27/0001 (CC/… for Character certificates). Click **Open to print** and print it on A4, or "Save as PDF".
+
+![Certificates waiting for the principal](../images/certificates.png)
+
+What prints is fixed when the certificate is issued: changing the student's record later doesn't change a certificate already given. A Bonafide certificate is only for a student studying in the school this year.
+
+Every certificate carries a QR code. A bank, embassy or another school can scan it to see that your school issued it and whether it is still valid. They see only the school, the certificate's number, type and date, and the student's first name with the surname's initial, never the date of birth, parents or class.
+
+![A Bonafide certificate ready to print](../images/certificate-print.png)
+
+> **Tip:** If a certificate went out with a mistake, the principal opens it and clicks **Cancel certificate** with the reason, then issues a new one. The QR code on the old one will show it as cancelled, and its number is never used again.
+
+> **Coming next:** Transfer certificates.
 
 ## Importing students from Excel
 

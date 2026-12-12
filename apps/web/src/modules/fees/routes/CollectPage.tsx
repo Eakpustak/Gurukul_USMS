@@ -52,6 +52,9 @@ const CASHBOOK: string = '/fees/cashbook';
 const REPORTS: string = '/fees/reports';
 const ONLINE: string = '/fees/online';
 
+/** Who paid: the student, or the parent for an admission form fee. */
+const payer = (p: FeePayment) => p.student?.name ?? p.form?.receivedFrom ?? 'Admission form';
+
 const STATUS_TONE = {
   pending: 'warning',
   paid: 'success',
@@ -221,7 +224,7 @@ function CollectForm({ student, onDone }: { student: PickedStudent; onDone: () =
           setKey(crypto.randomUUID());
           if (p.receiptNo)
             toast.success(`Receipt ${p.receiptNo} · ${formatPaise(p.amountPaise)}`, {
-              description: `${p.student.name}, ${PAYMENT_MODE_LABEL[p.mode]}`,
+              description: `${payer(p)}, ${PAYMENT_MODE_LABEL[p.mode]}`,
               action: {
                 label: 'Print',
                 onClick: () => window.open(RECEIPT.replace('$id', p.id), '_blank'),
@@ -229,7 +232,7 @@ function CollectForm({ student, onDone }: { student: PickedStudent; onDone: () =
             });
           else
             toast.success(`${PAYMENT_MODE_LABEL[p.mode]} recorded, waiting to clear`, {
-              description: `${p.student.name}, ${formatPaise(p.amountPaise)}. The receipt is issued once it clears.`,
+              description: `${payer(p)}, ${formatPaise(p.amountPaise)}. The receipt is issued once it clears.`,
             });
           onDone();
         },
@@ -529,10 +532,11 @@ function PaymentList({ tab }: { tab: Tab }) {
                       ) : null}
                     </td>
                     <td className="px-4">
-                      <span className="font-medium">{p.student.name}</span>
+                      <span className="font-medium">{payer(p)}</span>
                       <span className="block text-xs text-muted">
-                        {p.student.admissionNo}
-                        {p.student.classLabel ? ` · ${p.student.classLabel}` : ''}
+                        {p.student
+                          ? `${p.student.admissionNo}${p.student.classLabel ? ` · ${p.student.classLabel}` : ''}`
+                          : p.form?.forText}
                       </span>
                     </td>
                     <td className="px-4">
@@ -578,7 +582,7 @@ function PaymentList({ tab }: { tab: Tab }) {
                               clear.mutate(p.id, {
                                 onSuccess: (r) =>
                                   toast.success(`Cleared: receipt ${r.receiptNo}`, {
-                                    description: `${r.student.name}, ${formatPaise(r.amountPaise)}`,
+                                    description: `${payer(r)}, ${formatPaise(r.amountPaise)}`,
                                   }),
                                 onError: (err) =>
                                   toast.error('Not cleared', { description: err.message }),
@@ -624,7 +628,7 @@ function BounceDialog({
   return (
     <Dialog open={p !== null} onOpenChange={(o) => (o ? undefined : onClose())}>
       <DialogContent
-        title={p ? `${PAYMENT_MODE_LABEL[p.mode]} from ${p.student.name} bounced?` : 'Bounced?'}
+        title={p ? `${PAYMENT_MODE_LABEL[p.mode]} from ${payer(p)} bounced?` : 'Bounced?'}
         description="It never counted, so the dues stay as they are. No receipt is issued."
         footer={
           <>
@@ -724,7 +728,7 @@ function CancelDialog({
         title={p ? `Cancel receipt ${p.receiptNo}?` : 'Cancel receipt?'}
         description={
           p
-            ? `${formatPaise(p.amountPaise)} from ${p.student.name}. The receipt keeps its number and shows as cancelled; the dues it paid are owed again.${
+            ? `${formatPaise(p.amountPaise)} from ${payer(p)}. The receipt keeps its number and shows as cancelled${p.form ? ' and the form fee is unpaid again' : '; the dues it paid are owed again'}.${
                 p.mode === 'online'
                   ? ` ${formatPaise(p.amountPaise + p.feePaise)} goes back to the parent through ${p.gateway ? GATEWAY_LABEL[p.gateway] : 'the gateway'}.`
                   : ''

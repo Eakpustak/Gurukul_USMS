@@ -78,12 +78,21 @@ export function ReceiptView({
           <dd className="font-mono font-medium">{r.receiptNo}</dd>
           <dt className="text-muted">Date</dt>
           <dd>{r.paidAt ? formatIst(r.paidAt) : formatDate(r.receivedOn)}</dd>
-          <dt className="text-muted">Student</dt>
-          <dd className="font-medium">{r.student.name}</dd>
-          <dt className="text-muted">Admission no.</dt>
-          <dd>{r.student.admissionNo}</dd>
-          <dt className="text-muted">Class</dt>
-          <dd>{r.student.classLabel ?? '—'}</dd>
+          {r.student ? (
+            <>
+              <dt className="text-muted">Student</dt>
+              <dd className="font-medium">{r.student.name}</dd>
+              <dt className="text-muted">Admission no.</dt>
+              <dd>{r.student.admissionNo}</dd>
+              <dt className="text-muted">Class</dt>
+              <dd>{r.student.classLabel ?? '—'}</dd>
+            </>
+          ) : (
+            <>
+              <dt className="text-muted">Received from</dt>
+              <dd className="font-medium">{r.form?.receivedFrom ?? '—'}</dd>
+            </>
+          )}
           <dt className="text-muted">Academic year</dt>
           <dd>{r.yearLabel}</dd>
           <dt className="text-muted">Paid by</dt>
@@ -112,6 +121,12 @@ export function ReceiptView({
             </tr>
           </thead>
           <tbody>
+            {r.form ? (
+              <tr>
+                <td className="h-9">{r.form.forText}</td>
+                <td className="text-right tabular">{formatPaise(r.amountPaise)}</td>
+              </tr>
+            ) : null}
             {r.allocations.map((a) => (
               <tr key={`${a.dueId}-${a.kind}`} className="border-b border-border/60 last:border-0">
                 <td className="h-9">
@@ -170,12 +185,16 @@ export function ReceiptView({
         ) : null}
         <div className="flex flex-wrap items-end justify-between gap-4 pt-6 text-sm">
           <p className="text-muted">
-            Balance for {r.yearLabel} now:{' '}
-            <span className="font-medium text-text tabular">
-              {r.balancePaise >= 0
-                ? formatPaise(r.balancePaise)
-                : `${formatPaise(-r.balancePaise)} credit`}
-            </span>
+            {r.form ? null : (
+              <>
+                Balance for {r.yearLabel} now:{' '}
+                <span className="font-medium text-text tabular">
+                  {r.balancePaise >= 0
+                    ? formatPaise(r.balancePaise)
+                    : `${formatPaise(-r.balancePaise)} credit`}
+                </span>
+              </>
+            )}
             {r.collectedBy ? <span className="block">Received by {r.collectedBy}</span> : null}
           </p>
           <p className="border-t border-border pt-1 text-center text-muted">Signature</p>

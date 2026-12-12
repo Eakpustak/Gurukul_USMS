@@ -19,7 +19,7 @@ export const carryRepo = {
   /** Paid payments of a year with what they already cover (advance credit = the rest). */
   paidOfYear(db: Q, yearId: string) {
     return db.feePayment.findMany({
-      where: { academicYearId: yearId, status: 'paid' },
+      where: { academicYearId: yearId, status: 'paid', purpose: 'fees' },
       select: {
         studentId: true,
         amountPaise: true,
@@ -34,10 +34,10 @@ export const carryRepo = {
   async pendingOfYear(db: Q, yearId: string) {
     const rows = await db.feePayment.groupBy({
       by: ['studentId'],
-      where: { academicYearId: yearId, status: 'pending' },
+      where: { academicYearId: yearId, status: 'pending', purpose: 'fees' },
       _sum: { amountPaise: true },
     });
-    return new Map(rows.map((r) => [r.studentId, r._sum.amountPaise ?? 0]));
+    return new Map(rows.map((r) => [r.studentId!, r._sum.amountPaise ?? 0]));
   },
 
   carriedFrom(db: Q, yearId: string) {

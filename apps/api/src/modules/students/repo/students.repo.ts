@@ -276,6 +276,35 @@ export const studentsRepo = {
   },
 
   /** Students with their enrolment (if any) in one academic year. */
+  /** Everything a certificate prints, with every enrolment (newest year first). */
+  forCertificate(db: Q, studentId: string) {
+    return db.student.findUnique({
+      where: { id: studentId },
+      select: {
+        id: true,
+        firstName: true,
+        middleName: true,
+        lastName: true,
+        admissionNo: true,
+        gender: true,
+        dob: true,
+        status: true,
+        admittedOn: true,
+        leftOn: true,
+        guardians: {
+          select: { relation: true, isPrimary: true, guardian: { select: { name: true } } },
+        },
+        enrollments: {
+          include: {
+            ...placementInclude,
+            academicYear: { select: { id: true, label: true, startDate: true } },
+          },
+          orderBy: { academicYear: { startDate: 'desc' } },
+        },
+      },
+    });
+  },
+
   inYear(db: Q, studentIds: string[], yearId: string) {
     return db.student.findMany({
       where: { id: { in: studentIds } },

@@ -4,8 +4,10 @@ import type {
   Application,
   ApplicationAdmit,
   ApplicationCreate,
+  ApplicationFormFee,
   ApplicationMove,
   ApplicationUpdate,
+  FormSettingsPut,
   SeatsPut,
 } from '@usms/shared';
 import { api, unwrap } from '../../lib/api';
@@ -49,7 +51,8 @@ type Action =
   | { kind: 'create'; body: ApplicationCreate }
   | { kind: 'update'; id: string; body: ApplicationUpdate }
   | { kind: 'move'; id: string; body: ApplicationMove }
-  | { kind: 'admit'; id: string; body: ApplicationAdmit };
+  | { kind: 'admit'; id: string; body: ApplicationAdmit }
+  | { kind: 'formFee'; id: string; body: ApplicationFormFee };
 
 /** Every change answers with the application; the register and counts are refetched. */
 export function useApplicationAction() {
@@ -71,6 +74,13 @@ export function useApplicationAction() {
         case 'admit':
           return unwrap(
             api.POST('/api/v1/admissions/applications/{id}/admit', {
+              params: { path: { id: a.id } },
+              body: a.body as never,
+            }),
+          ) as never;
+        case 'formFee':
+          return unwrap(
+            api.POST('/api/v1/admissions/applications/{id}/form-fee', {
               params: { path: { id: a.id } },
               body: a.body as never,
             }),
@@ -102,5 +112,21 @@ export function useSaveSeats() {
   return useMutation({
     mutationFn: (body: SeatsPut) => unwrap(api.PUT('/api/v1/admissions/seats', { body })),
     onSuccess: () => qc.invalidateQueries({ queryKey: admissionsKey }),
+  });
+}
+
+export function useFormSettings() {
+  return useQuery({
+    queryKey: [...admissionsKey, 'form'],
+    queryFn: () => unwrap(api.GET('/api/v1/admissions/form')),
+  });
+}
+
+export function useSaveFormSettings() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: FormSettingsPut) =>
+      unwrap(api.PUT('/api/v1/admissions/form', { body: body as never })),
+    onSuccess: () => qc.invalidateQueries({ queryKey: [...admissionsKey, 'form'] }),
   });
 }

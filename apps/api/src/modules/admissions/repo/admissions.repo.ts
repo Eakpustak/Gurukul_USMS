@@ -55,8 +55,8 @@ export const admissionsRepo = {
 
   /** Locks the application for a move or an edit. */
   lock(tx: Tx, id: string) {
-    return tx.$queryRaw<Array<{ id: string; stage: string }>>`
-      SELECT id, stage FROM adm_applications WHERE id = ${id}::uuid FOR UPDATE`;
+    return tx.$queryRaw<Array<{ id: string; stage: string; erased_at: Date | null }>>`
+      SELECT id, stage, erased_at FROM adm_applications WHERE id = ${id}::uuid FOR UPDATE`;
   },
 
   /** Next number in the year, one at a time per school and year. */
@@ -77,14 +77,21 @@ export const admissionsRepo = {
   /** Seats and test stage per class of a year (adm_class_plans; no row = no limit, no test). */
   async plans(db: Q, yearId: string) {
     const rows = await db.admissionClassPlan.findMany({ where: { yearId } });
-    return new Map(rows.map((r) => [r.classId, { seats: r.seats, test: r.test }]));
+    return new Map(
+      rows.map((r) => [r.classId, { seats: r.seats, test: r.test, formFeePaise: r.formFeePaise }]),
+    );
   },
 
   upsertPlan(
     tx: Tx,
     yearId: string,
     classId: string,
-    data: { seats: number | null; test: boolean; updatedBy: string | null },
+    data: {
+      seats: number | null;
+      test: boolean;
+      formFeePaise: number | null;
+      updatedBy: string | null;
+    },
   ) {
     return tx.admissionClassPlan.upsert({
       where: { schoolId_yearId_classId: { schoolId: tenant.requireSchoolId(), yearId, classId } },
@@ -118,6 +125,47 @@ export const admissionsRepo = {
     return tx.admissionApplication.count({
       where: { yearId, classId, stage: { in: ['offered', 'admitted'] } },
     });
+  },
+
+  /**
+   * Erases child and parent details of applications never admitted whose year ended before
+   * `endedBefore` (§13 (19)). Returns how many per year.
+   */
+  async eraseEnded(tx: Tx, endedBefore: Date, at: Date) {
+    const where = {
+      erasedAt: null,
+      stage: { not: 'admitted' },
+      year: { endDate: { lt: endedBefore } },
+    } as const;
+    const perYear = await tx.admissionApplication.groupBy({
+      by: ['yearId'],
+      where,
+      _count: { _all: true },
+    });
+    if (!perYear.length) return [];
+    await tx.admissionApplication.updateMany({
+      where,
+      data: {
+        erasedAt: at,
+        firstName: null,
+        lastName: null,
+        dob: null,
+        gender: null,
+        previousSchool: null,
+        guardianName: null,
+        guardianRelation: null,
+        guardianPhone: null,
+        guardianEmail: null,
+        note: null,
+        stageNote: null,
+      },
+    });
+    return perYear.map((r) => ({ yearId: r.yearId, count: r._count._all }));
+  },
+
+  /** Public form codes are kept 30 days for the limits, then deleted (§5). */
+  deleteCodesBefore(db: Q, before: Date) {
+    return db.admissionFormCode.deleteMany({ where: { createdAt: { lt: before } } });
   },
 
   names(db: Q, ids: string[]) {

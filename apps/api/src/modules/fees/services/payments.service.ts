@@ -48,7 +48,8 @@ const asDate = (iso: string) => new Date(`${iso}T00:00:00Z`);
 const ymd = (d: Date) => d.toISOString().slice(0, 10);
 
 const audit = (p: {
-  studentId: string;
+  studentId: string | null;
+  applicationId?: string | null;
   academicYearId: string;
   amountPaise: number;
   mode: string;
@@ -57,6 +58,7 @@ const audit = (p: {
   status: string;
 }) => ({
   studentId: p.studentId,
+  ...(p.applicationId ? { applicationId: p.applicationId } : {}),
   yearId: p.academicYearId,
   amountPaise: p.amountPaise,
   mode: p.mode,
@@ -92,7 +94,8 @@ export function paymentsService(ctx: PlatformContext) {
     if (!rows.length) return [];
     const byYear = new Map<string, string[]>();
     for (const r of rows)
-      byYear.set(r.academicYearId, [...(byYear.get(r.academicYearId) ?? []), r.studentId]);
+      if (r.studentId)
+        byYear.set(r.academicYearId, [...(byYear.get(r.academicYearId) ?? []), r.studentId]);
     const students = new Map<string, Awaited<ReturnType<typeof studentsInYear>>>();
     for (const [yearId, ids] of byYear)
       students.set(yearId, await studentsInYear(ctx.db, ids, yearId));
@@ -102,18 +105,31 @@ export function paymentsService(ctx: PlatformContext) {
     );
     const name = (id: string | null) => (id ? (names.get(id) ?? null) : null);
     return rows.map((r) => {
-      const s = students.get(r.academicYearId)?.get(r.studentId);
+      const s = r.studentId ? students.get(r.academicYearId)?.get(r.studentId) : undefined;
       const counts = r.status === 'paid';
       const allocated = counts ? r.allocations.reduce((t, a) => t + a.amountPaise, 0) : 0;
+      // An admission form fee is all for the form: no dues, no credit.
+      const isForm = r.purpose === 'admission_form';
       return {
         id: r.id,
         receiptNo: r.receiptNo,
-        student: {
-          id: r.studentId,
-          name: s?.name ?? 'Unknown student',
-          admissionNo: s?.admissionNo ?? '',
-          classLabel: s?.placement ? `${s.placement.classLabel} ${s.placement.sectionName}` : null,
-        },
+        student: r.studentId
+          ? {
+              id: r.studentId,
+              name: s?.name ?? 'Unknown student',
+              admissionNo: s?.admissionNo ?? '',
+              classLabel: s?.placement
+                ? `${s.placement.classLabel} ${s.placement.sectionName}`
+                : null,
+            }
+          : null,
+        form: isForm
+          ? {
+              applicationId: r.applicationId!,
+              forText: r.forText!,
+              receivedFrom: r.receivedFrom,
+            }
+          : null,
         yearId: r.academicYearId,
         mode: r.mode as PaymentMode,
         amountPaise: r.amountPaise,
@@ -168,7 +184,7 @@ export function paymentsService(ctx: PlatformContext) {
               .sort((a, b) => a.at - b.at || (a.kind === 'dues' ? -1 : 1))
               .map(({ at: _at, ...rest }) => rest)
           : [],
-        creditPaise: counts ? r.amountPaise - allocated : 0,
+        creditPaise: counts && !isForm ? r.amountPaise - allocated : 0,
         feePaise: r.feePaise,
         gateway: r.gateway as FeePayment['gateway'],
         gatewayMethod: r.gatewayMethod,
@@ -201,10 +217,17 @@ export function paymentsService(ctx: PlatformContext) {
   /** Ledger entry and allocations for a payment that now counts. */
   async function counted(
     tx: Tx,
-    p: { id: string; studentId: string; academicYearId: string; amountPaise: number; mode: string },
+    p: {
+      id: string;
+      studentId: string | null;
+      academicYearId: string;
+      amountPaise: number;
+      mode: string;
+    },
     no: string,
     actorId: string | null,
   ) {
+    if (!p.studentId) return; // an admission form fee: no student ledger
     await paymentsRepo.addLedger(tx, {
       studentId: p.studentId,
       yearId: p.academicYearId,
@@ -229,7 +252,9 @@ export function paymentsService(ctx: PlatformContext) {
       tx: Tx,
       numbering: { label: string; startYear: number },
       o: {
-        studentId: string;
+        /** Null for an admission form fee (then `form` is set). */
+        studentId: string | null;
+        form?: { applicationId: string; receivedFrom: string | null; forText: string };
         yearId: string;
         amountPaise: number;
         feePaise: number;
@@ -244,6 +269,14 @@ export function paymentsService(ctx: PlatformContext) {
       const created = await paymentsRepo.create(tx, {
         studentId: o.studentId,
         yearId: o.yearId,
+        ...(o.form
+          ? {
+              purpose: 'admission_form' as const,
+              applicationId: o.form.applicationId,
+              receivedFrom: o.form.receivedFrom,
+              forText: o.form.forText,
+            }
+          : {}),
         mode: 'online',
         amountPaise: o.amountPaise,
         reference: o.reference,
@@ -370,7 +403,8 @@ export function paymentsService(ctx: PlatformContext) {
         throw errors.conflict('Only a payment waiting to clear can be cleared.');
       const numbering = await yearContext(before.academicYearId);
       await ctx.db.$transaction(async (tx) => {
-        await paymentsRepo.lockStudent(tx, before.studentId);
+        // Form fees count at once (§13 (29)), so a payment waiting to clear has a student.
+        await paymentsRepo.lockStudent(tx, before.studentId!);
         // It lands in the book of whoever took it, today.
         await cashbook.assertOpen(
           tx,
@@ -428,8 +462,10 @@ export function paymentsService(ctx: PlatformContext) {
       const before = await oneOrFail(id);
       if (before.status !== 'paid' || before.mode === 'carry' || before.mode === 'opening')
         throw errors.conflict('Only a paid receipt can be cancelled.');
+      const sid = before.studentId;
       await ctx.db.$transaction(async (tx) => {
-        await paymentsRepo.lockStudent(tx, before.studentId);
+        if (sid) await paymentsRepo.lockStudent(tx, sid);
+        else await paymentsRepo.lockApplication(tx, before.applicationId!);
         // Cash going back out of the collector's drawer today needs their day open.
         if (before.mode === 'cash') await cashbook.assertOpen(tx, before.collectedBy, 'theirs');
         const moved = await paymentsRepo.transition(tx, id, 'paid', {
@@ -439,17 +475,19 @@ export function paymentsService(ctx: PlatformContext) {
           cancelReason: body.reason,
         });
         if (!moved) throw errors.conflict('This receipt changed meanwhile. Reload and retry.');
-        await paymentsRepo.addLedger(tx, {
-          studentId: before.studentId,
-          yearId: before.academicYearId,
-          kind: 'reversal',
-          amountPaise: before.amountPaise,
-          description: `Receipt ${before.receiptNo} cancelled: ${body.reason}`,
-          refId: id,
-          createdBy: meta.actorId,
-        });
-        // Dues it paid are open again; other unused credit may cover them.
-        await settle(ctx, tx, before.studentId, before.academicYearId, meta.actorId);
+        if (sid) {
+          await paymentsRepo.addLedger(tx, {
+            studentId: sid,
+            yearId: before.academicYearId,
+            kind: 'reversal',
+            amountPaise: before.amountPaise,
+            description: `Receipt ${before.receiptNo} cancelled: ${body.reason}`,
+            refId: id,
+            createdBy: meta.actorId,
+          });
+          // Dues it paid are open again; other unused credit may cover them.
+          await settle(ctx, tx, sid, before.academicYearId, meta.actorId);
+        }
         // Online: the parent gets back what they paid, convenience fee included (slice 11).
         if (before.mode === 'online')
           await onlineRepo.createRefund(tx, {
@@ -471,6 +509,94 @@ export function paymentsService(ctx: PlatformContext) {
       return shapeOne(id);
     },
 
+    /**
+     * An admission form fee at the counter (admissions.md §13 (28)–(29)): a receipt from the
+     * year's series at once, in the collector's day book, against the application (no student,
+     * no ledger). One paid per application; a retry with the same key returns the first.
+     */
+    async collectFormFee(
+      o: {
+        applicationId: string;
+        yearId: string;
+        amountPaise: number;
+        mode: 'cash' | 'upi' | 'card';
+        reference: string | null;
+        receivedFrom: string;
+        forText: string;
+        idempotencyKey: string;
+      },
+      meta: AuditRequestMeta,
+    ): Promise<FeePayment> {
+      const replay = await paymentsRepo.findByKey(ctx.db, o.idempotencyKey);
+      if (replay) {
+        if (replay.applicationId !== o.applicationId || replay.amountPaise !== o.amountPaise)
+          throw errors.conflict('This payment key was already used for a different payment.');
+        return (await shape([replay]))[0]!;
+      }
+      const numbering = await yearContext(o.yearId);
+      const paidAlready = () => errors.conflict('The form fee is already paid.');
+      let id: string;
+      try {
+        id = await ctx.db.$transaction(async (tx) => {
+          await paymentsRepo.lockApplication(tx, o.applicationId);
+          if ((await paymentsRepo.formFeesOf(tx, [o.applicationId])).length) throw paidAlready();
+          await cashbook.assertOpen(tx, meta.actorId, 'yours');
+          const no = await receiptNo(tx, numbering);
+          const created = await paymentsRepo.create(tx, {
+            studentId: null,
+            yearId: o.yearId,
+            purpose: 'admission_form',
+            applicationId: o.applicationId,
+            receivedFrom: o.receivedFrom,
+            forText: o.forText,
+            mode: o.mode,
+            amountPaise: o.amountPaise,
+            reference: o.reference,
+            bankName: null,
+            instrumentDate: null,
+            note: null,
+            status: 'paid',
+            receiptNo: no,
+            receivedOn: asDate(todayIst()),
+            idempotencyKey: o.idempotencyKey,
+            collectedBy: meta.actorId,
+            paidAt: new Date(),
+          });
+          await ctx.audit.record(tx, meta, {
+            action: 'fees.payment.create',
+            entity: 'fee_payment',
+            entityId: created.id,
+            after: { ...audit(created), purpose: 'admission_form' },
+          });
+          return created.id;
+        });
+      } catch (e) {
+        if (!isUniqueViolation(e)) throw e;
+        const won = await paymentsRepo.findByKey(ctx.db, o.idempotencyKey);
+        if (!won) throw paidAlready();
+        return (await shape([won]))[0]!;
+      }
+      changed();
+      return shapeOne(id);
+    },
+
+    /** Paid form fees of these applications, by application. */
+    async formFeesOf(applicationIds: string[]) {
+      const rows = await paymentsRepo.formFeesOf(ctx.db, applicationIds);
+      return new Map(
+        rows.map((r) => [
+          r.applicationId!,
+          {
+            paymentId: r.id,
+            receiptNo: r.receiptNo!,
+            amountPaise: r.amountPaise,
+            mode: r.mode as 'cash' | 'upi' | 'card' | 'online',
+            paidAt: r.paidAt!.toISOString(),
+          },
+        ]),
+      );
+    },
+
     /** Everything a printed receipt shows. Only payments that got a receipt number. */
     async receipt(id: string): Promise<FeeReceipt> {
       const p = await shapeOne(id);
@@ -480,7 +606,9 @@ export function paymentsService(ctx: PlatformContext) {
         ...p,
         school: await getSchoolContact(ctx.db, ctx.config.SCHOOL_NAME),
         yearLabel: year.label,
-        balancePaise: await paymentsRepo.balancePaise(ctx.db, p.student.id, p.yearId),
+        balancePaise: p.student
+          ? await paymentsRepo.balancePaise(ctx.db, p.student.id, p.yearId)
+          : 0,
         amountInWords: paiseInWords(p.amountPaise),
       };
     },

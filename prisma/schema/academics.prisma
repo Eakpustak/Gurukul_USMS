@@ -29,6 +29,7 @@ model SchoolClass {
   libraryTargets        LibraryResourceTarget[]
   admissionApplications AdmissionApplication[]
   admissionClassPlans   AdmissionClassPlan[]
+  admissionSubmissions  AdmissionOnlineSubmission[]
 
   @@index([academicYearId, sortOrder])
   @@map("classes")

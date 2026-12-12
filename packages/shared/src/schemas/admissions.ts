@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { OnlineCheckoutSchema } from './fees.js';
 import {
   AdmissionNoSchema,
   GENDERS,
@@ -17,6 +18,8 @@ export const ADMISSIONS_PERMISSIONS = {
   write: 'admissions:application:write',
   /** Set seats and the test stage per class, and offer beyond the seats (principal). */
   seats: 'admissions:seats:manage',
+  /** Turn the public online form on or off and set its year, intro and consent text (principal). */
+  form: 'admissions:form:manage',
 } as const;
 
 /** Stages an application goes through (admissions.md §13 (2), (5), (12)). */
@@ -127,14 +130,17 @@ export const ApplicationSchema = z.object({
   classLabel: z.string(),
   stage: z.enum(ADMISSION_STAGES),
   source: z.enum(ADMISSION_SOURCES),
-  firstName: z.string(),
+  /** Child and parent details are null once erased (`erasedAt`). */
+  firstName: z.string().nullable(),
+  /** When the details were erased (§13 (19)): never admitted, a year after its year ended. */
+  erasedAt: z.string().nullable(),
   lastName: z.string().nullable(),
   dob: z.string().nullable(),
   gender: z.enum(GENDERS).nullable(),
   previousSchool: z.string().nullable(),
-  guardianName: z.string(),
-  guardianRelation: z.enum(RELATIONS),
-  guardianPhone: z.string(),
+  guardianName: z.string().nullable(),
+  guardianRelation: z.enum(RELATIONS).nullable(),
+  guardianPhone: z.string().nullable(),
   guardianEmail: z.string().nullable(),
   note: z.string().nullable(),
   /** The note given with the last move. */
@@ -151,6 +157,24 @@ export const ApplicationSchema = z.object({
   }),
   /** The student made from it, once admitted. */
   studentId: z.uuid().nullable(),
+  /**
+   * The class's admission form fee (§13 (28)–(29)): the amount (null: none) and the paid
+   * receipt, if any. `receipt` is null while fees is off.
+   */
+  formFee: z.object({
+    amountPaise: z.number().int().nullable(),
+    receipt: z
+      .object({
+        paymentId: z.uuid(),
+        receiptNo: z.string(),
+        amountPaise: z.number().int(),
+        mode: z.enum(['cash', 'upi', 'card', 'online']),
+        paidAt: z.string(),
+      })
+      .nullable(),
+  }),
+  /** Online form: the consent wording the parent agreed to, and when. */
+  consent: z.object({ text: z.string(), at: z.string() }).nullable(),
   createdAt: z.string(),
 });
 export type Application = z.infer<typeof ApplicationSchema>;
@@ -199,6 +223,8 @@ export const SeatsSchema = z.object({
       /** null: no limit set. */
       seats: z.number().int().nullable(),
       test: z.boolean(),
+      /** Admission form fee in paise; null: none (§13 (28)). */
+      formFeePaise: z.number().int().nullable(),
       offered: z.number().int(),
       admitted: z.number().int(),
       waitlisted: z.number().int(),
@@ -222,6 +248,14 @@ export const SeatsPutSchema = z.object({
           .max(2000, 'Up to 2,000 seats')
           .nullable(),
         test: z.boolean(),
+        /** Admission form fee in paise (₹1 – ₹1,00,000); null: none. Left out: unchanged. */
+        formFeePaise: z
+          .number({ error: 'Enter the form fee' })
+          .int('Whole paise only')
+          .min(100, 'At least ₹1')
+          .max(10_000_000, 'Up to ₹1,00,000')
+          .nullable()
+          .optional(),
       }),
     )
     .min(1)
@@ -229,6 +263,23 @@ export const SeatsPutSchema = z.object({
     .refine((v) => new Set(v.map((c) => c.classId)).size === v.length, 'Each class once'),
 });
 export type SeatsPut = z.input<typeof SeatsPutSchema>;
+
+/** Modes for a form fee at the counter: the ones that count at once (§13 (29)). */
+export const FORM_FEE_MODES = ['cash', 'upi', 'card'] as const;
+/** Take an application's form fee at the counter (admissions.md §13 (28)–(29)). */
+export const ApplicationFormFeeSchema = z.object({
+  mode: z.enum(FORM_FEE_MODES, { error: 'Choose how it was paid' }),
+  /** UPI / card transaction id. */
+  reference: z
+    .string()
+    .trim()
+    .max(60, 'Up to 60 characters')
+    .nullish()
+    .transform((v) => v || null),
+  /** Sent by the client per attempt: a retry with the same key returns the first receipt. */
+  idempotencyKey: z.uuid(),
+});
+export type ApplicationFormFee = z.input<typeof ApplicationFormFeeSchema>;
 
 /**
  * Admit an offered application: the student is made from it with these details (admissions.md
@@ -246,3 +297,124 @@ export const ApplicationAdmitSchema = z.object({
     .refine((d) => d <= todayIst(), 'Date of birth is in the future'),
 });
 export type ApplicationAdmit = z.input<typeof ApplicationAdmitSchema>;
+
+/* ------------------------------------------------- public online form (slice 4) */
+
+/** Limits on the public form (admissions.md §13 (17)–(23)). */
+export const FORM_CODE_TTL_MIN = 10;
+export const FORM_CODE_TRIES = 3;
+export const FORM_CODES_PER_PHONE_HOUR = 3;
+export const FORM_CODES_PER_IP_HOUR = 10;
+export const FORM_APPLICATIONS_PER_PHONE_YEAR = 3;
+
+/** Default consent; `{school}` becomes the school's name. Schools may write their own. */
+export const DEFAULT_ADMISSION_CONSENT =
+  'I agree that {school} may use these details to process this admission and to contact me about it.';
+export const consentFor = (text: string | null | undefined, school: string) =>
+  (text?.trim() || DEFAULT_ADMISSION_CONSENT).replaceAll('{school}', school);
+
+export const FormSettingsSchema = z.object({
+  enabled: z.boolean(),
+  /** The year the form takes applications for (this year or a later one). */
+  yearId: z.uuid().nullable(),
+  /** Shown above the form, e.g. last date and documents to bring. */
+  intro: z.string().nullable(),
+  /** The school's own consent wording; null = the default. */
+  consentText: z.string().nullable(),
+  /** The wording parents see now ({school} filled in). */
+  consentShown: z.string(),
+  /** Path of the public page on the school's address. */
+  path: z.string(),
+  canManage: z.boolean(),
+});
+export type FormSettings = z.infer<typeof FormSettingsSchema>;
+
+export const FormSettingsPutSchema = z
+  .object({
+    enabled: z.boolean(),
+    yearId: z.uuid().nullable(),
+    intro: opt(z.string().trim().max(1000, 'Up to 1,000 characters')),
+    consentText: opt(
+      z.string().trim().min(20, 'At least 20 characters').max(1000, 'Up to 1,000 characters'),
+    ),
+  })
+  .refine((v) => !v.enabled || !!v.yearId, { path: ['yearId'], message: 'Choose the year' });
+export type FormSettingsPut = z.input<typeof FormSettingsPutSchema>;
+
+/** What the public page shows (no sign-in). */
+export const PublicFormSchema = z.object({
+  school: z.string(),
+  year: z.string(),
+  intro: z.string().nullable(),
+  consent: z.string(),
+  classes: z.array(
+    z.object({
+      id: z.uuid(),
+      label: z.string(),
+      /** The class's form fee (null: none), §13 (28). */
+      formFeePaise: z.number().int().nullable(),
+      /** Paid online when sending (§13 (30)); false: paid at the school office (§13 (36)). */
+      payOnline: z.boolean(),
+      /** The school's online convenience fee on top (§13 (37)); 0 when none or not online. */
+      onlineFeePaise: z.number().int(),
+    }),
+  ),
+  codeLength: z.number().int(),
+});
+export type PublicForm = z.infer<typeof PublicFormSchema>;
+
+export const PublicCodeRequestSchema = z.object({ phone: IndianMobileSchema });
+export const PublicCodeSentSchema = z.object({ ok: z.literal(true), expiresIn: z.number().int() });
+
+export const PublicApplicationSchema = z.object({
+  phone: IndianMobileSchema,
+  code: z
+    .string()
+    .trim()
+    .regex(/^\d{4,8}$/, 'Enter the code from the SMS'),
+  classId: z.uuid({ error: 'Choose the class' }),
+  firstName: personName,
+  lastName: opt(personName),
+  dob: z.iso
+    .date({ error: 'Enter the date of birth' })
+    .refine((d) => d <= todayIst(), 'Date of birth is in the future'),
+  gender: z.enum(GENDERS, { error: 'Choose a gender' }),
+  guardianName: personName,
+  guardianRelation: z.enum(RELATIONS, { error: 'Choose the relation' }),
+  guardianEmail: opt(z.email('Enter an email')),
+  previousSchool: opt(z.string().trim().max(120, 'Up to 120 characters')),
+  note: opt(Note),
+  consent: z.literal(true, { error: 'Tick the box to agree' }),
+});
+export type PublicApplication = z.input<typeof PublicApplicationSchema>;
+/**
+ * Sent: the application number (and a form fee to pay at the office, if any). Pay: the form
+ * waits for its online form fee (§13 (30)); open the gateway checkout, then confirm.
+ */
+export const PublicApplicationDoneSchema = z.discriminatedUnion('status', [
+  z.object({
+    status: z.literal('sent'),
+    number: z.string(),
+    classLabel: z.string(),
+    /** A form fee to pay at the school office (no online payments, §13 (36)). */
+    formFeeDuePaise: z.number().int().nullable(),
+  }),
+  z.object({
+    status: z.literal('pay'),
+    submissionId: z.uuid(),
+    classLabel: z.string(),
+    checkout: OnlineCheckoutSchema,
+  }),
+]);
+export type PublicApplicationDone = z.infer<typeof PublicApplicationDoneSchema>;
+
+export const PublicSubmissionParamsSchema = z.object({ id: z.uuid() });
+/** Where a form waiting for its online fee stands: pending (not paid yet), sent or failed. */
+export const PublicSubmissionStatusSchema = z.object({
+  status: z.enum(['pending', 'sent', 'failed']),
+  number: z.string().nullable(),
+  classLabel: z.string(),
+  receiptNo: z.string().nullable(),
+  failureReason: z.string().nullable(),
+});
+export type PublicSubmissionStatus = z.infer<typeof PublicSubmissionStatusSchema>;

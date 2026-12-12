@@ -535,10 +535,11 @@ function Row({ o }: { o: OnlineOrderList['data'][number] }) {
     <tr className="border-b border-border/70 last:border-0">
       <td className="h-12 whitespace-nowrap pr-4 text-xs text-muted">{formatIst(o.createdAt)}</td>
       <td className="pr-4">
-        <span className="font-medium">{o.student.name}</span>
+        <span className="font-medium">{o.student?.name ?? 'Admission form'}</span>
         <span className="block text-xs text-muted">
-          {o.student.admissionNo}
-          {o.student.classLabel ? ` · ${o.student.classLabel}` : ''}
+          {o.student
+            ? `${o.student.admissionNo}${o.student.classLabel ? ` · ${o.student.classLabel}` : ''}`
+            : 'Public online form'}
         </span>
       </td>
       <td className="pr-4">{o.installments.join(', ')}</td>

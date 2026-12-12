@@ -1,9 +1,15 @@
 import { Link } from '@tanstack/react-router';
-import { Armchair, GraduationCap, Plus, Search, UserPlus } from 'lucide-react';
+import { Armchair, Copy, Globe, GraduationCap, Plus, Search, UserPlus } from 'lucide-react';
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import {
   ADMISSIONS_PERMISSIONS,
+  FEES_PERMISSIONS,
+  FORM_FEE_MODES,
+  PAYMENT_MODE_LABEL,
   STUDENTS_PERMISSIONS,
+  formatPaise,
+  paiseToInput,
+  parseRupees,
   todayIst,
   ADMISSION_SOURCE_LABEL,
   ADMISSION_STAGES,
@@ -14,6 +20,8 @@ import {
   type AdmissionOptions,
   type AdmissionStage,
   type Application,
+  DEFAULT_ADMISSION_CONSENT,
+  type FormSettings,
   type Seats,
 } from '@usms/shared';
 import {
@@ -33,12 +41,14 @@ import {
   toast,
 } from '@usms/ui';
 import { ApiError } from '../../../lib/api';
-import { useCan } from '../../../lib/bootstrap';
+import { useCan, useModuleEnabled } from '../../../lib/bootstrap';
 import { formatIst, timeAgo } from '../../../lib/format';
 import {
   useAdmissionOptions,
   useApplicationAction,
   useApplications,
+  useFormSettings,
+  useSaveFormSettings,
   useSaveSeats,
   useSeats,
 } from '../api';
@@ -74,8 +84,9 @@ const MOVE_LABEL: Record<AdmissionStage, string> = {
 // Module routes are registered at runtime, so their paths aren't in the router's literal types.
 const STUDENT_PROFILE = (id: string): string => `/students/${id}`;
 
-const fullName = (a: { firstName: string; lastName: string | null }) =>
-  [a.firstName, a.lastName].filter(Boolean).join(' ');
+/** Erased applications (§13 (19)) keep no names. */
+const fullName = (a: { firstName: string | null; lastName: string | null }) =>
+  [a.firstName, a.lastName].filter(Boolean).join(' ') || 'Details erased';
 
 /** Next year's admissions by default: the first year after the current one, if there is one. */
 const defaultYear = (o: AdmissionOptions) => {
@@ -142,6 +153,7 @@ export default function AdmissionsPage() {
         </Card>
       ) : (
         <>
+          <OnlineFormCard years={opts.data.years} />
           {yearId ? <SeatsCard yearId={yearId} classId={classId} onPickClass={setClassId} /> : null}
           <div className="flex flex-wrap items-end gap-3">
             <Field label="Year">
@@ -264,7 +276,7 @@ export default function AdmissionsPage() {
                         </td>
                         <td className="px-3 py-2.5">{a.classLabel}</td>
                         <td className="px-3 py-2.5">
-                          <span className="block">{a.guardianName}</span>
+                          <span className="block">{a.guardianName ?? '—'}</span>
                           <span className="tabular-nums text-xs text-muted">{a.guardianPhone}</span>
                         </td>
                         <td className="px-3 py-2.5">
@@ -596,10 +608,16 @@ function ApplicationSheet({
         ['Date of birth', a.dob],
         ['Gender', a.gender ? GENDER_LABEL[a.gender] : null],
         ['Previous school', a.previousSchool],
-        ['Parent', `${a.guardianName} (${RELATION_LABEL[a.guardianRelation]})`],
+        [
+          'Parent',
+          a.guardianName && a.guardianRelation
+            ? `${a.guardianName} (${RELATION_LABEL[a.guardianRelation]})`
+            : null,
+        ],
         ['Mobile', a.guardianPhone],
         ['Email', a.guardianEmail],
         ['Came by', ADMISSION_SOURCE_LABEL[a.source]],
+        ['Consent', a.consent ? `Agreed ${formatIst(a.consent.at)}: “${a.consent.text}”` : null],
         ['Note', a.note],
       ].filter((r): r is [string, string] => !!r[1]),
     [a],
@@ -670,6 +688,13 @@ function ApplicationSheet({
                 </Link>
               </p>
             ) : null}
+            {a.erasedAt ? (
+              <p className="rounded-[var(--radius-input)] bg-surface-2 p-3 text-muted">
+                The child’s and parent’s details were erased on {formatIst(a.erasedAt)}, a year
+                after its admission year ended. Its number, class, stage and dates are kept for the
+                counts.
+              </p>
+            ) : null}
             <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5">
               {rows.map(([k, v]) => (
                 <div key={k} className="contents">
@@ -678,6 +703,7 @@ function ApplicationSheet({
                 </div>
               ))}
             </dl>
+            <FormFeeSection application={a} canWrite={canWrite} />
             {canWrite && a.stage === 'offered' && canAdmit ? (
               <section className="flex flex-col items-start gap-2 border-t border-border pt-4">
                 <h3 className="font-medium">Admit</h3>
@@ -690,7 +716,7 @@ function ApplicationSheet({
                 </Button>
               </section>
             ) : null}
-            {canWrite && a.stage !== 'admitted' ? (
+            {canWrite && a.stage !== 'admitted' && !a.erasedAt ? (
               <section className="flex flex-col gap-3 border-t border-border pt-4">
                 <h3 className="font-medium">Move it on</h3>
                 <Field
@@ -763,6 +789,121 @@ function ApplicationSheet({
   );
 }
 
+const RECEIPT_PAGE = (id: string): string => `/fees/receipts/${id}`;
+const OPEN_STAGES: AdmissionStage[] = ['enquiry', 'applied', 'test', 'offered', 'waitlisted'];
+
+/**
+ * The class's admission form fee (§13 (28)–(29)): paid with its receipt, or **Take form fee**
+ * for whoever can collect at the fee counter. Hidden when the class has no form fee.
+ */
+function FormFeeSection({
+  application: a,
+  canWrite,
+}: {
+  application: Application;
+  canWrite: boolean;
+}) {
+  const feesOn = useModuleEnabled('fees');
+  const canCollect = useCan(FEES_PERMISSIONS.paymentCollect);
+  const act = useApplicationAction();
+  const [mode, setMode] = useState<(typeof FORM_FEE_MODES)[number]>('cash');
+  const [reference, setReference] = useState('');
+  const [key, setKey] = useState(() => crypto.randomUUID());
+  const [error, setError] = useState<string | null>(null);
+  const { amountPaise, receipt } = a.formFee;
+  if (amountPaise === null && !receipt) return null;
+  if (receipt)
+    return (
+      <p>
+        <span className="font-medium">Form fee paid</span> · {formatPaise(receipt.amountPaise)},{' '}
+        {PAYMENT_MODE_LABEL[receipt.mode]}, {formatIst(receipt.paidAt)} ·{' '}
+        <Link
+          to={RECEIPT_PAGE(receipt.paymentId)}
+          className="font-medium text-brand-text underline underline-offset-2"
+        >
+          Receipt {receipt.receiptNo}
+        </Link>
+      </p>
+    );
+  const take = canWrite && canCollect && feesOn && !a.erasedAt && OPEN_STAGES.includes(a.stage);
+  if (!take)
+    return <p className="text-muted">Form fee {formatPaise(amountPaise!)}: not paid yet.</p>;
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    act.mutate(
+      {
+        kind: 'formFee',
+        id: a.id,
+        body: { mode, reference: reference.trim() || null, idempotencyKey: key },
+      },
+      {
+        onSuccess: (x) => {
+          setKey(crypto.randomUUID());
+          setReference('');
+          const r = x.formFee.receipt;
+          if (r)
+            toast.success(`Receipt ${r.receiptNo} · ${formatPaise(r.amountPaise)}`, {
+              description: `Form fee for ${x.number}`,
+              action: {
+                label: 'Print',
+                onClick: () => window.open(RECEIPT_PAGE(r.paymentId), '_blank'),
+              },
+            });
+        },
+        onError: (err) => setError(err.message),
+      },
+    );
+  };
+  return (
+    <section className="flex flex-col gap-3 border-t border-border pt-4">
+      <h3 className="font-medium">Form fee {formatPaise(amountPaise!)}</h3>
+      <form onSubmit={submit} noValidate className="flex flex-wrap items-end gap-2">
+        <Field label="Paid by">
+          {(p) => (
+            <select
+              {...p}
+              className={cn(inputClass, 'w-32')}
+              value={mode}
+              onChange={(e) => setMode(e.target.value as typeof mode)}
+            >
+              {FORM_FEE_MODES.map((m) => (
+                <option key={m} value={m}>
+                  {PAYMENT_MODE_LABEL[m]}
+                </option>
+              ))}
+            </select>
+          )}
+        </Field>
+        {mode !== 'cash' ? (
+          <Field label="Transaction id" hint="Optional">
+            {(p) => (
+              <Input
+                {...p}
+                className="w-44"
+                maxLength={60}
+                value={reference}
+                onChange={(e) => setReference(e.target.value)}
+              />
+            )}
+          </Field>
+        ) : null}
+        <Button type="submit" variant="primary" size="sm" loading={act.isPending}>
+          Take {formatPaise(amountPaise!)}
+        </Button>
+      </form>
+      {error ? (
+        <p role="alert" className="text-sm text-danger">
+          {error}
+        </p>
+      ) : null}
+      <p className="text-xs text-muted">
+        A receipt from the school’s fee receipt series, in your day book. Not refundable.
+      </p>
+    </section>
+  );
+}
+
 /** Seats and where each class stands for the year; the principal sets seats and tests. */
 function SeatsCard({
   yearId,
@@ -786,7 +927,7 @@ function SeatsCard({
         <h2 className="text-sm font-medium">Seats</h2>
         {s.canManage ? (
           <Button variant="outline" size="sm" onClick={() => setEditing(true)}>
-            Set seats and tests
+            Set seats, tests and fees
           </Button>
         ) : null}
       </div>
@@ -799,7 +940,8 @@ function SeatsCard({
               <th className="px-3 py-2 font-medium">Admitted</th>
               <th className="px-3 py-2 font-medium">Waitlisted</th>
               <th className="px-3 py-2 font-medium">In progress</th>
-              <th className="px-4 py-2 font-medium">Test / interview</th>
+              <th className="px-3 py-2 font-medium">Test / interview</th>
+              <th className="px-4 py-2 font-medium">Form fee</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-border">
@@ -836,7 +978,10 @@ function SeatsCard({
                   <td className="px-3 py-2 tabular-nums">{c.admitted}</td>
                   <td className="px-3 py-2 tabular-nums">{c.waitlisted}</td>
                   <td className="px-3 py-2 tabular-nums">{c.inProgress}</td>
-                  <td className="px-4 py-2 text-muted">{c.test ? 'Yes' : 'No'}</td>
+                  <td className="px-3 py-2 text-muted">{c.test ? 'Yes' : 'No'}</td>
+                  <td className="px-4 py-2 tabular-nums text-muted">
+                    {c.formFeePaise === null ? 'None' : formatPaise(c.formFeePaise)}
+                  </td>
                 </tr>
               );
             })}
@@ -864,15 +1009,22 @@ function SeatsDialog({
     Object.fromEntries(
       seats.classes.map((c) => [
         c.classId,
-        { seats: c.seats === null ? '' : String(c.seats), test: c.test },
+        {
+          seats: c.seats === null ? '' : String(c.seats),
+          test: c.test,
+          fee: c.formFeePaise === null ? '' : paiseToInput(c.formFeePaise),
+        },
       ]),
     );
-  const [rows, setRows] = useState<Record<string, { seats: string; test: boolean }>>(initial);
+  const [rows, setRows] =
+    useState<Record<string, { seats: string; test: boolean; fee: string }>>(initial);
+  const [feeErrors, setFeeErrors] = useState<Record<string, string>>({});
   const [errors, setErrors] = useState<Record<string, string>>({});
   useEffect(() => {
     if (!open) return;
     setRows(initial());
     setErrors({});
+    setFeeErrors({});
     // Reset only when the dialog opens.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
@@ -880,15 +1032,21 @@ function SeatsDialog({
   const submit = (e: FormEvent) => {
     e.preventDefault();
     const bad: Record<string, string> = {};
+    const badFee: Record<string, string> = {};
     const classes = seats.classes.map((c) => {
       const raw = rows[c.classId]!.seats.trim();
       const n = raw === '' ? null : Number(raw);
       if (n !== null && (!Number.isInteger(n) || n < 0 || n > 2000))
         bad[c.classId] = 'Whole seats, 0 to 2,000';
-      return { classId: c.classId, seats: n, test: rows[c.classId]!.test };
+      const feeRaw = rows[c.classId]!.fee.trim();
+      const fee = feeRaw === '' ? null : parseRupees(feeRaw);
+      if (feeRaw !== '' && (fee === null || fee < 100 || fee > 10_000_000))
+        badFee[c.classId] = '₹1 to ₹1,00,000';
+      return { classId: c.classId, seats: n, test: rows[c.classId]!.test, formFeePaise: fee };
     });
     setErrors(bad);
-    if (Object.keys(bad).length) return;
+    setFeeErrors(badFee);
+    if (Object.keys(bad).length || Object.keys(badFee).length) return;
     save.mutate(
       { yearId: seats.yearId, classes },
       {
@@ -906,8 +1064,8 @@ function SeatsDialog({
       <DialogContent
         variant="sheet"
         className="sm:max-w-lg"
-        title="Seats and tests"
-        description="Seats for new admissions per class. Leave blank for no limit. Offers beyond the seats need the principal."
+        title="Seats, tests and form fees"
+        description="Seats for new admissions per class (blank: no limit; offers beyond the seats need the principal), the test stage, and the admission form fee (blank: none)."
       >
         <form onSubmit={submit} noValidate className="flex flex-col gap-4">
           <table className="w-full text-sm">
@@ -916,6 +1074,7 @@ function SeatsDialog({
                 <th className="py-2 font-medium">Class</th>
                 <th className="py-2 font-medium">Seats</th>
                 <th className="py-2 font-medium">Test / interview</th>
+                <th className="py-2 font-medium">Form fee (₹)</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
@@ -940,12 +1099,26 @@ function SeatsDialog({
                         <p className="mt-1 text-xs text-danger">{errors[c.classId]}</p>
                       ) : null}
                     </td>
-                    <td className="py-2">
+                    <td className="py-2 pr-3">
                       <Switch
                         aria-label={`Test or interview for ${c.label}`}
                         checked={r.test}
                         onCheckedChange={(v) => set({ test: v })}
                       />
+                    </td>
+                    <td className="py-2">
+                      <Input
+                        aria-label={`Form fee for ${c.label}, in rupees`}
+                        aria-invalid={!!feeErrors[c.classId]}
+                        inputMode="decimal"
+                        placeholder="None"
+                        className="w-24"
+                        value={r.fee}
+                        onChange={(e) => set({ fee: e.target.value })}
+                      />
+                      {feeErrors[c.classId] ? (
+                        <p className="mt-1 text-xs text-danger">{feeErrors[c.classId]}</p>
+                      ) : null}
                     </td>
                   </tr>
                 );
@@ -1102,6 +1275,197 @@ function AdmitDialog({
             </Button>
             <Button type="submit" variant="primary" loading={act.isPending}>
               Admit as student
+            </Button>
+          </div>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+/** The public online form: open or closed, its link, and the principal's settings (slice 4). */
+function OnlineFormCard({ years }: { years: AdmissionOptions['years'] }) {
+  const q = useFormSettings();
+  const [editing, setEditing] = useState(false);
+  if (!q.data) return null;
+  const s = q.data;
+  const url = `${window.location.origin}${s.path}`;
+  const year = years.find((y) => y.id === s.yearId);
+  return (
+    <Card className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+      <div className="flex min-w-0 items-start gap-3">
+        <Globe aria-hidden className="mt-0.5 size-5 shrink-0 text-muted" />
+        <div className="min-w-0 text-sm">
+          <p className="font-medium">
+            Online form:{' '}
+            {s.enabled && year ? (
+              <span className="text-success">open for {year.label}</span>
+            ) : (
+              <span className="text-muted">closed</span>
+            )}
+          </p>
+          {s.enabled ? (
+            <p className="truncate text-muted">
+              Parents apply at <span className="font-mono text-text">{url}</span>
+            </p>
+          ) : (
+            <p className="text-muted">Parents can apply from their phone once it is open.</p>
+          )}
+        </div>
+      </div>
+      <div className="flex gap-2">
+        {s.enabled ? (
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() =>
+              void navigator.clipboard.writeText(url).then(() => toast.success('Link copied'))
+            }
+          >
+            <Copy aria-hidden /> Copy link
+          </Button>
+        ) : null}
+        {s.canManage ? (
+          <Button variant="outline" size="sm" onClick={() => setEditing(true)}>
+            Set up
+          </Button>
+        ) : null}
+      </div>
+      {s.canManage ? (
+        <FormSettingsDialog
+          open={editing}
+          onClose={() => setEditing(false)}
+          settings={s}
+          years={years}
+        />
+      ) : null}
+    </Card>
+  );
+}
+
+function FormSettingsDialog({
+  open,
+  onClose,
+  settings: s,
+  years,
+}: {
+  open: boolean;
+  onClose: () => void;
+  settings: FormSettings;
+  years: AdmissionOptions['years'];
+}) {
+  const save = useSaveFormSettings();
+  const initial = () => ({
+    enabled: s.enabled,
+    yearId: s.yearId ?? years.find((y) => !y.isCurrent)?.id ?? years[0]?.id ?? '',
+    intro: s.intro ?? '',
+    consentText: s.consentText ?? '',
+  });
+  const [f, setF] = useState(initial);
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  useEffect(() => {
+    if (!open) return;
+    setF(initial());
+    setErrors({});
+    // Reset only when the dialog opens.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
+
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    save.mutate(
+      {
+        enabled: f.enabled,
+        yearId: f.yearId || null,
+        intro: f.intro.trim() || null,
+        consentText: f.consentText.trim() || null,
+      },
+      {
+        onSuccess: (x) => {
+          toast.success(x.enabled ? 'Online form is open' : 'Online form is closed');
+          onClose();
+        },
+        onError: (err) => {
+          const fe = fieldErrors(err);
+          setErrors(fe);
+          if (!Object.keys(fe).length) toast.error(err.message);
+        },
+      },
+    );
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={(o) => (o ? undefined : onClose())}>
+      <DialogContent
+        variant="sheet"
+        className="sm:max-w-lg"
+        title="Online admission form"
+        description="Parents fill it in from their phone. Their mobile is checked with an SMS code, and they agree to the consent below. Applications arrive here as Applied."
+      >
+        <form onSubmit={submit} noValidate className="flex flex-col gap-4">
+          <label className="flex items-center justify-between gap-3 text-sm">
+            <span className="font-medium">Take applications online</span>
+            <Switch
+              checked={f.enabled}
+              onCheckedChange={(v) => setF((x) => ({ ...x, enabled: v }))}
+            />
+          </label>
+          <Field label="For the year" error={errors.yearId}>
+            {(p) => (
+              <select
+                {...p}
+                className={inputClass}
+                value={f.yearId}
+                onChange={(e) => setF((x) => ({ ...x, yearId: e.target.value }))}
+              >
+                {years.map((y) => (
+                  <option key={y.id} value={y.id}>
+                    {y.label}
+                    {y.isCurrent ? ' (this year)' : ''}
+                  </option>
+                ))}
+              </select>
+            )}
+          </Field>
+          <Field
+            label="Note at the top"
+            hint="Optional: last date, documents to bring, office hours"
+            error={errors.intro}
+          >
+            {(p) => (
+              <textarea
+                {...p}
+                rows={3}
+                maxLength={1000}
+                className={inputClass}
+                value={f.intro}
+                onChange={(e) => setF((x) => ({ ...x, intro: e.target.value }))}
+              />
+            )}
+          </Field>
+          <Field
+            label="Consent parents agree to"
+            hint="Leave blank for the default. {school} becomes your school’s name."
+            error={errors.consentText}
+          >
+            {(p) => (
+              <textarea
+                {...p}
+                rows={3}
+                maxLength={1000}
+                placeholder={DEFAULT_ADMISSION_CONSENT}
+                className={inputClass}
+                value={f.consentText}
+                onChange={(e) => setF((x) => ({ ...x, consentText: e.target.value }))}
+              />
+            )}
+          </Field>
+          <div className="flex justify-end gap-2">
+            <Button type="button" variant="outline" onClick={onClose}>
+              Cancel
+            </Button>
+            <Button type="submit" variant="primary" loading={save.isPending}>
+              Save
             </Button>
           </div>
         </form>

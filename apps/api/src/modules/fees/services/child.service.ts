@@ -91,7 +91,7 @@ export function childService(ctx: PlatformContext) {
     async receipt(who: Principal, studentId: string, paymentId: string): Promise<FeeReceipt> {
       await guard(who, studentId);
       const r = await pay.receipt(paymentId).catch(() => null);
-      if (!r || r.student.id !== studentId) throw errors.notFound('Receipt');
+      if (!r || r.student?.id !== studentId) throw errors.notFound('Receipt');
       return {
         ...r,
         note: null,

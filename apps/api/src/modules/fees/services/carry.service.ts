@@ -94,8 +94,8 @@ export function carryService(ctx: PlatformContext) {
     const creditBy = new Map<string, number>();
     for (const p of await carryRepo.paidOfYear(ctx.db, from.id))
       creditBy.set(
-        p.studentId,
-        (creditBy.get(p.studentId) ?? 0) + p.amountPaise - sum(p.allocations),
+        p.studentId!,
+        (creditBy.get(p.studentId!) ?? 0) + p.amountPaise - sum(p.allocations),
       );
     const pending = await carryRepo.pendingOfYear(ctx.db, from.id);
     const [oldYear, newYear] = await Promise.all([

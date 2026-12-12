@@ -301,3 +301,62 @@ export async function studentPhotos(db: Db, studentIds: string[]): Promise<Map<s
   const rows = await studentsRepo.photos(db, [...new Set(studentIds)]);
   return new Map(rows.flatMap((r) => (r.photoFileId ? [[r.id, r.photoFileId] as const] : [])));
 }
+
+/** A student as a certificate needs them (certificates.md §13 (6), (7), (10)). */
+export interface CertificateStudent {
+  studentId: string;
+  name: string;
+  admissionNo: string;
+  gender: 'male' | 'female' | 'other';
+  dob: string;
+  status: string;
+  admittedOn: string;
+  leftOn: string | null;
+  /** The parent to name: primary guardian if father or mother, else father, mother, primary. */
+  parent: { name: string; relation: string } | null;
+  /** Enrolments, newest year first. */
+  enrolments: Array<{
+    yearId: string;
+    yearLabel: string;
+    classLabel: string;
+    sectionName: string;
+    status: string;
+  }>;
+}
+
+export async function certificateStudent(
+  db: Db,
+  studentId: string,
+): Promise<CertificateStudent | null> {
+  const r = await studentsRepo.forCertificate(db, studentId);
+  if (!r) return null;
+  const ymd = (d: Date) => d.toISOString().slice(0, 10);
+  const gs = r.guardians;
+  const isParent = (x: string) => x === 'father' || x === 'mother';
+  const primary = gs.find((g) => g.isPrimary);
+  const pick =
+    (primary && isParent(primary.relation) ? primary : null) ??
+    gs.find((g) => g.relation === 'father') ??
+    gs.find((g) => g.relation === 'mother') ??
+    primary ??
+    gs[0] ??
+    null;
+  return {
+    studentId: r.id,
+    name: fullName(r),
+    admissionNo: r.admissionNo,
+    gender: r.gender as CertificateStudent['gender'],
+    dob: ymd(r.dob),
+    status: r.status,
+    admittedOn: ymd(r.admittedOn),
+    leftOn: r.leftOn ? ymd(r.leftOn) : null,
+    parent: pick ? { name: pick.guardian.name, relation: pick.relation } : null,
+    enrolments: r.enrollments.map((e) => ({
+      yearId: e.academicYear.id,
+      yearLabel: e.academicYear.label,
+      classLabel: classLabel(e.section.schoolClass.name, e.section.schoolClass.stream),
+      sectionName: e.section.name,
+      status: e.status,
+    })),
+  };
+}

@@ -1246,10 +1246,10 @@ export async function seedDemoSchool(databaseUrl: string, filesDir: string) {
       await api('principal', 'PUT', '/admissions/seats', {
         yearId: next.id,
         classes: [
-          { classId: classOf('1'), seats: 40, test: true },
-          { classId: classOf('2'), seats: 5, test: false },
-          { classId: classOf('6'), seats: 1, test: false },
-          { classId: classOf('9'), seats: null, test: true },
+          { classId: classOf('1'), seats: 40, test: true, formFeePaise: 50_000 },
+          { classId: classOf('2'), seats: 5, test: false, formFeePaise: 50_000 },
+          { classId: classOf('6'), seats: 1, test: false, formFeePaise: 75_000 },
+          { classId: classOf('9'), seats: null, test: true, formFeePaise: null },
         ],
       });
       const apps: Array<[string, string, string, string, string, string[]]> = [
@@ -1285,7 +1285,22 @@ export async function seedDemoSchool(databaseUrl: string, filesDir: string) {
             ...(stage === 'test' ? { note: 'Interview on Saturday at 10 am' } : {}),
             ...(stage === 'withdrawn' ? { note: 'Family moving to Pune' } : {}),
           });
+        // Form fees taken at the counter (slice 6) for those who applied in person.
+        // (Class 9 has no form fee.)
+        if (moves.length && !moves.includes('withdrawn') && cl !== '9')
+          await api('office', 'POST', `/admissions/applications/${a.id}/form-fee`, {
+            mode: firstName === 'Kabir' ? 'upi' : 'cash',
+            idempotencyKey: randomUUID(),
+          });
       }
+      // The online form is open for next year.
+      await api('principal', 'PUT', '/admissions/form', {
+        enabled: true,
+        yearId: next.id,
+        intro:
+          'Admissions are open till 31 January. Bring the birth certificate and two photos when the school calls you.',
+        consentText: null,
+      });
       // Ishita's parents accepted: admitted into next year's Class 1-A.
       const opts = await api('office', 'GET', '/admissions/options');
       const c1 = opts.years
@@ -1301,12 +1316,36 @@ export async function seedDemoSchool(databaseUrl: string, filesDir: string) {
       });
     });
 
+    // Certificates: one issued by the principal, two waiting for her (certificates slice 1).
+    let certId = '';
+    await soft('certificates', async () => {
+      certId = (
+        await api('principal', 'POST', '/certificates', {
+          studentId: aarav,
+          type: 'bonafide',
+          purpose: 'Opening a savings bank account',
+          issueNow: true,
+        })
+      ).id;
+      await api('office', 'POST', '/certificates', {
+        studentId: roster[s8A]![1]!,
+        type: 'bonafide',
+        purpose: 'Passport application',
+      });
+      await api('office', 'POST', '/certificates', {
+        studentId: roster[s6A]![0]!,
+        type: 'character',
+        conduct: 'excellent',
+        remark: 'A dependable class monitor',
+      });
+    });
+
     // Let after-commit work (notifications) finish.
     while ((await ctx.events.dispatchOnce()) > 0);
 
     return {
       yearId,
-      ids: { s8A, s6A, s6B, aarav, kavya: staffIds.Kavya!, receiptId, hyId, resultId },
+      ids: { s8A, s6A, s6B, aarav, kavya: staffIds.Kavya!, receiptId, hyId, resultId, certId },
       dueStudent: names.get(dueStudent) ?? 'Aarav',
     };
   } finally {

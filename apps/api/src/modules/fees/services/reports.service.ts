@@ -117,7 +117,8 @@ export function reportsService(ctx: PlatformContext) {
 
       const byYear = new Map<string, string[]>();
       for (const p of all)
-        byYear.set(p.academicYearId, [...(byYear.get(p.academicYearId) ?? []), p.studentId]);
+        if (p.studentId)
+          byYear.set(p.academicYearId, [...(byYear.get(p.academicYearId) ?? []), p.studentId]);
       const students = new Map<string, Awaited<ReturnType<typeof studentsInYear>>>();
       for (const [yearId, ids] of byYear)
         students.set(yearId, await studentsInYear(ctx.db, ids, yearId));
@@ -125,7 +126,10 @@ export function reportsService(ctx: PlatformContext) {
         ctx.db,
         all.map((p) => p.collectedBy),
       );
-      const who = (p: ReportPayment) => students.get(p.academicYearId)?.get(p.studentId);
+      const who = (p: ReportPayment) =>
+        p.studentId ? students.get(p.academicYearId)?.get(p.studentId) : undefined;
+      // Admission form fees (admissions.md §13 (29)) have no student: their own class and head row.
+      const isForm = (p: ReportPayment) => p.purpose === 'admission_form';
       const cls = (p: ReportPayment) => {
         const s = who(p)?.placement;
         return s ? `${s.classLabel} ${s.sectionName}` : null;
@@ -155,15 +159,20 @@ export function reportsService(ctx: PlatformContext) {
           p.amountPaise,
           kind,
         );
-        klass.add(c ?? 'none', c ?? 'Not in a class', p.amountPaise, kind);
-        for (const h of byHead(p)) head.add(h.key, h.label, h.paise, kind, 0);
+        if (isForm(p)) {
+          klass.add('admission_form', 'Admission forms', p.amountPaise, kind);
+          head.add('admission_form', 'Admission form fees', p.amountPaise, kind, 0);
+        } else {
+          klass.add(c ?? 'none', c ?? 'Not in a class', p.amountPaise, kind);
+          for (const h of byHead(p)) head.add(h.key, h.label, h.paise, kind, 0);
+        }
         const s = who(p);
         entries.push({
           at: at.toISOString(),
           day: d,
           kind,
           receiptNo: p.receiptNo!,
-          student: s?.name ?? 'Unknown student',
+          student: isForm(p) ? (p.forText ?? 'Admission form') : (s?.name ?? 'Unknown student'),
           admissionNo: s?.admissionNo ?? '',
           classLabel: c,
           mode: p.mode as PaymentMode,
