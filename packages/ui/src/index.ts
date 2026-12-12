@@ -15,4 +15,5 @@ export { DataTable, type ColumnDef } from './components/DataTable.js';
 export { ThemeProvider, useTheme, ThemeSwitch, type ThemePref } from './components/Theme.js';
 export { Logo } from './components/Logo.js';
 export { Tooltip, TooltipProvider } from './components/Tooltip.js';
+export { Menu, MenuItem, MenuSeparator } from './components/Menu.js';
 export { Ring } from './components/Ring.js';
