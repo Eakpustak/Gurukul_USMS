@@ -17,6 +17,12 @@ export default defineClientModule({
       permission: RTE_PERMISSIONS.claimRead,
       component: () => import('./routes/RteClaimsPage'),
     },
+    {
+      path: '/rte/scholarships',
+      title: 'Scholarships',
+      permission: RTE_PERMISSIONS.scholarshipRead,
+      component: () => import('./routes/ScholarshipsPage'),
+    },
   ],
   widgets: {},
   commands: [
@@ -26,6 +32,12 @@ export default defineClientModule({
       label: 'RTE reimbursement claims',
       to: '/rte/claims',
       permission: RTE_PERMISSIONS.claimRead,
+    },
+    {
+      id: 'rte.scholarships',
+      label: 'Scholarships',
+      to: '/rte/scholarships',
+      permission: RTE_PERMISSIONS.scholarshipRead,
     },
   ],
 });

@@ -136,3 +136,59 @@ model RteClaimPayment {
   @@index([schoolId, claimId])
   @@map("rte_claim_payments")
 }
+
+/// A scholarship scheme the school follows up (rte.md §13 (19)). Switched off, never deleted.
+model RteScheme {
+  id           String           @id @default(uuid(7)) @db.Uuid
+  schoolId     String           @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school       School           @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  name         String
+  /// state | central | trust | other
+  giver        String
+  /// The usual amount per student (changeable per student), or null.
+  amountPaise  Int?             @map("amount_paise")
+  applyBy      DateTime?        @map("apply_by") @db.Date
+  /// parent | school
+  paysTo       String           @default("parent") @map("pays_to")
+  active       Boolean          @default(true)
+  createdBy    String?          @map("created_by") @db.Uuid
+  updatedBy    String?          @map("updated_by") @db.Uuid
+  createdAt    DateTime         @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt    DateTime         @updatedAt @map("updated_at") @db.Timestamptz
+  scholarships RteScholarship[]
+
+  @@map("rte_schemes")
+}
+
+/// A student's scholarship under a scheme for a year (rte.md §13 (20)–(25)). Never deleted.
+model RteScholarship {
+  id              String    @id @default(uuid(7)) @db.Uuid
+  schoolId        String    @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school          School    @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  schemeId        String    @map("scheme_id") @db.Uuid
+  scheme          RteScheme @relation(fields: [schemeId], references: [id], onDelete: Restrict)
+  studentId       String    @map("student_id") @db.Uuid
+  yearId          String    @map("year_id") @db.Uuid
+  /// applied | verified | sanctioned | received | rejected | withdrawn
+  status          String    @default("applied")
+  applicationNo   String?   @map("application_no")
+  appliedOn       DateTime  @map("applied_on") @db.Date
+  verifiedOn      DateTime? @map("verified_on") @db.Date
+  sanctionedPaise Int?      @map("sanctioned_paise")
+  sanctionedOn    DateTime? @map("sanctioned_on") @db.Date
+  receivedPaise   Int?      @map("received_paise")
+  receivedOn      DateTime? @map("received_on") @db.Date
+  receivedRef     String?   @map("received_ref")
+  /// parent | school, once received
+  paidTo          String?   @map("paid_to")
+  reason          String?
+  note            String?
+  createdBy       String?   @map("created_by") @db.Uuid
+  updatedBy       String?   @map("updated_by") @db.Uuid
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt       DateTime  @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@index([schoolId, yearId, status], map: "rte_scholarships_year_idx")
+  @@index([schoolId, studentId], map: "rte_scholarships_student_idx")
+  @@map("rte_scholarships")
+}

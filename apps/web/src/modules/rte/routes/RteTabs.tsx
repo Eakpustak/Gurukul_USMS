@@ -3,19 +3,18 @@ import { RTE_PERMISSIONS } from '@usms/shared';
 import { cn } from '@usms/ui';
 import { useCan } from '../../../lib/bootstrap';
 
-/** RTE students | Reimbursement, for whoever may see both. */
+/** RTE students | Reimbursement | Scholarships: the ones the user may see. */
 export function RteTabs() {
-  const claims = useCan(RTE_PERMISSIONS.claimRead);
-  const students = useCan(RTE_PERMISSIONS.read);
-  if (!claims || !students) return null;
+  const tabs = [
+    ['/rte', 'RTE students', useCan(RTE_PERMISSIONS.read)],
+    ['/rte/claims', 'Reimbursement', useCan(RTE_PERMISSIONS.claimRead)],
+    ['/rte/scholarships', 'Scholarships', useCan(RTE_PERMISSIONS.scholarshipRead)],
+  ] as const;
+  const shown = tabs.filter(([, , can]) => can);
+  if (shown.length < 2) return null;
   return (
     <nav aria-label="RTE" className="flex gap-1 border-b border-border">
-      {(
-        [
-          ['/rte', 'RTE students'],
-          ['/rte/claims', 'Reimbursement'],
-        ] as const
-      ).map(([to, label]) => (
+      {shown.map(([to, label]) => (
         <Link
           key={to}
           to={to as never}

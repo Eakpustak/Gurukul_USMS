@@ -15,6 +15,12 @@ export const RTE_PERMISSIONS = {
   claimManage: 'rte:claim:manage',
   /** Close a claim short of what was claimed (principal). */
   claimClose: 'rte:claim:close',
+  /** See scholarships (principal, office, accountant). */
+  scholarshipRead: 'rte:scholarship:read',
+  /** Add schemes and scholarships and move them on (principal, office). */
+  scholarshipManage: 'rte:scholarship:manage',
+  /** Record a scholarship's money as received (principal, office, accountant). */
+  scholarshipReceive: 'rte:scholarship:receive',
 } as const;
 
 /** This year's RTE concession for a student; `off` when fees aren't kept in the app. */
@@ -249,3 +255,137 @@ export const RteClaimPaymentCreateSchema = z.object({
   note: text(300).optional(),
 });
 export const RteReasonSchema = z.object({ reason });
+
+// ── Scholarships (slice 4, rte.md §13 (19)–(25)) ─────────────────────────────────────────────
+
+export const SCHOLARSHIP_GIVERS = ['state', 'central', 'trust', 'other'] as const;
+export type ScholarshipGiver = (typeof SCHOLARSHIP_GIVERS)[number];
+export const SCHOLARSHIP_GIVER_LABEL: Record<ScholarshipGiver, string> = {
+  state: 'State government',
+  central: 'Central government / NSP',
+  trust: 'Trust or company',
+  other: 'Other',
+};
+export const SCHOLARSHIP_PAYS_TO = ['parent', 'school'] as const;
+export type ScholarshipPaysTo = (typeof SCHOLARSHIP_PAYS_TO)[number];
+export const SCHOLARSHIP_PAYS_TO_LABEL: Record<ScholarshipPaysTo, string> = {
+  parent: 'Parent’s bank account',
+  school: 'The school',
+};
+export const SCHOLARSHIP_STATUSES = [
+  'applied',
+  'verified',
+  'sanctioned',
+  'received',
+  'rejected',
+  'withdrawn',
+] as const;
+export type ScholarshipStatus = (typeof SCHOLARSHIP_STATUSES)[number];
+export const SCHOLARSHIP_STATUS_LABEL: Record<ScholarshipStatus, string> = {
+  applied: 'Applied',
+  verified: 'Verified by school',
+  sanctioned: 'Sanctioned',
+  received: 'Received',
+  rejected: 'Rejected',
+  withdrawn: 'Withdrawn',
+};
+/** Moves forward (Verified can be skipped); Rejected / Withdrawn until received (21). */
+export const SCHOLARSHIP_MOVES: Record<ScholarshipStatus, readonly ScholarshipStatus[]> = {
+  applied: ['verified', 'sanctioned', 'rejected', 'withdrawn'],
+  verified: ['sanctioned', 'rejected', 'withdrawn'],
+  sanctioned: ['received', 'rejected', 'withdrawn'],
+  received: [],
+  rejected: [],
+  withdrawn: [],
+};
+
+export const RteSchemeSchema = z.object({
+  id: z.uuid(),
+  name: z.string(),
+  giver: z.enum(SCHOLARSHIP_GIVERS),
+  amountPaise: z.number().int().nullable(),
+  applyBy: IsoDateSchema.nullable(),
+  paysTo: z.enum(SCHOLARSHIP_PAYS_TO),
+  active: z.boolean(),
+});
+export type RteScheme = z.infer<typeof RteSchemeSchema>;
+const schemeFields = {
+  name: z.string().trim().min(2, 'At least 2 characters').max(80, 'Up to 80 characters'),
+  giver: z.enum(SCHOLARSHIP_GIVERS),
+  amountPaise: childPaise.nullable().optional(),
+  applyBy: IsoDateSchema.nullable().optional(),
+  paysTo: z.enum(SCHOLARSHIP_PAYS_TO),
+};
+export const RteSchemeCreateSchema = z.object(schemeFields);
+export const RteSchemePatchSchema = z.object({ ...schemeFields, active: z.boolean() }).partial();
+
+export const RteScholarshipSchema = z.object({
+  id: z.uuid(),
+  schemeId: z.uuid(),
+  schemeName: z.string(),
+  studentId: z.uuid(),
+  name: z.string(),
+  admissionNo: z.string(),
+  classLabel: z.string().nullable(),
+  /** On the RTE register now. */
+  rte: z.boolean(),
+  yearId: z.uuid(),
+  status: z.enum(SCHOLARSHIP_STATUSES),
+  applicationNo: z.string().nullable(),
+  appliedOn: IsoDateSchema,
+  verifiedOn: IsoDateSchema.nullable(),
+  sanctionedPaise: z.number().int().nullable(),
+  sanctionedOn: IsoDateSchema.nullable(),
+  receivedPaise: z.number().int().nullable(),
+  receivedOn: IsoDateSchema.nullable(),
+  receivedRef: z.string().nullable(),
+  paidTo: z.enum(SCHOLARSHIP_PAYS_TO).nullable(),
+  reason: z.string().nullable(),
+  note: z.string().nullable(),
+  updatedAt: z.string(),
+});
+export type RteScholarship = z.infer<typeof RteScholarshipSchema>;
+
+export const RteScholarshipsQuerySchema = z.object({
+  yearId: z.uuid().optional(),
+  schemeId: z.uuid().optional(),
+  status: z.enum(SCHOLARSHIP_STATUSES).optional(),
+  q: z.string().trim().max(60).optional(),
+});
+export const RteScholarshipsSchema = z.object({
+  year: z.object({ id: z.uuid(), label: z.string() }).nullable(),
+  years: z.array(z.object({ id: z.uuid(), label: z.string(), isCurrent: z.boolean() })),
+  schemes: z.array(RteSchemeSchema),
+  data: z.array(RteScholarshipSchema),
+  /** Per status for the year (and scheme), before the status and search filters. */
+  counts: z.record(z.enum(SCHOLARSHIP_STATUSES), z.number().int()),
+  totals: z.object({ sanctionedPaise: z.number().int(), receivedPaise: z.number().int() }),
+  canManage: z.boolean(),
+  canReceive: z.boolean(),
+});
+export type RteScholarships = z.infer<typeof RteScholarshipsSchema>;
+
+export const RteScholarshipCreateSchema = z.object({
+  schemeId: z.uuid({ error: 'Choose the scheme' }),
+  studentId: z.uuid({ error: 'Choose the student' }),
+  yearId: z.uuid(),
+  appliedOn: IsoDateSchema,
+  applicationNo: text(60).optional(),
+  note: text(300).optional(),
+});
+export const RteScholarshipPatchSchema = z.object({
+  applicationNo: text(60).optional(),
+  note: text(300).optional(),
+});
+export const RteScholarshipMoveSchema = z.object({
+  to: z.enum(['verified', 'sanctioned', 'rejected', 'withdrawn']),
+  on: IsoDateSchema.optional(),
+  amountPaise: childPaise.optional(),
+  reason: reason.optional(),
+});
+export const RteScholarshipReceiveSchema = z.object({
+  receivedOn: IsoDateSchema,
+  amountPaise: childPaise,
+  reference: text(60).optional(),
+  paidTo: z.enum(SCHOLARSHIP_PAYS_TO),
+});

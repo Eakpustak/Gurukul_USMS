@@ -576,3 +576,105 @@ describe('rte — reimbursement claims (slice 3)', () => {
     expect((await claim()).status).toBe('closed');
   });
 });
+
+describe('rte — scholarships (slice 4)', () => {
+  let schemeId: string;
+  let sid: string;
+  const add = (over: object = {}, token = office) =>
+    api('POST', '/rte/scholarships', token, {
+      schemeId,
+      studentId: kids.kabir,
+      yearId: thisYear,
+      appliedOn: addDays(TODAY, -20),
+      applicationNo: 'NSP/26/0091',
+      ...over,
+    });
+  const move = (body: object, token = office) =>
+    api('POST', `/rte/scholarships/${sid}/move`, token, body);
+
+  it('is for the office, principal and accountant; office keeps the schemes', async () => {
+    expect((await api('GET', '/rte/scholarships', teacher)).statusCode).toBe(403);
+    const l = await ok(api('GET', '/rte/scholarships', accountant));
+    expect(l).toMatchObject({ data: [], schemes: [], canManage: false, canReceive: true });
+    const scheme = {
+      name: 'Pre-matric scholarship',
+      giver: 'state',
+      amountPaise: 300_000,
+      applyBy: addDays(TODAY, 30),
+      paysTo: 'parent',
+    };
+    expect((await api('POST', '/rte/schemes', accountant, scheme)).statusCode).toBe(403);
+    const s = await ok(api('POST', '/rte/schemes', office, scheme), 201);
+    schemeId = s.id;
+    expect(s).toMatchObject({ name: 'Pre-matric scholarship', active: true });
+    expect(
+      (await api('POST', '/rte/schemes', office, { ...scheme, name: 'pre-matric SCHOLARSHIP' }))
+        .statusCode,
+    ).toBe(400);
+  });
+
+  it('one live scholarship per scheme, student and year', async () => {
+    expect((await add({ appliedOn: addDays(TODAY, 1) })).statusCode).toBe(400);
+    const s = await ok(add(), 201);
+    sid = s.id;
+    expect(s).toMatchObject({
+      status: 'applied',
+      applicationNo: 'NSP/26/0091',
+      schemeName: 'Pre-matric scholarship',
+    });
+    expect((await add()).statusCode).toBe(409);
+  });
+
+  it('moves forward only; sanction needs an amount, rejection a reason', async () => {
+    expect((await move({ to: 'sanctioned' })).statusCode).toBe(400);
+    expect((await move({ to: 'verified', on: addDays(TODAY, -30) })).statusCode).toBe(400);
+    expect((await ok(move({ to: 'verified', on: addDays(TODAY, -10) }))).status).toBe('verified');
+    expect((await move({ to: 'verified' })).statusCode).toBe(409);
+    const sanctioned = await ok(
+      move({ to: 'sanctioned', on: addDays(TODAY, -5), amountPaise: 300_000 }),
+    );
+    expect(sanctioned).toMatchObject({ status: 'sanctioned', sanctionedPaise: 300_000 });
+    // Accountants record the money but can't move steps.
+    expect((await move({ to: 'withdrawn', reason: 'Family moved' }, accountant)).statusCode).toBe(
+      403,
+    );
+  });
+
+  it('received records who got it; then it is final; fees are untouched', async () => {
+    const feesBefore = await t.db.feeLedgerEntry.count();
+    const receive = (body: object, token = accountant) =>
+      api('POST', `/rte/scholarships/${sid}/receive`, token, body);
+    expect(
+      (await receive({ receivedOn: addDays(TODAY, -6), amountPaise: 300_000, paidTo: 'parent' }))
+        .statusCode,
+    ).toBe(400);
+    const r = await ok(
+      receive({ receivedOn: TODAY, amountPaise: 300_000, paidTo: 'parent', reference: 'DBT 7781' }),
+    );
+    expect(r).toMatchObject({ status: 'received', receivedPaise: 300_000, paidTo: 'parent' });
+    expect(
+      (await receive({ receivedOn: TODAY, amountPaise: 1, paidTo: 'school' })).statusCode,
+    ).toBe(409);
+    expect((await move({ to: 'rejected', reason: 'Too late' })).statusCode).toBe(409);
+    expect(await t.db.feeLedgerEntry.count()).toBe(feesBefore);
+    const l = await ok(api('GET', `/rte/scholarships?yearId=${thisYear}`, principal));
+    expect(l.counts.received).toBe(1);
+    expect(l.totals).toEqual({ sanctionedPaise: 300_000, receivedPaise: 300_000 });
+    expect((await audits('rte.scholarship.receive')).length).toBe(1);
+  });
+
+  it('a rejected one can be applied for again; switched-off schemes take no new ones', async () => {
+    const s = await ok(add({ studentId: kids.riya }), 201);
+    sid = s.id;
+    expect((await move({ to: 'rejected' })).statusCode).toBe(400);
+    expect((await ok(move({ to: 'rejected', reason: 'Income certificate missing' }))).reason).toBe(
+      'Income certificate missing',
+    );
+    await ok(add({ studentId: kids.riya }), 201);
+    await ok(api('PATCH', `/rte/schemes/${schemeId}`, office, { active: false }));
+    expect((await add({ studentId: kids.left })).statusCode).toBe(400);
+    await expect(
+      tenant.run(t.schoolId, () => t.db.$executeRaw`DELETE FROM rte_scholarships`),
+    ).rejects.toThrow(/permission denied/);
+  });
+});

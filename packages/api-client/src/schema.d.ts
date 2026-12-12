@@ -29839,6 +29839,525 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/rte/scholarships": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A year’s scholarships with the school’s schemes */
+        get: {
+            parameters: {
+                query?: {
+                    yearId?: string;
+                    schemeId?: string;
+                    status?: "applied" | "verified" | "sanctioned" | "received" | "rejected" | "withdrawn";
+                    q?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            year: {
+                                /** Format: uuid */
+                                id: string;
+                                label: string;
+                            } | null;
+                            years: {
+                                /** Format: uuid */
+                                id: string;
+                                label: string;
+                                isCurrent: boolean;
+                            }[];
+                            schemes: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                /** @enum {string} */
+                                giver: "state" | "central" | "trust" | "other";
+                                amountPaise: number | null;
+                                applyBy: string | null;
+                                /** @enum {string} */
+                                paysTo: "parent" | "school";
+                                active: boolean;
+                            }[];
+                            data: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                schemeId: string;
+                                schemeName: string;
+                                /** Format: uuid */
+                                studentId: string;
+                                name: string;
+                                admissionNo: string;
+                                classLabel: string | null;
+                                rte: boolean;
+                                /** Format: uuid */
+                                yearId: string;
+                                /** @enum {string} */
+                                status: "applied" | "verified" | "sanctioned" | "received" | "rejected" | "withdrawn";
+                                applicationNo: string | null;
+                                /** Format: date */
+                                appliedOn: string;
+                                verifiedOn: string | null;
+                                sanctionedPaise: number | null;
+                                sanctionedOn: string | null;
+                                receivedPaise: number | null;
+                                receivedOn: string | null;
+                                receivedRef: string | null;
+                                paidTo: ("parent" | "school") | null;
+                                reason: string | null;
+                                note: string | null;
+                                updatedAt: string;
+                            }[];
+                            counts: {
+                                [key: string]: number;
+                            };
+                            totals: {
+                                sanctionedPaise: number;
+                                receivedPaise: number;
+                            };
+                            canManage: boolean;
+                            canReceive: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Record a student’s scholarship application for a year */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        schemeId: string;
+                        /** Format: uuid */
+                        studentId: string;
+                        /** Format: uuid */
+                        yearId: string;
+                        /** Format: date */
+                        appliedOn: string;
+                        applicationNo?: string;
+                        note?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            /** Format: uuid */
+                            schemeId: string;
+                            schemeName: string;
+                            /** Format: uuid */
+                            studentId: string;
+                            name: string;
+                            admissionNo: string;
+                            classLabel: string | null;
+                            rte: boolean;
+                            /** Format: uuid */
+                            yearId: string;
+                            /** @enum {string} */
+                            status: "applied" | "verified" | "sanctioned" | "received" | "rejected" | "withdrawn";
+                            applicationNo: string | null;
+                            /** Format: date */
+                            appliedOn: string;
+                            verifiedOn: string | null;
+                            sanctionedPaise: number | null;
+                            sanctionedOn: string | null;
+                            receivedPaise: number | null;
+                            receivedOn: string | null;
+                            receivedRef: string | null;
+                            paidTo: ("parent" | "school") | null;
+                            reason: string | null;
+                            note: string | null;
+                            updatedAt: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rte/schemes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add a scholarship scheme */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        name: string;
+                        /** @enum {string} */
+                        giver: "state" | "central" | "trust" | "other";
+                        amountPaise?: number | null;
+                        applyBy?: string | null;
+                        /** @enum {string} */
+                        paysTo: "parent" | "school";
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            name: string;
+                            /** @enum {string} */
+                            giver: "state" | "central" | "trust" | "other";
+                            amountPaise: number | null;
+                            applyBy: string | null;
+                            /** @enum {string} */
+                            paysTo: "parent" | "school";
+                            active: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rte/schemes/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Change or switch off a scholarship scheme */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        name?: string;
+                        /** @enum {string} */
+                        giver?: "state" | "central" | "trust" | "other";
+                        amountPaise?: number | null;
+                        applyBy?: string | null;
+                        /** @enum {string} */
+                        paysTo?: "parent" | "school";
+                        active?: boolean;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            name: string;
+                            /** @enum {string} */
+                            giver: "state" | "central" | "trust" | "other";
+                            amountPaise: number | null;
+                            applyBy: string | null;
+                            /** @enum {string} */
+                            paysTo: "parent" | "school";
+                            active: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/api/v1/rte/scholarships/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Change a scholarship’s application number or note */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        applicationNo?: string;
+                        note?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            /** Format: uuid */
+                            schemeId: string;
+                            schemeName: string;
+                            /** Format: uuid */
+                            studentId: string;
+                            name: string;
+                            admissionNo: string;
+                            classLabel: string | null;
+                            rte: boolean;
+                            /** Format: uuid */
+                            yearId: string;
+                            /** @enum {string} */
+                            status: "applied" | "verified" | "sanctioned" | "received" | "rejected" | "withdrawn";
+                            applicationNo: string | null;
+                            /** Format: date */
+                            appliedOn: string;
+                            verifiedOn: string | null;
+                            sanctionedPaise: number | null;
+                            sanctionedOn: string | null;
+                            receivedPaise: number | null;
+                            receivedOn: string | null;
+                            receivedRef: string | null;
+                            paidTo: ("parent" | "school") | null;
+                            reason: string | null;
+                            note: string | null;
+                            updatedAt: string;
+                        };
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/api/v1/rte/scholarships/{id}/move": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Move a scholarship: verified, sanctioned, rejected or withdrawn */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        to: "verified" | "sanctioned" | "rejected" | "withdrawn";
+                        /** Format: date */
+                        on?: string;
+                        amountPaise?: number;
+                        reason?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            /** Format: uuid */
+                            schemeId: string;
+                            schemeName: string;
+                            /** Format: uuid */
+                            studentId: string;
+                            name: string;
+                            admissionNo: string;
+                            classLabel: string | null;
+                            rte: boolean;
+                            /** Format: uuid */
+                            yearId: string;
+                            /** @enum {string} */
+                            status: "applied" | "verified" | "sanctioned" | "received" | "rejected" | "withdrawn";
+                            applicationNo: string | null;
+                            /** Format: date */
+                            appliedOn: string;
+                            verifiedOn: string | null;
+                            sanctionedPaise: number | null;
+                            sanctionedOn: string | null;
+                            receivedPaise: number | null;
+                            receivedOn: string | null;
+                            receivedRef: string | null;
+                            paidTo: ("parent" | "school") | null;
+                            reason: string | null;
+                            note: string | null;
+                            updatedAt: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rte/scholarships/{id}/receive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Record a sanctioned scholarship’s money as received */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: date */
+                        receivedOn: string;
+                        amountPaise: number;
+                        reference?: string;
+                        /** @enum {string} */
+                        paidTo: "parent" | "school";
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            /** Format: uuid */
+                            schemeId: string;
+                            schemeName: string;
+                            /** Format: uuid */
+                            studentId: string;
+                            name: string;
+                            admissionNo: string;
+                            classLabel: string | null;
+                            rte: boolean;
+                            /** Format: uuid */
+                            yearId: string;
+                            /** @enum {string} */
+                            status: "applied" | "verified" | "sanctioned" | "received" | "rejected" | "withdrawn";
+                            applicationNo: string | null;
+                            /** Format: date */
+                            appliedOn: string;
+                            verifiedOn: string | null;
+                            sanctionedPaise: number | null;
+                            sanctionedOn: string | null;
+                            receivedPaise: number | null;
+                            receivedOn: string | null;
+                            receivedRef: string | null;
+                            paidTo: ("parent" | "school") | null;
+                            reason: string | null;
+                            note: string | null;
+                            updatedAt: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {

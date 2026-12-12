@@ -149,6 +149,8 @@ model School {
   rteClaims             RteClaim[]
   rteClaimLines         RteClaimLine[]
   rteClaimPayments      RteClaimPayment[]
+  rteSchemes            RteScheme[]
+  rteScholarships       RteScholarship[]
 
   staffLeaveTypes StaffLeaveType[]
   staffLeaves     StaffLeave[]

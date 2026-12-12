@@ -36,6 +36,8 @@ let yearId: string;
 let class8: string;
 let secA: string;
 let resultId: string;
+/** Audit entries from earlier test files share the log; count only this file's. */
+const startedAt = new Date();
 const sub = {} as Record<Subj, string>;
 const exam = {} as Record<Ex, string>;
 const paper = {} as Record<`${Ex}:${Subj}`, string>;
@@ -611,7 +613,8 @@ describe('Phase 4 exit: Class 8-A Term 1, entered → approved → published →
   });
 
   it('every step is on the audit trail, in order', async () => {
-    const count = (action: string) => t.db.auditLog.count({ where: { action } });
+    const count = (action: string) =>
+      t.db.auditLog.count({ where: { action, at: { gte: startedAt } } });
     expect(await count('exams.sheet.submit')).toBe(9);
     expect(await count('exams.sheet.return')).toBe(1);
     expect(await count('exams.sheet.check')).toBe(8);
@@ -619,7 +622,7 @@ describe('Phase 4 exit: Class 8-A Term 1, entered → approved → published →
     expect(await count('exams.result.publish')).toBe(1);
     expect(await count('exams.remarks.update')).toBe(1);
     const steps = await t.db.auditLog.findMany({
-      where: { action: { startsWith: 'exams.' } },
+      where: { action: { startsWith: 'exams.' }, at: { gte: startedAt } },
       orderBy: [{ at: 'asc' }, { id: 'asc' }],
       select: { action: true },
     });

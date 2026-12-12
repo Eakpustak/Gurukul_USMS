@@ -156,6 +156,7 @@ const SHOTS: Shot[] = [
     path: () => '/rte/claims',
     act: () => `await click('C-1 · First installment'); await wait(900);`,
   },
+  { name: 'rte-scholarships', who: 'office', path: () => '/rte/scholarships' },
   {
     name: 'certificate-fee',
     who: 'office',

@@ -1429,6 +1429,56 @@ export async function seedDemoSchool(databaseUrl: string, filesDir: string) {
         reference: 'PFMS UTR 5521098834',
       });
       await api('office', 'POST', '/rte/claims', { yearId, name: 'Second installment' });
+
+      // Scholarships (rte slice 4): two schemes, students at different steps.
+      const preMatric = await api('office', 'POST', '/rte/schemes', {
+        name: 'Pre-matric scholarship (state)',
+        giver: 'state',
+        amountPaise: 300_000,
+        applyBy: addDays(today, 20),
+        paysTo: 'parent',
+      });
+      const merit = await api('office', 'POST', '/rte/schemes', {
+        name: 'Green Valley Trust merit award',
+        giver: 'trust',
+        amountPaise: 500_000,
+        paysTo: 'school',
+      });
+      const kids: Array<[string, string, string, string[]]> = [
+        [roster[s6A]![5]!, preMatric.id, 'OD/PM/26/10441', ['verified', 'sanctioned', 'received']],
+        [roster[s6A]![6]!, preMatric.id, 'OD/PM/26/10458', ['verified', 'sanctioned']],
+        [roster[s6A]![2]!, preMatric.id, 'OD/PM/26/10502', ['verified']],
+        [roster[s8A]![7]!, preMatric.id, 'OD/PM/26/09987', []],
+        [roster[s8A]![1]!, merit.id, 'GVT-2026-04', ['sanctioned']],
+        [roster[s6A]![3]!, preMatric.id, 'OD/PM/26/10513', ['rejected']],
+      ];
+      for (const [studentId, schemeId, applicationNo, steps] of kids) {
+        const sc = await api('office', 'POST', '/rte/scholarships', {
+          schemeId,
+          studentId,
+          yearId,
+          appliedOn: addDays(today, -45),
+          applicationNo,
+        });
+        for (const to of steps) {
+          if (to === 'received')
+            await api('accountant', 'POST', `/rte/scholarships/${sc.id}/receive`, {
+              receivedOn: addDays(today, -3),
+              amountPaise: 300_000,
+              paidTo: 'parent',
+              reference: 'DBT 2026112844',
+            });
+          else
+            await api('office', 'POST', `/rte/scholarships/${sc.id}/move`, {
+              to,
+              on: addDays(today, to === 'verified' ? -30 : -15),
+              ...(to === 'sanctioned'
+                ? { amountPaise: schemeId === merit.id ? 500_000 : 300_000 }
+                : {}),
+              ...(to === 'rejected' ? { reason: 'Income certificate missing' } : {}),
+            });
+        }
+      }
     });
 
     // Let after-commit work (notifications) finish.

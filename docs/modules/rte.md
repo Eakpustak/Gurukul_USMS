@@ -1,7 +1,7 @@
 # Module: `rte` — RTE & scholarships
 
-- **Status:** In progress (slices 1–3)
-- **Phase:** 6 · **Owner:** product · **Version:** 0.3.0
+- **Status:** Done (slices 1–4)
+- **Phase:** 6 · **Owner:** product · **Version:** 0.4.0
 - **Group:** lifecycle
 - **Depends on:** `students`, `academics`, `core.settings`, `core.rbac` · **Optional with:** `fees` (the RTE concession)
 
@@ -38,14 +38,22 @@ Under the Right to Education Act, a private school admits a share of its entry c
 - **Money received** in parts (date, amount, UTR, note), never more than is still to come; a mistaken payment is voided with a reason. Paid in full → Received. The principal can **close short** with a reason; a draft or a sent claim with nothing received can be cancelled. Never a fee receipt; nothing touches the fees ledger.
 - **Reimbursement** page (`/rte/claims`) with the year's claimed / received / still to come.
 
-**Out (next slices):** scholarships (slice 4).
+**In (slice 4, scholarships):**
+
+- **Schemes** (office, principal): name, who gives it (state, central / NSP, trust or company, other), usual amount, last date to apply, money to the parent or the school; switched off, never deleted.
+- **Scholarships** per student, scheme and year (any student, RTE or not; RTE students are marked): Applied (date, portal application no.) → Verified by school (optional) → Sanctioned (amount, date) → Received (date, amount, UTR, to parent or school); Rejected / Withdrawn with a reason until received. One live record per scheme, student and year; a rejected one can be applied for again. Renewals are a new record next year.
+- **Scholarships** tab (`/rte/scholarships`): filters by year, scheme, step and search; counts per step; sanctioned and received totals. The accountant sees them and records money received.
+- No effect on fees; parents don't see scholarships yet.
+
+**Out (later):** a parent card behind a flag, reminders before a scheme's last date.
 
 ## 4. Screens
 
-| Screen                            | Role(s)                                            | Notes                                                                                                                                                                                                                                                                                |
-| --------------------------------- | -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| RTE reimbursement (`/rte/claims`) | `rte:claim:read` (principal, office, accountant)   | Year picker; Claimed / Received / Still to come; the state's rate card (**Set rates**, principal); claims table. A claim opens in a sheet: children with tick / amount while a draft, **Mark as sent**, **Record payment**, **Void**, **Close short** (principal), **Cancel claim**. |
-| RTE students (`/rte`)             | `rte:student:read` (principal, office, accountant) | Year picker; table: student, admission no., class, RTE since, allotment ref, this year's RTE concession; tabs Current / Ended. **Mark as RTE** (find student, date, reference, note), **End RTE**, **Apply RTE concession** (manage). Covered heads card (settings).                 |
+| Screen                             | Role(s)                                                | Notes                                                                                                                                                                                                                                                                                |
+| ---------------------------------- | ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| RTE reimbursement (`/rte/claims`)  | `rte:claim:read` (principal, office, accountant)       | Year picker; Claimed / Received / Still to come; the state's rate card (**Set rates**, principal); claims table. A claim opens in a sheet: children with tick / amount while a draft, **Mark as sent**, **Record payment**, **Void**, **Close short** (principal), **Cancel claim**. |
+| RTE students (`/rte`)              | `rte:student:read` (principal, office, accountant)     | Year picker; table: student, admission no., class, RTE since, allotment ref, this year's RTE concession; tabs Current / Ended. **Mark as RTE** (find student, date, reference, note), **End RTE**, **Apply RTE concession** (manage). Covered heads card (settings).                 |
+| Scholarships (`/rte/scholarships`) | `rte:scholarship:read` (principal, office, accountant) | Year / scheme / search filters, step chips with counts, totals; **Schemes** (add, change, switch off), **Add scholarship** (find student, scheme, applied on, application no.); a sheet per scholarship with the next steps (**Money received** needs `rte:scholarship:receive`).    |
 
 ## 5. Data
 
@@ -54,38 +62,49 @@ Under the Right to Education Act, a private school admits a share of its entry c
 - `rte_rates` (slice 3): `year_id`, `class_id` (null = the year's rate), `amount_paise` 1–₹10,00,000; unique per year + class. RLS.
 - `rte_claims`: `year_id`, `seq` (C-1, C-2… per year), `name`, `status` draft|submitted|received|closed|cancelled, `total_paise` (included lines), `received_paise` (≤ total; = total when received), `submitted_on`/`_ref`/`_by`, `close_reason`, `cancel_reason` with who/when; checks per status. DELETE revoked. RLS.
 - `rte_claim_lines`: `claim_id`, `student_id` (unique per claim), `class_label`, `amount_paise`, `included`, `exclude_reason` (⇔ left out). DELETE revoked. RLS.
+- `rte_schemes` (slice 4): `name` (unique per school, case-insensitive), `giver` state|central|trust|other, `amount_paise` (null or 1–₹10,00,000), `apply_by`, `pays_to` parent|school, `active`. DELETE revoked. RLS.
+- `rte_scholarships`: `scheme_id` → `rte_schemes`, `student_id`, `year_id`, `status` applied|verified|sanctioned|received|rejected|withdrawn, `application_no`, `applied_on`, `verified_on`, `sanctioned_paise` + `sanctioned_on` (together), `received_paise` + `received_on` + `paid_to` (⇔ received), `received_ref`, `reason` (⇔ rejected / withdrawn), `note`. Partial unique index: one live (not rejected / withdrawn) per scheme, student and year. DELETE revoked. RLS.
 - `rte_claim_payments`: `claim_id`, `received_on`, `amount_paise`, `reference`, `note`, `voided_at`/`_by`/`void_reason`. UPDATE (except the void columns) and DELETE revoked. RLS.
 
 ## 6. API
 
-| Endpoint                                               | Permission            | Notes                                                                                                                                                                          |
-| ------------------------------------------------------ | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `GET /api/v1/rte?yearId&ended`                         | `rte:student:read`    | `{ year, years, data: RteStudent[], settings: { headIds }, heads, feesOn, counts, canManage, canSettings }`. `concession`: `off` (fees off) / `none` / `pending` / `approved`. |
-| `POST /api/v1/rte`                                     | `rte:student:manage`  | `{ studentId, allottedOn, allotmentRef?, note? }` → 201; asks for this year's RTE concession; 409 when already RTE or not on the roll.                                         |
-| `POST /api/v1/rte/:id/end`                             | `rte:student:manage`  | `{ endedOn, reason }`. The concession stays (cancel it under Fees → Concessions if needed).                                                                                    |
-| `POST /api/v1/rte/apply`                               | `rte:student:manage`  | `{ yearId }` → `{ requested, skipped: [{ studentId, name, reason }] }`.                                                                                                        |
-| `PUT /api/v1/rte/settings`                             | `rte:settings:manage` | `{ headIds }`.                                                                                                                                                                 |
-| `GET /api/v1/rte/claims?yearId`                        | `rte:claim:read`      | `{ year, years, rates: { defaultPaise, classes }, data: RteClaimSummary[], totals, canManage, canClose, canRates }`.                                                           |
-| `PUT /api/v1/rte/rates`                                | `rte:settings:manage` | `{ yearId, defaultPaise, classes: [{ classId, amountPaise }] }` (null = none).                                                                                                 |
-| `POST /api/v1/rte/claims`                              | `rte:claim:manage`    | `{ yearId, name }` → 201 draft `RteClaim`; 409 with no rate or no RTE children that year.                                                                                      |
-| `GET /api/v1/rte/claims/:id`                           | `rte:claim:read`      | `RteClaim` with `lines` (incl. `otherClaims`) and `payments`.                                                                                                                  |
-| `PATCH /api/v1/rte/claims/:id/lines/:lineId`           | `rte:claim:manage`    | `{ included?, excludeReason?, amountPaise? }`; drafts only (409).                                                                                                              |
-| `POST /api/v1/rte/claims/:id/submit`                   | `rte:claim:manage`    | `{ submittedOn, reference? }`; needs a total above zero.                                                                                                                       |
-| `POST /api/v1/rte/claims/:id/payments`                 | `rte:claim:manage`    | `{ receivedOn, amountPaise, reference?, note? }`; sent claims; ≤ still to come (400).                                                                                          |
-| `POST /api/v1/rte/claims/:id/payments/:paymentId/void` | `rte:claim:manage`    | `{ reason }`; claim back to sent.                                                                                                                                              |
-| `POST /api/v1/rte/claims/:id/close`                    | `rte:claim:close`     | `{ reason }`; sent claims.                                                                                                                                                     |
-| `POST /api/v1/rte/claims/:id/cancel`                   | `rte:claim:manage`    | `{ reason }`; a draft or a sent claim with nothing received.                                                                                                                   |
+| Endpoint                                                     | Permission                | Notes                                                                                                                                                                          |
+| ------------------------------------------------------------ | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `GET /api/v1/rte?yearId&ended`                               | `rte:student:read`        | `{ year, years, data: RteStudent[], settings: { headIds }, heads, feesOn, counts, canManage, canSettings }`. `concession`: `off` (fees off) / `none` / `pending` / `approved`. |
+| `POST /api/v1/rte`                                           | `rte:student:manage`      | `{ studentId, allottedOn, allotmentRef?, note? }` → 201; asks for this year's RTE concession; 409 when already RTE or not on the roll.                                         |
+| `POST /api/v1/rte/:id/end`                                   | `rte:student:manage`      | `{ endedOn, reason }`. The concession stays (cancel it under Fees → Concessions if needed).                                                                                    |
+| `POST /api/v1/rte/apply`                                     | `rte:student:manage`      | `{ yearId }` → `{ requested, skipped: [{ studentId, name, reason }] }`.                                                                                                        |
+| `PUT /api/v1/rte/settings`                                   | `rte:settings:manage`     | `{ headIds }`.                                                                                                                                                                 |
+| `GET /api/v1/rte/claims?yearId`                              | `rte:claim:read`          | `{ year, years, rates: { defaultPaise, classes }, data: RteClaimSummary[], totals, canManage, canClose, canRates }`.                                                           |
+| `PUT /api/v1/rte/rates`                                      | `rte:settings:manage`     | `{ yearId, defaultPaise, classes: [{ classId, amountPaise }] }` (null = none).                                                                                                 |
+| `POST /api/v1/rte/claims`                                    | `rte:claim:manage`        | `{ yearId, name }` → 201 draft `RteClaim`; 409 with no rate or no RTE children that year.                                                                                      |
+| `GET /api/v1/rte/claims/:id`                                 | `rte:claim:read`          | `RteClaim` with `lines` (incl. `otherClaims`) and `payments`.                                                                                                                  |
+| `PATCH /api/v1/rte/claims/:id/lines/:lineId`                 | `rte:claim:manage`        | `{ included?, excludeReason?, amountPaise? }`; drafts only (409).                                                                                                              |
+| `POST /api/v1/rte/claims/:id/submit`                         | `rte:claim:manage`        | `{ submittedOn, reference? }`; needs a total above zero.                                                                                                                       |
+| `POST /api/v1/rte/claims/:id/payments`                       | `rte:claim:manage`        | `{ receivedOn, amountPaise, reference?, note? }`; sent claims; ≤ still to come (400).                                                                                          |
+| `POST /api/v1/rte/claims/:id/payments/:paymentId/void`       | `rte:claim:manage`        | `{ reason }`; claim back to sent.                                                                                                                                              |
+| `POST /api/v1/rte/claims/:id/close`                          | `rte:claim:close`         | `{ reason }`; sent claims.                                                                                                                                                     |
+| `POST /api/v1/rte/claims/:id/cancel`                         | `rte:claim:manage`        | `{ reason }`; a draft or a sent claim with nothing received.                                                                                                                   |
+| `GET /api/v1/rte/scholarships?yearId&schemeId&status&q`      | `rte:scholarship:read`    | `{ year, years, schemes, data: RteScholarship[], counts, totals, canManage, canReceive }`.                                                                                     |
+| `POST /api/v1/rte/schemes` · `PATCH /api/v1/rte/schemes/:id` | `rte:scholarship:manage`  | `{ name, giver, amountPaise?, applyBy?, paysTo }`; PATCH also `active`. 400 on a duplicate name.                                                                               |
+| `POST /api/v1/rte/scholarships`                              | `rte:scholarship:manage`  | `{ schemeId, studentId, yearId, appliedOn, applicationNo?, note? }` → 201; 409 when one is live already.                                                                       |
+| `PATCH /api/v1/rte/scholarships/:id`                         | `rte:scholarship:manage`  | `{ applicationNo?, note? }`.                                                                                                                                                   |
+| `POST /api/v1/rte/scholarships/:id/move`                     | `rte:scholarship:manage`  | `{ to: verified / sanctioned / rejected / withdrawn, on?, amountPaise? (sanctioned), reason? (rejected / withdrawn) }`; 409 for a move that isn't allowed.                     |
+| `POST /api/v1/rte/scholarships/:id/receive`                  | `rte:scholarship:receive` | `{ receivedOn, amountPaise, paidTo, reference? }`; sanctioned only.                                                                                                            |
 
 ## 7. Permissions
 
-| Key                   | Meaning                                              | Default roles                      |
-| --------------------- | ---------------------------------------------------- | ---------------------------------- |
-| `rte:student:read`    | See the RTE register                                 | principal, admin_staff, accountant |
-| `rte:student:manage`  | Mark / end RTE, ask for the RTE concession           | principal, admin_staff             |
-| `rte:settings:manage` | Choose the fee heads RTE covers and the state's rate | principal                          |
-| `rte:claim:read`      | See reimbursement claims                             | principal, admin_staff, accountant |
-| `rte:claim:manage`    | Prepare and send claims, record payments             | principal, admin_staff, accountant |
-| `rte:claim:close`     | Close a claim short                                  | principal                          |
+| Key                       | Meaning                                              | Default roles                      |
+| ------------------------- | ---------------------------------------------------- | ---------------------------------- |
+| `rte:student:read`        | See the RTE register                                 | principal, admin_staff, accountant |
+| `rte:student:manage`      | Mark / end RTE, ask for the RTE concession           | principal, admin_staff             |
+| `rte:settings:manage`     | Choose the fee heads RTE covers and the state's rate | principal                          |
+| `rte:claim:read`          | See reimbursement claims                             | principal, admin_staff, accountant |
+| `rte:claim:manage`        | Prepare and send claims, record payments             | principal, admin_staff, accountant |
+| `rte:claim:close`         | Close a claim short                                  | principal                          |
+| `rte:scholarship:read`    | See scholarships                                     | principal, admin_staff, accountant |
+| `rte:scholarship:manage`  | Add schemes and scholarships, move them              | principal, admin_staff             |
+| `rte:scholarship:receive` | Record a scholarship's money as received             | principal, admin_staff, accountant |
 
 ## 8. Events
 
@@ -103,7 +122,7 @@ None. Fees public API: `rteConcessions`, `requestRteConcession`, `feeHeadNames`.
 
 ## 11. Dashboard widgets & ⌘K commands
 
-⌘K "RTE students", "RTE reimbursement claims".
+⌘K "RTE students", "RTE reimbursement claims", "Scholarships".
 
 ## 12. Acceptance criteria
 
@@ -111,6 +130,7 @@ None. Fees public API: `rteConcessions`, `requestRteConcession`, `feeHeadNames`.
 - [x] One open RTE record per student; ending keeps the record; records are never deleted.
 - [x] Apply asks only for students without a waiting or approved RTE concession that year, and says why others were skipped (no class, no covered head charged, no covered heads set).
 - [x] Without fees the register works and concessions show as off.
+- [x] Scholarships move forward only (Verified optional), Sanctioned needs an amount, Rejected / Withdrawn a reason, Received is final; one live per scheme, student and year; fees untouched.
 - [x] A claim lists the year's RTE children at the state's rate; sent claims are fixed; payments never exceed what is still to come; only the principal closes short; payments are voided, never edited or deleted.
 
 ## 13. Risks / open questions
@@ -121,6 +141,16 @@ Decided (product owner, 2026-12-12):
 2. **Reimbursement:** tracked per academic year: per-child amount set by the school, claim Submitted, then Received (date, amount, reference; part payments). Not a fee receipt. (Slice 3; details (12)–(18).)
 3. **RTE seats:** per entry class in the admissions seat plan (25 % suggested); RTE applications fill only those; admitting one marks the student RTE. The state lottery stays outside the app. (Slice 2.)
 4. **Scholarships:** school-defined schemes, tracked per student and year (Applied → Sanctioned → Received, to parent or school), no automatic fee effect. (Slice 4.)
+
+Applied in slice 4 (decided 2026-12-12):
+
+19. **Schemes** hold a name, who gives it, a usual amount (changeable per student), the last date to apply and whether the money goes to the parent or the school.
+20. A scholarship is kept per student, scheme and year; renewals are a new record each year. Any student can have one, not only RTE students.
+21. **Steps:** Applied (portal application no.) → Verified by school → Sanctioned (amount) → Received (date, amount, to parent or school), or Rejected / Withdrawn with a reason; Verified may be skipped; nothing moves back.
+22. Office and principal add schemes and scholarships and move them; the accountant sees them and records money received; teachers don't see them.
+23. Parents don't see scholarships yet (a card can come later behind a flag).
+24. Received records the date, amount, UTR and who got the money; it is final.
+25. Scholarships never change fees or make receipts.
 
 Applied in slice 3 (decided 2026-12-12):
 

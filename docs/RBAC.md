@@ -86,6 +86,8 @@ User ──< UserRole >── Role ──< RolePermission(permission, scope) >�
 | RTE: covered fee heads, state's rate       | ✓   | ✓         | —     | —    | —       | —   | —      | —       |
 | RTE claims: view, prepare, record payments | ✓   | ✓         | ✓     | ✓    | —       | —   | —      | —       |
 | RTE claims: close short                    | ✓   | ✓         | —     | —    | —       | —   | —      | —       |
+| Scholarships: view, record money received  | ✓   | ✓         | ✓     | ✓    | —       | —   | —      | —       |
+| Scholarships: schemes, add, move           | ✓   | ✓         | ✓     | —    | —       | —   | —      | —       |
 | Reports: finance                           | ✓   | ✓         | —     | ✓    | —       | —   | —      | —       |
 | Data import/export                         | ✓   | —         | ✓     | —    | —       | —   | —      | —       |
 

@@ -48,6 +48,19 @@ The top of the page shows the year's totals: claimed, received and still to come
 
 ![RTE reimbursement claims](../images/rte-claims.png)
 
+#### Scholarships
+
+The **Scholarships** tab on the RTE page keeps track of scholarships your students apply for, RTE or not, from the application to the money. They never change a student's fees.
+
+1. Click **Schemes** and add the scholarships your students apply for: the name, who gives it, the usual amount, the last date to apply, and whether the money goes to the parent's bank account or the school.
+2. When a student applies, click **Add scholarship**, find the student, choose the scheme and type the application number from the portal.
+3. Open a scholarship to move it on: **Verified** once the school has checked the form, **Sanctioned** with the amount, then **Money received** with the date, amount, UTR and who got it. **Rejected** and **Withdrawn** need a reason. A rejected scholarship can be applied for again.
+4. The accountant can see scholarships and record money received.
+
+Each year is kept apart: a renewal next year is added again for that year. Filter by scheme or step to see who still has to apply or who is waiting for money.
+
+![Scholarships](../images/rte-scholarships.png)
+
 ## 4. Raising dues
 
 When an installment is due, **Raise dues** charges each student what they owe, after concessions. Students who joined after the due date, or left, are listed separately. Each student's dues and balance appear on their profile.
