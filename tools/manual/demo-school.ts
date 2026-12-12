@@ -1318,6 +1318,7 @@ export async function seedDemoSchool(databaseUrl: string, filesDir: string) {
 
     // Certificates: one issued by the principal, two waiting for her (certificates slice 1).
     let certId = '';
+    let tcId = '';
     await soft('certificates', async () => {
       certId = (
         await api('principal', 'POST', '/certificates', {
@@ -1338,6 +1339,25 @@ export async function seedDemoSchool(databaseUrl: string, filesDir: string) {
         conduct: 'excellent',
         remark: 'A dependable class monitor',
       });
+      // A TC issued by the principal (the student is marked Left).
+      const tc = await api('principal', 'POST', '/certificates', {
+        studentId: roster[s6B]![1]!,
+        type: 'tc',
+        conduct: 'very_good',
+        remark: 'Regular and punctual',
+        leftOn: today,
+        tc: {
+          reason: 'Parents moving to Pune',
+          lastExam: 'Half-yearly exam: passed',
+          promotion: 'na',
+          applicationDate: today,
+          ncc: 'Scouts',
+          games: 'Football, school choir',
+        },
+        issueNow: true,
+        duesReason: 'Parents will pay at the office on the last day',
+      });
+      tcId = tc.id;
     });
 
     // Let after-commit work (notifications) finish.
@@ -1345,7 +1365,18 @@ export async function seedDemoSchool(databaseUrl: string, filesDir: string) {
 
     return {
       yearId,
-      ids: { s8A, s6A, s6B, aarav, kavya: staffIds.Kavya!, receiptId, hyId, resultId, certId },
+      ids: {
+        s8A,
+        s6A,
+        s6B,
+        aarav,
+        kavya: staffIds.Kavya!,
+        receiptId,
+        hyId,
+        resultId,
+        certId,
+        tcId,
+      },
       dueStudent: names.get(dueStudent) ?? 'Aarav',
     };
   } finally {

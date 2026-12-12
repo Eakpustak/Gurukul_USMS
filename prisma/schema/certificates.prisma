@@ -15,43 +15,72 @@
 /// the principal (number, verify code, content frozen), or declined; issued ones can be
 /// cancelled. Never deleted.
 model Certificate {
-  id             String       @id @default(uuid(7)) @db.Uuid
+  id                 String       @id @default(uuid(7)) @db.Uuid
   /// Owning school (ADR-020). Filled from the tenant context; RLS enforces it.
-  schoolId       String       @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
-  school         School       @relation(fields: [schoolId], references: [id], onDelete: Restrict)
-  academicYearId String       @map("academic_year_id") @db.Uuid
-  academicYear   AcademicYear @relation(fields: [academicYearId], references: [id], onDelete: Restrict)
+  schoolId           String       @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school             School       @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  academicYearId     String       @map("academic_year_id") @db.Uuid
+  academicYear       AcademicYear @relation(fields: [academicYearId], references: [id], onDelete: Restrict)
   /// The student (students module; no FK across modules).
-  studentId      String       @map("student_id") @db.Uuid
-  /// bonafide | character (DB check)
-  type           String
+  studentId          String       @map("student_id") @db.Uuid
+  /// bonafide | character | tc (DB check)
+  type               String
   /// requested | issued | declined | cancelled (DB check)
-  status         String       @default("requested")
+  status             String       @default("requested")
   /// Bonafide: what it is for (required).
-  purpose        String?
-  /// Character: excellent | very_good | good | satisfactory (required).
-  conduct        String?
-  remark         String?
+  purpose            String?
+  /// Character and TC: excellent | very_good | good | satisfactory (required).
+  conduct            String?
+  remark             String?
+  /// @pii TC: the office's typed fields (reason, last exam, promotion, …; certificates.md §5).
+  details            Json?
+  /// TC: the leaving date (the student is marked Left on it when issued).
+  leftOn             DateTime?    @map("left_on") @db.Date
+  /// TC: dues owed on issue (by the leaving date); with the principal's reason when > 0.
+  duesPaise          Int?         @map("dues_paise")
+  duesOverrideReason String?      @map("dues_override_reason")
   /// Per school, type and year; with `number` set exactly when issued or cancelled.
-  seq            Int?
-  number         String?
+  seq                Int?
+  number             String?
   /// Random code in the QR's verify link (not the number).
-  verifyCode     String?      @unique @map("verify_code")
+  verifyCode         String?      @unique @map("verify_code")
   /// @pii What printed, frozen when issued.
-  content        Json?
-  requestedBy    String?      @map("requested_by") @db.Uuid
-  requestedAt    DateTime     @default(now()) @map("requested_at") @db.Timestamptz
-  decidedBy      String?      @map("decided_by") @db.Uuid
-  decidedAt      DateTime?    @map("decided_at") @db.Timestamptz
-  declineReason  String?      @map("decline_reason")
-  cancelledBy    String?      @map("cancelled_by") @db.Uuid
-  cancelledAt    DateTime?    @map("cancelled_at") @db.Timestamptz
-  cancelReason   String?      @map("cancel_reason")
-  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz
-  updatedAt      DateTime     @updatedAt @map("updated_at") @db.Timestamptz
+  content            Json?
+  requestedBy        String?      @map("requested_by") @db.Uuid
+  requestedAt        DateTime     @default(now()) @map("requested_at") @db.Timestamptz
+  decidedBy          String?      @map("decided_by") @db.Uuid
+  decidedAt          DateTime?    @map("decided_at") @db.Timestamptz
+  declineReason      String?      @map("decline_reason")
+  cancelledBy        String?      @map("cancelled_by") @db.Uuid
+  cancelledAt        DateTime?    @map("cancelled_at") @db.Timestamptz
+  cancelReason       String?      @map("cancel_reason")
+  createdAt          DateTime     @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt          DateTime     @updatedAt @map("updated_at") @db.Timestamptz
+
+  copies CertificateCopy[]
 
   @@unique([schoolId, number])
   @@index([schoolId, status])
   @@index([schoolId, studentId])
   @@map("cer_certificates")
+}
+
+/// A duplicate copy of an issued certificate (a lost original; certificates.md §13 (14)).
+/// Never changed or deleted.
+model CertificateCopy {
+  id            String      @id @default(uuid(7)) @db.Uuid
+  /// Owning school (ADR-020). Filled from the tenant context; RLS enforces it.
+  schoolId      String      @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school        School      @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  certificateId String      @map("certificate_id") @db.Uuid
+  certificate   Certificate @relation(fields: [certificateId], references: [id], onDelete: Restrict)
+  /// 1, 2, … per certificate.
+  copyNo        Int         @map("copy_no")
+  reason        String
+  issuedBy      String?     @map("issued_by") @db.Uuid
+  issuedAt      DateTime    @default(now()) @map("issued_at") @db.Timestamptz
+
+  @@unique([certificateId, copyNo])
+  @@index([schoolId])
+  @@map("cer_copies")
 }

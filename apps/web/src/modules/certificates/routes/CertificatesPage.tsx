@@ -7,10 +7,16 @@ import {
   CERTIFICATE_TYPE_LABEL,
   CONDUCTS,
   CONDUCT_LABEL,
+  TC_PROMOTIONS,
+  TC_PROMOTION_LABEL,
+  formatPaise,
+  todayIst,
   type Certificate,
+  type CertificateDues,
   type CertificateStatus,
   type CertificateType,
   type Conduct,
+  type TcPromotion,
 } from '@usms/shared';
 import {
   Badge,
@@ -28,7 +34,7 @@ import {
   toast,
 } from '@usms/ui';
 import { ApiError } from '../../../lib/api';
-import { formatIst, timeAgo } from '../../../lib/format';
+import { formatDate, formatIst, timeAgo } from '../../../lib/format';
 import {
   useCertificate,
   useCertificateAction,
@@ -286,8 +292,12 @@ function NewCertificate({
   const [conduct, setConduct] = useState<Conduct | ''>('');
   const [remark, setRemark] = useState('');
   const [errors, setErrors] = useState<Record<string, string>>({});
-  const preview = usePreview(student?.id, type);
+  const [tc, setTc] = useState<TcForm>(() => emptyTc());
+  const [duesReason, setDuesReason] = useState('');
+  const preview = usePreview(student?.id, type, type === 'tc' ? tc.leftOn || undefined : undefined);
   const act = useCertificateAction();
+  const auto = preview.data?.content.tc?.auto ?? null;
+  const owed = preview.data?.dues?.owedPaise ?? 0;
 
   useEffect(() => {
     if (!open) {
@@ -297,15 +307,26 @@ function NewCertificate({
       setConduct('');
       setRemark('');
       setErrors({});
+      setTc(emptyTc());
+      setDuesReason('');
     }
   }, [open]);
+  const setT = (k: keyof TcForm) => (e: { target: { value: string } }) =>
+    setTc((f) => ({ ...f, [k]: e.target.value }));
 
   const submit = (issueNow: boolean) => (e?: FormEvent) => {
     e?.preventDefault();
     const next: Record<string, string> = {};
     if (!student) next.studentId = 'Choose the student';
     if (type === 'bonafide' && purpose.trim().length < 3) next.purpose = 'Enter what it is for';
-    if (type === 'character' && !conduct) next.conduct = 'Choose the conduct';
+    if (type !== 'bonafide' && !conduct) next.conduct = 'Choose the conduct';
+    if (type === 'tc') {
+      if (!tc.leftOn) next.leftOn = 'Enter the leaving date';
+      if (tc.reason.trim().length < 3) next['tc.reason'] = 'Enter the reason for leaving';
+      if (tc.lastExam.trim().length < 2) next['tc.lastExam'] = 'Enter the last exam and its result';
+      if (issueNow && owed > 0 && duesReason.trim().length < 3)
+        next.duesReason = 'Give a reason to issue it with fees owed';
+    }
     setErrors(next);
     if (Object.keys(next).length) return;
     act.mutate(
@@ -317,6 +338,8 @@ function NewCertificate({
           ...(type === 'bonafide'
             ? { purpose }
             : { conduct: conduct as Conduct, remark: remark.trim() || null }),
+          ...(type === 'tc' ? { leftOn: tc.leftOn, tc: tcBody(tc, auto) } : {}),
+          ...(issueNow && owed > 0 ? { duesReason } : {}),
           issueNow,
         },
       },
@@ -488,6 +511,35 @@ function NewCertificate({
             </div>
           )}
 
+          {type === 'tc' ? (
+            <TcFields
+              tc={tc}
+              set={setT}
+              setPromotion={(v) => setTc((f) => ({ ...f, promotion: v }))}
+              errors={errors}
+              askDays={!!preview.data && auto?.workingDays === null}
+              askPaidUpTo={!!preview.data && auto?.duesPaidUpTo === null}
+            />
+          ) : null}
+
+          {type === 'tc' && preview.data?.dues ? <DuesNote dues={preview.data.dues} /> : null}
+          {type === 'tc' && canApprove && owed > 0 ? (
+            <Field
+              label="Reason to issue it now with fees owed (principal)"
+              hint="Only needed for Issue now. Kept with the TC and in the audit log."
+              error={errors.duesReason}
+            >
+              {(p) => (
+                <Input
+                  {...p}
+                  maxLength={200}
+                  value={duesReason}
+                  onChange={(e) => setDuesReason(e.target.value)}
+                />
+              )}
+            </Field>
+          ) : null}
+
           {student ? (
             <section
               aria-label="What will print"
@@ -505,13 +557,26 @@ function NewCertificate({
                     What will print
                   </p>
                   {certificateText(type, {
-                    ...preview.data,
+                    ...preview.data.content,
                     purpose: purpose.trim() || null,
                     conduct: conduct || null,
                     remark: remark.trim() || null,
                   }).map((line) => (
                     <p key={line}>{line}</p>
                   ))}
+                  {type === 'tc' && auto ? (
+                    <p className="text-muted">
+                      From the record: first admitted {auto.firstAdmission.date}
+                      {auto.firstAdmission.classLabel
+                        ? ` in ${auto.firstAdmission.classLabel}`
+                        : ''}
+                      {auto.subjects.length ? ` · subjects ${auto.subjects.join(', ')}` : ''}
+                      {auto.workingDays !== null
+                        ? ` · present ${auto.daysPresent} of ${auto.workingDays} days`
+                        : ''}
+                      {auto.duesPaidUpTo ? ` · fees paid up to ${auto.duesPaidUpTo}` : ''}.
+                    </p>
+                  ) : null}
                 </div>
               ) : null}
             </section>
@@ -552,6 +617,189 @@ function NewCertificate({
   );
 }
 
+interface TcForm {
+  leftOn: string;
+  reason: string;
+  nationality: string;
+  lastExam: string;
+  failed: string;
+  promotion: TcPromotion;
+  promotedTo: string;
+  concession: string;
+  ncc: string;
+  games: string;
+  applicationDate: string;
+  workingDays: string;
+  daysPresent: string;
+  duesPaidUpTo: string;
+}
+const emptyTc = (): TcForm => ({
+  leftOn: todayIst(),
+  reason: '',
+  nationality: 'Indian',
+  lastExam: '',
+  failed: 'No',
+  promotion: 'na',
+  promotedTo: '',
+  concession: 'None',
+  ncc: '',
+  games: '',
+  applicationDate: todayIst(),
+  workingDays: '',
+  daysPresent: '',
+  duesPaidUpTo: '',
+});
+const num = (v: string) => (v.trim() === '' ? null : Number(v));
+/** The office's TC fields as sent; days and "paid up to" only when the app has none. */
+const tcBody = (
+  f: TcForm,
+  auto: { workingDays: number | null; duesPaidUpTo: string | null } | null,
+) => ({
+  reason: f.reason,
+  nationality: f.nationality || 'Indian',
+  lastExam: f.lastExam,
+  failed: f.failed || 'No',
+  promotion: f.promotion,
+  promotedTo: f.promotion === 'yes' ? f.promotedTo.trim() || null : null,
+  concession: f.concession || 'None',
+  ncc: f.ncc.trim() || null,
+  games: f.games.trim() || null,
+  applicationDate: f.applicationDate,
+  workingDays: auto?.workingDays === null ? num(f.workingDays) : null,
+  daysPresent: auto?.workingDays === null ? num(f.daysPresent) : null,
+  duesPaidUpTo: auto?.duesPaidUpTo === null ? f.duesPaidUpTo.trim() || null : null,
+});
+
+function TcFields({
+  tc,
+  set,
+  setPromotion,
+  errors,
+  askDays,
+  askPaidUpTo,
+}: {
+  tc: TcForm;
+  set: (k: keyof TcForm) => (e: { target: { value: string } }) => void;
+  setPromotion: (v: TcPromotion) => void;
+  errors: Record<string, string>;
+  askDays: boolean;
+  askPaidUpTo: boolean;
+}) {
+  const text = (k: keyof TcForm, label: string, hint?: string, max = 120) => (
+    <Field label={label} hint={hint} error={errors[`tc.${k}`] ?? errors[k]}>
+      {(p) => <Input {...p} maxLength={max} value={tc[k]} onChange={set(k)} />}
+    </Field>
+  );
+  return (
+    <fieldset className="flex flex-col gap-4">
+      <legend className="mb-1.5 text-sm font-medium">Transfer certificate</legend>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field
+          label="Leaving date"
+          hint="The student is marked Left on this date"
+          error={errors.leftOn}
+        >
+          {(p) => (
+            <Input {...p} type="date" max={todayIst()} value={tc.leftOn} onChange={set('leftOn')} />
+          )}
+        </Field>
+        <Field label="Parent applied on" error={errors['tc.applicationDate']}>
+          {(p) => (
+            <Input
+              {...p}
+              type="date"
+              max={todayIst()}
+              value={tc.applicationDate}
+              onChange={set('applicationDate')}
+            />
+          )}
+        </Field>
+      </div>
+      {text('reason', 'Reason for leaving', 'E.g. Parents moving to another city')}
+      {text('lastExam', 'Last exam taken, with result', 'E.g. Annual exam 2025-26: passed')}
+      <div className="grid gap-4 sm:grid-cols-2">
+        {text('failed', 'Failed in the same class?', 'No, Once or Twice', 60)}
+        <Field label="Qualified for promotion?">
+          {(p) => (
+            <select
+              {...p}
+              className={inputClass}
+              value={tc.promotion}
+              onChange={(e) => setPromotion(e.target.value as TcPromotion)}
+            >
+              {TC_PROMOTIONS.map((x) => (
+                <option key={x} value={x}>
+                  {TC_PROMOTION_LABEL[x]}
+                </option>
+              ))}
+            </select>
+          )}
+        </Field>
+        {tc.promotion === 'yes' ? text('promotedTo', 'Promoted to', 'E.g. Class 8', 40) : null}
+        {text('nationality', 'Nationality', undefined, 40)}
+        {text('concession', 'Fee concession', 'None, or what it was', 80)}
+        {text('ncc', 'NCC / Scout / Guide (optional)', undefined, 80)}
+        {text('games', 'Games, activities (optional)')}
+      </div>
+      {askDays ? (
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label="Working days (optional)" hint="Attendance isn’t kept in the app this year">
+            {(p) => (
+              <Input
+                {...p}
+                inputMode="numeric"
+                value={tc.workingDays}
+                onChange={set('workingDays')}
+              />
+            )}
+          </Field>
+          <Field label="Days present (optional)">
+            {(p) => (
+              <Input
+                {...p}
+                inputMode="decimal"
+                value={tc.daysPresent}
+                onChange={set('daysPresent')}
+              />
+            )}
+          </Field>
+        </div>
+      ) : null}
+      {askPaidUpTo
+        ? text('duesPaidUpTo', 'Fees paid up to (optional)', 'E.g. March 2027', 60)
+        : null}
+    </fieldset>
+  );
+}
+
+/** Fees owed by the leaving date (§13 (13)): a TC waits for them or the principal's reason. */
+function DuesNote({ dues }: { dues: CertificateDues }) {
+  if (!dues.owedPaise)
+    return (
+      <p className="rounded-[var(--radius-input)] bg-success/10 p-3 text-sm">
+        No fees owed by the leaving date.
+      </p>
+    );
+  return (
+    <div className="rounded-[var(--radius-input)] bg-warning/10 p-3 text-sm" role="status">
+      <p className="font-medium">
+        {formatPaise(dues.owedPaise)} in fees is owed by the leaving date.
+      </p>
+      <ul className="mt-1 text-muted">
+        {dues.items.map((i) => (
+          <li key={`${i.name}-${i.dueOn}`}>
+            {i.name} (due {i.dueOn}): {formatPaise(i.outstandingPaise)}
+            {i.finePaise ? ` + late fine ${formatPaise(i.finePaise)}` : ''}
+          </li>
+        ))}
+      </ul>
+      <p className="mt-1">
+        The principal can issue the TC only once this is paid, or with a reason.
+      </p>
+    </div>
+  );
+}
+
 function CertificateSheet({
   certificate: c,
   canApprove,
@@ -562,27 +810,38 @@ function CertificateSheet({
   onClose: () => void;
 }) {
   const act = useCertificateAction();
-  const [asking, setAsking] = useState<'decline' | 'cancel' | null>(null);
+  const [asking, setAsking] = useState<'issue' | 'decline' | 'cancel' | 'copy' | null>(null);
   const [reason, setReason] = useState('');
   const [error, setError] = useState<string | null>(null);
   const full = useCertificateFull(c);
 
-  const run = (kind: 'issue' | 'decline' | 'cancel') => {
+  const owed = full.dues?.owedPaise ?? 0;
+  const run = (kind: 'issue' | 'decline' | 'cancel' | 'copy') => {
     setError(null);
-    act.mutate(kind === 'issue' ? { kind, id: c.id } : { kind, id: c.id, reason }, {
-      onSuccess: (x) => {
-        toast.success(
-          kind === 'issue'
-            ? `Issued ${x.number}`
-            : kind === 'decline'
-              ? 'Certificate declined'
-              : `${x.number} cancelled`,
-        );
-        setAsking(null);
-        setReason('');
+    act.mutate(
+      kind === 'issue'
+        ? { kind, id: c.id, duesReason: owed > 0 ? reason : null }
+        : { kind, id: c.id, reason },
+      {
+        onSuccess: (x) => {
+          toast.success(
+            kind === 'issue'
+              ? `Issued ${x.number}${x.type === 'tc' ? '; the student is marked Left' : ''}`
+              : kind === 'decline'
+                ? 'Certificate declined'
+                : kind === 'copy'
+                  ? `Duplicate copy ${x.copies.at(-1)?.copyNo ?? ''} recorded`
+                  : `${x.number} cancelled`,
+          );
+          setAsking(null);
+          setReason('');
+        },
+        onError: (err) => {
+          const fe = fieldErrors(err);
+          setError(fe.reason ?? fe.duesReason ?? err.message);
+        },
       },
-      onError: (err) => setError(fieldErrors(err).reason ?? err.message),
-    });
+    );
   };
 
   return (
@@ -615,6 +874,19 @@ function CertificateSheet({
               shows it as cancelled.
             </p>
           ) : null}
+          {c.type === 'tc' && c.leftOn ? (
+            <p className="text-muted">
+              Leaving date {formatDate(c.leftOn)}
+              {c.status === 'requested' ? '; the student is marked Left when it is issued.' : '.'}
+            </p>
+          ) : null}
+          {c.status === 'requested' && full.dues ? <DuesNote dues={full.dues} /> : null}
+          {c.issuedWithDues ? (
+            <p className="rounded-[var(--radius-input)] bg-warning/10 p-3">
+              Issued with {formatPaise(c.issuedWithDues.paise)} in fees owed: “
+              {c.issuedWithDues.reason}”
+            </p>
+          ) : null}
 
           <section
             aria-label="Certificate text"
@@ -642,6 +914,30 @@ function CertificateSheet({
               <Printer aria-hidden className="size-4" /> Open to print
             </Link>
           ) : null}
+          {c.copies.length ? (
+            <section aria-label="Duplicate copies" className="flex flex-col gap-1.5">
+              <p className="text-xs font-medium uppercase tracking-wider text-muted">
+                Duplicate copies
+              </p>
+              <ul className="flex flex-col gap-1">
+                {c.copies.map((x) => (
+                  <li key={x.copyNo} className="flex flex-wrap items-center gap-x-2">
+                    <span>
+                      Copy {x.copyNo}, {formatIst(x.issuedAt)}
+                      {x.issuedBy ? ` by ${x.issuedBy}` : ''}: “{x.reason}”
+                    </span>
+                    <Link
+                      to={PRINT(c.id)}
+                      search={{ copy: x.copyNo } as never}
+                      className="font-medium text-brand-text underline underline-offset-2"
+                    >
+                      Print
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
 
           {canApprove && (c.status === 'requested' || c.status === 'issued') ? (
             asking ? (
@@ -653,11 +949,23 @@ function CertificateSheet({
                 }}
               >
                 <Field
-                  label={asking === 'decline' ? 'Why decline it?' : 'Why cancel it?'}
+                  label={
+                    asking === 'decline'
+                      ? 'Why decline it?'
+                      : asking === 'cancel'
+                        ? 'Why cancel it?'
+                        : asking === 'copy'
+                          ? 'Why is a copy needed?'
+                          : `Why issue it with ${formatPaise(owed)} in fees owed?`
+                  }
                   hint={
                     asking === 'cancel'
                       ? 'The number is kept; it will not be used again.'
-                      : undefined
+                      : asking === 'copy'
+                        ? 'It prints marked DUPLICATE with the same number and today’s date.'
+                        : asking === 'issue'
+                          ? 'Kept with the TC and in the audit log.'
+                          : undefined
                   }
                   error={error ?? undefined}
                 >
@@ -675,8 +983,20 @@ function CertificateSheet({
                   <Button type="button" variant="ghost" onClick={() => setAsking(null)}>
                     Back
                   </Button>
-                  <Button type="submit" variant="destructive" disabled={act.isPending}>
-                    {asking === 'decline' ? 'Decline' : 'Cancel certificate'}
+                  <Button
+                    type="submit"
+                    variant={
+                      asking === 'decline' || asking === 'cancel' ? 'destructive' : 'primary'
+                    }
+                    disabled={act.isPending}
+                  >
+                    {asking === 'decline'
+                      ? 'Decline'
+                      : asking === 'cancel'
+                        ? 'Cancel certificate'
+                        : asking === 'copy'
+                          ? 'Record the copy'
+                          : 'Issue with fees owed'}
                   </Button>
                 </div>
               </form>
@@ -696,15 +1016,20 @@ function CertificateSheet({
                       <Button
                         variant="primary"
                         disabled={act.isPending || !full.content}
-                        onClick={() => run('issue')}
+                        onClick={() => (owed > 0 ? setAsking('issue') : run('issue'))}
                       >
                         Issue
                       </Button>
                     </>
                   ) : (
-                    <Button variant="ghost" onClick={() => setAsking('cancel')}>
-                      Cancel certificate
-                    </Button>
+                    <>
+                      <Button variant="ghost" onClick={() => setAsking('cancel')}>
+                        Cancel certificate
+                      </Button>
+                      <Button variant="outline" onClick={() => setAsking('copy')}>
+                        Duplicate copy
+                      </Button>
+                    </>
                   )}
                 </div>
               </div>
@@ -719,5 +1044,9 @@ function CertificateSheet({
 /** The list leaves out what prints; fetch it for the sheet. */
 function useCertificateFull(c: Certificate) {
   const one = useCertificate(c.id);
-  return { isLoading: one.isLoading, content: one.data?.content ?? null };
+  return {
+    isLoading: one.isLoading,
+    content: one.data?.content ?? null,
+    dues: one.data?.dues ?? null,
+  };
 }

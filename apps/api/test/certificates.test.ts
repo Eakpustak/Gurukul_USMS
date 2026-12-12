@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { todayIst } from '@usms/shared';
 import { tenant } from '../src/platform/tenant.js';
@@ -134,7 +135,8 @@ describe('certificates — bonafide and character (slice 1)', () => {
     const p = await ok(
       api('GET', `/certificates/preview?studentId=${kids.riya}&type=bonafide`, office),
     );
-    expect(p).toMatchObject({
+    expect(p.dues).toBeNull();
+    expect(p.content).toMatchObject({
       studentName: 'Riya Sharma',
       gender: 'female',
       dob: '2014-05-02',
@@ -144,9 +146,9 @@ describe('certificates — bonafide and character (slice 1)', () => {
       yearLabel,
       leftOn: null,
     });
-    const k = await ok(
-      api('GET', `/certificates/preview?studentId=${kids.kabir}&type=character`, office),
-    );
+    const k = (
+      await ok(api('GET', `/certificates/preview?studentId=${kids.kabir}&type=character`, office))
+    ).content;
     expect(k.parent).toEqual({ relation: 'ward', name: 'Leela Rao' });
     expect(k.classLabel).toBe('Class 7');
     // A left student gets no bonafide, but a character certificate with the leaving date.
@@ -156,9 +158,9 @@ describe('certificates — bonafide and character (slice 1)', () => {
       office,
     );
     expect(res.statusCode).toBe(409);
-    const c = await ok(
-      api('GET', `/certificates/preview?studentId=${kids.left}&type=character`, office),
-    );
+    const c = (
+      await ok(api('GET', `/certificates/preview?studentId=${kids.left}&type=character`, office))
+    ).content;
     expect(c.leftOn).toBe(TODAY);
   });
 
@@ -337,6 +339,249 @@ describe('certificates — bonafide and character (slice 1)', () => {
   it('certificates are never deleted', async () => {
     await expect(
       tenant.run(t.schoolId, () => t.db.$executeRaw`DELETE FROM cer_certificates`),
+    ).rejects.toThrow(/permission denied/);
+  });
+});
+
+describe('certificates — transfer certificates (slice 2)', () => {
+  let term1: string;
+  const tcDetails = (over: object = {}) => ({
+    reason: 'Parents moving to Pune',
+    lastExam: 'Half-yearly exam: passed',
+    promotion: 'na',
+    applicationDate: TODAY,
+    ...over,
+  });
+
+  beforeAll(async () => {
+    await setModule(t, 'fees', true);
+    const cls = (await ok(api('GET', `/academics/classes?yearId=${thisYear}`, admin))).data[0];
+    const tuition = (
+      await ok(
+        api('POST', '/fees/heads', accountant, { name: 'Tuition fee', frequency: 'half_yearly' }),
+        201,
+      )
+    ).id;
+    await ok(
+      api('PUT', `/fees/structures/${cls.id}`, accountant, {
+        items: [{ headId: tuition, amountPaise: 400_000 }],
+      }),
+    );
+    const mk = async (name: string, dueOn: string) =>
+      (
+        await ok(
+          api('POST', '/fees/installments', accountant, { yearId: thisYear, name, dueOn }),
+          201,
+        )
+      ).id as string;
+    term1 = await mk('Term 1', addDays(TODAY, -30));
+    // Term 2 falls due after the leaving dates below: it never blocks a TC.
+    const term2 = await mk('Term 2', addDays(TODAY, 20));
+    await ok(
+      api('PUT', `/fees/plan/${tuition}`, accountant, {
+        yearId: thisYear,
+        installments: [
+          { installmentId: term1, periods: 1 },
+          { installmentId: term2, periods: 1 },
+        ],
+      }),
+    );
+    for (const id of [term1, term2])
+      await ok(api('POST', `/fees/installments/${id}/raise`, accountant));
+  });
+
+  it('previews a TC: records filled in, fees owed by the leaving date only', async () => {
+    const p = await ok(
+      api('GET', `/certificates/preview?studentId=${kids.kabir}&type=tc&leftOn=${TODAY}`, office),
+    );
+    expect(p.dues).toEqual({
+      owedPaise: 400_000,
+      items: [
+        { name: 'Term 1', dueOn: addDays(TODAY, -30), outstandingPaise: 400_000, finePaise: 0 },
+      ],
+      paidUpTo: null,
+    });
+    expect(p.content).toMatchObject({
+      leftOn: TODAY,
+      classLabel: 'Class 7',
+      tc: {
+        auto: {
+          firstAdmission: { date: addDays(TODAY, -60), classLabel: 'Class 7' },
+          duesPaidUpTo: null,
+        },
+        details: null,
+      },
+    });
+    expect(
+      (
+        await api(
+          'GET',
+          `/certificates/preview?studentId=${kids.kabir}&type=tc&leftOn=${addDays(TODAY, 1)}`,
+          office,
+        )
+      ).statusCode,
+    ).toBe(409);
+  });
+
+  let kabirTc: string;
+
+  it('fees owed block the TC until the principal gives a reason; issuing marks them left', async () => {
+    const bad = await api('POST', '/certificates', office, {
+      studentId: kids.kabir,
+      type: 'tc',
+      conduct: 'good',
+    });
+    expect(
+      bad
+        .json()
+        .errors.map((e: { path: string }) => e.path)
+        .sort(),
+    ).toEqual(['leftOn', 'tc']);
+    const c = await ok(
+      api('POST', '/certificates', office, {
+        studentId: kids.kabir,
+        type: 'tc',
+        conduct: 'good',
+        leftOn: TODAY,
+        tc: tcDetails(),
+      }),
+      201,
+    );
+    kabirTc = c.id;
+    expect(c).toMatchObject({
+      status: 'requested',
+      leftOn: TODAY,
+      dues: { owedPaise: 400_000 },
+      content: {
+        tc: { details: { reason: 'Parents moving to Pune', nationality: 'Indian', failed: 'No' } },
+      },
+    });
+    // One TC at a time.
+    expect(
+      (
+        await api('POST', '/certificates', office, {
+          studentId: kids.kabir,
+          type: 'tc',
+          conduct: 'good',
+          leftOn: TODAY,
+          tc: tcDetails(),
+        })
+      ).statusCode,
+    ).toBe(409);
+
+    const blocked = await api('POST', `/certificates/${kabirTc}/issue`, principal, {});
+    expect(blocked.statusCode).toBe(409);
+    expect(blocked.json()).toMatchObject({ reason: 'dues_owed', owedPaise: 400_000 });
+    expect((await ok(api('GET', `/students/${kids.kabir}`, admin))).status).toBe('active');
+
+    const done = await ok(
+      api('POST', `/certificates/${kabirTc}/issue`, principal, {
+        duesReason: 'Family hardship; trust will pay',
+      }),
+    );
+    expect(done).toMatchObject({
+      status: 'issued',
+      number: `TC/${yearLabel}/0001`,
+      issuedWithDues: { paise: 400_000, reason: 'Family hardship; trust will pay' },
+      dues: null,
+    });
+    expect((await ok(api('GET', `/students/${kids.kabir}`, admin))).status).toBe('left');
+    const st = await t.db.student.findUniqueOrThrow({ where: { id: kids.kabir } });
+    expect(st.leftOn?.toISOString().slice(0, 10)).toBe(TODAY);
+    const en = await t.db.enrollment.findFirstOrThrow({ where: { studentId: kids.kabir } });
+    expect(en.status).toBe('left');
+    const a = (await audits('certificates.certificate.issue')).at(-1)!;
+    expect(a.after).toMatchObject({ type: 'tc', duesPaise: 400_000, markedLeft: true });
+    expect(JSON.stringify(a.after)).not.toContain('Kabir');
+  });
+
+  it('paid up: issued at once with “paid up to”; a left student can have one too', async () => {
+    expect(
+      (
+        await api('POST', '/fees/payments', accountant, {
+          studentId: kids.riya,
+          yearId: thisYear,
+          amountPaise: 400_000,
+          mode: 'cash',
+          idempotencyKey: randomUUID(),
+        })
+      ).statusCode,
+    ).toBe(201);
+    const c = await ok(
+      api('POST', '/certificates', principal, {
+        studentId: kids.riya,
+        type: 'tc',
+        conduct: 'excellent',
+        leftOn: addDays(TODAY, -1),
+        tc: tcDetails({ promotion: 'yes', promotedTo: 'Class 8', ncc: 'Scouts' }),
+        issueNow: true,
+      }),
+      201,
+    );
+    expect(c).toMatchObject({
+      status: 'issued',
+      number: `TC/${yearLabel}/0002`,
+      issuedWithDues: null,
+    });
+    expect(c.content.tc.auto.duesPaidUpTo).toMatch(/^Term 1 \(due /);
+    const riya = await t.db.student.findUniqueOrThrow({ where: { id: kids.riya } });
+    expect(riya.leftOn?.toISOString().slice(0, 10)).toBe(addDays(TODAY, -1));
+    // No longer studying here: no bonafide.
+    expect(
+      (
+        await api('POST', '/certificates', office, {
+          studentId: kids.riya,
+          type: 'bonafide',
+          purpose: 'Bank',
+        })
+      ).statusCode,
+    ).toBe(409);
+
+    // Meera left earlier: her TC keeps her own leaving date on the student.
+    const m = await ok(
+      api('POST', '/certificates', principal, {
+        studentId: kids.left,
+        type: 'tc',
+        conduct: 'very_good',
+        leftOn: TODAY,
+        tc: tcDetails(),
+        issueNow: true,
+        // She left after Term 1 fell due, so she owes it too.
+        duesReason: 'Fee waived by the management committee',
+      }),
+      201,
+    );
+    expect(m).toMatchObject({ status: 'issued', issuedWithDues: { paise: 400_000 } });
+    expect((await audits('certificates.certificate.issue')).at(-1)!.after).toMatchObject({
+      markedLeft: false,
+    });
+  });
+
+  it('a lost TC: the principal records duplicate copies, same number', async () => {
+    expect(
+      (await api('POST', `/certificates/${kabirTc}/copies`, office, { reason: 'Lost in transit' }))
+        .statusCode,
+    ).toBe(403);
+    const c1 = await ok(
+      api('POST', `/certificates/${kabirTc}/copies`, principal, { reason: 'Lost in transit' }),
+    );
+    expect(c1.copies).toMatchObject([{ copyNo: 1, reason: 'Lost in transit' }]);
+    const c2 = await ok(
+      api('POST', `/certificates/${kabirTc}/copies`, principal, {
+        reason: 'Second copy for the new school',
+      }),
+    );
+    expect(c2.copies.map((x: { copyNo: number }) => x.copyNo)).toEqual([1, 2]);
+    expect(c2.number).toBe(`TC/${yearLabel}/0001`);
+    expect((await audits('certificates.certificate.copy')).length).toBe(2);
+    // Cancelled certificates get no copies.
+    const cancelled = (await ok(api('GET', '/certificates?status=cancelled', office))).data[0];
+    expect(
+      (await api('POST', `/certificates/${cancelled.id}/copies`, principal, { reason: 'Lost it' }))
+        .statusCode,
+    ).toBe(409);
+    await expect(
+      tenant.run(t.schoolId, () => t.db.$executeRaw`UPDATE cer_copies SET reason = 'x'`),
     ).rejects.toThrow(/permission denied/);
   });
 });

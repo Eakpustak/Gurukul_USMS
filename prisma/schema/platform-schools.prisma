@@ -142,6 +142,7 @@ model School {
   admissionFormCodes    AdmissionFormCode[]
   admissionSubmissions  AdmissionOnlineSubmission[]
   certificates          Certificate[]
+  certificateCopies     CertificateCopy[]
 
   staffLeaveTypes StaffLeaveType[]
   staffLeaves     StaffLeave[]
