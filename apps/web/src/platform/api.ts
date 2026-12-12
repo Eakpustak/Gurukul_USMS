@@ -220,6 +220,38 @@ export function useDeleteSchool() {
   });
 }
 
+/** A school's Super Admins, for a password reset (ADR-025 (8)). */
+export const useSchoolAdmins = (id: string | undefined) =>
+  useQuery({
+    queryKey: [...SCHOOLS, id, 'admins'],
+    enabled: !!id,
+    queryFn: () =>
+      unwrap(client.GET('/api/v1/platform/schools/{id}/admins', { params: { path: { id: id! } } })),
+  });
+
+export function useResetSchoolAdmin() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      id,
+      userId,
+      ...body
+    }: {
+      id: string;
+      userId: string;
+      password: string;
+      code?: string;
+    }) =>
+      unwrap(
+        client.POST('/api/v1/platform/schools/{id}/admins/{userId}/reset', {
+          params: { path: { id, userId } },
+          body,
+        }),
+      ),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['platform'] }),
+  });
+}
+
 export function useRestoreSchool() {
   const qc = useQueryClient();
   return useMutation({

@@ -5,6 +5,7 @@ export {
   grantPortalRole,
   grantSchoolOwner,
   permissionList,
+  schoolOwners,
   seedSystemRoles,
   setUserRoles,
   staffRoles,

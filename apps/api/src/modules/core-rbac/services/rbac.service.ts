@@ -210,6 +210,11 @@ export async function grantSchoolOwner(tx: Tx, userId: string) {
   await rbacRepo.addUserRole(tx, userId, role.id);
 }
 
+/** Users holding the Super Admin role, any status (the platform console's password reset). */
+export function schoolOwners(db: Db | Tx) {
+  return rbacRepo.roleHolders(db, 'super_admin');
+}
+
 /** Adds a portal role (parent/student) to a user, keeping any others. Used by parent app access. */
 export async function grantPortalRole(tx: Tx, userId: string, roleKey: 'parent' | 'student') {
   const [role] = await rbacRepo.rolesByKeys(tx, [roleKey]);

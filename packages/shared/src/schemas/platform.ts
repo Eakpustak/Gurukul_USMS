@@ -201,6 +201,32 @@ export const PlatformServiceTestSchema = z.object({
   to: z.string().trim().min(5).max(200),
 });
 
+/**
+ * A school's Super Admin accounts (ADR-025 (8)): only what the operator needs to pick one for a
+ * password reset; no other people in the school are listed.
+ */
+export const PlatformSchoolAdminSchema = z.object({
+  id: z.uuid(),
+  name: z.string(),
+  email: z.string().nullable(),
+  status: z.string(),
+  /** Still on a temporary password (hasn't signed in and set their own yet). */
+  mustChangePassword: z.boolean(),
+});
+export type PlatformSchoolAdmin = z.infer<typeof PlatformSchoolAdminSchema>;
+export const PlatformSchoolAdminsSchema = z.object({ data: z.array(PlatformSchoolAdminSchema) });
+export const PlatformAdminParamsSchema = z.object({ id: z.uuid(), userId: z.uuid() });
+/** The operator re-enters their password (and authenticator code when it's on). */
+export const PlatformAdminResetSchema = z.object({
+  password: z.string().min(1, 'Enter your password'),
+  code: z.string().trim().optional(),
+});
+export const PlatformAdminResetResultSchema = z.object({
+  email: z.string().nullable(),
+  /** Shown once; they choose their own at the next sign-in. */
+  temporaryPassword: z.string(),
+});
+
 export const PlatformSchoolDeleteSchema = z.object({
   /** The school's address (slug), typed to confirm. */
   confirm: z.string().min(1, 'Type the school’s address'),

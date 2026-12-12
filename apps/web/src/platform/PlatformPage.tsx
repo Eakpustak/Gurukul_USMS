@@ -43,6 +43,8 @@ import {
   useDeleteSchool,
   useRestoreSchool,
   useOperator,
+  useResetSchoolAdmin,
+  useSchoolAdmins,
   useSchools,
   useSignIn,
   useSignOut,
@@ -432,6 +434,7 @@ function Schools() {
   const [pausing, setPausing] = useState<PlatformSchool | null>(null);
   const [servicesOf, setServicesOf] = useState<PlatformSchool | null>(null);
   const [deleting, setDeleting] = useState<PlatformSchool | null>(null);
+  const [resetting, setResetting] = useState<PlatformSchool | null>(null);
   const [planOf, setPlanOf] = useState<PlatformSchool | null>(null);
   const restore = useRestoreSchool();
   const update = useUpdateSchool();
@@ -586,6 +589,15 @@ function Schools() {
                           <Button
                             variant="ghost"
                             size="icon-sm"
+                            aria-label={`New password for ${s.name}'s Super Admin`}
+                            title="New password for the Super Admin"
+                            onClick={() => setResetting(s)}
+                          >
+                            <KeyRound aria-hidden />
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="icon-sm"
                             aria-label={`Delete ${s.name}`}
                             onClick={() => setDeleting(s)}
                           >
@@ -619,6 +631,7 @@ function Schools() {
         ) : null}
       </Dialog>
       <DeleteSchool school={deleting} onClose={() => setDeleting(null)} />
+      <ResetAdmin school={resetting} address={address} onClose={() => setResetting(null)} />
       <SchoolPlanDialog school={planOf} onClose={() => setPlanOf(null)} />
       <Dialog open={!!pausing} onOpenChange={(o) => !o && setPausing(null)}>
         {pausing ? (
@@ -1046,6 +1059,9 @@ const ACTION: Record<string, string> = {
   'platform.billing.payment.record': 'Recorded a payment',
   'platform.billing.payment.clear': 'Marked a cheque cleared',
   'platform.billing.payment.void': 'Voided a payment',
+  'platform.school.admin_reset': 'Gave a Super Admin a new password',
+  'platform.school.delete': 'Started deleting a school',
+  'platform.school.restore': 'Restored a school',
   'platform.operator.create': 'Operator added (command line)',
   'platform.operator.reset': 'Operator password reset (command line)',
 };
@@ -1202,6 +1218,172 @@ function DeleteSchool({ school, onClose }: { school: PlatformSchool | null; onCl
             ) : null}
             {del.error && !['confirm', 'password', 'code'].some((k) => fieldError(del.error, k)) ? (
               <ErrorBox error={problem(del.error)} />
+            ) : null}
+          </form>
+        </DialogContent>
+      ) : null}
+    </Dialog>
+  );
+}
+
+/**
+ * A new temporary password for one of a school's Super Admins (ADR-025 (8)): the operator
+ * re-enters their password; the new one is shown once and changed at the next sign-in.
+ */
+function ResetAdmin({
+  school,
+  address,
+  onClose,
+}: {
+  school: PlatformSchool | null;
+  address: (slug: string) => string;
+  onClose: () => void;
+}) {
+  const me = useOperator().data;
+  const admins = useSchoolAdmins(school?.id);
+  const reset = useResetSchoolAdmin();
+  const [userId, setUserId] = useState('');
+  const [password, setPassword] = useState('');
+  const [code, setCode] = useState('');
+  const [copied, setCopied] = useState(false);
+  useEffect(() => {
+    setUserId('');
+    setPassword('');
+    setCode('');
+    reset.reset();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [school]);
+  const list = admins.data?.data ?? [];
+  const chosen = userId || (list.length === 1 ? list[0]!.id : '');
+  const done = reset.data;
+  return (
+    <Dialog open={!!school} onOpenChange={(o) => !o && onClose()}>
+      {school && done ? (
+        <DialogContent
+          title="New password ready"
+          description="Give the Super Admin these details. The password is shown only now; they choose their own at their next sign-in. They were signed out everywhere."
+          footer={
+            <Button variant="primary" onClick={onClose}>
+              Done
+            </Button>
+          }
+        >
+          <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 rounded-[var(--radius-input)] border border-border bg-surface-2 p-4 text-sm">
+            <dt className="text-muted">Address</dt>
+            <dd className="font-mono">{address(school.slug)}</dd>
+            <dt className="text-muted">Email</dt>
+            <dd className="font-mono">{done.email ?? '—'}</dd>
+            <dt className="text-muted">Password</dt>
+            <dd className="flex items-center gap-2 font-mono">
+              {done.temporaryPassword}
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                aria-label="Copy password"
+                onClick={() => {
+                  void navigator.clipboard.writeText(done.temporaryPassword).then(() => {
+                    setCopied(true);
+                    setTimeout(() => setCopied(false), 1500);
+                  });
+                }}
+              >
+                {copied ? <Check aria-hidden /> : <Copy aria-hidden />}
+              </Button>
+            </dd>
+          </dl>
+        </DialogContent>
+      ) : school ? (
+        <DialogContent
+          title={`New password for ${school.name}`}
+          description="For a Super Admin who forgot their password or never got the first one. Their old password stops working, they are signed out everywhere, and the school's audit log shows that EakPustak did it."
+          footer={
+            <>
+              <Button variant="ghost" onClick={onClose}>
+                Cancel
+              </Button>
+              <Button
+                variant="primary"
+                type="submit"
+                form="reset-admin"
+                loading={reset.isPending}
+                disabled={!chosen || !password}
+              >
+                Give a new password
+              </Button>
+            </>
+          }
+        >
+          <form
+            id="reset-admin"
+            className="flex flex-col gap-4"
+            onSubmit={(e) => {
+              e.preventDefault();
+              reset.mutate({ id: school.id, userId: chosen, password, ...(code ? { code } : {}) });
+            }}
+          >
+            {admins.isLoading ? (
+              <p className="text-sm text-muted">Loading…</p>
+            ) : admins.error ? (
+              <ErrorBox error={problem(admins.error)} />
+            ) : !list.length ? (
+              <p className="text-sm text-muted">This school has no Super Admin account.</p>
+            ) : (
+              <fieldset className="flex flex-col gap-2">
+                <legend className="mb-1.5 text-sm font-medium">Super Admin</legend>
+                {list.map((a) => (
+                  <label
+                    key={a.id}
+                    className="flex items-center gap-3 rounded-[var(--radius-input)] border border-border p-3 text-sm"
+                  >
+                    <input
+                      type="radio"
+                      name="admin"
+                      className="accent-[var(--color-brand)]"
+                      checked={chosen === a.id}
+                      onChange={() => setUserId(a.id)}
+                    />
+                    <span className="flex flex-col">
+                      <span className="font-medium">{a.name}</span>
+                      <span className="text-muted">
+                        {a.email ?? 'No email'}
+                        {a.status !== 'active' ? ' · sign-in turned off' : ''}
+                        {a.mustChangePassword ? ' · hasn’t set their own password yet' : ''}
+                      </span>
+                    </span>
+                  </label>
+                ))}
+              </fieldset>
+            )}
+            <Field label="Your password" error={fieldError(reset.error, 'password')}>
+              {(p) => (
+                <Input
+                  {...p}
+                  type="password"
+                  autoComplete="current-password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                />
+              )}
+            </Field>
+            {me?.totpEnabled ? (
+              <Field
+                label="Code from your authenticator app"
+                error={fieldError(reset.error, 'code')}
+              >
+                {(p) => (
+                  <Input
+                    {...p}
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
+                    maxLength={6}
+                    value={code}
+                    onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
+                  />
+                )}
+              </Field>
+            ) : null}
+            {reset.error && !['password', 'code'].some((k) => fieldError(reset.error, k)) ? (
+              <ErrorBox error={problem(reset.error)} />
             ) : null}
           </form>
         </DialogContent>

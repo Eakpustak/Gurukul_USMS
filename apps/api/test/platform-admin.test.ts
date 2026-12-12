@@ -225,6 +225,51 @@ describe('platform console — schools', () => {
     await ok(call('PATCH', '/schools/00000000-0000-7000-8000-000000000000', { name: 'Nope' }), 404);
   });
 
+  it('gives a Super Admin a new temporary password after the operator re-enters theirs', async () => {
+    const { data } = await ok(call('GET', `/schools/${schoolId}/admins`));
+    expect(data).toEqual([
+      expect.objectContaining({ name: 'Priya Rao', email: adminEmail, status: 'active' }),
+    ]);
+    // Name, email and status only.
+    expect(Object.keys(data[0]).sort()).toEqual(
+      ['email', 'id', 'mustChangePassword', 'name', 'status'].sort(),
+    );
+    const adminId = data[0].id as string;
+    const { token } = await login(t.app, adminEmail, adminPassword, slug);
+    const me = () => t.app.inject({ method: 'GET', url: '/api/v1/me', headers: bearer(token) });
+    expect((await me()).statusCode).toBe(200);
+
+    const url = `/schools/${schoolId}/admins/${adminId}/reset`;
+    const bad = await ok(call('POST', url, { password: 'not-mine' }), 400);
+    expect(bad.errors[0].path).toBe('password');
+    // Only the school's Super Admins: another user id isn't found.
+    await ok(
+      call('POST', `/schools/${schoolId}/admins/00000000-0000-7000-8000-000000000000/reset`, {
+        password: NEW_PASSWORD,
+      }),
+      404,
+    );
+    const r = await ok(call('POST', url, { password: NEW_PASSWORD }));
+    expect(r.email).toBe(adminEmail);
+    expect(r.temporaryPassword).toMatch(/^[a-z2-9]{4}-[a-z2-9]{4}-[a-z2-9]{4}$/);
+    expect(r.temporaryPassword).not.toBe(adminPassword);
+
+    // Old password stops, sessions end, the new one must be changed at sign-in.
+    await expect(login(t.app, adminEmail, adminPassword, slug)).rejects.toThrow(/401/);
+    const signedIn = await login(t.app, adminEmail, r.temporaryPassword, slug);
+    expect(signedIn.body.user.mustChangePassword).toBe(true);
+    adminPassword = r.temporaryPassword;
+    // The school's own audit log shows it, without the password.
+    const rows = await tenant.run(schoolId, () =>
+      t.db.auditLog.findMany({ where: { action: 'school.owner.reset', entityId: adminId } }),
+    );
+    expect(rows).toHaveLength(1);
+    expect(rows[0]!.actorRole).toBe('platform');
+    expect(JSON.stringify(rows[0])).not.toContain(r.temporaryPassword);
+    // Signed out everywhere.
+    expect((await me()).statusCode).toBe(401);
+  });
+
   it('keeps a trail of what operators did', async () => {
     const { data } = await ok(call('GET', '/audit?limit=50'));
     const actions = data
@@ -237,6 +282,7 @@ describe('platform console — schools', () => {
       'platform.school.create',
       'platform.school.suspend',
       'platform.school.reactivate',
+      'platform.school.admin_reset',
     ])
       expect(actions).toContain(a);
     const created = data.find((e: { action: string }) => e.action === 'platform.school.create');
