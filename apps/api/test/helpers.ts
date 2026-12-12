@@ -154,6 +154,8 @@ export async function resetSchoolData(db: Db) {
   await db.admissionApplication.deleteMany();
   await db.admissionClassPlan.deleteMany();
   await db.admissionOnlineSubmission.deleteMany();
+  await db.admissionSettings.deleteMany();
+  await db.admissionFormCode.deleteMany();
   await db.rteRate.deleteMany();
   await db.rteStudent.deleteMany();
   await db.rteSettings.deleteMany();
