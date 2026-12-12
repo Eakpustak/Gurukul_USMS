@@ -1,0 +1,57 @@
+// certificates — tables owned by this module. Prefix: cer_*
+// FKs only to shared-kernel tables (MODULES.md §5). Run `pnpm db:migrate:dev` after adding models.
+//
+// Every table belongs to a school (ADR-020). Add to each model:
+//   schoolId String @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+//   school   School @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+// (+ the back-relation on School), make unique keys per school (@@unique([schoolId, …])), and
+// append to the migration:
+//   ALTER TABLE "<t>" ENABLE ROW LEVEL SECURITY;
+//   CREATE POLICY "school_isolation" ON "<t>" USING ("school_id" = app_school_id())
+//     WITH CHECK ("school_id" = app_school_id());
+// test/tenancy.test.ts fails for any table without them.
+
+/// A Bonafide or Character certificate (certificates.md §5): requested by the office, issued by
+/// the principal (number, verify code, content frozen), or declined; issued ones can be
+/// cancelled. Never deleted.
+model Certificate {
+  id             String       @id @default(uuid(7)) @db.Uuid
+  /// Owning school (ADR-020). Filled from the tenant context; RLS enforces it.
+  schoolId       String       @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school         School       @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  academicYearId String       @map("academic_year_id") @db.Uuid
+  academicYear   AcademicYear @relation(fields: [academicYearId], references: [id], onDelete: Restrict)
+  /// The student (students module; no FK across modules).
+  studentId      String       @map("student_id") @db.Uuid
+  /// bonafide | character (DB check)
+  type           String
+  /// requested | issued | declined | cancelled (DB check)
+  status         String       @default("requested")
+  /// Bonafide: what it is for (required).
+  purpose        String?
+  /// Character: excellent | very_good | good | satisfactory (required).
+  conduct        String?
+  remark         String?
+  /// Per school, type and year; with `number` set exactly when issued or cancelled.
+  seq            Int?
+  number         String?
+  /// Random code in the QR's verify link (not the number).
+  verifyCode     String?      @unique @map("verify_code")
+  /// @pii What printed, frozen when issued.
+  content        Json?
+  requestedBy    String?      @map("requested_by") @db.Uuid
+  requestedAt    DateTime     @default(now()) @map("requested_at") @db.Timestamptz
+  decidedBy      String?      @map("decided_by") @db.Uuid
+  decidedAt      DateTime?    @map("decided_at") @db.Timestamptz
+  declineReason  String?      @map("decline_reason")
+  cancelledBy    String?      @map("cancelled_by") @db.Uuid
+  cancelledAt    DateTime?    @map("cancelled_at") @db.Timestamptz
+  cancelReason   String?      @map("cancel_reason")
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt      DateTime     @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@unique([schoolId, number])
+  @@index([schoolId, status])
+  @@index([schoolId, studentId])
+  @@map("cer_certificates")
+}

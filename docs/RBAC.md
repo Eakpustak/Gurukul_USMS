@@ -79,7 +79,8 @@ User ──< UserRole >── Role ──< RolePermission(permission, scope) >�
 | Notices: read                            | ✓   | ✓         | ✓     | ✓    | ✓       | ✓   | ✓      | ✓       |
 | Events: add/change                       | ✓   | ✓         | ✓     | —    | —       | —   | —      | —       |
 | Events: view                             | ✓   | ✓         | ✓     | ✓    | ✓       | ✓   | own¹   | —       |
-| Certificates: issue                      | ✓   | approve   | ✓     | —    | —       | —   | —      | —       |
+| Certificates: view, prepare              | ✓   | ✓         | ✓     | —    | —       | —   | —      | —       |
+| Certificates: issue, decline, cancel     | ✓   | ✓         | —     | —    | —       | —   | —      | —       |
 | Reports: finance                         | ✓   | ✓         | —     | ✓    | —       | —   | —      | —       |
 | Data import/export                       | ✓   | —         | ✓     | —    | —       | —   | —      | —       |
 

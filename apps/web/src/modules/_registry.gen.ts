@@ -16,6 +16,7 @@ import library from './library/module.client';
 import diary from './diary/module.client';
 import leave from './leave/module.client';
 import admissions from './admissions/module.client';
+import certificates from './certificates/module.client';
 
 export const clientModules: ClientModule[] = [
   demo,
@@ -34,5 +35,6 @@ export const clientModules: ClientModule[] = [
   diary,
   leave,
   admissions,
+  certificates,
   // @gen:module-insert
 ];

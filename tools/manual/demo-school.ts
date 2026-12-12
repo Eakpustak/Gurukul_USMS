@@ -1316,12 +1316,36 @@ export async function seedDemoSchool(databaseUrl: string, filesDir: string) {
       });
     });
 
+    // Certificates: one issued by the principal, two waiting for her (certificates slice 1).
+    let certId = '';
+    await soft('certificates', async () => {
+      certId = (
+        await api('principal', 'POST', '/certificates', {
+          studentId: aarav,
+          type: 'bonafide',
+          purpose: 'Opening a savings bank account',
+          issueNow: true,
+        })
+      ).id;
+      await api('office', 'POST', '/certificates', {
+        studentId: roster[s8A]![1]!,
+        type: 'bonafide',
+        purpose: 'Passport application',
+      });
+      await api('office', 'POST', '/certificates', {
+        studentId: roster[s6A]![0]!,
+        type: 'character',
+        conduct: 'excellent',
+        remark: 'A dependable class monitor',
+      });
+    });
+
     // Let after-commit work (notifications) finish.
     while ((await ctx.events.dispatchOnce()) > 0);
 
     return {
       yearId,
-      ids: { s8A, s6A, s6B, aarav, kavya: staffIds.Kavya!, receiptId, hyId, resultId },
+      ids: { s8A, s6A, s6B, aarav, kavya: staffIds.Kavya!, receiptId, hyId, resultId, certId },
       dueStudent: names.get(dueStudent) ?? 'Aarav',
     };
   } finally {

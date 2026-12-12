@@ -31,4 +31,5 @@ export * from './schemas/homework.js';
 export * from './schemas/library.js';
 export * from './schemas/diary.js';
 export * from './schemas/admissions.js';
+export * from './schemas/certificates.js';
 export * from './schemas/leave.js';

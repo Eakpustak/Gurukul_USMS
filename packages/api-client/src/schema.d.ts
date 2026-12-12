@@ -26933,6 +26933,689 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/certificates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Certificates register with counts */
+        get: {
+            parameters: {
+                query?: {
+                    status?: "requested" | "issued" | "declined" | "cancelled";
+                    type?: "bonafide" | "character";
+                    q?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                /** Format: uuid */
+                                id: string;
+                                /** @enum {string} */
+                                type: "bonafide" | "character";
+                                /** @enum {string} */
+                                status: "requested" | "issued" | "declined" | "cancelled";
+                                number: string | null;
+                                student: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                    admissionNo: string;
+                                };
+                                yearLabel: string;
+                                purpose: string | null;
+                                conduct: ("excellent" | "very_good" | "good" | "satisfactory") | null;
+                                remark: string | null;
+                                requestedBy: string | null;
+                                requestedAt: string;
+                                decidedBy: string | null;
+                                decidedAt: string | null;
+                                declineReason: string | null;
+                                cancelledBy: string | null;
+                                cancelledAt: string | null;
+                                cancelReason: string | null;
+                                verifyPath: string | null;
+                                content: {
+                                    studentName: string;
+                                    /** @enum {string} */
+                                    gender: "male" | "female" | "other";
+                                    /** Format: date */
+                                    dob: string;
+                                    admissionNo: string;
+                                    parent: {
+                                        /** @enum {string} */
+                                        relation: "son" | "daughter" | "ward";
+                                        name: string;
+                                    } | null;
+                                    classLabel: string | null;
+                                    yearLabel: string;
+                                    /** Format: date */
+                                    admittedOn: string;
+                                    leftOn: string | null;
+                                    purpose: string | null;
+                                    conduct: ("excellent" | "very_good" | "good" | "satisfactory") | null;
+                                    remark: string | null;
+                                } | null;
+                                school: {
+                                    name: string;
+                                    address: string | null;
+                                    phone: string | null;
+                                    affiliationNo: string | null;
+                                    udiseCode: string | null;
+                                } | null;
+                            }[];
+                            counts: {
+                                requested: number;
+                                issued: number;
+                                all: number;
+                            };
+                            canRequest: boolean;
+                            canApprove: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Prepare a certificate for the principal (or issue your own at once) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        studentId: string;
+                        /** @enum {string} */
+                        type: "bonafide" | "character";
+                        purpose?: string | null;
+                        conduct?: ("excellent" | "very_good" | "good" | "satisfactory") | null;
+                        remark?: string | null;
+                        issueNow?: boolean;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            /** @enum {string} */
+                            type: "bonafide" | "character";
+                            /** @enum {string} */
+                            status: "requested" | "issued" | "declined" | "cancelled";
+                            number: string | null;
+                            student: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                admissionNo: string;
+                            };
+                            yearLabel: string;
+                            purpose: string | null;
+                            conduct: ("excellent" | "very_good" | "good" | "satisfactory") | null;
+                            remark: string | null;
+                            requestedBy: string | null;
+                            requestedAt: string;
+                            decidedBy: string | null;
+                            decidedAt: string | null;
+                            declineReason: string | null;
+                            cancelledBy: string | null;
+                            cancelledAt: string | null;
+                            cancelReason: string | null;
+                            verifyPath: string | null;
+                            content: {
+                                studentName: string;
+                                /** @enum {string} */
+                                gender: "male" | "female" | "other";
+                                /** Format: date */
+                                dob: string;
+                                admissionNo: string;
+                                parent: {
+                                    /** @enum {string} */
+                                    relation: "son" | "daughter" | "ward";
+                                    name: string;
+                                } | null;
+                                classLabel: string | null;
+                                yearLabel: string;
+                                /** Format: date */
+                                admittedOn: string;
+                                leftOn: string | null;
+                                purpose: string | null;
+                                conduct: ("excellent" | "very_good" | "good" | "satisfactory") | null;
+                                remark: string | null;
+                            } | null;
+                            school: {
+                                name: string;
+                                address: string | null;
+                                phone: string | null;
+                                affiliationNo: string | null;
+                                udiseCode: string | null;
+                            } | null;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/certificates/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What a certificate for a student would print now */
+        get: {
+            parameters: {
+                query: {
+                    studentId: string;
+                    type: "bonafide" | "character";
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            studentName: string;
+                            /** @enum {string} */
+                            gender: "male" | "female" | "other";
+                            /** Format: date */
+                            dob: string;
+                            admissionNo: string;
+                            parent: {
+                                /** @enum {string} */
+                                relation: "son" | "daughter" | "ward";
+                                name: string;
+                            } | null;
+                            classLabel: string | null;
+                            yearLabel: string;
+                            /** Format: date */
+                            admittedOn: string;
+                            leftOn: string | null;
+                            purpose: string | null;
+                            conduct: ("excellent" | "very_good" | "good" | "satisfactory") | null;
+                            remark: string | null;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/certificates/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One certificate with what it prints */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            /** @enum {string} */
+                            type: "bonafide" | "character";
+                            /** @enum {string} */
+                            status: "requested" | "issued" | "declined" | "cancelled";
+                            number: string | null;
+                            student: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                admissionNo: string;
+                            };
+                            yearLabel: string;
+                            purpose: string | null;
+                            conduct: ("excellent" | "very_good" | "good" | "satisfactory") | null;
+                            remark: string | null;
+                            requestedBy: string | null;
+                            requestedAt: string;
+                            decidedBy: string | null;
+                            decidedAt: string | null;
+                            declineReason: string | null;
+                            cancelledBy: string | null;
+                            cancelledAt: string | null;
+                            cancelReason: string | null;
+                            verifyPath: string | null;
+                            content: {
+                                studentName: string;
+                                /** @enum {string} */
+                                gender: "male" | "female" | "other";
+                                /** Format: date */
+                                dob: string;
+                                admissionNo: string;
+                                parent: {
+                                    /** @enum {string} */
+                                    relation: "son" | "daughter" | "ward";
+                                    name: string;
+                                } | null;
+                                classLabel: string | null;
+                                yearLabel: string;
+                                /** Format: date */
+                                admittedOn: string;
+                                leftOn: string | null;
+                                purpose: string | null;
+                                conduct: ("excellent" | "very_good" | "good" | "satisfactory") | null;
+                                remark: string | null;
+                            } | null;
+                            school: {
+                                name: string;
+                                address: string | null;
+                                phone: string | null;
+                                affiliationNo: string | null;
+                                udiseCode: string | null;
+                            } | null;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/certificates/{id}/issue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Issue a requested certificate (principal) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            /** @enum {string} */
+                            type: "bonafide" | "character";
+                            /** @enum {string} */
+                            status: "requested" | "issued" | "declined" | "cancelled";
+                            number: string | null;
+                            student: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                admissionNo: string;
+                            };
+                            yearLabel: string;
+                            purpose: string | null;
+                            conduct: ("excellent" | "very_good" | "good" | "satisfactory") | null;
+                            remark: string | null;
+                            requestedBy: string | null;
+                            requestedAt: string;
+                            decidedBy: string | null;
+                            decidedAt: string | null;
+                            declineReason: string | null;
+                            cancelledBy: string | null;
+                            cancelledAt: string | null;
+                            cancelReason: string | null;
+                            verifyPath: string | null;
+                            content: {
+                                studentName: string;
+                                /** @enum {string} */
+                                gender: "male" | "female" | "other";
+                                /** Format: date */
+                                dob: string;
+                                admissionNo: string;
+                                parent: {
+                                    /** @enum {string} */
+                                    relation: "son" | "daughter" | "ward";
+                                    name: string;
+                                } | null;
+                                classLabel: string | null;
+                                yearLabel: string;
+                                /** Format: date */
+                                admittedOn: string;
+                                leftOn: string | null;
+                                purpose: string | null;
+                                conduct: ("excellent" | "very_good" | "good" | "satisfactory") | null;
+                                remark: string | null;
+                            } | null;
+                            school: {
+                                name: string;
+                                address: string | null;
+                                phone: string | null;
+                                affiliationNo: string | null;
+                                udiseCode: string | null;
+                            } | null;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/certificates/{id}/decline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Decline a requested certificate (principal) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        reason: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            /** @enum {string} */
+                            type: "bonafide" | "character";
+                            /** @enum {string} */
+                            status: "requested" | "issued" | "declined" | "cancelled";
+                            number: string | null;
+                            student: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                admissionNo: string;
+                            };
+                            yearLabel: string;
+                            purpose: string | null;
+                            conduct: ("excellent" | "very_good" | "good" | "satisfactory") | null;
+                            remark: string | null;
+                            requestedBy: string | null;
+                            requestedAt: string;
+                            decidedBy: string | null;
+                            decidedAt: string | null;
+                            declineReason: string | null;
+                            cancelledBy: string | null;
+                            cancelledAt: string | null;
+                            cancelReason: string | null;
+                            verifyPath: string | null;
+                            content: {
+                                studentName: string;
+                                /** @enum {string} */
+                                gender: "male" | "female" | "other";
+                                /** Format: date */
+                                dob: string;
+                                admissionNo: string;
+                                parent: {
+                                    /** @enum {string} */
+                                    relation: "son" | "daughter" | "ward";
+                                    name: string;
+                                } | null;
+                                classLabel: string | null;
+                                yearLabel: string;
+                                /** Format: date */
+                                admittedOn: string;
+                                leftOn: string | null;
+                                purpose: string | null;
+                                conduct: ("excellent" | "very_good" | "good" | "satisfactory") | null;
+                                remark: string | null;
+                            } | null;
+                            school: {
+                                name: string;
+                                address: string | null;
+                                phone: string | null;
+                                affiliationNo: string | null;
+                                udiseCode: string | null;
+                            } | null;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/certificates/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel an issued certificate (principal) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        reason: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            /** @enum {string} */
+                            type: "bonafide" | "character";
+                            /** @enum {string} */
+                            status: "requested" | "issued" | "declined" | "cancelled";
+                            number: string | null;
+                            student: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                admissionNo: string;
+                            };
+                            yearLabel: string;
+                            purpose: string | null;
+                            conduct: ("excellent" | "very_good" | "good" | "satisfactory") | null;
+                            remark: string | null;
+                            requestedBy: string | null;
+                            requestedAt: string;
+                            decidedBy: string | null;
+                            decidedAt: string | null;
+                            declineReason: string | null;
+                            cancelledBy: string | null;
+                            cancelledAt: string | null;
+                            cancelReason: string | null;
+                            verifyPath: string | null;
+                            content: {
+                                studentName: string;
+                                /** @enum {string} */
+                                gender: "male" | "female" | "other";
+                                /** Format: date */
+                                dob: string;
+                                admissionNo: string;
+                                parent: {
+                                    /** @enum {string} */
+                                    relation: "son" | "daughter" | "ward";
+                                    name: string;
+                                } | null;
+                                classLabel: string | null;
+                                yearLabel: string;
+                                /** Format: date */
+                                admittedOn: string;
+                                leftOn: string | null;
+                                purpose: string | null;
+                                conduct: ("excellent" | "very_good" | "good" | "satisfactory") | null;
+                                remark: string | null;
+                            } | null;
+                            school: {
+                                name: string;
+                                address: string | null;
+                                phone: string | null;
+                                affiliationNo: string | null;
+                                udiseCode: string | null;
+                            } | null;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/certificates/verify/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Check a certificate from its QR code (public, minimal details) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    code: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            school: string;
+                            /** @enum {string} */
+                            type: "bonafide" | "character";
+                            number: string;
+                            /** Format: date */
+                            issuedOn: string;
+                            /** @enum {string} */
+                            status: "valid" | "cancelled";
+                            student: string;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {

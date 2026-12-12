@@ -88,6 +88,27 @@ The profile shows the student's details, their parents (tap to call or email), c
 
 ![ID cards ready to print](../images/id-cards.png)
 
+## Certificates
+
+**Certificates** makes Bonafide and Character certificates from the student's record, so nothing is typed by hand, and keeps a numbered register of every certificate the school gives out. Your school turns this on in **Modules**.
+
+1. The office clicks **New certificate**, chooses **Bonafide certificate** or **Character certificate** and finds the student (students who have left can have a Character certificate).
+2. For a Bonafide certificate, enter what it is for ("Opening a bank account", "Passport application"). For a Character certificate, choose the conduct and add a remark if you like. The box underneath shows exactly what will print.
+3. **Send to the principal.** The principal is told, opens it under **To approve** and clicks **Issue** (or **Decline** with a reason). The principal can also make one and **Issue now**.
+4. Once issued it gets its number, such as BC/2026-27/0001 (CC/… for Character certificates). Click **Open to print** and print it on A4, or "Save as PDF".
+
+![Certificates waiting for the principal](../images/certificates.png)
+
+What prints is fixed when the certificate is issued: changing the student's record later doesn't change a certificate already given. A Bonafide certificate is only for a student studying in the school this year.
+
+Every certificate carries a QR code. A bank, embassy or another school can scan it to see that your school issued it and whether it is still valid. They see only the school, the certificate's number, type and date, and the student's first name with the surname's initial, never the date of birth, parents or class.
+
+![A Bonafide certificate ready to print](../images/certificate-print.png)
+
+> **Tip:** If a certificate went out with a mistake, the principal opens it and clicks **Cancel certificate** with the reason, then issues a new one. The QR code on the old one will show it as cancelled, and its number is never used again.
+
+> **Coming next:** Transfer certificates.
+
 ## Importing students from Excel
 
 Moving from registers or another system? **Students → Import**:

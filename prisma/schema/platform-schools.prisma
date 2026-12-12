@@ -141,6 +141,7 @@ model School {
   admissionSettings     AdmissionSettings?
   admissionFormCodes    AdmissionFormCode[]
   admissionSubmissions  AdmissionOnlineSubmission[]
+  certificates          Certificate[]
 
   staffLeaveTypes StaffLeaveType[]
   staffLeaves     StaffLeave[]

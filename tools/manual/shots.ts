@@ -136,6 +136,13 @@ const SHOTS: Shot[] = [
   { name: 'events', who: 'office', path: () => '/events' },
   { name: 'admissions', who: 'office', path: () => '/admissions', height: 900 },
   { name: 'admissions-apply', who: null, path: () => '/apply', phone: true },
+  { name: 'certificates', who: 'principal', path: () => '/certificates' },
+  {
+    name: 'certificate-print',
+    who: 'office',
+    path: (c) => `/certificates/${c.ids.certId}/print`,
+    height: 1200,
+  },
   { name: 'homework', who: 'meena', path: (c) => `/homework?section=${c.ids.s8A}` },
   {
     name: 'homework-set',

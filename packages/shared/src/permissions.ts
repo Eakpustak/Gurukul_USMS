@@ -64,6 +64,7 @@ import { TIMETABLE_PERMISSIONS } from './schemas/timetable.js';
 import { HOMEWORK_PERMISSIONS } from './schemas/homework.js';
 import { LIBRARY_PERMISSIONS } from './schemas/library.js';
 import { ADMISSIONS_PERMISSIONS } from './schemas/admissions.js';
+import { CERTIFICATES_PERMISSIONS } from './schemas/certificates.js';
 import { DIARY_PERMISSIONS } from './schemas/diary.js';
 import { STAFF_LEAVE_PERMISSIONS } from './schemas/leave.js';
 
@@ -145,6 +146,9 @@ export const SYSTEM_ROLES: readonly SystemRoleSeed[] = [
       all(ADMISSIONS_PERMISSIONS.write),
       all(ADMISSIONS_PERMISSIONS.seats),
       all(ADMISSIONS_PERMISSIONS.form),
+      all(CERTIFICATES_PERMISSIONS.read),
+      all(CERTIFICATES_PERMISSIONS.request),
+      all(CERTIFICATES_PERMISSIONS.approve),
       all(STAFF_LEAVE_PERMISSIONS.read),
       all(STAFF_LEAVE_PERMISSIONS.apply),
       all(STAFF_LEAVE_PERMISSIONS.approve),
@@ -206,6 +210,8 @@ export const SYSTEM_ROLES: readonly SystemRoleSeed[] = [
       all(DIARY_PERMISSIONS.publish),
       all(ADMISSIONS_PERMISSIONS.read),
       all(ADMISSIONS_PERMISSIONS.write),
+      all(CERTIFICATES_PERMISSIONS.read),
+      all(CERTIFICATES_PERMISSIONS.request),
       all(STAFF_LEAVE_PERMISSIONS.read),
       all(STAFF_LEAVE_PERMISSIONS.apply),
       all(STAFF_LEAVE_PERMISSIONS.typeManage),

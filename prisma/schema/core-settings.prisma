@@ -78,6 +78,7 @@ model AcademicYear {
   admissionApplications AdmissionApplication[]
   admissionClassPlans   AdmissionClassPlan[]
   admissionSubmissions  AdmissionOnlineSubmission[]
+  certificates          Certificate[]
   admissionFormSettings AdmissionSettings[]
 
   staffLeaves StaffLeave[]

@@ -23,6 +23,7 @@ import library from './library/module.manifest.js';
 import diary from './diary/module.manifest.js';
 import leave from './leave/module.manifest.js';
 import admissions from './admissions/module.manifest.js';
+import certificates from './certificates/module.manifest.js';
 
 export const manifests: Manifest[] = [
   coreAudit,
@@ -48,5 +49,6 @@ export const manifests: Manifest[] = [
   diary,
   leave,
   admissions,
+  certificates,
   // @gen:module-insert
 ];
