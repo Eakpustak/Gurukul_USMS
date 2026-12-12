@@ -40,16 +40,20 @@ export function useCertificate(id: string | undefined) {
   });
 }
 
-export function usePreview(studentId: string | undefined, type: CertificateType, leftOn?: string) {
+export function usePreview(
+  studentId: string | undefined,
+  type: CertificateType,
+  opts: { leftOn?: string; fy?: number; periodYearId?: string } = {},
+) {
   return useQuery({
-    queryKey: [...certificatesKey, 'preview', studentId, type, leftOn],
+    queryKey: [...certificatesKey, 'preview', studentId, type, opts],
     placeholderData: (prev) => prev,
     enabled: !!studentId,
     retry: false,
     queryFn: () =>
       unwrap(
         api.GET('/api/v1/certificates/preview', {
-          params: { query: { studentId: studentId!, type, ...(leftOn ? { leftOn } : {}) } },
+          params: { query: { studentId: studentId!, type, ...opts } },
         }),
       ),
   });

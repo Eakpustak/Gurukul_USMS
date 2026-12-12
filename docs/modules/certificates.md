@@ -1,9 +1,9 @@
 # Module: `certificates` — Certificates
 
-- **Status:** In progress (slices 1–2)
-- **Phase:** 6 · **Owner:** EakPustak · **Version:** 0.2.0
+- **Status:** In progress (slices 1–3)
+- **Phase:** 6 · **Owner:** EakPustak · **Version:** 0.3.0
 - **Group:** lifecycle
-- **Depends on:** `students`, `academics`, `core.settings`, `core.notifications`, `core.rbac` · **Optional with:** `fees` (dues on a TC), `attendance` (days on a TC)
+- **Depends on:** `students`, `academics`, `core.settings`, `core.notifications`, `core.rbac` · **Optional with:** `fees` (dues on a TC, fee certificates), `attendance` (days on a TC)
 
 ## 1. Purpose
 
@@ -32,7 +32,11 @@ Schools write Bonafide, Character and Transfer certificates by hand or in a word
 - **Duplicate copy** of any issued certificate (principal, with a reason): prints marked DUPLICATE with the same number and the copy's date; copies are numbered and listed on the certificate.
 - Print: the TC prints as the usual numbered table with signature lines for the class teacher, the checker and the principal, and the QR.
 
-**Out (for now):** Fee certificate, custom templates, parents asking for certificates, signature images and the school seal, RTE / scholarship tracking.
+**In (slice 3, Fee certificate):**
+
+- **Fee certificate** for any student with fees in the app: the office picks the **period** (a financial year, April to March, by default; or an academic year) and ticks which fee heads are **tuition fees** (heads named "tuition" come ticked). It states the money received in the period: receipts still paid (cancelled receipts and uncleared cheques left out) across every academic year in it, split by fee head as in the collection report, with other charges, late fines and money paid in advance apart, the total, the tuition total, online convenience charges as a note (not school fees), and the receipt numbers. Refused when nothing was received in the period or fees aren't kept in the app. Numbered `FC/<year>/0001`; same request / issue flow and QR.
+
+**Out (for now):** custom templates, parents asking for certificates, signature images and the school seal, RTE / scholarship tracking.
 
 ## 4. Screens
 
@@ -52,19 +56,21 @@ Schools write Bonafide, Character and Transfer certificates by hand or in a word
 
 - Slice 2 (migration `transfer_certificates`): `cer_certificates.type` adds `tc` (number `TC/<year>/0001`); `details` (jsonb, @pii: the office's TC fields), `left_on` (check: tc ⇔ `left_on` and `details`), `dues_paise` (TCs: owed when issued) and `dues_override_reason` (only with `dues_paise` > 0); `conduct` required for character and tc. Partial unique index: one TC requested or issued per student. **`cer_copies`** (RLS, no update or delete): `certificate_id`, `copy_no` (unique per certificate), `reason`, `issued_by`, `issued_at`.
 
+- Slice 3 (migration `fee_certificates`): `type` adds `fee`; `details` holds `{ period: { kind, label, from, to }, tuitionHeadIds }` (check: tc and fee ⇔ `details`; tc ⇔ `left_on`). What printed (`content.fee`) is frozen on issue like the rest.
+
 ## 6. API
 
-| Method & path                                            | Permission | Notes                                                                                                                                                                                 |
-| -------------------------------------------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET /api/v1/certificates?status&type&q`                 | read       | `{ data: Certificate[], counts: { requested, issued, all }, canRequest, canApprove }`. Toggle-contract probe.                                                                         |
-| `GET /api/v1/certificates/preview?studentId&type&leftOn` | request    | `{ content, dues }`: what would print now; a TC with its records and the fees owed by `leftOn`; 409 when the student can't have it.                                                   |
-| `POST /api/v1/certificates`                              | request    | `{ studentId, type, purpose?, conduct?, remark? }` → 201 `Certificate` (Requested; the principal's own `issueNow: true` issues it at once).                                           |
-| `GET /api/v1/certificates/:id`                           | read       | `Certificate` with `content` (issued: the frozen copy; requested: as it would print now).                                                                                             |
-| `POST /api/v1/certificates/:id/issue`                    | approve    | `{ duesReason? }`. Requested → Issued: number, verify code, content frozen; a TC marks the student Left. 409 `reason: 'dues_owed'` (`owedPaise`) without a reason when fees are owed. |
-| `POST /api/v1/certificates/:id/copies`                   | approve    | `{ reason }` → a duplicate copy of an issued certificate (`copies[]`).                                                                                                                |
-| `POST /api/v1/certificates/:id/decline`                  | approve    | `{ reason }`; Requested → Declined.                                                                                                                                                   |
-| `POST /api/v1/certificates/:id/cancel`                   | approve    | `{ reason }`; Issued → Cancelled.                                                                                                                                                     |
-| `GET /api/v1/certificates/verify/:code`                  | none       | Public (school from the address): `{ school, type, number, issuedOn, status: valid \| cancelled, student: "Aarav M." }`; 404 for an unknown code. Rate-limited.                       |
+| Method & path                                                            | Permission | Notes                                                                                                                                                                                                                                              |
+| ------------------------------------------------------------------------ | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /api/v1/certificates?status&type&q`                                 | read       | `{ data: Certificate[], counts: { requested, issued, all }, canRequest, canApprove }`. Toggle-contract probe.                                                                                                                                      |
+| `GET /api/v1/certificates/preview?studentId&type&leftOn&fy&periodYearId` | request    | `{ content, dues }`: what would print now; a TC with its records and the fees owed by `leftOn`; a fee certificate for the financial year `fy` or academic year `periodYearId` (heads named tuition suggested); 409 when the student can't have it. |
+| `POST /api/v1/certificates`                                              | request    | `{ studentId, type, purpose?, conduct?, remark? }` → 201 `Certificate` (Requested; the principal's own `issueNow: true` issues it at once).                                                                                                        |
+| `GET /api/v1/certificates/:id`                                           | read       | `Certificate` with `content` (issued: the frozen copy; requested: as it would print now).                                                                                                                                                          |
+| `POST /api/v1/certificates/:id/issue`                                    | approve    | `{ duesReason? }`. Requested → Issued: number, verify code, content frozen; a TC marks the student Left. 409 `reason: 'dues_owed'` (`owedPaise`) without a reason when fees are owed.                                                              |
+| `POST /api/v1/certificates/:id/copies`                                   | approve    | `{ reason }` → a duplicate copy of an issued certificate (`copies[]`).                                                                                                                                                                             |
+| `POST /api/v1/certificates/:id/decline`                                  | approve    | `{ reason }`; Requested → Declined.                                                                                                                                                                                                                |
+| `POST /api/v1/certificates/:id/cancel`                                   | approve    | `{ reason }`; Issued → Cancelled.                                                                                                                                                                                                                  |
+| `GET /api/v1/certificates/verify/:code`                                  | none       | Public (school from the address): `{ school, type, number, issuedOn, status: valid \| cancelled, student: "Aarav M." }`; 404 for an unknown code. Rate-limited.                                                                                    |
 
 ## 7. Permissions
 
@@ -107,6 +113,19 @@ Decided for slice 2 (product owner, 2026-12-12):
 12. **Leaving:** the office enters the leaving date and reason on the TC request; when the principal issues it, the student is marked Left on that date. A student already marked Left can get one too.
 13. **Dues check:** what blocks a TC is what was due on or before the leaving date (installments, charges, carried and opening balances) plus running and charged late fines on them; installments due later don't count. The principal can issue anyway with a reason.
 14. **Lost TC:** the principal prints a copy marked DUPLICATE with the same number and the copy's date; every copy is recorded and audited. One original only.
+
+Decided for slice 3 (product owner, 2026-12-12):
+
+20. **Fee certificate period:** the financial year (April–March, what the income tax claim needs) by default; the office can choose an academic year instead.
+21. **Content:** money actually received in the period (cancelled receipts and uncleared cheques left out), by fee head, with the tuition fee total stated separately (for the section 80C claim) and the receipt numbers; late fines and online convenience fees apart.
+22. **Who:** same as the others: the office prepares, the principal issues; numbered `FC/<year>/0001` with the QR.
+23. **Parents:** not from the parent app for now; parents ask the office.
+
+Applied in slice 3 (2026-12-12):
+
+24. Which heads are tuition is chosen on each request (heads named "tuition" suggested); the app has no tuition marker on fee heads.
+25. A receipt counts in the period it was received (IST), whatever academic year it paid for; its amount is split over heads as in the collection report.
+26. Money is read again when the principal issues; nothing received in the period means no certificate. A financial year that hasn't started can't be chosen.
 
 Applied in slice 2 (2026-12-12):
 

@@ -2,7 +2,7 @@ import { Link, useParams, useSearch } from '@tanstack/react-router';
 import { ArrowLeft, Printer } from 'lucide-react';
 import QRCode from 'qrcode';
 import { useEffect, useState } from 'react';
-import { CERTIFICATE_TYPE_LABEL, todayIst } from '@usms/shared';
+import { CERTIFICATE_TYPE_LABEL, formatPaise, todayIst } from '@usms/shared';
 import { Button, ErrorState, Skeleton } from '@usms/ui';
 import { ApiError } from '../../../lib/api';
 import { formatDate } from '../../../lib/format';
@@ -154,6 +154,7 @@ export default function CertificatePrintPage() {
             ))}
           </div>
         )}
+        {c.type === 'fee' && c.content.fee ? <FeeTable fee={c.content.fee} /> : null}
 
         {tc ? (
           <div className="mt-auto flex items-end justify-between gap-6 pt-12">
@@ -184,6 +185,66 @@ export default function CertificatePrintPage() {
           )}
         </footer>
       </article>
+    </div>
+  );
+}
+
+type Fee = NonNullable<NonNullable<ReturnType<typeof useCertificate>['data']>['content']>['fee'];
+
+/** A fee certificate's amounts by head and its receipts (certificates.md §13 (21)). */
+function FeeTable({ fee }: { fee: NonNullable<Fee> }) {
+  const rows: Array<[string, number, boolean]> = [
+    ...fee.heads.map((h): [string, number, boolean] => [h.name, h.paise, h.tuition]),
+    ...(fee.chargesPaise
+      ? [['Other charges', fee.chargesPaise, false] as [string, number, boolean]]
+      : []),
+    ...(fee.finesPaise ? [['Late fines', fee.finesPaise, false] as [string, number, boolean]] : []),
+    ...(fee.advancePaise
+      ? [['Paid in advance (not used yet)', fee.advancePaise, false] as [string, number, boolean]]
+      : []),
+  ];
+  return (
+    <div className="mt-6 flex flex-col gap-4 text-sm">
+      <table className="w-full border-collapse">
+        <thead>
+          <tr className="border-b-2 border-neutral-800 text-left">
+            <th className="py-1.5 font-medium">Fee</th>
+            <th className="py-1.5 text-right font-medium">Amount</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map(([name, paise, tuition]) => (
+            <tr key={name} className="border-b border-neutral-300">
+              <td className="py-1.5">
+                {name}
+                {tuition && !/tuition/i.test(name) ? ' (tuition)' : ''}
+              </td>
+              <td className="py-1.5 text-right tabular-nums">{formatPaise(paise)}</td>
+            </tr>
+          ))}
+          <tr className="font-semibold">
+            <td className="py-1.5">Total paid</td>
+            <td className="py-1.5 text-right tabular-nums">{formatPaise(fee.totalPaise)}</td>
+          </tr>
+          <tr className="font-semibold">
+            <td className="py-1.5">Of which tuition fees</td>
+            <td className="py-1.5 text-right tabular-nums">{formatPaise(fee.tuitionPaise)}</td>
+          </tr>
+        </tbody>
+      </table>
+      {fee.convenienceFeePaise ? (
+        <p className="text-xs text-neutral-600">
+          Online payment charges of {formatPaise(fee.convenienceFeePaise)} were also paid; they are
+          not school fees.
+        </p>
+      ) : null}
+      <p className="text-xs text-neutral-600">
+        Receipts:{' '}
+        {fee.receipts
+          .map((r) => `${r.receiptNo} (${formatDate(r.paidOn)}, ${formatPaise(r.amountPaise)})`)
+          .join('; ')}
+        .
+      </p>
     </div>
   );
 }

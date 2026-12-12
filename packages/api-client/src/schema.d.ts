@@ -26945,7 +26945,7 @@ export interface paths {
             parameters: {
                 query?: {
                     status?: "requested" | "issued" | "declined" | "cancelled";
-                    type?: "bonafide" | "character" | "tc";
+                    type?: "bonafide" | "character" | "tc" | "fee";
                     q?: string;
                 };
                 header?: never;
@@ -26965,7 +26965,7 @@ export interface paths {
                                 /** Format: uuid */
                                 id: string;
                                 /** @enum {string} */
-                                type: "bonafide" | "character" | "tc";
+                                type: "bonafide" | "character" | "tc" | "fee";
                                 /** @enum {string} */
                                 status: "requested" | "issued" | "declined" | "cancelled";
                                 number: string | null;
@@ -27070,6 +27070,37 @@ export interface paths {
                                             duesPaidUpTo?: string | null;
                                         } | null;
                                     } | null;
+                                    /** @default null */
+                                    fee: {
+                                        period: {
+                                            /** @enum {string} */
+                                            kind: "fy" | "academic";
+                                            label: string;
+                                            /** Format: date */
+                                            from: string;
+                                            /** Format: date */
+                                            to: string;
+                                        };
+                                        receipts: {
+                                            receiptNo: string;
+                                            /** Format: date */
+                                            paidOn: string;
+                                            amountPaise: number;
+                                            feePaise: number;
+                                        }[];
+                                        heads: {
+                                            headId: string;
+                                            name: string;
+                                            paise: number;
+                                            tuition: boolean;
+                                        }[];
+                                        tuitionPaise: number;
+                                        finesPaise: number;
+                                        chargesPaise: number;
+                                        advancePaise: number;
+                                        convenienceFeePaise: number;
+                                        totalPaise: number;
+                                    } | null;
                                 } | null;
                                 school: {
                                     name: string;
@@ -27086,6 +27117,12 @@ export interface paths {
                             };
                             canRequest: boolean;
                             canApprove: boolean;
+                            years: {
+                                /** Format: uuid */
+                                id: string;
+                                label: string;
+                                isCurrent: boolean;
+                            }[];
                         };
                     };
                 };
@@ -27106,7 +27143,7 @@ export interface paths {
                         /** Format: uuid */
                         studentId: string;
                         /** @enum {string} */
-                        type: "bonafide" | "character" | "tc";
+                        type: "bonafide" | "character" | "tc" | "fee";
                         purpose?: string | null;
                         conduct?: ("excellent" | "very_good" | "good" | "satisfactory") | null;
                         remark?: string | null;
@@ -27128,6 +27165,12 @@ export interface paths {
                             daysPresent?: number | null;
                             duesPaidUpTo?: string | null;
                         } | null;
+                        fee?: {
+                            fy?: number | null;
+                            yearId?: string | null;
+                            /** @default [] */
+                            tuitionHeadIds?: string[];
+                        } | null;
                         issueNow?: boolean;
                         duesReason?: string | null;
                     };
@@ -27144,7 +27187,7 @@ export interface paths {
                             /** Format: uuid */
                             id: string;
                             /** @enum {string} */
-                            type: "bonafide" | "character" | "tc";
+                            type: "bonafide" | "character" | "tc" | "fee";
                             /** @enum {string} */
                             status: "requested" | "issued" | "declined" | "cancelled";
                             number: string | null;
@@ -27249,6 +27292,37 @@ export interface paths {
                                         duesPaidUpTo?: string | null;
                                     } | null;
                                 } | null;
+                                /** @default null */
+                                fee: {
+                                    period: {
+                                        /** @enum {string} */
+                                        kind: "fy" | "academic";
+                                        label: string;
+                                        /** Format: date */
+                                        from: string;
+                                        /** Format: date */
+                                        to: string;
+                                    };
+                                    receipts: {
+                                        receiptNo: string;
+                                        /** Format: date */
+                                        paidOn: string;
+                                        amountPaise: number;
+                                        feePaise: number;
+                                    }[];
+                                    heads: {
+                                        headId: string;
+                                        name: string;
+                                        paise: number;
+                                        tuition: boolean;
+                                    }[];
+                                    tuitionPaise: number;
+                                    finesPaise: number;
+                                    chargesPaise: number;
+                                    advancePaise: number;
+                                    convenienceFeePaise: number;
+                                    totalPaise: number;
+                                } | null;
                             } | null;
                             school: {
                                 name: string;
@@ -27280,8 +27354,10 @@ export interface paths {
             parameters: {
                 query: {
                     studentId: string;
-                    type: "bonafide" | "character" | "tc";
+                    type: "bonafide" | "character" | "tc" | "fee";
                     leftOn?: string;
+                    fy?: number;
+                    periodYearId?: string;
                 };
                 header?: never;
                 path?: never;
@@ -27351,6 +27427,37 @@ export interface paths {
                                         daysPresent?: number | null;
                                         duesPaidUpTo?: string | null;
                                     } | null;
+                                } | null;
+                                /** @default null */
+                                fee: {
+                                    period: {
+                                        /** @enum {string} */
+                                        kind: "fy" | "academic";
+                                        label: string;
+                                        /** Format: date */
+                                        from: string;
+                                        /** Format: date */
+                                        to: string;
+                                    };
+                                    receipts: {
+                                        receiptNo: string;
+                                        /** Format: date */
+                                        paidOn: string;
+                                        amountPaise: number;
+                                        feePaise: number;
+                                    }[];
+                                    heads: {
+                                        headId: string;
+                                        name: string;
+                                        paise: number;
+                                        tuition: boolean;
+                                    }[];
+                                    tuitionPaise: number;
+                                    finesPaise: number;
+                                    chargesPaise: number;
+                                    advancePaise: number;
+                                    convenienceFeePaise: number;
+                                    totalPaise: number;
                                 } | null;
                             };
                             dues: {
@@ -27410,7 +27517,7 @@ export interface paths {
                             /** Format: uuid */
                             id: string;
                             /** @enum {string} */
-                            type: "bonafide" | "character" | "tc";
+                            type: "bonafide" | "character" | "tc" | "fee";
                             /** @enum {string} */
                             status: "requested" | "issued" | "declined" | "cancelled";
                             number: string | null;
@@ -27514,6 +27621,37 @@ export interface paths {
                                         daysPresent?: number | null;
                                         duesPaidUpTo?: string | null;
                                     } | null;
+                                } | null;
+                                /** @default null */
+                                fee: {
+                                    period: {
+                                        /** @enum {string} */
+                                        kind: "fy" | "academic";
+                                        label: string;
+                                        /** Format: date */
+                                        from: string;
+                                        /** Format: date */
+                                        to: string;
+                                    };
+                                    receipts: {
+                                        receiptNo: string;
+                                        /** Format: date */
+                                        paidOn: string;
+                                        amountPaise: number;
+                                        feePaise: number;
+                                    }[];
+                                    heads: {
+                                        headId: string;
+                                        name: string;
+                                        paise: number;
+                                        tuition: boolean;
+                                    }[];
+                                    tuitionPaise: number;
+                                    finesPaise: number;
+                                    chargesPaise: number;
+                                    advancePaise: number;
+                                    convenienceFeePaise: number;
+                                    totalPaise: number;
                                 } | null;
                             } | null;
                             school: {
@@ -27573,7 +27711,7 @@ export interface paths {
                             /** Format: uuid */
                             id: string;
                             /** @enum {string} */
-                            type: "bonafide" | "character" | "tc";
+                            type: "bonafide" | "character" | "tc" | "fee";
                             /** @enum {string} */
                             status: "requested" | "issued" | "declined" | "cancelled";
                             number: string | null;
@@ -27677,6 +27815,37 @@ export interface paths {
                                         daysPresent?: number | null;
                                         duesPaidUpTo?: string | null;
                                     } | null;
+                                } | null;
+                                /** @default null */
+                                fee: {
+                                    period: {
+                                        /** @enum {string} */
+                                        kind: "fy" | "academic";
+                                        label: string;
+                                        /** Format: date */
+                                        from: string;
+                                        /** Format: date */
+                                        to: string;
+                                    };
+                                    receipts: {
+                                        receiptNo: string;
+                                        /** Format: date */
+                                        paidOn: string;
+                                        amountPaise: number;
+                                        feePaise: number;
+                                    }[];
+                                    heads: {
+                                        headId: string;
+                                        name: string;
+                                        paise: number;
+                                        tuition: boolean;
+                                    }[];
+                                    tuitionPaise: number;
+                                    finesPaise: number;
+                                    chargesPaise: number;
+                                    advancePaise: number;
+                                    convenienceFeePaise: number;
+                                    totalPaise: number;
                                 } | null;
                             } | null;
                             school: {
@@ -27734,7 +27903,7 @@ export interface paths {
                             /** Format: uuid */
                             id: string;
                             /** @enum {string} */
-                            type: "bonafide" | "character" | "tc";
+                            type: "bonafide" | "character" | "tc" | "fee";
                             /** @enum {string} */
                             status: "requested" | "issued" | "declined" | "cancelled";
                             number: string | null;
@@ -27838,6 +28007,37 @@ export interface paths {
                                         daysPresent?: number | null;
                                         duesPaidUpTo?: string | null;
                                     } | null;
+                                } | null;
+                                /** @default null */
+                                fee: {
+                                    period: {
+                                        /** @enum {string} */
+                                        kind: "fy" | "academic";
+                                        label: string;
+                                        /** Format: date */
+                                        from: string;
+                                        /** Format: date */
+                                        to: string;
+                                    };
+                                    receipts: {
+                                        receiptNo: string;
+                                        /** Format: date */
+                                        paidOn: string;
+                                        amountPaise: number;
+                                        feePaise: number;
+                                    }[];
+                                    heads: {
+                                        headId: string;
+                                        name: string;
+                                        paise: number;
+                                        tuition: boolean;
+                                    }[];
+                                    tuitionPaise: number;
+                                    finesPaise: number;
+                                    chargesPaise: number;
+                                    advancePaise: number;
+                                    convenienceFeePaise: number;
+                                    totalPaise: number;
                                 } | null;
                             } | null;
                             school: {
@@ -27895,7 +28095,7 @@ export interface paths {
                             /** Format: uuid */
                             id: string;
                             /** @enum {string} */
-                            type: "bonafide" | "character" | "tc";
+                            type: "bonafide" | "character" | "tc" | "fee";
                             /** @enum {string} */
                             status: "requested" | "issued" | "declined" | "cancelled";
                             number: string | null;
@@ -27999,6 +28199,37 @@ export interface paths {
                                         daysPresent?: number | null;
                                         duesPaidUpTo?: string | null;
                                     } | null;
+                                } | null;
+                                /** @default null */
+                                fee: {
+                                    period: {
+                                        /** @enum {string} */
+                                        kind: "fy" | "academic";
+                                        label: string;
+                                        /** Format: date */
+                                        from: string;
+                                        /** Format: date */
+                                        to: string;
+                                    };
+                                    receipts: {
+                                        receiptNo: string;
+                                        /** Format: date */
+                                        paidOn: string;
+                                        amountPaise: number;
+                                        feePaise: number;
+                                    }[];
+                                    heads: {
+                                        headId: string;
+                                        name: string;
+                                        paise: number;
+                                        tuition: boolean;
+                                    }[];
+                                    tuitionPaise: number;
+                                    finesPaise: number;
+                                    chargesPaise: number;
+                                    advancePaise: number;
+                                    convenienceFeePaise: number;
+                                    totalPaise: number;
                                 } | null;
                             } | null;
                             school: {
@@ -28056,7 +28287,7 @@ export interface paths {
                             /** Format: uuid */
                             id: string;
                             /** @enum {string} */
-                            type: "bonafide" | "character" | "tc";
+                            type: "bonafide" | "character" | "tc" | "fee";
                             /** @enum {string} */
                             status: "requested" | "issued" | "declined" | "cancelled";
                             number: string | null;
@@ -28161,6 +28392,37 @@ export interface paths {
                                         duesPaidUpTo?: string | null;
                                     } | null;
                                 } | null;
+                                /** @default null */
+                                fee: {
+                                    period: {
+                                        /** @enum {string} */
+                                        kind: "fy" | "academic";
+                                        label: string;
+                                        /** Format: date */
+                                        from: string;
+                                        /** Format: date */
+                                        to: string;
+                                    };
+                                    receipts: {
+                                        receiptNo: string;
+                                        /** Format: date */
+                                        paidOn: string;
+                                        amountPaise: number;
+                                        feePaise: number;
+                                    }[];
+                                    heads: {
+                                        headId: string;
+                                        name: string;
+                                        paise: number;
+                                        tuition: boolean;
+                                    }[];
+                                    tuitionPaise: number;
+                                    finesPaise: number;
+                                    chargesPaise: number;
+                                    advancePaise: number;
+                                    convenienceFeePaise: number;
+                                    totalPaise: number;
+                                } | null;
                             } | null;
                             school: {
                                 name: string;
@@ -28208,7 +28470,7 @@ export interface paths {
                         "application/json": {
                             school: string;
                             /** @enum {string} */
-                            type: "bonafide" | "character" | "tc";
+                            type: "bonafide" | "character" | "tc" | "fee";
                             number: string;
                             /** Format: date */
                             issuedOn: string;

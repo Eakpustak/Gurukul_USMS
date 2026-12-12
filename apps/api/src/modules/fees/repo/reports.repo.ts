@@ -43,6 +43,21 @@ export const reportsRepo = {
     });
   },
 
+  /** A student's receipts still paid, received in [from, to) (a fee certificate). */
+  paidByStudentBetween(db: Db, studentId: string, from: Date, to: Date) {
+    return db.feePayment.findMany({
+      where: {
+        studentId,
+        purpose: 'fees',
+        status: 'paid',
+        paidAt: { gte: from, lt: to },
+        mode: { notIn: ['carry', 'opening'] },
+      },
+      orderBy: { paidAt: 'asc' },
+      select: { ...reportSelect, feePaise: true },
+    });
+  },
+
   /** Receipts cancelled in [from, to). */
   cancelledBetween(db: Db, from: Date, to: Date) {
     return db.feePayment.findMany({

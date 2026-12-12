@@ -124,7 +124,13 @@ A student can have only one TC at a time. If one was issued by mistake, the prin
 
 If a parent loses a certificate, the principal opens it and clicks **Duplicate copy**, with the reason. The copy prints marked DUPLICATE, with the same number and the copy's date, and every copy is listed on the certificate.
 
-> **Coming next:** Fee certificates.
+### Fee certificates
+
+Parents often need a fee certificate for their income tax return. Choose **New certificate → Fee certificate**, find the student and pick the **Period**: a financial year (April to March, what the tax claim needs) or an academic year.
+
+The certificate lists what the school actually received in that period, by fee, from receipts that still stand (cancelled receipts and cheques not yet cleared are left out), with the receipt numbers. Tick **which fees are tuition fees**: their total is stated separately, because only tuition fees count for the tax deduction. Fees named "tuition" come ticked. Late fines and online payment charges are shown apart. Then send it to the principal as usual; it is numbered FC/2026-27/0001.
+
+![A fee certificate ready to print](../images/certificate-fee.png)
 
 ## Importing students from Excel
 

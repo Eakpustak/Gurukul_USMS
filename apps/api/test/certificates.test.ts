@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { todayIst } from '@usms/shared';
+import { financialYearOf, todayIst } from '@usms/shared';
 import { tenant } from '../src/platform/tenant.js';
 import {
   bearer,
@@ -583,5 +583,95 @@ describe('certificates — transfer certificates (slice 2)', () => {
     await expect(
       tenant.run(t.schoolId, () => t.db.$executeRaw`UPDATE cer_copies SET reason = 'x'`),
     ).rejects.toThrow(/permission denied/);
+  });
+});
+
+describe('certificates — fee certificates (slice 3)', () => {
+  const fy = financialYearOf(TODAY);
+  const fyLabel = `FY ${fy}-${String((fy + 1) % 100).padStart(2, '0')}`;
+
+  it('previews what was received in the financial year, by head, tuition apart', async () => {
+    const p = await ok(
+      api('GET', `/certificates/preview?studentId=${kids.riya}&type=fee&fy=${fy}`, office),
+    );
+    expect(p.content.fee).toMatchObject({
+      period: { kind: 'fy', label: fyLabel, from: `${fy}-04-01`, to: `${fy + 1}-03-31` },
+      heads: [{ name: 'Tuition fee', paise: 400_000, tuition: true }],
+      tuitionPaise: 400_000,
+      finesPaise: 0,
+      convenienceFeePaise: 0,
+      totalPaise: 400_000,
+    });
+    expect(p.content.fee.receipts).toHaveLength(1);
+    // Kabir paid nothing: no certificate.
+    expect(
+      (await api('GET', `/certificates/preview?studentId=${kids.kabir}&type=fee&fy=${fy}`, office))
+        .statusCode,
+    ).toBe(409);
+    expect(
+      (
+        await api(
+          'GET',
+          `/certificates/preview?studentId=${kids.riya}&type=fee&fy=${fy + 1}`,
+          office,
+        )
+      ).statusCode,
+    ).toBe(409);
+    expect(
+      (await api('GET', `/certificates/preview?studentId=${kids.riya}&type=fee`, office))
+        .statusCode,
+    ).toBe(409);
+  });
+
+  it('the office asks with the tuition heads chosen; the principal issues FC/…/0001', async () => {
+    const bad = await api('POST', '/certificates', office, { studentId: kids.riya, type: 'fee' });
+    expect(bad.json().errors.map((e: { path: string }) => e.path)).toEqual(['fee']);
+    // None ticked as tuition: the tuition total is nil.
+    const c = await ok(
+      api('POST', '/certificates', office, {
+        studentId: kids.riya,
+        type: 'fee',
+        fee: { fy, tuitionHeadIds: [] },
+      }),
+      201,
+    );
+    expect(c.content.fee).toMatchObject({ tuitionPaise: 0, totalPaise: 400_000 });
+    await ok(api('POST', `/certificates/${c.id}/decline`, principal, { reason: 'Tick tuition' }));
+
+    const heads = (
+      await ok(api('GET', `/certificates/preview?studentId=${kids.riya}&type=fee&fy=${fy}`, office))
+    ).content.fee.heads.map((h: { headId: string }) => h.headId);
+    const ask = await ok(
+      api('POST', '/certificates', office, {
+        studentId: kids.riya,
+        type: 'fee',
+        fee: { fy, tuitionHeadIds: heads },
+      }),
+      201,
+    );
+    const done = await ok(api('POST', `/certificates/${ask.id}/issue`, principal, {}));
+    expect(done).toMatchObject({
+      status: 'issued',
+      number: `FC/${yearLabel}/0001`,
+      content: { fee: { tuitionPaise: 400_000, period: { label: fyLabel } } },
+    });
+
+    // An academic year instead.
+    const a = await ok(
+      api('POST', '/certificates', principal, {
+        studentId: kids.riya,
+        type: 'fee',
+        fee: { yearId: thisYear },
+        issueNow: true,
+      }),
+      201,
+    );
+    expect(a).toMatchObject({
+      number: `FC/${yearLabel}/0002`,
+      content: { fee: { period: { kind: 'academic', label: yearLabel }, tuitionPaise: 0 } },
+    });
+    expect((await ok(api('GET', '/certificates', office))).years[0]).toMatchObject({
+      id: thisYear,
+    });
   });
 });

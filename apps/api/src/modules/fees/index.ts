@@ -7,6 +7,8 @@ import { paymentsService } from './services/payments.service.js';
 export { FORM_FEE_PAID } from './services/online.service.js';
 /** Fees owed by a leaving date, for a Transfer Certificate (certificates.md §13 (13)). */
 export { transferDues } from './services/transfer.js';
+/** What a student paid in a period, by fee head (a fee certificate, certificates.md §13 (21)). */
+export { feesPaid, type FeesPaid } from './services/fees-paid.js';
 export type { Origins } from './services/online.service.js';
 
 /**
