@@ -252,7 +252,9 @@ export function paymentsService(ctx: PlatformContext) {
       tx: Tx,
       numbering: { label: string; startYear: number },
       o: {
-        studentId: string;
+        /** Null for an admission form fee (then `form` is set). */
+        studentId: string | null;
+        form?: { applicationId: string; receivedFrom: string | null; forText: string };
         yearId: string;
         amountPaise: number;
         feePaise: number;
@@ -267,6 +269,14 @@ export function paymentsService(ctx: PlatformContext) {
       const created = await paymentsRepo.create(tx, {
         studentId: o.studentId,
         yearId: o.yearId,
+        ...(o.form
+          ? {
+              purpose: 'admission_form' as const,
+              applicationId: o.form.applicationId,
+              receivedFrom: o.form.receivedFrom,
+              forText: o.form.forText,
+            }
+          : {}),
         mode: 'online',
         amountPaise: o.amountPaise,
         reference: o.reference,

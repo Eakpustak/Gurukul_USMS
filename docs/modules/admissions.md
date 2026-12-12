@@ -1,9 +1,9 @@
 # Module: `admissions` — Admissions
 
-- **Status:** In progress (slices 1–6)
-- **Phase:** 6 · **Owner:** EakPustak · **Version:** 0.6.0
+- **Status:** In progress (slices 1–7)
+- **Phase:** 6 · **Owner:** EakPustak · **Version:** 0.7.0
 - **Group:** lifecycle
-- **Depends on:** `academics`, `students`, `core.settings`, `core.notifications`, `core.rbac`, `core.auth` (SMS sender) · **Optional with:** `fees` (form fee receipts, slice 6)
+- **Depends on:** `academics`, `students`, `core.settings`, `core.notifications`, `core.rbac`, `core.auth` (SMS sender) · **Optional with:** `fees` (form fee receipts, slices 6–7)
 
 ## 1. Purpose
 
@@ -56,7 +56,13 @@ Run the new session's admissions inside the app instead of a register and a spre
 - One paid form fee per application. The principal can cancel a wrong receipt from the fee counter with a reason (no refund: §13 (29)); it can then be taken again.
 - The admission fee needs nothing new (§13 (31)).
 
-**Out (for now):** paying the form fee on the public online form (slice 7), notifications to parents, documents and photos, interviews scheduling, reports.
+**In (slice 7, form fee on the online form):**
+
+- When the school takes payments online (`fees.online_payments` on and a gateway set up), a class with a form fee shows it on `/apply` with the school's online charge (§13 (37)), and the button reads **Pay ₹X and send**. Sending checks the code and the limits, keeps the form and opens the school's gateway checkout. The application arrives (Applied, Online form, the office told) only once the gateway confirms the money, from the parent's page or a signed webhook; the parent then sees the number and the receipt. A failed or closed checkout sends nothing; **Pay the form fee** opens the same order again.
+- Without online payments the form is sent as before and the parent is told to pay the form fee at the office (§13 (36)).
+- The receipt is an online fees receipt for the application ("Admission form fee (online) · Class 1, 2027-28"), listed on Fees → Online payments as an admission form. Forms never paid for are deleted after 30 days.
+
+**Out (for now):** notifications to parents, documents and photos, interviews scheduling, reports.
 
 ## 4. Screens
 
@@ -71,6 +77,7 @@ Run the new session's admissions inside the app instead of a register and a spre
 ## 5. Data
 
 - **`adm_applications`** (RLS): `id`, `school_id`, `year_id` → `academic_years`, `class_id` → `classes` (of that year), `seq` (unique per school and year), `stage` (enquiry | applied | test | offered | waitlisted | rejected | withdrawn; DB check), `source` (walk_in | phone | online), child `first_name`, `last_name`, `dob`, `gender`, `previous_school`, parent `guardian_name`, `guardian_relation`, `guardian_phone` (10 digits), `guardian_email`, `note`, `stage_note`, `stage_changed_at`, `stage_changed_by`, `created_by`, `updated_by`, timestamps. Child and parent fields are `@pii`. Indexes (school, year, stage), (school, year, class).
+- Slice 7: **`adm_online_submissions`** (RLS): `id` (becomes the application's id), `school_id`, `year_id`, `class_id`, `phone` and `details` (jsonb, the form; both @pii, null once sent), `consent_text`, `consented_at`, `status` (pending | sent; check: pending ⇔ details and phone, sent ⇔ `sent_at`), `sent_at`, `created_at`. Pending ones older than 30 days are deleted by `admissions.erase`. Fees side: `fees_online_orders.purpose`, `application_id` (one order per application), `received_from`, `for_text`; `student_id` and `user_id` nullable (`fees.md §5`).
 - Slice 6: `adm_class_plans.form_fee_paise` (null = none; check ₹1 – ₹1,00,000). The receipt is a fees row (`fees_payments.purpose = 'admission_form'`, `application_id`), see `fees.md §5`.
 - **`adm_class_plans`** (RLS, slice 2): `id`, `school_id`, `year_id` → `academic_years`, `class_id` → `classes`, `seats` (null = no limit; check 0–2000), `test` (default false), `updated_by`, timestamps; unique (school, year, class). No row = no limit and no test.
 - Slice 4: `adm_applications.consent_text`, `consented_at` (both or neither; online needs them). **`adm_settings`** (one per school): `form_enabled`, `form_year_id` → `academic_years`, `intro`, `consent_text`. **`adm_form_codes`**: `phone`, `code_hash` (HMAC), `attempts`, `expires_at`, `used_at`, `ip`, `created_at`; for the limits, deleted after 30 days (slice 5's daily job).
@@ -92,7 +99,10 @@ Run the new session's admissions inside the app instead of a register and a spre
 | `PUT /api/v1/admissions/form`                                | form                              | `{ enabled, yearId, intro?, consentText? }` (principal); audited without the texts.                                                                                                                                                                  |
 | `GET /api/v1/admissions/public/form`                         | none                              | Public (school from the address): school, year, intro, consent, classes; 404 when closed or the module is off.                                                                                                                                       |
 | `POST /api/v1/admissions/public/code`                        | none                              | `{ phone }` → SMS code; 429 over the limits, 503 when the school can't send SMS.                                                                                                                                                                     |
-| `POST /api/v1/admissions/public/applications`                | none                              | `PublicApplication` (code, details, `consent: true`) → 201 `{ number, classLabel }`; 400 `code` for a wrong / used / expired code; 409 for a repeat or over 3 a year.                                                                                |
+| `POST /api/v1/admissions/public/applications`                | none                              | `PublicApplication` (code, details, `consent: true`) → 201 `{ status: 'sent', number, classLabel, formFeeDuePaise }` or, for a form fee paid online, `{ status: 'pay', submissionId, classLabel, checkout }` (slice 7); 400 `code` for a wrong / used / expired code; 409 for a repeat or over 3 a year.                                                                                |
+| `POST /api/v1/admissions/public/payments/:id`                | none                              | Open the checkout again for a form waiting for its fee → `{ status: 'pay', … }`; 404 once sent.                                                                                                                                                                                                        |
+| `POST /api/v1/admissions/public/payments/:id/confirm`        | none                              | `OnlineConfirm` (Razorpay signature, or nothing for a lookup) → `PublicSubmissionStatus` `{ status: pending \| sent \| failed, number, classLabel, receiptNo, failureReason }`; 400 for a bad signature.                                                                                                |
+| `GET /api/v1/admissions/public/payments/:id`                 | none                              | `PublicSubmissionStatus`; makes the application if fees has the money and the event hasn't been handled yet.                                                                                                                                                                                           |
 | `GET /api/v1/admissions/seats?yearId`                        | read                              | `Seats`: per class seats, test, offered, waitlisted, in progress; `canManage`.                                                                                                                                                                       |
 | `PUT /api/v1/admissions/seats`                               | seats                             | `{ yearId, classes: [{ classId, seats, test }] }`; audits the classes that changed.                                                                                                                                                                  |
 
@@ -104,7 +114,7 @@ Run the new session's admissions inside the app instead of a register and a spre
 
 ## 8. Events
 
-None of its own. Admitting goes through the students public API `admitStudent`, which publishes `students.student.admitted` as the Admit form does.
+None of its own. Subscribes to `fees.form_fee.paid` `{ applicationId, paymentId }` (slice 7): the waiting form becomes the application (idempotent). Admitting goes through the students public API `admitStudent`, which publishes `students.student.admitted` as the Admit form does.
 
 ## 9. Flags & settings
 
@@ -152,6 +162,18 @@ Decided 2026-12-12 for the form fee (slices 6–7; product owner):
 30. **Online form with a fee:** pay to send. The application arrives only once the online payment through the school's gateway succeeds; a failed or abandoned payment sends nothing (slice 7).
 31. **Admission fee:** no change. The class's one-time fee heads (admission fee) are charged in the child's first installment when the accountant raises dues, as for any new student (`fees.md §13`, slice 4 rules).
 
+Decided 2026-12-12 for the online form fee (slice 7; product owner):
+
+36. **No live gateway:** an application for a class with a form fee is sent as before, and the parent is told to pay the form fee at the school office (taken at the counter, slice 6).
+37. **Convenience fee:** the school's online convenience fee rule for fees (Fees → Online payments) also applies to the online form fee; the parent sees it before paying.
+
+Applied in slice 7 (2026-12-12):
+
+38. The application is made only after the money is confirmed with the gateway (never on the browser's word), with the form's id, so a receipt points at it from the start. The parent's confirm, a status check and the `fees.form_fee.paid` event all make it at most once.
+39. The application number is given when it arrives, so the online receipt says "Admission form fee (online) · class, year" without a number; the register links them.
+40. The code and the limits are checked when sending; repeats are counted against applications, not forms waiting for their fee. A paid form always arrives, even if the limits would refuse it by then.
+41. One gateway order per form; a closed checkout can be reopened. Forms never paid for are deleted after 30 days. Cancelling an online form fee receipt refunds the parent through the gateway like any online receipt (a wrong receipt, not a refund request).
+
 Applied in slice 6 (2026-12-12):
 
 32. Form fees are taken only in modes that count at once (cash, UPI, card), so there's no waiting cheque for an application; online comes with slice 7.
@@ -189,6 +211,7 @@ Applied in slice 2 (2026-12-11):
 
 ## 14. Changelog
 
+- 0.7.0 — slice 7: form fee paid on the online form (pay to send), office fallback without a gateway.
 - 0.6.0 — slice 6: admission form fee per class, taken at the counter with a fees receipt.
 - 0.5.0 — slice 5: nightly erasure of applications never admitted a year after their year ends; old form codes deleted.
 - 0.4.0 — slice 4: public online form with SMS code, school consent, limits; Online form card.

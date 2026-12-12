@@ -1551,12 +1551,15 @@ export const OnlineOrderListSchema = z.object({
   data: z.array(
     z.object({
       id: z.uuid(),
-      student: z.object({
-        id: z.uuid(),
-        name: z.string(),
-        admissionNo: z.string(),
-        classLabel: z.string().nullable(),
-      }),
+      /** Null for an admission form fee: `installments` then holds what it is for. */
+      student: z
+        .object({
+          id: z.uuid(),
+          name: z.string(),
+          admissionNo: z.string(),
+          classLabel: z.string().nullable(),
+        })
+        .nullable(),
       provider: z.enum(GATEWAY_PROVIDERS),
       installments: z.array(z.string()),
       duesPaise: z.number().int(),

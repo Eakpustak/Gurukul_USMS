@@ -17484,7 +17484,7 @@ export interface paths {
                                     name: string;
                                     admissionNo: string;
                                     classLabel: string | null;
-                                };
+                                } | null;
                                 /** @enum {string} */
                                 provider: "razorpay" | "cashfree" | "phonepe";
                                 installments: string[];
@@ -26521,6 +26521,9 @@ export interface paths {
                                 /** Format: uuid */
                                 id: string;
                                 label: string;
+                                formFeePaise: number | null;
+                                payOnline: boolean;
+                                onlineFeePaise: number;
                             }[];
                             codeLength: number;
                         };
@@ -26631,8 +26634,190 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            /** @enum {string} */
+                            status: "sent";
                             number: string;
                             classLabel: string;
+                            formFeeDuePaise: number | null;
+                        } | {
+                            /** @enum {string} */
+                            status: "pay";
+                            /** Format: uuid */
+                            submissionId: string;
+                            classLabel: string;
+                            checkout: {
+                                /** Format: uuid */
+                                orderId: string;
+                                /** @enum {string} */
+                                provider: "razorpay" | "cashfree" | "phonepe";
+                                duesPaise: number;
+                                feePaise: number;
+                                totalPaise: number;
+                                installments: string[];
+                                checkout: {
+                                    keyId: string;
+                                    token: string | null;
+                                    sandbox: boolean;
+                                    providerOrderId: string;
+                                    amountPaise: number;
+                                    /** @enum {string} */
+                                    currency: "INR";
+                                    name: string;
+                                    description: string;
+                                };
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admissions/public/payments/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Public: where a form waiting for its fee stands (pending, sent, failed) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            status: "pending" | "sent" | "failed";
+                            number: string | null;
+                            classLabel: string;
+                            receiptNo: string | null;
+                            failureReason: string | null;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Public: open the form fee checkout again for a form waiting for it */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            status: "sent";
+                            number: string;
+                            classLabel: string;
+                            formFeeDuePaise: number | null;
+                        } | {
+                            /** @enum {string} */
+                            status: "pay";
+                            /** Format: uuid */
+                            submissionId: string;
+                            classLabel: string;
+                            checkout: {
+                                /** Format: uuid */
+                                orderId: string;
+                                /** @enum {string} */
+                                provider: "razorpay" | "cashfree" | "phonepe";
+                                duesPaise: number;
+                                feePaise: number;
+                                totalPaise: number;
+                                installments: string[];
+                                checkout: {
+                                    keyId: string;
+                                    token: string | null;
+                                    sandbox: boolean;
+                                    providerOrderId: string;
+                                    amountPaise: number;
+                                    /** @enum {string} */
+                                    currency: "INR";
+                                    name: string;
+                                    description: string;
+                                };
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admissions/public/payments/{id}/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Public: the checkout ended; verify the form fee with the gateway */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        providerPaymentId?: string;
+                        signature?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            status: "pending" | "sent" | "failed";
+                            number: string | null;
+                            classLabel: string;
+                            receiptNo: string | null;
+                            failureReason: string | null;
                         };
                     };
                 };

@@ -98,7 +98,7 @@ Legend: ✅ exit criteria · 📦 deliverables
 
 📦
 
-- `admissions` pipeline (enquiry → admitted), public form, seat matrix, convert-to-student (rules decided 2026-12-11 in `admissions.md §13`; slice 1 done: office register of enquiries and applications per year and class, stages with notes and counts; slice 2 done: seats per class with the principal's override, test stage per class; slice 3 done: admit as student (next year's children admitted now); slice 4 done: public online form with SMS code and consent; slice 5 done: erasure a year after the year ends, old form codes deleted; slice 6 done: form fee per class taken at the counter with a fees receipt (admission fee stays with fees' first-installment rule); next: pay the form fee on the online form)
+- `admissions` pipeline (enquiry → admitted), public form, seat matrix, convert-to-student (rules decided 2026-12-11 in `admissions.md §13`; slice 1 done: office register of enquiries and applications per year and class, stages with notes and counts; slice 2 done: seats per class with the principal's override, test stage per class; slice 3 done: admit as student (next year's children admitted now); slice 4 done: public online form with SMS code and consent; slice 5 done: erasure a year after the year ends, old form codes deleted; slice 6 done: form fee per class taken at the counter with a fees receipt (admission fee stays with fees' first-installment rule); slice 7 done: form fee paid on the online form (pay to send, office fallback without a gateway); next: Certificates)
 - `certificates` (Bonafide/TC/Character, QR verify, approval); RTE/scholarship tracking and configurable board/grade settings
 - Admission fee hook to `fees`
   ✅ Exit: new session admissions run fully inside USMS.

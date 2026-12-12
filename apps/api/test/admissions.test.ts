@@ -1,9 +1,10 @@
 import { randomUUID } from 'node:crypto';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { todayIst } from '@usms/shared';
 import { smsOutbox } from '../src/modules/core-auth/index.js';
 import { yearBefore } from '../src/modules/admissions/services/erasure.service.js';
 import { tenant } from '../src/platform/tenant.js';
+import { fakeRazorpay } from './fakes/razorpay.js';
 import {
   bearer,
   createTestApp,
@@ -11,6 +12,7 @@ import {
   login,
   resetSchoolData,
   setModule,
+  TEST_SCHOOL,
   type TestApp,
 } from './helpers.js';
 
@@ -113,6 +115,7 @@ afterAll(async () => {
   await t.db.admissionClassPlan.deleteMany();
   await t.db.admissionSettings.deleteMany();
   await t.db.admissionFormCode.deleteMany();
+  await t.db.admissionOnlineSubmission.deleteMany();
   await resetSchoolData(t.db);
   await t.close();
 });
@@ -1021,5 +1024,197 @@ describe('admissions — form fee at the counter (slice 6)', () => {
     expect((await ok(api('GET', `/admissions/applications/${id}`, office))).formFee.receipt).toBe(
       null,
     );
+  });
+});
+
+describe('admissions — form fee paid on the online form (slice 7)', () => {
+  const KEYS = {
+    keyId: 'rzp_test_Admission123',
+    keySecret: 'adm-key-secret-0123456789',
+    webhookSecret: 'adm-webhook-secret-abcdef',
+  };
+  const rzp = fakeRazorpay(KEYS);
+  let ip = 20;
+  const pub = (method: 'GET' | 'POST', url: string, payload?: object) =>
+    t.app.inject({
+      method,
+      url: `/api/v1/admissions/public${url}`,
+      payload,
+      remoteAddress: `10.7.0.${ip}`,
+    });
+  const setFlag = async (key: string, enabled: boolean) => {
+    await t.db.featureFlag.update({
+      where: { schoolId_key: { schoolId: t.schoolId, key } },
+      data: { enabled },
+    });
+    await t.ctx.registry.reload();
+  };
+  /** Ask for a code and apply with it (a new address each time, for the limits). */
+  const apply = async (phone: string, over: object = {}) => {
+    ip++;
+    smsOutbox.length = 0;
+    expect((await pub('POST', '/code', { phone })).statusCode).toBe(200);
+    const code = smsOutbox.at(-1)!.text.slice(0, 6);
+    return pub('POST', '/applications', {
+      phone,
+      code,
+      classId: cls.next1,
+      firstName: 'Tara',
+      lastName: 'Sen',
+      dob: '2021-03-04',
+      gender: 'female',
+      guardianName: 'Ritu Sen',
+      guardianRelation: 'mother',
+      consent: true,
+      ...over,
+    });
+  };
+  const hook = (w: { body: string; headers: Record<string, string> }) =>
+    t.app.inject({
+      method: 'POST',
+      url: `/api/v1/fees/online/webhooks/razorpay/${TEST_SCHOOL}`,
+      headers: w.headers,
+      payload: w.body,
+    });
+
+  beforeAll(async () => {
+    vi.stubGlobal('fetch', rzp.fetch);
+    await setModule(t, 'fees', true);
+    await ok(api('PUT', '/admissions/form', principal, { enabled: true, yearId: nextYear }));
+    // Class 1 keeps its ₹500 form fee from slice 6.
+  });
+  afterAll(async () => {
+    vi.unstubAllGlobals();
+    await setFlag('fees.online_payments', false);
+    await setModule(t, 'fees', false);
+  });
+
+  it('without online payments the form is sent and the fee is paid at the office', async () => {
+    const form = await ok(pub('GET', '/form'));
+    expect(form.classes.find((c: { id: string }) => c.id === cls.next1)).toMatchObject({
+      formFeePaise: 50_000,
+      payOnline: false,
+      onlineFeePaise: 0,
+    });
+    const res = await apply('9855500001');
+    expect(res.statusCode, res.body).toBe(201);
+    expect(res.json()).toMatchObject({ status: 'sent', formFeeDuePaise: 50_000 });
+  });
+
+  it('with the gateway on, the form waits for the fee (convenience fee on top)', async () => {
+    await ok(
+      api('PUT', '/fees/online/settings', principal, {
+        provider: 'razorpay',
+        ...KEYS,
+        onlineFee: { kind: 'percent', basisPoints: 150 },
+      }),
+    );
+    await setFlag('fees.online_payments', true);
+    const form = await ok(pub('GET', '/form'));
+    expect(form.classes.find((c: { id: string }) => c.id === cls.next1)).toMatchObject({
+      payOnline: true,
+      onlineFeePaise: 750,
+    });
+    const res = await apply('9855500002');
+    expect(res.statusCode, res.body).toBe(201);
+    const done = res.json();
+    expect(done).toMatchObject({
+      status: 'pay',
+      classLabel: 'Class 1',
+      checkout: { provider: 'razorpay', duesPaise: 50_000, feePaise: 750, totalPaise: 50_750 },
+    });
+    const id = done.submissionId as string;
+    // Nothing in the register yet.
+    expect(await t.db.admissionApplication.count({ where: { guardianPhone: '9855500002' } })).toBe(
+      0,
+    );
+    expect((await ok(pub('GET', `/payments/${id}`))).status).toBe('pending');
+    // Opening the checkout again gives the same order.
+    const again = await ok(pub('POST', `/payments/${id}`));
+    expect(again.checkout.orderId).toBe(done.checkout.orderId);
+
+    const paid = rzp.pay(done.checkout.checkout.providerOrderId);
+    expect(
+      (
+        await pub('POST', `/payments/${id}/confirm`, {
+          providerPaymentId: paid.paymentId,
+          signature: 'f'.repeat(64),
+        })
+      ).statusCode,
+    ).toBe(400);
+    const st = await ok(
+      pub('POST', `/payments/${id}/confirm`, {
+        providerPaymentId: paid.paymentId,
+        signature: paid.signature,
+      }),
+    );
+    expect(st).toMatchObject({ status: 'sent', classLabel: 'Class 1' });
+    expect(st.number).toMatch(/^A-\d{4}$/);
+    expect(st.receiptNo).toEqual(expect.any(String));
+
+    // The application has the form's id, the details and the online receipt.
+    const a = await ok(api('GET', `/admissions/applications/${id}`, office));
+    expect(a).toMatchObject({
+      stage: 'applied',
+      source: 'online',
+      firstName: 'Tara',
+      guardianPhone: '9855500002',
+      formFee: { amountPaise: 50_000, receipt: { mode: 'online', receiptNo: st.receiptNo } },
+    });
+    const sub = await t.db.admissionOnlineSubmission.findUniqueOrThrow({ where: { id } });
+    expect(sub).toMatchObject({ status: 'sent', details: null, phone: null });
+    // The event that follows changes nothing.
+    await t.ctx.events.dispatchOnce();
+    expect(await t.db.admissionApplication.count({ where: { guardianPhone: '9855500002' } })).toBe(
+      1,
+    );
+    const receipt = await ok(
+      api('GET', `/fees/payments/${a.formFee.receipt.paymentId}/receipt`, office),
+    );
+    expect(receipt).toMatchObject({ student: null, amountPaise: 50_000, feePaise: 750 });
+    expect(receipt.form.forText).toMatch(/^Admission form fee \(online\) · Class 1, /);
+  });
+
+  it('paid by webhook: the application arrives through the fees event', async () => {
+    const done = (await apply('9855500003')).json();
+    const id = done.submissionId as string;
+    const paid = rzp.pay(done.checkout.checkout.providerOrderId);
+    const w = rzp.webhook('payment.captured', { payment: rzp.payments.get(paid.paymentId)! });
+    expect((await hook(w)).statusCode).toBe(200);
+    expect(await t.db.admissionApplication.findUnique({ where: { id } })).toBeNull();
+    await t.ctx.events.dispatchOnce();
+    const a = await t.db.admissionApplication.findUniqueOrThrow({ where: { id } });
+    expect(a).toMatchObject({ source: 'online', guardianPhone: '9855500003' });
+    expect((await ok(pub('GET', `/payments/${id}`))).status).toBe('sent');
+    const told = await t.db.notification.findFirst({
+      where: {
+        type: 'admissions.application.online',
+        data: { path: ['applicationId'], equals: id },
+      },
+    });
+    expect(told?.body).not.toContain('Tara');
+  });
+
+  it('a failed payment sends nothing; forms never paid go after 30 days', async () => {
+    const done = (await apply('9855500004')).json();
+    const id = done.submissionId as string;
+    const failed = rzp.webhook('payment.failed', {
+      payment: {
+        id: 'pay_failed1',
+        order_id: done.checkout.checkout.providerOrderId,
+        amount: 50_750,
+        status: 'failed',
+        error_description: 'Bank declined',
+      },
+    });
+    expect((await hook(failed)).statusCode).toBe(200);
+    const st = await ok(pub('GET', `/payments/${id}`));
+    expect(st).toMatchObject({ status: 'failed', number: null });
+    expect(await t.db.admissionApplication.findUnique({ where: { id } })).toBeNull();
+
+    await t.db
+      .$executeRaw`UPDATE adm_online_submissions SET created_at = created_at - interval '31 days' WHERE id = ${id}::uuid`;
+    await tenant.run(t.schoolId, () => t.ctx.scheduler.runNow('admissions.erase'));
+    expect(await t.db.admissionOnlineSubmission.findUnique({ where: { id } })).toBeNull();
   });
 });

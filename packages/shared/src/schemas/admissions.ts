@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { OnlineCheckoutSchema } from './fees.js';
 import {
   AdmissionNoSchema,
   GENDERS,
@@ -346,7 +347,18 @@ export const PublicFormSchema = z.object({
   year: z.string(),
   intro: z.string().nullable(),
   consent: z.string(),
-  classes: z.array(z.object({ id: z.uuid(), label: z.string() })),
+  classes: z.array(
+    z.object({
+      id: z.uuid(),
+      label: z.string(),
+      /** The class's form fee (null: none), §13 (28). */
+      formFeePaise: z.number().int().nullable(),
+      /** Paid online when sending (§13 (30)); false: paid at the school office (§13 (36)). */
+      payOnline: z.boolean(),
+      /** The school's online convenience fee on top (§13 (37)); 0 when none or not online. */
+      onlineFeePaise: z.number().int(),
+    }),
+  ),
   codeLength: z.number().int(),
 });
 export type PublicForm = z.infer<typeof PublicFormSchema>;
@@ -375,4 +387,34 @@ export const PublicApplicationSchema = z.object({
   consent: z.literal(true, { error: 'Tick the box to agree' }),
 });
 export type PublicApplication = z.input<typeof PublicApplicationSchema>;
-export const PublicApplicationDoneSchema = z.object({ number: z.string(), classLabel: z.string() });
+/**
+ * Sent: the application number (and a form fee to pay at the office, if any). Pay: the form
+ * waits for its online form fee (§13 (30)); open the gateway checkout, then confirm.
+ */
+export const PublicApplicationDoneSchema = z.discriminatedUnion('status', [
+  z.object({
+    status: z.literal('sent'),
+    number: z.string(),
+    classLabel: z.string(),
+    /** A form fee to pay at the school office (no online payments, §13 (36)). */
+    formFeeDuePaise: z.number().int().nullable(),
+  }),
+  z.object({
+    status: z.literal('pay'),
+    submissionId: z.uuid(),
+    classLabel: z.string(),
+    checkout: OnlineCheckoutSchema,
+  }),
+]);
+export type PublicApplicationDone = z.infer<typeof PublicApplicationDoneSchema>;
+
+export const PublicSubmissionParamsSchema = z.object({ id: z.uuid() });
+/** Where a form waiting for its online fee stands: pending (not paid yet), sent or failed. */
+export const PublicSubmissionStatusSchema = z.object({
+  status: z.enum(['pending', 'sent', 'failed']),
+  number: z.string().nullable(),
+  classLabel: z.string(),
+  receiptNo: z.string().nullable(),
+  failureReason: z.string().nullable(),
+});
+export type PublicSubmissionStatus = z.infer<typeof PublicSubmissionStatusSchema>;

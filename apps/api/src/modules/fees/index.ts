@@ -1,6 +1,11 @@
 // Public API of fees — the ONLY file other modules may import (MODULES.md §5).
 import type { AuditRequestMeta, PlatformContext } from '../../platform/context.js';
+import type { OnlineConfirm } from '@usms/shared';
+import { onlineService, type Origins } from './services/online.service.js';
 import { paymentsService } from './services/payments.service.js';
+
+export { FORM_FEE_PAID } from './services/online.service.js';
+export type { Origins } from './services/online.service.js';
 
 /**
  * Take an admission form fee at the counter (admissions.md §13 (28)–(29)): a receipt from the
@@ -29,4 +34,47 @@ export function takeFormFee(
 /** Paid admission form fees of these applications, by application id. */
 export function formFeeReceipts(ctx: PlatformContext, applicationIds: string[]) {
   return paymentsService(ctx).formFeesOf(applicationIds);
+}
+
+/**
+ * Whether the school takes admission form fees online now (`fees.online_payments` on and a
+ * ready gateway), with its convenience fee rule; null otherwise (admissions.md §13 (36)–(37)).
+ */
+export function formFeeOnline(ctx: PlatformContext) {
+  return onlineService(ctx).formFeeLive();
+}
+
+/**
+ * Open (or reopen) the gateway order for an application's form fee; `applicationId` is the id
+ * the application will get. Once paid, fees issues the receipt and publishes `FORM_FEE_PAID`.
+ */
+export function startFormFeeOrder(
+  ctx: PlatformContext,
+  f: {
+    applicationId: string;
+    yearId: string;
+    amountPaise: number;
+    forText: string;
+    receivedFrom: string;
+    phone: string;
+  },
+  origins: Origins,
+  returnPath: string,
+) {
+  return onlineService(ctx).startFormFee(f, origins, returnPath);
+}
+
+/** After the parent's checkout: verify with the gateway (receipt once captured). */
+export function confirmFormFeeOrder(
+  ctx: PlatformContext,
+  applicationId: string,
+  body: OnlineConfirm,
+  meta: AuditRequestMeta,
+) {
+  return onlineService(ctx).confirmFormFee(applicationId, body, meta);
+}
+
+/** Where an application's form fee order stands (null: none). */
+export function formFeeOrderStatus(ctx: PlatformContext, applicationId: string) {
+  return onlineService(ctx).formFeeStatus(applicationId);
 }

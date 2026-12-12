@@ -1,4 +1,4 @@
-import type { FastifyInstance } from 'fastify';
+import type { FastifyInstance, FastifyRequest } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import {
   ADMISSIONS_PERMISSIONS as P,
@@ -19,6 +19,9 @@ import {
   PublicCodeRequestSchema,
   PublicCodeSentSchema,
   PublicFormSchema,
+  PublicSubmissionParamsSchema,
+  PublicSubmissionStatusSchema,
+  OnlineConfirmSchema,
   SeatsPutSchema,
   SeatsQuerySchema,
   SeatsSchema,
@@ -42,6 +45,19 @@ export async function admissionsRoutes(app: FastifyInstance, ctx: PlatformContex
     config: { rateLimit: { max: ctx.config.AUTH_RATE_LIMIT_PER_MIN, timeWindow: '1 minute' } },
   };
   const tags = ['admissions'];
+  // Where the parent's browser and the gateway's events come back to (an allowed origin only).
+  const origins = (req: FastifyRequest) => {
+    const api = `${req.protocol}://${req.host}`;
+    const origin = typeof req.headers.origin === 'string' ? req.headers.origin : null;
+    const web =
+      origin && (origin === api || ctx.config.CORS_ORIGINS.includes(origin)) ? origin : api;
+    return { web, api };
+  };
+  // An admission form fee paid online (fees, possibly by webhook): the waiting form becomes
+  // the application (admissions.md §13 (30)). Idempotent.
+  ctx.events.subscribe('admissions', 'fees.form_fee.paid', async (payload) => {
+    await form.finalize((payload as { applicationId: string }).applicationId);
+  });
   const read = {
     onRequest: [ctx.guards.authenticate],
     preValidation: [ctx.guards.requirePermission(P.read)],
@@ -235,7 +251,54 @@ export async function admissionsRoutes(app: FastifyInstance, ctx: PlatformContex
         response: { 201: PublicApplicationDoneSchema },
       },
     },
-    async (req, reply) => reply.code(201).send(await form.apply(req.body, auditMeta(req))),
+    async (req, reply) =>
+      reply.code(201).send(await form.apply(req.body, auditMeta(req), origins(req))),
+  );
+
+  r.post(
+    '/public/payments/:id',
+    {
+      ...open,
+      schema: {
+        tags,
+        summary: 'Public: open the form fee checkout again for a form waiting for it',
+        security: [],
+        params: PublicSubmissionParamsSchema,
+        response: { 200: PublicApplicationDoneSchema },
+      },
+    },
+    (req) => form.payAgain(req.params.id, origins(req)),
+  );
+
+  r.post(
+    '/public/payments/:id/confirm',
+    {
+      ...open,
+      schema: {
+        tags,
+        summary: 'Public: the checkout ended; verify the form fee with the gateway',
+        security: [],
+        params: PublicSubmissionParamsSchema,
+        body: OnlineConfirmSchema,
+        response: { 200: PublicSubmissionStatusSchema },
+      },
+    },
+    (req) => form.confirm(req.params.id, req.body, auditMeta(req)),
+  );
+
+  r.get(
+    '/public/payments/:id',
+    {
+      ...open,
+      schema: {
+        tags,
+        summary: 'Public: where a form waiting for its fee stands (pending, sent, failed)',
+        security: [],
+        params: PublicSubmissionParamsSchema,
+        response: { 200: PublicSubmissionStatusSchema },
+      },
+    },
+    (req) => form.status(req.params.id),
   );
 
   r.get(

@@ -42,6 +42,13 @@ export const onlineRepo = {
     });
   },
 
+  orderByApplication(db: Q, applicationId: string) {
+    return db.feeOnlineOrder.findFirst({
+      where: { applicationId },
+      include: { payment: { select: { receiptNo: true } } },
+    });
+  },
+
   orderByKey(db: Q, idempotencyKey: string) {
     return db.feeOnlineOrder.findFirst({
       where: { idempotencyKey },
@@ -59,9 +66,14 @@ export const onlineRepo = {
   createOrder(
     db: Q,
     data: {
-      studentId: string;
+      studentId: string | null;
       yearId: string;
-      userId: string;
+      userId: string | null;
+      /** Admission form fee orders (admissions slice 7). */
+      purpose?: 'fees' | 'admission_form';
+      applicationId?: string | null;
+      receivedFrom?: string | null;
+      forText?: string | null;
       idempotencyKey: string;
       provider: string;
       providerOrderId: string;

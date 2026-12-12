@@ -13,7 +13,7 @@ import type { ChildCardProps } from '../../app/module-kit';
 import { useFlag } from '../../lib/bootstrap';
 import { formatDate } from '../../lib/format';
 import { useChildFees, useConfirmOnlinePayment } from './api';
-import { pendingOnline } from './checkout';
+import { pendingOnline } from '../../lib/checkout';
 import PayOnlineDialog from './PayOnlineDialog';
 
 const RECEIPT: string = '/family/receipts/$studentId/$id';

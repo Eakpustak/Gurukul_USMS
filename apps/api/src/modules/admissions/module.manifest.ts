@@ -8,7 +8,7 @@ export default defineModule<PlatformContext>({
   name: 'Admissions',
   description:
     'Enquiries and applications for the new session, by class, from first call to offer.',
-  version: '0.6.0',
+  version: '0.7.0',
   group: 'lifecycle',
   icon: 'user-plus',
   defaultEnabled: false,
@@ -39,7 +39,7 @@ export default defineModule<PlatformContext>({
   ],
   flags: [],
   widgets: [],
-  events: { publishes: [], subscribes: [] },
+  events: { publishes: [], subscribes: ['fees.form_fee.paid'] },
   contract: { probe: { method: 'GET', url: '/api/v1/admissions/options' } },
   routes: admissionsRoutes,
 });

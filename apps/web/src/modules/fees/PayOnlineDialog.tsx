@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { formatPaise, type ChildOnline, type OnlineCheckout } from '@usms/shared';
 import { Button, cn, Dialog, DialogContent, Spinner } from '@usms/ui';
 import { useConfirmOnlinePayment, useOnlineOrderStatus, useStartOnlinePayment } from './api';
-import { openCheckout, type RzpSuccess } from './checkout';
+import { openCheckout, type RzpSuccess } from '../../lib/checkout';
 
 const RECEIPT: string = '/family/receipts/$studentId/$id';
 

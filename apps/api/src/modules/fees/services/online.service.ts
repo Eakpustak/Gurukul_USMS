@@ -40,6 +40,8 @@ export interface Origins {
 }
 
 const LIST_LIMIT = 200;
+/** Published when an admission form fee is paid online: `{ applicationId, paymentId }`. */
+export const FORM_FEE_PAID = 'fees.form_fee.paid';
 const ymd = (d: Date) => d.toISOString().slice(0, 10);
 const isUniqueViolation = (e: unknown) =>
   typeof e === 'object' && e !== null && 'code' in e && e.code === 'P2002';
@@ -144,7 +146,7 @@ export function onlineService(ctx: PlatformContext) {
         amountPaise: o.totalPaise,
         currency: 'INR',
         name: school.name,
-        description: `Fees for ${firstName}: ${installments.join(', ')}`,
+        description: o.forText ?? `Fees for ${firstName}: ${installments.join(', ')}`,
       },
     };
   }
@@ -161,8 +163,10 @@ export function onlineService(ctx: PlatformContext) {
     const first = await onlineRepo.order(ctx.db, orderId);
     if (!first || first.status === 'paid') return;
     const numbering = await pay.yearContext(first.academicYearId);
+    const isForm = first.purpose === 'admission_form';
     const done = await ctx.db.$transaction(async (tx) => {
-      await paymentsRepo.lockStudent(tx, first.studentId);
+      if (first.studentId) await paymentsRepo.lockStudent(tx, first.studentId);
+      else await paymentsRepo.lockApplication(tx, first.applicationId!);
       const o = (await onlineRepo.order(tx, orderId))!;
       if (o.status === 'paid') return null;
       if (p.amountPaise !== o.totalPaise) {
@@ -181,6 +185,15 @@ export function onlineService(ctx: PlatformContext) {
       }
       const payment = await pay.recordOnline(tx, numbering, {
         studentId: o.studentId,
+        ...(isForm
+          ? {
+              form: {
+                applicationId: o.applicationId!,
+                receivedFrom: o.receivedFrom,
+                forText: o.forText!,
+              },
+            }
+          : {}),
         yearId: o.academicYearId,
         amountPaise: o.duesPaise,
         feePaise: o.feePaise,
@@ -205,6 +218,7 @@ export function onlineService(ctx: PlatformContext) {
         after: {
           orderId: o.id,
           studentId: o.studentId,
+          ...(isForm ? { applicationId: o.applicationId } : {}),
           yearId: o.academicYearId,
           amountPaise: o.duesPaise,
           feePaise: o.feePaise,
@@ -213,8 +227,16 @@ export function onlineService(ctx: PlatformContext) {
           providerPaymentId: p.paymentId,
         },
       });
+      if (isForm) {
+        // Admissions makes the application from its waiting form (admissions.md §13 (30)).
+        await ctx.events.publish(tx, FORM_FEE_PAID, {
+          applicationId: o.applicationId!,
+          paymentId: payment.id,
+        });
+        return payment.id;
+      }
       await notify(tx, {
-        userIds: [o.userId],
+        userIds: [o.userId!],
         type: 'fees.paid_online',
         title: 'Fee payment received',
         body: `Receipt ${payment.receiptNo} for ${(o.installments as string[]).join(', ')}.`,
@@ -374,35 +396,101 @@ export function onlineService(ctx: PlatformContext) {
       await guardParent(who, studentId);
       const o = await onlineRepo.order(ctx.db, orderId);
       if (!o || o.studentId !== studentId) throw errors.notFound('Payment');
-      if (o.status === 'paid') return result(o);
-      const { gateway } = await gw.gateway();
-      if (gateway.provider !== o.provider)
-        throw errors.conflict('The school changed its payment gateway. Start the payment again.');
-      if (gateway.confirmBy === 'signature') {
-        const valid =
-          Boolean(body.providerPaymentId && body.signature) &&
-          gateway.verifyCheckout({
-            orderId: o.providerOrderId,
-            paymentId: body.providerPaymentId!,
-            signature: body.signature!,
-          });
-        if (!valid)
-          throw new AppError('VALIDATION_ERROR', 400, "We couldn't verify this payment.", {
-            errors: [{ path: 'signature', message: 'Signature does not match' }],
-          });
-        await settleWithGateway(gateway, o, body.providerPaymentId!, meta);
-      } else {
-        // No signature from this gateway's checkout: ask it for the order's payment.
-        let p: Awaited<ReturnType<PaymentGateway['orderPayment']>>;
-        try {
-          p = await gateway.orderPayment(o.providerOrderId);
-        } catch (e) {
-          if (e instanceof GatewayError) throw gatewayDown(e);
-          throw e;
-        }
-        if (p) await settleWithGateway(gateway, o, p.id, meta);
+      return confirmOrder(o, body, meta);
+    },
+
+    /** Whether the school takes admission form fees online now (flag + a ready gateway). */
+    async formFeeLive(): Promise<{
+      provider: GatewayProvider;
+      feeRule: OnlineFeeRule | null;
+    } | null> {
+      if (!ctx.registry.flag(FEES_FLAGS.onlinePayments)) return null;
+      const a = await gw.account();
+      if (!a || !gw.ready(a)) return null;
+      return {
+        provider: a.provider as GatewayProvider,
+        feeRule: (a.onlineFee as OnlineFeeRule | null) ?? null,
+      };
+    },
+
+    /**
+     * A gateway order for an admission form fee (admissions slice 7): one per application (a
+     * retry hands back the same order), the school's convenience fee on top (§13 (37)).
+     */
+    async startFormFee(
+      f: {
+        applicationId: string;
+        yearId: string;
+        amountPaise: number;
+        forText: string;
+        receivedFrom: string;
+        phone: string;
+      },
+      origins: Origins,
+      returnPath: string,
+    ): Promise<OnlineCheckout> {
+      const { gateway, onlineFee } = await gw.gateway();
+      const keyId = (await gw.account())!.keyId;
+      const replay = await onlineRepo.orderByApplication(ctx.db, f.applicationId);
+      if (replay) return checkout(replay, f.forText, keyId, gateway.sandbox);
+      const feePaise = onlineFeeFor(onlineFee, f.amountPaise);
+      const ref = `adm_${f.applicationId.replace(/-/g, '')}`;
+      const slug = (await ctx.schools.byId(tenant.requireSchoolId()))?.slug ?? '';
+      let made: Awaited<ReturnType<PaymentGateway['createOrder']>>;
+      try {
+        made = await gateway.createOrder({
+          amountPaise: f.amountPaise + feePaise,
+          ref,
+          notes: { applicationId: f.applicationId, yearId: f.yearId },
+          customer: { id: ref, phone: f.phone, name: f.receivedFrom },
+          returnUrl: `${origins.web}${returnPath}`,
+          notifyUrl: `${origins.api}/api/v1/fees/online/webhooks/${gateway.provider}/${slug}`,
+        });
+      } catch (e) {
+        if (e instanceof GatewayError) throw gatewayDown(e);
+        throw e;
       }
-      return result((await onlineRepo.order(ctx.db, orderId))!);
+      let order: OrderRow;
+      try {
+        const created = await onlineRepo.createOrder(ctx.db, {
+          studentId: null,
+          userId: null,
+          purpose: 'admission_form',
+          applicationId: f.applicationId,
+          receivedFrom: f.receivedFrom,
+          forText: f.forText,
+          yearId: f.yearId,
+          idempotencyKey: f.applicationId,
+          provider: gateway.provider,
+          providerOrderId: made.orderId,
+          checkoutToken: made.checkoutToken,
+          installments: [f.forText],
+          duesPaise: f.amountPaise,
+          feePaise,
+          totalPaise: f.amountPaise + feePaise,
+        });
+        order = (await onlineRepo.order(ctx.db, created.id))!;
+      } catch (e) {
+        if (!isUniqueViolation(e)) throw e;
+        const won = await onlineRepo.orderByApplication(ctx.db, f.applicationId);
+        if (!won) throw e;
+        order = won;
+      }
+      changed();
+      return checkout(order, f.forText, keyId, gateway.sandbox);
+    },
+
+    /** The parent's checkout ended on the public form: check it with the gateway. */
+    async confirmFormFee(applicationId: string, body: Confirm, meta: AuditRequestMeta) {
+      const o = await onlineRepo.orderByApplication(ctx.db, applicationId);
+      if (!o) throw errors.notFound('Payment');
+      return confirmOrder(o, body, meta);
+    },
+
+    /** The form fee order of an application, if any. */
+    async formFeeStatus(applicationId: string): Promise<OnlineOrderResult | null> {
+      const o = await onlineRepo.orderByApplication(ctx.db, applicationId);
+      return o ? result(o) : null;
     },
 
     /** Status of an order (the parent's page polls after checkout). */
@@ -464,23 +552,26 @@ export function onlineService(ctx: PlatformContext) {
       const today = todayIst();
       const byYear = new Map<string, string[]>();
       for (const r of rows)
-        byYear.set(r.academicYearId, [...(byYear.get(r.academicYearId) ?? []), r.studentId]);
+        if (r.studentId)
+          byYear.set(r.academicYearId, [...(byYear.get(r.academicYearId) ?? []), r.studentId]);
       const students = new Map<string, Awaited<ReturnType<typeof studentsInYear>>>();
       for (const [yearId, ids] of byYear)
         students.set(yearId, await studentsInYear(ctx.db, ids, yearId));
       return {
         data: rows.map((r) => {
-          const s = students.get(r.academicYearId)?.get(r.studentId);
+          const s = r.studentId ? students.get(r.academicYearId)?.get(r.studentId) : undefined;
           return {
             id: r.id,
-            student: {
-              id: r.studentId,
-              name: s?.name ?? 'Unknown student',
-              admissionNo: s?.admissionNo ?? '',
-              classLabel: s?.placement
-                ? `${s.placement.classLabel} ${s.placement.sectionName}`
-                : null,
-            },
+            student: r.studentId
+              ? {
+                  id: r.studentId,
+                  name: s?.name ?? 'Unknown student',
+                  admissionNo: s?.admissionNo ?? '',
+                  classLabel: s?.placement
+                    ? `${s.placement.classLabel} ${s.placement.sectionName}`
+                    : null,
+                }
+              : null,
             provider: r.provider as GatewayProvider,
             installments: r.installments as string[],
             duesPaise: r.duesPaise,
@@ -502,6 +593,39 @@ export function onlineService(ctx: PlatformContext) {
       };
     },
   };
+
+  /** Confirm an order after checkout (signature or a lookup), then report where it stands. */
+  async function confirmOrder(o: OrderRow, body: Confirm, meta: AuditRequestMeta) {
+    if (o.status === 'paid') return result(o);
+    const { gateway } = await gw.gateway();
+    if (gateway.provider !== o.provider)
+      throw errors.conflict('The school changed its payment gateway. Start the payment again.');
+    if (gateway.confirmBy === 'signature') {
+      const valid =
+        Boolean(body.providerPaymentId && body.signature) &&
+        gateway.verifyCheckout({
+          orderId: o.providerOrderId,
+          paymentId: body.providerPaymentId!,
+          signature: body.signature!,
+        });
+      if (!valid)
+        throw new AppError('VALIDATION_ERROR', 400, "We couldn't verify this payment.", {
+          errors: [{ path: 'signature', message: 'Signature does not match' }],
+        });
+      await settleWithGateway(gateway, o, body.providerPaymentId!, meta);
+    } else {
+      // No signature from this gateway's checkout: ask it for the order's payment.
+      let p: Awaited<ReturnType<PaymentGateway['orderPayment']>>;
+      try {
+        p = await gateway.orderPayment(o.providerOrderId);
+      } catch (e) {
+        if (e instanceof GatewayError) throw gatewayDown(e);
+        throw e;
+      }
+      if (p) await settleWithGateway(gateway, o, p.id, meta);
+    }
+    return result((await onlineRepo.order(ctx.db, o.id))!);
+  }
 
   async function settleWithGateway(
     gateway: PaymentGateway,

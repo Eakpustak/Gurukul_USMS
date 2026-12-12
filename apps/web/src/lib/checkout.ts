@@ -1,7 +1,9 @@
 import type { GatewayProvider, OnlineCheckout } from '@usms/shared';
 
 /*
- * The gateways' browser checkouts, the parts we use (fees slices 11 and 18):
+ * The gateways' browser checkouts, the parts we use (fees slices 11 and 18; also the public
+ * admission form's form fee, admissions slice 7). `studentId` below is any scope id the page
+ * resumes by (a student, or an admission form waiting for its fee).
  * - Razorpay Standard Checkout: a modal that hands back a signed payment id.
  * - Cashfree JS SDK v3: `checkout({ paymentSessionId, redirectTarget: '_modal' })`.
  * - PhonePe PG Standard Checkout: `PhonePeCheckout.transact({ tokenUrl, type: 'IFRAME' })`.

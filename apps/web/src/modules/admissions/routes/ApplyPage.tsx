@@ -1,7 +1,16 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { CheckCircle2, ShieldCheck } from 'lucide-react';
-import { useEffect, useState, type FormEvent } from 'react';
-import { GENDER_LABEL, RELATIONS, RELATION_LABEL, type PublicApplication } from '@usms/shared';
+import { CheckCircle2, CreditCard, ShieldCheck } from 'lucide-react';
+import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import {
+  GENDER_LABEL,
+  RELATIONS,
+  RELATION_LABEL,
+  formatPaise,
+  type OnlineConfirm,
+  type PublicApplication,
+  type PublicApplicationDone,
+  type PublicSubmissionStatus,
+} from '@usms/shared';
 import {
   Button,
   Card,
@@ -15,11 +24,41 @@ import {
   inputClass,
 } from '@usms/ui';
 import { ApiError, api, unwrap } from '../../../lib/api';
+import { openCheckout } from '../../../lib/checkout';
 
 /**
  * Public admission form (admissions.md §4, slice 4): no sign-in. The parent's mobile is checked
- * with a code; the school's consent is ticked before sending.
+ * with a code; the school's consent is ticked before sending. A class with a form fee the school
+ * takes online is paid for when sending (slice 7): the application arrives once paid.
  */
+
+/** After sending: the number, or a form waiting for its fee (with what went wrong, if anything). */
+type Phase =
+  | { kind: 'form' }
+  | {
+      kind: 'sent';
+      number: string;
+      classLabel: string;
+      receiptNo: string | null;
+      feeDuePaise: number | null;
+    }
+  | { kind: 'waiting'; id: string; classLabel: string; checking: boolean; message: string | null };
+
+const confirmPayment = (id: string, body: OnlineConfirm) =>
+  unwrap(
+    api.POST('/api/v1/admissions/public/payments/{id}/confirm', {
+      params: { path: { id } },
+      body: body as never,
+    }),
+  ) as Promise<PublicSubmissionStatus>;
+const paymentStatus = (id: string) =>
+  unwrap(
+    api.GET('/api/v1/admissions/public/payments/{id}', { params: { path: { id } } }),
+  ) as Promise<PublicSubmissionStatus>;
+const payAgain = (id: string) =>
+  unwrap(
+    api.POST('/api/v1/admissions/public/payments/{id}', { params: { path: { id } } }),
+  ) as Promise<PublicApplicationDone>;
 
 const fieldErrors = (err: unknown) =>
   Object.fromEntries(
@@ -59,6 +98,101 @@ export default function ApplyPage() {
   const [codeSent, setCodeSent] = useState<string | null>(null);
   const [codeError, setCodeError] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
+  const [phase, setPhase] = useState<Phase>({ kind: 'form' });
+
+  /** Where a paid-for form stands: sent, still checking (poll a little), or not paid. */
+  const settle = useCallback(async (id: string, first: Promise<PublicSubmissionStatus>) => {
+    let s: PublicSubmissionStatus;
+    try {
+      s = await first;
+      for (let i = 0; s.status === 'pending' && i < 10; i++) {
+        setPhase({ kind: 'waiting', id, classLabel: s.classLabel, checking: true, message: null });
+        await new Promise((r) => setTimeout(r, 3000));
+        s = await paymentStatus(id);
+      }
+    } catch (err) {
+      setPhase({
+        kind: 'waiting',
+        id,
+        classLabel: '',
+        checking: false,
+        message: err instanceof Error ? err.message : 'Something went wrong.',
+      });
+      return;
+    }
+    if (s.status === 'sent')
+      setPhase({
+        kind: 'sent',
+        number: s.number!,
+        classLabel: s.classLabel,
+        receiptNo: s.receiptNo,
+        feeDuePaise: null,
+      });
+    else
+      setPhase({
+        kind: 'waiting',
+        id,
+        classLabel: s.classLabel,
+        checking: false,
+        message:
+          s.status === 'failed'
+            ? (s.failureReason ?? 'The payment did not go through.')
+            : 'We haven’t had the payment yet. If money left your account, it will show here soon.',
+      });
+  }, []);
+
+  /** Opens the school's payment page for a form waiting for its fee. */
+  const checkoutFor = useCallback(
+    async (done: Extract<PublicApplicationDone, { status: 'pay' }>) => {
+      const id = done.submissionId;
+      setPhase({
+        kind: 'waiting',
+        id,
+        classLabel: done.classLabel,
+        checking: false,
+        message: null,
+      });
+      try {
+        await openCheckout(done.checkout.provider, id, done.checkout, {
+          onSigned: (r) =>
+            void settle(
+              id,
+              confirmPayment(id, {
+                providerPaymentId: r.razorpay_payment_id,
+                signature: r.razorpay_signature,
+              }),
+            ),
+          onConcluded: () => void settle(id, confirmPayment(id, {})),
+          onDismiss: () =>
+            setPhase({
+              kind: 'waiting',
+              id,
+              classLabel: done.classLabel,
+              checking: false,
+              message: 'Not paid yet. Your application is sent once the form fee is paid.',
+            }),
+        });
+      } catch (err) {
+        setPhase({
+          kind: 'waiting',
+          id,
+          classLabel: done.classLabel,
+          checking: false,
+          message: err instanceof Error ? err.message : 'The payment page didn’t open.',
+        });
+      }
+    },
+    [settle],
+  );
+
+  // Back from a bank's page (redirect checkout): check that form's payment.
+  useEffect(() => {
+    const id = new URLSearchParams(window.location.search).get('paid');
+    if (!id || !/^[0-9a-f-]{36}$/i.test(id)) return;
+    window.history.replaceState(null, '', window.location.pathname);
+    void settle(id, confirmPayment(id, {}));
+  }, [settle]);
+  const chosen = form.data?.classes.find((c) => c.id === f.classId);
   const set = (k: keyof Form) => (e: { target: { value: string } }) =>
     setF((x) => ({ ...x, [k]: e.target.value }));
 
@@ -111,6 +245,17 @@ export default function ApplyPage() {
         consent: true,
       },
       {
+        onSuccess: (done) => {
+          if (done.status === 'sent')
+            setPhase({
+              kind: 'sent',
+              number: done.number,
+              classLabel: done.classLabel,
+              receiptNo: null,
+              feeDuePaise: done.formFeeDuePaise,
+            });
+          else void checkoutFor(done);
+        },
         onError: (err) => {
           const fe = fieldErrors(err);
           setErrors(fe);
@@ -140,20 +285,56 @@ export default function ApplyPage() {
           ) : (
             <ErrorState detail={form.error.message} onRetry={() => void form.refetch()} />
           )
-        ) : submit.data ? (
+        ) : phase.kind === 'waiting' ? (
+          <Card className="flex flex-col items-center gap-3 p-8 text-center" aria-live="polite">
+            <CreditCard aria-hidden className="size-10 text-muted" />
+            <h1 className="text-2xl font-semibold">
+              {phase.checking || !phase.message ? 'Checking your payment…' : 'Form fee not paid'}
+            </h1>
+            {phase.message ? <p>{phase.message}</p> : null}
+            {!phase.checking ? (
+              <Button
+                variant="primary"
+                onClick={() => {
+                  setPhase({ ...phase, checking: true, message: null });
+                  payAgain(phase.id)
+                    .then((d) => (d.status === 'pay' ? checkoutFor(d) : undefined))
+                    .catch((err: Error) =>
+                      setPhase({ ...phase, checking: false, message: err.message }),
+                    );
+                }}
+              >
+                Pay the form fee
+              </Button>
+            ) : null}
+          </Card>
+        ) : phase.kind === 'sent' ? (
           <Card className="flex flex-col items-center gap-3 p-8 text-center">
             <CheckCircle2 aria-hidden className="size-10 text-success" />
             <h1 className="text-2xl font-semibold">Application received</h1>
             <p>
-              Your application number is <strong className="font-mono">{submit.data.number}</strong>{' '}
-              for {submit.data.classLabel}, {form.data.year}.
+              Your application number is <strong className="font-mono">{phase.number}</strong> for{' '}
+              {phase.classLabel}, {form.data.year}.
             </p>
+            {phase.receiptNo ? (
+              <p>
+                Form fee paid online, receipt{' '}
+                <strong className="font-mono">{phase.receiptNo}</strong>.
+              </p>
+            ) : null}
+            {phase.feeDuePaise ? (
+              <p>
+                Please pay the form fee of <strong>{formatPaise(phase.feeDuePaise)}</strong> at the
+                school office.
+              </p>
+            ) : null}
             <p className="text-muted">
               {form.data.school} will contact you on your mobile. Keep the number for your records.
             </p>
             <Button
               variant="outline"
               onClick={() => {
+                setPhase({ kind: 'form' });
                 submit.reset();
                 setF((x) => ({
                   ...EMPTY,
@@ -194,11 +375,19 @@ export default function ApplyPage() {
                       {form.data.classes.map((c) => (
                         <option key={c.id} value={c.id}>
                           {c.label}
+                          {c.formFeePaise ? ` · form fee ${formatPaise(c.formFeePaise)}` : ''}
                         </option>
                       ))}
                     </select>
                   )}
                 </Field>
+                {chosen?.formFeePaise ? (
+                  <p className="text-sm text-muted">
+                    {chosen.payOnline
+                      ? `Form fee ${formatPaise(chosen.formFeePaise)}${chosen.onlineFeePaise ? ` + ${formatPaise(chosen.onlineFeePaise)} online charge` : ''}, paid online when you send. Not refundable.`
+                      : `Form fee ${formatPaise(chosen.formFeePaise)}, paid at the school office. Not refundable.`}
+                  </p>
+                ) : null}
                 <div className="grid gap-4 sm:grid-cols-2">
                   <Field label="First name" error={errors.firstName}>
                     {(p) => (
@@ -384,7 +573,9 @@ export default function ApplyPage() {
                 </p>
               ) : null}
               <Button type="submit" variant="primary" size="lg" loading={submit.isPending}>
-                Send application
+                {chosen?.payOnline && chosen.formFeePaise
+                  ? `Pay ${formatPaise(chosen.formFeePaise + chosen.onlineFeePaise)} and send`
+                  : 'Send application'}
               </Button>
             </form>
           </>

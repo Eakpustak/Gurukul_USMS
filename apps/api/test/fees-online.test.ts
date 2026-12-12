@@ -295,7 +295,7 @@ describe('fees online: parents pay', () => {
     expect(f.online.options).toHaveLength(1);
     // Scoped to this parent: other test files leave their own notifications behind.
     const n = await t.db.notification.findFirst({
-      where: { type: 'fees.paid_online', userId: order.userId },
+      where: { type: 'fees.paid_online', userId: order.userId! },
     });
     expect(n?.link).toBe(`/family/receipts/${studentId}/${p.id}`);
     const receipt = (await api('GET', `/fees/payments/${p.id}/receipt`, acc)).json();

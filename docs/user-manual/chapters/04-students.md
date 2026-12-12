@@ -68,7 +68,9 @@ Online applications arrive in the register as **Applied**, marked _Online form_,
 
 Applications that never became students (still open, waitlisted, rejected or withdrawn) keep the child's and parent's details for a year after their admission year ends. After that, the app erases the names, date of birth, mobile, email and notes by itself; the application number, class and stage stay, so your counts don't change. An erased application shows **Details erased** and can't be changed. Admitted children keep everything on their student profile.
 
-> **Coming next:** paying the form fee on the online form.
+### Form fees on the online form
+
+If your school takes fees online (**Fees → Online payments**, set up by the principal), parents applying for a class with a form fee pay it on the form itself: they see the fee (and your online charge, if you pass it on) and the button **Pay and send**. The application reaches your register only once the payment has gone through, with the receipt already on it. If the payment fails or the parent closes the payment page, nothing is sent; they can try again. Without online payments, the application is sent as usual and the parent is told to pay the form fee at the office.
 
 ## The student profile
 

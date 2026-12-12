@@ -122,3 +122,29 @@ model AdmissionFormCode {
   @@index([schoolId, ip, createdAt])
   @@map("adm_form_codes")
 }
+
+/// A parent's online form waiting for its form fee (slice 7, §13 (30)). The id becomes the
+/// application's id once the gateway confirms the money; then the details are cleared.
+/// Unpaid ones are deleted after 30 days (daily `admissions.erase`).
+model AdmissionOnlineSubmission {
+  id          String       @id @db.Uuid
+  schoolId    String       @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school      School       @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  yearId      String       @map("year_id") @db.Uuid
+  year        AcademicYear @relation(fields: [yearId], references: [id], onDelete: Restrict)
+  classId     String       @map("class_id") @db.Uuid
+  schoolClass SchoolClass  @relation(fields: [classId], references: [id], onDelete: Restrict)
+  /// @pii the verified mobile; null once sent.
+  phone       String?
+  /// @pii the form as sent (child, parent, note); null once sent.
+  details     Json?
+  consentText String       @map("consent_text")
+  consentedAt DateTime     @map("consented_at") @db.Timestamptz
+  /// pending | sent (DB check)
+  status      String       @default("pending")
+  sentAt      DateTime?    @map("sent_at") @db.Timestamptz
+  createdAt   DateTime     @default(now()) @map("created_at") @db.Timestamptz
+
+  @@index([schoolId, status, createdAt])
+  @@map("adm_online_submissions")
+}
