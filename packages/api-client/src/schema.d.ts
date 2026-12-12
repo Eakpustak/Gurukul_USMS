@@ -28586,6 +28586,309 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/rte": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The RTE register with each student’s RTE concession for a year */
+        get: {
+            parameters: {
+                query?: {
+                    yearId?: string;
+                    ended?: boolean;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            year: {
+                                /** Format: uuid */
+                                id: string;
+                                label: string;
+                            } | null;
+                            years: {
+                                /** Format: uuid */
+                                id: string;
+                                label: string;
+                                isCurrent: boolean;
+                            }[];
+                            data: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                studentId: string;
+                                name: string;
+                                admissionNo: string;
+                                classLabel: string | null;
+                                /** Format: date */
+                                allottedOn: string;
+                                allotmentRef: string | null;
+                                note: string | null;
+                                endedOn: string | null;
+                                endReason: string | null;
+                                /** @enum {string} */
+                                concession: "off" | "none" | "pending" | "approved";
+                                createdBy: string | null;
+                            }[];
+                            settings: {
+                                headIds: string[];
+                            };
+                            heads: {
+                                id: string;
+                                name: string;
+                            }[];
+                            feesOn: boolean;
+                            counts: {
+                                current: number;
+                                ended: number;
+                            };
+                            canManage: boolean;
+                            canSettings: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Mark a student as RTE and ask for this year’s RTE concession */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        studentId: string;
+                        /** Format: date */
+                        allottedOn: string;
+                        allotmentRef?: string;
+                        note?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            student: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                studentId: string;
+                                name: string;
+                                admissionNo: string;
+                                classLabel: string | null;
+                                /** Format: date */
+                                allottedOn: string;
+                                allotmentRef: string | null;
+                                note: string | null;
+                                endedOn: string | null;
+                                endReason: string | null;
+                                /** @enum {string} */
+                                concession: "off" | "none" | "pending" | "approved";
+                                createdBy: string | null;
+                            };
+                            concession: {
+                                /** @enum {boolean} */
+                                ok: true;
+                                /** @enum {string} */
+                                status: "pending" | "approved";
+                            } | {
+                                /** @enum {boolean} */
+                                ok: false;
+                                /** @enum {string} */
+                                reason: "not_on_roll" | "no_class" | "no_heads" | "already" | "off" | "no_settings";
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rte/{id}/end": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** End a student’s RTE record (it stays on the register as ended) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: date */
+                        endedOn: string;
+                        reason: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            /** Format: uuid */
+                            studentId: string;
+                            name: string;
+                            admissionNo: string;
+                            classLabel: string | null;
+                            /** Format: date */
+                            allottedOn: string;
+                            allotmentRef: string | null;
+                            note: string | null;
+                            endedOn: string | null;
+                            endReason: string | null;
+                            /** @enum {string} */
+                            concession: "off" | "none" | "pending" | "approved";
+                            createdBy: string | null;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rte/apply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ask for the RTE concession for every RTE student without one that year */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        yearId: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            requested: number;
+                            skipped: {
+                                /** Format: uuid */
+                                studentId: string;
+                                name: string;
+                                /** @enum {string} */
+                                reason: "not_on_roll" | "no_class" | "no_heads" | "already";
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rte/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Choose the fee heads RTE covers */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        headIds: string[];
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            headIds: string[];
+                        };
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {

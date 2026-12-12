@@ -1,0 +1,29 @@
+import { defineModule } from '@usms/module-kit';
+import { RTE_PERMISSIONS as P } from '@usms/shared';
+import type { PlatformContext } from '../../platform/context.js';
+import { rteRoutes } from './routes/rte.routes.js';
+
+export default defineModule<PlatformContext>({
+  key: 'rte',
+  name: 'RTE & scholarships',
+  description:
+    'The RTE register: students on free RTE seats, their RTE concession on the fees RTE covers each year.',
+  version: '0.1.0',
+  group: 'lifecycle',
+  icon: 'heart-handshake',
+  defaultEnabled: false,
+  dependsOn: ['students', 'academics', 'core.settings', 'core.rbac'],
+  // The RTE concession, when the school keeps fees here.
+  optionalWith: ['fees'],
+  pages: 1,
+  permissions: [
+    { key: P.read, description: 'See the RTE register' },
+    { key: P.manage, description: 'Mark and end RTE, ask for the RTE concession' },
+    { key: P.settings, description: 'Choose the fee heads RTE covers' },
+  ],
+  flags: [],
+  widgets: [],
+  events: { publishes: [], subscribes: [] },
+  contract: { probe: { method: 'GET', url: '/api/v1/rte' } },
+  routes: rteRoutes,
+});

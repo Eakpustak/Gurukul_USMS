@@ -81,6 +81,9 @@ User ──< UserRole >── Role ──< RolePermission(permission, scope) >�
 | Events: view                               | ✓   | ✓         | ✓     | ✓    | ✓       | ✓   | own¹   | —       |
 | Certificates: view, prepare                | ✓   | ✓         | ✓     | —    | —       | —   | —      | —       |
 | Certificates: issue, decline, cancel, copy | ✓   | ✓         | —     | —    | —       | —   | —      | —       |
+| RTE register: view                         | ✓   | ✓         | ✓     | ✓    | —       | —   | —      | —       |
+| RTE: mark / end, ask concession            | ✓   | ✓         | ✓     | —    | —       | —   | —      | —       |
+| RTE: covered fee heads                     | ✓   | ✓         | —     | —    | —       | —   | —      | —       |
 | Reports: finance                           | ✓   | ✓         | —     | ✓    | —       | —   | —      | —       |
 | Data import/export                         | ✓   | —         | ✓     | —    | —       | —   | —      | —       |
 

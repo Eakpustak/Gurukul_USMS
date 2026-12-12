@@ -3,6 +3,8 @@ import type { AuditRequestMeta, PlatformContext } from '../../platform/context.j
 import type { OnlineConfirm } from '@usms/shared';
 import { onlineService, type Origins } from './services/online.service.js';
 import { paymentsService } from './services/payments.service.js';
+import { concessionService } from './services/concession.service.js';
+import { feesRepo } from './repo/fees.repo.js';
 
 export { FORM_FEE_PAID } from './services/online.service.js';
 /** Fees owed by a leaving date, for a Transfer Certificate (certificates.md §13 (13)). */
@@ -10,6 +12,28 @@ export { transferDues } from './services/transfer.js';
 /** What a student paid in a period, by fee head (a fee certificate, certificates.md §13 (21)). */
 export { feesPaid, type FeesPaid } from './services/fees-paid.js';
 export type { Origins } from './services/online.service.js';
+
+/** Each student's waiting or approved RTE concession in a year (rte.md §13 (1)). */
+export function rteConcessions(ctx: PlatformContext, yearId: string, studentIds: string[]) {
+  return concessionService(ctx).rteStatus(yearId, studentIds);
+}
+
+/**
+ * Ask for a student's RTE concession for a year: 100 % off the covered heads their class is
+ * charged, under the school's approval rule; a reason instead when it can't (rte.md §13 (1)).
+ */
+export function requestRteConcession(
+  ctx: PlatformContext,
+  input: { studentId: string; yearId: string; headIds: string[] },
+  meta: AuditRequestMeta,
+) {
+  return concessionService(ctx).requestRte(input.studentId, input.yearId, input.headIds, meta);
+}
+
+/** The school's fee heads (id, name), by name. */
+export async function feeHeadNames(ctx: PlatformContext) {
+  return (await feesRepo.listHeads(ctx.db)).map((h) => ({ id: h.id, name: h.name }));
+}
 
 /**
  * Take an admission form fee at the counter (admissions.md §13 (28)–(29)): a receipt from the

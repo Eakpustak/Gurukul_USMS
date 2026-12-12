@@ -143,6 +143,8 @@ model School {
   admissionSubmissions  AdmissionOnlineSubmission[]
   certificates          Certificate[]
   certificateCopies     CertificateCopy[]
+  rteStudents           RteStudent[]
+  rteSettings           RteSettings[]
 
   staffLeaveTypes StaffLeaveType[]
   staffLeaves     StaffLeave[]

@@ -20,6 +20,19 @@ Fees cover the whole money trail: what each class pays, when it's due, concessio
 
 ![Concessions waiting for approval](../images/concessions.png)
 
+### RTE students
+
+If your school admits children on free seats under the RTE Act, switch on **RTE & scholarships** in Modules. The **RTE** page is the school's RTE register.
+
+1. The principal clicks **Choose** under **Fees RTE covers** and ticks the fees RTE pays for, usually tuition. Fees named "tuition" come ticked.
+2. The office clicks **Mark as RTE**, finds the student, and enters the date the seat was allotted and the allotment or lottery number from the state portal.
+3. The app asks for an **RTE concession** of 100 % off those fees for this year, like any concession. If your school approves concessions, the principal approves it under **Concessions**. Other fees, such as transport, stay payable.
+4. At the start of each new year, click **Apply RTE concession** so every RTE student gets that year's concession **before you raise dues**. The register shows who still has none.
+
+A concession only comes off dues raised after it is approved. If dues were already raised, ask for a reduction under **Charges & reductions**. **End RTE** keeps the record as ended; a concession already given stays until the principal cancels it.
+
+![The RTE register](../images/rte.png)
+
 ## 4. Raising dues
 
 When an installment is due, **Raise dues** charges each student what they owe, after concessions. Students who joined after the due date, or left, are listed separately. Each student's dues and balance appear on their profile.

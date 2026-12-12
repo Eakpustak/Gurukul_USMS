@@ -178,6 +178,7 @@ Checklist is in `CONTRIBUTING.md §4`.
 | `academics`                                                                                                                 | —                                | —                                      | academics  |
 | `admissions`                                                                                                                | `students`, `academics`          | `fees`, `communication`                | lifecycle  |
 | `certificates`                                                                                                              | `students`, `academics`          | —                                      | lifecycle  |
+| `rte`                                                                                                                       | `students`, `academics`          | `fees`                                 | lifecycle  |
 | `attendance`                                                                                                                | `students`, `academics`          | `communication`, `leave`               | academics  |
 | `timetable`                                                                                                                 | `academics`, `staff`             | `leave`                                | academics  |
 | `homework`                                                                                                                  | `students`, `academics`, `staff` | `communication`, `library`             | academics  |

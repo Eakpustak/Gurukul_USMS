@@ -433,5 +433,57 @@ export function concessionService(ctx: PlatformContext) {
         concessions: await shape(rows, year.id),
       };
     },
+
+    /** Each student's waiting or approved RTE concession that year (rte module). */
+    async rteStatus(yearId: string, studentIds: string[]) {
+      const rows = studentIds.length
+        ? await concessionRepo.rteInYear(ctx.db, yearId, studentIds)
+        : [];
+      // Approved wins over waiting when both exist.
+      const out = new Map<string, { id: string; status: 'pending' | 'approved' }>();
+      for (const r of rows)
+        if (!out.has(r.studentId) || r.status === 'approved')
+          out.set(r.studentId, { id: r.id, status: r.status as 'pending' | 'approved' });
+      return out;
+    },
+
+    /**
+     * Ask for an RTE concession (rte.md §13 (1)): 100 % off each charge of the covered heads the
+     * student's class is charged that year, under the school's approval rule. Skips (with a
+     * reason) instead of failing, so a whole register can be applied at once.
+     */
+    async requestRte(
+      studentId: string,
+      yearId: string,
+      headIds: string[],
+      meta: AuditRequestMeta,
+    ): Promise<
+      | { ok: true; status: 'pending' | 'approved' }
+      | { ok: false; reason: 'not_on_roll' | 'no_class' | 'no_heads' | 'already' }
+    > {
+      const year = await yearOrFail(yearId);
+      const s = (await studentsInYear(ctx.db, [studentId], year.id)).get(studentId);
+      if (!s || s.status !== 'active') return { ok: false, reason: 'not_on_roll' };
+      if (!s.placement) return { ok: false, reason: 'no_class' };
+      if ((await concessionRepo.rteInYear(ctx.db, year.id, [studentId])).length)
+        return { ok: false, reason: 'already' };
+      const fees = await classFees([s.placement.classId]);
+      const charged = new Set((fees.items.get(s.placement.classId) ?? []).map((i) => i.headId));
+      const heads = headIds.filter((h) => charged.has(h));
+      if (!heads.length) return { ok: false, reason: 'no_heads' };
+      const c = await this.create(
+        {
+          studentId,
+          yearId: year.id,
+          kind: 'rte',
+          mode: 'percent',
+          value: 10_000,
+          headIds: heads,
+          reason: 'RTE seat (free education under the RTE Act)',
+        },
+        meta,
+      );
+      return { ok: true, status: c.status as 'pending' | 'approved' };
+    },
   };
 }

@@ -1,0 +1,50 @@
+// rte — tables owned by this module. Prefix: rte_*
+// FKs only to shared-kernel tables (MODULES.md §5). Run `pnpm db:migrate:dev` after adding models.
+//
+// Every table belongs to a school (ADR-020). Add to each model:
+//   schoolId String @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+//   school   School @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+// (+ the back-relation on School), make unique keys per school (@@unique([schoolId, …])), and
+// append to the migration:
+//   ALTER TABLE "<t>" ENABLE ROW LEVEL SECURITY;
+//   CREATE POLICY "school_isolation" ON "<t>" USING ("school_id" = app_school_id())
+//     WITH CHECK ("school_id" = app_school_id());
+// test/tenancy.test.ts fails for any table without them.
+
+/// A student on an RTE seat (rte.md §5). One open record (ended_on null) per student; ended
+/// records stay. Never deleted (REVOKE in the migration).
+model RteStudent {
+  id           String    @id @default(uuid(7)) @db.Uuid
+  /// Owning school (ADR-020). Filled from the tenant context; RLS enforces it.
+  schoolId     String    @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school       School    @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  /// The student (students module; no FK across modules).
+  studentId    String    @map("student_id") @db.Uuid
+  /// The day the seat was allotted (state lottery / admission).
+  allottedOn   DateTime  @map("allotted_on") @db.Date
+  /// Allotment or lottery reference from the state portal.
+  allotmentRef String?   @map("allotment_ref")
+  note         String?
+  endedOn      DateTime? @map("ended_on") @db.Date
+  endReason    String?   @map("end_reason")
+  createdBy    String?   @map("created_by") @db.Uuid
+  endedBy      String?   @map("ended_by") @db.Uuid
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt    DateTime  @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@index([schoolId, studentId])
+  @@map("rte_students")
+}
+
+/// The school's RTE settings (one row per school): the fee heads RTE covers.
+model RteSettings {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  schoolId  String   @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school    School   @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  headIds   String[] @map("head_ids") @db.Uuid
+  updatedBy String?  @map("updated_by") @db.Uuid
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@unique([schoolId])
+  @@map("rte_settings")
+}

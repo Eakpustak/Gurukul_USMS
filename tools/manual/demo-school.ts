@@ -1386,6 +1386,28 @@ export async function seedDemoSchool(databaseUrl: string, filesDir: string) {
       ).id;
     });
 
+    // RTE: tuition covered, three students on RTE seats, one concession approved (rte slice 1).
+    await soft('rte', async () => {
+      await api('principal', 'PUT', '/rte/settings', { headIds: [tuition] });
+      const seats: Array<[string, number, string]> = [
+        [roster[s6A]![5]!, -400, 'RTE/2025/0412'],
+        [roster[s6A]![6]!, -400, 'RTE/2025/0415'],
+        [roster[s8A]![7]!, -760, 'RTE/2024/0208'],
+      ];
+      for (const [studentId, days, allotmentRef] of seats) {
+        const d = new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10);
+        await api('office', 'POST', '/rte', { studentId, allottedOn: d, allotmentRef });
+      }
+      const pending = await api('principal', 'GET', '/fees/concessions?status=pending');
+      const rteOne = (pending.data as Array<{ id: string; kind: string }>).find(
+        (c) => c.kind === 'rte',
+      );
+      if (rteOne)
+        await api('principal', 'POST', `/fees/concessions/${rteOne.id}/decide`, {
+          decision: 'approve',
+        });
+    });
+
     // Let after-commit work (notifications) finish.
     while ((await ctx.events.dispatchOnce()) > 0);
 
