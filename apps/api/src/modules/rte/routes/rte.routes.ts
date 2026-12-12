@@ -16,6 +16,7 @@ import {
 import type { PlatformContext } from '../../../platform/context.js';
 import { auditMeta } from '../../../platform/http/meta.js';
 import { rteService } from '../services/rte.service.js';
+import { rteClaimRoutes } from './claims.routes.js';
 
 export async function rteRoutes(app: FastifyInstance, ctx: PlatformContext) {
   const r = app.withTypeProvider<ZodTypeProvider>();
@@ -96,4 +97,6 @@ export async function rteRoutes(app: FastifyInstance, ctx: PlatformContext) {
     },
     (req) => svc.putSettings(req.body.headIds, auditMeta(req)),
   );
+
+  await rteClaimRoutes(app, ctx);
 }

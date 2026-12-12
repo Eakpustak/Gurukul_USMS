@@ -33,6 +33,21 @@ A concession only comes off dues raised after it is approved. If dues were alrea
 
 ![The RTE register](../images/rte.png)
 
+#### Claiming RTE money back from the state
+
+The state pays your school back for each RTE child. The **Reimbursement** tab on the RTE page keeps track of what you claimed and what came in. These are not fee receipts and never change any student's fees.
+
+1. The principal clicks **Set rates** and types the state's amount per child for the year. A class with a different amount can have its own.
+2. The office clicks **New claim** and gives it a name, such as "First installment". The claim lists every child who was on the RTE register at any time that year, at their rate.
+3. Untick any child the state won't accept, and say why. You can change a child's amount, for example to claim half the year in each installment. A child already on another claim that year is marked **Also on C-1**.
+4. When you have sent it on the state portal, click **Mark as sent** with the date and the portal reference. The children and amounts can't change after this.
+5. When money comes, open the claim and **Record payment** with the date, amount and UTR. The state often pays in parts; the claim shows what is still to come and becomes **Received in full** when it is all in. A payment typed by mistake is **voided** with a reason.
+6. If the state won't pay the rest, the principal clicks **Close short** with a reason. A claim with no money received can be cancelled.
+
+The top of the page shows the year's totals: claimed, received and still to come.
+
+![RTE reimbursement claims](../images/rte-claims.png)
+
 ## 4. Raising dues
 
 When an installment is due, **Raise dues** charges each student what they owe, after concessions. Students who joined after the due date, or left, are listed separately. Each student's dues and balance appear on their profile.

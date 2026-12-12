@@ -62,3 +62,101 @@ export function useRteActions() {
     }),
   };
 }
+
+// ── Reimbursement claims (slice 3) ───────────────────────────────────────────────────────────
+
+export function useRteClaims(yearId?: string) {
+  return useQuery({
+    queryKey: [...rteKey, 'claims', yearId ?? null],
+    placeholderData: (prev) => prev,
+    queryFn: () =>
+      unwrap(api.GET('/api/v1/rte/claims', { params: { query: yearId ? { yearId } : {} } })),
+  });
+}
+
+export function useRteClaim(id: string | null) {
+  return useQuery({
+    queryKey: [...rteKey, 'claim', id],
+    enabled: !!id,
+    queryFn: () => unwrap(api.GET('/api/v1/rte/claims/{id}', { params: { path: { id: id! } } })),
+  });
+}
+
+export function useRteClaimActions() {
+  const qc = useQueryClient();
+  const done = () => void qc.invalidateQueries({ queryKey: rteKey });
+  const path = (id: string) => ({ params: { path: { id } } });
+  return {
+    rates: useMutation({
+      mutationFn: (body: {
+        yearId: string;
+        defaultPaise: number | null;
+        classes: Array<{ classId: string; amountPaise: number | null }>;
+      }) => unwrap(api.PUT('/api/v1/rte/rates', { body })),
+      onSuccess: done,
+    }),
+    create: useMutation({
+      mutationFn: (body: { yearId: string; name: string }) =>
+        unwrap(api.POST('/api/v1/rte/claims', { body })),
+      onSuccess: done,
+    }),
+    line: useMutation({
+      mutationFn: ({
+        id,
+        lineId,
+        ...body
+      }: {
+        id: string;
+        lineId: string;
+        included?: boolean;
+        excludeReason?: string;
+        amountPaise?: number;
+      }) =>
+        unwrap(
+          api.PATCH('/api/v1/rte/claims/{id}/lines/{lineId}', {
+            params: { path: { id, lineId } },
+            body,
+          }),
+        ),
+      onSuccess: done,
+    }),
+    submit: useMutation({
+      mutationFn: ({ id, ...body }: { id: string; submittedOn: string; reference?: string }) =>
+        unwrap(api.POST('/api/v1/rte/claims/{id}/submit', { ...path(id), body })),
+      onSuccess: done,
+    }),
+    pay: useMutation({
+      mutationFn: ({
+        id,
+        ...body
+      }: {
+        id: string;
+        receivedOn: string;
+        amountPaise: number;
+        reference?: string;
+        note?: string;
+      }) => unwrap(api.POST('/api/v1/rte/claims/{id}/payments', { ...path(id), body })),
+      onSuccess: done,
+    }),
+    voidPayment: useMutation({
+      mutationFn: ({ id, paymentId, reason }: { id: string; paymentId: string; reason: string }) =>
+        unwrap(
+          api.POST('/api/v1/rte/claims/{id}/payments/{paymentId}/void', {
+            params: { path: { id, paymentId } },
+            body: { reason },
+          }),
+        ),
+      onSuccess: done,
+    }),
+    close: useMutation({
+      mutationFn: ({ id, reason }: { id: string; reason: string }) =>
+        unwrap(api.POST('/api/v1/rte/claims/{id}/close', { ...path(id), body: { reason } })),
+      onSuccess: done,
+    }),
+    cancel: useMutation({
+      mutationFn: ({ id, reason }: { id: string; reason: string }) =>
+        unwrap(api.POST('/api/v1/rte/claims/{id}/cancel', { ...path(id), body: { reason } })),
+      onSuccess: done,
+    }),
+  };
+}

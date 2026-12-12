@@ -83,7 +83,9 @@ User ──< UserRole >── Role ──< RolePermission(permission, scope) >�
 | Certificates: issue, decline, cancel, copy | ✓   | ✓         | —     | —    | —       | —   | —      | —       |
 | RTE register: view                         | ✓   | ✓         | ✓     | ✓    | —       | —   | —      | —       |
 | RTE: mark / end, ask concession            | ✓   | ✓         | ✓     | —    | —       | —   | —      | —       |
-| RTE: covered fee heads                     | ✓   | ✓         | —     | —    | —       | —   | —      | —       |
+| RTE: covered fee heads, state's rate       | ✓   | ✓         | —     | —    | —       | —   | —      | —       |
+| RTE claims: view, prepare, record payments | ✓   | ✓         | ✓     | ✓    | —       | —   | —      | —       |
+| RTE claims: close short                    | ✓   | ✓         | —     | —    | —       | —   | —      | —       |
 | Reports: finance                           | ✓   | ✓         | —     | ✓    | —       | —   | —      | —       |
 | Data import/export                         | ✓   | —         | ✓     | —    | —       | —   | —      | —       |
 

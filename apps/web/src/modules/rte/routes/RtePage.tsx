@@ -26,6 +26,7 @@ import {
 import { ApiError } from '../../../lib/api';
 import { formatDate } from '../../../lib/format';
 import { useRte, useRteActions, useStudentSearch } from '../api';
+import { RteTabs } from './RteTabs';
 
 const TONE: Record<RteConcessionState, 'neutral' | 'warning' | 'success' | 'danger'> = {
   off: 'neutral',
@@ -104,6 +105,7 @@ export default function RtePage() {
           </div>
         ) : null}
       </header>
+      <RteTabs />
 
       {d?.feesOn ? <CoveredHeads list={d} onEdit={() => setEditing(true)} /> : null}
 

@@ -410,3 +410,169 @@ describe('rte — RTE seats in admissions (slice 2)', () => {
     await setModule(t, 'rte', true);
   });
 });
+
+describe('rte — reimbursement claims (slice 3)', () => {
+  let claimId: string;
+  let classOfA: string;
+  const claim = (id = claimId) => ok(api('GET', `/rte/claims/${id}`, office));
+  type Line = { id: string; name: string; amountPaise: number; included: boolean };
+
+  beforeAll(async () => {
+    const classes = (await ok(api('GET', `/academics/classes?yearId=${thisYear}`, admin)))
+      .data as Array<{
+      id: string;
+      sections: Array<{ id: string }>;
+    }>;
+    classOfA = classes.find((c) => c.sections.some((s) => s.id === sectionA))!.id;
+  });
+
+  it('is for the office, principal and accountant; needs the state’s rate first', async () => {
+    expect((await api('GET', '/rte/claims', teacher)).statusCode).toBe(403);
+    const list = await ok(api('GET', '/rte/claims', accountant));
+    expect(list).toMatchObject({ data: [], canManage: true, canClose: false, canRates: false });
+    expect(list.rates.defaultPaise).toBeNull();
+    const c = await api('POST', '/rte/claims', office, { yearId: thisYear, name: 'First half' });
+    expect(c.statusCode).toBe(409);
+    expect(c.json().detail).toMatch(/rate per child/);
+    expect(
+      (await api('PUT', '/rte/rates', office, { yearId: thisYear, defaultPaise: 1, classes: [] }))
+        .statusCode,
+    ).toBe(403);
+  });
+
+  it('the principal sets the year’s rate and a class’s own', async () => {
+    const r = await ok(
+      api('PUT', '/rte/rates', principal, {
+        yearId: thisYear,
+        defaultPaise: 1_200_000,
+        classes: [{ classId: classOfA, amountPaise: 1_500_000 }],
+      }),
+    );
+    expect(r.defaultPaise).toBe(1_200_000);
+    expect(r.classes.find((c: { classId: string }) => c.classId === classOfA).amountPaise).toBe(
+      1_500_000,
+    );
+    expect(
+      (
+        await api('PUT', '/rte/rates', principal, {
+          yearId: thisYear,
+          defaultPaise: null,
+          classes: [{ classId: randomId(), amountPaise: 100 }],
+        })
+      ).statusCode,
+    ).toBe(400);
+    expect((await audits('rte.rates.update')).length).toBe(1);
+  });
+
+  it('a draft lists the year’s RTE children at their class’s rate; the office picks', async () => {
+    const c = await ok(
+      api('POST', '/rte/claims', office, { yearId: thisYear, name: 'First half' }),
+      201,
+    );
+    claimId = c.id;
+    expect(c).toMatchObject({ number: 'C-1', status: 'draft', yearLabel });
+    expect(c.lines.length).toBeGreaterThan(1);
+    // Ended RTE records still count for the year they were on the register.
+    expect(c.lines.some((l: Line) => l.name.startsWith('Riya'))).toBe(true);
+    const inA = c.lines.find((l: Line & { classLabel: string }) => l.classLabel?.endsWith(' A'));
+    expect([1_500_000, 1_200_000]).toContain(inA.amountPaise);
+    expect(c.totalPaise).toBe(
+      c.lines.filter((l: Line) => l.included).reduce((n: number, l: Line) => n + l.amountPaise, 0),
+    );
+    expect(c.children).toBe(c.lines.length);
+
+    const [first, second] = c.lines as Line[];
+    const patch = (lineId: string, body: object) =>
+      api('PATCH', `/rte/claims/${claimId}/lines/${lineId}`, office, body);
+    expect((await patch(first!.id, { included: false })).statusCode).toBe(400);
+    const out = await ok(patch(first!.id, { included: false, excludeReason: 'Not in state list' }));
+    expect(out.totalPaise).toBe(c.totalPaise - first!.amountPaise);
+    expect(out.children).toBe(c.children - 1);
+    const half = await ok(patch(second!.id, { amountPaise: 600_000 }));
+    expect(half.totalPaise).toBe(out.totalPaise - second!.amountPaise + 600_000);
+    expect((await patch(second!.id, { amountPaise: 0 })).statusCode).toBe(400);
+  });
+
+  it('sent claims are fixed; the state pays in parts, never more than is owed', async () => {
+    const send = (body: object) => api('POST', `/rte/claims/${claimId}/submit`, office, body);
+    expect((await send({ submittedOn: addDays(TODAY, 1) })).statusCode).toBe(400);
+    const sent = await ok(send({ submittedOn: TODAY, reference: 'PORTAL/7781' }));
+    expect(sent).toMatchObject({ status: 'submitted', submittedRef: 'PORTAL/7781' });
+    expect(sent.outstandingPaise).toBe(sent.totalPaise);
+    expect(
+      (
+        await api('PATCH', `/rte/claims/${claimId}/lines/${sent.lines[0].id}`, office, {
+          included: true,
+        })
+      ).statusCode,
+    ).toBe(409);
+
+    const pay = (amountPaise: number, token = accountant, receivedOn = TODAY) =>
+      api('POST', `/rte/claims/${claimId}/payments`, token, {
+        receivedOn,
+        amountPaise,
+        reference: 'UTR123',
+      });
+    expect((await pay(sent.totalPaise + 1)).statusCode).toBe(400);
+    expect((await pay(100, accountant, addDays(TODAY, -1))).statusCode).toBe(400);
+    const part = await ok(pay(500_000));
+    expect(part).toMatchObject({ status: 'submitted', receivedPaise: 500_000 });
+    const full = await ok(pay(sent.totalPaise - 500_000));
+    expect(full).toMatchObject({ status: 'received', outstandingPaise: 0 });
+    expect((await pay(1)).statusCode).toBe(409);
+
+    // A mistake: void the second payment; the claim is back to sent.
+    const voided = await ok(
+      api('POST', `/rte/claims/${claimId}/payments/${full.payments[1].id}/void`, office, {
+        reason: 'Typed the wrong amount',
+      }),
+    );
+    expect(voided).toMatchObject({ status: 'submitted', receivedPaise: 500_000 });
+    expect(voided.payments[1].voidReason).toBe('Typed the wrong amount');
+    // Payments are never edited or deleted.
+    await expect(
+      tenant.run(t.schoolId, () => t.db.$executeRaw`DELETE FROM rte_claim_payments`),
+    ).rejects.toThrow(/permission denied/);
+    await expect(
+      tenant.run(
+        t.schoolId,
+        () => t.db.$executeRaw`UPDATE rte_claim_payments SET amount_paise = 1`,
+      ),
+    ).rejects.toThrow(/permission denied/);
+  });
+
+  it('only the principal closes it short, with a reason; a cancelled claim frees nothing', async () => {
+    const close = (token: string) =>
+      api('POST', `/rte/claims/${claimId}/close`, token, { reason: 'State paid 50 % this year' });
+    expect((await close(office)).statusCode).toBe(403);
+    expect(
+      (await api('POST', `/rte/claims/${claimId}/cancel`, office, { reason: 'Wrong year' }))
+        .statusCode,
+    ).toBe(409);
+    const closed = await ok(close(principal));
+    expect(closed).toMatchObject({ status: 'closed', closeReason: 'State paid 50 % this year' });
+    const list = await ok(api('GET', `/rte/claims?yearId=${thisYear}`, principal));
+    expect(list.totals).toEqual({
+      claimedPaise: closed.totalPaise,
+      receivedPaise: 500_000,
+      outstandingPaise: 0,
+    });
+
+    // A second claim shows who is already on another claim, and can be cancelled.
+    const second = await ok(
+      api('POST', '/rte/claims', office, { yearId: thisYear, name: 'Second half' }),
+      201,
+    );
+    expect(second.number).toBe('C-2');
+    expect(second.lines.some((l: { otherClaims: string[] }) => l.otherClaims.includes('C-1'))).toBe(
+      true,
+    );
+    const cancelled = await ok(
+      api('POST', `/rte/claims/${second.id}/cancel`, office, { reason: 'Made by mistake' }),
+    );
+    expect(cancelled.status).toBe('cancelled');
+    expect((await audits('rte.claim.payment')).length).toBe(2);
+    expect((await audits('rte.claim.close')).length).toBe(1);
+    expect((await claim()).status).toBe('closed');
+  });
+});

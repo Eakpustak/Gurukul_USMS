@@ -1411,6 +1411,24 @@ export async function seedDemoSchool(databaseUrl: string, filesDir: string) {
         await api('principal', 'POST', `/fees/concessions/${rteOne.id}/decide`, {
           decision: 'approve',
         });
+
+      // Reimbursement (rte slice 3): the state's rate, a claim sent and part paid, a draft.
+      await api('principal', 'PUT', '/rte/rates', { yearId, defaultPaise: 1_250_000, classes: [] });
+      const first = await api('office', 'POST', '/rte/claims', {
+        yearId,
+        name: 'First installment',
+      });
+      const sentOn = addDays(today, -40);
+      await api('office', 'POST', `/rte/claims/${first.id}/submit`, {
+        submittedOn: sentOn,
+        reference: 'RTE-PORTAL/2026/1183',
+      });
+      await api('accountant', 'POST', `/rte/claims/${first.id}/payments`, {
+        receivedOn: addDays(today, -12),
+        amountPaise: Math.round(first.totalPaise / 2),
+        reference: 'PFMS UTR 5521098834',
+      });
+      await api('office', 'POST', '/rte/claims', { yearId, name: 'Second installment' });
     });
 
     // Let after-commit work (notifications) finish.

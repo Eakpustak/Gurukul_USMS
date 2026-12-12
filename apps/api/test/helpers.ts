@@ -145,6 +145,14 @@ export async function allowParentPasswords(t: TestApp) {
 
 /** Clears school data in FK-safe order (fees → attendance → students → classes → years). Per-run schema only. */
 export async function resetSchoolData(db: Db) {
+  await db.rteClaimPayment.deleteMany();
+  await db.rteClaimLine.deleteMany();
+  await db.rteClaim.deleteMany();
+  // Admissions rows point at classes and years (RTE tests make applications too).
+  await db.admissionApplication.deleteMany();
+  await db.admissionClassPlan.deleteMany();
+  await db.admissionOnlineSubmission.deleteMany();
+  await db.rteRate.deleteMany();
   await db.rteStudent.deleteMany();
   await db.rteSettings.deleteMany();
   await db.certificateCopy.deleteMany();

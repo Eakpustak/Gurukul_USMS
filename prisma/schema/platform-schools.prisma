@@ -145,6 +145,10 @@ model School {
   certificateCopies     CertificateCopy[]
   rteStudents           RteStudent[]
   rteSettings           RteSettings[]
+  rteRates              RteRate[]
+  rteClaims             RteClaim[]
+  rteClaimLines         RteClaimLine[]
+  rteClaimPayments      RteClaimPayment[]
 
   staffLeaveTypes StaffLeaveType[]
   staffLeaves     StaffLeave[]
