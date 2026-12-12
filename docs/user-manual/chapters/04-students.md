@@ -44,6 +44,8 @@ The principal clicks **Set seats, tests and fees** to enter the seats for each c
 
 When a parent pays the form fee, open the application and, under **Form fee**, choose Cash, UPI or Card (a UPI or card transaction id is optional) and click **Take**. The receipt is numbered from your school's fee receipt series and counts in your day book and the fee collection report, under _Admission forms_. Click the receipt number to print it. The receipt names the parent who paid and the application number, not the child. The form fee is not refundable; if a receipt was made by mistake, the principal cancels it from the **Fee counter** with a reason, and you can take it again. Only staff who collect fees can take form fees. The admission fee isn't taken here: it is charged in the child's first installment once they are admitted, like any new student.
 
+**RTE seats.** With **RTE & scholarships** switched on, the principal can also keep **RTE seats** in each class, within its seats (the app suggests 25 %). Tick **RTE seat** on an application for a child the state allotted to your school, and type the allotment date and number from the state portal. RTE applications fill only the RTE seats and other applications only the rest. Admitting an RTE child puts them on the RTE register (see **RTE students** in the Fees chapter) with their RTE concession.
+
 When every seat in a class is offered, the app won't make another offer; waitlist the child instead. The principal can still make the offer with **Offer beyond seats**, and that is recorded. Offers that are withdrawn free their seat again.
 
 ### Admitting the child

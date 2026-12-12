@@ -25867,6 +25867,10 @@ export interface paths {
                                 guardianEmail: string | null;
                                 note: string | null;
                                 stageNote: string | null;
+                                rte: {
+                                    ref: string | null;
+                                    allottedOn: string | null;
+                                } | null;
                                 stageChangedAt: string;
                                 stageChangedBy: string | null;
                                 moves: ("enquiry" | "applied" | "test" | "offered" | "admitted" | "waitlisted" | "rejected" | "withdrawn")[];
@@ -25874,6 +25878,10 @@ export interface paths {
                                     total: number | null;
                                     offered: number;
                                     admitted: number;
+                                    rte: {
+                                        total: number;
+                                        taken: number;
+                                    } | null;
                                 };
                                 studentId: string | null;
                                 formFee: {
@@ -25940,6 +25948,9 @@ export interface paths {
                         guardianPhone: string;
                         guardianEmail?: string | null;
                         note?: string | null;
+                        rte?: boolean;
+                        rteRef?: string | null;
+                        rteAllottedOn?: string | null;
                         /**
                          * @default walk_in
                          * @enum {string}
@@ -25985,6 +25996,10 @@ export interface paths {
                             guardianEmail: string | null;
                             note: string | null;
                             stageNote: string | null;
+                            rte: {
+                                ref: string | null;
+                                allottedOn: string | null;
+                            } | null;
                             stageChangedAt: string;
                             stageChangedBy: string | null;
                             moves: ("enquiry" | "applied" | "test" | "offered" | "admitted" | "waitlisted" | "rejected" | "withdrawn")[];
@@ -25992,6 +26007,10 @@ export interface paths {
                                 total: number | null;
                                 offered: number;
                                 admitted: number;
+                                rte: {
+                                    total: number;
+                                    taken: number;
+                                } | null;
                             };
                             studentId: string | null;
                             formFee: {
@@ -26072,6 +26091,10 @@ export interface paths {
                             guardianEmail: string | null;
                             note: string | null;
                             stageNote: string | null;
+                            rte: {
+                                ref: string | null;
+                                allottedOn: string | null;
+                            } | null;
                             stageChangedAt: string;
                             stageChangedBy: string | null;
                             moves: ("enquiry" | "applied" | "test" | "offered" | "admitted" | "waitlisted" | "rejected" | "withdrawn")[];
@@ -26079,6 +26102,10 @@ export interface paths {
                                 total: number | null;
                                 offered: number;
                                 admitted: number;
+                                rte: {
+                                    total: number;
+                                    taken: number;
+                                } | null;
                             };
                             studentId: string | null;
                             formFee: {
@@ -26134,6 +26161,9 @@ export interface paths {
                         guardianPhone?: string;
                         guardianEmail?: string | null;
                         note?: string | null;
+                        rte?: boolean;
+                        rteRef?: string | null;
+                        rteAllottedOn?: string | null;
                     };
                 };
             };
@@ -26169,6 +26199,10 @@ export interface paths {
                             guardianEmail: string | null;
                             note: string | null;
                             stageNote: string | null;
+                            rte: {
+                                ref: string | null;
+                                allottedOn: string | null;
+                            } | null;
                             stageChangedAt: string;
                             stageChangedBy: string | null;
                             moves: ("enquiry" | "applied" | "test" | "offered" | "admitted" | "waitlisted" | "rejected" | "withdrawn")[];
@@ -26176,6 +26210,10 @@ export interface paths {
                                 total: number | null;
                                 offered: number;
                                 admitted: number;
+                                rte: {
+                                    total: number;
+                                    taken: number;
+                                } | null;
                             };
                             studentId: string | null;
                             formFee: {
@@ -26264,6 +26302,10 @@ export interface paths {
                             guardianEmail: string | null;
                             note: string | null;
                             stageNote: string | null;
+                            rte: {
+                                ref: string | null;
+                                allottedOn: string | null;
+                            } | null;
                             stageChangedAt: string;
                             stageChangedBy: string | null;
                             moves: ("enquiry" | "applied" | "test" | "offered" | "admitted" | "waitlisted" | "rejected" | "withdrawn")[];
@@ -26271,6 +26313,10 @@ export interface paths {
                                 total: number | null;
                                 offered: number;
                                 admitted: number;
+                                rte: {
+                                    total: number;
+                                    taken: number;
+                                } | null;
                             };
                             studentId: string | null;
                             formFee: {
@@ -26368,6 +26414,10 @@ export interface paths {
                             guardianEmail: string | null;
                             note: string | null;
                             stageNote: string | null;
+                            rte: {
+                                ref: string | null;
+                                allottedOn: string | null;
+                            } | null;
                             stageChangedAt: string;
                             stageChangedBy: string | null;
                             moves: ("enquiry" | "applied" | "test" | "offered" | "admitted" | "waitlisted" | "rejected" | "withdrawn")[];
@@ -26375,6 +26425,10 @@ export interface paths {
                                 total: number | null;
                                 offered: number;
                                 admitted: number;
+                                rte: {
+                                    total: number;
+                                    taken: number;
+                                } | null;
                             };
                             studentId: string | null;
                             formFee: {
@@ -26467,6 +26521,10 @@ export interface paths {
                             guardianEmail: string | null;
                             note: string | null;
                             stageNote: string | null;
+                            rte: {
+                                ref: string | null;
+                                allottedOn: string | null;
+                            } | null;
                             stageChangedAt: string;
                             stageChangedBy: string | null;
                             moves: ("enquiry" | "applied" | "test" | "offered" | "admitted" | "waitlisted" | "rejected" | "withdrawn")[];
@@ -26474,6 +26532,10 @@ export interface paths {
                                 total: number | null;
                                 offered: number;
                                 admitted: number;
+                                rte: {
+                                    total: number;
+                                    taken: number;
+                                } | null;
                             };
                             studentId: string | null;
                             formFee: {
@@ -26954,6 +27016,7 @@ export interface paths {
                             /** Format: uuid */
                             yearId: string;
                             canManage: boolean;
+                            rteOn: boolean;
                             classes: {
                                 /** Format: uuid */
                                 classId: string;
@@ -26961,6 +27024,8 @@ export interface paths {
                                 seats: number | null;
                                 test: boolean;
                                 formFeePaise: number | null;
+                                rteSeats: number | null;
+                                rteTaken: number;
                                 offered: number;
                                 admitted: number;
                                 waitlisted: number;
@@ -26990,6 +27055,7 @@ export interface paths {
                             seats: number | null;
                             test: boolean;
                             formFeePaise?: number | null;
+                            rteSeats?: number | null;
                         }[];
                     };
                 };
@@ -27005,6 +27071,7 @@ export interface paths {
                             /** Format: uuid */
                             yearId: string;
                             canManage: boolean;
+                            rteOn: boolean;
                             classes: {
                                 /** Format: uuid */
                                 classId: string;
@@ -27012,6 +27079,8 @@ export interface paths {
                                 seats: number | null;
                                 test: boolean;
                                 formFeePaise: number | null;
+                                rteSeats: number | null;
+                                rteTaken: number;
                                 offered: number;
                                 admitted: number;
                                 waitlisted: number;

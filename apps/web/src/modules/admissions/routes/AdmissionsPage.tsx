@@ -42,7 +42,7 @@ import {
 } from '@usms/ui';
 import { ApiError } from '../../../lib/api';
 import { useCan, useModuleEnabled } from '../../../lib/bootstrap';
-import { formatIst, timeAgo } from '../../../lib/format';
+import { formatDate, formatIst, timeAgo } from '../../../lib/format';
 import {
   useAdmissionOptions,
   useApplicationAction,
@@ -274,7 +274,14 @@ export default function AdmissionsPage() {
                             {fullName(a)}
                           </button>
                         </td>
-                        <td className="px-3 py-2.5">{a.classLabel}</td>
+                        <td className="px-3 py-2.5">
+                          {a.classLabel}
+                          {a.rte ? (
+                            <Badge tone="neutral" className="ml-1.5">
+                              RTE
+                            </Badge>
+                          ) : null}
+                        </td>
                         <td className="px-3 py-2.5">
                           <span className="block">{a.guardianName ?? '—'}</span>
                           <span className="tabular-nums text-xs text-muted">{a.guardianPhone}</span>
@@ -333,6 +340,9 @@ interface Form {
   note: string;
   source: 'walk_in' | 'phone';
   stage: 'enquiry' | 'applied';
+  rte: boolean;
+  rteRef: string;
+  rteAllottedOn: string;
 }
 
 const formOf = (a: Application | null, classId: string): Form => ({
@@ -349,6 +359,9 @@ const formOf = (a: Application | null, classId: string): Form => ({
   note: a?.note ?? '',
   source: 'walk_in',
   stage: 'enquiry',
+  rte: !!a?.rte,
+  rteRef: a?.rte?.ref ?? '',
+  rteAllottedOn: a?.rte?.allottedOn ?? '',
 });
 
 /** Problems from the server, by field. */
@@ -377,6 +390,8 @@ function ApplicationForm({
   application?: Application | null;
 }) {
   const act = useApplicationAction();
+  // RTE seats only while the RTE module is on (rte.md §13 (3)).
+  const rteOn = !!useSeats(year.id).data?.rteOn;
   const [f, setF] = useState<Form>(() => formOf(application, defaultClassId));
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
@@ -405,6 +420,13 @@ function ApplicationForm({
       guardianPhone: f.guardianPhone,
       guardianEmail: f.guardianEmail,
       note: f.note,
+      ...(rteOn
+        ? {
+            rte: f.rte,
+            rteRef: f.rte ? f.rteRef : '',
+            rteAllottedOn: f.rte ? f.rteAllottedOn : '',
+          }
+        : {}),
     };
     const done = {
       onSuccess: (a: Application) => {
@@ -456,6 +478,44 @@ function ApplicationForm({
               </select>
             )}
           </Field>
+          {rteOn ? (
+            <div className="flex flex-col gap-3 rounded-[var(--radius-input)] border border-border p-3">
+              <label className="flex items-center gap-2 text-sm font-medium">
+                <input
+                  type="checkbox"
+                  className="accent-[var(--color-brand)]"
+                  checked={f.rte}
+                  onChange={(e) => setF((x) => ({ ...x, rte: e.target.checked }))}
+                />
+                RTE seat (allotted by the state)
+              </label>
+              {f.rte ? (
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <Field label="Allotted on" hint="Optional" error={errors.rteAllottedOn}>
+                    {(p) => (
+                      <Input
+                        {...p}
+                        type="date"
+                        max={todayIst()}
+                        value={f.rteAllottedOn}
+                        onChange={set('rteAllottedOn')}
+                      />
+                    )}
+                  </Field>
+                  <Field label="Allotment reference" hint="Optional" error={errors.rteRef}>
+                    {(p) => (
+                      <Input {...p} maxLength={60} value={f.rteRef} onChange={set('rteRef')} />
+                    )}
+                  </Field>
+                </div>
+              ) : (
+                <p className="text-xs text-muted">
+                  Tick it for a child the state allotted to your school under the RTE Act: it takes
+                  one of the class’s RTE seats, and admitting puts the child on the RTE register.
+                </p>
+              )}
+            </div>
+          ) : null}
           <fieldset className="grid gap-4 sm:grid-cols-2">
             <legend className="mb-2 text-sm font-medium">Child</legend>
             <Field label="First name" error={errors.firstName}>
@@ -675,7 +735,20 @@ function ApplicationSheet({
               {a.seats.total === null
                 ? `${a.classLabel}: no seat limit set · ${a.seats.offered} offered, ${a.seats.admitted} admitted`
                 : `${a.classLabel}: ${a.seats.offered + a.seats.admitted} of ${a.seats.total} seats taken (${a.seats.offered} offered, ${a.seats.admitted} admitted)`}
+              {a.seats.rte
+                ? ` · RTE seats: ${a.seats.rte.taken} of ${a.seats.rte.total} taken`
+                : ''}
             </p>
+            {a.rte ? (
+              <p>
+                <Badge tone="neutral">RTE seat</Badge>
+                <span className="ml-2 text-muted">
+                  {[a.rte.ref, a.rte.allottedOn ? `allotted ${formatDate(a.rte.allottedOn)}` : null]
+                    .filter(Boolean)
+                    .join(' · ') || 'No allotment details yet'}
+                </span>
+              </p>
+            ) : null}
             {a.studentId ? (
               <p>
                 <GraduationCap aria-hidden className="mr-1.5 inline size-4 align-[-3px]" />
@@ -974,6 +1047,11 @@ function SeatsCard({
                         </span>
                       </span>
                     )}
+                    {s.rteOn && c.rteSeats !== null ? (
+                      <span className="block text-xs text-muted">
+                        RTE {c.rteTaken} of {c.rteSeats}
+                      </span>
+                    ) : null}
                   </td>
                   <td className="px-3 py-2 tabular-nums">{c.admitted}</td>
                   <td className="px-3 py-2 tabular-nums">{c.waitlisted}</td>
@@ -1013,11 +1091,12 @@ function SeatsDialog({
           seats: c.seats === null ? '' : String(c.seats),
           test: c.test,
           fee: c.formFeePaise === null ? '' : paiseToInput(c.formFeePaise),
+          rte: c.rteSeats === null ? '' : String(c.rteSeats),
         },
       ]),
     );
   const [rows, setRows] =
-    useState<Record<string, { seats: string; test: boolean; fee: string }>>(initial);
+    useState<Record<string, { seats: string; test: boolean; fee: string; rte: string }>>(initial);
   const [feeErrors, setFeeErrors] = useState<Record<string, string>>({});
   const [errors, setErrors] = useState<Record<string, string>>({});
   useEffect(() => {
@@ -1042,7 +1121,17 @@ function SeatsDialog({
       const fee = feeRaw === '' ? null : parseRupees(feeRaw);
       if (feeRaw !== '' && (fee === null || fee < 100 || fee > 10_000_000))
         badFee[c.classId] = '₹1 to ₹1,00,000';
-      return { classId: c.classId, seats: n, test: rows[c.classId]!.test, formFeePaise: fee };
+      const rteRaw = rows[c.classId]!.rte.trim();
+      const rte = rteRaw === '' ? null : Number(rteRaw);
+      if (rte !== null && (!Number.isInteger(rte) || rte < 0 || (n !== null && rte > n)))
+        bad[c.classId] = n === null ? 'Whole RTE seats' : `RTE seats: 0 to ${n}`;
+      return {
+        classId: c.classId,
+        seats: n,
+        test: rows[c.classId]!.test,
+        formFeePaise: fee,
+        ...(seats.rteOn ? { rteSeats: rte } : {}),
+      };
     });
     setErrors(bad);
     setFeeErrors(badFee);
@@ -1063,9 +1152,9 @@ function SeatsDialog({
     <Dialog open={open} onOpenChange={(o) => (o ? undefined : onClose())}>
       <DialogContent
         variant="sheet"
-        className="sm:max-w-lg"
+        className={seats.rteOn ? 'sm:max-w-2xl' : 'sm:max-w-lg'}
         title="Seats, tests and form fees"
-        description="Seats for new admissions per class (blank: no limit; offers beyond the seats need the principal), the test stage, and the admission form fee (blank: none)."
+        description={`Seats for new admissions per class (blank: no limit; offers beyond the seats need the principal), the test stage, and the admission form fee (blank: none).${seats.rteOn ? ' RTE seats are kept within the seats for children the state allots under the RTE Act (usually 25 % of the entry class).' : ''}`}
       >
         <form onSubmit={submit} noValidate className="flex flex-col gap-4">
           <table className="w-full text-sm">
@@ -1073,6 +1162,7 @@ function SeatsDialog({
               <tr>
                 <th className="py-2 font-medium">Class</th>
                 <th className="py-2 font-medium">Seats</th>
+                {seats.rteOn ? <th className="py-2 font-medium">RTE seats</th> : null}
                 <th className="py-2 font-medium">Test / interview</th>
                 <th className="py-2 font-medium">Form fee (₹)</th>
               </tr>
@@ -1099,6 +1189,22 @@ function SeatsDialog({
                         <p className="mt-1 text-xs text-danger">{errors[c.classId]}</p>
                       ) : null}
                     </td>
+                    {seats.rteOn ? (
+                      <td className="py-2 pr-3">
+                        <Input
+                          aria-label={`RTE seats in ${c.label}`}
+                          inputMode="numeric"
+                          placeholder={
+                            /^\d+$/.test(r.seats.trim())
+                              ? `25 %: ${Math.round(Number(r.seats) / 4)}`
+                              : 'None'
+                          }
+                          className="w-24"
+                          value={r.rte}
+                          onChange={(e) => set({ rte: e.target.value })}
+                        />
+                      </td>
+                    ) : null}
                     <td className="py-2 pr-3">
                       <Switch
                         aria-label={`Test or interview for ${c.label}`}

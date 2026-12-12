@@ -88,6 +88,12 @@ const applicationFields = {
   guardianPhone: IndianMobileSchema,
   guardianEmail: opt(z.email('Enter an email')),
   note: opt(Note),
+  /** On an RTE seat the state allotted (rte.md §13 (3)); needs the RTE module on. */
+  rte: z.boolean().optional(),
+  rteRef: opt(z.string().trim().max(60, 'Up to 60 characters')),
+  rteAllottedOn: opt(
+    z.iso.date().refine((d) => d <= todayIst(), 'The allotment date is in the future'),
+  ),
 };
 
 export const ApplicationCreateSchema = z.object({
@@ -145,6 +151,8 @@ export const ApplicationSchema = z.object({
   note: z.string().nullable(),
   /** The note given with the last move. */
   stageNote: z.string().nullable(),
+  /** On an RTE seat (rte.md §13 (3)), with the allotment details. */
+  rte: z.object({ ref: z.string().nullable(), allottedOn: z.string().nullable() }).nullable(),
   stageChangedAt: z.string(),
   stageChangedBy: z.string().nullable(),
   /** Stages it can move to now. */
@@ -154,6 +162,8 @@ export const ApplicationSchema = z.object({
     total: z.number().int().nullable(),
     offered: z.number().int(),
     admitted: z.number().int(),
+    /** RTE seats kept within `total` and how many are offered or admitted (null: none kept). */
+    rte: z.object({ total: z.number().int(), taken: z.number().int() }).nullable(),
   }),
   /** The student made from it, once admitted. */
   studentId: z.uuid().nullable(),
@@ -216,6 +226,8 @@ export const SeatsSchema = z.object({
   yearId: z.uuid(),
   /** Whether this user can change seats and offer beyond them. */
   canManage: z.boolean(),
+  /** RTE seats are counted (the RTE module is on). */
+  rteOn: z.boolean(),
   classes: z.array(
     z.object({
       classId: z.uuid(),
@@ -225,6 +237,10 @@ export const SeatsSchema = z.object({
       test: z.boolean(),
       /** Admission form fee in paise; null: none (§13 (28)). */
       formFeePaise: z.number().int().nullable(),
+      /** RTE seats kept within `seats` (rte.md §13 (3)); null: none. */
+      rteSeats: z.number().int().nullable(),
+      /** RTE applications offered or admitted. */
+      rteTaken: z.number().int(),
       offered: z.number().int(),
       admitted: z.number().int(),
       waitlisted: z.number().int(),
@@ -239,24 +255,37 @@ export const SeatsPutSchema = z.object({
   yearId: z.uuid(),
   classes: z
     .array(
-      z.object({
-        classId: z.uuid(),
-        seats: z
-          .number({ error: 'Enter a number of seats' })
-          .int('Whole seats only')
-          .min(0, 'Seats can’t be negative')
-          .max(2000, 'Up to 2,000 seats')
-          .nullable(),
-        test: z.boolean(),
-        /** Admission form fee in paise (₹1 – ₹1,00,000); null: none. Left out: unchanged. */
-        formFeePaise: z
-          .number({ error: 'Enter the form fee' })
-          .int('Whole paise only')
-          .min(100, 'At least ₹1')
-          .max(10_000_000, 'Up to ₹1,00,000')
-          .nullable()
-          .optional(),
-      }),
+      z
+        .object({
+          classId: z.uuid(),
+          seats: z
+            .number({ error: 'Enter a number of seats' })
+            .int('Whole seats only')
+            .min(0, 'Seats can’t be negative')
+            .max(2000, 'Up to 2,000 seats')
+            .nullable(),
+          test: z.boolean(),
+          /** Admission form fee in paise (₹1 – ₹1,00,000); null: none. Left out: unchanged. */
+          formFeePaise: z
+            .number({ error: 'Enter the form fee' })
+            .int('Whole paise only')
+            .min(100, 'At least ₹1')
+            .max(10_000_000, 'Up to ₹1,00,000')
+            .nullable()
+            .optional(),
+          /** RTE seats within `seats` (rte.md §13 (3)); null: none. Left out: unchanged. */
+          rteSeats: z
+            .number({ error: 'Enter a number of RTE seats' })
+            .int('Whole seats only')
+            .min(0, 'Seats can’t be negative')
+            .max(2000, 'Up to 2,000 seats')
+            .nullable()
+            .optional(),
+        })
+        .refine((c) => c.rteSeats == null || c.seats == null || c.rteSeats <= c.seats, {
+          path: ['rteSeats'],
+          message: 'More RTE seats than seats',
+        }),
     )
     .min(1)
     .max(100)

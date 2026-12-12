@@ -8,7 +8,7 @@ export default defineModule<PlatformContext>({
   name: 'RTE & scholarships',
   description:
     'The RTE register: students on free RTE seats, their RTE concession on the fees RTE covers each year.',
-  version: '0.1.0',
+  version: '0.2.0',
   group: 'lifecycle',
   icon: 'heart-handshake',
   defaultEnabled: false,

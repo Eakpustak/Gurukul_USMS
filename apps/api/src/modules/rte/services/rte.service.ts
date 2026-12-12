@@ -114,10 +114,13 @@ export function rteService(ctx: PlatformContext) {
       };
     },
 
-    /** Mark a current student as RTE and ask for this year's RTE concession (rte.md §13 (1)). */
-    async create(body: z.output<typeof RteCreateSchema>, meta: AuditRequestMeta) {
+    /**
+     * Mark a student as RTE and ask for the RTE concession (rte.md §13 (1)): this year's, or the
+     * given year's (an admission into a later year, rte.md §13 (3)).
+     */
+    async create(body: z.output<typeof RteCreateSchema>, meta: AuditRequestMeta, yearId?: string) {
       if (body.allottedOn > todayIst()) throw invalid('allottedOn', 'Can’t be in the future');
-      const year = await yearOf();
+      const year = await yearOf(yearId);
       const s = (await studentsInYear(db, [body.studentId], year.id)).get(body.studentId);
       if (!s) throw errors.notFound('Student');
       if (s.status !== 'active') throw errors.conflict(`${s.name} isn’t on the school’s roll.`);

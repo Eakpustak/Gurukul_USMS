@@ -1,7 +1,7 @@
 # Module: `rte` — RTE & scholarships
 
-- **Status:** In progress (slice 1)
-- **Phase:** 6 · **Owner:** product · **Version:** 0.1.0
+- **Status:** In progress (slices 1–2)
+- **Phase:** 6 · **Owner:** product · **Version:** 0.2.0
 - **Group:** lifecycle
 - **Depends on:** `students`, `academics`, `core.settings`, `core.rbac` · **Optional with:** `fees` (the RTE concession)
 
@@ -24,7 +24,13 @@ Under the Right to Education Act, a private school admits a share of its entry c
 - **Covered heads** (school setting, principal): the fee heads RTE covers. Suggested: heads named "tuition".
 - **RTE concession per year** (with `fees` on): marking a student RTE asks fees for a concession of kind `rte`, 100 % off each charge of the covered heads the student's class is charged that year. It follows the school's concession approval rule (waits for the principal when approval is on). The register shows each student's concession for the chosen year (none / waiting / approved), and **Apply RTE concession** asks for it for everyone still without one (e.g. at the start of a new year).
 
-**Out (next slices):** RTE seats per entry class in admissions (slice 2), reimbursement claims per year (slice 3), scholarships (slice 4).
+**In (slice 2, RTE seats in admissions; module `admissions` 0.8.0):**
+
+- **RTE seats per class** in the admissions seat plan (`adm_class_plans.rte_seats`, within the class's seats; 25 % suggested on screen). Shown and counted only while this module is on.
+- **RTE applications:** the office ticks **RTE seat** on an application, with the allotment date and reference from the state portal (optional). RTE applications fill only the RTE seats; other applications fill the rest (seats − RTE seats). The principal can still offer beyond either. An offered application that changes class or RTE needs a free seat of the new kind.
+- **Admitting** an RTE application puts the student on the RTE register for the admission's year (allotment date: the application's, or the admission date), with that year's RTE concession asked for; a student already on the register is left as is. Rules (8)–(11).
+
+**Out (next slices):** reimbursement claims per year (slice 3), scholarships (slice 4).
 
 ## 4. Screens
 
@@ -88,6 +94,13 @@ Decided (product owner, 2026-12-12):
 2. **Reimbursement:** tracked per academic year: per-child amount set by the school, claim Submitted, then Received (date, amount, reference; part payments). Not a fee receipt. (Slice 3.)
 3. **RTE seats:** per entry class in the admissions seat plan (25 % suggested); RTE applications fill only those; admitting one marks the student RTE. The state lottery stays outside the app. (Slice 2.)
 4. **Scholarships:** school-defined schemes, tracked per student and year (Applied → Sanctioned → Received, to parent or school), no automatic fee effect. (Slice 4.)
+
+Applied in slice 2 (2026-12-12):
+
+8. RTE seats are part of a class's seats, not added to them; blank means none kept, and all applications share the seats as before. With no seat limit, only RTE seats are limited.
+9. RTE seats count only while the RTE module is on; with it off admissions works as before and **RTE seat** can't be ticked.
+10. The state's lottery stays outside the app: the office ticks the children it allotted and types the reference.
+11. Admitting an RTE application into a later year marks the student RTE for that year, with that year's concession.
 
 Applied in slice 1 (2026-12-12):
 

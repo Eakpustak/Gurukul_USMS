@@ -38,6 +38,11 @@ model AdmissionApplication {
   note             String?
   /// The note given with the last move.
   stageNote        String?      @map("stage_note")
+  /// On an RTE seat the state allotted (rte.md §13 (3)); fills only the class's RTE seats.
+  rte              Boolean      @default(false)
+  /// The state portal's allotment / lottery reference (RTE only, DB check).
+  rteRef           String?      @map("rte_ref")
+  rteAllottedOn    DateTime?    @map("rte_allotted_on") @db.Date
   /// Online form: the exact consent wording the parent agreed to, and when (both or neither).
   consentText      String?      @map("consent_text")
   consentedAt      DateTime?    @map("consented_at") @db.Timestamptz
@@ -62,23 +67,25 @@ model AdmissionApplication {
 /// Seats and the test stage of a class for a year (admissions.md §13 (3), (8)–(11)).
 /// No row: no seat limit and no test stage.
 model AdmissionClassPlan {
-  id          String       @id @default(uuid(7)) @db.Uuid
+  id           String       @id @default(uuid(7)) @db.Uuid
   /// Owning school (ADR-020). Filled from the tenant context; RLS enforces it.
-  schoolId    String       @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
-  school      School       @relation(fields: [schoolId], references: [id], onDelete: Restrict)
-  yearId      String       @map("year_id") @db.Uuid
-  year        AcademicYear @relation(fields: [yearId], references: [id], onDelete: Restrict)
-  classId     String       @map("class_id") @db.Uuid
-  schoolClass SchoolClass  @relation(fields: [classId], references: [id], onDelete: Restrict)
+  schoolId     String       @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school       School       @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  yearId       String       @map("year_id") @db.Uuid
+  year         AcademicYear @relation(fields: [yearId], references: [id], onDelete: Restrict)
+  classId      String       @map("class_id") @db.Uuid
+  schoolClass  SchoolClass  @relation(fields: [classId], references: [id], onDelete: Restrict)
   /// Seats for new admissions; null = no limit (DB check 0–2000).
-  seats       Int?
+  seats        Int?
+  /// Of those, seats kept for RTE allotments (rte.md §13 (3)); null = none (DB check ≤ seats).
+  rteSeats     Int?         @map("rte_seats")
   /// Whether applications for this class go through Test / interview.
-  test        Boolean      @default(false)
+  test         Boolean      @default(false)
   /// Admission form fee in paise (§13 (28)); null = none (DB check ₹1 – ₹1,00,000).
-  formFeePaise Int?        @map("form_fee_paise")
-  updatedBy   String?      @map("updated_by") @db.Uuid
-  createdAt   DateTime     @default(now()) @map("created_at") @db.Timestamptz
-  updatedAt   DateTime     @updatedAt @map("updated_at") @db.Timestamptz
+  formFeePaise Int?         @map("form_fee_paise")
+  updatedBy    String?      @map("updated_by") @db.Uuid
+  createdAt    DateTime     @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt    DateTime     @updatedAt @map("updated_at") @db.Timestamptz
 
   @@unique([schoolId, yearId, classId])
   @@map("adm_class_plans")

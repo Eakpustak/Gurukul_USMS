@@ -75107,6 +75107,35 @@
                               "null"
                             ]
                           },
+                          "rte": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "ref": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "allottedOn": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "ref",
+                                  "allottedOn"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
                           "stageChangedAt": {
                             "type": "string"
                           },
@@ -75156,12 +75185,40 @@
                                 "type": "integer",
                                 "minimum": -9007199254740991,
                                 "maximum": 9007199254740991
+                              },
+                              "rte": {
+                                "anyOf": [
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "total": {
+                                        "type": "integer",
+                                        "minimum": -9007199254740991,
+                                        "maximum": 9007199254740991
+                                      },
+                                      "taken": {
+                                        "type": "integer",
+                                        "minimum": -9007199254740991,
+                                        "maximum": 9007199254740991
+                                      }
+                                    },
+                                    "required": [
+                                      "total",
+                                      "taken"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
                               }
                             },
                             "required": [
                               "total",
                               "offered",
-                              "admitted"
+                              "admitted",
+                              "rte"
                             ],
                             "additionalProperties": false
                           },
@@ -75291,6 +75348,7 @@
                           "guardianEmail",
                           "note",
                           "stageNote",
+                          "rte",
                           "stageChangedAt",
                           "stageChangedBy",
                           "moves",
@@ -75456,6 +75514,21 @@
                     ]
                   },
                   "note": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "rte": {
+                    "type": "boolean"
+                  },
+                  "rteRef": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "rteAllottedOn": {
                     "type": [
                       "string",
                       "null"
@@ -75631,6 +75704,35 @@
                         "null"
                       ]
                     },
+                    "rte": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "ref": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "allottedOn": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "ref",
+                            "allottedOn"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "stageChangedAt": {
                       "type": "string"
                     },
@@ -75680,12 +75782,40 @@
                           "type": "integer",
                           "minimum": -9007199254740991,
                           "maximum": 9007199254740991
+                        },
+                        "rte": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "total": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                "taken": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                }
+                              },
+                              "required": [
+                                "total",
+                                "taken"
+                              ],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
                         }
                       },
                       "required": [
                         "total",
                         "offered",
-                        "admitted"
+                        "admitted",
+                        "rte"
                       ],
                       "additionalProperties": false
                     },
@@ -75815,6 +75945,7 @@
                     "guardianEmail",
                     "note",
                     "stageNote",
+                    "rte",
                     "stageChangedAt",
                     "stageChangedBy",
                     "moves",
@@ -75992,6 +76123,35 @@
                         "null"
                       ]
                     },
+                    "rte": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "ref": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "allottedOn": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "ref",
+                            "allottedOn"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "stageChangedAt": {
                       "type": "string"
                     },
@@ -76041,12 +76201,40 @@
                           "type": "integer",
                           "minimum": -9007199254740991,
                           "maximum": 9007199254740991
+                        },
+                        "rte": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "total": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                "taken": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                }
+                              },
+                              "required": [
+                                "total",
+                                "taken"
+                              ],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
                         }
                       },
                       "required": [
                         "total",
                         "offered",
-                        "admitted"
+                        "admitted",
+                        "rte"
                       ],
                       "additionalProperties": false
                     },
@@ -76176,6 +76364,7 @@
                     "guardianEmail",
                     "note",
                     "stageNote",
+                    "rte",
                     "stageChangedAt",
                     "stageChangedBy",
                     "moves",
@@ -76265,6 +76454,21 @@
                     ]
                   },
                   "note": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "rte": {
+                    "type": "boolean"
+                  },
+                  "rteRef": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "rteAllottedOn": {
                     "type": [
                       "string",
                       "null"
@@ -76429,6 +76633,35 @@
                         "null"
                       ]
                     },
+                    "rte": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "ref": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "allottedOn": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "ref",
+                            "allottedOn"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "stageChangedAt": {
                       "type": "string"
                     },
@@ -76478,12 +76711,40 @@
                           "type": "integer",
                           "minimum": -9007199254740991,
                           "maximum": 9007199254740991
+                        },
+                        "rte": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "total": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                "taken": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                }
+                              },
+                              "required": [
+                                "total",
+                                "taken"
+                              ],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
                         }
                       },
                       "required": [
                         "total",
                         "offered",
-                        "admitted"
+                        "admitted",
+                        "rte"
                       ],
                       "additionalProperties": false
                     },
@@ -76613,6 +76874,7 @@
                     "guardianEmail",
                     "note",
                     "stageNote",
+                    "rte",
                     "stageChangedAt",
                     "stageChangedBy",
                     "moves",
@@ -76828,6 +77090,35 @@
                         "null"
                       ]
                     },
+                    "rte": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "ref": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "allottedOn": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "ref",
+                            "allottedOn"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "stageChangedAt": {
                       "type": "string"
                     },
@@ -76877,12 +77168,40 @@
                           "type": "integer",
                           "minimum": -9007199254740991,
                           "maximum": 9007199254740991
+                        },
+                        "rte": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "total": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                "taken": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                }
+                              },
+                              "required": [
+                                "total",
+                                "taken"
+                              ],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
                         }
                       },
                       "required": [
                         "total",
                         "offered",
-                        "admitted"
+                        "admitted",
+                        "rte"
                       ],
                       "additionalProperties": false
                     },
@@ -77012,6 +77331,7 @@
                     "guardianEmail",
                     "note",
                     "stageNote",
+                    "rte",
                     "stageChangedAt",
                     "stageChangedBy",
                     "moves",
@@ -77247,6 +77567,35 @@
                         "null"
                       ]
                     },
+                    "rte": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "ref": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "allottedOn": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "ref",
+                            "allottedOn"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "stageChangedAt": {
                       "type": "string"
                     },
@@ -77296,12 +77645,40 @@
                           "type": "integer",
                           "minimum": -9007199254740991,
                           "maximum": 9007199254740991
+                        },
+                        "rte": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "total": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                "taken": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                }
+                              },
+                              "required": [
+                                "total",
+                                "taken"
+                              ],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
                         }
                       },
                       "required": [
                         "total",
                         "offered",
-                        "admitted"
+                        "admitted",
+                        "rte"
                       ],
                       "additionalProperties": false
                     },
@@ -77431,6 +77808,7 @@
                     "guardianEmail",
                     "note",
                     "stageNote",
+                    "rte",
                     "stageChangedAt",
                     "stageChangedBy",
                     "moves",
@@ -77648,6 +78026,35 @@
                         "null"
                       ]
                     },
+                    "rte": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "ref": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "allottedOn": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "ref",
+                            "allottedOn"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "stageChangedAt": {
                       "type": "string"
                     },
@@ -77697,12 +78104,40 @@
                           "type": "integer",
                           "minimum": -9007199254740991,
                           "maximum": 9007199254740991
+                        },
+                        "rte": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "total": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                "taken": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                }
+                              },
+                              "required": [
+                                "total",
+                                "taken"
+                              ],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
                         }
                       },
                       "required": [
                         "total",
                         "offered",
-                        "admitted"
+                        "admitted",
+                        "rte"
                       ],
                       "additionalProperties": false
                     },
@@ -77832,6 +78267,7 @@
                     "guardianEmail",
                     "note",
                     "stageNote",
+                    "rte",
                     "stageChangedAt",
                     "stageChangedBy",
                     "moves",
@@ -78851,6 +79287,9 @@
                     "canManage": {
                       "type": "boolean"
                     },
+                    "rteOn": {
+                      "type": "boolean"
+                    },
                     "classes": {
                       "type": "array",
                       "items": {
@@ -78891,6 +79330,23 @@
                               }
                             ]
                           },
+                          "rteSeats": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "rteTaken": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
                           "offered": {
                             "type": "integer",
                             "minimum": -9007199254740991,
@@ -78918,6 +79374,8 @@
                           "seats",
                           "test",
                           "formFeePaise",
+                          "rteSeats",
+                          "rteTaken",
                           "offered",
                           "admitted",
                           "waitlisted",
@@ -78930,6 +79388,7 @@
                   "required": [
                     "yearId",
                     "canManage",
+                    "rteOn",
                     "classes"
                   ],
                   "additionalProperties": false
@@ -78994,6 +79453,18 @@
                               "type": "null"
                             }
                           ]
+                        },
+                        "rteSeats": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 2000
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
                         }
                       },
                       "required": [
@@ -79026,6 +79497,9 @@
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                     },
                     "canManage": {
+                      "type": "boolean"
+                    },
+                    "rteOn": {
                       "type": "boolean"
                     },
                     "classes": {
@@ -79068,6 +79542,23 @@
                               }
                             ]
                           },
+                          "rteSeats": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "rteTaken": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
                           "offered": {
                             "type": "integer",
                             "minimum": -9007199254740991,
@@ -79095,6 +79586,8 @@
                           "seats",
                           "test",
                           "formFeePaise",
+                          "rteSeats",
+                          "rteTaken",
                           "offered",
                           "admitted",
                           "waitlisted",
@@ -79107,6 +79600,7 @@
                   "required": [
                     "yearId",
                     "canManage",
+                    "rteOn",
                     "classes"
                   ],
                   "additionalProperties": false

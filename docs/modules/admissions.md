@@ -1,9 +1,9 @@
 # Module: `admissions` — Admissions
 
-- **Status:** In progress (slices 1–7)
-- **Phase:** 6 · **Owner:** EakPustak · **Version:** 0.7.0
+- **Status:** In progress (slices 1–7, RTE seats)
+- **Phase:** 6 · **Owner:** EakPustak · **Version:** 0.8.0
 - **Group:** lifecycle
-- **Depends on:** `academics`, `students`, `core.settings`, `core.notifications`, `core.rbac`, `core.auth` (SMS sender) · **Optional with:** `fees` (form fee receipts, slices 6–7)
+- **Depends on:** `academics`, `students`, `core.settings`, `core.notifications`, `core.rbac`, `core.auth` (SMS sender) · **Optional with:** `fees` (form fee receipts, slices 6–7), `rte` (RTE seats and applications, `rte.md` slice 2)
 
 ## 1. Purpose
 
@@ -211,6 +211,7 @@ Applied in slice 2 (2026-12-11):
 
 ## 14. Changelog
 
+- 0.8.0 — RTE seats per class within its seats and RTE applications (with the `rte` module on); admitting one puts the student on the RTE register (`rte.md` slice 2).
 - 0.7.0 — slice 7: form fee paid on the online form (pay to send), office fallback without a gateway.
 - 0.6.0 — slice 6: admission form fee per class, taken at the counter with a fees receipt.
 - 0.5.0 — slice 5: nightly erasure of applications never admitted a year after their year ends; old form codes deleted.

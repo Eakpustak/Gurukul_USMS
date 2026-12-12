@@ -78,7 +78,10 @@ export const admissionsRepo = {
   async plans(db: Q, yearId: string) {
     const rows = await db.admissionClassPlan.findMany({ where: { yearId } });
     return new Map(
-      rows.map((r) => [r.classId, { seats: r.seats, test: r.test, formFeePaise: r.formFeePaise }]),
+      rows.map((r) => [
+        r.classId,
+        { seats: r.seats, test: r.test, formFeePaise: r.formFeePaise, rteSeats: r.rteSeats },
+      ]),
     );
   },
 
@@ -90,6 +93,7 @@ export const admissionsRepo = {
       seats: number | null;
       test: boolean;
       formFeePaise: number | null;
+      rteSeats: number | null;
       updatedBy: string | null;
     },
   ) {
@@ -120,11 +124,26 @@ export const admissionsRepo = {
    * Seats taken in a class (offered or admitted), counted one move at a time so two offers
    * can't take the last seat.
    */
-  async takenLocked(tx: Tx, yearId: string, classId: string) {
+  async takenLocked(tx: Tx, yearId: string, classId: string, rte?: boolean) {
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`adm_seats:${yearId}:${classId}`}))`;
     return tx.admissionApplication.count({
-      where: { yearId, classId, stage: { in: ['offered', 'admitted'] } },
+      where: {
+        yearId,
+        classId,
+        stage: { in: ['offered', 'admitted'] },
+        ...(rte === undefined ? {} : { rte }),
+      },
     });
+  },
+
+  /** RTE applications offered or admitted, per class of a year (rte.md §13 (3)). */
+  async rteTaken(db: Q, yearId: string) {
+    const rows = await db.admissionApplication.groupBy({
+      by: ['classId'],
+      where: { yearId, rte: true, stage: { in: ['offered', 'admitted'] } },
+      _count: { _all: true },
+    });
+    return new Map(rows.map((r) => [r.classId, r._count._all]));
   },
 
   /**

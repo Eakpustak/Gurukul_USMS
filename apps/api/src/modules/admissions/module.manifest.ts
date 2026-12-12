@@ -8,7 +8,7 @@ export default defineModule<PlatformContext>({
   name: 'Admissions',
   description:
     'Enquiries and applications for the new session, by class, from first call to offer.',
-  version: '0.7.0',
+  version: '0.8.0',
   group: 'lifecycle',
   icon: 'user-plus',
   defaultEnabled: false,
@@ -20,7 +20,7 @@ export default defineModule<PlatformContext>({
     'core.rbac',
     'core.auth',
   ],
-  optionalWith: ['fees'],
+  optionalWith: ['fees', 'rte'],
   pages: 1,
   permissions: [
     { key: ADMISSIONS_PERMISSIONS.read, description: 'See the admissions register' },

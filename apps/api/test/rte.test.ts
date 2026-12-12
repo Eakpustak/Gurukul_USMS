@@ -279,3 +279,134 @@ describe('rte — the RTE register (slice 1)', () => {
     await setModule(t, 'fees', true);
   });
 });
+
+describe('rte — RTE seats in admissions (slice 2)', () => {
+  let classId: string;
+  const apply = (over: object = {}) =>
+    api('POST', '/admissions/applications', office, {
+      yearId: thisYear,
+      classId,
+      firstName: 'Ishaan',
+      lastName: 'Patra',
+      dob: '2020-03-01',
+      gender: 'male',
+      guardianName: 'Rekha Patra',
+      guardianRelation: 'mother',
+      guardianPhone: '9876500001',
+      stage: 'applied',
+      ...over,
+    });
+  const offer = (id: string, token = office, beyondSeats = false) =>
+    api('POST', `/admissions/applications/${id}/stage`, token, {
+      stage: 'offered',
+      ...(beyondSeats ? { beyondSeats } : {}),
+    });
+
+  beforeAll(async () => {
+    await setModule(t, 'admissions', true);
+    classId = (await ok(api('GET', `/academics/classes?yearId=${thisYear}`, admin))).data[0].id;
+  });
+
+  it('the principal keeps RTE seats within a class’s seats', async () => {
+    const put = (rteSeats: number | null, seats: number | null = 3) =>
+      api('PUT', '/admissions/seats', principal, {
+        yearId: thisYear,
+        classes: [{ classId, seats, test: false, rteSeats }],
+      });
+    expect((await put(4)).statusCode).toBe(400);
+    const s = await ok(put(1));
+    expect(s.rteOn).toBe(true);
+    expect(s.classes[0]).toMatchObject({ seats: 3, rteSeats: 1, rteTaken: 0 });
+    // Left out: unchanged.
+    const again = await ok(
+      api('PUT', '/admissions/seats', principal, {
+        yearId: thisYear,
+        classes: [{ classId, seats: 3, test: false }],
+      }),
+    );
+    expect(again.classes[0].rteSeats).toBe(1);
+  });
+
+  it('RTE applications fill only the RTE seats, others only the rest', async () => {
+    const r1 = await ok(
+      apply({ rte: true, rteRef: 'RTE/2026/0777', rteAllottedOn: addDays(TODAY, -5) }),
+      201,
+    );
+    expect(r1.rte).toEqual({ ref: 'RTE/2026/0777', allottedOn: addDays(TODAY, -5) });
+    expect(r1.seats.rte).toEqual({ total: 1, taken: 0 });
+    // Allotment details without the RTE tick are refused.
+    expect((await apply({ rteRef: 'X-1' })).statusCode).toBe(400);
+    const r2 = await ok(apply({ firstName: 'Diya', rte: true }), 201);
+    const g = await Promise.all(
+      ['Anu', 'Bela', 'Charu'].map(async (firstName) => (await ok(apply({ firstName }), 201)).id),
+    );
+
+    await ok(offer(r1.id));
+    const full = await offer(r2.id);
+    expect(full.statusCode).toBe(409);
+    expect(full.json().detail).toMatch(/All 1 RTE seats are taken/);
+    // General seats: 3 − 1 = 2.
+    await ok(offer(g[0]!));
+    await ok(offer(g[1]!));
+    expect((await offer(g[2]!)).json().detail).toMatch(/All 2 general seats are taken/);
+    // The principal can still offer beyond the seats.
+    await ok(offer(r2.id, principal, true));
+    const seats = await ok(api('GET', `/admissions/seats?yearId=${thisYear}`, office));
+    expect(seats.classes[0]).toMatchObject({ rteTaken: 2, offered: 4 });
+
+    // Turning RTE off for an offered application needs a general seat.
+    expect(
+      (await api('PATCH', `/admissions/applications/${r2.id}`, office, { rte: false })).statusCode,
+    ).toBe(409);
+  });
+
+  it('admitting an RTE application puts the student on the RTE register with the concession', async () => {
+    const list = await ok(
+      api('GET', `/admissions/applications?yearId=${thisYear}&stage=offered`, office),
+    );
+    const r1 = list.data.find((a: { firstName: string }) => a.firstName === 'Ishaan');
+    const sectionId = (await ok(api('GET', `/academics/classes?yearId=${thisYear}`, admin))).data[0]
+      .sections[0].id;
+    const admitted = await ok(
+      api('POST', `/admissions/applications/${r1.id}/admit`, admin, {
+        sectionId,
+        gender: 'male',
+        dob: '2020-03-01',
+      }),
+    );
+    expect(admitted.stage).toBe('admitted');
+    const reg = await ok(api('GET', '/rte', office));
+    const row = reg.data.find((s: { studentId: string }) => s.studentId === admitted.studentId);
+    expect(row).toMatchObject({
+      name: 'Ishaan Patra',
+      allottedOn: addDays(TODAY, -5),
+      allotmentRef: 'RTE/2026/0777',
+      note: `Admitted from application ${r1.number}`,
+      concession: 'pending',
+    });
+    // A general application admitted stays off the register.
+    const anu = list.data.find((a: { firstName: string }) => a.firstName === 'Anu');
+    const g = await ok(
+      api('POST', `/admissions/applications/${anu.id}/admit`, admin, {
+        sectionId,
+        gender: 'female',
+        dob: '2020-04-01',
+      }),
+    );
+    expect(
+      (await ok(api('GET', '/rte', office))).data.some(
+        (s: { studentId: string }) => s.studentId === g.studentId,
+      ),
+    ).toBe(false);
+  });
+
+  it('with RTE off, seats are shared and RTE can’t be ticked', async () => {
+    await setModule(t, 'rte', false);
+    const s = await ok(api('GET', `/admissions/seats?yearId=${thisYear}`, office));
+    expect(s.rteOn).toBe(false);
+    expect((await apply({ firstName: 'Esha', rte: true })).statusCode).toBe(409);
+    const a = await ok(apply({ firstName: 'Esha' }), 201);
+    expect(a.seats.rte).toBeNull();
+    await setModule(t, 'rte', true);
+  });
+});

@@ -1251,7 +1251,7 @@ export async function seedDemoSchool(databaseUrl: string, filesDir: string) {
       await api('principal', 'PUT', '/admissions/seats', {
         yearId: next.id,
         classes: [
-          { classId: classOf('1'), seats: 40, test: true, formFeePaise: 50_000 },
+          { classId: classOf('1'), seats: 40, test: true, formFeePaise: 50_000, rteSeats: 10 },
           { classId: classOf('2'), seats: 5, test: false, formFeePaise: 50_000 },
           { classId: classOf('6'), seats: 1, test: false, formFeePaise: 75_000 },
           { classId: classOf('9'), seats: null, test: true, formFeePaise: null },
@@ -1272,6 +1272,8 @@ export async function seedDemoSchool(databaseUrl: string, filesDir: string) {
           ['applied', 'offered', 'withdrawn'],
         ],
         ['Diya', 'Nayak', '9', 'Smita Nayak', '9437000107', ['applied']],
+        // An RTE seat allotted by the state (RTE slice 2).
+        ['Reyansh', 'Jena', '1', 'Kalpana Jena', '9437000108', ['applied', 'offered']],
       ];
       for (const [firstName, lastName, cl, guardianName, guardianPhone, moves] of apps) {
         const a = await api('office', 'POST', '/admissions/applications', {
@@ -1283,6 +1285,9 @@ export async function seedDemoSchool(databaseUrl: string, filesDir: string) {
           guardianRelation: 'mother',
           guardianPhone,
           source: moves.length ? 'walk_in' : 'phone',
+          ...(firstName === 'Reyansh'
+            ? { rte: true, rteRef: 'RTE/OD/2026/04417', rteAllottedOn: addDays(today, -3) }
+            : {}),
         });
         for (const stage of moves)
           await api('office', 'POST', `/admissions/applications/${a.id}/stage`, {
@@ -1292,7 +1297,7 @@ export async function seedDemoSchool(databaseUrl: string, filesDir: string) {
           });
         // Form fees taken at the counter (slice 6) for those who applied in person.
         // (Class 9 has no form fee.)
-        if (moves.length && !moves.includes('withdrawn') && cl !== '9')
+        if (moves.length && !moves.includes('withdrawn') && cl !== '9' && firstName !== 'Reyansh')
           await api('office', 'POST', `/admissions/applications/${a.id}/form-fee`, {
             mode: firstName === 'Kabir' ? 'upi' : 'cash',
             idempotencyKey: randomUUID(),
