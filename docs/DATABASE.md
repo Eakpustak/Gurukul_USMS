@@ -145,6 +145,8 @@ Constraints: `fees_payments.idempotency_key` unique; **receipts never hard-delet
 
 **Slice 4 (migration `admission_form`):** `adm_applications.consent_text`, `consented_at` (check both or neither; check online ⇒ consent). `adm_settings(id, school_id unique, form_enabled, form_year_id → academic_years restrict (check: set when enabled), intro, consent_text, updated_by, timestamps)`. `adm_form_codes(id, school_id, phone (check 10 digits), code_hash (HMAC-SHA256), attempts, expires_at, used_at, ip, created_at)`, indexes (school, phone, created_at), (school, ip, created_at). Both with RLS.
 
+**Slice 6 (migration `admission_form_fee`):** `adm_class_plans.form_fee_paise` (null = none; check 100 – 1,00,00,000 paise). The form fee receipt is a `fees_payments` row: `student_id` nullable, `purpose` check `fees | admission_form` (fees ⇔ student; admission_form ⇒ no student, `application_id`, `for_text`, mode cash/upi/card/online), `received_from`, `for_text`; partial unique (school_id, application_id) where admission_form and paid; guard trigger fixes them.
+
 **Slice 5 (migration `admission_erasure`):** `adm_applications.erased_at`; `first_name`, `guardian_name`, `guardian_relation`, `guardian_phone` become nullable. Check `adm_applications_details`: not erased ⇒ those four are set. Check `adm_applications_erased`: erased ⇒ stage isn't admitted and every child / parent column, `note` and `stage_note` are null. The daily job `admissions.erase` fills it a year after the year's end date and deletes `adm_form_codes` older than 30 days.
 
 ### diary (`dia_*`)

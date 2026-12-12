@@ -38534,33 +38534,72 @@
                             ]
                           },
                           "student": {
-                            "type": "object",
-                            "properties": {
-                              "id": {
-                                "type": "string",
-                                "format": "uuid",
-                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                  },
+                                  "name": {
+                                    "type": "string"
+                                  },
+                                  "admissionNo": {
+                                    "type": "string"
+                                  },
+                                  "classLabel": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "name",
+                                  "admissionNo",
+                                  "classLabel"
+                                ],
+                                "additionalProperties": false
                               },
-                              "name": {
-                                "type": "string"
-                              },
-                              "admissionNo": {
-                                "type": "string"
-                              },
-                              "classLabel": {
-                                "type": [
-                                  "string",
-                                  "null"
-                                ]
+                              {
+                                "type": "null"
                               }
-                            },
-                            "required": [
-                              "id",
-                              "name",
-                              "admissionNo",
-                              "classLabel"
-                            ],
-                            "additionalProperties": false
+                            ]
+                          },
+                          "form": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "applicationId": {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                  },
+                                  "forText": {
+                                    "type": "string"
+                                  },
+                                  "receivedFrom": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "applicationId",
+                                  "forText",
+                                  "receivedFrom"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
                           },
                           "yearId": {
                             "type": "string",
@@ -38799,6 +38838,7 @@
                           "id",
                           "receiptNo",
                           "student",
+                          "form",
                           "yearId",
                           "mode",
                           "amountPaise",
@@ -38977,33 +39017,72 @@
                       ]
                     },
                     "student": {
-                      "type": "object",
-                      "properties": {
-                        "id": {
-                          "type": "string",
-                          "format": "uuid",
-                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            },
+                            "name": {
+                              "type": "string"
+                            },
+                            "admissionNo": {
+                              "type": "string"
+                            },
+                            "classLabel": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "name",
+                            "admissionNo",
+                            "classLabel"
+                          ],
+                          "additionalProperties": false
                         },
-                        "name": {
-                          "type": "string"
-                        },
-                        "admissionNo": {
-                          "type": "string"
-                        },
-                        "classLabel": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
+                        {
+                          "type": "null"
                         }
-                      },
-                      "required": [
-                        "id",
-                        "name",
-                        "admissionNo",
-                        "classLabel"
-                      ],
-                      "additionalProperties": false
+                      ]
+                    },
+                    "form": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "applicationId": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            },
+                            "forText": {
+                              "type": "string"
+                            },
+                            "receivedFrom": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "applicationId",
+                            "forText",
+                            "receivedFrom"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     },
                     "yearId": {
                       "type": "string",
@@ -39242,6 +39321,7 @@
                     "id",
                     "receiptNo",
                     "student",
+                    "form",
                     "yearId",
                     "mode",
                     "amountPaise",
@@ -39313,33 +39393,72 @@
                       ]
                     },
                     "student": {
-                      "type": "object",
-                      "properties": {
-                        "id": {
-                          "type": "string",
-                          "format": "uuid",
-                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            },
+                            "name": {
+                              "type": "string"
+                            },
+                            "admissionNo": {
+                              "type": "string"
+                            },
+                            "classLabel": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "name",
+                            "admissionNo",
+                            "classLabel"
+                          ],
+                          "additionalProperties": false
                         },
-                        "name": {
-                          "type": "string"
-                        },
-                        "admissionNo": {
-                          "type": "string"
-                        },
-                        "classLabel": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
+                        {
+                          "type": "null"
                         }
-                      },
-                      "required": [
-                        "id",
-                        "name",
-                        "admissionNo",
-                        "classLabel"
-                      ],
-                      "additionalProperties": false
+                      ]
+                    },
+                    "form": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "applicationId": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            },
+                            "forText": {
+                              "type": "string"
+                            },
+                            "receivedFrom": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "applicationId",
+                            "forText",
+                            "receivedFrom"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     },
                     "yearId": {
                       "type": "string",
@@ -39578,6 +39697,7 @@
                     "id",
                     "receiptNo",
                     "student",
+                    "form",
                     "yearId",
                     "mode",
                     "amountPaise",
@@ -39649,33 +39769,72 @@
                       ]
                     },
                     "student": {
-                      "type": "object",
-                      "properties": {
-                        "id": {
-                          "type": "string",
-                          "format": "uuid",
-                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            },
+                            "name": {
+                              "type": "string"
+                            },
+                            "admissionNo": {
+                              "type": "string"
+                            },
+                            "classLabel": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "name",
+                            "admissionNo",
+                            "classLabel"
+                          ],
+                          "additionalProperties": false
                         },
-                        "name": {
-                          "type": "string"
-                        },
-                        "admissionNo": {
-                          "type": "string"
-                        },
-                        "classLabel": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
+                        {
+                          "type": "null"
                         }
-                      },
-                      "required": [
-                        "id",
-                        "name",
-                        "admissionNo",
-                        "classLabel"
-                      ],
-                      "additionalProperties": false
+                      ]
+                    },
+                    "form": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "applicationId": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            },
+                            "forText": {
+                              "type": "string"
+                            },
+                            "receivedFrom": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "applicationId",
+                            "forText",
+                            "receivedFrom"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     },
                     "yearId": {
                       "type": "string",
@@ -39951,6 +40110,7 @@
                     "id",
                     "receiptNo",
                     "student",
+                    "form",
                     "yearId",
                     "mode",
                     "amountPaise",
@@ -40026,33 +40186,72 @@
                       ]
                     },
                     "student": {
-                      "type": "object",
-                      "properties": {
-                        "id": {
-                          "type": "string",
-                          "format": "uuid",
-                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            },
+                            "name": {
+                              "type": "string"
+                            },
+                            "admissionNo": {
+                              "type": "string"
+                            },
+                            "classLabel": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "name",
+                            "admissionNo",
+                            "classLabel"
+                          ],
+                          "additionalProperties": false
                         },
-                        "name": {
-                          "type": "string"
-                        },
-                        "admissionNo": {
-                          "type": "string"
-                        },
-                        "classLabel": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
+                        {
+                          "type": "null"
                         }
-                      },
-                      "required": [
-                        "id",
-                        "name",
-                        "admissionNo",
-                        "classLabel"
-                      ],
-                      "additionalProperties": false
+                      ]
+                    },
+                    "form": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "applicationId": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            },
+                            "forText": {
+                              "type": "string"
+                            },
+                            "receivedFrom": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "applicationId",
+                            "forText",
+                            "receivedFrom"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     },
                     "yearId": {
                       "type": "string",
@@ -40291,6 +40490,7 @@
                     "id",
                     "receiptNo",
                     "student",
+                    "form",
                     "yearId",
                     "mode",
                     "amountPaise",
@@ -40385,33 +40585,72 @@
                       ]
                     },
                     "student": {
-                      "type": "object",
-                      "properties": {
-                        "id": {
-                          "type": "string",
-                          "format": "uuid",
-                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            },
+                            "name": {
+                              "type": "string"
+                            },
+                            "admissionNo": {
+                              "type": "string"
+                            },
+                            "classLabel": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "name",
+                            "admissionNo",
+                            "classLabel"
+                          ],
+                          "additionalProperties": false
                         },
-                        "name": {
-                          "type": "string"
-                        },
-                        "admissionNo": {
-                          "type": "string"
-                        },
-                        "classLabel": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
+                        {
+                          "type": "null"
                         }
-                      },
-                      "required": [
-                        "id",
-                        "name",
-                        "admissionNo",
-                        "classLabel"
-                      ],
-                      "additionalProperties": false
+                      ]
+                    },
+                    "form": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "applicationId": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            },
+                            "forText": {
+                              "type": "string"
+                            },
+                            "receivedFrom": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "applicationId",
+                            "forText",
+                            "receivedFrom"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     },
                     "yearId": {
                       "type": "string",
@@ -40650,6 +40889,7 @@
                     "id",
                     "receiptNo",
                     "student",
+                    "form",
                     "yearId",
                     "mode",
                     "amountPaise",
@@ -40741,33 +40981,72 @@
                       ]
                     },
                     "student": {
-                      "type": "object",
-                      "properties": {
-                        "id": {
-                          "type": "string",
-                          "format": "uuid",
-                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            },
+                            "name": {
+                              "type": "string"
+                            },
+                            "admissionNo": {
+                              "type": "string"
+                            },
+                            "classLabel": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "name",
+                            "admissionNo",
+                            "classLabel"
+                          ],
+                          "additionalProperties": false
                         },
-                        "name": {
-                          "type": "string"
-                        },
-                        "admissionNo": {
-                          "type": "string"
-                        },
-                        "classLabel": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
+                        {
+                          "type": "null"
                         }
-                      },
-                      "required": [
-                        "id",
-                        "name",
-                        "admissionNo",
-                        "classLabel"
-                      ],
-                      "additionalProperties": false
+                      ]
+                    },
+                    "form": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "applicationId": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            },
+                            "forText": {
+                              "type": "string"
+                            },
+                            "receivedFrom": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "applicationId",
+                            "forText",
+                            "receivedFrom"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     },
                     "yearId": {
                       "type": "string",
@@ -41006,6 +41285,7 @@
                     "id",
                     "receiptNo",
                     "student",
+                    "form",
                     "yearId",
                     "mode",
                     "amountPaise",
@@ -41077,33 +41357,72 @@
                       ]
                     },
                     "student": {
-                      "type": "object",
-                      "properties": {
-                        "id": {
-                          "type": "string",
-                          "format": "uuid",
-                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            },
+                            "name": {
+                              "type": "string"
+                            },
+                            "admissionNo": {
+                              "type": "string"
+                            },
+                            "classLabel": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "name",
+                            "admissionNo",
+                            "classLabel"
+                          ],
+                          "additionalProperties": false
                         },
-                        "name": {
-                          "type": "string"
-                        },
-                        "admissionNo": {
-                          "type": "string"
-                        },
-                        "classLabel": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
+                        {
+                          "type": "null"
                         }
-                      },
-                      "required": [
-                        "id",
-                        "name",
-                        "admissionNo",
-                        "classLabel"
-                      ],
-                      "additionalProperties": false
+                      ]
+                    },
+                    "form": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "applicationId": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            },
+                            "forText": {
+                              "type": "string"
+                            },
+                            "receivedFrom": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "applicationId",
+                            "forText",
+                            "receivedFrom"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     },
                     "yearId": {
                       "type": "string",
@@ -41342,6 +41661,7 @@
                     "id",
                     "receiptNo",
                     "student",
+                    "form",
                     "yearId",
                     "mode",
                     "amountPaise",
@@ -45146,33 +45466,72 @@
                       ]
                     },
                     "student": {
-                      "type": "object",
-                      "properties": {
-                        "id": {
-                          "type": "string",
-                          "format": "uuid",
-                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            },
+                            "name": {
+                              "type": "string"
+                            },
+                            "admissionNo": {
+                              "type": "string"
+                            },
+                            "classLabel": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "name",
+                            "admissionNo",
+                            "classLabel"
+                          ],
+                          "additionalProperties": false
                         },
-                        "name": {
-                          "type": "string"
-                        },
-                        "admissionNo": {
-                          "type": "string"
-                        },
-                        "classLabel": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
+                        {
+                          "type": "null"
                         }
-                      },
-                      "required": [
-                        "id",
-                        "name",
-                        "admissionNo",
-                        "classLabel"
-                      ],
-                      "additionalProperties": false
+                      ]
+                    },
+                    "form": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "applicationId": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            },
+                            "forText": {
+                              "type": "string"
+                            },
+                            "receivedFrom": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "applicationId",
+                            "forText",
+                            "receivedFrom"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     },
                     "yearId": {
                       "type": "string",
@@ -45448,6 +45807,7 @@
                     "id",
                     "receiptNo",
                     "student",
+                    "form",
                     "yearId",
                     "mode",
                     "amountPaise",
@@ -74656,6 +75016,73 @@
                               }
                             ]
                           },
+                          "formFee": {
+                            "type": "object",
+                            "properties": {
+                              "amountPaise": {
+                                "anyOf": [
+                                  {
+                                    "type": "integer",
+                                    "minimum": -9007199254740991,
+                                    "maximum": 9007199254740991
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "receipt": {
+                                "anyOf": [
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "paymentId": {
+                                        "type": "string",
+                                        "format": "uuid",
+                                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                      },
+                                      "receiptNo": {
+                                        "type": "string"
+                                      },
+                                      "amountPaise": {
+                                        "type": "integer",
+                                        "minimum": -9007199254740991,
+                                        "maximum": 9007199254740991
+                                      },
+                                      "mode": {
+                                        "type": "string",
+                                        "enum": [
+                                          "cash",
+                                          "upi",
+                                          "card",
+                                          "online"
+                                        ]
+                                      },
+                                      "paidAt": {
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "paymentId",
+                                      "receiptNo",
+                                      "amountPaise",
+                                      "mode",
+                                      "paidAt"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              }
+                            },
+                            "required": [
+                              "amountPaise",
+                              "receipt"
+                            ],
+                            "additionalProperties": false
+                          },
                           "consent": {
                             "anyOf": [
                               {
@@ -74708,6 +75135,7 @@
                           "moves",
                           "seats",
                           "studentId",
+                          "formFee",
                           "consent",
                           "createdAt"
                         ],
@@ -75112,6 +75540,73 @@
                         }
                       ]
                     },
+                    "formFee": {
+                      "type": "object",
+                      "properties": {
+                        "amountPaise": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "receipt": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "paymentId": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                },
+                                "receiptNo": {
+                                  "type": "string"
+                                },
+                                "amountPaise": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                "mode": {
+                                  "type": "string",
+                                  "enum": [
+                                    "cash",
+                                    "upi",
+                                    "card",
+                                    "online"
+                                  ]
+                                },
+                                "paidAt": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "paymentId",
+                                "receiptNo",
+                                "amountPaise",
+                                "mode",
+                                "paidAt"
+                              ],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "amountPaise",
+                        "receipt"
+                      ],
+                      "additionalProperties": false
+                    },
                     "consent": {
                       "anyOf": [
                         {
@@ -75164,6 +75659,7 @@
                     "moves",
                     "seats",
                     "studentId",
+                    "formFee",
                     "consent",
                     "createdAt"
                   ],
@@ -75405,6 +75901,73 @@
                         }
                       ]
                     },
+                    "formFee": {
+                      "type": "object",
+                      "properties": {
+                        "amountPaise": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "receipt": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "paymentId": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                },
+                                "receiptNo": {
+                                  "type": "string"
+                                },
+                                "amountPaise": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                "mode": {
+                                  "type": "string",
+                                  "enum": [
+                                    "cash",
+                                    "upi",
+                                    "card",
+                                    "online"
+                                  ]
+                                },
+                                "paidAt": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "paymentId",
+                                "receiptNo",
+                                "amountPaise",
+                                "mode",
+                                "paidAt"
+                              ],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "amountPaise",
+                        "receipt"
+                      ],
+                      "additionalProperties": false
+                    },
                     "consent": {
                       "anyOf": [
                         {
@@ -75457,6 +76020,7 @@
                     "moves",
                     "seats",
                     "studentId",
+                    "formFee",
                     "consent",
                     "createdAt"
                   ],
@@ -75774,6 +76338,73 @@
                         }
                       ]
                     },
+                    "formFee": {
+                      "type": "object",
+                      "properties": {
+                        "amountPaise": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "receipt": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "paymentId": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                },
+                                "receiptNo": {
+                                  "type": "string"
+                                },
+                                "amountPaise": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                "mode": {
+                                  "type": "string",
+                                  "enum": [
+                                    "cash",
+                                    "upi",
+                                    "card",
+                                    "online"
+                                  ]
+                                },
+                                "paidAt": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "paymentId",
+                                "receiptNo",
+                                "amountPaise",
+                                "mode",
+                                "paidAt"
+                              ],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "amountPaise",
+                        "receipt"
+                      ],
+                      "additionalProperties": false
+                    },
                     "consent": {
                       "anyOf": [
                         {
@@ -75826,6 +76457,7 @@
                     "moves",
                     "seats",
                     "studentId",
+                    "formFee",
                     "consent",
                     "createdAt"
                   ],
@@ -76105,6 +76737,73 @@
                         }
                       ]
                     },
+                    "formFee": {
+                      "type": "object",
+                      "properties": {
+                        "amountPaise": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "receipt": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "paymentId": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                },
+                                "receiptNo": {
+                                  "type": "string"
+                                },
+                                "amountPaise": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                "mode": {
+                                  "type": "string",
+                                  "enum": [
+                                    "cash",
+                                    "upi",
+                                    "card",
+                                    "online"
+                                  ]
+                                },
+                                "paidAt": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "paymentId",
+                                "receiptNo",
+                                "amountPaise",
+                                "mode",
+                                "paidAt"
+                              ],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "amountPaise",
+                        "receipt"
+                      ],
+                      "additionalProperties": false
+                    },
                     "consent": {
                       "anyOf": [
                         {
@@ -76157,6 +76856,7 @@
                     "moves",
                     "seats",
                     "studentId",
+                    "formFee",
                     "consent",
                     "createdAt"
                   ],
@@ -76456,6 +77156,73 @@
                         }
                       ]
                     },
+                    "formFee": {
+                      "type": "object",
+                      "properties": {
+                        "amountPaise": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "receipt": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "paymentId": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                },
+                                "receiptNo": {
+                                  "type": "string"
+                                },
+                                "amountPaise": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                "mode": {
+                                  "type": "string",
+                                  "enum": [
+                                    "cash",
+                                    "upi",
+                                    "card",
+                                    "online"
+                                  ]
+                                },
+                                "paidAt": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "paymentId",
+                                "receiptNo",
+                                "amountPaise",
+                                "mode",
+                                "paidAt"
+                              ],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "amountPaise",
+                        "receipt"
+                      ],
+                      "additionalProperties": false
+                    },
                     "consent": {
                       "anyOf": [
                         {
@@ -76508,6 +77275,408 @@
                     "moves",
                     "seats",
                     "studentId",
+                    "formFee",
+                    "consent",
+                    "createdAt"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admissions/applications/{id}/form-fee": {
+      "post": {
+        "summary": "Take the class’s admission form fee at the counter (needs fees:payment:collect)",
+        "tags": [
+          "admissions"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "mode": {
+                    "type": "string",
+                    "enum": [
+                      "cash",
+                      "upi",
+                      "card"
+                    ]
+                  },
+                  "reference": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 60
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "idempotencyKey": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                  }
+                },
+                "required": [
+                  "mode",
+                  "idempotencyKey"
+                ]
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "number": {
+                      "type": "string"
+                    },
+                    "yearId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "classId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "classLabel": {
+                      "type": "string"
+                    },
+                    "stage": {
+                      "type": "string",
+                      "enum": [
+                        "enquiry",
+                        "applied",
+                        "test",
+                        "offered",
+                        "admitted",
+                        "waitlisted",
+                        "rejected",
+                        "withdrawn"
+                      ]
+                    },
+                    "source": {
+                      "type": "string",
+                      "enum": [
+                        "walk_in",
+                        "phone",
+                        "online"
+                      ]
+                    },
+                    "firstName": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "erasedAt": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "lastName": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "dob": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "gender": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "male",
+                            "female",
+                            "other"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "previousSchool": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "guardianName": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "guardianRelation": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "father",
+                            "mother",
+                            "guardian",
+                            "grandparent",
+                            "other"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "guardianPhone": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "guardianEmail": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "note": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "stageNote": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "stageChangedAt": {
+                      "type": "string"
+                    },
+                    "stageChangedBy": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "moves": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "enquiry",
+                          "applied",
+                          "test",
+                          "offered",
+                          "admitted",
+                          "waitlisted",
+                          "rejected",
+                          "withdrawn"
+                        ]
+                      }
+                    },
+                    "seats": {
+                      "type": "object",
+                      "properties": {
+                        "total": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "offered": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "admitted": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        }
+                      },
+                      "required": [
+                        "total",
+                        "offered",
+                        "admitted"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "studentId": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "formFee": {
+                      "type": "object",
+                      "properties": {
+                        "amountPaise": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "receipt": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "paymentId": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                },
+                                "receiptNo": {
+                                  "type": "string"
+                                },
+                                "amountPaise": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                "mode": {
+                                  "type": "string",
+                                  "enum": [
+                                    "cash",
+                                    "upi",
+                                    "card",
+                                    "online"
+                                  ]
+                                },
+                                "paidAt": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "paymentId",
+                                "receiptNo",
+                                "amountPaise",
+                                "mode",
+                                "paidAt"
+                              ],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "amountPaise",
+                        "receipt"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "consent": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "text": {
+                              "type": "string"
+                            },
+                            "at": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "text",
+                            "at"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "createdAt": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "number",
+                    "yearId",
+                    "classId",
+                    "classLabel",
+                    "stage",
+                    "source",
+                    "firstName",
+                    "erasedAt",
+                    "lastName",
+                    "dob",
+                    "gender",
+                    "previousSchool",
+                    "guardianName",
+                    "guardianRelation",
+                    "guardianPhone",
+                    "guardianEmail",
+                    "note",
+                    "stageNote",
+                    "stageChangedAt",
+                    "stageChangedBy",
+                    "moves",
+                    "seats",
+                    "studentId",
+                    "formFee",
                     "consent",
                     "createdAt"
                   ],
@@ -77022,6 +78191,18 @@
                           "test": {
                             "type": "boolean"
                           },
+                          "formFeePaise": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
                           "offered": {
                             "type": "integer",
                             "minimum": -9007199254740991,
@@ -77048,6 +78229,7 @@
                           "label",
                           "seats",
                           "test",
+                          "formFeePaise",
                           "offered",
                           "admitted",
                           "waitlisted",
@@ -77112,6 +78294,18 @@
                         },
                         "test": {
                           "type": "boolean"
+                        },
+                        "formFeePaise": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "minimum": 100,
+                              "maximum": 10000000
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
                         }
                       },
                       "required": [
@@ -77174,6 +78368,18 @@
                           "test": {
                             "type": "boolean"
                           },
+                          "formFeePaise": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
                           "offered": {
                             "type": "integer",
                             "minimum": -9007199254740991,
@@ -77200,6 +78406,7 @@
                           "label",
                           "seats",
                           "test",
+                          "formFeePaise",
                           "offered",
                           "admitted",
                           "waitlisted",

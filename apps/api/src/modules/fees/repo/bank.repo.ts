@@ -110,6 +110,7 @@ export const bankRepo = {
         reference: true,
         paidAt: true,
         studentId: true,
+        forText: true,
         academicYearId: true,
       },
     });
@@ -128,6 +129,7 @@ export const bankRepo = {
         paidAt: true,
         status: true,
         studentId: true,
+        forText: true,
         academicYearId: true,
       },
     });

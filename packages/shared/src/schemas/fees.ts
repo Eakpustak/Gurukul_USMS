@@ -963,12 +963,19 @@ export const FeePaymentSchema = z.object({
   id: z.uuid(),
   /** Set when the payment counts (cash/UPI/card at once; cheque/transfer when cleared). */
   receiptNo: z.string().nullable(),
-  student: z.object({
-    id: z.uuid(),
-    name: z.string(),
-    admissionNo: z.string(),
-    classLabel: z.string().nullable(),
-  }),
+  /** The student it is for; null for an admission form fee (`form`). */
+  student: z
+    .object({
+      id: z.uuid(),
+      name: z.string(),
+      admissionNo: z.string(),
+      classLabel: z.string().nullable(),
+    })
+    .nullable(),
+  /** An admission form fee (admissions.md §13 (29)): the application, what for, who paid. */
+  form: z
+    .object({ applicationId: z.uuid(), forText: z.string(), receivedFrom: z.string().nullable() })
+    .nullable(),
   yearId: z.uuid(),
   mode: z.enum(PAYMENT_MODES),
   amountPaise: z.number().int(),

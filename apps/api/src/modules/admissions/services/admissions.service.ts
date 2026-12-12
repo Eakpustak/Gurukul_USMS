@@ -14,6 +14,8 @@ import {
   type AdmissionStage,
   type Application,
   type ApplicationAdmitSchema,
+  type ApplicationFormFeeSchema,
+  FEES_PERMISSIONS,
   type ApplicationCreateSchema,
   type ApplicationList,
   type ApplicationListQuerySchema,
@@ -27,6 +29,7 @@ import type { AuditRequestMeta, PlatformContext, Principal } from '../../../plat
 import { AppError, errors } from '../../../platform/errors/index.js';
 import { listYearClasses } from '../../academics/index.js';
 import { getAcademicYear, listAcademicYears } from '../../core-settings/index.js';
+import { formFeeReceipts, takeFormFee } from '../../fees/index.js';
 import { admitStudent } from '../../students/index.js';
 import {
   admissionsRepo,
@@ -41,6 +44,7 @@ type Move = z.output<typeof ApplicationMoveSchema>;
 type ListQuery = z.output<typeof ApplicationListQuerySchema>;
 type SeatsPut = z.output<typeof SeatsPutSchema>;
 type Admit = z.output<typeof ApplicationAdmitSchema>;
+type FormFee = z.output<typeof ApplicationFormFeeSchema>;
 
 const invalid = (path: string, message: string) =>
   new AppError('VALIDATION_ERROR', 400, message, { errors: [{ path, message }] });
@@ -89,6 +93,12 @@ export function admissionsService(ctx: PlatformContext) {
 
   async function view(rows: ApplicationRow[]): Promise<Application[]> {
     const years = [...new Set(rows.map((r) => r.yearId))];
+    const receipts = ctx.registry.isEnabled('fees')
+      ? await formFeeReceipts(
+          ctx,
+          rows.map((r) => r.id),
+        )
+      : new Map<string, Application['formFee']['receipt'] & object>();
     const [names, ...perYear] = await Promise.all([
       admissionsRepo.names(
         ctx.db,
@@ -132,6 +142,10 @@ export function admissionsService(ctx: PlatformContext) {
           admitted: counts.get(r.classId)?.get('admitted') ?? 0,
         },
         studentId: r.studentId,
+        formFee: {
+          amountPaise: plan?.formFeePaise ?? null,
+          receipt: receipts.get(r.id) ?? null,
+        },
         consent:
           r.consentText && r.consentedAt
             ? { text: r.consentText, at: r.consentedAt.toISOString() }
@@ -405,6 +419,41 @@ export function admissionsService(ctx: PlatformContext) {
       return one(id);
     },
 
+    /**
+     * Take the class's admission form fee at the counter (§13 (28)–(29)): a fees receipt from
+     * the application's year series in the collector's day book. Needs `fees:payment:collect`.
+     */
+    async takeFormFee(who: Principal, id: string, body: FormFee, meta: AuditRequestMeta) {
+      if (!scopeFor(who, FEES_PERMISSIONS.paymentCollect))
+        throw errors.forbidden(FEES_PERMISSIONS.paymentCollect);
+      if (!ctx.registry.isEnabled('fees'))
+        throw errors.conflict('Fees is off for this school, so form fees can’t be taken.');
+      const a = await admissionsRepo.find(ctx.db, id);
+      if (!a) throw errors.notFound('Application');
+      if (a.erasedAt) throw erasedAlready();
+      if (['admitted', 'rejected', 'withdrawn'].includes(a.stage))
+        throw errors.conflict('The form fee is taken while the application is open.');
+      const fee = (await admissionsRepo.plans(ctx.db, a.yearId)).get(a.classId)?.formFeePaise;
+      if (!fee) throw errors.conflict('No form fee is set for this class.');
+      const year = await getAcademicYear(ctx.db, a.yearId);
+      const label = classLabel(a.schoolClass.name, a.schoolClass.stream);
+      await takeFormFee(
+        ctx,
+        {
+          applicationId: a.id,
+          yearId: a.yearId,
+          amountPaise: fee,
+          mode: body.mode,
+          reference: body.reference,
+          receivedFrom: a.guardianName!,
+          forText: `Admission form fee · ${applicationNo(a.seq)} · ${label}, ${year?.label ?? ''}`,
+          idempotencyKey: body.idempotencyKey,
+        },
+        meta,
+      );
+      return one(id);
+    },
+
     async seats(who: Principal, yearId: string): Promise<Seats> {
       const years = await openYears();
       if (!years.some((y) => y.id === yearId)) throw errors.notFound('Academic year');
@@ -423,6 +472,7 @@ export function admissionsService(ctx: PlatformContext) {
             label: c.label,
             seats: plans.get(c.id)?.seats ?? null,
             test: plans.get(c.id)?.test ?? false,
+            formFeePaise: plans.get(c.id)?.formFeePaise ?? null,
             offered: n('offered'),
             admitted: n('admitted'),
             waitlisted: n('waitlisted'),
@@ -443,14 +493,27 @@ export function admissionsService(ctx: PlatformContext) {
       });
       await ctx.db.$transaction(async (tx) => {
         const before = await admissionsRepo.plans(tx, body.yearId);
-        const changed = body.classes.filter((c) => {
+        // A form fee left out stays as it is.
+        const wanted = body.classes.map((c) => ({
+          ...c,
+          formFeePaise:
+            c.formFeePaise === undefined
+              ? (before.get(c.classId)?.formFeePaise ?? null)
+              : c.formFeePaise,
+        }));
+        const changed = wanted.filter((c) => {
           const b = before.get(c.classId);
-          return (b?.seats ?? null) !== c.seats || (b?.test ?? false) !== c.test;
+          return (
+            (b?.seats ?? null) !== c.seats ||
+            (b?.test ?? false) !== c.test ||
+            (b?.formFeePaise ?? null) !== c.formFeePaise
+          );
         });
         for (const c of changed)
           await admissionsRepo.upsertPlan(tx, body.yearId, c.classId, {
             seats: c.seats,
             test: c.test,
+            formFeePaise: c.formFeePaise,
             updatedBy: meta.actorId,
           });
         if (changed.length)
@@ -463,6 +526,7 @@ export function admissionsService(ctx: PlatformContext) {
                 classId: c.classId,
                 seats: before.get(c.classId)?.seats ?? null,
                 test: before.get(c.classId)?.test ?? false,
+                formFeePaise: before.get(c.classId)?.formFeePaise ?? null,
               })),
             },
             after: { classes: changed },

@@ -5,6 +5,7 @@ import {
   AdmissionOptionsSchema,
   ApplicationAdmitSchema,
   ApplicationCreateSchema,
+  ApplicationFormFeeSchema,
   ApplicationIdParamsSchema,
   ApplicationListQuerySchema,
   ApplicationListSchema,
@@ -148,6 +149,21 @@ export async function admissionsRoutes(app: FastifyInstance, ctx: PlatformContex
       },
     },
     (req) => svc.admit(req.principal!, req.params.id, req.body, auditMeta(req)),
+  );
+
+  r.post(
+    '/applications/:id/form-fee',
+    {
+      ...write,
+      schema: {
+        tags,
+        summary: 'Take the class’s admission form fee at the counter (needs fees:payment:collect)',
+        params: ApplicationIdParamsSchema,
+        body: ApplicationFormFeeSchema,
+        response: { 200: ApplicationSchema },
+      },
+    },
+    (req) => svc.takeFormFee(req.principal!, req.params.id, req.body, auditMeta(req)),
   );
 
   r.get(

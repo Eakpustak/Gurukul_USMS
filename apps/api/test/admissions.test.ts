@@ -366,7 +366,9 @@ describe('admissions — seats and the test stage per class (slice 2)', () => {
       where: { action: 'admissions.seats.update' },
       orderBy: { at: 'desc' },
     });
-    expect(audit.after).toEqual({ classes: [{ classId: cls.next1, seats: 1, test: true }] });
+    expect(audit.after).toEqual({
+      classes: [{ classId: cls.next1, seats: 1, test: true, formFeePaise: null }],
+    });
   });
 
   it('Test / interview only where the class has it', async () => {
@@ -896,5 +898,128 @@ describe('admissions — erasure a year after the year ends (slice 5)', () => {
     const kept = await code(29);
     await run();
     expect((await t.db.admissionFormCode.findMany()).map((c) => c.id)).toEqual([kept.id]);
+  });
+});
+
+describe('admissions — form fee at the counter (slice 6)', () => {
+  let id: string;
+  let number: string;
+  let key = randomUUID();
+  const take = (token: string, body: object = {}, appId = id) =>
+    api('POST', `/admissions/applications/${appId}/form-fee`, token, {
+      mode: 'cash',
+      idempotencyKey: key,
+      ...body,
+    });
+
+  beforeAll(async () => {
+    await setModule(t, 'fees', true);
+    const a = await ok(
+      api(
+        'POST',
+        '/admissions/applications',
+        office,
+        enquiry({ firstName: 'Form', lastName: 'Fee' }),
+      ),
+      201,
+    );
+    id = a.id;
+    number = a.number;
+  });
+  afterAll(() => setModule(t, 'fees', false));
+
+  it('the principal sets a form fee per class beside the seats; left out it stays', async () => {
+    expect((await take(office)).statusCode).toBe(409); // no form fee set yet
+    const put = (classes: object[]) =>
+      api('PUT', '/admissions/seats', principal, { yearId: nextYear, classes });
+    expect(
+      await paths(put([{ classId: cls.next1, seats: null, test: true, formFeePaise: 50 }])),
+    ).toEqual(['classes.0.formFeePaise']);
+    await ok(put([{ classId: cls.next1, seats: null, test: true, formFeePaise: 50_000 }]));
+    const s = await ok(put([{ classId: cls.next1, seats: null, test: true }]));
+    expect(s.classes.find((c: { classId: string }) => c.classId === cls.next1)).toMatchObject({
+      formFeePaise: 50_000,
+      test: true,
+    });
+    const a = await ok(api('GET', `/admissions/applications/${id}`, office));
+    expect(a.formFee).toEqual({ amountPaise: 50_000, receipt: null });
+  });
+
+  it('the office takes it: a receipt from the year’s series, in their day book', async () => {
+    // Needs fees:payment:collect too: the principal and teachers can't.
+    expect((await take(principal)).statusCode).toBe(403);
+    expect((await take(teacher)).statusCode).toBe(403);
+    const a = await ok(take(office));
+    const r = a.formFee.receipt;
+    expect(r).toMatchObject({ amountPaise: 50_000, mode: 'cash' });
+    const nextLabel = (await ok(api('GET', '/admissions/options', office))).years[1].label;
+    expect(r.receiptNo.startsWith(`${nextLabel}/`)).toBe(true);
+    // A retry with the same key gives the same receipt; a new attempt is refused.
+    expect((await ok(take(office))).formFee.receipt.receiptNo).toBe(r.receiptNo);
+    key = randomUUID();
+    expect((await take(office)).statusCode).toBe(409);
+
+    const receipt = await ok(api('GET', `/fees/payments/${r.paymentId}/receipt`, office));
+    expect(receipt).toMatchObject({
+      student: null,
+      allocations: [],
+      creditPaise: 0,
+      balancePaise: 0,
+      form: { applicationId: id, receivedFrom: 'Sunita Mishra' },
+    });
+    expect(receipt.form.forText).toBe(`Admission form fee · ${number} · Class 1, ${nextLabel}`);
+    expect(receipt.form.forText).not.toContain('Form'); // no child's name
+
+    const book = await ok(api('GET', `/fees/cashbook?day=${TODAY}`, office));
+    expect(book.mine).toMatchObject({ cashInPaise: 50_000 });
+    const rep = await ok(
+      api('GET', `/fees/reports/collection?from=${TODAY}&to=${TODAY}`, accountant),
+    );
+    expect(rep.byClass).toContainEqual(
+      expect.objectContaining({ key: 'admission_form', label: 'Admission forms', paise: 50_000 }),
+    );
+    expect(rep.byHead).toContainEqual(
+      expect.objectContaining({ key: 'admission_form', paise: 50_000 }),
+    );
+    // No ledger for an applicant.
+    expect(await t.db.feeLedgerEntry.count({ where: { refId: r.paymentId } })).toBe(0);
+  });
+
+  it('the principal can cancel a wrong receipt; then it can be taken again', async () => {
+    const a = await ok(api('GET', `/admissions/applications/${id}`, office));
+    await ok(
+      api('POST', `/fees/payments/${a.formFee.receipt.paymentId}/cancel`, principal, {
+        reason: 'Wrong application',
+      }),
+    );
+    expect((await ok(api('GET', `/admissions/applications/${id}`, office))).formFee.receipt).toBe(
+      null,
+    );
+    key = randomUUID();
+    const again = await ok(take(office, { mode: 'upi', reference: 'UPI123456' }));
+    expect(again.formFee.receipt).toMatchObject({ mode: 'upi' });
+    const book = await ok(api('GET', `/fees/cashbook?day=${TODAY}`, office));
+    expect(book.mine).toMatchObject({ cashInPaise: 50_000, cashCancelledPaise: 50_000 });
+  });
+
+  it('not for closed applications, nor while fees is off', async () => {
+    const b = await ok(
+      api('POST', '/admissions/applications', office, enquiry({ firstName: 'Closed' })),
+      201,
+    );
+    await ok(api('POST', `/admissions/applications/${b.id}/stage`, office, { stage: 'withdrawn' }));
+    key = randomUUID();
+    expect((await take(office, {}, b.id)).statusCode).toBe(409);
+    await setModule(t, 'fees', false);
+    key = randomUUID();
+    const c = await ok(
+      api('POST', '/admissions/applications', office, enquiry({ firstName: 'Nofees' })),
+      201,
+    );
+    // With fees off nobody holds fees:payment:collect.
+    expect((await take(office, {}, c.id)).statusCode).toBe(403);
+    expect((await ok(api('GET', `/admissions/applications/${id}`, office))).formFee.receipt).toBe(
+      null,
+    );
   });
 });

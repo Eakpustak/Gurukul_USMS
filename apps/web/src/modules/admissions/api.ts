@@ -4,6 +4,7 @@ import type {
   Application,
   ApplicationAdmit,
   ApplicationCreate,
+  ApplicationFormFee,
   ApplicationMove,
   ApplicationUpdate,
   FormSettingsPut,
@@ -50,7 +51,8 @@ type Action =
   | { kind: 'create'; body: ApplicationCreate }
   | { kind: 'update'; id: string; body: ApplicationUpdate }
   | { kind: 'move'; id: string; body: ApplicationMove }
-  | { kind: 'admit'; id: string; body: ApplicationAdmit };
+  | { kind: 'admit'; id: string; body: ApplicationAdmit }
+  | { kind: 'formFee'; id: string; body: ApplicationFormFee };
 
 /** Every change answers with the application; the register and counts are refetched. */
 export function useApplicationAction() {
@@ -72,6 +74,13 @@ export function useApplicationAction() {
         case 'admit':
           return unwrap(
             api.POST('/api/v1/admissions/applications/{id}/admit', {
+              params: { path: { id: a.id } },
+              body: a.body as never,
+            }),
+          ) as never;
+        case 'formFee':
+          return unwrap(
+            api.POST('/api/v1/admissions/applications/{id}/form-fee', {
               params: { path: { id: a.id } },
               body: a.body as never,
             }),

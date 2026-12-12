@@ -156,6 +156,22 @@ export const ApplicationSchema = z.object({
   }),
   /** The student made from it, once admitted. */
   studentId: z.uuid().nullable(),
+  /**
+   * The class's admission form fee (§13 (28)–(29)): the amount (null: none) and the paid
+   * receipt, if any. `receipt` is null while fees is off.
+   */
+  formFee: z.object({
+    amountPaise: z.number().int().nullable(),
+    receipt: z
+      .object({
+        paymentId: z.uuid(),
+        receiptNo: z.string(),
+        amountPaise: z.number().int(),
+        mode: z.enum(['cash', 'upi', 'card', 'online']),
+        paidAt: z.string(),
+      })
+      .nullable(),
+  }),
   /** Online form: the consent wording the parent agreed to, and when. */
   consent: z.object({ text: z.string(), at: z.string() }).nullable(),
   createdAt: z.string(),
@@ -206,6 +222,8 @@ export const SeatsSchema = z.object({
       /** null: no limit set. */
       seats: z.number().int().nullable(),
       test: z.boolean(),
+      /** Admission form fee in paise; null: none (§13 (28)). */
+      formFeePaise: z.number().int().nullable(),
       offered: z.number().int(),
       admitted: z.number().int(),
       waitlisted: z.number().int(),
@@ -229,6 +247,14 @@ export const SeatsPutSchema = z.object({
           .max(2000, 'Up to 2,000 seats')
           .nullable(),
         test: z.boolean(),
+        /** Admission form fee in paise (₹1 – ₹1,00,000); null: none. Left out: unchanged. */
+        formFeePaise: z
+          .number({ error: 'Enter the form fee' })
+          .int('Whole paise only')
+          .min(100, 'At least ₹1')
+          .max(10_000_000, 'Up to ₹1,00,000')
+          .nullable()
+          .optional(),
       }),
     )
     .min(1)
@@ -236,6 +262,23 @@ export const SeatsPutSchema = z.object({
     .refine((v) => new Set(v.map((c) => c.classId)).size === v.length, 'Each class once'),
 });
 export type SeatsPut = z.input<typeof SeatsPutSchema>;
+
+/** Modes for a form fee at the counter: the ones that count at once (§13 (29)). */
+export const FORM_FEE_MODES = ['cash', 'upi', 'card'] as const;
+/** Take an application's form fee at the counter (admissions.md §13 (28)–(29)). */
+export const ApplicationFormFeeSchema = z.object({
+  mode: z.enum(FORM_FEE_MODES, { error: 'Choose how it was paid' }),
+  /** UPI / card transaction id. */
+  reference: z
+    .string()
+    .trim()
+    .max(60, 'Up to 60 characters')
+    .nullish()
+    .transform((v) => v || null),
+  /** Sent by the client per attempt: a retry with the same key returns the first receipt. */
+  idempotencyKey: z.uuid(),
+});
+export type ApplicationFormFee = z.input<typeof ApplicationFormFeeSchema>;
 
 /**
  * Admit an offered application: the student is made from it with these details (admissions.md

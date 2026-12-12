@@ -1,9 +1,9 @@
 # Module: `admissions` — Admissions
 
-- **Status:** In progress (slices 1–5)
-- **Phase:** 6 · **Owner:** EakPustak · **Version:** 0.5.0
+- **Status:** In progress (slices 1–6)
+- **Phase:** 6 · **Owner:** EakPustak · **Version:** 0.6.0
 - **Group:** lifecycle
-- **Depends on:** `academics`, `students`, `core.settings`, `core.notifications`, `core.rbac`, `core.auth` (SMS sender) · **Optional with:** `fees` (later slices)
+- **Depends on:** `academics`, `students`, `core.settings`, `core.notifications`, `core.rbac`, `core.auth` (SMS sender) · **Optional with:** `fees` (form fee receipts, slice 6)
 
 ## 1. Purpose
 
@@ -49,21 +49,29 @@ Run the new session's admissions inside the app instead of a register and a spre
 - An erased application shows **Details erased** with the date, and can't be changed or moved.
 - The same run deletes the online form's mobile codes after 30 days.
 
-**Out (for now):** the form fee and the admission fee (slice 6), notifications to parents, documents and photos, interviews scheduling, reports.
+**In (slice 6, form fee at the counter):**
+
+- The principal sets an **admission form fee** per class for the year on the Seats card (blank = none), beside seats and tests.
+- On an open application (Enquiry, Applied, Test / interview, Offered or Waitlisted) whose class has a form fee, whoever both moves applications and collects at the fee counter (the office) clicks **Take form fee**: cash, UPI or card (with an optional transaction id). It gets a receipt number from the fees receipt series of the application's year and lands in their day book and the collection report; there is no student, ledger or dues. The application shows it paid with a link to the printable receipt (received from the parent, "Admission form fee · A-0012 · Class 1, 2027-28").
+- One paid form fee per application. The principal can cancel a wrong receipt from the fee counter with a reason (no refund: §13 (29)); it can then be taken again.
+- The admission fee needs nothing new (§13 (31)).
+
+**Out (for now):** paying the form fee on the public online form (slice 7), notifications to parents, documents and photos, interviews scheduling, reports.
 
 ## 4. Screens
 
 | Screen                             | Role(s)                                                                  | Notes                                                                                                                                                                                                                                                                                                   |
 | ---------------------------------- | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Admissions (`/admissions`)         | `admissions:application:read` (principal, office)                        | Year picker (current and later years). Stage tabs with counts (All, Enquiry, Applied, Test / interview, Offered, Admitted, Waitlisted, Rejected, Withdrawn). Class filter, search. Table: number, child, class, parent and mobile, stage, last moved. **New enquiry** (`admissions:application:write`). |
-| Application sheet                  | read; edit and moves with write                                          | Details form; stage buttons for the moves allowed from where it is (§13 (5)), each with an optional note; when and who last moved it. Its class's seats and offers; **Offer beyond seats** for the principal when an offer is refused for seats.                                                        |
+| Application sheet                  | read; edit and moves with write                                          | Details form; stage buttons for the moves allowed from where it is (§13 (5)), each with an optional note; when and who last moved it. Its class's seats and offers; **Offer beyond seats** for the principal when an offer is refused for seats. Form fee: paid with a link to the receipt, or **Take form fee** (mode, transaction id) for the office.                                                        |
 | Online form card (on the register) | read; **Set up** with `admissions:form:manage` (principal)               | Open or closed, for which year, the link with **Copy link**. Dialog: on/off, year, note at the top, consent (blank = default).                                                                                                                                                                          |
 | Apply (`/apply`, public)           | anyone, no sign-in                                                       | School and year, the note, the form (child, parent, mobile with **Send code**), the consent tick, **Send application** → the application number. Mobile-first.                                                                                                                                          |
-| Seats card (on the register)       | read; **Set seats and tests** with `admissions:seats:manage` (principal) | Per class: offered of seats (left or over), waitlisted, in progress, test on or off. Dialog: seats (blank = no limit) and a test switch per class.                                                                                                                                                      |
+| Seats card (on the register)       | read; **Set seats, tests and fees** with `admissions:seats:manage` (principal) | Per class: offered of seats (left or over), waitlisted, in progress, test on or off, form fee. Dialog: seats (blank = no limit), a test switch and the form fee in ₹ (blank = none) per class.                                                                                                                                                      |
 
 ## 5. Data
 
 - **`adm_applications`** (RLS): `id`, `school_id`, `year_id` → `academic_years`, `class_id` → `classes` (of that year), `seq` (unique per school and year), `stage` (enquiry | applied | test | offered | waitlisted | rejected | withdrawn; DB check), `source` (walk_in | phone | online), child `first_name`, `last_name`, `dob`, `gender`, `previous_school`, parent `guardian_name`, `guardian_relation`, `guardian_phone` (10 digits), `guardian_email`, `note`, `stage_note`, `stage_changed_at`, `stage_changed_by`, `created_by`, `updated_by`, timestamps. Child and parent fields are `@pii`. Indexes (school, year, stage), (school, year, class).
+- Slice 6: `adm_class_plans.form_fee_paise` (null = none; check ₹1 – ₹1,00,000). The receipt is a fees row (`fees_payments.purpose = 'admission_form'`, `application_id`), see `fees.md §5`.
 - **`adm_class_plans`** (RLS, slice 2): `id`, `school_id`, `year_id` → `academic_years`, `class_id` → `classes`, `seats` (null = no limit; check 0–2000), `test` (default false), `updated_by`, timestamps; unique (school, year, class). No row = no limit and no test.
 - Slice 4: `adm_applications.consent_text`, `consented_at` (both or neither; online needs them). **`adm_settings`** (one per school): `form_enabled`, `form_year_id` → `academic_years`, `intro`, `consent_text`. **`adm_form_codes`**: `phone`, `code_hash` (HMAC), `attempts`, `expires_at`, `used_at`, `ip`, `created_at`; for the limits, deleted after 30 days (slice 5's daily job).
 - Slice 5: `adm_applications.erased_at`; child and parent columns are null once erased (`first_name`, `guardian_name`, `guardian_relation`, `guardian_phone` are nullable). Checks: not erased ⇒ the required details are there; erased ⇒ every detail column is null and the stage isn't admitted.
@@ -79,6 +87,7 @@ Run the new session's admissions inside the app instead of a register and a spre
 | `PATCH /api/v1/admissions/applications/:id`                  | write                             | Details only (not the stage, year or number).                                                                                                                                                                                                        |
 | `POST /api/v1/admissions/applications/:id/stage`             | write                             | `{ stage, note?, beyondSeats? }`; 409 when the move isn't allowed from where it is, Test / interview is off for the class, or the seats are all offered (`reason: 'seats_full'`, `seats`, `offered`). `beyondSeats` needs `admissions:seats:manage`. |
 | `POST /api/v1/admissions/applications/:id/admit`             | write + `students:student:manage` | `ApplicationAdmit` `{ sectionId, rollNo?, admissionNo?, admittedOn?, gender, dob }` → `Application` (Admitted, `studentId`). 409 unless Offered; 400 for a section of another class. Uses the students public API `admitStudent`.                    |
+| `POST /api/v1/admissions/applications/:id/form-fee`          | write + `fees:payment:collect`    | `{ mode: cash \| upi \| card, reference?, idempotencyKey }` → `Application` with `formFee.receipt`. 409 when the class has no form fee, it's paid already, the application is closed / admitted / erased or the collector's day is closed. Uses fees `takeFormFee`. |
 | `GET /api/v1/admissions/form`                                | read                              | `FormSettings`: open or not, year, intro, own consent, the wording shown, `path`, `canManage`.                                                                                                                                                       |
 | `PUT /api/v1/admissions/form`                                | form                              | `{ enabled, yearId, intro?, consentText? }` (principal); audited without the texts.                                                                                                                                                                  |
 | `GET /api/v1/admissions/public/form`                         | none                              | Public (school from the address): school, year, intro, consent, classes; 404 when closed or the module is off.                                                                                                                                       |
@@ -86,6 +95,8 @@ Run the new session's admissions inside the app instead of a register and a spre
 | `POST /api/v1/admissions/public/applications`                | none                              | `PublicApplication` (code, details, `consent: true`) → 201 `{ number, classLabel }`; 400 `code` for a wrong / used / expired code; 409 for a repeat or over 3 a year.                                                                                |
 | `GET /api/v1/admissions/seats?yearId`                        | read                              | `Seats`: per class seats, test, offered, waitlisted, in progress; `canManage`.                                                                                                                                                                       |
 | `PUT /api/v1/admissions/seats`                               | seats                             | `{ yearId, classes: [{ classId, seats, test }] }`; audits the classes that changed.                                                                                                                                                                  |
+
+`Application.formFee` = `{ amountPaise (the class's, null = none), receipt: { paymentId, receiptNo, amountPaise, mode, paidAt } | null }` (null receipt while fees is off). Seats classes carry `formFeePaise`; `PUT /seats` takes it per class (left out = unchanged).
 
 ## 7. Permissions
 
@@ -134,6 +145,20 @@ Decided 2026-12-11 for the online form (slice 4) and erasure (slice 5):
 19. **Erasure:** child and parent details of applications that never became students (rejected, withdrawn, or still open) are erased one year after their admission year ends; the number, class, stage and dates stay for counts (slice 5).
 20. **Limits:** codes 3 per mobile and 10 per address an hour, valid 10 minutes, 3 tries; up to 3 online applications per mobile a year; the same child (name), mobile and class only once.
 
+Decided 2026-12-12 for the form fee (slices 6–7; product owner):
+
+28. **Form fee amount** per class and year, set by the principal beside the seats (blank = no form fee).
+29. **Receipt:** taken at the fee counter with a receipt from the school's yearly fee receipt series, recorded against the application (not a student), counted in the collector's day book and the collection report. Non-refundable.
+30. **Online form with a fee:** pay to send. The application arrives only once the online payment through the school's gateway succeeds; a failed or abandoned payment sends nothing (slice 7).
+31. **Admission fee:** no change. The class's one-time fee heads (admission fee) are charged in the child's first installment when the accountant raises dues, as for any new student (`fees.md §13`, slice 4 rules).
+
+Applied in slice 6 (2026-12-12):
+
+32. Form fees are taken only in modes that count at once (cash, UPI, card), so there's no waiting cheque for an application; online comes with slice 7.
+33. The receipt uses the receipt series of the **application's** academic year (fees numbers each receipt by its year), so next year's forms are numbered in next year's series.
+34. Taking it needs `admissions:application:write` and `fees:payment:collect` (the office), and an open application. The receipt keeps the parent's name as "received from" and the application number and class, never the child's name, so it survives erasure (§13 (19)).
+35. Fees off: form fees can't be taken and the sheet shows no receipt.
+
 Applied in slice 5 (2026-12-12):
 
 24. "A year after the year ends": the run erases applications of years whose end date is more than a year before today (IST); a 29 February counts back to 28 February.
@@ -164,6 +189,7 @@ Applied in slice 2 (2026-12-11):
 
 ## 14. Changelog
 
+- 0.6.0 — slice 6: admission form fee per class, taken at the counter with a fees receipt.
 - 0.5.0 — slice 5: nightly erasure of applications never admitted a year after their year ends; old form codes deleted.
 - 0.4.0 — slice 4: public online form with SMS code, school consent, limits; Online form card.
 - 0.3.0 — slice 3: admit an offered application as a student (current or later year), Admitted stage.

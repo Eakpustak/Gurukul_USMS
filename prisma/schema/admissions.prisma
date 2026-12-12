@@ -74,6 +74,8 @@ model AdmissionClassPlan {
   seats       Int?
   /// Whether applications for this class go through Test / interview.
   test        Boolean      @default(false)
+  /// Admission form fee in paise (§13 (28)); null = none (DB check ₹1 – ₹1,00,000).
+  formFeePaise Int?        @map("form_fee_paise")
   updatedBy   String?      @map("updated_by") @db.Uuid
   createdAt   DateTime     @default(now()) @map("created_at") @db.Timestamptz
   updatedAt   DateTime     @updatedAt @map("updated_at") @db.Timestamptz

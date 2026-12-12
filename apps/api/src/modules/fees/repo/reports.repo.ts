@@ -4,6 +4,9 @@ import type { Prisma } from '../../../platform/db/index.js';
 const reportSelect = {
   id: true,
   studentId: true,
+  purpose: true,
+  forText: true,
+  receivedFrom: true,
   academicYearId: true,
   receiptNo: true,
   mode: true,

@@ -77,14 +77,21 @@ export const admissionsRepo = {
   /** Seats and test stage per class of a year (adm_class_plans; no row = no limit, no test). */
   async plans(db: Q, yearId: string) {
     const rows = await db.admissionClassPlan.findMany({ where: { yearId } });
-    return new Map(rows.map((r) => [r.classId, { seats: r.seats, test: r.test }]));
+    return new Map(
+      rows.map((r) => [r.classId, { seats: r.seats, test: r.test, formFeePaise: r.formFeePaise }]),
+    );
   },
 
   upsertPlan(
     tx: Tx,
     yearId: string,
     classId: string,
-    data: { seats: number | null; test: boolean; updatedBy: string | null },
+    data: {
+      seats: number | null;
+      test: boolean;
+      formFeePaise: number | null;
+      updatedBy: string | null;
+    },
   ) {
     return tx.admissionClassPlan.upsert({
       where: { schoolId_yearId_classId: { schoolId: tenant.requireSchoolId(), yearId, classId } },

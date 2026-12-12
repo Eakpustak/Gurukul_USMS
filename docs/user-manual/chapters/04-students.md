@@ -34,11 +34,15 @@ Open an application to move it along. You only see the moves that make sense fro
 
 Add a note with any move, for example the interview time; it shows with the stage. The tabs at the top count how many are at each stage, and you can filter by class or search by name, number or mobile. Only the office and the principal see admissions.
 
-### Seats and tests
+### Seats, tests and form fees
 
 The **Seats** card at the top shows, for each class, how many seats are offered and how many are left, how many are waitlisted and how many are still in progress. Click a class to see only its applications.
 
-The principal clicks **Set seats and tests** to enter the seats for each class (leave it blank for no limit) and to turn **Test / interview** on for the classes that test or interview their applicants. Classes without it go straight from Applied to an offer or the waitlist.
+The principal clicks **Set seats, tests and fees** to enter the seats for each class (leave it blank for no limit), to turn **Test / interview** on for the classes that test or interview their applicants, and to set the **form fee** in rupees (leave it blank for none). Classes without a test go straight from Applied to an offer or the waitlist.
+
+### Taking the form fee
+
+When a parent pays the form fee, open the application and, under **Form fee**, choose Cash, UPI or Card (a UPI or card transaction id is optional) and click **Take**. The receipt is numbered from your school's fee receipt series and counts in your day book and the fee collection report, under _Admission forms_. Click the receipt number to print it. The receipt names the parent who paid and the application number, not the child. The form fee is not refundable; if a receipt was made by mistake, the principal cancels it from the **Fee counter** with a reason, and you can take it again. Only staff who collect fees can take form fees. The admission fee isn't taken here: it is charged in the child's first installment once they are admitted, like any new student.
 
 When every seat in a class is offered, the app won't make another offer; waitlist the child instead. The principal can still make the offer with **Offer beyond seats**, and that is recorded. Offers that are withdrawn free their seat again.
 
@@ -64,7 +68,7 @@ Online applications arrive in the register as **Applied**, marked _Online form_,
 
 Applications that never became students (still open, waitlisted, rejected or withdrawn) keep the child's and parent's details for a year after their admission year ends. After that, the app erases the names, date of birth, mobile, email and notes by itself; the application number, class and stage stay, so your counts don't change. An erased application shows **Details erased** and can't be changed. Admitted children keep everything on their student profile.
 
-> **Coming next:** form and admission fees.
+> **Coming next:** paying the form fee on the online form.
 
 ## The student profile
 

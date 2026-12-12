@@ -260,10 +260,19 @@ model FeePayment {
   id             String       @id @default(uuid(7)) @db.Uuid
   schoolId       String       @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
   school         School       @relation(fields: [schoolId], references: [id], onDelete: Restrict)
-  studentId      String       @map("student_id") @db.Uuid
-  student        Student      @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  /// Set for fees receipts (purpose fees); null for an admission form fee.
+  studentId      String?      @map("student_id") @db.Uuid
+  student        Student?     @relation(fields: [studentId], references: [id], onDelete: Restrict)
   academicYearId String       @map("academic_year_id") @db.Uuid
   academicYear   AcademicYear @relation(fields: [academicYearId], references: [id], onDelete: Restrict)
+  /// fees | admission_form (DB check; admissions.md §13 (29)). A form fee has no student, no
+  /// ledger and no allocations; one paid per application (partial unique index).
+  purpose        String       @default("fees")
+  /// Admission form fee: the application (admissions module; no FK across modules).
+  applicationId  String?      @map("application_id") @db.Uuid
+  /// Admission form fee: who paid (the parent), and what for ("Admission form fee · A-0012 · …").
+  receivedFrom   String?      @map("received_from")
+  forText        String?      @map("for_text")
   /// Unique per school; set when the payment counts (paid).
   receiptNo      String?      @map("receipt_no")
   /// cash | upi | card | cheque | bank_transfer (DB check)

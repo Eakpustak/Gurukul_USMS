@@ -8,7 +8,7 @@ export default defineModule<PlatformContext>({
   name: 'Fees & Payments',
   description:
     'Fee heads, structures, installments, concessions, dues, counter and online collection with receipts, the student ledger and day-end cashbook.',
-  version: '0.18.0',
+  version: '0.19.0',
   group: 'money',
   icon: 'wallet',
   defaultEnabled: false,

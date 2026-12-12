@@ -66,6 +66,27 @@ export const paymentsRepo = {
       .then((r) => r !== null);
   },
 
+  /** Paid admission form fees of these applications (admissions.md §13 (29)). */
+  formFeesOf(db: Q, applicationIds: string[]) {
+    if (!applicationIds.length) return Promise.resolve([]);
+    return db.feePayment.findMany({
+      where: { purpose: 'admission_form', status: 'paid', applicationId: { in: applicationIds } },
+      select: {
+        id: true,
+        applicationId: true,
+        receiptNo: true,
+        amountPaise: true,
+        mode: true,
+        paidAt: true,
+      },
+    });
+  },
+
+  /** Serialises an application's form fee (held until the transaction ends). */
+  async lockApplication(tx: Tx, applicationId: string) {
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`fees:form:${applicationId}`}))`;
+  },
+
   /** Serialises money changes for one student (held until the transaction ends). */
   async lockStudent(tx: Tx, studentId: string) {
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`fees:${studentId}`}))`;
@@ -74,8 +95,13 @@ export const paymentsRepo = {
   create(
     tx: Tx,
     data: {
-      studentId: string;
+      /** Null only for an admission form fee (`purpose`). */
+      studentId: string | null;
       yearId: string;
+      purpose?: 'fees' | 'admission_form';
+      applicationId?: string | null;
+      receivedFrom?: string | null;
+      forText?: string | null;
       mode: string;
       amountPaise: number;
       reference: string | null;
@@ -230,6 +256,6 @@ export const paymentsRepo = {
       distinct: ['studentId'],
       select: { studentId: true },
     });
-    return rows.map((r) => r.studentId);
+    return rows.flatMap((r) => (r.studentId ? [r.studentId] : []));
   },
 };

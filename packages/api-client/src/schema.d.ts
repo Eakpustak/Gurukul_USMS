@@ -13734,7 +13734,13 @@ export interface paths {
                                     name: string;
                                     admissionNo: string;
                                     classLabel: string | null;
-                                };
+                                } | null;
+                                form: {
+                                    /** Format: uuid */
+                                    applicationId: string;
+                                    forText: string;
+                                    receivedFrom: string | null;
+                                } | null;
                                 /** Format: uuid */
                                 yearId: string;
                                 /** @enum {string} */
@@ -13833,7 +13839,13 @@ export interface paths {
                                 name: string;
                                 admissionNo: string;
                                 classLabel: string | null;
-                            };
+                            } | null;
+                            form: {
+                                /** Format: uuid */
+                                applicationId: string;
+                                forText: string;
+                                receivedFrom: string | null;
+                            } | null;
                             /** Format: uuid */
                             yearId: string;
                             /** @enum {string} */
@@ -13923,7 +13935,13 @@ export interface paths {
                                 name: string;
                                 admissionNo: string;
                                 classLabel: string | null;
-                            };
+                            } | null;
+                            form: {
+                                /** Format: uuid */
+                                applicationId: string;
+                                forText: string;
+                                receivedFrom: string | null;
+                            } | null;
                             /** Format: uuid */
                             yearId: string;
                             /** @enum {string} */
@@ -14015,7 +14033,13 @@ export interface paths {
                                 name: string;
                                 admissionNo: string;
                                 classLabel: string | null;
-                            };
+                            } | null;
+                            form: {
+                                /** Format: uuid */
+                                applicationId: string;
+                                forText: string;
+                                receivedFrom: string | null;
+                            } | null;
                             /** Format: uuid */
                             yearId: string;
                             /** @enum {string} */
@@ -14117,7 +14141,13 @@ export interface paths {
                                 name: string;
                                 admissionNo: string;
                                 classLabel: string | null;
-                            };
+                            } | null;
+                            form: {
+                                /** Format: uuid */
+                                applicationId: string;
+                                forText: string;
+                                receivedFrom: string | null;
+                            } | null;
                             /** Format: uuid */
                             yearId: string;
                             /** @enum {string} */
@@ -14215,7 +14245,13 @@ export interface paths {
                                 name: string;
                                 admissionNo: string;
                                 classLabel: string | null;
-                            };
+                            } | null;
+                            form: {
+                                /** Format: uuid */
+                                applicationId: string;
+                                forText: string;
+                                receivedFrom: string | null;
+                            } | null;
                             /** Format: uuid */
                             yearId: string;
                             /** @enum {string} */
@@ -14313,7 +14349,13 @@ export interface paths {
                                 name: string;
                                 admissionNo: string;
                                 classLabel: string | null;
-                            };
+                            } | null;
+                            form: {
+                                /** Format: uuid */
+                                applicationId: string;
+                                forText: string;
+                                receivedFrom: string | null;
+                            } | null;
                             /** Format: uuid */
                             yearId: string;
                             /** @enum {string} */
@@ -14405,7 +14447,13 @@ export interface paths {
                                 name: string;
                                 admissionNo: string;
                                 classLabel: string | null;
-                            };
+                            } | null;
+                            form: {
+                                /** Format: uuid */
+                                applicationId: string;
+                                forText: string;
+                                receivedFrom: string | null;
+                            } | null;
                             /** Format: uuid */
                             yearId: string;
                             /** @enum {string} */
@@ -15421,7 +15469,13 @@ export interface paths {
                                 name: string;
                                 admissionNo: string;
                                 classLabel: string | null;
-                            };
+                            } | null;
+                            form: {
+                                /** Format: uuid */
+                                applicationId: string;
+                                forText: string;
+                                receivedFrom: string | null;
+                            } | null;
                             /** Format: uuid */
                             yearId: string;
                             /** @enum {string} */
@@ -25726,6 +25780,18 @@ export interface paths {
                                     admitted: number;
                                 };
                                 studentId: string | null;
+                                formFee: {
+                                    amountPaise: number | null;
+                                    receipt: {
+                                        /** Format: uuid */
+                                        paymentId: string;
+                                        receiptNo: string;
+                                        amountPaise: number;
+                                        /** @enum {string} */
+                                        mode: "cash" | "upi" | "card" | "online";
+                                        paidAt: string;
+                                    } | null;
+                                };
                                 consent: {
                                     text: string;
                                     at: string;
@@ -25832,6 +25898,18 @@ export interface paths {
                                 admitted: number;
                             };
                             studentId: string | null;
+                            formFee: {
+                                amountPaise: number | null;
+                                receipt: {
+                                    /** Format: uuid */
+                                    paymentId: string;
+                                    receiptNo: string;
+                                    amountPaise: number;
+                                    /** @enum {string} */
+                                    mode: "cash" | "upi" | "card" | "online";
+                                    paidAt: string;
+                                } | null;
+                            };
                             consent: {
                                 text: string;
                                 at: string;
@@ -25907,6 +25985,18 @@ export interface paths {
                                 admitted: number;
                             };
                             studentId: string | null;
+                            formFee: {
+                                amountPaise: number | null;
+                                receipt: {
+                                    /** Format: uuid */
+                                    paymentId: string;
+                                    receiptNo: string;
+                                    amountPaise: number;
+                                    /** @enum {string} */
+                                    mode: "cash" | "upi" | "card" | "online";
+                                    paidAt: string;
+                                } | null;
+                            };
                             consent: {
                                 text: string;
                                 at: string;
@@ -25992,6 +26082,18 @@ export interface paths {
                                 admitted: number;
                             };
                             studentId: string | null;
+                            formFee: {
+                                amountPaise: number | null;
+                                receipt: {
+                                    /** Format: uuid */
+                                    paymentId: string;
+                                    receiptNo: string;
+                                    amountPaise: number;
+                                    /** @enum {string} */
+                                    mode: "cash" | "upi" | "card" | "online";
+                                    paidAt: string;
+                                } | null;
+                            };
                             consent: {
                                 text: string;
                                 at: string;
@@ -26075,6 +26177,18 @@ export interface paths {
                                 admitted: number;
                             };
                             studentId: string | null;
+                            formFee: {
+                                amountPaise: number | null;
+                                receipt: {
+                                    /** Format: uuid */
+                                    paymentId: string;
+                                    receiptNo: string;
+                                    amountPaise: number;
+                                    /** @enum {string} */
+                                    mode: "cash" | "upi" | "card" | "online";
+                                    paidAt: string;
+                                } | null;
+                            };
                             consent: {
                                 text: string;
                                 at: string;
@@ -26167,6 +26281,117 @@ export interface paths {
                                 admitted: number;
                             };
                             studentId: string | null;
+                            formFee: {
+                                amountPaise: number | null;
+                                receipt: {
+                                    /** Format: uuid */
+                                    paymentId: string;
+                                    receiptNo: string;
+                                    amountPaise: number;
+                                    /** @enum {string} */
+                                    mode: "cash" | "upi" | "card" | "online";
+                                    paidAt: string;
+                                } | null;
+                            };
+                            consent: {
+                                text: string;
+                                at: string;
+                            } | null;
+                            createdAt: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admissions/applications/{id}/form-fee": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Take the class’s admission form fee at the counter (needs fees:payment:collect) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        mode: "cash" | "upi" | "card";
+                        reference?: string | null;
+                        /** Format: uuid */
+                        idempotencyKey: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            number: string;
+                            /** Format: uuid */
+                            yearId: string;
+                            /** Format: uuid */
+                            classId: string;
+                            classLabel: string;
+                            /** @enum {string} */
+                            stage: "enquiry" | "applied" | "test" | "offered" | "admitted" | "waitlisted" | "rejected" | "withdrawn";
+                            /** @enum {string} */
+                            source: "walk_in" | "phone" | "online";
+                            firstName: string | null;
+                            erasedAt: string | null;
+                            lastName: string | null;
+                            dob: string | null;
+                            gender: ("male" | "female" | "other") | null;
+                            previousSchool: string | null;
+                            guardianName: string | null;
+                            guardianRelation: ("father" | "mother" | "guardian" | "grandparent" | "other") | null;
+                            guardianPhone: string | null;
+                            guardianEmail: string | null;
+                            note: string | null;
+                            stageNote: string | null;
+                            stageChangedAt: string;
+                            stageChangedBy: string | null;
+                            moves: ("enquiry" | "applied" | "test" | "offered" | "admitted" | "waitlisted" | "rejected" | "withdrawn")[];
+                            seats: {
+                                total: number | null;
+                                offered: number;
+                                admitted: number;
+                            };
+                            studentId: string | null;
+                            formFee: {
+                                amountPaise: number | null;
+                                receipt: {
+                                    /** Format: uuid */
+                                    paymentId: string;
+                                    receiptNo: string;
+                                    amountPaise: number;
+                                    /** @enum {string} */
+                                    mode: "cash" | "upi" | "card" | "online";
+                                    paidAt: string;
+                                } | null;
+                            };
                             consent: {
                                 text: string;
                                 at: string;
@@ -26454,6 +26679,7 @@ export interface paths {
                                 label: string;
                                 seats: number | null;
                                 test: boolean;
+                                formFeePaise: number | null;
                                 offered: number;
                                 admitted: number;
                                 waitlisted: number;
@@ -26482,6 +26708,7 @@ export interface paths {
                             classId: string;
                             seats: number | null;
                             test: boolean;
+                            formFeePaise?: number | null;
                         }[];
                     };
                 };
@@ -26503,6 +26730,7 @@ export interface paths {
                                 label: string;
                                 seats: number | null;
                                 test: boolean;
+                                formFeePaise: number | null;
                                 offered: number;
                                 admitted: number;
                                 waitlisted: number;
