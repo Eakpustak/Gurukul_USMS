@@ -1481,6 +1481,84 @@ export async function seedDemoSchool(databaseUrl: string, filesDir: string) {
       }
     });
 
+    await soft('transport', async () => {
+      // Transport (slice 1): two buses and a van, three routes with stops, a fare per stop.
+      const vehicles: Record<string, string> = {};
+      for (const v of [
+        {
+          number: 'MH12 KT 4521',
+          kind: 'bus',
+          seats: 42,
+          driverName: 'Ramesh Pawar',
+          driverPhone: '9822011111',
+          attendantName: 'Sunita More',
+          attendantPhone: '9822022222',
+        },
+        {
+          number: 'MH12 KT 4522',
+          kind: 'bus',
+          seats: 36,
+          driverName: 'Iqbal Shaikh',
+          driverPhone: '9822033333',
+          attendantName: 'Lata Jadhav',
+          attendantPhone: '9822044444',
+        },
+        {
+          number: 'MH12 QW 0917',
+          kind: 'van',
+          seats: 14,
+          driverName: 'Santosh Gaikwad',
+          driverPhone: '9822055555',
+        },
+      ])
+        vehicles[v.number] = (await api('office', 'POST', '/transport/vehicles', v)).id;
+      const routes: Array<[string, string, Array<[string, string, string, number]>]> = [
+        [
+          'Route 1 – Station side',
+          'MH12 KT 4521',
+          [
+            ['Railway Station', '07:00', '14:50', 140000],
+            ['Shivaji Chowk', '07:08', '14:42', 130000],
+            ['Market Yard', '07:15', '14:35', 120000],
+            ['Kothrud Depot', '07:24', '14:26', 110000],
+            ['Ganesh Nagar', '07:32', '14:18', 90000],
+          ],
+        ],
+        [
+          'Route 2 – Hill road',
+          'MH12 KT 4522',
+          [
+            ['Hill View Society', '07:05', '14:45', 130000],
+            ['Lake Road', '07:14', '14:36', 120000],
+            ['Old Bazaar', '07:22', '14:28', 100000],
+            ['Temple Square', '07:30', '14:20', 90000],
+          ],
+        ],
+        [
+          'Route 3 – Nearby van',
+          'MH12 QW 0917',
+          [
+            ['Green Park', '07:35', '14:15', 80000],
+            ['Sai Colony', '07:42', '14:08', 70000],
+          ],
+        ],
+      ];
+      const fares: Array<{ stopId: string; farePaise: number }> = [];
+      for (const [name, number, stops] of routes) {
+        const r = await api('office', 'POST', '/transport/routes', {
+          name,
+          vehicleId: vehicles[number],
+        });
+        const saved = await api('office', 'PUT', `/transport/routes/${r.id}/stops`, {
+          stops: stops.map(([n, pickupTime, dropTime]) => ({ name: n, pickupTime, dropTime })),
+        });
+        saved.stops.forEach((st: { id: string }, i: number) =>
+          fares.push({ stopId: st.id, farePaise: stops[i]![3] }),
+        );
+      }
+      await api('principal', 'PUT', '/transport/fares', { routes: [], stops: fares });
+    });
+
     // Let after-commit work (notifications) finish.
     while ((await ctx.events.dispatchOnce()) > 0);
 

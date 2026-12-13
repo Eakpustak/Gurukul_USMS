@@ -151,6 +151,10 @@ model School {
   rteClaimPayments      RteClaimPayment[]
   rteSchemes            RteScheme[]
   rteScholarships       RteScholarship[]
+  transportSettings     TransportSettings[]
+  transportVehicles     TransportVehicle[]
+  transportRoutes       TransportRoute[]
+  transportStops        TransportStop[]
 
   staffLeaveTypes StaffLeaveType[]
   staffLeaves     StaffLeave[]

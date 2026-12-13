@@ -36,6 +36,7 @@ export const ROLE_KEYS = [
   'accountant',
   'teacher',
   'class_teacher',
+  'transport_incharge',
   'parent',
   'student',
 ] as const;
@@ -66,6 +67,7 @@ import { LIBRARY_PERMISSIONS } from './schemas/library.js';
 import { ADMISSIONS_PERMISSIONS } from './schemas/admissions.js';
 import { CERTIFICATES_PERMISSIONS } from './schemas/certificates.js';
 import { RTE_PERMISSIONS } from './schemas/rte.js';
+import { TRANSPORT_PERMISSIONS } from './schemas/transport.js';
 import { DIARY_PERMISSIONS } from './schemas/diary.js';
 import { STAFF_LEAVE_PERMISSIONS } from './schemas/leave.js';
 
@@ -159,6 +161,9 @@ export const SYSTEM_ROLES: readonly SystemRoleSeed[] = [
       all(RTE_PERMISSIONS.scholarshipRead),
       all(RTE_PERMISSIONS.scholarshipManage),
       all(RTE_PERMISSIONS.scholarshipReceive),
+      all(TRANSPORT_PERMISSIONS.read),
+      all(TRANSPORT_PERMISSIONS.manage),
+      all(TRANSPORT_PERMISSIONS.fares),
       all(STAFF_LEAVE_PERMISSIONS.read),
       all(STAFF_LEAVE_PERMISSIONS.apply),
       all(STAFF_LEAVE_PERMISSIONS.approve),
@@ -229,6 +234,8 @@ export const SYSTEM_ROLES: readonly SystemRoleSeed[] = [
       all(RTE_PERMISSIONS.scholarshipRead),
       all(RTE_PERMISSIONS.scholarshipManage),
       all(RTE_PERMISSIONS.scholarshipReceive),
+      all(TRANSPORT_PERMISSIONS.read),
+      all(TRANSPORT_PERMISSIONS.manage),
       all(STAFF_LEAVE_PERMISSIONS.read),
       all(STAFF_LEAVE_PERMISSIONS.apply),
       all(STAFF_LEAVE_PERMISSIONS.typeManage),
@@ -253,6 +260,8 @@ export const SYSTEM_ROLES: readonly SystemRoleSeed[] = [
       all(RTE_PERMISSIONS.claimManage),
       all(RTE_PERMISSIONS.scholarshipRead),
       all(RTE_PERMISSIONS.scholarshipReceive),
+      all(TRANSPORT_PERMISSIONS.read),
+      all(TRANSPORT_PERMISSIONS.fares),
       all(FEES_PERMISSIONS.duesRead),
       all(FEES_PERMISSIONS.duesRaise),
       all(FEES_PERMISSIONS.reportRead),
@@ -269,6 +278,19 @@ export const SYSTEM_ROLES: readonly SystemRoleSeed[] = [
       all(FEES_PERMISSIONS.cashbookClose),
       ownRecord(STAFF_LEAVE_PERMISSIONS.read),
       ownRecord(STAFF_LEAVE_PERMISSIONS.apply),
+    ],
+  },
+  {
+    key: 'transport_incharge',
+    name: 'Transport in-charge',
+    description: 'Routes, stops, vehicles and the students who ride.',
+    grants: [
+      all(CORE_PERMISSIONS.calendarRead),
+      all(ACADEMICS_PERMISSIONS.classRead),
+      all(COMMUNICATION_PERMISSIONS.noticeRead),
+      all(EVENTS_PERMISSIONS.read),
+      all(TRANSPORT_PERMISSIONS.read),
+      all(TRANSPORT_PERMISSIONS.manage),
     ],
   },
   {
