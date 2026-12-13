@@ -12,6 +12,8 @@ export const TRANSPORT_PERMISSIONS = {
   fares: 'transport:fare:manage',
   /** Add a student beyond the vehicle's seats, with a reason (principal). */
   seats: 'transport:seats:override',
+  /** A parent sees their own child's route, stop, times, vehicle and attendant (own-children). */
+  childRead: 'transport:child:read',
 } as const;
 
 export const FARE_BASES = ['stop', 'route', 'flat'] as const;
@@ -244,3 +246,29 @@ export const TransportRiderEndSchema = z.object({
   on: IsoDateSchema,
   reason: z.string().trim().max(300, 'Up to 300 characters').optional(),
 });
+
+/* ------------------------------------------------------------ parent card (slice 4) */
+
+const ChildRideSchema = z.object({
+  routeName: z.string(),
+  stopName: z.string(),
+  pickupTime: z.string(),
+  dropTime: z.string(),
+  startsOn: z.string(),
+  /** Last day riding; null while riding. */
+  endsOn: z.string().nullable(),
+  vehicleNumber: z.string().nullable(),
+  vehicleKind: z.enum(VEHICLE_KINDS).nullable(),
+  /** The attendant only: never the driver (transport.md §13 (3)). */
+  attendantName: z.string().nullable(),
+  attendantPhone: z.string().nullable(),
+});
+export type ChildRide = z.infer<typeof ChildRideSchema>;
+
+export const ChildTransportSchema = z.object({
+  /** Riding today, or null. */
+  now: ChildRideSchema.nullable(),
+  /** The next ride starting after today (a first day or a change of stop), or null. */
+  next: ChildRideSchema.nullable(),
+});
+export type ChildTransport = z.infer<typeof ChildTransportSchema>;

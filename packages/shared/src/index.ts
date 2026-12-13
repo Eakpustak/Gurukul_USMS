@@ -34,4 +34,5 @@ export * from './schemas/admissions.js';
 export * from './schemas/certificates.js';
 export * from './schemas/rte.js';
 export * from './schemas/transport.js';
+export * from './schemas/visitors.js';
 export * from './schemas/leave.js';

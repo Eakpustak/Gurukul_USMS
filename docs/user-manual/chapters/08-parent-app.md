@@ -11,6 +11,7 @@ On the student's profile, the office turns on the **parent app** for a guardian.
 The home screen has a card for each part of school life:
 
 - **Attendance**: today's mark and the month's calendar.
+- **School bus**: for a child who takes the school bus: their stop and route, pickup and drop times, the bus number and the attendant's phone (tap to call). A coming change of stop shows too.
 - **Leave**: ask for leave for a day or a few days, and see the teacher's answer.
 - **Notices**: the latest notices for them.
 - **Homework**: what's due, soonest first, and the last two weeks' homework. Tap one to see its details and hand it in.

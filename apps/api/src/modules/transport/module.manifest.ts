@@ -8,7 +8,7 @@ export default defineModule<PlatformContext>({
   name: 'Transport',
   description:
     'School buses and vans: routes with stops and times, vehicles with driver and attendant, the school’s fare rule and the students who ride.',
-  version: '0.2.0',
+  version: '0.4.0',
   group: 'campus',
   icon: 'bus',
   defaultEnabled: false,
@@ -18,6 +18,7 @@ export default defineModule<PlatformContext>({
     { key: P.read, description: 'See routes, stops, vehicles and fares' },
     { key: P.manage, description: 'Keep routes, stops and vehicles' },
     { key: P.fares, description: 'Choose the fare rule and set fares' },
+    { key: P.childRead, description: 'Parents: their child’s route, stop, times and attendant' },
     { key: P.seats, description: 'Add a student beyond a vehicle’s seats, with a reason' },
   ],
   flags: [],

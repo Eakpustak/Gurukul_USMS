@@ -1,7 +1,10 @@
 import {
   TRANSPORT_PERMISSIONS as P,
   todayIst,
+  type ChildRide,
+  type ChildTransport,
   type TransportRider,
+  type VehicleKind,
   type TransportRiderChangeSchema,
   type TransportRiderCreateSchema,
   type TransportRiderEndSchema,
@@ -17,7 +20,7 @@ import {
   listAcademicYears,
   resolveAcademicYear,
 } from '../../core-settings/index.js';
-import { studentsInYear } from '../../students/index.js';
+import { isGuardianOf, studentsInYear } from '../../students/index.js';
 import { ridersRepo } from '../repo/riders.repo.js';
 import { transportRepo } from '../repo/transport.repo.js';
 
@@ -141,6 +144,37 @@ export function ridersService(ctx: PlatformContext) {
   }) => r;
 
   return {
+    /**
+     * A parent's child (transport.md §13 (3)): today's ride and the next one, with the vehicle and
+     * its attendant (never the driver). Open records count only within their own year.
+     */
+    async child(who: Principal, studentId: string): Promise<ChildTransport> {
+      if (!(await isGuardianOf(db, who.userId, studentId))) throw errors.notFound('Student');
+      const today = todayIst();
+      const rows = await ridersRepo.forChild(db, studentId, today);
+      const ends = new Map<string, string>();
+      for (const id of new Set(rows.map((r) => r.yearId))) {
+        const y = await getAcademicYear(db, id);
+        if (y) ends.set(id, y.endDate);
+      }
+      const live = rows.filter((r) => (ends.get(r.yearId) ?? '') >= today);
+      const view = (r: (typeof rows)[number]): ChildRide => ({
+        routeName: r.route.name,
+        stopName: r.stop.name,
+        pickupTime: r.stop.pickupTime,
+        dropTime: r.stop.dropTime,
+        startsOn: ymd(r.startsOn),
+        endsOn: r.endsOn ? ymd(r.endsOn) : null,
+        vehicleNumber: r.route.vehicle?.number ?? null,
+        vehicleKind: (r.route.vehicle?.kind as VehicleKind | undefined) ?? null,
+        attendantName: r.route.vehicle?.attendantName ?? null,
+        attendantPhone: r.route.vehicle?.attendantPhone ?? null,
+      });
+      const now = live.find((r) => ymd(r.startsOn) <= today);
+      const next = live.find((r) => ymd(r.startsOn) > today);
+      return { now: now ? view(now) : null, next: next ? view(next) : null };
+    },
+
     async list(
       who: Principal,
       q: z.output<typeof TransportRidersQuerySchema>,

@@ -136,3 +136,14 @@ export function useRiderActions() {
     }),
   };
 }
+
+/** Parent home: a child's route, stop, times, vehicle and attendant. */
+export function useChildTransport(studentId: string) {
+  return useQuery({
+    queryKey: [...transportKey, 'child', studentId],
+    queryFn: () =>
+      unwrap(
+        api.GET('/api/v1/transport/children/{studentId}', { params: { path: { studentId } } }),
+      ),
+  });
+}

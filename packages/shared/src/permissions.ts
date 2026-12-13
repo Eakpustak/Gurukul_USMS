@@ -37,6 +37,7 @@ export const ROLE_KEYS = [
   'teacher',
   'class_teacher',
   'transport_incharge',
+  'gate_security',
   'parent',
   'student',
 ] as const;
@@ -68,6 +69,7 @@ import { ADMISSIONS_PERMISSIONS } from './schemas/admissions.js';
 import { CERTIFICATES_PERMISSIONS } from './schemas/certificates.js';
 import { RTE_PERMISSIONS } from './schemas/rte.js';
 import { TRANSPORT_PERMISSIONS } from './schemas/transport.js';
+import { VISITORS_PERMISSIONS } from './schemas/visitors.js';
 import { DIARY_PERMISSIONS } from './schemas/diary.js';
 import { STAFF_LEAVE_PERMISSIONS } from './schemas/leave.js';
 
@@ -165,6 +167,8 @@ export const SYSTEM_ROLES: readonly SystemRoleSeed[] = [
       all(TRANSPORT_PERMISSIONS.manage),
       all(TRANSPORT_PERMISSIONS.fares),
       all(TRANSPORT_PERMISSIONS.seats),
+      all(VISITORS_PERMISSIONS.read),
+      all(VISITORS_PERMISSIONS.record),
       all(STAFF_LEAVE_PERMISSIONS.read),
       all(STAFF_LEAVE_PERMISSIONS.apply),
       all(STAFF_LEAVE_PERMISSIONS.approve),
@@ -237,6 +241,8 @@ export const SYSTEM_ROLES: readonly SystemRoleSeed[] = [
       all(RTE_PERMISSIONS.scholarshipReceive),
       all(TRANSPORT_PERMISSIONS.read),
       all(TRANSPORT_PERMISSIONS.manage),
+      all(VISITORS_PERMISSIONS.read),
+      all(VISITORS_PERMISSIONS.record),
       all(STAFF_LEAVE_PERMISSIONS.read),
       all(STAFF_LEAVE_PERMISSIONS.apply),
       all(STAFF_LEAVE_PERMISSIONS.typeManage),
@@ -292,6 +298,18 @@ export const SYSTEM_ROLES: readonly SystemRoleSeed[] = [
       all(EVENTS_PERMISSIONS.read),
       all(TRANSPORT_PERMISSIONS.read),
       all(TRANSPORT_PERMISSIONS.manage),
+    ],
+  },
+  {
+    key: 'gate_security',
+    name: 'Gate security',
+    description: 'The visitor register at the gate.',
+    grants: [
+      all(CORE_PERMISSIONS.calendarRead),
+      all(COMMUNICATION_PERMISSIONS.noticeRead),
+      all(EVENTS_PERMISSIONS.read),
+      all(VISITORS_PERMISSIONS.read),
+      all(VISITORS_PERMISSIONS.record),
     ],
   },
   {
@@ -381,6 +399,7 @@ export const SYSTEM_ROLES: readonly SystemRoleSeed[] = [
       { permission: LIBRARY_PERMISSIONS.childRead, scope: 'own-children' },
       { permission: DIARY_PERMISSIONS.childRead, scope: 'own-children' },
       { permission: DIARY_PERMISSIONS.acknowledge, scope: 'own-children' },
+      { permission: TRANSPORT_PERMISSIONS.childRead, scope: 'own-children' },
     ],
   },
   {

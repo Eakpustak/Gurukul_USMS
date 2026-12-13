@@ -37,6 +37,27 @@ export const ridersRepo = {
       },
     });
   },
+  /** A student's spans not ended before `today`, earliest first, with route vehicle details. */
+  forChild(db: Q, studentId: string, today: string) {
+    return db.transportRider.findMany({
+      where: { studentId, OR: [{ endsOn: null }, { endsOn: { gte: asDate(today) } }] },
+      orderBy: { startsOn: 'asc' },
+      select: {
+        yearId: true,
+        startsOn: true,
+        endsOn: true,
+        stop: { select: { name: true, pickupTime: true, dropTime: true } },
+        route: {
+          select: {
+            name: true,
+            vehicle: {
+              select: { number: true, kind: true, attendantName: true, attendantPhone: true },
+            },
+          },
+        },
+      },
+    });
+  },
   find(db: Q, id: string) {
     return db.transportRider.findUnique({ where: { id }, include });
   },
