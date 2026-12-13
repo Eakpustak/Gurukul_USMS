@@ -26,6 +26,13 @@ export default defineClientModule({
     },
   ],
   widgets: {},
+  childCards: {
+    'transport.child': {
+      order: 12,
+      permission: TRANSPORT_PERMISSIONS.childRead,
+      component: () => import('./ChildTransportCard'),
+    },
+  },
   commands: [
     {
       id: 'transport.routes',

@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { todayIst } from '@usms/shared';
+import { smsOutbox } from '../src/modules/core-auth/index.js';
 import { tenant } from '../src/platform/tenant.js';
 import {
   bearer,
@@ -70,6 +71,7 @@ const admit = async (firstName: string, phone: string) =>
 
 beforeAll(async () => {
   t = await createTestApp();
+  await t.db.authSettings.deleteMany();
   await resetSchoolData(t.db);
   for (const m of ['academics', 'students', 'transport']) await setModule(t, m, true);
   admin = (await login(t.app, (await createUser(t.db, 'super_admin')).email)).token;
@@ -376,5 +378,83 @@ describe('transport — riders (slice 2)', () => {
     await expect(
       tenant.run(t.schoolId, () => t.db.$executeRaw`DELETE FROM tra_riders`),
     ).rejects.toThrow(/permission denied/);
+  });
+});
+
+describe('transport — the parent card (slice 4)', () => {
+  it('a parent sees their child’s route, stop, times, vehicle and attendant, never the driver', async () => {
+    const res = await ok(
+      api('POST', '/students', admin, {
+        admittedOn: addDays(TODAY, -60),
+        student: { firstName: 'Zoya', lastName: 'Test', gender: 'female', dob: '2014-05-02' },
+        guardians: [
+          { name: 'Zoya Parent', relation: 'mother', phone: '9876500933', isPrimary: true },
+        ],
+        enrollment: { sectionId: sectionA },
+      }),
+      201,
+    );
+    const zoya = res.id as string;
+    await ok(api('POST', `/students/guardians/${res.guardians[0].id}/access`, admin));
+    await t.db.otpChallenge.deleteMany();
+    smsOutbox.length = 0;
+    await api('POST', '/auth/otp/request', undefined, { phone: '9876500933' });
+    const code = smsOutbox.at(-1)!.text.match(/^(\d{6}) /)![1];
+    const parent = (
+      await ok(api('POST', '/auth/otp/verify', undefined, { phone: '9876500933', code }))
+    ).accessToken as string;
+
+    // Not on the bus: nothing to show.
+    expect(await ok(api('GET', `/transport/children/${zoya}`, parent))).toEqual({
+      now: null,
+      next: null,
+    });
+    const bus = (await ok(api('GET', '/transport', office))).vehicles.find(
+      (v: { number: string }) => v.number === 'MH12AB1',
+    );
+    await ok(
+      api('PATCH', `/transport/vehicles/${bus.id}`, office, {
+        driverName: 'Ramesh Pawar',
+        driverPhone: '9822011111',
+        attendantName: 'Sunita More',
+        attendantPhone: '9822022222',
+      }),
+      204,
+    );
+    const r = await ok(
+      api('POST', '/transport/riders', office, {
+        studentId: zoya,
+        routeId: north.id,
+        stopId: north.a,
+        startsOn: TODAY,
+      }),
+      201,
+    );
+    await ok(
+      api('POST', `/transport/riders/${r.id}/change`, office, {
+        on: addDays(TODAY, 3),
+        routeId: north.id,
+        stopId: north.b,
+      }),
+    );
+    const card = await ok(api('GET', `/transport/children/${zoya}`, parent));
+    expect(card.now).toEqual({
+      routeName: 'North',
+      stopName: 'Station',
+      pickupTime: '07:10',
+      dropTime: '14:10',
+      startsOn: TODAY,
+      endsOn: addDays(TODAY, 2),
+      vehicleNumber: 'MH12AB1',
+      vehicleKind: 'bus',
+      attendantName: 'Sunita More',
+      attendantPhone: '9822022222',
+    });
+    expect(card.next).toMatchObject({ stopName: 'Market', startsOn: addDays(TODAY, 3) });
+    expect(JSON.stringify(card)).not.toMatch(/Ramesh|9822011111/);
+
+    // Someone else's child, and staff without the parent permission, are kept out.
+    expect((await api('GET', `/transport/children/${kids.riya}`, parent)).statusCode).toBe(404);
+    expect((await api('GET', `/transport/children/${zoya}`, office)).statusCode).toBe(403);
   });
 });

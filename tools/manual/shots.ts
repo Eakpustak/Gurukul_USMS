@@ -266,6 +266,13 @@ const SHOTS: Shot[] = [
     path: () => '/family',
     act: () => `await scrollTo('school fees', 'To pay today', 'Fees');`,
   },
+  {
+    name: 'parent-transport',
+    who: 'parent',
+    phone: true,
+    path: () => '/family',
+    act: () => `await scrollTo(' present', 'School bus');`,
+  },
   { name: 'fee-structure', who: 'accountant', path: () => '/fees/structure' },
   { name: 'installments', who: 'accountant', path: () => '/fees/installments', height: 1050 },
   { name: 'concessions', who: 'accountant', path: () => '/fees/concessions' },

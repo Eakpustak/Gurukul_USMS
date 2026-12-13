@@ -92754,6 +92754,203 @@
         }
       }
     },
+    "/api/v1/transport/children/{studentId}": {
+      "get": {
+        "summary": "A parent’s child: route, stop, times, vehicle and attendant",
+        "tags": [
+          "transport"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "studentId",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "now": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "routeName": {
+                              "type": "string"
+                            },
+                            "stopName": {
+                              "type": "string"
+                            },
+                            "pickupTime": {
+                              "type": "string"
+                            },
+                            "dropTime": {
+                              "type": "string"
+                            },
+                            "startsOn": {
+                              "type": "string"
+                            },
+                            "endsOn": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "vehicleNumber": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "vehicleKind": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "bus",
+                                    "van",
+                                    "other"
+                                  ]
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "attendantName": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "attendantPhone": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "routeName",
+                            "stopName",
+                            "pickupTime",
+                            "dropTime",
+                            "startsOn",
+                            "endsOn",
+                            "vehicleNumber",
+                            "vehicleKind",
+                            "attendantName",
+                            "attendantPhone"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "next": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "routeName": {
+                              "type": "string"
+                            },
+                            "stopName": {
+                              "type": "string"
+                            },
+                            "pickupTime": {
+                              "type": "string"
+                            },
+                            "dropTime": {
+                              "type": "string"
+                            },
+                            "startsOn": {
+                              "type": "string"
+                            },
+                            "endsOn": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "vehicleNumber": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "vehicleKind": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "bus",
+                                    "van",
+                                    "other"
+                                  ]
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "attendantName": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "attendantPhone": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "routeName",
+                            "stopName",
+                            "pickupTime",
+                            "dropTime",
+                            "startsOn",
+                            "endsOn",
+                            "vehicleNumber",
+                            "vehicleKind",
+                            "attendantName",
+                            "attendantPhone"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "now",
+                    "next"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/transport/riders/{id}/change": {
       "post": {
         "summary": "Move a student to another route or stop from a day",

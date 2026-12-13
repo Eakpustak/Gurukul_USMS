@@ -93,6 +93,7 @@ User ──< UserRole >── Role ──< RolePermission(permission, scope) >�
 | Transport: keep routes, stops, vehicles ⁹  | ✓   | ✓         | ✓     | —    | —       | —   | —      | —       |
 | Transport: fare rule and fares             | ✓   | ✓         | —     | ✓    | —       | —   | —      | —       |
 | Transport: add riders beyond the seats     | ✓   | ✓         | —     | —    | —       | —   | —      | —       |
+| Transport: own child's bus (parent card)   | —   | —         | —     | —    | —       | —   | own    | —       |
 | Reports: finance                           | ✓   | ✓         | —     | ✓    | —       | —   | —      | —       |
 | Data import/export                         | ✓   | —         | ✓     | —    | —       | —   | —      | —       |
 

@@ -1,7 +1,7 @@
 # Module: `transport` — Transport
 
-- **Status:** In progress (slices 1–3)
-- **Phase:** 7 · **Owner:** EakPustak · **Version:** 0.3.0
+- **Status:** Slices 1–4 done
+- **Phase:** 7 · **Owner:** EakPustak · **Version:** 0.4.0
 - **Group:** campus
 - **Depends on:** `students`, `academics`, `core.settings`, `core.rbac` · **Used by:** `fees` (transport fees, slice 3)
 
@@ -43,7 +43,11 @@ Schools that run buses or vans keep routes, stops, timings, vehicles and who rid
 - Concessions on the transport head and the installment's late fine apply as on any head. With Transport switched off, nothing from it is raised.
 - Transport's public API: `transportRideMonths(db, year, studentIds?)`, `transportYearMonths(startDate)`; fees is `optionalWith: ['transport']`.
 
-**Out (next slices):** parent card (slice 4); later: GPS tracking, vehicle documents and expiry reminders, trip attendance.
+**In (slice 4, parent card):**
+
+- Parent home **School bus** card for each child who rides (`transport:child:read`, own children): stop and route, pickup and drop times, vehicle kind and number, the attendant's name and phone (tap to call); never the driver. Shows a coming change ("From … : new route · stop"), a first day still ahead, or the last day. Children not on the bus get no card. Open records count only within their own academic year.
+
+**Out (later):** GPS tracking, vehicle documents and expiry reminders, trip attendance.
 
 ## 4. Screens
 
@@ -64,29 +68,31 @@ Fares: 1–₹1,00,000 a month.
 
 ## 6. API
 
-| Endpoint                                   | Permission               | Notes                                                                                                                                                          |
-| ------------------------------------------ | ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET /api/v1/transport`                    | `transport:route:read`   | `{ settings: { fareBasis, flatFarePaise }, routes: [{ …, vehicle, stops }], vehicles, canManage, canFares }`.                                                  |
-| `PUT /api/v1/transport/settings`           | `transport:fare:manage`  | `{ fareBasis, flatFarePaise? }` (flat needs a fare).                                                                                                           |
-| `POST /api/v1/transport/vehicles`          | `transport:route:manage` | `{ number, kind, seats, driverName?, driverPhone?, attendantName?, attendantPhone?, note? }` → 201; 400 on a duplicate number.                                 |
-| `PATCH /api/v1/transport/vehicles/:id`     | `transport:route:manage` | Same fields, plus `active`.                                                                                                                                    |
-| `POST /api/v1/transport/routes`            | `transport:route:manage` | `{ name, vehicleId?, note? }` → 201.                                                                                                                           |
-| `PATCH /api/v1/transport/routes/:id`       | `transport:route:manage` | `{ name?, vehicleId?, note?, active? }`.                                                                                                                       |
-| `PUT /api/v1/transport/routes/:id/stops`   | `transport:route:manage` | `{ stops: [{ id?, name, pickupTime, dropTime }] }` in order; ids keep existing stops; at most 60.                                                              |
-| `GET /api/v1/transport/riders`             | `transport:route:read`   | `?yearId&routeId&show=now                                                                                                                                      | ended`→`{ year, years, data: [rider], routes: [{ id, name, seats, riders, stops }], canManage, canOverride }`. |
-| `POST /api/v1/transport/riders`            | `transport:route:manage` | `{ studentId, routeId, stopId, startsOn, overSeatsReason? }` → 201; 409 `reason: seats_full` with `seats`, `taken`; reason only by `transport:seats:override`. |
-| `POST /api/v1/transport/riders/:id/change` | `transport:route:manage` | `{ on, routeId, stopId, overSeatsReason? }` → the new record (or the same one corrected on its first day).                                                     |
-| `POST /api/v1/transport/riders/:id/end`    | `transport:route:manage` | `{ on, reason? }`: last day riding.                                                                                                                            |
-| `PUT /api/v1/transport/fares`              | `transport:fare:manage`  | `{ routes: [{ routeId, farePaise }], stops: [{ stopId, farePaise }] }` (null clears).                                                                          |
+| Endpoint                                    | Permission                            | Notes                                                                                                                                                                                     |
+| ------------------------------------------- | ------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /api/v1/transport`                     | `transport:route:read`                | `{ settings: { fareBasis, flatFarePaise }, routes: [{ …, vehicle, stops }], vehicles, canManage, canFares }`.                                                                             |
+| `PUT /api/v1/transport/settings`            | `transport:fare:manage`               | `{ fareBasis, flatFarePaise? }` (flat needs a fare).                                                                                                                                      |
+| `POST /api/v1/transport/vehicles`           | `transport:route:manage`              | `{ number, kind, seats, driverName?, driverPhone?, attendantName?, attendantPhone?, note? }` → 201; 400 on a duplicate number.                                                            |
+| `PATCH /api/v1/transport/vehicles/:id`      | `transport:route:manage`              | Same fields, plus `active`.                                                                                                                                                               |
+| `POST /api/v1/transport/routes`             | `transport:route:manage`              | `{ name, vehicleId?, note? }` → 201.                                                                                                                                                      |
+| `PATCH /api/v1/transport/routes/:id`        | `transport:route:manage`              | `{ name?, vehicleId?, note?, active? }`.                                                                                                                                                  |
+| `PUT /api/v1/transport/routes/:id/stops`    | `transport:route:manage`              | `{ stops: [{ id?, name, pickupTime, dropTime }] }` in order; ids keep existing stops; at most 60.                                                                                         |
+| `GET /api/v1/transport/riders`              | `transport:route:read`                | `?yearId&routeId&show=now                                                                                                                                                                 | ended`→`{ year, years, data: [rider], routes: [{ id, name, seats, riders, stops }], canManage, canOverride }`. |
+| `POST /api/v1/transport/riders`             | `transport:route:manage`              | `{ studentId, routeId, stopId, startsOn, overSeatsReason? }` → 201; 409 `reason: seats_full` with `seats`, `taken`; reason only by `transport:seats:override`.                            |
+| `POST /api/v1/transport/riders/:id/change`  | `transport:route:manage`              | `{ on, routeId, stopId, overSeatsReason? }` → the new record (or the same one corrected on its first day).                                                                                |
+| `POST /api/v1/transport/riders/:id/end`     | `transport:route:manage`              | `{ on, reason? }`: last day riding.                                                                                                                                                       |
+| `GET /api/v1/transport/children/:studentId` | `transport:child:read` (own children) | `{ now, next }`: each `{ routeName, stopName, pickupTime, dropTime, startsOn, endsOn, vehicleNumber, vehicleKind, attendantName, attendantPhone }` or null; 404 for someone else's child. |
+| `PUT /api/v1/transport/fares`               | `transport:fare:manage`               | `{ routes: [{ routeId, farePaise }], stops: [{ stopId, farePaise }] }` (null clears).                                                                                                     |
 
 ## 7. Permissions
 
-| Key                        | Meaning                                               | Default roles                                          |
-| -------------------------- | ----------------------------------------------------- | ------------------------------------------------------ |
-| `transport:route:read`     | See routes, stops, vehicles and fares                 | principal, admin_staff, accountant, transport_incharge |
-| `transport:route:manage`   | Keep routes, stops and vehicles                       | principal, admin_staff, transport_incharge             |
-| `transport:fare:manage`    | Choose the fare rule and set fares                    | principal, accountant                                  |
-| `transport:seats:override` | Add a student beyond a vehicle's seats, with a reason | principal                                              |
+| Key                        | Meaning                                                              | Default roles                                          |
+| -------------------------- | -------------------------------------------------------------------- | ------------------------------------------------------ |
+| `transport:route:read`     | See routes, stops, vehicles and fares                                | principal, admin_staff, accountant, transport_incharge |
+| `transport:route:manage`   | Keep routes, stops and vehicles                                      | principal, admin_staff, transport_incharge             |
+| `transport:fare:manage`    | Choose the fare rule and set fares                                   | principal, accountant                                  |
+| `transport:child:read`     | Parents: their own child's route, stop, times, vehicle and attendant | parent (own-children)                                  |
+| `transport:seats:override` | Add a student beyond a vehicle's seats, with a reason                | principal                                              |
 
 ## 8. Events
 
@@ -114,6 +120,7 @@ None.
 - [x] A student rides one route and stop at a time per year; a change ends one record the day before the next starts.
 - [x] A full vehicle blocks; only the principal adds beyond the seats, with a reason kept on the record.
 - [x] Routes with riders can't be switched off; stops ridden from can't be removed.
+- [x] A parent sees their own child's route, stop, times, vehicle and attendant phone, never the driver; other children are 404.
 
 ## 13. Rules decided (product owner, 2026-12-12)
 
@@ -135,6 +142,7 @@ None.
 
 ## 14. Changelog
 
+- 0.4.0 — slice 4: parent School bus card (`transport:child:read`).
 - 0.3.0 — slice 3: transport fees raised with each installment through the fees transport head, earlier months caught up once.
 - 0.2.0 — slice 2: riders per year with add / change / stop, vehicle seats with the principal's override, riding counts on route cards.
 - 0.1.0 — slice 1: routes with stops and times, vehicles with driver and attendant, the school's fare rule and fares, Transport in-charge role.

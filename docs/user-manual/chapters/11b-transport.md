@@ -83,3 +83,9 @@ Good to know:
 - Concessions can include the Transport head (for example a sibling discount), and late fines apply as on any fee.
 - If a rider's stop has no fare yet, they are left out of that raise; set the fare and raise again.
 - Months already raised don't change if a student stops or moves later. Ask for a reduction under **Charges & reductions** if needed.
+
+## What parents see
+
+When a child rides, their parents see a **School bus** card on the parent app's home: the stop and route, the pickup and drop times, the bus or van number and the attendant's name and phone, which they can tap to call. If the office has moved the child to another stop from a later day, the card says so. Parents never see the driver's details. Children who don't take the bus get no card.
+
+![The School bus card in the parent app](../images/parent-transport.png)

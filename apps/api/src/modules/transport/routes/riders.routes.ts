@@ -3,6 +3,7 @@ import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import {
   TRANSPORT_PERMISSIONS as P,
+  ChildTransportSchema,
   TransportRiderChangeSchema,
   TransportRiderCreateSchema,
   TransportRiderEndSchema,
@@ -37,6 +38,20 @@ export async function ridersRoutes(app: FastifyInstance, ctx: PlatformContext) {
       },
     },
     (req) => svc.list(req.principal!, req.query),
+  );
+
+  r.get(
+    '/children/:studentId',
+    {
+      ...guard(P.childRead),
+      schema: {
+        tags,
+        summary: 'A parent’s child: route, stop, times, vehicle and attendant',
+        params: z.object({ studentId: z.uuid() }),
+        response: { 200: ChildTransportSchema },
+      },
+    },
+    (req) => svc.child(req.principal!, req.params.studentId),
   );
 
   r.post(

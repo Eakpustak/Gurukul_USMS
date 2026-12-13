@@ -30523,6 +30523,69 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/transport/children/{studentId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A parent’s child: route, stop, times, vehicle and attendant */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    studentId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            now: {
+                                routeName: string;
+                                stopName: string;
+                                pickupTime: string;
+                                dropTime: string;
+                                startsOn: string;
+                                endsOn: string | null;
+                                vehicleNumber: string | null;
+                                vehicleKind: ("bus" | "van" | "other") | null;
+                                attendantName: string | null;
+                                attendantPhone: string | null;
+                            } | null;
+                            next: {
+                                routeName: string;
+                                stopName: string;
+                                pickupTime: string;
+                                dropTime: string;
+                                startsOn: string;
+                                endsOn: string | null;
+                                vehicleNumber: string | null;
+                                vehicleKind: ("bus" | "van" | "other") | null;
+                                attendantName: string | null;
+                                attendantPhone: string | null;
+                            } | null;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/transport/riders/{id}/change": {
         parameters: {
             query?: never;
