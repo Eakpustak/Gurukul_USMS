@@ -17,6 +17,7 @@ import {
 import type { PlatformContext } from '../../../platform/context.js';
 import { auditMeta } from '../../../platform/http/meta.js';
 import { transportService } from '../services/transport.service.js';
+import { ridersRoutes } from './riders.routes.js';
 
 export async function transportRoutes(app: FastifyInstance, ctx: PlatformContext) {
   const r = app.withTypeProvider<ZodTypeProvider>();
@@ -27,6 +28,7 @@ export async function transportRoutes(app: FastifyInstance, ctx: PlatformContext
     preValidation: [ctx.guards.requirePermission(perm)],
   });
   const id = z.object({ id: z.uuid() });
+  await ridersRoutes(app, ctx);
 
   r.get(
     '',

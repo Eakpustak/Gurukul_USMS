@@ -8,11 +8,12 @@ export default defineModule<PlatformContext>({
   name: 'Fees & Payments',
   description:
     'Fee heads, structures, installments, concessions, dues, counter and online collection with receipts, the student ledger and day-end cashbook.',
-  version: '0.20.0',
+  version: '0.21.0',
   group: 'money',
   icon: 'wallet',
   defaultEnabled: false,
   dependsOn: ['academics', 'students', 'core.settings', 'core.rbac', 'core.notifications'],
+  optionalWith: ['transport'],
   pages: 14,
   permissions: [
     { key: FEES_PERMISSIONS.structureRead, description: 'See fee heads and class fee structures' },

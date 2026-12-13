@@ -103,12 +103,25 @@ const HeadName = z
   .max(60, 'Up to 60 characters')
   .transform((s) => s.replace(/\s+/g, ' '));
 
-export const FeeHeadInputSchema = z.object({
-  name: HeadName,
-  frequency: z.enum(FEE_FREQUENCIES),
-  /** Given back when the child leaves (caution money, security deposit). */
-  refundable: z.boolean().default(false),
-});
+/**
+ * Where a head's amount comes from: class structures, or Transport (each rider's monthly fare,
+ * month by month; transport.md §13 (10)–(14)). A transport head is monthly; one per school.
+ */
+export const FEE_HEAD_SOURCES = ['structure', 'transport'] as const;
+export type FeeHeadSource = (typeof FEE_HEAD_SOURCES)[number];
+
+export const FeeHeadInputSchema = z
+  .object({
+    name: HeadName,
+    frequency: z.enum(FEE_FREQUENCIES),
+    /** Given back when the child leaves (caution money, security deposit). */
+    refundable: z.boolean().default(false),
+    source: z.enum(FEE_HEAD_SOURCES).default('structure'),
+  })
+  .refine((h) => h.source !== 'transport' || h.frequency === 'monthly', {
+    path: ['frequency'],
+    message: 'A transport head is charged monthly',
+  });
 export type FeeHeadInput = z.input<typeof FeeHeadInputSchema>;
 
 export const FeeHeadPatchSchema = z
@@ -116,6 +129,7 @@ export const FeeHeadPatchSchema = z
     name: HeadName,
     frequency: z.enum(FEE_FREQUENCIES),
     refundable: z.boolean(),
+    source: z.enum(FEE_HEAD_SOURCES),
     /** Archived heads can't be added to a structure; ones already there stay. */
     active: z.boolean(),
   })
@@ -131,6 +145,7 @@ export const FeeHeadSchema = z.object({
   name: z.string(),
   frequency: z.enum(FEE_FREQUENCIES),
   refundable: z.boolean(),
+  source: z.enum(FEE_HEAD_SOURCES),
   active: z.boolean(),
   /** Class structures (any year) that charge it. A head in use can't be deleted, only archived. */
   classCount: z.number().int(),
@@ -641,13 +656,20 @@ export function studentHeadsAfterConcessions(
 /* ------------------------------------------------------------ dues and ledger (slice 4) */
 
 /** Why a student isn't charged when an installment's dues are raised. */
-export const DUE_SKIP_REASONS = ['raised', 'joined_after', 'left', 'nothing_due'] as const;
+export const DUE_SKIP_REASONS = [
+  'raised',
+  'joined_after',
+  'left',
+  'nothing_due',
+  'no_transport_fare',
+] as const;
 export type DueSkipReason = (typeof DUE_SKIP_REASONS)[number];
 export const DUE_SKIP_LABEL: Record<DueSkipReason, string> = {
   raised: 'Already raised',
   joined_after: 'Joined after the due date',
   left: 'Left on or before the due date',
   nothing_due: 'Nothing due in this installment',
+  no_transport_fare: 'Their transport stop or route has no fare yet',
 };
 
 export const FeeDueLineSchema = z.object({

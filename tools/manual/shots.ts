@@ -158,6 +158,7 @@ const SHOTS: Shot[] = [
   },
   { name: 'rte-scholarships', who: 'office', path: () => '/rte/scholarships' },
   { name: 'transport', who: 'office', path: () => '/transport', height: 1250 },
+  { name: 'transport-riders', who: 'office', path: () => '/transport/riders', height: 1100 },
   {
     name: 'certificate-fee',
     who: 'office',

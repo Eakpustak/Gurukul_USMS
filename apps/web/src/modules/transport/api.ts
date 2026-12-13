@@ -82,3 +82,57 @@ export function useTransportActions() {
     }),
   };
 }
+
+/** Find students by name or admission no. (students HTTP API). */
+export function useStudentSearch(q: string) {
+  return useQuery({
+    queryKey: ['students', 'list', { q, pageSize: 8 }],
+    enabled: q.length >= 2,
+    queryFn: () => unwrap(api.GET('/api/v1/students', { params: { query: { q, pageSize: 8 } } })),
+  });
+}
+
+export function useRiders(q: { yearId?: string; routeId?: string; show: 'now' | 'ended' }) {
+  return useQuery({
+    queryKey: [...transportKey, 'riders', q],
+    queryFn: () => unwrap(api.GET('/api/v1/transport/riders', { params: { query: q } })),
+  });
+}
+
+export function useRiderActions() {
+  const qc = useQueryClient();
+  const done = () => void qc.invalidateQueries({ queryKey: transportKey });
+  return {
+    add: useMutation({
+      mutationFn: (body: {
+        studentId: string;
+        routeId: string;
+        stopId: string;
+        startsOn: string;
+        overSeatsReason?: string;
+      }) => unwrap(api.POST('/api/v1/transport/riders', { body })),
+      onSuccess: done,
+    }),
+    change: useMutation({
+      mutationFn: ({
+        id,
+        ...body
+      }: {
+        id: string;
+        on: string;
+        routeId: string;
+        stopId: string;
+        overSeatsReason?: string;
+      }) =>
+        unwrap(
+          api.POST('/api/v1/transport/riders/{id}/change', { params: { path: { id } }, body }),
+        ),
+      onSuccess: done,
+    }),
+    end: useMutation({
+      mutationFn: ({ id, ...body }: { id: string; on: string; reason?: string }) =>
+        unwrap(api.POST('/api/v1/transport/riders/{id}/end', { params: { path: { id } }, body })),
+      onSuccess: done,
+    }),
+  };
+}

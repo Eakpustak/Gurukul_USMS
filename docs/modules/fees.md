@@ -1,9 +1,9 @@
 # Module: `fees` — Fees & Payments
 
 - **Status:** Slices 1–10 built (off by default)
-- **Phase:** 3 · **Owner:** EakPustak · **Version:** 0.20.0
+- **Phase:** 3 · **Owner:** EakPustak · **Version:** 0.21.0
 - **Group:** money
-- **Depends on:** `academics`, `students`, `core.settings`, `core.rbac`, `core.notifications`
+- **Depends on:** `academics`, `students`, `core.settings`, `core.rbac`, `core.notifications` · **Optional with:** `transport` (a head charged by Transport, 0.21.0)
 
 ## 1. Purpose
 
@@ -464,6 +464,8 @@ Sidebar **Fees** (`g f`); ⌘K "Fee structure", "Fee installments and due dates"
 **Decided 2026-12-01 for slice 16** (product owner): opening balances come in as **one amount per student** (positive owed, negative credit) through the Data tools import; the **accountant imports and the principal approves the batch**; owed amounts fall due on **one date chosen for the batch** (default today) and are **never fined**; **once per student and year** (re-importing skips them; corrections go through charges & reductions). Chosen in the slice: only the current academic year; a student waiting in a pending batch counts as taken; the accountant gets Data tools import permissions (other imports still need their own module's permission).
 
 **Decided 2026-12-01 for slice 17** (product owner): receipts are checked against an **uploaded bank statement** (any bank's CSV / Excel export); a line is **matched automatically by reference and amount, the accountant confirms the rest** (suggestions by amount and date); mismatches are **explained with a note** (the principal sees them; nothing changes what students owe); expected on the statement: **UPI, card, transfer and cheque receipts, cash bank deposits, and online receipts grouped per Razorpay payout**. Chosen in the slice: online / card batches may be short by charges up to 5 % of what they paid; online receipts are matched by hand (payouts carry no per-payment reference on the statement); expected items are those dated within the uploaded statements' period; suggestions within 5 days; an item explanation is final, a line's can be undone.
+
+**Transport head (0.21.0, transport slice 3; rules `transport.md §13` (10)–(14)):** a fee head can be **Charged by Transport** (`source = 'transport'`): monthly only, one per school, never in a class structure, planned for 12 charges like any head (the n-th charge is the year's n-th month). Raising an installment adds each rider's months in it at their fare, grouped by fare, plus a "… (earlier months)" line for months ridden in earlier installments and not yet charged; `fees_transport_months` records each month once. A rider whose fare isn't set is skipped (`no_transport_fare`). Concessions may name the transport head (shown with the rider's latest fare × months ridden); late fines run on the installment as usual. A due may now carry one head on several lines (unique per head, name and amount).
 
 **Still open:**
 

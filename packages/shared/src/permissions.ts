@@ -164,6 +164,7 @@ export const SYSTEM_ROLES: readonly SystemRoleSeed[] = [
       all(TRANSPORT_PERMISSIONS.read),
       all(TRANSPORT_PERMISSIONS.manage),
       all(TRANSPORT_PERMISSIONS.fares),
+      all(TRANSPORT_PERMISSIONS.seats),
       all(STAFF_LEAVE_PERMISSIONS.read),
       all(STAFF_LEAVE_PERMISSIONS.apply),
       all(STAFF_LEAVE_PERMISSIONS.approve),

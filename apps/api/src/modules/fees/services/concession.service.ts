@@ -30,6 +30,7 @@ import { getAcademicYear, listAcademicYears } from '../../core-settings/index.js
 import { markReadByKey, notify } from '../../core-notifications/index.js';
 import { usersWithPermission } from '../../core-rbac/index.js';
 import { studentsInYear, type StudentInYear } from '../../students/index.js';
+import { transportRideMonths } from '../../transport/index.js';
 import { concessionRepo, type ConcessionRow } from '../repo/concession.repo.js';
 import { feesRepo } from '../repo/fees.repo.js';
 
@@ -271,6 +272,9 @@ export function concessionService(ctx: PlatformContext) {
       if (!s.placement) throw invalid('studentId', `${s.name} isn't in a class in ${year.label}.`);
       const fees = await classFees([s.placement.classId]);
       const charged = new Set((fees.items.get(s.placement.classId) ?? []).map((i) => i.headId));
+      // The transport head is charged per rider, not by class (transport.md §13 (12)).
+      if (ctx.registry.isEnabled('transport'))
+        for (const h of fees.heads) if (h.source === 'transport' && h.active) charged.add(h.id);
       body.headIds.forEach((id, n) => {
         if (!charged.has(id))
           throw invalid(
@@ -390,7 +394,23 @@ export function concessionService(ctx: PlatformContext) {
       if (!s) throw errors.notFound('Student');
       const rules = await settings();
       const fees = await classFees(s.placement ? [s.placement.classId] : []);
-      const items = s.placement ? (fees.items.get(s.placement.classId) ?? []) : [];
+      const items = [...(s.placement ? (fees.items.get(s.placement.classId) ?? []) : [])];
+      // A rider's transport head: the latest monthly fare, for the months they ride (transport.md §13 (12)).
+      const tHead = ctx.registry.isEnabled('transport')
+        ? fees.heads.find((h) => h.source === 'transport' && h.active)
+        : undefined;
+      let rideMonths = 0;
+      if (tHead) {
+        const full = await getAcademicYear(ctx.db, year.id);
+        const months = full
+          ? ((await transportRideMonths(ctx.db, full, [studentId])).get(studentId) ?? [])
+          : [];
+        const fares = months.flatMap((m) => (m.farePaise === null ? [] : [m.farePaise]));
+        if (fares.length) {
+          rideMonths = months.length;
+          items.push({ headId: tHead.id, amountPaise: fares[fares.length - 1]! });
+        }
+      }
       const rows = await concessionRepo.list(ctx.db, { yearId: year.id, studentId }, LIST_LIMIT);
       const applied = rows
         .filter((r) => r.status === 'approved')
@@ -409,7 +429,7 @@ export function concessionService(ctx: PlatformContext) {
             ...h,
             name: head.name,
             frequency,
-            periodsPerYear: FEE_PERIODS_PER_YEAR[frequency],
+            periodsPerYear: head.id === tHead?.id ? rideMonths : FEE_PERIODS_PER_YEAR[frequency],
           };
         })
         .sort((a, b) => a.name.localeCompare(b.name));

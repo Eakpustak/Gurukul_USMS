@@ -72,6 +72,7 @@ model TransportRoute {
   createdAt DateTime          @default(now()) @map("created_at") @db.Timestamptz
   updatedAt DateTime          @updatedAt @map("updated_at") @db.Timestamptz
   stops     TransportStop[]
+  riders    TransportRider[]
 
   @@index([schoolId, vehicleId], map: "tra_routes_vehicle_id_idx")
   @@map("tra_routes")
@@ -79,22 +80,52 @@ model TransportRoute {
 
 /// A stop on a route, in order, with its pickup and drop times.
 model TransportStop {
-  id         String         @id @default(uuid(7)) @db.Uuid
-  schoolId   String         @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
-  school     School         @relation(fields: [schoolId], references: [id], onDelete: Restrict)
-  routeId    String         @map("route_id") @db.Uuid
-  route      TransportRoute @relation(fields: [routeId], references: [id], onDelete: Restrict)
+  id         String           @id @default(uuid(7)) @db.Uuid
+  schoolId   String           @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school     School           @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  routeId    String           @map("route_id") @db.Uuid
+  route      TransportRoute   @relation(fields: [routeId], references: [id], onDelete: Restrict)
   name       String
   position   Int
   /// HH:MM
-  pickupTime String         @map("pickup_time")
+  pickupTime String           @map("pickup_time")
   /// HH:MM
-  dropTime   String         @map("drop_time")
+  dropTime   String           @map("drop_time")
   /// Monthly fare when the school charges per stop.
-  farePaise  Int?           @map("fare_paise")
-  updatedBy  String?        @map("updated_by") @db.Uuid
-  updatedAt  DateTime       @updatedAt @map("updated_at") @db.Timestamptz
+  farePaise  Int?             @map("fare_paise")
+  updatedBy  String?          @map("updated_by") @db.Uuid
+  updatedAt  DateTime         @updatedAt @map("updated_at") @db.Timestamptz
+  riders     TransportRider[]
 
   @@index([schoolId, routeId], map: "tra_stops_route_id_idx")
   @@map("tra_stops")
+}
+
+/// A student on a route and stop for a span of days in one academic year (transport.md §13 (5)–(9)).
+/// A change ends one span and starts the next; spans end, never deleted.
+model TransportRider {
+  id              String         @id @default(uuid(7)) @db.Uuid
+  schoolId        String         @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school          School         @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  yearId          String         @map("year_id") @db.Uuid
+  studentId       String         @map("student_id") @db.Uuid
+  routeId         String         @map("route_id") @db.Uuid
+  route           TransportRoute @relation(fields: [routeId], references: [id], onDelete: Restrict)
+  stopId          String         @map("stop_id") @db.Uuid
+  stop            TransportStop  @relation(fields: [stopId], references: [id], onDelete: Restrict)
+  startsOn        DateTime       @map("starts_on") @db.Date
+  /// Last day riding; null while riding.
+  endsOn          DateTime?      @map("ends_on") @db.Date
+  endReason       String?        @map("end_reason")
+  /// Set when the principal added the student beyond the vehicle's seats.
+  overSeatsReason String?        @map("over_seats_reason")
+  createdBy       String?        @map("created_by") @db.Uuid
+  endedBy         String?        @map("ended_by") @db.Uuid
+  createdAt       DateTime       @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt       DateTime       @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@index([schoolId, yearId, studentId], map: "tra_riders_year_student_idx")
+  @@index([schoolId, routeId], map: "tra_riders_route_idx")
+  @@index([schoolId, stopId], map: "tra_riders_stop_idx")
+  @@map("tra_riders")
 }
