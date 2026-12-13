@@ -171,7 +171,7 @@ describe('visitors — the gate register (slice 1)', () => {
   it('audits by visit number and purpose only, never name, phone or ID', async () => {
     const ins = await audits('visitors.visit.in');
     expect(ins).toHaveLength(2);
-    expect(ins[0].after).toMatchObject({ number: 1, purpose: 'meeting', photo: true });
+    expect(ins[0]!.after).toMatchObject({ number: 1, purpose: 'meeting', photo: true });
     expect(await audits('visitors.visit.update')).toHaveLength(2);
     expect(await audits('visitors.visit.out')).toHaveLength(1);
     const text = JSON.stringify(
