@@ -31204,6 +31204,339 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/visitors/pickup/students": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Find an active student by name or admission no. */
+        get: {
+            parameters: {
+                query: {
+                    q: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            students: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                admissionNo: string;
+                                classLabel: string | null;
+                                photoUrl: string | null;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/visitors/pickup/{studentId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Who may collect a child: guardians and people the office added */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    studentId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            student: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                admissionNo: string;
+                                classLabel: string | null;
+                                photoUrl: string | null;
+                            };
+                            guardians: {
+                                name: string;
+                                relation: string;
+                                phone: string;
+                                isPrimary: boolean;
+                            }[];
+                            people: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                relation: string;
+                                phone: string;
+                                idType: ("aadhaar" | "driving_licence" | "voter_id" | "pan" | "passport" | "staff_card" | "other") | null;
+                                idLast4: string | null;
+                                note: string | null;
+                                photoUrl: string | null;
+                                addedBy: string | null;
+                                /** Format: date-time */
+                                addedAt: string;
+                                removedAt: string | null;
+                                removedBy: string | null;
+                                removeReason: string | null;
+                            }[];
+                            removed: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                relation: string;
+                                phone: string;
+                                idType: ("aadhaar" | "driving_licence" | "voter_id" | "pan" | "passport" | "staff_card" | "other") | null;
+                                idLast4: string | null;
+                                note: string | null;
+                                photoUrl: string | null;
+                                addedBy: string | null;
+                                /** Format: date-time */
+                                addedAt: string;
+                                removedAt: string | null;
+                                removedBy: string | null;
+                                removeReason: string | null;
+                            }[];
+                            canManage: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/visitors/pickup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add someone who may collect a child (parents are told) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        studentId: string;
+                        name: string;
+                        relation: string;
+                        phone: string;
+                        idType?: ("aadhaar" | "driving_licence" | "voter_id" | "pan" | "passport" | "staff_card" | "other") | null;
+                        idLast4?: string | null;
+                        note?: string | null;
+                        photo?: {
+                            fileName: string;
+                            /** Format: byte */
+                            file: string;
+                        } | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            student: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                admissionNo: string;
+                                classLabel: string | null;
+                                photoUrl: string | null;
+                            };
+                            guardians: {
+                                name: string;
+                                relation: string;
+                                phone: string;
+                                isPrimary: boolean;
+                            }[];
+                            people: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                relation: string;
+                                phone: string;
+                                idType: ("aadhaar" | "driving_licence" | "voter_id" | "pan" | "passport" | "staff_card" | "other") | null;
+                                idLast4: string | null;
+                                note: string | null;
+                                photoUrl: string | null;
+                                addedBy: string | null;
+                                /** Format: date-time */
+                                addedAt: string;
+                                removedAt: string | null;
+                                removedBy: string | null;
+                                removeReason: string | null;
+                            }[];
+                            removed: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                relation: string;
+                                phone: string;
+                                idType: ("aadhaar" | "driving_licence" | "voter_id" | "pan" | "passport" | "staff_card" | "other") | null;
+                                idLast4: string | null;
+                                note: string | null;
+                                photoUrl: string | null;
+                                addedBy: string | null;
+                                /** Format: date-time */
+                                addedAt: string;
+                                removedAt: string | null;
+                                removedBy: string | null;
+                                removeReason: string | null;
+                            }[];
+                            canManage: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/visitors/pickup/{id}/remove": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Remove someone from a child’s pickup list, with a reason */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        reason: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            student: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                admissionNo: string;
+                                classLabel: string | null;
+                                photoUrl: string | null;
+                            };
+                            guardians: {
+                                name: string;
+                                relation: string;
+                                phone: string;
+                                isPrimary: boolean;
+                            }[];
+                            people: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                relation: string;
+                                phone: string;
+                                idType: ("aadhaar" | "driving_licence" | "voter_id" | "pan" | "passport" | "staff_card" | "other") | null;
+                                idLast4: string | null;
+                                note: string | null;
+                                photoUrl: string | null;
+                                addedBy: string | null;
+                                /** Format: date-time */
+                                addedAt: string;
+                                removedAt: string | null;
+                                removedBy: string | null;
+                                removeReason: string | null;
+                            }[];
+                            removed: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                relation: string;
+                                phone: string;
+                                idType: ("aadhaar" | "driving_licence" | "voter_id" | "pan" | "passport" | "staff_card" | "other") | null;
+                                idLast4: string | null;
+                                note: string | null;
+                                photoUrl: string | null;
+                                addedBy: string | null;
+                                /** Format: date-time */
+                                addedAt: string;
+                                removedAt: string | null;
+                                removedBy: string | null;
+                                removeReason: string | null;
+                            }[];
+                            canManage: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/visitors": {
         parameters: {
             query?: never;

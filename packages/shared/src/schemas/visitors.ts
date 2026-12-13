@@ -8,6 +8,10 @@ export const VISITORS_PERMISSIONS = {
   read: 'visitors:visit:read',
   /** Check visitors in and out and correct their details (principal, office, gate security). */
   record: 'visitors:visit:record',
+  /** See who may collect a child (principal, office, gate security). */
+  pickupRead: 'visitors:pickup:read',
+  /** Add and remove people on a child's pickup list (principal, office). */
+  pickupManage: 'visitors:pickup:manage',
 } as const;
 
 export const VISIT_PURPOSES = [
@@ -134,3 +138,64 @@ export const VisitsListSchema = z.object({
   visits: z.array(VisitSchema),
 });
 export type VisitsList = z.infer<typeof VisitsListSchema>;
+
+// ---------- Pickup lists (slice 2) ----------
+
+export const PickupPersonCreateSchema = z
+  .object({
+    studentId: z.uuid(),
+    name: text(2, 80, 'the name'),
+    relation: text(2, 40, 'how they are related'),
+    phone: IndianMobileSchema,
+    idType: z.enum(VISITOR_ID_TYPES).nullable().optional(),
+    idLast4: IdLast4Schema.nullable().optional(),
+    note: optionalNote,
+    photo: PhotoUploadSchema.nullable().optional(),
+  })
+  .superRefine(idBoth);
+export type PickupPersonCreate = z.input<typeof PickupPersonCreateSchema>;
+
+export const PickupRemoveSchema = z.object({ reason: text(3, 200, 'a reason') });
+
+export const PickupPersonSchema = z.object({
+  id: z.uuid(),
+  name: z.string(),
+  relation: z.string(),
+  phone: z.string(),
+  idType: z.enum(VISITOR_ID_TYPES).nullable(),
+  idLast4: z.string().nullable(),
+  note: z.string().nullable(),
+  photoUrl: z.string().nullable(),
+  addedBy: z.string().nullable(),
+  addedAt: z.iso.datetime({ offset: true }),
+  removedAt: z.iso.datetime({ offset: true }).nullable(),
+  removedBy: z.string().nullable(),
+  removeReason: z.string().nullable(),
+});
+export type PickupPerson = z.infer<typeof PickupPersonSchema>;
+
+export const PickupStudentSchema = z.object({
+  id: z.uuid(),
+  name: z.string(),
+  admissionNo: z.string(),
+  classLabel: z.string().nullable(),
+  photoUrl: z.string().nullable(),
+});
+export type PickupStudent = z.infer<typeof PickupStudentSchema>;
+
+export const PickupListSchema = z.object({
+  student: PickupStudentSchema,
+  /** On the list automatically (from the student record), primary first. */
+  guardians: z.array(
+    z.object({ name: z.string(), relation: z.string(), phone: z.string(), isPrimary: z.boolean() }),
+  ),
+  /** Added by the office, newest first. */
+  people: z.array(PickupPersonSchema),
+  /** Removed from the list, latest first. */
+  removed: z.array(PickupPersonSchema),
+  canManage: z.boolean(),
+});
+export type PickupList = z.infer<typeof PickupListSchema>;
+
+export const PickupStudentsQuerySchema = z.object({ q: z.string().trim().min(2).max(60) });
+export const PickupStudentsSchema = z.object({ students: z.array(PickupStudentSchema) });

@@ -13,9 +13,21 @@ export default defineClientModule({
       permission: VISITORS_PERMISSIONS.read,
       component: () => import('./routes/VisitorsPage'),
     },
+    {
+      path: '/visitors/pickup',
+      title: 'Pickup lists',
+      permission: VISITORS_PERMISSIONS.pickupRead,
+      component: () => import('./routes/PickupPage'),
+    },
   ],
   widgets: {},
   commands: [
+    {
+      id: 'visitors.pickup',
+      label: 'Pickup lists',
+      to: '/visitors/pickup',
+      permission: VISITORS_PERMISSIONS.pickupRead,
+    },
     {
       id: 'visitors.register',
       label: 'Visitors',

@@ -32,6 +32,7 @@ import { useCan } from '../../../lib/bootstrap';
 import { resizePhoto, toBase64 } from '../../../lib/files';
 import { formatDate } from '../../../lib/format';
 import { useVisitActions, useVisits } from '../api';
+import { VisitorsTabs } from './VisitorsTabs';
 
 const fieldErrors = (err: unknown) =>
   Object.fromEntries(
@@ -98,6 +99,7 @@ export default function VisitorsPage() {
           </Button>
         ) : null}
       </header>
+      <VisitorsTabs />
 
       <div className="flex flex-wrap items-end gap-3">
         <Field label="Day">

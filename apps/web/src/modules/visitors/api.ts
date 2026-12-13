@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { VisitCreate, VisitPatch } from '@usms/shared';
+import type { PickupPersonCreate, VisitCreate, VisitPatch } from '@usms/shared';
 import { api, unwrap } from '../../lib/api';
 
 export const visitorsKey = ['visitors'] as const;
@@ -29,6 +29,50 @@ export function useVisitActions() {
     checkOut: useMutation({
       mutationFn: (id: string) =>
         unwrap(api.POST('/api/v1/visitors/{id}/out', { params: { path: { id } } })),
+      onSuccess: done,
+    }),
+  };
+}
+
+export function usePickupStudents(q: string) {
+  return useQuery({
+    queryKey: [...visitorsKey, 'pickup-students', q],
+    queryFn: () =>
+      unwrap(api.GET('/api/v1/visitors/pickup/students', { params: { query: { q } } })),
+    enabled: q.length >= 2,
+  });
+}
+
+export function usePickupList(studentId: string | undefined) {
+  return useQuery({
+    queryKey: [...visitorsKey, 'pickup', studentId],
+    queryFn: () =>
+      unwrap(
+        api.GET('/api/v1/visitors/pickup/{studentId}', {
+          params: { path: { studentId: studentId! } },
+        }),
+      ),
+    enabled: Boolean(studentId),
+  });
+}
+
+export function usePickupActions() {
+  const qc = useQueryClient();
+  const done = () => void qc.invalidateQueries({ queryKey: [...visitorsKey, 'pickup'] });
+  return {
+    add: useMutation({
+      mutationFn: (body: PickupPersonCreate) =>
+        unwrap(api.POST('/api/v1/visitors/pickup', { body })),
+      onSuccess: done,
+    }),
+    remove: useMutation({
+      mutationFn: ({ id, reason }: { id: string; reason: string }) =>
+        unwrap(
+          api.POST('/api/v1/visitors/pickup/{id}/remove', {
+            params: { path: { id } },
+            body: { reason },
+          }),
+        ),
       onSuccess: done,
     }),
   };

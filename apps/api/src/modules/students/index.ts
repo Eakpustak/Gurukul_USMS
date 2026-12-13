@@ -295,6 +295,58 @@ export async function primaryGuardians(
   );
 }
 
+/** Up to `take` active students matching a name or admission no., with their class now. */
+export async function findActiveStudents(
+  db: Db,
+  q: string,
+  take = 10,
+): Promise<StudentPlacement[]> {
+  const ids = (await studentsRepo.findActive(db, q.trim(), take)).map((r) => r.id);
+  const placed = await placements(db, ids);
+  return ids.flatMap((id) => (placed.has(id) ? [placed.get(id)!] : []));
+}
+
+export interface StudentWithGuardians {
+  studentId: string;
+  name: string;
+  firstName: string;
+  admissionNo: string;
+  status: string;
+  photoFileId: string | null;
+  /** Primary guardian first. */
+  guardians: Array<{
+    guardianId: string;
+    name: string;
+    relation: string;
+    phone: string;
+    isPrimary: boolean;
+  }>;
+}
+
+/** A student with all their guardians (who may collect them, visitors.md §13 (5)). */
+export async function studentWithGuardians(
+  db: Db,
+  studentId: string,
+): Promise<StudentWithGuardians | null> {
+  const r = await studentsRepo.withGuardians(db, studentId);
+  if (!r) return null;
+  return {
+    studentId: r.id,
+    name: fullName(r),
+    firstName: r.firstName,
+    admissionNo: r.admissionNo,
+    status: r.status,
+    photoFileId: r.photoFileId,
+    guardians: r.guardians.map((g) => ({
+      guardianId: g.guardian.id,
+      name: g.guardian.name,
+      relation: g.relation,
+      phone: g.guardian.phone,
+      isPrimary: g.isPrimary,
+    })),
+  };
+}
+
 /** core.files id of each student's photo (missing or no photo = left out). */
 export async function studentPhotos(db: Db, studentIds: string[]): Promise<Map<string, string>> {
   if (!studentIds.length) return new Map();

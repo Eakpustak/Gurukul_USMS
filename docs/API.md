@@ -103,7 +103,7 @@ REST + OpenAPI 3.1, generated from Zod schemas. Base: `/api/v1`. Interactive doc
 
 **certificates** — `/certificates/templates` · `POST /certificates/issue` · `GET /certificates/:id/pdf` · public: `GET /public/verify/:token`
 
-**visitors** — ✅ `GET /visitors` (`?date&q`: `{ date, inside, left, visits }`) · `POST /visitors` (check in; optional `photo`, `idType` + `idLast4` only) · `PATCH /visitors/:id` (while inside; 409 `checked_out`) · `POST /visitors/:id/out` (slice 1; `docs/modules/visitors.md §6`)
+**visitors** — ✅ `GET /visitors` (`?date&q`: `{ date, inside, left, visits }`) · `POST /visitors` (check in; optional `photo`, `idType` + `idLast4` only) · `PATCH /visitors/:id` (while inside; 409 `checked_out`) · `POST /visitors/:id/out` (slice 1) · `GET /visitors/pickup/students?q` · `GET /visitors/pickup/:studentId` (`{ student, guardians, people, removed, canManage }`) · `POST /visitors/pickup` (409 `already_listed`) · `POST /visitors/pickup/:id/remove` (`{ reason }`; slice 2; `docs/modules/visitors.md §6`)
 
 **leave / events / helpdesk / alumni / library / transport / hostel / inventory / health / payroll / expenses / reports / data-tools** — added per module doc when started. `reports`: `/reports/widgets/:key`, `/reports/saved`. `data-tools`: `GET /data/imports/templates/:entity` · `POST /data/imports` (create dry-run job) · `GET /data/imports/:id` (validation/progress/result) · `POST /data/imports/:id/commit` · `POST /data/imports/:id/cancel` · `GET /data/imports/:id/errors.csv` · `POST /data/exports` · `GET /data/exports/:id` · `GET /data/exports/:id/download` · `POST /data/bulk-actions/students` · `POST /data/backups` (Super Admin only).
 

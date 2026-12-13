@@ -275,6 +275,12 @@ const SHOTS: Shot[] = [
   },
   { name: 'visitors', who: 'office', path: () => '/visitors' },
   {
+    name: 'visitor-pickup',
+    who: 'office',
+    path: (c) => `/visitors/pickup?student=${c.ids.aarav}`,
+    height: 1000,
+  },
+  {
     name: 'visitor-check-in',
     who: 'office',
     phone: true,
