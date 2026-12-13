@@ -97370,10 +97370,16 @@
                             "maximum": 9007199254740991
                           },
                           "name": {
-                            "type": "string"
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           },
                           "phone": {
-                            "type": "string"
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           },
                           "purpose": {
                             "type": "string",
@@ -97394,7 +97400,13 @@
                             ]
                           },
                           "toMeet": {
-                            "type": "string"
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "erased": {
+                            "type": "boolean"
                           },
                           "people": {
                             "type": "integer",
@@ -97465,6 +97477,7 @@
                           "purpose",
                           "purposeNote",
                           "toMeet",
+                          "erased",
                           "people",
                           "idType",
                           "idLast4",
@@ -97627,10 +97640,16 @@
                       "maximum": 9007199254740991
                     },
                     "name": {
-                      "type": "string"
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "phone": {
-                      "type": "string"
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "purpose": {
                       "type": "string",
@@ -97651,7 +97670,13 @@
                       ]
                     },
                     "toMeet": {
-                      "type": "string"
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "erased": {
+                      "type": "boolean"
                     },
                     "people": {
                       "type": "integer",
@@ -97722,6 +97747,7 @@
                     "purpose",
                     "purposeNote",
                     "toMeet",
+                    "erased",
                     "people",
                     "idType",
                     "idLast4",
@@ -97854,10 +97880,16 @@
                       "maximum": 9007199254740991
                     },
                     "name": {
-                      "type": "string"
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "phone": {
-                      "type": "string"
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "purpose": {
                       "type": "string",
@@ -97878,7 +97910,13 @@
                       ]
                     },
                     "toMeet": {
-                      "type": "string"
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "erased": {
+                      "type": "boolean"
                     },
                     "people": {
                       "type": "integer",
@@ -97949,6 +97987,7 @@
                     "purpose",
                     "purposeNote",
                     "toMeet",
+                    "erased",
                     "people",
                     "idType",
                     "idLast4",
@@ -98007,10 +98046,16 @@
                       "maximum": 9007199254740991
                     },
                     "name": {
-                      "type": "string"
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "phone": {
-                      "type": "string"
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "purpose": {
                       "type": "string",
@@ -98031,7 +98076,13 @@
                       ]
                     },
                     "toMeet": {
-                      "type": "string"
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "erased": {
+                      "type": "boolean"
                     },
                     "people": {
                       "type": "integer",
@@ -98102,6 +98153,7 @@
                     "purpose",
                     "purposeNote",
                     "toMeet",
+                    "erased",
                     "people",
                     "idType",
                     "idLast4",

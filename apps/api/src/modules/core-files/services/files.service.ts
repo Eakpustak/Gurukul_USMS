@@ -80,6 +80,19 @@ export function createFiles(ctx: PlatformContext, driver?: StorageDriver, scan: 
       await filesRepo.softDelete(db, id);
     },
 
+    /**
+     * Erases files for good when their personal data must go (e.g. visitors' photos after a
+     * year): rows marked deleted with the name dropped, then the bytes removed. Call after the
+     * caller's transaction commits so a rollback never leaves rows pointing at missing bytes.
+     */
+    async erase(db: PlatformContext['db'] | Tx, ids: string[]) {
+      if (!ids.length) return 0;
+      const rows = await filesRepo.keysOf(db, ids);
+      await filesRepo.markErased(db, ids);
+      for (const r of rows) await storage.remove(r.key);
+      return rows.length;
+    },
+
     /** Erases stored bytes for good (a deleted school's purge, ADR-025). Missing keys are fine. */
     async removeKeys(keys: string[]) {
       for (const key of keys) await storage.remove(key);

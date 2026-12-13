@@ -32054,12 +32054,13 @@ export interface paths {
                                 /** Format: date */
                                 date: string;
                                 number: number;
-                                name: string;
-                                phone: string;
+                                name: string | null;
+                                phone: string | null;
                                 /** @enum {string} */
                                 purpose: "meeting" | "parent" | "admission" | "delivery" | "official" | "work" | "other";
                                 purposeNote: string | null;
-                                toMeet: string;
+                                toMeet: string | null;
+                                erased: boolean;
                                 people: number;
                                 idType: ("aadhaar" | "driving_licence" | "voter_id" | "pan" | "passport" | "staff_card" | "other") | null;
                                 idLast4: string | null;
@@ -32116,12 +32117,13 @@ export interface paths {
                             /** Format: date */
                             date: string;
                             number: number;
-                            name: string;
-                            phone: string;
+                            name: string | null;
+                            phone: string | null;
                             /** @enum {string} */
                             purpose: "meeting" | "parent" | "admission" | "delivery" | "official" | "work" | "other";
                             purposeNote: string | null;
-                            toMeet: string;
+                            toMeet: string | null;
+                            erased: boolean;
                             people: number;
                             idType: ("aadhaar" | "driving_licence" | "voter_id" | "pan" | "passport" | "staff_card" | "other") | null;
                             idLast4: string | null;
@@ -32192,12 +32194,13 @@ export interface paths {
                             /** Format: date */
                             date: string;
                             number: number;
-                            name: string;
-                            phone: string;
+                            name: string | null;
+                            phone: string | null;
                             /** @enum {string} */
                             purpose: "meeting" | "parent" | "admission" | "delivery" | "official" | "work" | "other";
                             purposeNote: string | null;
-                            toMeet: string;
+                            toMeet: string | null;
+                            erased: boolean;
                             people: number;
                             idType: ("aadhaar" | "driving_licence" | "voter_id" | "pan" | "passport" | "staff_card" | "other") | null;
                             idLast4: string | null;
@@ -32246,12 +32249,13 @@ export interface paths {
                             /** Format: date */
                             date: string;
                             number: number;
-                            name: string;
-                            phone: string;
+                            name: string | null;
+                            phone: string | null;
                             /** @enum {string} */
                             purpose: "meeting" | "parent" | "admission" | "delivery" | "official" | "work" | "other";
                             purposeNote: string | null;
-                            toMeet: string;
+                            toMeet: string | null;
+                            erased: boolean;
                             people: number;
                             idType: ("aadhaar" | "driving_licence" | "voter_id" | "pan" | "passport" | "staff_card" | "other") | null;
                             idLast4: string | null;

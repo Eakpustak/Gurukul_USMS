@@ -116,11 +116,14 @@ export const VisitSchema = z.object({
   id: z.uuid(),
   date: IsoDateSchema,
   number: z.number().int(),
-  name: z.string(),
-  phone: z.string(),
+  /** Null once erased (a year after the visit, slice 4). */
+  name: z.string().nullable(),
+  phone: z.string().nullable(),
   purpose: z.enum(VISIT_PURPOSES),
   purposeNote: z.string().nullable(),
-  toMeet: z.string(),
+  toMeet: z.string().nullable(),
+  /** The visitor's personal details were erased; counts stay. */
+  erased: z.boolean(),
   people: z.number().int(),
   idType: z.enum(VISITOR_ID_TYPES).nullable(),
   idLast4: z.string().nullable(),

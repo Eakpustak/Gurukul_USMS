@@ -80,7 +80,7 @@ export default function VisitorsPage() {
 
   const checkOut = (v: Visit) =>
     acts.checkOut.mutate(v.id, {
-      onSuccess: () => toast.success(`#${v.number} ${v.name} checked out`),
+      onSuccess: () => toast.success(`#${v.number} ${v.name ?? ''} checked out`),
       onError: (e) => toast.error(e.message),
     });
 
@@ -178,7 +178,7 @@ export default function VisitorsPage() {
                     aria-hidden
                     className="grid size-14 shrink-0 place-items-center rounded-lg bg-surface-2 text-lg font-semibold text-muted"
                   >
-                    {v.name.slice(0, 1).toUpperCase()}
+                    {v.name ? v.name.slice(0, 1).toUpperCase() : '–'}
                   </span>
                 )}
                 <div className="min-w-0 flex-1">
@@ -186,26 +186,37 @@ export default function VisitorsPage() {
                     <span className="text-sm font-semibold tabular-nums text-muted">
                       #{v.number}
                     </span>
-                    <span className="truncate font-semibold">{v.name}</span>
+                    {v.erased ? (
+                      <span className="text-muted">Details erased</span>
+                    ) : (
+                      <span className="truncate font-semibold">{v.name}</span>
+                    )}
                     {v.people > 1 ? <Badge>{v.people} people</Badge> : null}
-                    {v.outAt ? null : <Badge tone="success">Inside</Badge>}
+                    {v.outAt || v.erased ? null : <Badge tone="success">Inside</Badge>}
                   </div>
                   <p className="text-sm">
-                    {VISIT_PURPOSE_LABEL[v.purpose]} · meets {v.toMeet}
+                    {VISIT_PURPOSE_LABEL[v.purpose]}
+                    {v.toMeet ? ` · meets ${v.toMeet}` : ''}
                   </p>
                   {v.purposeNote ? <p className="text-sm text-muted">{v.purposeNote}</p> : null}
-                  <p className="mt-1 text-xs tabular-nums text-muted">
-                    <a href={`tel:${v.phone}`} className="hover:text-text">
-                      {v.phone}
-                    </a>
-                    {v.idType ? ` · ${VISITOR_ID_TYPE_LABEL[v.idType]} ••${v.idLast4}` : ''}
-                  </p>
+                  {v.erased ? (
+                    <p className="mt-1 text-xs text-muted">
+                      Name, mobile and ID were erased a year after the visit.
+                    </p>
+                  ) : (
+                    <p className="mt-1 text-xs tabular-nums text-muted">
+                      <a href={`tel:${v.phone}`} className="hover:text-text">
+                        {v.phone}
+                      </a>
+                      {v.idType ? ` · ${VISITOR_ID_TYPE_LABEL[v.idType]} ••${v.idLast4}` : ''}
+                    </p>
+                  )}
                   <p className="text-xs tabular-nums text-muted">
                     In {time(v.inAt)}
                     {v.outAt ? ` · Out ${time(v.outAt)}` : ''}
                     {v.recordedBy ? ` · by ${v.recordedBy}` : ''}
                   </p>
-                  {canRecord && !v.outAt ? (
+                  {canRecord && !v.outAt && !v.erased ? (
                     <div className="mt-3 flex flex-wrap gap-2">
                       <Button
                         size="sm"
@@ -292,7 +303,7 @@ function VisitDialog({ visit, onClose }: { visit?: Visit; onClose: () => void })
       : body;
     acts.checkIn.mutate(withPhoto, {
       onSuccess: (v) => {
-        toast.success(`#${v.number} ${v.name} checked in`);
+        toast.success(`#${v.number} ${v.name ?? ''} checked in`);
         onClose();
       },
       onError: fail,

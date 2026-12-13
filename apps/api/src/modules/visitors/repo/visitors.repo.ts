@@ -47,6 +47,31 @@ export const visitorsRepo = {
     });
     return r.count === 1;
   },
+  /**
+   * Erases personal details of visits on or before `onOrBefore` (visitors.md §13 (4)); returns
+   * how many and the photos to erase. Date, number, purpose, people and times stay.
+   */
+  async eraseUpTo(tx: Q, onOrBefore: Date, at: Date) {
+    const where = { erasedAt: null, visitDate: { lte: onOrBefore } };
+    const photos = await tx.visitorVisit.findMany({
+      where: { ...where, photoFileId: { not: null } },
+      select: { photoFileId: true },
+    });
+    const r = await tx.visitorVisit.updateMany({
+      where,
+      data: {
+        erasedAt: at,
+        name: null,
+        phone: null,
+        toMeet: null,
+        purposeNote: null,
+        idType: null,
+        idLast4: null,
+        photoFileId: null,
+      },
+    });
+    return { count: r.count, photoIds: photos.map((p) => p.photoFileId!) };
+  },
   /** Display names of the staff who recorded visits. */
   async names(db: Q, userIds: Array<string | null>) {
     const ids = [...new Set(userIds.filter((x): x is string => Boolean(x)))];
