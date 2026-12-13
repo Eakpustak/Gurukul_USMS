@@ -27,6 +27,10 @@ The register opens on today, with those still **Inside** first and the count of 
 
 > **Note:** Visitors' details are personal information. Only the gate, the office and the principal can see the register, and every check-in, correction and check-out is recorded in the audit log without the visitor's name or number.
 
+## How long visitors' details are kept
+
+A year after a visit, the visitor's **name, mobile, whom they met, the note, the ID digits and the photo are erased automatically**. The visit itself stays on that day's register as **Details erased**, with its number, purpose, number of people and times, so your counts don't change. Gate passes and pickup lists are part of the child's record and are kept.
+
 ## Letting a child leave early
 
 When a child has to leave before school ends, they need a **gate pass**, and the office or principal approves every one, even when the person is on the child's list.

@@ -17,6 +17,10 @@ type Row = NonNullable<Awaited<ReturnType<typeof visitorsRepo.find>>>;
 
 const ymd = (d: Date) => d.toISOString().slice(0, 10);
 const asDate = (s: string) => new Date(`${s}T00:00:00Z`);
+const erasedVisit = () =>
+  new AppError('CONFLICT', 409, 'This visit is over a year old; its details were erased.', {
+    reason: 'erased',
+  });
 const alreadyOut = () =>
   new AppError('CONFLICT', 409, 'This visitor has already left.', { reason: 'checked_out' });
 
@@ -38,6 +42,7 @@ export function visitorsService(ctx: PlatformContext) {
     inAt: r.inAt.toISOString(),
     outAt: r.outAt?.toISOString() ?? null,
     recordedBy: r.createdBy ? (names.get(r.createdBy) ?? null) : null,
+    erased: r.erasedAt !== null,
   });
   const one = async (r: Row) => view(r, await visitorsRepo.names(ctx.db, [r.createdBy]));
   /** Only the visit number and purpose go to the audit log, never name, phone or ID. */
@@ -107,6 +112,7 @@ export function visitorsService(ctx: PlatformContext) {
     async update(id: string, body: z.output<typeof VisitPatchSchema>, meta: AuditRequestMeta) {
       const before = await visitorsRepo.find(ctx.db, id);
       if (!before) throw errors.notFound('Visit');
+      if (before.erasedAt) throw erasedVisit();
       if (before.outAt) throw alreadyOut();
       const idType = body.idType === undefined ? before.idType : body.idType;
       const idLast4 = body.idLast4 === undefined ? before.idLast4 : body.idLast4;
@@ -143,6 +149,7 @@ export function visitorsService(ctx: PlatformContext) {
     async checkOut(id: string, meta: AuditRequestMeta) {
       const before = await visitorsRepo.find(ctx.db, id);
       if (!before) throw errors.notFound('Visit');
+      if (before.erasedAt) throw erasedVisit();
       if (before.outAt) throw alreadyOut();
       await ctx.db.$transaction(async (tx) => {
         if (!(await visitorsRepo.checkOut(tx, id, meta.actorId))) throw alreadyOut();

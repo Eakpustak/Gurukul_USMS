@@ -8,7 +8,7 @@ export default defineModule<PlatformContext>({
   name: 'Visitors',
   description:
     'The gate register (visitors checked in and out, only the last 4 of an ID), who may collect each child, and gate passes the office approves for children leaving early.',
-  version: '0.3.0',
+  version: '0.4.0',
   group: 'campus',
   icon: 'door',
   defaultEnabled: false,

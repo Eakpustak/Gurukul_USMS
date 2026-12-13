@@ -11,6 +11,7 @@ import {
 } from '@usms/shared';
 import type { PlatformContext } from '../../../platform/context.js';
 import { auditMeta } from '../../../platform/http/meta.js';
+import { ERASE_JOB, erasureService } from '../services/erasure.service.js';
 import { visitorsService } from '../services/visitors.service.js';
 import { passesRoutes } from './passes.routes.js';
 import { pickupRoutes } from './pickup.routes.js';
@@ -26,6 +27,9 @@ export async function visitorsRoutes(app: FastifyInstance, ctx: PlatformContext)
   const id = z.object({ id: z.uuid() });
   /** A 2 MB photo as base64 plus the visitor's details. */
   const bodyLimit = Math.ceil(2 * 1024 * 1024 * 1.4) + 16 * 1024;
+  // Daily housekeeping (03:00 IST), once per school and day: erase year-old visitor details.
+  const erasure = erasureService(ctx);
+  ctx.scheduler.daily(ERASE_JOB, 'visitors', (log) => erasure.daily(log).then(() => {}), 3);
   await pickupRoutes(app, ctx);
   await passesRoutes(app, ctx);
 
