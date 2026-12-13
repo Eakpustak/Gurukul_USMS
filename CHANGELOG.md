@@ -21,6 +21,8 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 
 ### Added
 
+- **Transport slice 1** (`docs/modules/transport.md`): the Transport page with routes and their stops in order (pickup and drop times), vehicles with seats, driver and attendant, and the school's fare rule (a monthly fare per stop, per route, or the same for everyone) with the fares. New system role **Transport in-charge**. Permissions `transport:route:read|manage`, `transport:fare:manage`. Tables `tra_settings`, `tra_vehicles`, `tra_routes`, `tra_stops`.
+
 - **Phase 6 exit check** (`apps/api/test/phase6-exit.test.ts`): a new session's admissions end to end, from the online form and form fee through RTE and general seats, admission, the RTE concession, first dues with the admission fee and the counter, to a Bonafide certificate and the RTE reimbursement claim. Passed 2026-12-12 (`PHASES.md`).
 
 - **Scholarships** (`rte` 0.4.0, RTE slice 4): the office keeps the scholarship schemes students apply for (who gives it, usual amount, last date, money to parent or school) and each student's scholarship per year: Applied → Verified by school → Sanctioned → Received, or Rejected / Withdrawn with a reason. The accountant records money received. New **Scholarships** tab beside RTE students and Reimbursement; no effect on fees; parents don't see them yet. Permissions `rte:scholarship:read|manage|receive`. Rules `rte.md §13` (19)–(25). User manual updated.

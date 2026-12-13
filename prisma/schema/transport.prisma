@@ -1,0 +1,100 @@
+// transport — tables owned by this module. Prefix: tra_*
+// FKs only to shared-kernel tables (MODULES.md §5). Run `pnpm db:migrate:dev` after adding models.
+//
+// Every table belongs to a school (ADR-020). Add to each model:
+//   schoolId String @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+//   school   School @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+// (+ the back-relation on School), make unique keys per school (@@unique([schoolId, …])), and
+// append to the migration:
+//   ALTER TABLE "<t>" ENABLE ROW LEVEL SECURITY;
+//   CREATE POLICY "school_isolation" ON "<t>" USING ("school_id" = app_school_id())
+//     WITH CHECK ("school_id" = app_school_id());
+// test/tenancy.test.ts fails for any table without them.
+
+/// The school's transport settings (one row): how the monthly fare is decided (transport.md §13 (1)).
+model TransportSettings {
+  id            String   @id @default(uuid(7)) @db.Uuid
+  schoolId      String   @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school        School   @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  /// stop | route | flat
+  fareBasis     String   @default("stop") @map("fare_basis")
+  flatFarePaise Int?     @map("flat_fare_paise")
+  updatedBy     String?  @map("updated_by") @db.Uuid
+  updatedAt     DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@unique([schoolId])
+  @@map("tra_settings")
+}
+
+/// A school vehicle with its driver and attendant. Switched off, never deleted.
+model TransportVehicle {
+  id             String           @id @default(uuid(7)) @db.Uuid
+  schoolId       String           @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school         School           @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  /// Registration number; unique per school ignoring case and spaces (index in the migration).
+  number         String
+  /// bus | van | other
+  kind           String           @default("bus")
+  seats          Int
+  /// @pii
+  driverName     String?          @map("driver_name")
+  /// @pii
+  driverPhone    String?          @map("driver_phone")
+  /// @pii
+  attendantName  String?          @map("attendant_name")
+  /// @pii
+  attendantPhone String?          @map("attendant_phone")
+  active         Boolean          @default(true)
+  note           String?
+  createdBy      String?          @map("created_by") @db.Uuid
+  updatedBy      String?          @map("updated_by") @db.Uuid
+  createdAt      DateTime         @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt      DateTime         @updatedAt @map("updated_at") @db.Timestamptz
+  routes         TransportRoute[]
+
+  @@map("tra_vehicles")
+}
+
+/// A bus route with its stops in order. Switched off, never deleted.
+model TransportRoute {
+  id        String            @id @default(uuid(7)) @db.Uuid
+  schoolId  String            @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school    School            @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  name      String
+  vehicleId String?           @map("vehicle_id") @db.Uuid
+  vehicle   TransportVehicle? @relation(fields: [vehicleId], references: [id], onDelete: Restrict)
+  /// Monthly fare when the school charges per route.
+  farePaise Int?              @map("fare_paise")
+  active    Boolean           @default(true)
+  note      String?
+  createdBy String?           @map("created_by") @db.Uuid
+  updatedBy String?           @map("updated_by") @db.Uuid
+  createdAt DateTime          @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt DateTime          @updatedAt @map("updated_at") @db.Timestamptz
+  stops     TransportStop[]
+
+  @@index([schoolId, vehicleId], map: "tra_routes_vehicle_id_idx")
+  @@map("tra_routes")
+}
+
+/// A stop on a route, in order, with its pickup and drop times.
+model TransportStop {
+  id         String         @id @default(uuid(7)) @db.Uuid
+  schoolId   String         @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school     School         @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  routeId    String         @map("route_id") @db.Uuid
+  route      TransportRoute @relation(fields: [routeId], references: [id], onDelete: Restrict)
+  name       String
+  position   Int
+  /// HH:MM
+  pickupTime String         @map("pickup_time")
+  /// HH:MM
+  dropTime   String         @map("drop_time")
+  /// Monthly fare when the school charges per stop.
+  farePaise  Int?           @map("fare_paise")
+  updatedBy  String?        @map("updated_by") @db.Uuid
+  updatedAt  DateTime       @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@index([schoolId, routeId], map: "tra_stops_route_id_idx")
+  @@map("tra_stops")
+}
