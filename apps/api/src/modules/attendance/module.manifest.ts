@@ -7,11 +7,12 @@ export default defineModule<PlatformContext>({
   key: 'attendance',
   name: 'Attendance',
   description: 'Daily class-wise attendance on a phone, with audited changes to past days.',
-  version: '0.8.0',
+  version: '0.9.0',
   group: 'academics',
   icon: 'calendar-check',
   defaultEnabled: false,
   dependsOn: ['academics', 'students', 'core.settings', 'core.notifications', 'core.rbac'],
+  optionalWith: ['visitors'],
   pages: 1,
   permissions: [
     { key: ATTENDANCE_PERMISSIONS.read, description: 'View attendance' },

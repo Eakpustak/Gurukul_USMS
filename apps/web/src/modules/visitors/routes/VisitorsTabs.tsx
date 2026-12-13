@@ -3,12 +3,14 @@ import { VISITORS_PERMISSIONS } from '@usms/shared';
 import { cn } from '@usms/ui';
 import { useCan } from '../../../lib/bootstrap';
 
-/** Register | Pickup lists. */
+/** Register | Gate passes | Pickup lists. */
 export function VisitorsTabs() {
   const register = useCan(VISITORS_PERMISSIONS.read);
   const pickup = useCan(VISITORS_PERMISSIONS.pickupRead);
+  const passes = useCan(VISITORS_PERMISSIONS.passRead);
   const tabs = [
     ...(register ? [['/visitors', 'Visitor register'] as const] : []),
+    ...(passes ? [['/visitors/passes', 'Gate passes'] as const] : []),
     ...(pickup ? [['/visitors/pickup', 'Pickup lists'] as const] : []),
   ];
   if (tabs.length < 2) return null;

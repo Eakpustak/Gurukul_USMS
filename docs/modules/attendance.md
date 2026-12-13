@@ -1,9 +1,9 @@
 # Module: `attendance` — Attendance
 
 - **Status:** In progress
-- **Phase:** 2 · **Owner:** EakPustak · **Version:** 0.8.0
+- **Phase:** 2 · **Owner:** EakPustak · **Version:** 0.9.0
 - **Group:** academics
-- **Depends on:** `academics`, `students`, `core.settings`, `core.notifications` (absence alerts), `core.rbac` (correction reviewers) · **Optional with:** `staff` (own-class scoping)
+- **Depends on:** `academics`, `students`, `core.settings`, `core.notifications` (absence alerts), `core.rbac` (correction reviewers) · **Optional with:** `staff` (own-class scoping), `visitors` (Left early beside a child on the register, from gate passes, 0.9.0)
 
 ## 1. Purpose
 

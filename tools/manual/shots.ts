@@ -280,6 +280,7 @@ const SHOTS: Shot[] = [
     path: (c) => `/visitors/pickup?student=${c.ids.aarav}`,
     height: 1000,
   },
+  { name: 'gate-passes', who: 'office', path: () => '/visitors/passes', height: 1000 },
   {
     name: 'visitor-check-in',
     who: 'office',

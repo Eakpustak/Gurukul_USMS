@@ -27,6 +27,22 @@ The register opens on today, with those still **Inside** first and the count of 
 
 > **Note:** Visitors' details are personal information. Only the gate, the office and the principal can see the register, and every check-in, correction and check-out is recorded in the audit log without the visitor's name or number.
 
+## Letting a child leave early
+
+When a child has to leave before school ends, they need a **gate pass**, and the office or principal approves every one, even when the person is on the child's list.
+
+1. At the gate, open **Visitors → Gate passes** and tap **New gate pass**.
+2. Find the child, then choose who is collecting them: a **guardian**, someone on the child's **pickup list**, or **Someone else**. For someone else, enter their name, relation, mobile and the last 4 letters or digits of the ID they show.
+3. Write why the child is leaving and tap **Ask the office**. The office and the principal are told at once.
+4. The office checks it and taps **Approve**, or **Refuse** with a note (the gate is told). When the office or principal makes a pass themselves, it's approved straight away.
+5. Once the pass shows **Approved**, the child's parents have already been told in the parent app. When the child walks out, the gate taps **Handed over**.
+
+Don't let a child go while the pass says **Waiting for approval**. A pass can be cancelled with a reason until the child is handed over, and a child can have only one open pass a day. Passes are for today: an earlier day's pass can't be approved any more.
+
+![Gate passes for the day](../images/gate-passes.png)
+
+On the attendance register, the class teacher sees **Left early 11:40 with …** beside the child for that day. The attendance mark itself doesn't change.
+
 ## Who may collect a child
 
 Before a child leaves with someone, the gate can check that person against the child's **pickup list**. Open **Visitors → Pickup lists** and find the child by name or admission number.

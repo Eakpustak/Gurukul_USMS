@@ -37,6 +37,7 @@ export const DEMO_USERS = {
   ravi: 'ravi@demo.school',
   sunil: 'sunil@demo.school',
   parent: 'parent@demo.school',
+  gate: 'gate@demo.school',
 } as const;
 type Who = keyof typeof DEMO_USERS;
 
@@ -206,6 +207,7 @@ export async function seedDemoSchool(databaseUrl: string, filesDir: string) {
       ['meena', 'Meena Iyer', 'teacher'],
       ['ravi', 'Ravi Nayak', 'teacher'],
       ['sunil', 'Sunil Behera', 'teacher'],
+      ['gate', 'Prakash Sahu', 'gate_security'],
     ];
     await tenant.run(school.id, async () => {
       for (const [k, name, role] of people) {
@@ -1696,6 +1698,45 @@ export async function seedDemoSchool(databaseUrl: string, filesDir: string) {
         await api('office', 'POST', `/visitors/pickup/${old.id}/remove`, {
           reason: 'No longer works for the family',
         });
+    });
+
+    await soft('gate passes', async () => {
+      // Visitors (slice 3): Aarav left early with his uncle; a pass waits for the office;
+      // another is issued by the office and not yet handed over.
+      const list = await api('office', 'GET', `/visitors/pickup/${aarav}`);
+      const vikram = list.people.find((p: { name: string }) => p.name === 'Vikram Sharma');
+      if (vikram) {
+        const p = await api('gate', 'POST', '/visitors/passes', {
+          studentId: aarav,
+          collector: { kind: 'listed', personId: vikram.id },
+          reason: 'Dentist appointment at 12:30',
+        });
+        await api('office', 'POST', `/visitors/passes/${p.id}/approve`, {});
+        await api('gate', 'POST', `/visitors/passes/${p.id}/handover`);
+      }
+      const others = roster[s8A]!.slice(1, 3);
+      if (others[0])
+        await api('gate', 'POST', '/visitors/passes', {
+          studentId: others[0],
+          collector: {
+            kind: 'other',
+            name: 'Rakesh Behera',
+            relation: 'Neighbour',
+            phone: '9822055501',
+            idType: 'aadhaar',
+            idLast4: '6620',
+          },
+          reason: 'Mother unwell, asked the neighbour to fetch him',
+        });
+      if (others[1]) {
+        const g = await api('office', 'GET', `/visitors/pickup/${others[1]}`);
+        if (g.guardians[0])
+          await api('office', 'POST', '/visitors/passes', {
+            studentId: others[1],
+            collector: { kind: 'guardian', guardianId: g.guardians[0].guardianId },
+            reason: 'Fever since the morning',
+          });
+      }
     });
 
     // Let after-commit work (notifications) finish.

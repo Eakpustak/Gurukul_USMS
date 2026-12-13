@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { PickupPersonCreate, VisitCreate, VisitPatch } from '@usms/shared';
+import type { GatePassCreate, PickupPersonCreate, VisitCreate, VisitPatch } from '@usms/shared';
 import { api, unwrap } from '../../lib/api';
 
 export const visitorsKey = ['visitors'] as const;
@@ -73,6 +73,46 @@ export function usePickupActions() {
             body: { reason },
           }),
         ),
+      onSuccess: done,
+    }),
+  };
+}
+
+export function usePasses(date: string) {
+  return useQuery({
+    queryKey: [...visitorsKey, 'passes', date],
+    queryFn: () => unwrap(api.GET('/api/v1/visitors/passes', { params: { query: { date } } })),
+    refetchInterval: 30_000,
+  });
+}
+
+export function usePassActions() {
+  const qc = useQueryClient();
+  const done = () => void qc.invalidateQueries({ queryKey: [...visitorsKey, 'passes'] });
+  const path = (id: string) => ({ params: { path: { id } } });
+  return {
+    create: useMutation({
+      mutationFn: (body: GatePassCreate) => unwrap(api.POST('/api/v1/visitors/passes', { body })),
+      onSuccess: done,
+    }),
+    approve: useMutation({
+      mutationFn: (id: string) =>
+        unwrap(api.POST('/api/v1/visitors/passes/{id}/approve', { ...path(id), body: {} })),
+      onSuccess: done,
+    }),
+    refuse: useMutation({
+      mutationFn: ({ id, note }: { id: string; note: string }) =>
+        unwrap(api.POST('/api/v1/visitors/passes/{id}/refuse', { ...path(id), body: { note } })),
+      onSuccess: done,
+    }),
+    handover: useMutation({
+      mutationFn: (id: string) =>
+        unwrap(api.POST('/api/v1/visitors/passes/{id}/handover', path(id))),
+      onSuccess: done,
+    }),
+    cancel: useMutation({
+      mutationFn: ({ id, reason }: { id: string; reason: string }) =>
+        unwrap(api.POST('/api/v1/visitors/passes/{id}/cancel', { ...path(id), body: { reason } })),
       onSuccess: done,
     }),
   };
