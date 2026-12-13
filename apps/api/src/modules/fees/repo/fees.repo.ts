@@ -41,7 +41,13 @@ export const feesRepo = {
 
   createHead(
     tx: Tx,
-    data: { name: string; frequency: string; refundable: boolean; createdBy: string | null },
+    data: {
+      name: string;
+      frequency: string;
+      refundable: boolean;
+      source: string;
+      createdBy: string | null;
+    },
   ) {
     return tx.feeHead.create({ data: { ...data, updatedBy: data.createdBy } });
   },
@@ -49,7 +55,13 @@ export const feesRepo = {
   updateHead(
     tx: Tx,
     id: string,
-    data: Partial<{ name: string; frequency: string; refundable: boolean; active: boolean }> & {
+    data: Partial<{
+      name: string;
+      frequency: string;
+      refundable: boolean;
+      source: string;
+      active: boolean;
+    }> & {
       updatedBy: string | null;
     },
   ) {

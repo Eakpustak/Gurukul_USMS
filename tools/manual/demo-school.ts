@@ -651,6 +651,20 @@ export async function seedDemoSchool(databaseUrl: string, filesDir: string) {
       yearId,
       installments: plan([1, 0, 0, 0]),
     });
+    // Transport fees (transport slice 3): one monthly head charged per rider by Transport.
+    await soft('transport head', async () => {
+      const bus = (
+        await api('accountant', 'POST', '/fees/heads', {
+          name: 'Transport',
+          frequency: 'monthly',
+          source: 'transport',
+        })
+      ).id as string;
+      await api('accountant', 'PUT', `/fees/plan/${bus}`, {
+        yearId,
+        installments: plan([3, 3, 3, 3]),
+      });
+    });
     await soft('late fine', () =>
       api('principal', 'PUT', '/fees/settings', {
         concessionApproval: true,

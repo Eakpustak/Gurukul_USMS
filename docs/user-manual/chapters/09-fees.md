@@ -6,6 +6,8 @@ Fees cover the whole money trail: what each class pays, when it's due, concessio
 
 **Fee structure** lists the school's **fee heads** (tuition, transport, lab…), each with how often it's charged (monthly, quarterly, half-yearly, yearly or once) and whether it's refundable. Below, **class fees** sets the amount of each head for every class. **Copy from another class** saves typing.
 
+If your school runs buses with **Transport** turned on, add one monthly head for it and switch on **Charged by Transport**. It isn't set per class: each rider pays their own stop or route fare for the months they ride (see the Transport chapter).
+
 ![The fee structure: heads and what each class pays](../images/fee-structure.png)
 
 ## 2. Installments and due dates
@@ -64,6 +66,8 @@ Each year is kept apart: a renewal next year is added again for that year. Filte
 ## 4. Raising dues
 
 When an installment is due, **Raise dues** charges each student what they owe, after concessions. Students who joined after the due date, or left, are listed separately. Each student's dues and balance appear on their profile.
+
+Bus riders also get a **Transport** line for the months of the installment they ride. A student whose stop has no fare yet is listed apart; set the fare in Transport and raise again.
 
 ## 5. The fee counter and receipts
 

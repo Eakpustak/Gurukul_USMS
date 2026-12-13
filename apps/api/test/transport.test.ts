@@ -39,8 +39,10 @@ const ok = async (p: ReturnType<typeof api>, code = 200) => {
   return res.body ? res.json() : null;
 };
 const randomId = () => '01900000-0000-7000-8000-000000000001';
+// Only this file's entries: earlier files in the run leave theirs in the audit log.
+const since = new Date();
 const audits = (action: string) =>
-  t.db.auditLog.findMany({ where: { action }, orderBy: { at: 'asc' } });
+  t.db.auditLog.findMany({ where: { action, at: { gte: since } }, orderBy: { at: 'asc' } });
 const overview = (token = incharge) => ok(api('GET', '/transport', token));
 
 beforeAll(async () => {

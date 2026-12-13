@@ -6,6 +6,7 @@ import {
   type FeeClassPutSchema,
   type FeeFrequency,
   type FeeHead,
+  type FeeHeadSource,
   type FeeHeadInputSchema,
   type FeeHeadPatchSchema,
   type FeeStructure,
@@ -36,6 +37,7 @@ const headAudit = (h: HeadRow) => ({
   name: h.name,
   frequency: h.frequency,
   refundable: h.refundable,
+  source: h.source,
   active: h.active,
 });
 
@@ -44,6 +46,7 @@ export const toHead = (h: HeadRow, classCount: number): FeeHead => ({
   name: h.name,
   frequency: h.frequency as FeeFrequency,
   refundable: h.refundable,
+  source: h.source as FeeHeadSource,
   active: h.active,
   classCount,
   updatedAt: h.updatedAt.toISOString(),
@@ -80,6 +83,14 @@ export function feesService(ctx: PlatformContext) {
     throw e;
   };
 
+  /** One transport head per school (transport.md §13 (10)). */
+  async function transportHeadFree(exceptId?: string) {
+    const other = (await feesRepo.listHeads(ctx.db)).find(
+      (h) => h.source === 'transport' && h.id !== exceptId,
+    );
+    if (other) throw invalid('source', `${other.name} is already the head Transport charges.`);
+  }
+
   async function heads(): Promise<FeeHead[]> {
     return (await feesRepo.listHeads(ctx.db)).map((h) => toHead(h, h._count.items));
   }
@@ -89,6 +100,7 @@ export function feesService(ctx: PlatformContext) {
 
     async createHead(body: HeadBody, meta: AuditRequestMeta): Promise<FeeHead> {
       await nameFree(body.name);
+      if (body.source === 'transport') await transportHeadFree();
       if ((await feesRepo.countHeads(ctx.db)) >= FEE_HEADS_MAX)
         throw errors.conflict(`A school can have up to ${FEE_HEADS_MAX} fee heads.`);
       const h = await ctx.db
@@ -110,6 +122,22 @@ export function feesService(ctx: PlatformContext) {
     async updateHead(id: string, patch: HeadPatch, meta: AuditRequestMeta): Promise<FeeHead> {
       const before = await headOrFail(id);
       if (patch.name !== undefined) await nameFree(patch.name, id);
+      const source = patch.source ?? before.source;
+      const frequency = patch.frequency ?? before.frequency;
+      if (source === 'transport' && frequency !== 'monthly')
+        throw invalid('frequency', 'A transport head is charged monthly');
+      if (patch.source !== undefined && patch.source !== before.source) {
+        if (await duesRepo.countLinesForHead(ctx.db, id))
+          throw errors.conflict(`${before.name} is on raised dues; add a new head instead.`);
+        if (patch.source === 'transport') {
+          await transportHeadFree(id);
+          const inUse = (await heads()).find((x) => x.id === id)?.classCount ?? 0;
+          if (inUse)
+            throw errors.conflict(
+              `${before.name} is in ${inUse} class structure${inUse === 1 ? '' : 's'}; take it out first.`,
+            );
+        }
+      }
       const h = await ctx.db
         .$transaction(async (tx) => {
           const after = await feesRepo.updateHead(tx, id, { ...patch, updatedBy: meta.actorId });
@@ -161,7 +189,8 @@ export function feesService(ctx: PlatformContext) {
       const year = yearId ? years.find((y) => y.id === yearId) : years.find((y) => y.isCurrent);
       if (yearId && !year) throw errors.notFound('Academic year');
       const canManage = scopeFor(who, P.structureWrite) !== null;
-      const all = await heads();
+      // The transport head is charged per rider, never in a class structure.
+      const all = (await heads()).filter((h) => h.source !== 'transport');
       if (!year)
         return { year: null, years, heads: all.filter((h) => h.active), classes: [], canManage };
 
@@ -214,6 +243,11 @@ export function feesService(ctx: PlatformContext) {
       body.items.forEach((i, n) => {
         const h = found.get(i.headId);
         if (!h) throw invalid(`items.${n}.headId`, 'This fee head no longer exists.');
+        if (h.source === 'transport')
+          throw invalid(
+            `items.${n}.headId`,
+            `${h.name} is charged by Transport, from each rider's fare.`,
+          );
         if (!h.active && !onClass.has(h.id))
           throw invalid(
             `items.${n}.headId`,

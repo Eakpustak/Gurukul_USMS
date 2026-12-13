@@ -49,8 +49,10 @@ const ok = async (p: ReturnType<typeof api>, code = 200) => {
   expect(res.statusCode, res.body).toBe(code);
   return res.body ? res.json() : null;
 };
+// Only this file's entries: earlier files in the run leave theirs in the audit log.
+const since = new Date();
 const audits = (action: string) =>
-  t.db.auditLog.findMany({ where: { action }, orderBy: { at: 'asc' } });
+  t.db.auditLog.findMany({ where: { action, at: { gte: since } }, orderBy: { at: 'asc' } });
 const riders = (q = '', token = office) => ok(api('GET', `/transport/riders${q}`, token));
 
 const admit = async (firstName: string, phone: string) =>

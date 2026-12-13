@@ -58,6 +58,7 @@ export const duesRepo = {
           offPaise: number;
           totalPaise: number;
         }>;
+        transportMonths?: Array<{ month: string; farePaise: number }>;
       }>;
     },
   ) {
@@ -100,7 +101,33 @@ export const duesRepo = {
         createdBy: input.actorId,
       })),
     });
+    // Transport months charged on these dues (transport.md §13 (10)–(14)).
+    const months = input.dues.flatMap((d) =>
+      (d.transportMonths ?? []).map((m) => ({
+        studentId: d.studentId,
+        academicYearId: input.yearId,
+        month: m.month,
+        farePaise: m.farePaise,
+        dueId: idOf.get(d.studentId)!,
+      })),
+    );
+    if (months.length) await tx.feeTransportMonth.createMany({ data: months });
     return created.length;
+  },
+
+  /** Transport months already charged in a year, per student. */
+  async transportCharged(db: Q, yearId: string): Promise<Map<string, Set<string>>> {
+    const rows = await db.feeTransportMonth.findMany({
+      where: { academicYearId: yearId },
+      select: { studentId: true, month: true },
+    });
+    const out = new Map<string, Set<string>>();
+    for (const r of rows) {
+      const set = out.get(r.studentId) ?? new Set<string>();
+      set.add(r.month);
+      out.set(r.studentId, set);
+    }
+    return out;
   },
 
   /** Keep installment dues' copied name and due date in step with the installment. */

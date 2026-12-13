@@ -34116,6 +34116,13 @@
                           "refundable": {
                             "type": "boolean"
                           },
+                          "source": {
+                            "type": "string",
+                            "enum": [
+                              "structure",
+                              "transport"
+                            ]
+                          },
                           "active": {
                             "type": "boolean"
                           },
@@ -34133,6 +34140,7 @@
                           "name",
                           "frequency",
                           "refundable",
+                          "source",
                           "active",
                           "classCount",
                           "updatedAt"
@@ -34181,6 +34189,14 @@
                   "refundable": {
                     "default": false,
                     "type": "boolean"
+                  },
+                  "source": {
+                    "default": "structure",
+                    "type": "string",
+                    "enum": [
+                      "structure",
+                      "transport"
+                    ]
                   }
                 },
                 "required": [
@@ -34220,6 +34236,13 @@
                     "refundable": {
                       "type": "boolean"
                     },
+                    "source": {
+                      "type": "string",
+                      "enum": [
+                        "structure",
+                        "transport"
+                      ]
+                    },
                     "active": {
                       "type": "boolean"
                     },
@@ -34237,6 +34260,7 @@
                     "name",
                     "frequency",
                     "refundable",
+                    "source",
                     "active",
                     "classCount",
                     "updatedAt"
@@ -34279,6 +34303,13 @@
                   },
                   "refundable": {
                     "type": "boolean"
+                  },
+                  "source": {
+                    "type": "string",
+                    "enum": [
+                      "structure",
+                      "transport"
+                    ]
                   },
                   "active": {
                     "type": "boolean"
@@ -34329,6 +34360,13 @@
                     "refundable": {
                       "type": "boolean"
                     },
+                    "source": {
+                      "type": "string",
+                      "enum": [
+                        "structure",
+                        "transport"
+                      ]
+                    },
                     "active": {
                       "type": "boolean"
                     },
@@ -34346,6 +34384,7 @@
                     "name",
                     "frequency",
                     "refundable",
+                    "source",
                     "active",
                     "classCount",
                     "updatedAt"
@@ -34502,6 +34541,13 @@
                           "refundable": {
                             "type": "boolean"
                           },
+                          "source": {
+                            "type": "string",
+                            "enum": [
+                              "structure",
+                              "transport"
+                            ]
+                          },
                           "active": {
                             "type": "boolean"
                           },
@@ -34519,6 +34565,7 @@
                           "name",
                           "frequency",
                           "refundable",
+                          "source",
                           "active",
                           "classCount",
                           "updatedAt"
@@ -34888,6 +34935,13 @@
                           "refundable": {
                             "type": "boolean"
                           },
+                          "source": {
+                            "type": "string",
+                            "enum": [
+                              "structure",
+                              "transport"
+                            ]
+                          },
                           "active": {
                             "type": "boolean"
                           },
@@ -34938,6 +34992,7 @@
                           "name",
                           "frequency",
                           "refundable",
+                          "source",
                           "active",
                           "classCount",
                           "updatedAt",
@@ -35307,6 +35362,13 @@
                           "refundable": {
                             "type": "boolean"
                           },
+                          "source": {
+                            "type": "string",
+                            "enum": [
+                              "structure",
+                              "transport"
+                            ]
+                          },
                           "active": {
                             "type": "boolean"
                           },
@@ -35357,6 +35419,7 @@
                           "name",
                           "frequency",
                           "refundable",
+                          "source",
                           "active",
                           "classCount",
                           "updatedAt",
@@ -35790,6 +35853,13 @@
                           "refundable": {
                             "type": "boolean"
                           },
+                          "source": {
+                            "type": "string",
+                            "enum": [
+                              "structure",
+                              "transport"
+                            ]
+                          },
                           "active": {
                             "type": "boolean"
                           },
@@ -35840,6 +35910,7 @@
                           "name",
                           "frequency",
                           "refundable",
+                          "source",
                           "active",
                           "classCount",
                           "updatedAt",
@@ -38109,7 +38180,8 @@
                               "raised",
                               "joined_after",
                               "left",
-                              "nothing_due"
+                              "nothing_due",
+                              "no_transport_fare"
                             ]
                           }
                         },

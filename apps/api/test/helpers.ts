@@ -219,6 +219,7 @@ export async function resetSchoolData(db: Db) {
   await db.feePaymentAllocation.deleteMany();
   await db.feePayment.deleteMany();
   await db.feeLedgerEntry.deleteMany();
+  await db.feeTransportMonth.deleteMany();
   await db.feeDueLine.deleteMany();
   await db.feeDue.deleteMany();
   await db.feeConcessionHead.deleteMany();

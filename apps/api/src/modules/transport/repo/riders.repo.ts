@@ -24,6 +24,19 @@ export const ridersRepo = {
       orderBy: [{ startsOn: 'asc' }],
     });
   },
+  /** A year's spans with the fares they ride at (transport fees). */
+  forFees(db: Q, yearId: string, studentIds?: string[]) {
+    return db.transportRider.findMany({
+      where: { yearId, ...(studentIds ? { studentId: { in: studentIds } } : {}) },
+      select: {
+        studentId: true,
+        startsOn: true,
+        endsOn: true,
+        route: { select: { farePaise: true } },
+        stop: { select: { farePaise: true } },
+      },
+    });
+  },
   find(db: Q, id: string) {
     return db.transportRider.findUnique({ where: { id }, include });
   },

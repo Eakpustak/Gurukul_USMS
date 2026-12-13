@@ -67,3 +67,19 @@ Good to know:
 
 - Riders belong to an academic year; use **Year** to look at another one.
 - A route can't be switched off while students still ride it, and a stop someone has ridden from can't be removed. Rename it instead.
+
+## Charging transport fees
+
+Transport fees are collected with your other fees, on the same bill and receipt.
+
+1. In **Fees → Fee structure**, add a head such as _Transport_, choose **Monthly** and switch on **Charged by Transport**. (A school has one such head.)
+2. In **Installments**, place its 12 charges like any monthly head, for example 3 in each quarter. The first charge is the first month of the year, the second the next month, and so on.
+3. When the accountant clicks **Raise dues** for an installment, each rider gets a **Transport** line for the months of that installment they ride, at their stop's (or route's) fare.
+
+Good to know:
+
+- A month is charged in full if the student rides any day of it. After a change of stop, the new fare starts from the next month.
+- A student who starts riding after an installment was raised pays those months with the next installment, as **Transport (earlier months)**. No month is ever charged twice.
+- Concessions can include the Transport head (for example a sibling discount), and late fines apply as on any fee.
+- If a rider's stop has no fare yet, they are left out of that raise; set the fare and raise again.
+- Months already raised don't change if a student stops or moves later. Ask for a reduction under **Charges & reductions** if needed.

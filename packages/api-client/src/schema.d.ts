@@ -12294,6 +12294,8 @@ export interface paths {
                                 /** @enum {string} */
                                 frequency: "once" | "annual" | "half_yearly" | "quarterly" | "monthly";
                                 refundable: boolean;
+                                /** @enum {string} */
+                                source: "structure" | "transport";
                                 active: boolean;
                                 classCount: number;
                                 updatedAt: string;
@@ -12320,6 +12322,11 @@ export interface paths {
                         frequency: "once" | "annual" | "half_yearly" | "quarterly" | "monthly";
                         /** @default false */
                         refundable?: boolean;
+                        /**
+                         * @default structure
+                         * @enum {string}
+                         */
+                        source?: "structure" | "transport";
                     };
                 };
             };
@@ -12337,6 +12344,8 @@ export interface paths {
                             /** @enum {string} */
                             frequency: "once" | "annual" | "half_yearly" | "quarterly" | "monthly";
                             refundable: boolean;
+                            /** @enum {string} */
+                            source: "structure" | "transport";
                             active: boolean;
                             classCount: number;
                             updatedAt: string;
@@ -12406,6 +12415,8 @@ export interface paths {
                         /** @enum {string} */
                         frequency?: "once" | "annual" | "half_yearly" | "quarterly" | "monthly";
                         refundable?: boolean;
+                        /** @enum {string} */
+                        source?: "structure" | "transport";
                         active?: boolean;
                     };
                 };
@@ -12424,6 +12435,8 @@ export interface paths {
                             /** @enum {string} */
                             frequency: "once" | "annual" | "half_yearly" | "quarterly" | "monthly";
                             refundable: boolean;
+                            /** @enum {string} */
+                            source: "structure" | "transport";
                             active: boolean;
                             classCount: number;
                             updatedAt: string;
@@ -12478,6 +12491,8 @@ export interface paths {
                                 /** @enum {string} */
                                 frequency: "once" | "annual" | "half_yearly" | "quarterly" | "monthly";
                                 refundable: boolean;
+                                /** @enum {string} */
+                                source: "structure" | "transport";
                                 active: boolean;
                                 classCount: number;
                                 updatedAt: string;
@@ -12626,6 +12641,8 @@ export interface paths {
                                 /** @enum {string} */
                                 frequency: "once" | "annual" | "half_yearly" | "quarterly" | "monthly";
                                 refundable: boolean;
+                                /** @enum {string} */
+                                source: "structure" | "transport";
                                 active: boolean;
                                 classCount: number;
                                 updatedAt: string;
@@ -12788,6 +12805,8 @@ export interface paths {
                                 /** @enum {string} */
                                 frequency: "once" | "annual" | "half_yearly" | "quarterly" | "monthly";
                                 refundable: boolean;
+                                /** @enum {string} */
+                                source: "structure" | "transport";
                                 active: boolean;
                                 classCount: number;
                                 updatedAt: string;
@@ -12976,6 +12995,8 @@ export interface paths {
                                 /** @enum {string} */
                                 frequency: "once" | "annual" | "half_yearly" | "quarterly" | "monthly";
                                 refundable: boolean;
+                                /** @enum {string} */
+                                source: "structure" | "transport";
                                 active: boolean;
                                 classCount: number;
                                 updatedAt: string;
@@ -13633,7 +13654,7 @@ export interface paths {
                                 admissionNo: string;
                                 classLabel: string;
                                 /** @enum {string} */
-                                reason: "raised" | "joined_after" | "left" | "nothing_due";
+                                reason: "raised" | "joined_after" | "left" | "nothing_due" | "no_transport_fare";
                             }[];
                             totalPaise: number;
                             raisedCount: number;

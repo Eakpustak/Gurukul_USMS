@@ -1,9 +1,9 @@
 # Module: `transport` — Transport
 
-- **Status:** In progress (slices 1–2)
-- **Phase:** 7 · **Owner:** EakPustak · **Version:** 0.2.0
+- **Status:** In progress (slices 1–3)
+- **Phase:** 7 · **Owner:** EakPustak · **Version:** 0.3.0
 - **Group:** campus
-- **Depends on:** `students`, `academics`, `core.settings`, `core.rbac` · **Optional with:** `fees` (transport fees, slice 3)
+- **Depends on:** `students`, `academics`, `core.settings`, `core.rbac` · **Used by:** `fees` (transport fees, slice 3)
 
 ## 1. Purpose
 
@@ -35,7 +35,15 @@ Schools that run buses or vans keep routes, stops, timings, vehicles and who rid
 - A route with riders today or later can't be switched off; a stop anyone has ridden from can't be removed (rename it instead).
 - Riders tab (`/transport/riders`): route chips with riding / seats, riding now or later vs ended, year picker, Add rider / Change / Stop. Route cards show how many ride today.
 
-**Out (next slices):** transport fees through fees by whole months (slice 3), parent card (slice 4); later: GPS tracking, vehicle documents and expiry reminders, trip attendance.
+**In (slice 3, transport fees through fees):**
+
+- The accountant marks one monthly fee head **Charged by Transport** (`fees_heads.source = 'transport'`); it never goes in a class structure and must be placed for all 12 months in the installment plan like any head. Its n-th charge is the year's n-th month, so each installment covers the months its charges stand for.
+- **Raising an installment** adds, for each rider, a Transport line per fare for the installment's months they ride (fare under the school's rule, month rule §13 (6)), and a **"Transport (earlier months)"** line for months of earlier installments they rode but weren't charged (started late). Each month charged is recorded once (`fees_transport_months`), so nothing is charged twice.
+- A rider whose stop / route has no fare is skipped ("Their transport stop or route has no fare yet") and raised once it's set. Leavers aren't charged months after leaving.
+- Concessions on the transport head and the installment's late fine apply as on any head. With Transport switched off, nothing from it is raised.
+- Transport's public API: `transportRideMonths(db, year, studentIds?)`, `transportYearMonths(startDate)`; fees is `optionalWith: ['transport']`.
+
+**Out (next slices):** parent card (slice 4); later: GPS tracking, vehicle documents and expiry reminders, trip attendance.
 
 ## 4. Screens
 
@@ -118,9 +126,15 @@ None.
 6. **Months for charging:** the month a student starts is charged in full, and so is the month of the last day; after a change of route or stop the old fare applies for the rest of that month and the new fare from the next month. So each month is charged at the record riding at its start, or the first record starting in it (decided 2026-12-13; used by slice 3).
 7. **One stop both ways:** a student has one stop for pickup and drop; the fare follows that stop (decided 2026-12-13).
 8. Records belong to the academic year their first day is in; next year's riders are added again (copying forward is a later step).
-9. A student who leaves school keeps their record until the office stops it; slice 3 won't charge past the leaving date.
+9. A student who leaves school keeps their record until the office stops it; transport isn't charged for months after the leaving date.
+10. **Billing with each installment** (decided 2026-12-13): the school's monthly Transport head goes in the installment plan; one bill, one receipt, the installment's due date.
+11. **Late starts** (decided 2026-12-13): months ridden in an installment already raised are added to the next installment raised as "Transport (earlier months)", no approval step. Months after the last installment can't be caught up.
+12. **Fines and concessions** (decided 2026-12-13): the same as other fees: a concession on the Transport head applies to each month's fare; late fines run on the installment.
+13. Months already charged are fixed: stopping or moving later doesn't change them (the accountant reduces the due through Charges & reductions if needed).
+14. A month's fare is the fare set when the installment is raised; changing fares later affects only months raised afterwards.
 
 ## 14. Changelog
 
+- 0.3.0 — slice 3: transport fees raised with each installment through the fees transport head, earlier months caught up once.
 - 0.2.0 — slice 2: riders per year with add / change / stop, vehicle seats with the principal's override, riding counts on route cards.
 - 0.1.0 — slice 1: routes with stops and times, vehicles with driver and attendant, the school's fare rule and fares, Transport in-charge role.

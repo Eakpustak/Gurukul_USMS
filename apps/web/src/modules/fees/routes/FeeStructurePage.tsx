@@ -210,6 +210,11 @@ export default function FeeStructurePage() {
                               Refundable
                             </Badge>
                           ) : null}
+                          {h.source === 'transport' ? (
+                            <Badge tone="info" className="ml-2">
+                              By Transport
+                            </Badge>
+                          ) : null}
                           {!h.active ? (
                             <Badge tone="outline" className="ml-2">
                               Archived
@@ -217,7 +222,13 @@ export default function FeeStructurePage() {
                           ) : null}
                         </td>
                         <td className="px-4">{FEE_FREQUENCY_LABEL[h.frequency]}</td>
-                        <td className="px-4 text-right tabular">{h.classCount}</td>
+                        <td className="px-4 text-right tabular">
+                          {h.source === 'transport' ? (
+                            <span className="text-muted">Riders</span>
+                          ) : (
+                            h.classCount
+                          )}
+                        </td>
                         {canWrite ? (
                           <td className="whitespace-nowrap px-2 text-right">
                             <Button
@@ -395,6 +406,7 @@ function HeadDialog({ head, onClose }: { head: FeeHead | 'new' | null; onClose: 
   const [name, setName] = useState('');
   const [frequency, setFrequency] = useState<FeeFrequency>('monthly');
   const [refundable, setRefundable] = useState(false);
+  const [byTransport, setByTransport] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
   const create = useCreateFeeHead();
@@ -405,6 +417,7 @@ function HeadDialog({ head, onClose }: { head: FeeHead | 'new' | null; onClose: 
     setName(existing?.name ?? '');
     setFrequency(existing?.frequency ?? 'monthly');
     setRefundable(existing?.refundable ?? false);
+    setByTransport(existing?.source === 'transport');
     setErrors({});
     setFormError(null);
   }, [head, existing]);
@@ -417,7 +430,12 @@ function HeadDialog({ head, onClose }: { head: FeeHead | 'new' | null; onClose: 
   const submit = (e: FormEvent) => {
     e.preventDefault();
     if (name.trim().length < 2) return setErrors({ name: 'At least 2 characters' });
-    const body = { name, frequency, refundable };
+    const body = {
+      name,
+      frequency: byTransport ? ('monthly' as const) : frequency,
+      refundable,
+      source: byTransport ? ('transport' as const) : ('structure' as const),
+    };
     const done = (h: FeeHead) => {
       toast.success(`${h.name} saved`);
       onClose();
@@ -454,7 +472,8 @@ function HeadDialog({ head, onClose }: { head: FeeHead | 'new' | null; onClose: 
             {(p) => (
               <select
                 {...p}
-                value={frequency}
+                value={byTransport ? 'monthly' : frequency}
+                disabled={byTransport}
                 onChange={(e) => setFrequency(e.target.value as FeeFrequency)}
                 className={inputClass}
               >
@@ -466,6 +485,25 @@ function HeadDialog({ head, onClose }: { head: FeeHead | 'new' | null; onClose: 
               </select>
             )}
           </Field>
+          <label className="flex items-start justify-between gap-4 rounded-[var(--radius-input)] border border-border p-3">
+            <span className="flex flex-col">
+              <span className="text-sm font-medium">Charged by Transport</span>
+              <span className="text-xs text-muted">
+                Each bus rider pays their stop or route fare for the months they ride, with each
+                installment. Monthly, not in class structures; one such head.
+              </span>
+              {errors.source ? (
+                <span role="alert" className="text-xs text-danger">
+                  {errors.source}
+                </span>
+              ) : null}
+            </span>
+            <Switch
+              checked={byTransport}
+              onCheckedChange={setByTransport}
+              aria-label="Charged by Transport"
+            />
+          </label>
           <label className="flex items-start justify-between gap-4 rounded-[var(--radius-input)] border border-border p-3">
             <span className="flex flex-col">
               <span className="text-sm font-medium">Refundable</span>

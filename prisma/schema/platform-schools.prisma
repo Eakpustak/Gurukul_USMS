@@ -85,6 +85,7 @@ model School {
   examSettings         ExamSettings[]
 
   feeHeadRows            FeeHead[]
+  feeTransportMonths     FeeTransportMonth[]
   feeStructureRows       FeeStructure[]
   feeStructureItemRows   FeeStructureItem[]
   feeInstallmentRows     FeeInstallment[]
