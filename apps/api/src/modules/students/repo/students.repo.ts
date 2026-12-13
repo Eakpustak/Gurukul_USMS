@@ -421,6 +421,50 @@ export const studentsRepo = {
   },
 
   /** Is this login a guardian of this active student? */
+  /** Active students whose name or admission no. matches (for a quick picker). */
+  findActive(db: Q, q: string, take: number) {
+    const words = q.split(/\s+/).filter(Boolean).slice(0, 3);
+    return db.student.findMany({
+      where: {
+        status: 'active',
+        AND: words.map((w) => ({
+          OR: [
+            { firstName: { contains: w, mode: 'insensitive' as const } },
+            { lastName: { contains: w, mode: 'insensitive' as const } },
+            { admissionNo: { contains: w, mode: 'insensitive' as const } },
+          ],
+        })),
+      },
+      orderBy: [{ firstName: 'asc' }, { lastName: 'asc' }],
+      take,
+      select: { id: true },
+    });
+  },
+
+  /** A student with every guardian (primary first), for who may collect them. */
+  withGuardians(db: Q, studentId: string) {
+    return db.student.findUnique({
+      where: { id: studentId },
+      select: {
+        id: true,
+        firstName: true,
+        middleName: true,
+        lastName: true,
+        admissionNo: true,
+        status: true,
+        photoFileId: true,
+        guardians: {
+          orderBy: [{ isPrimary: 'desc' }],
+          select: {
+            relation: true,
+            isPrimary: true,
+            guardian: { select: { id: true, name: true, phone: true } },
+          },
+        },
+      },
+    });
+  },
+
   async isGuardianOf(db: Q, userId: string, studentId: string) {
     const n = await db.studentGuardian.count({
       where: { studentId, guardian: { userId }, student: { status: 'active' } },

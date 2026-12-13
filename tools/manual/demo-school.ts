@@ -1666,6 +1666,38 @@ export async function seedDemoSchool(databaseUrl: string, filesDir: string) {
       }
     });
 
+    await soft('pickup lists', async () => {
+      // Visitors (slice 2): two more people who may collect Aarav; one removed earlier.
+      await api('office', 'POST', '/visitors/pickup', {
+        studentId: aarav,
+        name: 'Vikram Sharma',
+        relation: 'Uncle',
+        phone: '9822044401',
+        idType: 'driving_licence',
+        idLast4: '5512',
+        note: 'Collects on Saturdays',
+      });
+      const driver = await api('office', 'POST', '/visitors/pickup', {
+        studentId: aarav,
+        name: 'Mahesh Jadhav',
+        relation: 'Family driver',
+        phone: '9822044402',
+      });
+      await api('office', 'POST', '/visitors/pickup', {
+        studentId: aarav,
+        name: 'Ganesh Pawar',
+        relation: 'Family driver',
+        phone: '9822044403',
+        idType: 'aadhaar',
+        idLast4: '3307',
+      });
+      const old = driver.people.find((p: { name: string }) => p.name === 'Mahesh Jadhav');
+      if (old)
+        await api('office', 'POST', `/visitors/pickup/${old.id}/remove`, {
+          reason: 'No longer works for the family',
+        });
+    });
+
     // Let after-commit work (notifications) finish.
     while ((await ctx.events.dispatchOnce()) > 0);
 
