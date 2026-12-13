@@ -31204,6 +31204,260 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/visitors": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A day's visitors: inside now first, then those who left */
+        get: {
+            parameters: {
+                query?: {
+                    date?: string;
+                    q?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: date */
+                            date: string;
+                            inside: number;
+                            left: number;
+                            visits: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: date */
+                                date: string;
+                                number: number;
+                                name: string;
+                                phone: string;
+                                /** @enum {string} */
+                                purpose: "meeting" | "parent" | "admission" | "delivery" | "official" | "work" | "other";
+                                purposeNote: string | null;
+                                toMeet: string;
+                                people: number;
+                                idType: ("aadhaar" | "driving_licence" | "voter_id" | "pan" | "passport" | "staff_card" | "other") | null;
+                                idLast4: string | null;
+                                photoUrl: string | null;
+                                /** Format: date-time */
+                                inAt: string;
+                                outAt: string | null;
+                                recordedBy: string | null;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Check a visitor in (optional photo, last 4 of the ID only) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        name: string;
+                        phone: string;
+                        /** @enum {string} */
+                        purpose: "meeting" | "parent" | "admission" | "delivery" | "official" | "work" | "other";
+                        purposeNote?: string | null;
+                        toMeet: string;
+                        people: number;
+                        idType?: ("aadhaar" | "driving_licence" | "voter_id" | "pan" | "passport" | "staff_card" | "other") | null;
+                        idLast4?: string | null;
+                        photo?: {
+                            fileName: string;
+                            /** Format: byte */
+                            file: string;
+                        } | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            /** Format: date */
+                            date: string;
+                            number: number;
+                            name: string;
+                            phone: string;
+                            /** @enum {string} */
+                            purpose: "meeting" | "parent" | "admission" | "delivery" | "official" | "work" | "other";
+                            purposeNote: string | null;
+                            toMeet: string;
+                            people: number;
+                            idType: ("aadhaar" | "driving_licence" | "voter_id" | "pan" | "passport" | "staff_card" | "other") | null;
+                            idLast4: string | null;
+                            photoUrl: string | null;
+                            /** Format: date-time */
+                            inAt: string;
+                            outAt: string | null;
+                            recordedBy: string | null;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/visitors/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Correct a visitor's details while they are inside */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        name?: string;
+                        phone?: string;
+                        /** @enum {string} */
+                        purpose?: "meeting" | "parent" | "admission" | "delivery" | "official" | "work" | "other";
+                        purposeNote?: string | null;
+                        toMeet?: string;
+                        people?: number;
+                        idType?: ("aadhaar" | "driving_licence" | "voter_id" | "pan" | "passport" | "staff_card" | "other") | null;
+                        idLast4?: string | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            /** Format: date */
+                            date: string;
+                            number: number;
+                            name: string;
+                            phone: string;
+                            /** @enum {string} */
+                            purpose: "meeting" | "parent" | "admission" | "delivery" | "official" | "work" | "other";
+                            purposeNote: string | null;
+                            toMeet: string;
+                            people: number;
+                            idType: ("aadhaar" | "driving_licence" | "voter_id" | "pan" | "passport" | "staff_card" | "other") | null;
+                            idLast4: string | null;
+                            photoUrl: string | null;
+                            /** Format: date-time */
+                            inAt: string;
+                            outAt: string | null;
+                            recordedBy: string | null;
+                        };
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/api/v1/visitors/{id}/out": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Check a visitor out */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            /** Format: date */
+                            date: string;
+                            number: number;
+                            name: string;
+                            phone: string;
+                            /** @enum {string} */
+                            purpose: "meeting" | "parent" | "admission" | "delivery" | "official" | "work" | "other";
+                            purposeNote: string | null;
+                            toMeet: string;
+                            people: number;
+                            idType: ("aadhaar" | "driving_licence" | "voter_id" | "pan" | "passport" | "staff_card" | "other") | null;
+                            idLast4: string | null;
+                            photoUrl: string | null;
+                            /** Format: date-time */
+                            inAt: string;
+                            outAt: string | null;
+                            recordedBy: string | null;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {

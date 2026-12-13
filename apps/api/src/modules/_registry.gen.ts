@@ -26,6 +26,7 @@ import admissions from './admissions/module.manifest.js';
 import certificates from './certificates/module.manifest.js';
 import rte from './rte/module.manifest.js';
 import transport from './transport/module.manifest.js';
+import visitors from './visitors/module.manifest.js';
 
 export const manifests: Manifest[] = [
   coreAudit,
@@ -54,5 +55,6 @@ export const manifests: Manifest[] = [
   certificates,
   rte,
   transport,
+  visitors,
   // @gen:module-insert
 ];

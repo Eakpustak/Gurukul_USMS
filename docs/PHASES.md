@@ -111,6 +111,7 @@ Each is independent — build in the order the school needs.
 
 - `library` physical circulation (catalog, copies, issue/return/fines) · `transport` · `hostel` · `inventory` · `health` · `visitors`
 - `transport` rules decided 2026-12-12 (`docs/modules/transport.md §13`: fare per stop, per route or flat as the school's choice; whole months; parents see route, stop, times, vehicle and attendant; new Transport in-charge role). Slice 1 done (routes with stops and times, vehicles, fare rule and fares). Riders rules decided 2026-12-13 (`transport.md §13` (5)–(9): full vehicle blocks with the principal's override, start / end months charged in full and changes from the next month, one stop both ways). Slice 2 done (riders per year: add / change / stop, seats). Fee rules decided 2026-12-13 (`transport.md §13` (10)–(14): with each installment, late starts on the next installment, fines and concessions as usual). Slice 3 done (transport fees through the fees transport head). Slice 4 done (parent School bus card). Transport module complete.
+- `visitors` rules decided 2026-12-13 (`docs/modules/visitors.md §13`: new Gate security role, name / mobile / purpose / whom / photo and only the last 4 of an ID, children leave with an authorised list + office approval, details erased after a year). Slice 1 done (gate register: check in with photo, check out, day register).
   ✅ Exit per module: module-doc complete, toggle contract test green, one real workflow demo.
 
 ## Phase 8 — People & Money back-office (week 28–34)

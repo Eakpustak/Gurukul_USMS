@@ -1605,6 +1605,67 @@ export async function seedDemoSchool(databaseUrl: string, filesDir: string) {
         });
     });
 
+    await soft('visitors', async () => {
+      // Visitors (slice 1): today's gate register, some still inside.
+      const visits = [
+        {
+          name: 'Ramesh Kulkarni',
+          phone: '9822033301',
+          purpose: 'parent',
+          toMeet: 'Mrs Kavya Iyer, Class 8 A',
+          people: 2,
+          idType: 'aadhaar',
+          idLast4: '4821',
+          out: true,
+        },
+        {
+          name: 'BlueDart courier',
+          phone: '9822033302',
+          purpose: 'delivery',
+          toMeet: 'Office',
+          people: 1,
+          out: true,
+        },
+        {
+          name: 'Anil Deshmukh',
+          phone: '9822033303',
+          purpose: 'work',
+          purposeNote: 'Projector repair, lab 2',
+          toMeet: 'Office',
+          people: 2,
+          idType: 'staff_card',
+          idLast4: 'TS09',
+          out: false,
+        },
+        {
+          name: 'Priya Nair',
+          phone: '9822033304',
+          purpose: 'admission',
+          purposeNote: 'Class 1 next year',
+          toMeet: 'Admissions desk',
+          people: 3,
+          idType: 'driving_licence',
+          idLast4: '7730',
+          out: false,
+        },
+        {
+          name: 'S. Banerjee',
+          phone: '9822033305',
+          purpose: 'official',
+          purposeNote: 'Fire safety inspection',
+          toMeet: 'Principal',
+          people: 1,
+          idType: 'other',
+          idLast4: 'FS21',
+          out: false,
+        },
+      ];
+      for (const { out, ...v } of visits) {
+        const r = await api('office', 'POST', '/visitors', v);
+        if (out) await api('office', 'POST', `/visitors/${r.id}/out`);
+      }
+    });
+
     // Let after-commit work (notifications) finish.
     while ((await ctx.events.dispatchOnce()) > 0);
 

@@ -1,0 +1,46 @@
+// visitors — tables owned by this module. Prefix: vis_*
+// FKs only to shared-kernel tables (MODULES.md §5). Run `pnpm db:migrate:dev` after adding models.
+//
+// Every table belongs to a school (ADR-020). Add to each model:
+//   schoolId String @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+//   school   School @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+// (+ the back-relation on School), make unique keys per school (@@unique([schoolId, …])), and
+// append to the migration:
+//   ALTER TABLE "<t>" ENABLE ROW LEVEL SECURITY;
+//   CREATE POLICY "school_isolation" ON "<t>" USING ("school_id" = app_school_id())
+//     WITH CHECK ("school_id" = app_school_id());
+// test/tenancy.test.ts fails for any table without them.
+
+/// One visit at the gate (visitors.md §5). Kept; personal details erased in place after a year (slice 3).
+model VisitorVisit {
+  id          String    @id @default(uuid(7)) @db.Uuid
+  schoolId    String    @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school      School    @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  /// School day of the visit (IST).
+  visitDate   DateTime  @map("visit_date") @db.Date
+  /// #1, #2, … per school and day.
+  number      Int
+  /// @pii
+  name        String
+  /// @pii
+  phone       String
+  purpose     String
+  purposeNote String?   @map("purpose_note")
+  toMeet      String    @map("to_meet")
+  people      Int       @default(1)
+  idType      String?   @map("id_type")
+  /// @pii Only the last 4 characters of the ID shown; never the whole number.
+  idLast4     String?   @map("id_last4")
+  /// @pii core.files id (owner `visitor_visit`).
+  photoFileId String?   @map("photo_file_id") @db.Uuid
+  inAt        DateTime  @default(now()) @map("in_at") @db.Timestamptz
+  outAt       DateTime? @map("out_at") @db.Timestamptz
+  createdBy   String?   @map("created_by") @db.Uuid
+  outBy       String?   @map("out_by") @db.Uuid
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@unique([schoolId, visitDate, number])
+  @@index([schoolId, visitDate, outAt])
+  @@map("vis_visits")
+}
