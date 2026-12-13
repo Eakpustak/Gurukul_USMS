@@ -110,7 +110,7 @@ Legend: ✅ exit criteria · 📦 deliverables
 Each is independent — build in the order the school needs.
 
 - `library` physical circulation (catalog, copies, issue/return/fines) · `transport` · `hostel` · `inventory` · `health` · `visitors`
-- `transport` rules decided 2026-12-12 (`docs/modules/transport.md §13`: fare per stop, per route or flat as the school's choice; whole months; parents see route, stop, times, vehicle and attendant; new Transport in-charge role). Slice 1 done (routes with stops and times, vehicles, fare rule and fares).
+- `transport` rules decided 2026-12-12 (`docs/modules/transport.md §13`: fare per stop, per route or flat as the school's choice; whole months; parents see route, stop, times, vehicle and attendant; new Transport in-charge role). Slice 1 done (routes with stops and times, vehicles, fare rule and fares). Riders rules decided 2026-12-13 (`transport.md §13` (5)–(9): full vehicle blocks with the principal's override, start / end months charged in full and changes from the next month, one stop both ways). Slice 2 done (riders per year: add / change / stop, seats).
   ✅ Exit per module: module-doc complete, toggle contract test green, one real workflow demo.
 
 ## Phase 8 — People & Money back-office (week 28–34)

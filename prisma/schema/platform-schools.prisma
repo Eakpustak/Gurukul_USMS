@@ -154,6 +154,7 @@ model School {
   transportSettings     TransportSettings[]
   transportVehicles     TransportVehicle[]
   transportRoutes       TransportRoute[]
+  transportRiders       TransportRider[]
   transportStops        TransportStop[]
 
   staffLeaveTypes StaffLeaveType[]

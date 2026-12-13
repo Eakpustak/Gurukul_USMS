@@ -204,7 +204,9 @@ describe('transport — routes and stops (slice 1)', () => {
     const r = await ok(api('PATCH', `/transport/routes/${north}`, incharge, { vehicleId: van }));
     expect(r.vehicleNumber).toBe('MH12CD9');
     await ok(api('PATCH', `/transport/routes/${north}`, incharge, { vehicleId: bus1 }));
-    expect((await audits('transport.route.stops')).length).toBe(2);
+    expect((await audits('transport.route.stops')).filter((a) => a.entityId === north).length).toBe(
+      2,
+    );
     await expect(
       tenant.run(t.schoolId, () => t.db.$executeRaw`DELETE FROM tra_routes`),
     ).rejects.toThrow(/permission denied/);

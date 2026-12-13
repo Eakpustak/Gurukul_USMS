@@ -18,6 +18,12 @@ export default defineClientModule({
       permission: TRANSPORT_PERMISSIONS.read,
       component: () => import('./routes/TransportPage'),
     },
+    {
+      path: '/transport/riders',
+      title: 'Transport riders',
+      permission: TRANSPORT_PERMISSIONS.read,
+      component: () => import('./routes/RidersPage'),
+    },
   ],
   widgets: {},
   commands: [
@@ -25,6 +31,12 @@ export default defineClientModule({
       id: 'transport.routes',
       label: 'Transport routes',
       to: '/transport',
+      permission: TRANSPORT_PERMISSIONS.read,
+    },
+    {
+      id: 'transport.riders',
+      label: 'Transport riders',
+      to: '/transport/riders',
       permission: TRANSPORT_PERMISSIONS.read,
     },
   ],

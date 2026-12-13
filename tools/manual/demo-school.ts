@@ -1544,19 +1544,51 @@ export async function seedDemoSchool(databaseUrl: string, filesDir: string) {
         ],
       ];
       const fares: Array<{ stopId: string; farePaise: number }> = [];
+      const saved: Array<{ id: string; stops: Array<{ id: string }> }> = [];
       for (const [name, number, stops] of routes) {
         const r = await api('office', 'POST', '/transport/routes', {
           name,
           vehicleId: vehicles[number],
         });
-        const saved = await api('office', 'PUT', `/transport/routes/${r.id}/stops`, {
+        const route = await api('office', 'PUT', `/transport/routes/${r.id}/stops`, {
           stops: stops.map(([n, pickupTime, dropTime]) => ({ name: n, pickupTime, dropTime })),
         });
-        saved.stops.forEach((st: { id: string }, i: number) =>
+        saved.push(route);
+        route.stops.forEach((st: { id: string }, i: number) =>
           fares.push({ stopId: st.id, farePaise: stops[i]![3] }),
         );
       }
       await api('principal', 'PUT', '/transport/fares', { routes: [], stops: fares });
+
+      // Transport (slice 2): riders from the first week of school; the van is full.
+      const pupils = Object.values(roster).flat();
+      const plan: Array<[number, number]> = [];
+      for (let i = 0; i < 26; i++) plan.push([i % 2, i % saved[i % 2]!.stops.length]);
+      for (let i = 0; i < 14; i++) plan.push([2, i % 2]);
+      const riderIds: string[] = [];
+      for (const [i, [ri, si]] of plan.entries()) {
+        const student = pupils[i];
+        if (!student) break;
+        const r = await api('office', 'POST', '/transport/riders', {
+          studentId: student,
+          routeId: saved[ri]!.id,
+          stopId: saved[ri]!.stops[si]!.id,
+          startsOn: `${y}-06-${String(10 + (i % 5)).padStart(2, '0')}`,
+        });
+        riderIds.push(r.id);
+      }
+      // One moved stop and one who stopped riding.
+      if (riderIds[2])
+        await api('office', 'POST', `/transport/riders/${riderIds[2]}/change`, {
+          on: `${y}-09-01`,
+          routeId: saved[0]!.id,
+          stopId: saved[0]!.stops[1]!.id,
+        });
+      if (riderIds[5])
+        await api('office', 'POST', `/transport/riders/${riderIds[5]}/end`, {
+          on: `${y}-10-31`,
+          reason: 'Family moved nearer the school',
+        });
     });
 
     // Let after-commit work (notifications) finish.

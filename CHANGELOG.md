@@ -21,6 +21,7 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 
 ### Added
 
+- **Transport slice 2** (`docs/modules/transport.md §13` (5)–(9)): the Riders tab puts students on a route and stop from a day, moves them (the old record ends the day before) or stops them. A full vehicle blocks; the principal can add beyond the seats with a reason (`transport:seats:override`). Route cards show who rides today; a route with riders can't be switched off and a stop ridden from can't be removed. Table `tra_riders`.
 - **Transport slice 1** (`docs/modules/transport.md`): the Transport page with routes and their stops in order (pickup and drop times), vehicles with seats, driver and attendant, and the school's fare rule (a monthly fare per stop, per route, or the same for everyone) with the fares. New system role **Transport in-charge**. Permissions `transport:route:read|manage`, `transport:fare:manage`. Tables `tra_settings`, `tra_vehicles`, `tra_routes`, `tra_stops`.
 
 - **Phase 6 exit check** (`apps/api/test/phase6-exit.test.ts`): a new session's admissions end to end, from the online form and form fee through RTE and general seats, admission, the RTE concession, first dues with the admission fee and the counter, to a Bonafide certificate and the RTE reimbursement claim. Passed 2026-12-12 (`PHASES.md`).

@@ -12,10 +12,13 @@ import {
   type TransportVehicleCreateSchema,
   type TransportVehiclePatchSchema,
   type VehicleKind,
+  todayIst,
 } from '@usms/shared';
 import type { z } from 'zod';
 import type { AuditRequestMeta, PlatformContext, Principal } from '../../../platform/context.js';
 import { AppError, errors } from '../../../platform/errors/index.js';
+import { academicYearOn, getAcademicYear, listAcademicYears } from '../../core-settings/index.js';
+import { ridersRepo } from '../repo/riders.repo.js';
 import { transportRepo } from '../repo/transport.repo.js';
 
 type RouteRow = NonNullable<Awaited<ReturnType<typeof transportRepo.route>>>;
@@ -28,7 +31,7 @@ const duplicate = (path: string, message: string) => (e: unknown) => {
   throw e;
 };
 
-const routeView = (r: RouteRow): TransportRoute => ({
+const routeView = (r: RouteRow, riders = 0): TransportRoute => ({
   id: r.id,
   name: r.name,
   vehicleId: r.vehicleId,
@@ -44,6 +47,7 @@ const routeView = (r: RouteRow): TransportRoute => ({
     dropTime: s.dropTime,
     farePaise: s.farePaise,
   })),
+  riders,
 });
 
 /** Audit shape of a vehicle: no driver / attendant names or phones (SECURITY: no PII in logs). */
@@ -69,10 +73,28 @@ export function transportService(ctx: PlatformContext) {
     };
   }
 
+  /** Students riding each route today. */
+  async function ridingToday() {
+    const today = todayIst();
+    const y = await academicYearOn(db, today);
+    return y ? ridersRepo.ridingOn(db, y.id, today) : new Map<string, number>();
+  }
+
   async function oneRoute(id: string) {
     const r = await transportRepo.route(db, id);
     if (!r) throw errors.notFound('Route');
-    return routeView(r);
+    return routeView(r, (await ridingToday()).get(id) ?? 0);
+  }
+
+  /** Riders today or later on a route, in years not over yet. */
+  async function ridersAhead(routeId: string) {
+    const today = todayIst();
+    const ids: string[] = [];
+    for (const y of await listAcademicYears(db)) {
+      const full = await getAcademicYear(db, y.id);
+      if (full && full.endDate >= today) ids.push(y.id);
+    }
+    return ids.length ? transportRepo.ridersFrom(db, routeId, ids, today) : 0;
   }
 
   async function checkVehicle(id: string | null | undefined) {
@@ -84,13 +106,14 @@ export function transportService(ctx: PlatformContext) {
 
   return {
     async overview(principal: Principal): Promise<TransportOverview> {
-      const [routes, vehicles] = await Promise.all([
+      const [routes, vehicles, riding] = await Promise.all([
         transportRepo.routes(db),
         transportRepo.vehicles(db),
+        ridingToday(),
       ]);
       return {
         settings: await settings(),
-        routes: routes.map(routeView),
+        routes: routes.map((r) => routeView(r, riding.get(r.id) ?? 0)),
         vehicles: vehicles.map((v): TransportVehicle => ({
           id: v.id,
           number: v.number,
@@ -219,6 +242,13 @@ export function transportService(ctx: PlatformContext) {
       if (!before) throw errors.notFound('Route');
       if (body.vehicleId !== undefined && body.vehicleId !== before.vehicleId)
         await checkVehicle(body.vehicleId);
+      if (body.active === false && before.active) {
+        const n = await ridersAhead(id);
+        if (n)
+          throw errors.conflict(
+            `${n === 1 ? '1 student rides' : `${n} students ride`} this route: end or move them first.`,
+          );
+      }
       const data: Record<string, unknown> = { updatedBy: meta.actorId };
       for (const [k, v] of Object.entries(body)) if (v !== undefined) data[k] = v;
       await db.$transaction(async (tx) => {
@@ -256,6 +286,17 @@ export function transportService(ctx: PlatformContext) {
       names.forEach((n, i) => {
         if (names.indexOf(n) !== i) throw invalid(`stops.${i}.name`, 'This stop is listed twice');
       });
+      const removed = before.stops.filter((s) => !seen.has(s.id));
+      const used = await ridersRepo.stopsUsed(
+        db,
+        removed.map((s) => s.id),
+      );
+      const kept = removed.find((s) => used.has(s.id));
+      if (kept)
+        throw invalid(
+          'stops',
+          `Students have ridden from ${kept.name}, so it stays on the route: rename it instead.`,
+        );
       await db.$transaction(async (tx) => {
         await transportRepo.putStops(tx, id, body.stops, meta.actorId);
         await ctx.audit.record(tx, meta, {

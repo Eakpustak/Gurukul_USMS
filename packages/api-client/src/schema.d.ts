@@ -30358,6 +30358,286 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/transport/riders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Students on each route and stop in a year */
+        get: {
+            parameters: {
+                query?: {
+                    yearId?: string;
+                    routeId?: string;
+                    show?: "now" | "ended";
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            year: {
+                                /** Format: uuid */
+                                id: string;
+                                label: string;
+                                startDate: string;
+                                endDate: string;
+                            } | null;
+                            years: {
+                                /** Format: uuid */
+                                id: string;
+                                label: string;
+                                isCurrent: boolean;
+                            }[];
+                            data: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                studentId: string;
+                                name: string;
+                                admissionNo: string;
+                                classLabel: string | null;
+                                /** Format: uuid */
+                                routeId: string;
+                                routeName: string;
+                                /** Format: uuid */
+                                stopId: string;
+                                stopName: string;
+                                pickupTime: string;
+                                dropTime: string;
+                                startsOn: string;
+                                endsOn: string | null;
+                                endReason: string | null;
+                                overSeats: boolean;
+                            }[];
+                            routes: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                active: boolean;
+                                seats: number | null;
+                                riders: number;
+                                stops: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                }[];
+                            }[];
+                            canManage: boolean;
+                            canOverride: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Put a student on a route and stop from a day */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        studentId: string;
+                        /** Format: uuid */
+                        routeId: string;
+                        /** Format: uuid */
+                        stopId: string;
+                        /** Format: date */
+                        startsOn: string;
+                        overSeatsReason?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            /** Format: uuid */
+                            studentId: string;
+                            name: string;
+                            admissionNo: string;
+                            classLabel: string | null;
+                            /** Format: uuid */
+                            routeId: string;
+                            routeName: string;
+                            /** Format: uuid */
+                            stopId: string;
+                            stopName: string;
+                            pickupTime: string;
+                            dropTime: string;
+                            startsOn: string;
+                            endsOn: string | null;
+                            endReason: string | null;
+                            overSeats: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/transport/riders/{id}/change": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Move a student to another route or stop from a day */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: date */
+                        on: string;
+                        /** Format: uuid */
+                        routeId: string;
+                        /** Format: uuid */
+                        stopId: string;
+                        overSeatsReason?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            /** Format: uuid */
+                            studentId: string;
+                            name: string;
+                            admissionNo: string;
+                            classLabel: string | null;
+                            /** Format: uuid */
+                            routeId: string;
+                            routeName: string;
+                            /** Format: uuid */
+                            stopId: string;
+                            stopName: string;
+                            pickupTime: string;
+                            dropTime: string;
+                            startsOn: string;
+                            endsOn: string | null;
+                            endReason: string | null;
+                            overSeats: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/transport/riders/{id}/end": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Stop a student’s transport after a day */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: date */
+                        on: string;
+                        reason?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            /** Format: uuid */
+                            studentId: string;
+                            name: string;
+                            admissionNo: string;
+                            classLabel: string | null;
+                            /** Format: uuid */
+                            routeId: string;
+                            routeName: string;
+                            /** Format: uuid */
+                            stopId: string;
+                            stopName: string;
+                            pickupTime: string;
+                            dropTime: string;
+                            startsOn: string;
+                            endsOn: string | null;
+                            endReason: string | null;
+                            overSeats: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/transport": {
         parameters: {
             query?: never;
@@ -30405,6 +30685,7 @@ export interface paths {
                                     dropTime: string;
                                     farePaise: number | null;
                                 }[];
+                                riders: number;
                             }[];
                             vehicles: {
                                 /** Format: uuid */
@@ -30692,6 +30973,7 @@ export interface paths {
                                 dropTime: string;
                                 farePaise: number | null;
                             }[];
+                            riders: number;
                         };
                     };
                 };
@@ -30761,6 +31043,7 @@ export interface paths {
                                 dropTime: string;
                                 farePaise: number | null;
                             }[];
+                            riders: number;
                         };
                     };
                 };
@@ -30824,6 +31107,7 @@ export interface paths {
                                 dropTime: string;
                                 farePaise: number | null;
                             }[];
+                            riders: number;
                         };
                     };
                 };

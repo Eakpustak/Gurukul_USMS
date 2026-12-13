@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { IsoDateSchema } from './settings.js';
 import { IndianMobileSchema } from './students.js';
 
 /** Transport (docs/modules/transport.md). */
@@ -9,6 +10,8 @@ export const TRANSPORT_PERMISSIONS = {
   manage: 'transport:route:manage',
   /** Choose the fare rule and set fares (principal, accountant). */
   fares: 'transport:fare:manage',
+  /** Add a student beyond the vehicle's seats, with a reason (principal). */
+  seats: 'transport:seats:override',
 } as const;
 
 export const FARE_BASES = ['stop', 'route', 'flat'] as const;
@@ -79,6 +82,8 @@ export const TransportRouteSchema = z.object({
   active: z.boolean(),
   note: z.string().nullable(),
   stops: z.array(TransportStopSchema),
+  /** Students riding today. */
+  riders: z.number().int(),
 });
 export type TransportRoute = z.infer<typeof TransportRouteSchema>;
 
@@ -154,4 +159,88 @@ export const TransportStopsPutSchema = z.object({
 export const TransportFaresPutSchema = z.object({
   routes: z.array(z.object({ routeId: z.uuid(), farePaise: FareSchema.nullable() })).max(200),
   stops: z.array(z.object({ stopId: z.uuid(), farePaise: FareSchema.nullable() })).max(5000),
+});
+
+/* ------------------------------------------------------------ riders (slice 2) */
+
+export const TransportRiderSchema = z.object({
+  id: z.uuid(),
+  studentId: z.uuid(),
+  name: z.string(),
+  admissionNo: z.string(),
+  /** Class and section that year; null when not enrolled. */
+  classLabel: z.string().nullable(),
+  routeId: z.uuid(),
+  routeName: z.string(),
+  stopId: z.uuid(),
+  stopName: z.string(),
+  pickupTime: z.string(),
+  dropTime: z.string(),
+  startsOn: z.string(),
+  /** Last day riding; null while riding. */
+  endsOn: z.string().nullable(),
+  endReason: z.string().nullable(),
+  /** Added beyond the vehicle's seats by the principal. */
+  overSeats: z.boolean(),
+});
+export type TransportRider = z.infer<typeof TransportRiderSchema>;
+
+export const TransportRidersQuerySchema = z.object({
+  yearId: z.uuid().optional(),
+  routeId: z.uuid().optional(),
+  /** now: riding today or later; ended: spans that ended. */
+  show: z.enum(['now', 'ended']).default('now'),
+});
+
+export const TransportRidersListSchema = z.object({
+  /** Null until the school sets up its academic year. */
+  year: z
+    .object({ id: z.uuid(), label: z.string(), startDate: z.string(), endDate: z.string() })
+    .nullable(),
+  years: z.array(z.object({ id: z.uuid(), label: z.string(), isCurrent: z.boolean() })),
+  data: z.array(TransportRiderSchema),
+  routes: z.array(
+    z.object({
+      id: z.uuid(),
+      name: z.string(),
+      active: z.boolean(),
+      /** The vehicle's seats; null without a vehicle (no limit). */
+      seats: z.number().int().nullable(),
+      /** Riding today (or on the year's first day for a year not started). */
+      riders: z.number().int(),
+      stops: z.array(z.object({ id: z.uuid(), name: z.string() })),
+    }),
+  ),
+  canManage: z.boolean(),
+  canOverride: z.boolean(),
+});
+export type TransportRidersList = z.infer<typeof TransportRidersListSchema>;
+
+const overSeatsReason = z
+  .string()
+  .trim()
+  .min(3, 'At least 3 characters')
+  .max(300, 'Up to 300 characters')
+  .optional();
+
+export const TransportRiderCreateSchema = z.object({
+  studentId: z.uuid({ error: 'Choose the student' }),
+  routeId: z.uuid({ error: 'Choose the route' }),
+  stopId: z.uuid({ error: 'Choose the stop' }),
+  /** First day riding; the academic year is the one this day falls in. */
+  startsOn: IsoDateSchema,
+  /** Principal only: add beyond the vehicle's seats. */
+  overSeatsReason,
+});
+export const TransportRiderChangeSchema = z.object({
+  /** First day on the new route or stop. */
+  on: IsoDateSchema,
+  routeId: z.uuid({ error: 'Choose the route' }),
+  stopId: z.uuid({ error: 'Choose the stop' }),
+  overSeatsReason,
+});
+export const TransportRiderEndSchema = z.object({
+  /** Last day riding. */
+  on: IsoDateSchema,
+  reason: z.string().trim().max(300, 'Up to 300 characters').optional(),
 });

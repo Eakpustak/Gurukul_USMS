@@ -28,6 +28,7 @@ import {
 } from '@usms/ui';
 import { ApiError } from '../../../lib/api';
 import { useTransport, useTransportActions } from '../api';
+import { TransportTabs } from './TransportTabs';
 
 type Overview = NonNullable<ReturnType<typeof useTransport>['data']>;
 type Route = Overview['routes'][number];
@@ -81,6 +82,7 @@ export default function TransportPage() {
           </div>
         ) : null}
       </header>
+      <TransportTabs />
 
       {q.isError ? (
         <ErrorState
@@ -242,7 +244,7 @@ function RouteCard({
           </h3>
           <p className="text-sm text-muted">
             {r.vehicleNumber ?? 'No vehicle yet'} · {r.stops.length} stop
-            {r.stops.length === 1 ? '' : 's'}
+            {r.stops.length === 1 ? '' : 's'} · {r.riders} riding
             {basis === 'route'
               ? ` · ${r.farePaise !== null ? `${formatPaise(r.farePaise)} a month` : 'no fare yet'}`
               : ''}

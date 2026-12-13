@@ -35,3 +35,35 @@ The card at the top shows how the fare is decided. The principal or accountant c
 - **The same fare for everyone**: enter it in the same box.
 
 For a fare per stop or per route, click **Set fares** and enter the monthly amount in rupees. A fare you leave empty is shown as **—**, and the card tells you how many are still missing. Fares you set under one rule are kept if you switch to another and back.
+
+## Who rides: the Riders tab
+
+Open **Riders** at the top of the Transport page to see which students ride each route, from which stop, and since when. The buttons along the top show each route with the number riding today and the vehicle's seats (for example **14 / 14**); click one to see only that route.
+
+![Transport riders](../images/transport-riders.png)
+
+### Adding a rider
+
+1. Click **Add rider**.
+2. Find the student by name or admission number.
+3. Choose the **route** and the **stop**. The student uses the same stop in the morning and the afternoon.
+4. Enter the **first day riding** and click **Add**.
+
+If every seat on the route's vehicle is taken, the app says so and won't add the student. Choose another route, or ask the principal: the principal can still add the student by giving a reason, and the record is marked **Over seats**.
+
+### Changing a route or stop
+
+Click **Change** on the student's row, choose the new route and stop, and the first day on them. The old record ends the day before and stays under **Ended**. If you choose the same first day as the record, it is simply corrected.
+
+### Stopping transport
+
+Click **Stop**, enter the last day riding and, if you like, a reason. The record moves to **Ended** after that day.
+
+### How months will be charged
+
+When transport fees come in, a month is charged in full if the student rides on any day of it: the month they start and the month of their last day both count. After a change of stop, the old fare applies for the rest of that month and the new fare from the next month.
+
+Good to know:
+
+- Riders belong to an academic year; use **Year** to look at another one.
+- A route can't be switched off while students still ride it, and a stop someone has ridden from can't be removed. Rename it instead.

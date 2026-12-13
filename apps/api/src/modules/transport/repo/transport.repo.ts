@@ -52,6 +52,13 @@ export const transportRepo = {
   updateRoute(tx: Q, id: string, data: Prisma.TransportRouteUncheckedUpdateInput) {
     return tx.transportRoute.update({ where: { id }, data });
   },
+  /** Spans on a route in the given years that haven't ended before `day` (switching off). */
+  ridersFrom(db: Q, routeId: string, yearIds: string[], day: string) {
+    const d = new Date(`${day}T00:00:00Z`);
+    return db.transportRider.count({
+      where: { routeId, yearId: { in: yearIds }, OR: [{ endsOn: null }, { endsOn: { gte: d } }] },
+    });
+  },
   /** Replaces a route's stops: keeps listed ids, adds new ones, removes the rest. */
   async putStops(
     tx: Prisma.TransactionClient,
