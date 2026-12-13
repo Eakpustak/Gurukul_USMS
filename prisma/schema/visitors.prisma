@@ -47,28 +47,70 @@ model VisitorVisit {
 
 /// Someone besides a guardian who may collect a child (visitors.md §13 (5)). Removed, never deleted.
 model VisitorPickupPerson {
-  id           String    @id @default(uuid(7)) @db.Uuid
-  schoolId     String    @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
-  school       School    @relation(fields: [schoolId], references: [id], onDelete: Restrict)
-  studentId    String    @map("student_id") @db.Uuid
+  id           String            @id @default(uuid(7)) @db.Uuid
+  schoolId     String            @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school       School            @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  studentId    String            @map("student_id") @db.Uuid
   /// @pii
   name         String
   relation     String
   /// @pii
   phone        String
-  idType       String?   @map("id_type")
+  idType       String?           @map("id_type")
   /// @pii Only the last 4 characters of the ID.
-  idLast4      String?   @map("id_last4")
+  idLast4      String?           @map("id_last4")
   note         String?
   /// @pii core.files id (owner `visitor_pickup`).
-  photoFileId  String?   @map("photo_file_id") @db.Uuid
-  addedBy      String?   @map("added_by") @db.Uuid
-  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz
-  removedAt    DateTime? @map("removed_at") @db.Timestamptz
-  removedBy    String?   @map("removed_by") @db.Uuid
-  removeReason String?   @map("remove_reason")
-  updatedAt    DateTime  @updatedAt @map("updated_at") @db.Timestamptz
+  photoFileId  String?           @map("photo_file_id") @db.Uuid
+  addedBy      String?           @map("added_by") @db.Uuid
+  createdAt    DateTime          @default(now()) @map("created_at") @db.Timestamptz
+  removedAt    DateTime?         @map("removed_at") @db.Timestamptz
+  removedBy    String?           @map("removed_by") @db.Uuid
+  removeReason String?           @map("remove_reason")
+  updatedAt    DateTime          @updatedAt @map("updated_at") @db.Timestamptz
+  gatePasses   VisitorGatePass[]
 
   @@index([schoolId, studentId])
   @@map("vis_pickup_people")
+}
+
+/// A pass for a child leaving before school ends (visitors.md slice 3, §13 (6)–(8)). Never deleted.
+model VisitorGatePass {
+  id                String               @id @default(uuid(7)) @db.Uuid
+  schoolId          String               @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school            School               @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  passDate          DateTime             @map("pass_date") @db.Date
+  number            Int
+  studentId         String               @map("student_id") @db.Uuid
+  /// guardian | listed | other
+  collectorKind     String               @map("collector_kind")
+  guardianId        String?              @map("guardian_id") @db.Uuid
+  pickupPersonId    String?              @map("pickup_person_id") @db.Uuid
+  pickupPerson      VisitorPickupPerson? @relation(fields: [pickupPersonId], references: [id], onDelete: Restrict)
+  /// @pii Snapshot of who collected the child.
+  collectorName     String               @map("collector_name")
+  collectorRelation String               @map("collector_relation")
+  /// @pii
+  collectorPhone    String               @map("collector_phone")
+  idType            String?              @map("id_type")
+  /// @pii Only the last 4 characters of the ID.
+  idLast4           String?              @map("id_last4")
+  reason            String
+  /// requested | approved | refused | left | cancelled
+  status            String               @default("requested")
+  requestedBy       String?              @map("requested_by") @db.Uuid
+  decidedBy         String?              @map("decided_by") @db.Uuid
+  decidedAt         DateTime?            @map("decided_at") @db.Timestamptz
+  decisionNote      String?              @map("decision_note")
+  leftAt            DateTime?            @map("left_at") @db.Timestamptz
+  handedBy          String?              @map("handed_by") @db.Uuid
+  cancelledBy       String?              @map("cancelled_by") @db.Uuid
+  cancelReason      String?              @map("cancel_reason")
+  createdAt         DateTime             @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt         DateTime             @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@unique([schoolId, passDate, number])
+  @@index([schoolId, passDate, status])
+  @@index([schoolId, studentId])
+  @@map("vis_gate_passes")
 }

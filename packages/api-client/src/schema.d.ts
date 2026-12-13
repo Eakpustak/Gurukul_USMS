@@ -9458,6 +9458,10 @@ export interface paths {
                                 status: ("present" | "absent" | "late" | "half_day" | "leave") | null;
                                 note: string | null;
                                 onLeave: boolean;
+                                leftEarly: {
+                                    at: string;
+                                    with: string;
+                                } | null;
                             }[];
                         };
                     };
@@ -9542,6 +9546,10 @@ export interface paths {
                                 status: ("present" | "absent" | "late" | "half_day" | "leave") | null;
                                 note: string | null;
                                 onLeave: boolean;
+                                leftEarly: {
+                                    at: string;
+                                    with: string;
+                                } | null;
                             }[];
                         };
                     };
@@ -31286,6 +31294,8 @@ export interface paths {
                                 photoUrl: string | null;
                             };
                             guardians: {
+                                /** Format: uuid */
+                                guardianId: string;
                                 name: string;
                                 relation: string;
                                 phone: string;
@@ -31392,6 +31402,8 @@ export interface paths {
                                 photoUrl: string | null;
                             };
                             guardians: {
+                                /** Format: uuid */
+                                guardianId: string;
                                 name: string;
                                 relation: string;
                                 phone: string;
@@ -31486,6 +31498,8 @@ export interface paths {
                                 photoUrl: string | null;
                             };
                             guardians: {
+                                /** Format: uuid */
+                                guardianId: string;
                                 name: string;
                                 relation: string;
                                 phone: string;
@@ -31526,6 +31540,472 @@ export interface paths {
                                 removeReason: string | null;
                             }[];
                             canManage: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/visitors/passes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A day's gate passes, waiting ones first */
+        get: {
+            parameters: {
+                query?: {
+                    date?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: date */
+                            date: string;
+                            passes: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: date */
+                                date: string;
+                                number: number;
+                                student: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                    classLabel: string | null;
+                                    photoUrl: string | null;
+                                };
+                                collector: {
+                                    /** @enum {string} */
+                                    kind: "guardian" | "listed" | "other";
+                                    name: string;
+                                    relation: string;
+                                    phone: string;
+                                    idType: ("aadhaar" | "driving_licence" | "voter_id" | "pan" | "passport" | "staff_card" | "other") | null;
+                                    idLast4: string | null;
+                                    photoUrl: string | null;
+                                };
+                                reason: string;
+                                /** @enum {string} */
+                                status: "requested" | "approved" | "refused" | "left" | "cancelled";
+                                /** Format: date-time */
+                                requestedAt: string;
+                                requestedBy: string | null;
+                                decidedAt: string | null;
+                                decidedBy: string | null;
+                                decisionNote: string | null;
+                                leftAt: string | null;
+                                cancelReason: string | null;
+                            }[];
+                            canRequest: boolean;
+                            canApprove: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Ask for a gate pass (issued at once when the caller can approve) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        studentId: string;
+                        collector: {
+                            /** @enum {string} */
+                            kind: "guardian";
+                            /** Format: uuid */
+                            guardianId: string;
+                        } | {
+                            /** @enum {string} */
+                            kind: "listed";
+                            /** Format: uuid */
+                            personId: string;
+                        } | {
+                            /** @enum {string} */
+                            kind: "other";
+                            name: string;
+                            relation: string;
+                            phone: string;
+                            /** @enum {string} */
+                            idType: "aadhaar" | "driving_licence" | "voter_id" | "pan" | "passport" | "staff_card" | "other";
+                            idLast4: string;
+                        };
+                        reason: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            /** Format: date */
+                            date: string;
+                            number: number;
+                            student: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                classLabel: string | null;
+                                photoUrl: string | null;
+                            };
+                            collector: {
+                                /** @enum {string} */
+                                kind: "guardian" | "listed" | "other";
+                                name: string;
+                                relation: string;
+                                phone: string;
+                                idType: ("aadhaar" | "driving_licence" | "voter_id" | "pan" | "passport" | "staff_card" | "other") | null;
+                                idLast4: string | null;
+                                photoUrl: string | null;
+                            };
+                            reason: string;
+                            /** @enum {string} */
+                            status: "requested" | "approved" | "refused" | "left" | "cancelled";
+                            /** Format: date-time */
+                            requestedAt: string;
+                            requestedBy: string | null;
+                            decidedAt: string | null;
+                            decidedBy: string | null;
+                            decisionNote: string | null;
+                            leftAt: string | null;
+                            cancelReason: string | null;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/visitors/passes/{id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Approve a gate pass (parents are told) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        note?: string | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            /** Format: date */
+                            date: string;
+                            number: number;
+                            student: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                classLabel: string | null;
+                                photoUrl: string | null;
+                            };
+                            collector: {
+                                /** @enum {string} */
+                                kind: "guardian" | "listed" | "other";
+                                name: string;
+                                relation: string;
+                                phone: string;
+                                idType: ("aadhaar" | "driving_licence" | "voter_id" | "pan" | "passport" | "staff_card" | "other") | null;
+                                idLast4: string | null;
+                                photoUrl: string | null;
+                            };
+                            reason: string;
+                            /** @enum {string} */
+                            status: "requested" | "approved" | "refused" | "left" | "cancelled";
+                            /** Format: date-time */
+                            requestedAt: string;
+                            requestedBy: string | null;
+                            decidedAt: string | null;
+                            decidedBy: string | null;
+                            decisionNote: string | null;
+                            leftAt: string | null;
+                            cancelReason: string | null;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/visitors/passes/{id}/refuse": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Refuse a gate pass with a note */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        note: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            /** Format: date */
+                            date: string;
+                            number: number;
+                            student: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                classLabel: string | null;
+                                photoUrl: string | null;
+                            };
+                            collector: {
+                                /** @enum {string} */
+                                kind: "guardian" | "listed" | "other";
+                                name: string;
+                                relation: string;
+                                phone: string;
+                                idType: ("aadhaar" | "driving_licence" | "voter_id" | "pan" | "passport" | "staff_card" | "other") | null;
+                                idLast4: string | null;
+                                photoUrl: string | null;
+                            };
+                            reason: string;
+                            /** @enum {string} */
+                            status: "requested" | "approved" | "refused" | "left" | "cancelled";
+                            /** Format: date-time */
+                            requestedAt: string;
+                            requestedBy: string | null;
+                            decidedAt: string | null;
+                            decidedBy: string | null;
+                            decisionNote: string | null;
+                            leftAt: string | null;
+                            cancelReason: string | null;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/visitors/passes/{id}/handover": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** The child left with the collector now */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            /** Format: date */
+                            date: string;
+                            number: number;
+                            student: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                classLabel: string | null;
+                                photoUrl: string | null;
+                            };
+                            collector: {
+                                /** @enum {string} */
+                                kind: "guardian" | "listed" | "other";
+                                name: string;
+                                relation: string;
+                                phone: string;
+                                idType: ("aadhaar" | "driving_licence" | "voter_id" | "pan" | "passport" | "staff_card" | "other") | null;
+                                idLast4: string | null;
+                                photoUrl: string | null;
+                            };
+                            reason: string;
+                            /** @enum {string} */
+                            status: "requested" | "approved" | "refused" | "left" | "cancelled";
+                            /** Format: date-time */
+                            requestedAt: string;
+                            requestedBy: string | null;
+                            decidedAt: string | null;
+                            decidedBy: string | null;
+                            decisionNote: string | null;
+                            leftAt: string | null;
+                            cancelReason: string | null;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/visitors/passes/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel a gate pass before the child leaves */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        reason: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            /** Format: date */
+                            date: string;
+                            number: number;
+                            student: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                classLabel: string | null;
+                                photoUrl: string | null;
+                            };
+                            collector: {
+                                /** @enum {string} */
+                                kind: "guardian" | "listed" | "other";
+                                name: string;
+                                relation: string;
+                                phone: string;
+                                idType: ("aadhaar" | "driving_licence" | "voter_id" | "pan" | "passport" | "staff_card" | "other") | null;
+                                idLast4: string | null;
+                                photoUrl: string | null;
+                            };
+                            reason: string;
+                            /** @enum {string} */
+                            status: "requested" | "approved" | "refused" | "left" | "cancelled";
+                            /** Format: date-time */
+                            requestedAt: string;
+                            requestedBy: string | null;
+                            decidedAt: string | null;
+                            decidedBy: string | null;
+                            decisionNote: string | null;
+                            leftAt: string | null;
+                            cancelReason: string | null;
                         };
                     };
                 };

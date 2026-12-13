@@ -159,6 +159,7 @@ model School {
   transportStops        TransportStop[]
   visitorVisits         VisitorVisit[]
   visitorPickupPeople   VisitorPickupPerson[]
+  visitorGatePasses     VisitorGatePass[]
 
   staffLeaveTypes StaffLeaveType[]
   staffLeaves     StaffLeave[]

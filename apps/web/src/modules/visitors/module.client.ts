@@ -19,9 +19,21 @@ export default defineClientModule({
       permission: VISITORS_PERMISSIONS.pickupRead,
       component: () => import('./routes/PickupPage'),
     },
+    {
+      path: '/visitors/passes',
+      title: 'Gate passes',
+      permission: VISITORS_PERMISSIONS.passRead,
+      component: () => import('./routes/PassesPage'),
+    },
   ],
   widgets: {},
   commands: [
+    {
+      id: 'visitors.passes',
+      label: 'Gate passes',
+      to: '/visitors/passes',
+      permission: VISITORS_PERMISSIONS.passRead,
+    },
     {
       id: 'visitors.pickup',
       label: 'Pickup lists',

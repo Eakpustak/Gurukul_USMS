@@ -1,7 +1,7 @@
 # Module: `visitors` — Visitors
 
-- **Status:** In progress (slices 1–2)
-- **Phase:** 7 · **Owner:** EakPustak · **Version:** 0.2.0
+- **Status:** In progress (slices 1–3)
+- **Phase:** 7 · **Owner:** EakPustak · **Version:** 0.3.0
 - **Group:** campus
 - **Depends on:** `students`, `core.settings`, `core.rbac`, `core.files`, `core.notifications` · **Optional with:** —
 
@@ -31,14 +31,24 @@ A gate register for the school: who came in, why, whom they met, and when they l
 - Removed people stay in the history with who removed them and why. Every change is audited and the child's parents with the app are told.
 - Gate security, the office and the principal can look up any active child's list (to check at the gate); only the office and principal change it.
 
-**Out (next slices):** slice 3: gate passes for a child leaving before school ends (the gate asks, the office or principal approves every pass, including for listed people; someone not on the list is entered with name, mobile, relation, last 4 of ID and a reason; parents told when approved; the class teacher sees "Left early at … with …"; attendance unchanged); slice 4: daily erasure of visitors' personal details one year after the visit. Later: a visitor's slip print, pre-booked visitors, staff told when their visitor arrives, parents asking to add people from the app.
+**In (slice 3, gate passes):**
+
+- A pass for a child leaving before school ends, for today: the child, who collects them (a guardian, someone on the pickup list, or someone else: name, relation, mobile and the last 4 of an ID) and why the child is leaving.
+- Gate security **asks**; the office or principal **approves** or **refuses** (with a note) every pass, even for listed people. A pass asked by the office or principal is issued at once. Approvers are told in the app when the gate asks.
+- On approval the child's parents are told in the app. The gate then taps **Handed over** when the child leaves; that time is the "left early" time.
+- A child has at most one open pass (asked or approved) a day; a pass can be cancelled with a reason until handed over. Passes are for today only: an earlier day's open pass can't be approved or handed over.
+- The attendance register shows **Left early 11:40 with Vikram Sharma (Uncle)** beside the child that day; the mark itself doesn't change (attendance `optionalWith: ['visitors']`).
+- Passes are kept with the student's record (not erased with visitors' details).
+
+**Out (next slices):** slice 4: daily erasure of visitors' personal details one year after the visit. Later: a visitor's slip print, pre-booked visitors, staff told when their visitor arrives, parents asking to add people or asking for a pass from the app, printed gate pass.
 
 ## 4. Screens
 
-| Screen                            | Role(s)                                 | Notes                                                                                                           |
-| --------------------------------- | --------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| Pickup lists (`/visitors/pickup`) | gate security (view), office, principal | Find a child; guardians and added people with photos; **Add person**, **Remove** with a reason; removed history |
-| Visitors (`/visitors`)            | gate security, office, principal        | Day picker, Inside now / Left counts, search; **Check in** dialog (phone camera for the photo); **Check out**   |
+| Screen                            | Role(s)                                 | Notes                                                                                                                                                                |
+| --------------------------------- | --------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Pickup lists (`/visitors/pickup`) | gate security (view), office, principal | Find a child; guardians and added people with photos; **Add person**, **Remove** with a reason; removed history                                                      |
+| Gate passes (`/visitors/passes`)  | gate security, office, principal        | Today's passes: Waiting, Approved, Left, Refused / cancelled; **New gate pass** (child, who collects, reason); **Approve** / **Refuse**; **Handed over**; **Cancel** |
+| Visitors (`/visitors`)            | gate security, office, principal        | Day picker, Inside now / Left counts, search; **Check in** dialog (phone camera for the photo); **Check out**                                                        |
 
 ## 5. Data
 
@@ -46,20 +56,31 @@ A gate register for the school: who came in, why, whom they met, and when they l
 
 `vis_pickup_people` (slice 2): `student_id`, `name`, `relation`, `phone`, `id_type` + `id_last4` (both or neither), `note`, `photo_file_id` (owner `visitor_pickup`), `added_by`, `removed_at`, `removed_by`, `remove_reason` (3–200, set with `removed_at`). A mobile at most once on a child's live list (partial unique index). `DELETE` revoked; RLS.
 
+`vis_gate_passes` (slice 3): `pass_date` (IST), `number` per school + day, `student_id`, `collector_kind` (`guardian` | `listed` | `other`), `guardian_id` / `pickup_person_id` (per kind), snapshot `collector_name`, `collector_relation`, `collector_phone`, `id_type` + `id_last4` (required for `other`), `reason` (3–200), `status` (`requested` | `approved` | `refused` | `left` | `cancelled`), `requested_by`, `decided_by` / `decided_at` / `decision_note` (a refusal needs a note), `left_at` / `handed_by`, `cancelled_by` / `cancel_reason`. One open pass (requested or approved) per student and day (partial unique). `DELETE` revoked; RLS.
+
 ## 6. API
 
-| Endpoint                                  | Permission               | Notes                                                                                                                                                       |
-| ----------------------------------------- | ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET /api/v1/visitors?date=&q=`           | `visitors:visit:read`    | `{ date, inside, left, visits[] }`; date defaults to today (IST); inside first, newest first.                                                               |
-| `POST /api/v1/visitors`                   | `visitors:visit:record`  | Check in (today, now). Optional `photo: { file (base64), fileName }`. 201 with the visit.                                                                   |
-| `PATCH /api/v1/visitors/:id`              | `visitors:visit:record`  | Correct name, phone, purpose, note, whom, people, ID while inside; 409 once checked out.                                                                    |
-| `POST /api/v1/visitors/:id/out`           | `visitors:visit:record`  | Check out now; 409 if already out.                                                                                                                          |
-| `GET /api/v1/visitors/pickup/students?q=` | `visitors:pickup:read`   | Up to 10 active students by name or admission no., with class.                                                                                              |
-| `GET /api/v1/visitors/pickup/:studentId`  | `visitors:pickup:read`   | `{ student, guardians, people, removed, canManage }`; 404 for an unknown or inactive student.                                                               |
-| `POST /api/v1/visitors/pickup`            | `visitors:pickup:manage` | Add a person (`studentId`, `name`, `relation`, `phone`, ID last 4, `note`, `photo`); 409 `already_listed` for a mobile already on the list or a guardian's. |
-| `POST /api/v1/visitors/pickup/:id/remove` | `visitors:pickup:manage` | `{ reason }`; 409 if already removed.                                                                                                                       |
+| Endpoint                                    | Permission                                              | Notes                                                                                                                                                                                                                                                        |
+| ------------------------------------------- | ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `GET /api/v1/visitors?date=&q=`             | `visitors:visit:read`                                   | `{ date, inside, left, visits[] }`; date defaults to today (IST); inside first, newest first.                                                                                                                                                                |
+| `POST /api/v1/visitors`                     | `visitors:visit:record`                                 | Check in (today, now). Optional `photo: { file (base64), fileName }`. 201 with the visit.                                                                                                                                                                    |
+| `PATCH /api/v1/visitors/:id`                | `visitors:visit:record`                                 | Correct name, phone, purpose, note, whom, people, ID while inside; 409 once checked out.                                                                                                                                                                     |
+| `POST /api/v1/visitors/:id/out`             | `visitors:visit:record`                                 | Check out now; 409 if already out.                                                                                                                                                                                                                           |
+| `GET /api/v1/visitors/pickup/students?q=`   | `visitors:pickup:read`                                  | Up to 10 active students by name or admission no., with class.                                                                                                                                                                                               |
+| `GET /api/v1/visitors/pickup/:studentId`    | `visitors:pickup:read`                                  | `{ student, guardians, people, removed, canManage }`; 404 for an unknown or inactive student.                                                                                                                                                                |
+| `POST /api/v1/visitors/pickup`              | `visitors:pickup:manage`                                | Add a person (`studentId`, `name`, `relation`, `phone`, ID last 4, `note`, `photo`); 409 `already_listed` for a mobile already on the list or a guardian's.                                                                                                  |
+| `visitors:pass:read`                        | See gate passes                                         | principal, office (admin staff), gate security                                                                                                                                                                                                               |
+| `visitors:pass:request`                     | Ask for a gate pass, hand the child over, cancel        | principal, office (admin staff), gate security                                                                                                                                                                                                               |
+| `visitors:pass:approve`                     | Approve or refuse gate passes (and issue them directly) | principal, office (admin staff)                                                                                                                                                                                                                              |
+| `POST /api/v1/visitors/pickup/:id/remove`   | `visitors:pickup:manage`                                | `{ reason }`; 409 if already removed.                                                                                                                                                                                                                        |
+| `GET /api/v1/visitors/passes?date=`         | `visitors:pass:read`                                    | `{ date, passes[], canRequest, canApprove }`; today by default; waiting first.                                                                                                                                                                               |
+| `POST /api/v1/visitors/passes`              | `visitors:pass:request`                                 | `{ studentId, collector, reason }`; collector is a guardian (`guardianId`), a listed person (`personId`) or someone else (name, relation, phone, ID last 4). Issued at once when the caller can approve. 409 `pass_open` if the child already has one today. |
+| `POST /api/v1/visitors/passes/:id/approve`  | `visitors:pass:approve`                                 | `{ note? }`; parents told. 409 unless asked today.                                                                                                                                                                                                           |
+| `POST /api/v1/visitors/passes/:id/refuse`   | `visitors:pass:approve`                                 | `{ note }`.                                                                                                                                                                                                                                                  |
+| `POST /api/v1/visitors/passes/:id/handover` | `visitors:pass:request`                                 | Approved → Left now.                                                                                                                                                                                                                                         |
+| `POST /api/v1/visitors/passes/:id/cancel`   | `visitors:pass:request`                                 | `{ reason }` while asked or approved.                                                                                                                                                                                                                        |
 
-Audit: `visitors.visit.in|update|out`, `visitors.pickup.add|remove` (student id and relation only), with the visit number and purpose only (no name, phone or ID).
+Audit: `visitors.visit.in|update|out`, `visitors.pickup.add|remove` (student id and relation only), `visitors.pass.request|approve|refuse|handover|cancel` (student id, number, collector kind), with the visit number and purpose only (no name, phone or ID).
 
 ## 7. Permissions
 
@@ -72,7 +93,7 @@ Audit: `visitors.visit.in|update|out`, `visitors.pickup.add|remove` (student id 
 
 ## 8. Events
 
-**Publishes:** none yet; parents get in-app notices `visitors.pickup.added|removed`. **Subscribes:** none.
+**Publishes:** none yet; parents get in-app notices `visitors.pickup.added|removed` and `visitors.pass.approved`; approvers get `visitors.pass.requested`. **Subscribes:** none.
 
 ## 9. Flags & settings
 
@@ -86,7 +107,7 @@ None in slice 1 (erasure job in slice 4).
 
 ## 11. Dashboard widgets & ⌘K commands
 
-⌘K: **Visitors**, **Check in a visitor**, **Pickup lists**.
+⌘K: **Visitors**, **Check in a visitor**, **Pickup lists**, **Gate passes**.
 
 ## 12. Acceptance criteria
 
@@ -95,6 +116,7 @@ None in slice 1 (erasure job in slice 4).
 - [x] Details can be corrected only while the visitor is inside; check-out twice is refused.
 - [x] Teachers and parents can't see the register.
 - [x] Guardians are on a child's pickup list automatically; the office adds and removes others with a reason; parents are told; gate security can only look.
+- [x] The gate asks for a pass, the office approves or refuses it, parents are told on approval, the gate hands the child over; one open pass per child a day; the register shows Left early beside the child.
 
 ## 13. Risks / open questions
 
@@ -114,5 +136,6 @@ Decided 2026-12-13 for children leaving (slices 2–3):
 
 ## Changelog
 
+- 0.3.0 — slice 3: gate passes (`visitors:pass:read|request|approve`), Left early on the attendance register.
 - 0.2.0 — slice 2: authorised pickup lists (`visitors:pickup:read|manage`).
 - 0.1.0 — slice 1: visitor register (check in with photo, check out, day register), Gate security role.

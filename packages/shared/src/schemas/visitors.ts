@@ -12,6 +12,12 @@ export const VISITORS_PERMISSIONS = {
   pickupRead: 'visitors:pickup:read',
   /** Add and remove people on a child's pickup list (principal, office). */
   pickupManage: 'visitors:pickup:manage',
+  /** See gate passes (principal, office, gate security). */
+  passRead: 'visitors:pass:read',
+  /** Ask for a gate pass, hand the child over, cancel (principal, office, gate security). */
+  passRequest: 'visitors:pass:request',
+  /** Approve or refuse gate passes, or issue them directly (principal, office). */
+  passApprove: 'visitors:pass:approve',
 } as const;
 
 export const VISIT_PURPOSES = [
@@ -187,7 +193,13 @@ export const PickupListSchema = z.object({
   student: PickupStudentSchema,
   /** On the list automatically (from the student record), primary first. */
   guardians: z.array(
-    z.object({ name: z.string(), relation: z.string(), phone: z.string(), isPrimary: z.boolean() }),
+    z.object({
+      guardianId: z.uuid(),
+      name: z.string(),
+      relation: z.string(),
+      phone: z.string(),
+      isPrimary: z.boolean(),
+    }),
   ),
   /** Added by the office, newest first. */
   people: z.array(PickupPersonSchema),
@@ -199,3 +211,87 @@ export type PickupList = z.infer<typeof PickupListSchema>;
 
 export const PickupStudentsQuerySchema = z.object({ q: z.string().trim().min(2).max(60) });
 export const PickupStudentsSchema = z.object({ students: z.array(PickupStudentSchema) });
+
+// ---------- Gate passes (slice 3) ----------
+
+export const GATE_PASS_STATUSES = [
+  'requested',
+  'approved',
+  'refused',
+  'left',
+  'cancelled',
+] as const;
+export type GatePassStatus = (typeof GATE_PASS_STATUSES)[number];
+export const GATE_PASS_STATUS_LABEL: Record<GatePassStatus, string> = {
+  requested: 'Waiting for approval',
+  approved: 'Approved',
+  refused: 'Refused',
+  left: 'Left',
+  cancelled: 'Cancelled',
+};
+export const COLLECTOR_KINDS = ['guardian', 'listed', 'other'] as const;
+export type CollectorKind = (typeof COLLECTOR_KINDS)[number];
+
+export const GatePassCollectorSchema = z.discriminatedUnion('kind', [
+  z.object({ kind: z.literal('guardian'), guardianId: z.uuid() }),
+  z.object({ kind: z.literal('listed'), personId: z.uuid() }),
+  z.object({
+    kind: z.literal('other'),
+    name: text(2, 80, 'the name'),
+    relation: text(2, 40, 'how they are related'),
+    phone: IndianMobileSchema,
+    idType: z.enum(VISITOR_ID_TYPES),
+    idLast4: IdLast4Schema,
+  }),
+]);
+
+export const GatePassCreateSchema = z.object({
+  studentId: z.uuid(),
+  collector: GatePassCollectorSchema,
+  reason: text(3, 200, 'why the child is leaving'),
+});
+export type GatePassCreate = z.input<typeof GatePassCreateSchema>;
+
+export const GatePassApproveSchema = z.object({ note: optionalNote });
+export const GatePassNoteSchema = z.object({ note: text(3, 200, 'a note') });
+export const GatePassCancelSchema = z.object({ reason: text(3, 200, 'a reason') });
+
+export const GatePassSchema = z.object({
+  id: z.uuid(),
+  date: IsoDateSchema,
+  number: z.number().int(),
+  student: z.object({
+    id: z.uuid(),
+    name: z.string(),
+    classLabel: z.string().nullable(),
+    photoUrl: z.string().nullable(),
+  }),
+  collector: z.object({
+    kind: z.enum(COLLECTOR_KINDS),
+    name: z.string(),
+    relation: z.string(),
+    phone: z.string(),
+    idType: z.enum(VISITOR_ID_TYPES).nullable(),
+    idLast4: z.string().nullable(),
+    photoUrl: z.string().nullable(),
+  }),
+  reason: z.string(),
+  status: z.enum(GATE_PASS_STATUSES),
+  requestedAt: z.iso.datetime({ offset: true }),
+  requestedBy: z.string().nullable(),
+  decidedAt: z.iso.datetime({ offset: true }).nullable(),
+  decidedBy: z.string().nullable(),
+  decisionNote: z.string().nullable(),
+  leftAt: z.iso.datetime({ offset: true }).nullable(),
+  cancelReason: z.string().nullable(),
+});
+export type GatePass = z.infer<typeof GatePassSchema>;
+
+export const GatePassesQuerySchema = z.object({ date: IsoDateSchema.optional() });
+export const GatePassesListSchema = z.object({
+  date: IsoDateSchema,
+  passes: z.array(GatePassSchema),
+  canRequest: z.boolean(),
+  canApprove: z.boolean(),
+});
+export type GatePassesList = z.infer<typeof GatePassesListSchema>;

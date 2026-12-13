@@ -108,6 +108,8 @@ export const AttendanceSheetRowSchema = z.object({
   note: z.string().nullable(),
   /** Approved leave covers this day. */
   onLeave: z.boolean(),
+  /** Handed over on a gate pass that day (visitors): HH:MM and who collected them. */
+  leftEarly: z.object({ at: z.string(), with: z.string() }).nullable(),
 });
 export type AttendanceSheetRow = z.infer<typeof AttendanceSheetRowSchema>;
 

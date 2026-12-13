@@ -12,6 +12,7 @@ import {
 import type { PlatformContext } from '../../../platform/context.js';
 import { auditMeta } from '../../../platform/http/meta.js';
 import { visitorsService } from '../services/visitors.service.js';
+import { passesRoutes } from './passes.routes.js';
 import { pickupRoutes } from './pickup.routes.js';
 
 export async function visitorsRoutes(app: FastifyInstance, ctx: PlatformContext) {
@@ -26,6 +27,7 @@ export async function visitorsRoutes(app: FastifyInstance, ctx: PlatformContext)
   /** A 2 MB photo as base64 plus the visitor's details. */
   const bodyLimit = Math.ceil(2 * 1024 * 1024 * 1.4) + 16 * 1024;
   await pickupRoutes(app, ctx);
+  await passesRoutes(app, ctx);
 
   r.get(
     '',

@@ -17,6 +17,7 @@ import { getSectionPlacement, listYearClasses } from '../../academics/index.js';
 import { academicYearOn, schoolDay, schoolDays } from '../../core-settings/index.js';
 import { isGuardianOf, rosterCounts, sectionRoster } from '../../students/index.js';
 import { attendanceRepo, correctionRepo, fromDbDate, leaveRepo } from '../repo/attendance.repo.js';
+import { leftEarlyOn } from '../../visitors/index.js';
 import { allowedSections as allowedSectionsOf, allows } from './scope.js';
 
 const P = ATTENDANCE_PERMISSIONS;
@@ -97,6 +98,14 @@ export function attendanceService(ctx: PlatformContext) {
       roster.map((s) => s.studentId),
       date,
     );
+    // Gate passes (visitors.md §13 (8)): shown beside the child; the mark doesn't change.
+    const left = ctx.registry.isEnabled('visitors')
+      ? await leftEarlyOn(
+          ctx,
+          roster.map((s) => s.studentId),
+          date,
+        )
+      : new Map<string, { at: string; with: string }>();
     const byStudent = new Map(session?.records.map((r) => [r.studentId, r]) ?? []);
     const rows = roster.map((s) => {
       const r = byStudent.get(s.studentId);
@@ -105,6 +114,7 @@ export function attendanceService(ctx: PlatformContext) {
         status: r?.status ?? null,
         note: r?.note ?? null,
         onLeave: onLeave.has(s.studentId),
+        leftEarly: left.get(s.studentId) ?? null,
       };
     });
     return {

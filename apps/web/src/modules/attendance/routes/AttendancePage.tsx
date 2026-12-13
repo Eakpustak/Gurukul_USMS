@@ -529,6 +529,11 @@ function SheetEditor({ sheet, back }: { sheet: AttendanceSheet; back: ReactNode 
                           <span className="font-mono text-[0.857rem] text-muted">
                             {r.admissionNo}
                           </span>
+                          {r.leftEarly ? (
+                            <span className="text-[0.857rem] text-warning">
+                              Left early {r.leftEarly.at} with {r.leftEarly.with}
+                            </span>
+                          ) : null}
                         </span>
                       </button>
                     </div>

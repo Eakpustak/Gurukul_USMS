@@ -116,6 +116,7 @@ export function pickupService(ctx: PlatformContext) {
           photoUrl: s.photoFileId ? ctx.files.link(s.photoFileId) : null,
         },
         guardians: s.guardians.map((g) => ({
+          guardianId: g.guardianId,
           name: g.name,
           relation: g.relation,
           phone: g.phone,
