@@ -455,3 +455,11 @@ export async function markStudentLeft(
   ctx.sse.broadcast('students.changed', {});
   return true;
 }
+
+/**
+ * Students who left or graduated on or before `date` (ISO), e.g. for erasing records kept for a
+ * set time after leaving (health.md §13 (4)).
+ */
+export function studentsLeftOnOrBefore(db: Db, date: string): Promise<string[]> {
+  return studentsRepo.leftOnOrBefore(db, new Date(`${date}T00:00:00Z`));
+}

@@ -145,6 +145,10 @@ export async function allowParentPasswords(t: TestApp) {
 
 /** Clears school data in FK-safe order (fees → attendance → students → classes → years). Per-run schema only. */
 export async function resetSchoolData(db: Db) {
+  await db.healthRecord.deleteMany();
+  await db.healthVisit.deleteMany();
+  await db.healthSuggestion.deleteMany();
+  await db.healthProfile.deleteMany();
   await db.visitorVisit.deleteMany();
   await db.visitorGatePass.deleteMany();
   await db.visitorPickupPerson.deleteMany();

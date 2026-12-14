@@ -1,0 +1,97 @@
+// health — tables owned by this module. Prefix: hlt_*
+// FKs only to shared-kernel tables (MODULES.md §5). Every table has school_id + RLS (ADR-020).
+
+/// A child's health profile (health.md §5). The content is sealed with ctx.secrets (ADR-023);
+/// only `has_alert` is plain, for lists. Never deleted; erased in place 3 years after the child
+/// leaves (slice 4).
+model HealthProfile {
+  id        String    @id @default(uuid(7)) @db.Uuid
+  schoolId  String    @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school    School    @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  studentId String    @map("student_id") @db.Uuid
+  /// @pii Sealed JSON: alert, emergency, allergies, conditions, medicines, diet, doctor, notes.
+  sealed    String?
+  hasAlert  Boolean   @default(false) @map("has_alert")
+  updatedBy String?   @map("updated_by") @db.Uuid
+  /// Content erased (slice 4).
+  erasedAt  DateTime? @map("erased_at") @db.Timestamptz
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt DateTime  @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@unique([schoolId, studentId])
+  @@map("hlt_profiles")
+}
+
+/// A parent's suggested change to a child's health profile (health.md slice 2). Never deleted.
+model HealthSuggestion {
+  id            String    @id @default(uuid(7)) @db.Uuid
+  schoolId      String    @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school        School    @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  studentId     String    @map("student_id") @db.Uuid
+  /// @pii Sealed JSON: only the changed fields, and the parent's note. Null once erased.
+  sealed        String?
+  /// Names of the changed fields (plain, for lists).
+  fields        String[]
+  /// pending | accepted | declined | withdrawn
+  status        String    @default("pending")
+  askedBy       String?   @map("asked_by") @db.Uuid
+  decidedBy     String?   @map("decided_by") @db.Uuid
+  decidedAt     DateTime? @map("decided_at") @db.Timestamptz
+  declineReason String?   @map("decline_reason")
+  /// Content erased 3 years after the child left (slice 4).
+  erasedAt      DateTime? @map("erased_at") @db.Timestamptz
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt     DateTime  @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@index([schoolId, studentId, createdAt])
+  @@index([schoolId, status, decidedAt])
+  @@map("hlt_suggestions")
+}
+
+/// A sick-room visit (health.md slice 3). Details sealed; erased 3 years after the child left.
+model HealthVisit {
+  id          String    @id @default(uuid(7)) @db.Uuid
+  schoolId    String    @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school      School    @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  studentId   String    @map("student_id") @db.Uuid
+  /// School day (IST).
+  visitDate   DateTime  @map("visit_date") @db.Date
+  seenAt      DateTime  @map("seen_at") @db.Timestamptz
+  /// @pii Sealed JSON: complaint, what was done.
+  sealed      String?
+  /// class | rested | home | hospital
+  outcome     String
+  parentsTold Int       @default(0) @map("parents_told")
+  recordedBy  String?   @map("recorded_by") @db.Uuid
+  erasedAt    DateTime? @map("erased_at") @db.Timestamptz
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@index([schoolId, visitDate])
+  @@index([schoolId, studentId, seenAt])
+  @@map("hlt_visits")
+}
+
+/// A vaccination or a yearly check-up (health.md slice 5). Removed with a reason, never deleted.
+model HealthRecord {
+  id           String    @id @default(uuid(7)) @db.Uuid
+  schoolId     String    @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school       School    @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  studentId    String    @map("student_id") @db.Uuid
+  /// vaccination | checkup
+  kind         String
+  /// Date given / checked.
+  onDate       DateTime  @map("on_date") @db.Date
+  /// @pii Sealed JSON: vaccine + dose + note, or height, weight, eyes, teeth, hearing, note.
+  sealed       String?
+  recordedBy   String?   @map("recorded_by") @db.Uuid
+  removedAt    DateTime? @map("removed_at") @db.Timestamptz
+  removedBy    String?   @map("removed_by") @db.Uuid
+  removeReason String?   @map("remove_reason")
+  erasedAt     DateTime? @map("erased_at") @db.Timestamptz
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt    DateTime  @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@index([schoolId, studentId, kind, onDate])
+  @@map("hlt_records")
+}

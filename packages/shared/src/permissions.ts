@@ -38,6 +38,7 @@ export const ROLE_KEYS = [
   'class_teacher',
   'transport_incharge',
   'gate_security',
+  'school_nurse',
   'parent',
   'student',
 ] as const;
@@ -72,6 +73,7 @@ import { TRANSPORT_PERMISSIONS } from './schemas/transport.js';
 import { VISITORS_PERMISSIONS } from './schemas/visitors.js';
 import { DIARY_PERMISSIONS } from './schemas/diary.js';
 import { STAFF_LEAVE_PERMISSIONS } from './schemas/leave.js';
+import { HEALTH_PERMISSIONS } from './schemas/health.js';
 
 const all = (permission: string) => ({ permission, scope: 'all' as const });
 const ownRecord = (permission: string) => ({ permission, scope: 'own-record' as const });
@@ -174,6 +176,12 @@ export const SYSTEM_ROLES: readonly SystemRoleSeed[] = [
       all(VISITORS_PERMISSIONS.passRead),
       all(VISITORS_PERMISSIONS.passRequest),
       all(VISITORS_PERMISSIONS.passApprove),
+      all(HEALTH_PERMISSIONS.profileRead),
+      all(HEALTH_PERMISSIONS.profileManage),
+      all(HEALTH_PERMISSIONS.alertRead),
+      all(HEALTH_PERMISSIONS.suggestionReview),
+      all(HEALTH_PERMISSIONS.visitRead),
+      all(HEALTH_PERMISSIONS.visitRecord),
       all(STAFF_LEAVE_PERMISSIONS.read),
       all(STAFF_LEAVE_PERMISSIONS.apply),
       all(STAFF_LEAVE_PERMISSIONS.approve),
@@ -253,6 +261,7 @@ export const SYSTEM_ROLES: readonly SystemRoleSeed[] = [
       all(VISITORS_PERMISSIONS.passRead),
       all(VISITORS_PERMISSIONS.passRequest),
       all(VISITORS_PERMISSIONS.passApprove),
+      all(HEALTH_PERMISSIONS.alertRead),
       all(STAFF_LEAVE_PERMISSIONS.read),
       all(STAFF_LEAVE_PERMISSIONS.apply),
       all(STAFF_LEAVE_PERMISSIONS.typeManage),
@@ -326,6 +335,26 @@ export const SYSTEM_ROLES: readonly SystemRoleSeed[] = [
     ],
   },
   {
+    key: 'school_nurse',
+    name: 'School nurse',
+    description: 'Children’s health records and alerts.',
+    grants: [
+      all(CORE_PERMISSIONS.calendarRead),
+      all(ACADEMICS_PERMISSIONS.classRead),
+      all(STUDENTS_PERMISSIONS.studentRead),
+      all(COMMUNICATION_PERMISSIONS.noticeRead),
+      all(EVENTS_PERMISSIONS.read),
+      all(HEALTH_PERMISSIONS.profileRead),
+      all(HEALTH_PERMISSIONS.profileManage),
+      all(HEALTH_PERMISSIONS.alertRead),
+      all(HEALTH_PERMISSIONS.suggestionReview),
+      all(HEALTH_PERMISSIONS.visitRead),
+      all(HEALTH_PERMISSIONS.visitRecord),
+      ownRecord(STAFF_LEAVE_PERMISSIONS.read),
+      ownRecord(STAFF_LEAVE_PERMISSIONS.apply),
+    ],
+  },
+  {
     key: 'teacher',
     name: 'Teacher',
     description: 'Own classes: attendance, marks, homework, timetable.',
@@ -355,6 +384,7 @@ export const SYSTEM_ROLES: readonly SystemRoleSeed[] = [
       ownClass(DIARY_PERMISSIONS.read),
       ownClass(DIARY_PERMISSIONS.write),
       ownClass(DIARY_PERMISSIONS.publish),
+      ownClass(HEALTH_PERMISSIONS.alertRead),
       ownRecord(STAFF_LEAVE_PERMISSIONS.read),
       ownRecord(STAFF_LEAVE_PERMISSIONS.apply),
     ],
@@ -390,6 +420,7 @@ export const SYSTEM_ROLES: readonly SystemRoleSeed[] = [
       ownClass(DIARY_PERMISSIONS.read),
       ownClass(DIARY_PERMISSIONS.write),
       ownClass(DIARY_PERMISSIONS.publish),
+      ownClass(HEALTH_PERMISSIONS.alertRead),
       ownRecord(STAFF_LEAVE_PERMISSIONS.read),
       ownRecord(STAFF_LEAVE_PERMISSIONS.apply),
     ],
@@ -413,6 +444,8 @@ export const SYSTEM_ROLES: readonly SystemRoleSeed[] = [
       { permission: DIARY_PERMISSIONS.childRead, scope: 'own-children' },
       { permission: DIARY_PERMISSIONS.acknowledge, scope: 'own-children' },
       { permission: TRANSPORT_PERMISSIONS.childRead, scope: 'own-children' },
+      { permission: HEALTH_PERMISSIONS.childRead, scope: 'own-children' },
+      { permission: HEALTH_PERMISSIONS.suggestionCreate, scope: 'own-children' },
     ],
   },
   {

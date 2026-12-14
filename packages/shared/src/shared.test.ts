@@ -20,6 +20,7 @@ import { CERTIFICATES_PERMISSIONS } from './schemas/certificates.js';
 import { RTE_PERMISSIONS } from './schemas/rte.js';
 import { TRANSPORT_PERMISSIONS } from './schemas/transport.js';
 import { VISITORS_PERMISSIONS } from './schemas/visitors.js';
+import { HEALTH_PERMISSIONS } from './schemas/health.js';
 import { FlagKeySchema, ModuleKeySchema } from './schemas/modules.js';
 
 describe('permissions', () => {
@@ -49,6 +50,7 @@ describe('permissions', () => {
       ...Object.values(RTE_PERMISSIONS),
       ...Object.values(TRANSPORT_PERMISSIONS),
       ...Object.values(VISITORS_PERMISSIONS),
+      ...Object.values(HEALTH_PERMISSIONS),
     ]);
     for (const r of SYSTEM_ROLES) {
       if (r.grants === '*') continue;

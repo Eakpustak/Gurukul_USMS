@@ -38,6 +38,7 @@ export const DEMO_USERS = {
   sunil: 'sunil@demo.school',
   parent: 'parent@demo.school',
   gate: 'gate@demo.school',
+  nurse: 'nurse@demo.school',
 } as const;
 type Who = keyof typeof DEMO_USERS;
 
@@ -188,6 +189,7 @@ export async function seedDemoSchool(databaseUrl: string, filesDir: string) {
             'exams.parent_results',
             'exams.parent_hall_tickets',
             'communication.messages',
+            'health.parent_view',
           ],
         },
       },
@@ -208,6 +210,7 @@ export async function seedDemoSchool(databaseUrl: string, filesDir: string) {
       ['ravi', 'Ravi Nayak', 'teacher'],
       ['sunil', 'Sunil Behera', 'teacher'],
       ['gate', 'Prakash Sahu', 'gate_security'],
+      ['nurse', 'Lata Mohanty', 'school_nurse'],
     ];
     await tenant.run(school.id, async () => {
       for (const [k, name, role] of people) {
@@ -1737,6 +1740,90 @@ export async function seedDemoSchool(databaseUrl: string, filesDir: string) {
             reason: 'Fever since the morning',
           });
       }
+    });
+
+    await soft('health', async () => {
+      // Health (slice 1): the nurse's records for three children of 8 A.
+      const [a, b, c] = roster[s8A]!;
+      await api('nurse', 'PUT', `/health/students/${a}`, {
+        alert: 'Severe peanut allergy — EpiPen in the front pocket of his bag',
+        emergency:
+          'Give the EpiPen in the outer thigh, then call 108.\nTell the office to ring his mother.',
+        allergies: 'Peanuts, cashews',
+        conditions: 'Mild asthma (exercise)',
+        medicines: 'Salbutamol inhaler before games',
+        diet: 'No nuts; checks his tiffin with the teacher on trip days',
+        doctorName: 'Dr. Sangeeta Pradhan',
+        doctorPhone: '0674 254 1180',
+        notes: 'Reaction at a birthday party in Class 6 needed hospital care.',
+      });
+      if (b)
+        await api('nurse', 'PUT', `/health/students/${b}`, {
+          alert: 'Type 1 diabetes — may need a snack in class',
+          emergency:
+            'If shaky or drowsy: give the glucose tablets in the pencil box, then call the nurse.',
+          conditions: 'Type 1 diabetes',
+          medicines: 'Insulin at home, morning and night',
+        });
+      if (c) await api('nurse', 'PUT', `/health/students/${c}`, { diet: 'Vegetarian' });
+      // Health (slice 2): Aarav's parent tells the nurse about a new allergy.
+      await api('parent', 'POST', `/health/children/${a}/suggestions`, {
+        alert: 'Severe peanut allergy — EpiPen in the front pocket of his bag',
+        emergency:
+          'Give the EpiPen in the outer thigh, then call 108.\nTell the office to ring his mother.',
+        allergies: 'Peanuts, cashews, sesame',
+        conditions: 'Mild asthma (exercise)',
+        medicines: 'Salbutamol inhaler before games',
+        diet: 'No nuts or sesame; checks his tiffin with the teacher on trip days',
+        doctorName: 'Dr. Sangeeta Pradhan',
+        doctorPhone: '0674 254 1180',
+        note: 'Allergy test at the clinic last week found sesame too.',
+      });
+      // Health (slice 5): Aarav's vaccinations and this year's check-up.
+      for (const v of [
+        { givenOn: '2013-09-20', vaccine: 'mmr', dose: '2' },
+        {
+          givenOn: '2016-11-04',
+          vaccine: 'td',
+          dose: 'booster',
+          note: 'From the immunisation card',
+        },
+        { givenOn: `${String(new Date().getFullYear() - 1)}-10-12`, vaccine: 'typhoid' },
+      ])
+        await api('nurse', 'POST', `/health/students/${a}/vaccinations`, v);
+      await api('nurse', 'POST', `/health/students/${a}/checkups`, {
+        checkedOn: todayIst(),
+        heightCm: 148.5,
+        weightKg: 39,
+        visionLeft: '6/6',
+        visionRight: '6/9',
+        teeth: 'One cavity, lower left',
+        hearing: 'Normal',
+        note: 'Asked parents to see an eye doctor for the right eye.',
+      });
+      // Health (slice 3): today's sick room.
+      const visits = [
+        {
+          studentId: b,
+          complaint: 'Felt shaky before lunch',
+          treatment: 'Glucose tablets and a biscuit; sugar normal after 15 minutes',
+          outcome: 'rested',
+          tellParents: true,
+        },
+        {
+          studentId: roster[s8A]![4],
+          complaint: 'Scraped knee at games',
+          treatment: 'Cleaned and dressed',
+          outcome: 'class',
+        },
+        {
+          studentId: a,
+          complaint: 'Fever 101°F and headache',
+          treatment: 'Paracetamol syrup as the parents allowed; rested in the sick room',
+          outcome: 'home',
+        },
+      ];
+      for (const v of visits) if (v.studentId) await api('nurse', 'POST', '/health/visits', v);
     });
 
     // Let after-commit work (notifications) finish.

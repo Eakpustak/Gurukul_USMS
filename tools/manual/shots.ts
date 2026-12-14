@@ -274,6 +274,33 @@ const SHOTS: Shot[] = [
     act: () => `await scrollTo(' present', 'School bus');`,
   },
   { name: 'visitors', who: 'office', path: () => '/visitors' },
+  { name: 'health-alerts', who: 'kavya', path: (c) => `/student-health?section=${c.ids.s8A}` },
+  {
+    name: 'health-profile',
+    who: 'nurse',
+    path: (c) => `/students/${c.ids.aarav}`,
+    act: () => `await wait(600); await scrollTo('Health');`,
+  },
+  {
+    name: 'health-suggestions',
+    who: 'nurse',
+    path: () => '/student-health/suggestions',
+    act: () => `await clickFirst('main ul button'); await wait(900);`,
+  },
+  { name: 'health-visits', who: 'nurse', path: () => '/student-health/visits' },
+  {
+    name: 'health-records',
+    who: 'nurse',
+    path: (c) => `/students/${c.ids.aarav}`,
+    act: () => `await wait(600); await scrollTo('Vaccinations');`,
+  },
+  {
+    name: 'parent-health',
+    who: 'parent',
+    phone: true,
+    path: () => '/family',
+    act: () => `await scrollTo('What the school knows');`,
+  },
   {
     name: 'visitor-pickup',
     who: 'office',
