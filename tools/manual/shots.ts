@@ -274,7 +274,7 @@ const SHOTS: Shot[] = [
     act: () => `await scrollTo(' present', 'School bus');`,
   },
   { name: 'visitors', who: 'office', path: () => '/visitors' },
-  { name: 'health-alerts', who: 'kavya', path: () => '/student-health' },
+  { name: 'health-alerts', who: 'kavya', path: (c) => `/student-health?section=${c.ids.s8A}` },
   {
     name: 'health-profile',
     who: 'nurse',
