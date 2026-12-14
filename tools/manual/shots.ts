@@ -301,6 +301,8 @@ const SHOTS: Shot[] = [
     path: () => '/family',
     act: () => `await scrollTo('What the school knows');`,
   },
+  { name: 'library-books', who: 'librarian', path: () => '/library-books' },
+  { name: 'library-book', who: 'librarian', path: (c) => `/library-books/${c.ids.book}` },
   {
     name: 'visitor-pickup',
     who: 'office',

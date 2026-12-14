@@ -39,6 +39,7 @@ export const DEMO_USERS = {
   parent: 'parent@demo.school',
   gate: 'gate@demo.school',
   nurse: 'nurse@demo.school',
+  librarian: 'librarian@demo.school',
 } as const;
 type Who = keyof typeof DEMO_USERS;
 
@@ -211,6 +212,7 @@ export async function seedDemoSchool(databaseUrl: string, filesDir: string) {
       ['sunil', 'Sunil Behera', 'teacher'],
       ['gate', 'Prakash Sahu', 'gate_security'],
       ['nurse', 'Lata Mohanty', 'school_nurse'],
+      ['librarian', 'Rekha Dash', 'librarian'],
     ];
     await tenant.run(school.id, async () => {
       for (const [k, name, role] of people) {
@@ -1826,12 +1828,126 @@ export async function seedDemoSchool(databaseUrl: string, filesDir: string) {
       for (const v of visits) if (v.studentId) await api('nurse', 'POST', '/health/visits', v);
     });
 
+    let bookId = '';
+    await soft('library-books', async () => {
+      // Library books (slice 1): a small catalogue; old stock keeps its register numbers.
+      const books: Array<[Record<string, unknown>, Record<string, unknown>]> = [
+        [
+          {
+            title: 'Wings of Fire',
+            authors: 'A. P. J. Abdul Kalam',
+            publisher: 'Universities Press',
+            year: 1999,
+            isbn: '817371505X',
+            language: 'English',
+            subject: 'Biography',
+            callNumber: '920 KAL',
+          },
+          {
+            count: 3,
+            firstAccessionNo: 1041,
+            shelf: 'B-1',
+            pricePaise: 25_000,
+            acquiredOn: '2019-07-10',
+            source: 'donation',
+            sourceName: 'Class of 2019',
+          },
+        ],
+        [
+          {
+            title: 'Godan',
+            authors: 'Premchand',
+            publisher: 'Rajkamal Prakashan',
+            year: 1936,
+            isbn: '9789352904402',
+            language: 'Hindi',
+            subject: 'Hindi novels',
+            callNumber: '891.43 PRE',
+          },
+          {
+            count: 4,
+            shelf: 'H-2',
+            pricePaise: 29_500,
+            acquiredOn: '2026-06-12',
+            source: 'purchase',
+            sourceName: 'Bharati Book Store',
+            billNo: '4471',
+          },
+        ],
+        [
+          {
+            title: 'The Story of My Experiments with Truth',
+            authors: 'M. K. Gandhi',
+            publisher: 'Navajivan',
+            language: 'English',
+            subject: 'Biography',
+            callNumber: '920 GAN',
+          },
+          {
+            count: 2,
+            shelf: 'B-1',
+            pricePaise: 6_000,
+            acquiredOn: '2026-06-12',
+            source: 'purchase',
+            sourceName: 'Bharati Book Store',
+            billNo: '4471',
+          },
+        ],
+        [
+          {
+            title: 'Panchatantra Stories',
+            authors: 'Vishnu Sharma (retold)',
+            publisher: 'National Book Trust',
+            language: 'Hindi',
+            subject: 'Stories',
+            callNumber: '398.2 PAN',
+          },
+          {
+            count: 5,
+            shelf: 'K-4',
+            pricePaise: 9_000,
+            acquiredOn: '2026-07-01',
+            source: 'purchase',
+            sourceName: 'NBT book fair',
+          },
+        ],
+        [
+          {
+            title: 'NCERT Science Exemplar, Class 8',
+            publisher: 'NCERT',
+            year: 2024,
+            language: 'English',
+            subject: 'Science',
+            callNumber: '507 NCE',
+          },
+          {
+            count: 6,
+            shelf: 'R-1',
+            pricePaise: 12_000,
+            acquiredOn: '2026-04-05',
+            source: 'purchase',
+            sourceName: 'NCERT sales counter',
+          },
+        ],
+      ];
+      for (const [book, copies] of books) {
+        const b = await api('librarian', 'POST', '/library-books/titles', { ...book, copies });
+        if (book.title === 'Godan') bookId = b.id;
+      }
+      // One worn-out copy taken out of stock.
+      const g = await api('librarian', 'GET', `/library-books/titles/${bookId}`);
+      await api('librarian', 'POST', `/library-books/copies/${g.copyList[0].id}/withdraw`, {
+        reason: 'Pages torn out',
+      });
+    });
+
     // Let after-commit work (notifications) finish.
     while ((await ctx.events.dispatchOnce()) > 0);
 
     return {
       yearId,
       ids: {
+        book: bookId,
         s8A,
         s6A,
         s6B,

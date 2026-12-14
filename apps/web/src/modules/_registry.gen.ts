@@ -21,6 +21,7 @@ import rte from './rte/module.client';
 import transport from './transport/module.client';
 import visitors from './visitors/module.client';
 import health from './health/module.client';
+import libraryBooks from './library-books/module.client';
 
 export const clientModules: ClientModule[] = [
   demo,
@@ -44,5 +45,6 @@ export const clientModules: ClientModule[] = [
   transport,
   visitors,
   health,
+  libraryBooks,
   // @gen:module-insert
 ];

@@ -33480,6 +33480,622 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/library-books/titles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Search the catalogue (title, author, ISBN, subject, accession number) */
+        get: {
+            parameters: {
+                query?: {
+                    q?: string;
+                    page?: number;
+                    pageSize?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                /** Format: uuid */
+                                id: string;
+                                title: string;
+                                authors: string | null;
+                                publisher: string | null;
+                                edition: string | null;
+                                year: number | null;
+                                isbn: string | null;
+                                language: string | null;
+                                subject: string | null;
+                                callNumber: string | null;
+                                notes: string | null;
+                                copies: number;
+                                available: number;
+                            }[];
+                            total: number;
+                            page: number;
+                            pageSize: number;
+                            totals: {
+                                titles: number;
+                                copies: number;
+                                available: number;
+                            };
+                            nextAccessionNo: number;
+                            canManage: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Add a book with its first copies (consecutive accession numbers) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        title: string;
+                        authors?: string | null;
+                        publisher?: string | null;
+                        edition?: string | null;
+                        year?: number | null;
+                        isbn?: string | null;
+                        language?: string | null;
+                        subject?: string | null;
+                        callNumber?: string | null;
+                        notes?: string | null;
+                        copies: {
+                            count: number;
+                            firstAccessionNo?: number | null;
+                            shelf?: string | null;
+                            pricePaise?: number | null;
+                            acquiredOn?: string | null;
+                            /**
+                             * @default purchase
+                             * @enum {string}
+                             */
+                            source?: "purchase" | "donation" | "other";
+                            sourceName?: string | null;
+                            billNo?: string | null;
+                        };
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            title: string;
+                            authors: string | null;
+                            publisher: string | null;
+                            edition: string | null;
+                            year: number | null;
+                            isbn: string | null;
+                            language: string | null;
+                            subject: string | null;
+                            callNumber: string | null;
+                            notes: string | null;
+                            copies: number;
+                            available: number;
+                            copyList: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                titleId: string;
+                                accessionNo: number;
+                                shelf: string | null;
+                                pricePaise: number | null;
+                                acquiredOn: string | null;
+                                /** @enum {string} */
+                                source: "purchase" | "donation" | "other";
+                                sourceName: string | null;
+                                billNo: string | null;
+                                /** @enum {string} */
+                                status: "available" | "issued" | "lost" | "withdrawn";
+                                withdrawnOn: string | null;
+                                withdrawnReason: string | null;
+                            }[];
+                            canManage: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/library-books/titles/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A book with every copy */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            title: string;
+                            authors: string | null;
+                            publisher: string | null;
+                            edition: string | null;
+                            year: number | null;
+                            isbn: string | null;
+                            language: string | null;
+                            subject: string | null;
+                            callNumber: string | null;
+                            notes: string | null;
+                            copies: number;
+                            available: number;
+                            copyList: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                titleId: string;
+                                accessionNo: number;
+                                shelf: string | null;
+                                pricePaise: number | null;
+                                acquiredOn: string | null;
+                                /** @enum {string} */
+                                source: "purchase" | "donation" | "other";
+                                sourceName: string | null;
+                                billNo: string | null;
+                                /** @enum {string} */
+                                status: "available" | "issued" | "lost" | "withdrawn";
+                                withdrawnOn: string | null;
+                                withdrawnReason: string | null;
+                            }[];
+                            canManage: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        /** Change a book’s details */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        title: string;
+                        authors?: string | null;
+                        publisher?: string | null;
+                        edition?: string | null;
+                        year?: number | null;
+                        isbn?: string | null;
+                        language?: string | null;
+                        subject?: string | null;
+                        callNumber?: string | null;
+                        notes?: string | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            title: string;
+                            authors: string | null;
+                            publisher: string | null;
+                            edition: string | null;
+                            year: number | null;
+                            isbn: string | null;
+                            language: string | null;
+                            subject: string | null;
+                            callNumber: string | null;
+                            notes: string | null;
+                            copies: number;
+                            available: number;
+                            copyList: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                titleId: string;
+                                accessionNo: number;
+                                shelf: string | null;
+                                pricePaise: number | null;
+                                acquiredOn: string | null;
+                                /** @enum {string} */
+                                source: "purchase" | "donation" | "other";
+                                sourceName: string | null;
+                                billNo: string | null;
+                                /** @enum {string} */
+                                status: "available" | "issued" | "lost" | "withdrawn";
+                                withdrawnOn: string | null;
+                                withdrawnReason: string | null;
+                            }[];
+                            canManage: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/library-books/titles/{id}/copies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add more copies of a book */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        count: number;
+                        firstAccessionNo?: number | null;
+                        shelf?: string | null;
+                        pricePaise?: number | null;
+                        acquiredOn?: string | null;
+                        /**
+                         * @default purchase
+                         * @enum {string}
+                         */
+                        source?: "purchase" | "donation" | "other";
+                        sourceName?: string | null;
+                        billNo?: string | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            title: string;
+                            authors: string | null;
+                            publisher: string | null;
+                            edition: string | null;
+                            year: number | null;
+                            isbn: string | null;
+                            language: string | null;
+                            subject: string | null;
+                            callNumber: string | null;
+                            notes: string | null;
+                            copies: number;
+                            available: number;
+                            copyList: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                titleId: string;
+                                accessionNo: number;
+                                shelf: string | null;
+                                pricePaise: number | null;
+                                acquiredOn: string | null;
+                                /** @enum {string} */
+                                source: "purchase" | "donation" | "other";
+                                sourceName: string | null;
+                                billNo: string | null;
+                                /** @enum {string} */
+                                status: "available" | "issued" | "lost" | "withdrawn";
+                                withdrawnOn: string | null;
+                                withdrawnReason: string | null;
+                            }[];
+                            canManage: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/library-books/copies/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Change a copy’s shelf, price or source */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        shelf?: string | null;
+                        pricePaise?: number | null;
+                        acquiredOn?: string | null;
+                        /** @enum {string} */
+                        source: "purchase" | "donation" | "other";
+                        sourceName?: string | null;
+                        billNo?: string | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            title: string;
+                            authors: string | null;
+                            publisher: string | null;
+                            edition: string | null;
+                            year: number | null;
+                            isbn: string | null;
+                            language: string | null;
+                            subject: string | null;
+                            callNumber: string | null;
+                            notes: string | null;
+                            copies: number;
+                            available: number;
+                            copyList: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                titleId: string;
+                                accessionNo: number;
+                                shelf: string | null;
+                                pricePaise: number | null;
+                                acquiredOn: string | null;
+                                /** @enum {string} */
+                                source: "purchase" | "donation" | "other";
+                                sourceName: string | null;
+                                billNo: string | null;
+                                /** @enum {string} */
+                                status: "available" | "issued" | "lost" | "withdrawn";
+                                withdrawnOn: string | null;
+                                withdrawnReason: string | null;
+                            }[];
+                            canManage: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/library-books/copies/{id}/withdraw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Withdraw a copy from stock, with a reason (kept) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        reason: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            title: string;
+                            authors: string | null;
+                            publisher: string | null;
+                            edition: string | null;
+                            year: number | null;
+                            isbn: string | null;
+                            language: string | null;
+                            subject: string | null;
+                            callNumber: string | null;
+                            notes: string | null;
+                            copies: number;
+                            available: number;
+                            copyList: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                titleId: string;
+                                accessionNo: number;
+                                shelf: string | null;
+                                pricePaise: number | null;
+                                acquiredOn: string | null;
+                                /** @enum {string} */
+                                source: "purchase" | "donation" | "other";
+                                sourceName: string | null;
+                                billNo: string | null;
+                                /** @enum {string} */
+                                status: "available" | "issued" | "lost" | "withdrawn";
+                                withdrawnOn: string | null;
+                                withdrawnReason: string | null;
+                            }[];
+                            canManage: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/library-books/copies/{id}/reinstate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Put a withdrawn copy back in stock */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            title: string;
+                            authors: string | null;
+                            publisher: string | null;
+                            edition: string | null;
+                            year: number | null;
+                            isbn: string | null;
+                            language: string | null;
+                            subject: string | null;
+                            callNumber: string | null;
+                            notes: string | null;
+                            copies: number;
+                            available: number;
+                            copyList: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                titleId: string;
+                                accessionNo: number;
+                                shelf: string | null;
+                                pricePaise: number | null;
+                                acquiredOn: string | null;
+                                /** @enum {string} */
+                                source: "purchase" | "donation" | "other";
+                                sourceName: string | null;
+                                billNo: string | null;
+                                /** @enum {string} */
+                                status: "available" | "issued" | "lost" | "withdrawn";
+                                withdrawnOn: string | null;
+                                withdrawnReason: string | null;
+                            }[];
+                            canManage: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {

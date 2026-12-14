@@ -161,6 +161,8 @@ model School {
   healthProfiles        HealthProfile[]
   healthSuggestions     HealthSuggestion[]
   healthVisits          HealthVisit[]
+  libraryBookTitles LibraryBookTitle[]
+  libraryBookCopies LibraryBookCopy[]
   healthRecords         HealthRecord[]
   visitorPickupPeople   VisitorPickupPerson[]
   visitorGatePasses     VisitorGatePass[]

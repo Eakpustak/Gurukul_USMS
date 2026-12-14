@@ -1,0 +1,68 @@
+// library-books — tables owned by this module. Prefix: lib_*
+// FKs only to shared-kernel tables (MODULES.md §5). Run `pnpm db:migrate:dev` after adding models.
+//
+// Every table belongs to a school (ADR-020). Add to each model:
+//   schoolId String @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+//   school   School @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+// (+ the back-relation on School), make unique keys per school (@@unique([schoolId, …])), and
+// append to the migration:
+//   ALTER TABLE "<t>" ENABLE ROW LEVEL SECURITY;
+//   CREATE POLICY "school_isolation" ON "<t>" USING ("school_id" = app_school_id())
+//     WITH CHECK ("school_id" = app_school_id());
+// test/tenancy.test.ts fails for any table without them.
+
+/// A book in the catalogue (library-books.md §5). Copies are the physical books.
+model LibraryBookTitle {
+  id         String            @id @default(uuid(7)) @db.Uuid
+  schoolId   String            @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school     School            @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  title      String
+  authors    String?
+  publisher  String?
+  edition    String?
+  year       Int?
+  /// Normalised ISBN-10 / ISBN-13, unique per school when set.
+  isbn       String?
+  language   String?
+  subject    String?
+  callNumber String?           @map("call_number")
+  notes      String?
+  createdBy  String?           @map("created_by") @db.Uuid
+  updatedBy  String?           @map("updated_by") @db.Uuid
+  createdAt  DateTime          @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt  DateTime          @updatedAt @map("updated_at") @db.Timestamptz
+  copies     LibraryBookCopy[]
+
+  @@unique([schoolId, isbn])
+  @@index([schoolId, title])
+  @@map("lbk_titles")
+}
+
+/// One physical book with its accession number (unique per school).
+model LibraryBookCopy {
+  id              String           @id @default(uuid(7)) @db.Uuid
+  schoolId        String           @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school          School           @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  titleId         String           @map("title_id") @db.Uuid
+  title           LibraryBookTitle @relation(fields: [titleId], references: [id], onDelete: Restrict)
+  accessionNo     Int              @map("accession_no")
+  shelf           String?
+  pricePaise      Int?             @map("price_paise")
+  acquiredOn      DateTime?        @map("acquired_on") @db.Date
+  /// purchase | donation | other (DB check).
+  source          String           @default("purchase")
+  sourceName      String?          @map("source_name")
+  billNo          String?          @map("bill_no")
+  /// available | issued | lost | withdrawn (DB check).
+  status          String           @default("available")
+  withdrawnOn     DateTime?        @map("withdrawn_on") @db.Date
+  withdrawnReason String?          @map("withdrawn_reason")
+  createdBy       String?          @map("created_by") @db.Uuid
+  updatedBy       String?          @map("updated_by") @db.Uuid
+  createdAt       DateTime         @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt       DateTime         @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@unique([schoolId, accessionNo])
+  @@index([titleId])
+  @@map("lbk_copies")
+}

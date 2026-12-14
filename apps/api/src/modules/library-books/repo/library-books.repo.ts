@@ -1,0 +1,110 @@
+import type { Db, Prisma } from '../../../platform/db/index.js';
+
+type Q = Db | Prisma.TransactionClient;
+/** Copies still in the library's stock (not lost or withdrawn). */
+const IN_STOCK = ['available', 'issued'];
+
+/** Prisma queries for the library books tables (`lbk_*`). */
+export const libraryBooksRepo = {
+  titleWhere(q?: string): Prisma.LibraryBookTitleWhereInput {
+    if (!q) return {};
+    const or: Prisma.LibraryBookTitleWhereInput[] = [
+      { title: { contains: q, mode: 'insensitive' } },
+      { authors: { contains: q, mode: 'insensitive' } },
+      { subject: { contains: q, mode: 'insensitive' } },
+      { callNumber: { contains: q, mode: 'insensitive' } },
+    ];
+    const isbn = q.replace(/[\s-]/g, '').toUpperCase();
+    if (/^\d{5,12}[\dX]?$/.test(isbn)) or.push({ isbn: { contains: isbn } });
+    const n = Number(q.replace(/^#/, ''));
+    if (Number.isInteger(n) && n > 0 && n <= 9_999_999)
+      or.push({ copies: { some: { accessionNo: n } } });
+    return { OR: or };
+  },
+  titles(db: Q, q: string | undefined, skip: number, take: number) {
+    const where = this.titleWhere(q);
+    return Promise.all([
+      db.libraryBookTitle.findMany({
+        where,
+        orderBy: [{ title: 'asc' }, { id: 'asc' }],
+        skip,
+        take,
+      }),
+      db.libraryBookTitle.count({ where }),
+    ]);
+  },
+  title(db: Q, id: string) {
+    return db.libraryBookTitle.findUnique({ where: { id } });
+  },
+  byIsbn(db: Q, isbn: string) {
+    return db.libraryBookTitle.findFirst({ where: { isbn } });
+  },
+  /** Copies and copies on the shelf per title. */
+  async counts(db: Q, titleIds: string[]) {
+    const rows = await db.libraryBookCopy.groupBy({
+      by: ['titleId', 'status'],
+      where: { titleId: { in: titleIds }, status: { in: IN_STOCK } },
+      _count: { _all: true },
+    });
+    const out = new Map<string, { copies: number; available: number }>();
+    for (const r of rows) {
+      const c = out.get(r.titleId) ?? { copies: 0, available: 0 };
+      c.copies += r._count._all;
+      if (r.status === 'available') c.available += r._count._all;
+      out.set(r.titleId, c);
+    }
+    return out;
+  },
+  async totals(db: Q) {
+    const [titles, copies, available] = await Promise.all([
+      db.libraryBookTitle.count(),
+      db.libraryBookCopy.count({ where: { status: { in: IN_STOCK } } }),
+      db.libraryBookCopy.count({ where: { status: 'available' } }),
+    ]);
+    return { titles, copies, available };
+  },
+  copiesOf(db: Q, titleId: string) {
+    return db.libraryBookCopy.findMany({ where: { titleId }, orderBy: { accessionNo: 'asc' } });
+  },
+  copy(db: Q, id: string) {
+    return db.libraryBookCopy.findUnique({ where: { id } });
+  },
+  async nextAccessionNo(db: Q) {
+    const top = await db.libraryBookCopy.aggregate({ _max: { accessionNo: true } });
+    return (top._max.accessionNo ?? 0) + 1;
+  },
+  /** Serialises accession numbering per school; call inside the transaction. */
+  async lockNumbering(tx: Q) {
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext('lbk:' || app_school_id()::text))`;
+  },
+  async taken(db: Q, from: number, to: number) {
+    const rows = await db.libraryBookCopy.findMany({
+      where: { accessionNo: { gte: from, lte: to } },
+      select: { accessionNo: true },
+      orderBy: { accessionNo: 'asc' },
+    });
+    return rows.map((r) => r.accessionNo);
+  },
+  createCopies(tx: Q, data: Prisma.LibraryBookCopyCreateManyInput[]) {
+    return tx.libraryBookCopy.createMany({ data });
+  },
+  createTitle(tx: Q, data: Prisma.LibraryBookTitleUncheckedCreateInput) {
+    return tx.libraryBookTitle.create({ data });
+  },
+  updateTitle(tx: Q, id: string, data: Prisma.LibraryBookTitleUncheckedUpdateInput) {
+    return tx.libraryBookTitle.update({ where: { id }, data });
+  },
+  updateCopy(tx: Q, id: string, data: Prisma.LibraryBookCopyUncheckedUpdateInput) {
+    return tx.libraryBookCopy.update({ where: { id }, data });
+  },
+  /** Changes a copy only while it has `status`; false if it moved on. */
+  async moveCopy(
+    tx: Q,
+    id: string,
+    status: string,
+    data: Prisma.LibraryBookCopyUncheckedUpdateInput,
+  ) {
+    const r = await tx.libraryBookCopy.updateMany({ where: { id, status }, data });
+    return r.count === 1;
+  },
+};

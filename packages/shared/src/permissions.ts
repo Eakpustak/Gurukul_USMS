@@ -39,6 +39,7 @@ export const ROLE_KEYS = [
   'transport_incharge',
   'gate_security',
   'school_nurse',
+  'librarian',
   'parent',
   'student',
 ] as const;
@@ -66,6 +67,7 @@ import { EXAMS_PERMISSIONS } from './schemas/exams.js';
 import { TIMETABLE_PERMISSIONS } from './schemas/timetable.js';
 import { HOMEWORK_PERMISSIONS } from './schemas/homework.js';
 import { LIBRARY_PERMISSIONS } from './schemas/library.js';
+import { LIBRARY_BOOKS_PERMISSIONS } from './schemas/library-books.js';
 import { ADMISSIONS_PERMISSIONS } from './schemas/admissions.js';
 import { CERTIFICATES_PERMISSIONS } from './schemas/certificates.js';
 import { RTE_PERMISSIONS } from './schemas/rte.js';
@@ -145,6 +147,8 @@ export const SYSTEM_ROLES: readonly SystemRoleSeed[] = [
       all(HOMEWORK_PERMISSIONS.read),
       all(HOMEWORK_PERMISSIONS.manage),
       all(LIBRARY_PERMISSIONS.read),
+      all(LIBRARY_BOOKS_PERMISSIONS.catalogRead),
+      all(LIBRARY_BOOKS_PERMISSIONS.catalogManage),
       all(LIBRARY_PERMISSIONS.manage),
       all(DIARY_PERMISSIONS.read),
       all(DIARY_PERMISSIONS.write),
@@ -237,6 +241,7 @@ export const SYSTEM_ROLES: readonly SystemRoleSeed[] = [
       all(HOMEWORK_PERMISSIONS.read),
       all(HOMEWORK_PERMISSIONS.manage),
       all(LIBRARY_PERMISSIONS.read),
+      all(LIBRARY_BOOKS_PERMISSIONS.catalogRead),
       all(LIBRARY_PERMISSIONS.manage),
       all(DIARY_PERMISSIONS.read),
       all(DIARY_PERMISSIONS.write),
@@ -355,6 +360,22 @@ export const SYSTEM_ROLES: readonly SystemRoleSeed[] = [
     ],
   },
   {
+    key: 'librarian',
+    name: 'Librarian',
+    description: 'The school library: books, copies, issue and return.',
+    grants: [
+      all(CORE_PERMISSIONS.calendarRead),
+      all(ACADEMICS_PERMISSIONS.classRead),
+      all(STUDENTS_PERMISSIONS.studentRead),
+      all(COMMUNICATION_PERMISSIONS.noticeRead),
+      all(EVENTS_PERMISSIONS.read),
+      all(LIBRARY_BOOKS_PERMISSIONS.catalogRead),
+      all(LIBRARY_BOOKS_PERMISSIONS.catalogManage),
+      ownRecord(STAFF_LEAVE_PERMISSIONS.read),
+      ownRecord(STAFF_LEAVE_PERMISSIONS.apply),
+    ],
+  },
+  {
     key: 'teacher',
     name: 'Teacher',
     description: 'Own classes: attendance, marks, homework, timetable.',
@@ -380,6 +401,7 @@ export const SYSTEM_ROLES: readonly SystemRoleSeed[] = [
       ownClass(HOMEWORK_PERMISSIONS.read),
       ownClass(HOMEWORK_PERMISSIONS.manage),
       all(LIBRARY_PERMISSIONS.read),
+      all(LIBRARY_BOOKS_PERMISSIONS.catalogRead),
       ownClass(LIBRARY_PERMISSIONS.manage),
       ownClass(DIARY_PERMISSIONS.read),
       ownClass(DIARY_PERMISSIONS.write),
@@ -416,6 +438,7 @@ export const SYSTEM_ROLES: readonly SystemRoleSeed[] = [
       ownClass(HOMEWORK_PERMISSIONS.read),
       ownClass(HOMEWORK_PERMISSIONS.manage),
       all(LIBRARY_PERMISSIONS.read),
+      all(LIBRARY_BOOKS_PERMISSIONS.catalogRead),
       ownClass(LIBRARY_PERMISSIONS.manage),
       ownClass(DIARY_PERMISSIONS.read),
       ownClass(DIARY_PERMISSIONS.write),
