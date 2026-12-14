@@ -1,0 +1,23 @@
+// health — tables owned by this module. Prefix: hlt_*
+// FKs only to shared-kernel tables (MODULES.md §5). Every table has school_id + RLS (ADR-020).
+
+/// A child's health profile (health.md §5). The content is sealed with ctx.secrets (ADR-023);
+/// only `has_alert` is plain, for lists. Never deleted; erased in place 3 years after the child
+/// leaves (slice 4).
+model HealthProfile {
+  id        String    @id @default(uuid(7)) @db.Uuid
+  schoolId  String    @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school    School    @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  studentId String    @map("student_id") @db.Uuid
+  /// @pii Sealed JSON: alert, emergency, allergies, conditions, medicines, diet, doctor, notes.
+  sealed    String?
+  hasAlert  Boolean   @default(false) @map("has_alert")
+  updatedBy String?   @map("updated_by") @db.Uuid
+  /// Content erased (slice 4).
+  erasedAt  DateTime? @map("erased_at") @db.Timestamptz
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt DateTime  @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@unique([schoolId, studentId])
+  @@map("hlt_profiles")
+}

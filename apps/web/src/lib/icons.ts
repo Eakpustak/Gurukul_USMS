@@ -1,6 +1,7 @@
 import {
   Award,
   HeartHandshake,
+  HeartPulse,
   Bus,
   DoorOpen,
   Bell,
@@ -46,6 +47,7 @@ const ICONS: Record<string, LucideIcon> = {
   'user-plus': UserPlus,
   award: Award,
   'heart-handshake': HeartHandshake,
+  'heart-pulse': HeartPulse,
   bus: Bus,
   door: DoorOpen,
   'id-card': IdCard,

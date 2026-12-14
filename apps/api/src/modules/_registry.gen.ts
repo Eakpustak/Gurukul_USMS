@@ -27,6 +27,7 @@ import certificates from './certificates/module.manifest.js';
 import rte from './rte/module.manifest.js';
 import transport from './transport/module.manifest.js';
 import visitors from './visitors/module.manifest.js';
+import health from './health/module.manifest.js';
 
 export const manifests: Manifest[] = [
   coreAudit,
@@ -56,5 +57,6 @@ export const manifests: Manifest[] = [
   rte,
   transport,
   visitors,
+  health,
   // @gen:module-insert
 ];

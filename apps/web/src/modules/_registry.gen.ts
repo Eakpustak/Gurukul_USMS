@@ -20,6 +20,7 @@ import certificates from './certificates/module.client';
 import rte from './rte/module.client';
 import transport from './transport/module.client';
 import visitors from './visitors/module.client';
+import health from './health/module.client';
 
 export const clientModules: ClientModule[] = [
   demo,
@@ -42,5 +43,6 @@ export const clientModules: ClientModule[] = [
   rte,
   transport,
   visitors,
+  health,
   // @gen:module-insert
 ];
