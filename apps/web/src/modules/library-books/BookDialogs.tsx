@@ -9,12 +9,13 @@ import {
   type LibraryCopiesInput,
   type LibraryCopy,
   type LibraryCopySource,
+  type LibrarySettings,
   type LibraryTitleDetail,
   type LibraryTitleInput,
 } from '@usms/shared';
 import { Button, Dialog, DialogContent, Field, Input, inputClass, toast } from '@usms/ui';
 import { ApiError } from '../../lib/api';
-import { useAddBook, useBookActions } from './api';
+import { useAddBook, useBookActions, useLibrarySettings, useSaveLibrarySettings } from './api';
 
 type Errors = Record<string, string>;
 const fieldErrors = (err: unknown): Errors => {
@@ -515,6 +516,98 @@ export function WithdrawDialog({
         set={set}
         errors={errors}
       />
+    </FormDialog>
+  );
+}
+
+/** Loan rules: everyone with the catalogue sees them; the principal changes them (§13 (1)). */
+export function LoanRulesDialog({ onClose }: { onClose: () => void }) {
+  const q = useLibrarySettings();
+  if (!q.data)
+    return (
+      <Dialog open onOpenChange={(o) => (o ? undefined : onClose())}>
+        <DialogContent className="sm:max-w-lg" title="Loan rules">
+          <p className="text-sm text-muted">{q.isError ? q.error.message : 'Loading…'}</p>
+        </DialogContent>
+      </Dialog>
+    );
+  return <LoanRulesForm s={q.data} onClose={onClose} />;
+}
+
+function LoanRulesForm({
+  s,
+  onClose,
+}: {
+  s: LibrarySettings & { canManage: boolean };
+  onClose: () => void;
+}) {
+  const save = useSaveLibrarySettings();
+  const [v, set] = useText({
+    studentBooks: String(s.studentBooks),
+    studentDays: String(s.studentDays),
+    staffBooks: String(s.staffBooks),
+    staffDays: String(s.staffDays),
+    maxRenewals: String(s.maxRenewals),
+  });
+  const [errors, setErrors] = useState<Errors>({});
+  const f = { v, set, errors, type: 'number', inputMode: 'numeric' as const };
+  if (!s.canManage)
+    return (
+      <Dialog open onOpenChange={(o) => (o ? undefined : onClose())}>
+        <DialogContent
+          className="sm:max-w-lg"
+          title="Loan rules"
+          description="Set by the principal."
+        >
+          <dl className="grid grid-cols-2 gap-3 text-sm">
+            <dt className="text-muted">Students</dt>
+            <dd>
+              {s.studentBooks} books for {s.studentDays} days
+            </dd>
+            <dt className="text-muted">Staff</dt>
+            <dd>
+              {s.staffBooks} books for {s.staffDays} days
+            </dd>
+            <dt className="text-muted">Renewals</dt>
+            <dd>{s.maxRenewals ? `${s.maxRenewals} per book` : 'None'}</dd>
+          </dl>
+        </DialogContent>
+      </Dialog>
+    );
+  return (
+    <FormDialog
+      title="Loan rules"
+      description="How many books at once and for how many days. A due date on a holiday moves to the next school day."
+      onClose={onClose}
+      onSubmit={() =>
+        save.mutate(
+          {
+            studentBooks: Number(v.studentBooks),
+            studentDays: Number(v.studentDays),
+            staffBooks: Number(v.staffBooks),
+            staffDays: Number(v.staffDays),
+            maxRenewals: Number(v.maxRenewals),
+          },
+          {
+            onSuccess: () => {
+              toast.success('Loan rules saved');
+              onClose();
+            },
+            onError: (e) => setErrors(fieldErrors(e)),
+          },
+        )
+      }
+      pending={save.isPending}
+      error={errors.form}
+      submit="Save"
+    >
+      <div className="grid gap-4 sm:grid-cols-2">
+        <TextField k="studentBooks" label="Students: books at once" {...f} />
+        <TextField k="studentDays" label="Students: days" {...f} />
+        <TextField k="staffBooks" label="Staff: books at once" {...f} />
+        <TextField k="staffDays" label="Staff: days" {...f} />
+        <TextField k="maxRenewals" label="Renewals per book" hint="0 = no renewals" {...f} />
+      </div>
     </FormDialog>
   );
 }

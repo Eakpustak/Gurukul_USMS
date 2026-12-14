@@ -32,6 +32,37 @@ When a book is too damaged to lend, out of date, or was entered by mistake, clic
 
 Type in the search box: part of the title, the author's name, the ISBN or an **accession number** (handy when you have the book in your hand). The top of the page shows how many books and copies the library has, and how many are on the shelf.
 
+## Loan rules
+
+Click **Loan rules** on the Library books page to see how many books students and staff may have at once, for how many days, and how many times a book can be renewed. To start with: students 2 books for 14 days, staff 5 books for 30 days, and one renewal. The **principal** changes them.
+
+If a due date falls on a holiday or a day the school is closed, it moves to the next day the school is open.
+
+## Issuing a book
+
+1. Open **Library books → Issue desk** (or press ⌘K or Ctrl+K and type _issue desk_).
+2. Find who is borrowing: type a student's name or admission number, or a staff member's name or employee code, and click them.
+3. Their card shows the books they have out, the ones they returned lately, and how many more they may take.
+4. Type the **accession number** written in the book and click **Issue**. The app shows the due date.
+
+![The issue desk with a student's books](../images/library-desk.png)
+
+A book can't be issued when the borrower already has as many books as the rules allow, has a book that is **overdue** (they return it first), or has left the school. If the copy is already out, the app tells you who has it.
+
+## Returns and renewals
+
+When a book comes back, click **Return** beside it on the borrower's card, or type its accession number under **Book returned?** on the issue desk: the app finds who has it. The book goes back on the shelf, and the app says how many days late it was.
+
+To give a reader more time, click **Renew**: the book gets the full loan period again from today. A book can be renewed as many times as the loan rules allow, and not once it is overdue.
+
+## Books out and overdue books
+
+**Library books → Books out** lists every book that is out, the ones due back first at the top. Click **Overdue** for books past their due date, with how many days late each is, and **Returned** for the books that came back lately. The office can see these lists too, so it can remind families.
+
+![Overdue library books](../images/library-overdue.png)
+
+On a book's page, each copy that is out shows who has it and when it is due.
+
 ## Coming next
 
-Issuing books to students and staff, return dates and late fines, lost books, and a Library card in the parent app are on the way.
+Late fines on the fee ledger, lost books, and a Library card in the parent app are on the way.

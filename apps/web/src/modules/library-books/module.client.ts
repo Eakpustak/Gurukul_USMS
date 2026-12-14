@@ -14,6 +14,18 @@ export default defineClientModule({
       component: () => import('./routes/CatalogPage'),
     },
     {
+      path: '/library-books/desk',
+      title: 'Issue desk',
+      permission: P.loanManage,
+      component: () => import('./routes/DeskPage'),
+    },
+    {
+      path: '/library-books/loans',
+      title: 'Books out',
+      permission: P.loanRead,
+      component: () => import('./routes/LoansPage'),
+    },
+    {
       path: '/library-books/$titleId',
       title: 'Book',
       permission: P.catalogRead,
@@ -22,6 +34,18 @@ export default defineClientModule({
   ],
   widgets: {},
   commands: [
+    {
+      id: 'library-books.desk',
+      label: 'Library issue desk',
+      to: '/library-books/desk',
+      permission: P.loanManage,
+    },
+    {
+      id: 'library-books.overdue',
+      label: 'Overdue library books',
+      to: '/library-books/loans?view=overdue',
+      permission: P.loanRead,
+    },
     {
       id: 'library-books.catalog',
       label: 'Library books',

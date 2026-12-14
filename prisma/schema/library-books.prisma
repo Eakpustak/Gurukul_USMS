@@ -61,8 +61,54 @@ model LibraryBookCopy {
   updatedBy       String?          @map("updated_by") @db.Uuid
   createdAt       DateTime         @default(now()) @map("created_at") @db.Timestamptz
   updatedAt       DateTime         @updatedAt @map("updated_at") @db.Timestamptz
+  loans           LibraryLoan[]
 
   @@unique([schoolId, accessionNo])
   @@index([titleId])
   @@map("lbk_copies")
+}
+
+/// Loan rules per school (slice 2); a missing row means the defaults.
+model LibrarySettings {
+  id           String   @id @default(uuid(7)) @db.Uuid
+  schoolId     String   @unique @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school       School   @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  studentBooks Int      @map("student_books")
+  studentDays  Int      @map("student_days")
+  staffBooks   Int      @map("staff_books")
+  staffDays    Int      @map("staff_days")
+  maxRenewals  Int      @map("max_renewals")
+  updatedBy    String?  @map("updated_by") @db.Uuid
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@map("lbk_settings")
+}
+
+/// A copy lent to a student or staff member (slice 2). Open while returned_on is null.
+model LibraryLoan {
+  id           String          @id @default(uuid(7)) @db.Uuid
+  schoolId     String          @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school       School          @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  copyId       String          @map("copy_id") @db.Uuid
+  copy         LibraryBookCopy @relation(fields: [copyId], references: [id], onDelete: Restrict)
+  /// student | staff (DB check); the matching id is set, the other null.
+  borrowerKind String          @map("borrower_kind")
+  /// students / staff ids (no FK: not shared kernel).
+  studentId    String?         @map("student_id") @db.Uuid
+  staffId      String?         @map("staff_id") @db.Uuid
+  issuedOn     DateTime        @map("issued_on") @db.Date
+  dueOn        DateTime        @map("due_on") @db.Date
+  returnedOn   DateTime?       @map("returned_on") @db.Date
+  renewals     Int             @default(0)
+  issuedBy     String?         @map("issued_by") @db.Uuid
+  returnedBy   String?         @map("returned_by") @db.Uuid
+  createdAt    DateTime        @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt    DateTime        @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@index([schoolId, returnedOn, dueOn])
+  @@index([studentId])
+  @@index([staffId])
+  @@index([copyId])
+  @@map("lbk_loans")
 }

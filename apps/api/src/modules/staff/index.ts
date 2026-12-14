@@ -69,3 +69,30 @@ export async function addSubjectTeacher(
     createdBy: p.actorId,
   });
 }
+
+export interface StaffCard {
+  id: string;
+  name: string;
+  designation: string;
+  employeeCode: string;
+  active: boolean;
+}
+const fullCard = (r: Awaited<ReturnType<typeof staffRepo.cards>>[number]): StaffCard => ({
+  id: r.id,
+  name: fullName(r),
+  designation: r.designation,
+  employeeCode: r.employeeCode,
+  active: r.status === 'active',
+});
+
+/** Up to `take` active staff matching a name or employee code (e.g. library borrowers). */
+export async function findActiveStaff(db: Q, q: string, take = 10): Promise<StaffCard[]> {
+  if (!q.trim()) return [];
+  return (await staffRepo.findActive(db, q.trim(), take)).map(fullCard);
+}
+
+/** Name cards of these staff members (current or former), by id. */
+export async function staffCards(db: Q, ids: string[]): Promise<Map<string, StaffCard>> {
+  if (!ids.length) return new Map();
+  return new Map((await staffRepo.cards(db, [...new Set(ids)])).map((r) => [r.id, fullCard(r)]));
+}

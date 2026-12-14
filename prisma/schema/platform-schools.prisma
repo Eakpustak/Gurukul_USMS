@@ -163,6 +163,8 @@ model School {
   healthVisits          HealthVisit[]
   libraryBookTitles LibraryBookTitle[]
   libraryBookCopies LibraryBookCopy[]
+  librarySettings   LibrarySettings?
+  libraryLoans      LibraryLoan[]
   healthRecords         HealthRecord[]
   visitorPickupPeople   VisitorPickupPerson[]
   visitorGatePasses     VisitorGatePass[]

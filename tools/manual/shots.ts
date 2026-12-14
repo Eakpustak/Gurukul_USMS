@@ -304,6 +304,12 @@ const SHOTS: Shot[] = [
   { name: 'library-books', who: 'librarian', path: () => '/library-books' },
   { name: 'library-book', who: 'librarian', path: (c) => `/library-books/${c.ids.book}` },
   {
+    name: 'library-desk',
+    who: 'librarian',
+    path: (c) => `/library-books/desk?kind=student&id=${c.ids.aarav}`,
+  },
+  { name: 'library-overdue', who: 'librarian', path: () => '/library-books/loans?view=overdue' },
+  {
     name: 'visitor-pickup',
     who: 'office',
     path: (c) => `/visitors/pickup?student=${c.ids.aarav}`,

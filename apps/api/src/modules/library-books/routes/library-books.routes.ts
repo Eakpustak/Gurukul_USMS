@@ -15,6 +15,7 @@ import {
 import type { PlatformContext } from '../../../platform/context.js';
 import { auditMeta } from '../../../platform/http/meta.js';
 import { catalogService } from '../services/catalog.service.js';
+import { loansRoutes } from './loans.routes.js';
 
 export async function libraryBooksRoutes(app: FastifyInstance, ctx: PlatformContext) {
   const r = app.withTypeProvider<ZodTypeProvider>();
@@ -145,4 +146,6 @@ export async function libraryBooksRoutes(app: FastifyInstance, ctx: PlatformCont
     },
     (req) => svc.reinstate(req.principal!, req.params.id, auditMeta(req)),
   );
+
+  await loansRoutes(app, ctx);
 }

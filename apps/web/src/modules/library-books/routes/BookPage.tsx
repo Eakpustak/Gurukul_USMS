@@ -116,6 +116,14 @@ export default function BookPage() {
                 <td className="px-4 py-2.5 font-medium tabular-nums">{c.accessionNo}</td>
                 <td className="px-4 py-2.5">
                   <Badge tone={TONE[c.status]}>{LIBRARY_COPY_STATUS_LABEL[c.status]}</Badge>
+                  {c.loan ? (
+                    <span
+                      className={`block text-xs ${c.loan.overdue ? 'text-danger' : 'text-muted'}`}
+                    >
+                      {c.loan.borrower} · due {formatDate(c.loan.dueOn)}
+                      {c.loan.overdue ? ' · overdue' : ''}
+                    </span>
+                  ) : null}
                   {c.withdrawnReason ? (
                     <span className="block text-xs text-muted">
                       {c.withdrawnOn ? `${formatDate(c.withdrawnOn)} · ` : ''}

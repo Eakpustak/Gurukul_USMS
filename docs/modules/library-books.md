@@ -1,7 +1,7 @@
 # Module: `library-books` — Library books
 
-- **Status:** Slice 1 done (catalogue)
-- **Phase:** 7 · **Owner:** EakPustak · **Version:** 0.1.0
+- **Status:** Slices 1–2 done (catalogue, issue desk)
+- **Phase:** 7 · **Owner:** EakPustak · **Version:** 0.2.0
 - **Group:** campus
 - **Depends on:** `students`, `staff`, `academics`, `core.settings`, `core.rbac` · **Optional with:** `fees` (fines and lost books, slices 3–4)
 
@@ -27,17 +27,28 @@ The school's physical library: every book in a catalogue, every copy with its ac
 - **Search** by title, author, subject, call number, ISBN or accession number. Totals: books, copies in stock, on the shelf.
 - New role **Librarian** (`librarian`): the catalogue, students and classes to read, notices, events, the calendar and their own leave.
 
-**Next slices:** (2) loan rules per borrower type and the issue desk: issue to a student or staff member by accession number, due date, return, renew, limits, overdue list; (3) late fines raised on the student's fee ledger, waivers; (4) lost or damaged copies charged at their price, waivers; (5) parents see borrowed books and due dates, reminders; book import through Data tools.
+**In (slice 2, loan rules and the issue desk):**
+
+- **Loan rules** the principal sets (`library-books:settings:manage`): books at once and loan days for students (default 2 books, 14 days) and staff (5, 30), and renewals per book (default 1, 0 = none). Everyone with the catalogue can read them.
+- **Issue desk** (librarian, principal): find a student or staff member by name, admission number or employee code; their card shows books out, the limit and anything blocking a new loan; type the **accession number** to issue. The due date is the loan days after today, moved to the next day the school is open when it falls on a holiday or weekly off.
+- A loan is refused when the borrower has reached the limit, has an **overdue book**, or has left; and when the copy is out (the message names who has it), lost or withdrawn.
+- **Return** today from the borrower's card, the lists, or by typing the accession number under **Book returned?**; the days late are shown (the fine comes with slice 3). **Renew** from today while the book isn't overdue and renewals are left.
+- **Books out**: all out (due first), **overdue**, and returned lately. The book page shows who has each issued copy and when it's due, to those who may see loans (librarian, principal, office).
+
+**Next slices:** (3) late fines raised on the student's fee ledger, waivers; (4) lost or damaged copies charged at their price, waivers; (5) parents see borrowed books and due dates, reminders; book import through Data tools.
 
 **Out (for now):** barcode label printing, reservations / holds, inter-library loans, periodicals subscriptions.
 
 ## 4. Screens
 
-| Screen                           | Role(s)                                       | Notes                                                                                                           |
-| -------------------------------- | --------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| Library books (`/library-books`) | librarian, principal, office, teachers (read) | Totals, search as you type, books with "on the shelf of copies", pages of 25; Add a book (librarian, principal) |
-| Add a book (dialog)              | librarian, principal                          | Book details, then copies: how many, first accession no. (next free shown), shelf, price, acquired, source      |
-| Book (`/library-books/:id`)      | librarian, principal, office, teachers (read) | Details; copies with accession no., status, shelf, price, acquired / source; change, withdraw, put back         |
+| Screen                             | Role(s)                                           | Notes                                                                                                                                                     |
+| ---------------------------------- | ------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Library books (`/library-books`)   | librarian, principal, office, teachers (read)     | Totals, search as you type, books with "on the shelf of copies", pages of 25; Add a book (librarian, principal)                                           |
+| Add a book (dialog)                | librarian, principal                              | Book details, then copies: how many, first accession no. (next free shown), shelf, price, acquired, source                                                |
+| Book (`/library-books/:id`)        | librarian, principal, office, teachers (read)     | Details; copies with accession no., status (with borrower and due date for loan readers), shelf, price, acquired / source; change, withdraw, put back     |
+| Loan rules (dialog)                | all with the catalogue (read); principal (change) | Students and staff: books at once and days; renewals per book                                                                                             |
+| Issue desk (`/library-books/desk`) | librarian, principal                              | Find the borrower → card (books out with Return / Renew, returned lately, limit, what blocks) and Issue by accession no.; Book returned? by accession no. |
+| Books out (`/library-books/loans`) | librarian, principal, office                      | All out (due first) / Overdue / Returned with counts; Return / Renew for the librarian                                                                    |
 
 ## 5. Data
 
@@ -45,27 +56,41 @@ The school's physical library: every book in a catalogue, every copy with its ac
 
 `lbk_copies`: `title_id` → lbk_titles, `accession_no` (1–9,999,999, unique per school), `shelf`, `price_paise` (≥ 0), `acquired_on`, `source` (`purchase` | `donation` | `other`), `source_name`, `bill_no`, `status` (`available` | `issued` | `lost` | `withdrawn`), `withdrawn_on` + `withdrawn_reason` (3–200; set exactly when withdrawn), `created_by`, `updated_by`, timestamps.
 
-Both: school_id + RLS, `DELETE` revoked. Accession numbers are given out under a per-school advisory lock.
+`lbk_settings` (slice 2, one row per school; none = defaults): `student_books` 1–10, `student_days` 1–60, `staff_books` 1–20, `staff_days` 1–120, `max_renewals` 0–5, `updated_by`.
+
+`lbk_loans` (slice 2): `copy_id` → lbk_copies, `borrower_kind` (`student` | `staff`) with exactly the matching `student_id` or `staff_id` (no FK), `issued_on`, `due_on` (≥ issued), `returned_on` (null while out), `renewals`, `issued_by`, `returned_by`, timestamps. One open loan per copy (partial unique); the copy's status moves to `issued` and back in the same transaction.
+
+All: school_id + RLS, `DELETE` revoked. Accession numbers are given out under a per-school advisory lock.
 
 ## 6. API
 
-| Endpoint                                              | Permission                     | Notes                                                                                                                                                                                                  |
-| ----------------------------------------------------- | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `GET /api/v1/library-books/titles?q=&page=&pageSize=` | `library-books:catalog:read`   | `{ data[], total, page, pageSize, totals: { titles, copies, available }, nextAccessionNo, canManage }`; title order                                                                                    |
-| `POST /api/v1/library-books/titles`                   | `library-books:catalog:manage` | Book + `copies: { count, firstAccessionNo?, shelf, pricePaise, acquiredOn, source, sourceName, billNo }`. 201 with the book. 409 `isbn_taken` (with `titleId`), 409 `accession_taken` (with `taken[]`) |
-| `GET /api/v1/library-books/titles/:id`                | `library-books:catalog:read`   | The book with `copyList[]` in accession order and `canManage`                                                                                                                                          |
-| `PUT /api/v1/library-books/titles/:id`                | `library-books:catalog:manage` | Whole book details; audited with the changed fields                                                                                                                                                    |
-| `POST /api/v1/library-books/titles/:id/copies`        | `library-books:catalog:manage` | More copies (same body as `copies` above). 201                                                                                                                                                         |
-| `PUT /api/v1/library-books/copies/:id`                | `library-books:catalog:manage` | Shelf, price, acquired, source, shop / donor, bill no.                                                                                                                                                 |
-| `POST /api/v1/library-books/copies/:id/withdraw`      | `library-books:catalog:manage` | `{ reason }` (3–200); only a copy on the shelf (409 otherwise)                                                                                                                                         |
-| `POST /api/v1/library-books/copies/:id/reinstate`     | `library-books:catalog:manage` | Withdrawn → on the shelf                                                                                                                                                                               |
+| Endpoint                                                 | Permission                                                     | Notes                                                                                                                                                                                                  |
+| -------------------------------------------------------- | -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `GET /api/v1/library-books/titles?q=&page=&pageSize=`    | `library-books:catalog:read`                                   | `{ data[], total, page, pageSize, totals: { titles, copies, available }, nextAccessionNo, canManage }`; title order                                                                                    |
+| `POST /api/v1/library-books/titles`                      | `library-books:catalog:manage`                                 | Book + `copies: { count, firstAccessionNo?, shelf, pricePaise, acquiredOn, source, sourceName, billNo }`. 201 with the book. 409 `isbn_taken` (with `titleId`), 409 `accession_taken` (with `taken[]`) |
+| `GET /api/v1/library-books/titles/:id`                   | `library-books:catalog:read`                                   | The book with `copyList[]` in accession order and `canManage`                                                                                                                                          |
+| `PUT /api/v1/library-books/titles/:id`                   | `library-books:catalog:manage`                                 | Whole book details; audited with the changed fields                                                                                                                                                    |
+| `POST /api/v1/library-books/titles/:id/copies`           | `library-books:catalog:manage`                                 | More copies (same body as `copies` above). 201                                                                                                                                                         |
+| `PUT /api/v1/library-books/copies/:id`                   | `library-books:catalog:manage`                                 | Shelf, price, acquired, source, shop / donor, bill no.                                                                                                                                                 |
+| `POST /api/v1/library-books/copies/:id/withdraw`         | `library-books:catalog:manage`                                 | `{ reason }` (3–200); only a copy on the shelf (409 otherwise)                                                                                                                                         |
+| `POST /api/v1/library-books/copies/:id/reinstate`        | `library-books:catalog:manage`                                 | Withdrawn → on the shelf                                                                                                                                                                               |
+| `GET /api/v1/library-books/settings` · `PUT`             | `library-books:catalog:read` · `library-books:settings:manage` | Loan rules with `canManage`                                                                                                                                                                            |
+| `GET /api/v1/library-books/borrowers?q=`                 | `library-books:loan:read`                                      | Students (up to 8) then staff (up to 5) by name, admission no. or employee code                                                                                                                        |
+| `GET /api/v1/library-books/borrowers/:kind/:id`          | `library-books:loan:read`                                      | `{ name, detail, active, limit, days, loans[] (out, then last 10 returned), blocked }`                                                                                                                 |
+| `GET /api/v1/library-books/copies/by-accession/:no`      | `library-books:loan:read`                                      | `{ copy, book, loan }`                                                                                                                                                                                 |
+| `GET /api/v1/library-books/loans?view=`                  | `library-books:loan:read`                                      | `out` (due first) · `overdue` · `returned` (latest first); paged; `counts: { out, overdue }`                                                                                                           |
+| `POST /api/v1/library-books/loans`                       | `library-books:loan:manage`                                    | `{ borrower: { kind, id }, accessionNo }` → 201; 409 `blocked` (limit, overdue, left), `issued` (names the borrower), `lost` / `withdrawn`; 404 unknown number                                         |
+| `POST /api/v1/library-books/loans/:id/return` · `/renew` | `library-books:loan:manage`                                    | Return today (409 `returned`); renew from today (409 `overdue`, `renewals`)                                                                                                                            |
 
 ## 7. Permissions
 
-| Permission                     | Meaning                                          | Default roles                                |
-| ------------------------------ | ------------------------------------------------ | -------------------------------------------- |
-| `library-books:catalog:read`   | Search the catalogue and see copies              | Librarian, principal, office, teachers (all) |
-| `library-books:catalog:manage` | Add and change books and copies, withdraw copies | Librarian, principal                         |
+| Permission                      | Meaning                                          | Default roles                                |
+| ------------------------------- | ------------------------------------------------ | -------------------------------------------- |
+| `library-books:catalog:read`    | Search the catalogue and see copies              | Librarian, principal, office, teachers (all) |
+| `library-books:catalog:manage`  | Add and change books and copies, withdraw copies | Librarian, principal                         |
+| `library-books:loan:read`       | Who has which book, overdue list, find borrowers | Librarian, principal, office                 |
+| `library-books:loan:manage`     | Issue, take back and renew                       | Librarian, principal                         |
+| `library-books:settings:manage` | Change the loan rules                            | Principal                                    |
 
 ## 8. Events
 
@@ -77,7 +102,7 @@ Both: school_id + RLS, `DELETE` revoked. Accession numbers are given out under a
 | ------------ | ------- | --------------------------------------------- |
 | module       | off     | The school turns Library books on in Modules. |
 
-Loan rules (books at once and loan days per borrower type, fine per day and cap) arrive with slices 2–3.
+Loan rules (slice 2) are school settings in `lbk_settings`, changed by the principal; the fine per day and cap arrive with slice 3.
 
 ## 10. Jobs / integrations
 
@@ -85,7 +110,7 @@ None yet.
 
 ## 11. Dashboard widgets & ⌘K commands
 
-⌘K: **Library books**, **Add a library book**.
+⌘K: **Library books**, **Add a library book**, **Library issue desk**, **Overdue library books**.
 
 ## 12. Acceptance criteria
 
@@ -94,6 +119,10 @@ None yet.
 - [x] Search finds by title, author, ISBN and accession number; totals count copies in stock and on the shelf.
 - [x] Copies are changed, withdrawn only with a reason, put back by mistake; nothing is deleted; every change is audited.
 - [x] Only the librarian and principal change the catalogue; the office and teachers search it; parents can't see it.
+- [x] Loan rules default to 2 books / 14 days for students, 5 / 30 for staff, 1 renewal; only the principal changes them.
+- [x] A book is issued by accession number; its due date skips holidays; the same copy can't go out twice (the message names the borrower); limits, overdue books, leavers and withdrawn copies are refused.
+- [x] Renewed once from today, then refused; an overdue book can't be renewed and blocks new loans; it shows on the overdue list and is returned with its days late; issue, renew and return are audited.
+- [x] Who has a copy is shown to the librarian, principal and office, not to teachers.
 - [x] Toggle contract: off → `403 MODULE_DISABLED`.
 
 ## 13. Rules decided (product owner, 2026-12-14)
@@ -110,6 +139,15 @@ Chosen with slice 1 (2026-12-14):
 7. One catalogue entry per ISBN; books without an ISBN (old or local) are fine.
 8. The office and teachers can search the catalogue; changing it is for the librarian and principal.
 
+Chosen with slice 2 (2026-12-14), within (1):
+
+9. Loan days count from the issue day; a due date on a day the school is closed (holiday or weekly off) moves to the next open day.
+10. Renewals: as many as the school sets (default 1), each from today for the full loan days, only while the book isn't overdue.
+11. A borrower with an overdue book can't borrow more until it is back; children and staff who have left can't borrow, and their books stay on the overdue list.
+12. Days late are calendar days after the due date; how the fine counts them is decided with slice 3.
+13. Who has a copy is for those who see loans (librarian, principal, office), not every teacher.
+
 ## 14. Changelog
 
+- 0.2.0 — slice 2: loan rules, issue desk, returns, renewals, books out and overdue lists.
 - 0.1.0 — slice 1: catalogue of books and copies with accession numbers, withdraw / put back, search, Librarian role.

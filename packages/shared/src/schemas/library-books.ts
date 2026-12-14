@@ -7,6 +7,12 @@ export const LIBRARY_BOOKS_PERMISSIONS = {
   catalogRead: 'library-books:catalog:read',
   /** Add and change books and copies, withdraw copies (librarian, principal). */
   catalogManage: 'library-books:catalog:manage',
+  /** See who has which book, the overdue list (librarian, principal, office). */
+  loanRead: 'library-books:loan:read',
+  /** Issue, take back and renew books (librarian, principal). */
+  loanManage: 'library-books:loan:manage',
+  /** Loan rules: books at once and loan days per borrower type (principal). */
+  settingsManage: 'library-books:settings:manage',
 } as const;
 
 export const LIBRARY_COPY_STATUSES = ['available', 'issued', 'lost', 'withdrawn'] as const;
@@ -157,6 +163,10 @@ export const LibraryCopySchema = z.object({
   status: z.enum(LIBRARY_COPY_STATUSES),
   withdrawnOn: IsoDateSchema.nullable(),
   withdrawnReason: z.string().nullable(),
+  /** Who has it now (only for those who may see loans). */
+  loan: z
+    .object({ id: z.uuid(), borrower: z.string(), dueOn: IsoDateSchema, overdue: z.boolean() })
+    .nullable(),
 });
 export type LibraryCopy = z.infer<typeof LibraryCopySchema>;
 
@@ -205,3 +215,100 @@ export const LibraryTitlesSchema = z.object({
   canManage: z.boolean(),
 });
 export type LibraryTitles = z.infer<typeof LibraryTitlesSchema>;
+
+// ---------- Slice 2: loan rules and the issue desk ----------
+
+export const LIBRARY_BORROWER_KINDS = ['student', 'staff'] as const;
+export type LibraryBorrowerKind = (typeof LIBRARY_BORROWER_KINDS)[number];
+
+/** Loan rules per borrower type (§13 (1)); defaults until the school changes them. */
+export const LibrarySettingsSchema = z.object({
+  studentBooks: z.number().int().min(1, 'At least 1').max(10, 'Up to 10'),
+  studentDays: z.number().int().min(1, 'At least 1 day').max(60, 'Up to 60 days'),
+  staffBooks: z.number().int().min(1, 'At least 1').max(20, 'Up to 20'),
+  staffDays: z.number().int().min(1, 'At least 1 day').max(120, 'Up to 120 days'),
+  /** Times a loan can be renewed (0 = never). */
+  maxRenewals: z.number().int().min(0).max(5, 'Up to 5'),
+});
+export type LibrarySettings = z.infer<typeof LibrarySettingsSchema>;
+export const LIBRARY_DEFAULT_SETTINGS: LibrarySettings = {
+  studentBooks: 2,
+  studentDays: 14,
+  staffBooks: 5,
+  staffDays: 30,
+  maxRenewals: 1,
+};
+export const LibrarySettingsViewSchema = LibrarySettingsSchema.extend({ canManage: z.boolean() });
+
+export const LibraryBorrowerRefSchema = z.object({
+  kind: z.enum(LIBRARY_BORROWER_KINDS),
+  id: z.uuid(),
+});
+export type LibraryBorrowerRef = z.infer<typeof LibraryBorrowerRefSchema>;
+
+export const LibraryBorrowerCardSchema = LibraryBorrowerRefSchema.extend({
+  name: z.string(),
+  /** Class and section for a student; designation and employee code for staff. */
+  detail: z.string().nullable(),
+});
+export type LibraryBorrowerCard = z.infer<typeof LibraryBorrowerCardSchema>;
+
+export const LibraryBorrowerSearchQuerySchema = z.object({
+  q: z.string().trim().min(2).max(60),
+});
+export const LibraryBorrowerSearchSchema = z.object({ data: z.array(LibraryBorrowerCardSchema) });
+
+export const LibraryLoanSchema = z.object({
+  id: z.uuid(),
+  copy: z.object({ id: z.uuid(), accessionNo: z.number().int() }),
+  book: z.object({ id: z.uuid(), title: z.string(), authors: z.string().nullable() }),
+  borrower: LibraryBorrowerCardSchema,
+  issuedOn: IsoDateSchema,
+  dueOn: IsoDateSchema,
+  returnedOn: IsoDateSchema.nullable(),
+  renewals: z.number().int(),
+  /** Calendar days after the due date: up to today while out, up to the return date after. */
+  daysLate: z.number().int(),
+  canRenew: z.boolean(),
+});
+export type LibraryLoan = z.infer<typeof LibraryLoanSchema>;
+
+export const LibraryBorrowerSchema = LibraryBorrowerCardSchema.extend({
+  active: z.boolean(),
+  /** Books at once and loan days for this borrower type. */
+  limit: z.number().int(),
+  days: z.number().int(),
+  loans: z.array(LibraryLoanSchema),
+  /** Why a new book can't be issued now (limit reached, an overdue book, left), or null. */
+  blocked: z.string().nullable(),
+});
+export type LibraryBorrower = z.infer<typeof LibraryBorrowerSchema>;
+
+export const LibraryIssueSchema = z.object({
+  borrower: LibraryBorrowerRefSchema,
+  accessionNo: z.number().int().min(1).max(ACCESSION_MAX),
+});
+export type LibraryIssue = z.infer<typeof LibraryIssueSchema>;
+
+export const LIBRARY_LOAN_VIEWS = ['out', 'overdue', 'returned'] as const;
+export const LibraryLoansQuerySchema = z.object({
+  view: z.enum(LIBRARY_LOAN_VIEWS).default('out'),
+  page: z.coerce.number().int().min(1).default(1),
+  pageSize: z.coerce.number().int().min(1).max(100).default(50),
+});
+export const LibraryLoansSchema = z.object({
+  data: z.array(LibraryLoanSchema),
+  total: z.number().int(),
+  page: z.number().int(),
+  pageSize: z.number().int(),
+  counts: z.object({ out: z.number().int(), overdue: z.number().int() }),
+});
+export type LibraryLoans = z.infer<typeof LibraryLoansSchema>;
+
+/** A copy found by its accession number at the desk, with its open loan. */
+export const LibraryCopyLookupSchema = z.object({
+  copy: LibraryCopySchema,
+  book: z.object({ id: z.uuid(), title: z.string(), authors: z.string().nullable() }),
+  loan: LibraryLoanSchema.nullable(),
+});
+export type LibraryCopyLookup = z.infer<typeof LibraryCopyLookupSchema>;

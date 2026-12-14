@@ -1,9 +1,6 @@
 import {
   LIBRARY_BOOKS_PERMISSIONS as P,
   type LibraryCopiesInputSchema,
-  type LibraryCopy,
-  type LibraryCopySource,
-  type LibraryCopyStatus,
   type LibraryCopyUpdateSchema,
   type LibraryReasonSchema,
   type LibraryTitle,
@@ -22,13 +19,13 @@ import type {
 } from '../../../platform/context.js';
 import { AppError, errors } from '../../../platform/errors/index.js';
 import { libraryBooksRepo as repo } from '../repo/library-books.repo.js';
+import { loansService } from './loans.service.js';
+import { copyView } from './views.js';
 
 type TitleRow = NonNullable<Awaited<ReturnType<typeof repo.title>>>;
-type CopyRow = NonNullable<Awaited<ReturnType<typeof repo.copy>>>;
 type TitleIn = z.output<typeof LibraryTitleInputSchema>;
 type CopiesIn = z.output<typeof LibraryCopiesInputSchema>;
 
-const ymd = (d: Date | null) => (d ? d.toISOString().slice(0, 10) : null);
 const day = (s: string | null | undefined) => (s ? new Date(`${s}T00:00:00Z`) : null);
 
 const titleView = (t: TitleRow, c?: { copies: number; available: number }): LibraryTitle => ({
@@ -45,21 +42,6 @@ const titleView = (t: TitleRow, c?: { copies: number; available: number }): Libr
   notes: t.notes,
   copies: c?.copies ?? 0,
   available: c?.available ?? 0,
-});
-
-const copyView = (c: CopyRow): LibraryCopy => ({
-  id: c.id,
-  titleId: c.titleId,
-  accessionNo: c.accessionNo,
-  shelf: c.shelf,
-  pricePaise: c.pricePaise,
-  acquiredOn: ymd(c.acquiredOn),
-  source: c.source as LibraryCopySource,
-  sourceName: c.sourceName,
-  billNo: c.billNo,
-  status: c.status as LibraryCopyStatus,
-  withdrawnOn: ymd(c.withdrawnOn),
-  withdrawnReason: c.withdrawnReason,
 });
 
 const titleData = (b: TitleIn) => ({
@@ -82,6 +64,7 @@ const isbnTaken = (e: unknown) =>
 /** The catalogue: books (titles) and their copies with accession numbers (slice 1). */
 export function catalogService(ctx: PlatformContext) {
   const canManage = (who: Principal) => who.permissions.has(P.catalogManage);
+  const loans = loansService(ctx);
 
   async function isbnFree(isbn: string | null | undefined, except?: string) {
     if (!isbn) return;
@@ -157,12 +140,16 @@ export function catalogService(ctx: PlatformContext) {
       if (!t) throw errors.notFound('Book');
       const copies = await repo.copiesOf(ctx.db, id);
       const live = copies.filter((c) => c.status === 'available' || c.status === 'issued');
+      // Who has a copy is for those who may see loans (§13 (10)).
+      const out = who.permissions.has(P.loanRead)
+        ? await loans.openLoans(copies.filter((c) => c.status === 'issued').map((c) => c.id))
+        : new Map();
       return {
         ...titleView(t, {
           copies: live.length,
           available: live.filter((c) => c.status === 'available').length,
         }),
-        copyList: copies.map(copyView),
+        copyList: copies.map((c) => copyView(c, out.get(c.id) ?? null)),
         canManage: canManage(who),
       };
     },

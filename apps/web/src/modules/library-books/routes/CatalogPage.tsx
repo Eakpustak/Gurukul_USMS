@@ -1,15 +1,17 @@
 import { Link, useNavigate, useSearch } from '@tanstack/react-router';
-import { BookCopy, Plus, Search } from 'lucide-react';
+import { BookCopy, Plus, Search, Settings2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Button, Card, EmptyState, ErrorState, Input, Skeleton } from '@usms/ui';
 import { ApiError } from '../../../lib/api';
 import { useBookTitles } from '../api';
-import { AddBookDialog } from '../BookDialogs';
+import { AddBookDialog, LoanRulesDialog } from '../BookDialogs';
+import { LibraryTabs } from './LibraryTabs';
 
 /** The catalogue: search books, see copies on the shelf, add a book (slice 1). */
 export default function CatalogPage() {
   const navigate = useNavigate();
   const search = useSearch({ strict: false }) as { q?: string; page?: number; add?: string };
+  const [rules, setRules] = useState(false);
   const [text, setText] = useState(search.q ?? '');
   const q = search.q ?? '';
   const page = Number(search.page ?? 1) || 1;
@@ -40,12 +42,18 @@ export default function CatalogPage() {
               : 'The school library’s books and copies.'}
           </p>
         </div>
-        {d?.canManage ? (
-          <Button variant="primary" onClick={() => go({ q: q || undefined, add: '1' })}>
-            <Plus aria-hidden /> Add a book
+        <div className="flex gap-2">
+          <Button variant="outline" onClick={() => setRules(true)}>
+            <Settings2 aria-hidden /> Loan rules
           </Button>
-        ) : null}
+          {d?.canManage ? (
+            <Button variant="primary" onClick={() => go({ q: q || undefined, add: '1' })}>
+              <Plus aria-hidden /> Add a book
+            </Button>
+          ) : null}
+        </div>
       </header>
+      <LibraryTabs />
 
       <div className="relative max-w-md">
         <Search
@@ -140,6 +148,7 @@ export default function CatalogPage() {
           </EmptyState>
         </Card>
       )}
+      {rules ? <LoanRulesDialog onClose={() => setRules(false)} /> : null}
       {search.add && d?.canManage ? (
         <AddBookDialog
           nextAccessionNo={d.nextAccessionNo}

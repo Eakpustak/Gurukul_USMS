@@ -33617,6 +33617,14 @@ export interface paths {
                                 status: "available" | "issued" | "lost" | "withdrawn";
                                 withdrawnOn: string | null;
                                 withdrawnReason: string | null;
+                                loan: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    borrower: string;
+                                    /** Format: date */
+                                    dueOn: string;
+                                    overdue: boolean;
+                                } | null;
                             }[];
                             canManage: boolean;
                         };
@@ -33687,6 +33695,14 @@ export interface paths {
                                 status: "available" | "issued" | "lost" | "withdrawn";
                                 withdrawnOn: string | null;
                                 withdrawnReason: string | null;
+                                loan: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    borrower: string;
+                                    /** Format: date */
+                                    dueOn: string;
+                                    overdue: boolean;
+                                } | null;
                             }[];
                             canManage: boolean;
                         };
@@ -33759,6 +33775,14 @@ export interface paths {
                                 status: "available" | "issued" | "lost" | "withdrawn";
                                 withdrawnOn: string | null;
                                 withdrawnReason: string | null;
+                                loan: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    borrower: string;
+                                    /** Format: date */
+                                    dueOn: string;
+                                    overdue: boolean;
+                                } | null;
                             }[];
                             canManage: boolean;
                         };
@@ -33849,6 +33873,14 @@ export interface paths {
                                 status: "available" | "issued" | "lost" | "withdrawn";
                                 withdrawnOn: string | null;
                                 withdrawnReason: string | null;
+                                loan: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    borrower: string;
+                                    /** Format: date */
+                                    dueOn: string;
+                                    overdue: boolean;
+                                } | null;
                             }[];
                             canManage: boolean;
                         };
@@ -33932,6 +33964,14 @@ export interface paths {
                                 status: "available" | "issued" | "lost" | "withdrawn";
                                 withdrawnOn: string | null;
                                 withdrawnReason: string | null;
+                                loan: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    borrower: string;
+                                    /** Format: date */
+                                    dueOn: string;
+                                    overdue: boolean;
+                                } | null;
                             }[];
                             canManage: boolean;
                         };
@@ -34011,6 +34051,14 @@ export interface paths {
                                 status: "available" | "issued" | "lost" | "withdrawn";
                                 withdrawnOn: string | null;
                                 withdrawnReason: string | null;
+                                loan: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    borrower: string;
+                                    /** Format: date */
+                                    dueOn: string;
+                                    overdue: boolean;
+                                } | null;
                             }[];
                             canManage: boolean;
                         };
@@ -34083,8 +34131,603 @@ export interface paths {
                                 status: "available" | "issued" | "lost" | "withdrawn";
                                 withdrawnOn: string | null;
                                 withdrawnReason: string | null;
+                                loan: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    borrower: string;
+                                    /** Format: date */
+                                    dueOn: string;
+                                    overdue: boolean;
+                                } | null;
                             }[];
                             canManage: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/library-books/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Loan rules */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            studentBooks: number;
+                            studentDays: number;
+                            staffBooks: number;
+                            staffDays: number;
+                            maxRenewals: number;
+                            canManage: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        /** Change the loan rules (books at once, loan days, renewals) */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        studentBooks: number;
+                        studentDays: number;
+                        staffBooks: number;
+                        staffDays: number;
+                        maxRenewals: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            studentBooks: number;
+                            studentDays: number;
+                            staffBooks: number;
+                            staffDays: number;
+                            maxRenewals: number;
+                            canManage: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/library-books/borrowers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Find students and staff by name, admission no. or employee code */
+        get: {
+            parameters: {
+                query: {
+                    q: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                /** @enum {string} */
+                                kind: "student" | "staff";
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                detail: string | null;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/library-books/borrowers/{kind}/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A borrower’s books out, limit and what blocks a new loan */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    kind: "student" | "staff";
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            kind: "student" | "staff";
+                            /** Format: uuid */
+                            id: string;
+                            name: string;
+                            detail: string | null;
+                            active: boolean;
+                            limit: number;
+                            days: number;
+                            loans: {
+                                /** Format: uuid */
+                                id: string;
+                                copy: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    accessionNo: number;
+                                };
+                                book: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    title: string;
+                                    authors: string | null;
+                                };
+                                borrower: {
+                                    /** @enum {string} */
+                                    kind: "student" | "staff";
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                    detail: string | null;
+                                };
+                                /** Format: date */
+                                issuedOn: string;
+                                /** Format: date */
+                                dueOn: string;
+                                returnedOn: string | null;
+                                renewals: number;
+                                daysLate: number;
+                                canRenew: boolean;
+                            }[];
+                            blocked: string | null;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/library-books/copies/by-accession/{accessionNo}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A copy by its accession number, with who has it */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    accessionNo: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            copy: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                titleId: string;
+                                accessionNo: number;
+                                shelf: string | null;
+                                pricePaise: number | null;
+                                acquiredOn: string | null;
+                                /** @enum {string} */
+                                source: "purchase" | "donation" | "other";
+                                sourceName: string | null;
+                                billNo: string | null;
+                                /** @enum {string} */
+                                status: "available" | "issued" | "lost" | "withdrawn";
+                                withdrawnOn: string | null;
+                                withdrawnReason: string | null;
+                                loan: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    borrower: string;
+                                    /** Format: date */
+                                    dueOn: string;
+                                    overdue: boolean;
+                                } | null;
+                            };
+                            book: {
+                                /** Format: uuid */
+                                id: string;
+                                title: string;
+                                authors: string | null;
+                            };
+                            loan: {
+                                /** Format: uuid */
+                                id: string;
+                                copy: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    accessionNo: number;
+                                };
+                                book: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    title: string;
+                                    authors: string | null;
+                                };
+                                borrower: {
+                                    /** @enum {string} */
+                                    kind: "student" | "staff";
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                    detail: string | null;
+                                };
+                                /** Format: date */
+                                issuedOn: string;
+                                /** Format: date */
+                                dueOn: string;
+                                returnedOn: string | null;
+                                renewals: number;
+                                daysLate: number;
+                                canRenew: boolean;
+                            } | null;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/library-books/loans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Books out (due first), overdue, or returned (latest first) */
+        get: {
+            parameters: {
+                query?: {
+                    view?: "out" | "overdue" | "returned";
+                    page?: number;
+                    pageSize?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                /** Format: uuid */
+                                id: string;
+                                copy: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    accessionNo: number;
+                                };
+                                book: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    title: string;
+                                    authors: string | null;
+                                };
+                                borrower: {
+                                    /** @enum {string} */
+                                    kind: "student" | "staff";
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                    detail: string | null;
+                                };
+                                /** Format: date */
+                                issuedOn: string;
+                                /** Format: date */
+                                dueOn: string;
+                                returnedOn: string | null;
+                                renewals: number;
+                                daysLate: number;
+                                canRenew: boolean;
+                            }[];
+                            total: number;
+                            page: number;
+                            pageSize: number;
+                            counts: {
+                                out: number;
+                                overdue: number;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Issue a copy (by accession number) to a student or staff member */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        borrower: {
+                            /** @enum {string} */
+                            kind: "student" | "staff";
+                            /** Format: uuid */
+                            id: string;
+                        };
+                        accessionNo: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            copy: {
+                                /** Format: uuid */
+                                id: string;
+                                accessionNo: number;
+                            };
+                            book: {
+                                /** Format: uuid */
+                                id: string;
+                                title: string;
+                                authors: string | null;
+                            };
+                            borrower: {
+                                /** @enum {string} */
+                                kind: "student" | "staff";
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                detail: string | null;
+                            };
+                            /** Format: date */
+                            issuedOn: string;
+                            /** Format: date */
+                            dueOn: string;
+                            returnedOn: string | null;
+                            renewals: number;
+                            daysLate: number;
+                            canRenew: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/library-books/loans/{id}/return": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Take a book back today */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            copy: {
+                                /** Format: uuid */
+                                id: string;
+                                accessionNo: number;
+                            };
+                            book: {
+                                /** Format: uuid */
+                                id: string;
+                                title: string;
+                                authors: string | null;
+                            };
+                            borrower: {
+                                /** @enum {string} */
+                                kind: "student" | "staff";
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                detail: string | null;
+                            };
+                            /** Format: date */
+                            issuedOn: string;
+                            /** Format: date */
+                            dueOn: string;
+                            returnedOn: string | null;
+                            renewals: number;
+                            daysLate: number;
+                            canRenew: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/library-books/loans/{id}/renew": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Renew a book that isn’t overdue, from today */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            copy: {
+                                /** Format: uuid */
+                                id: string;
+                                accessionNo: number;
+                            };
+                            book: {
+                                /** Format: uuid */
+                                id: string;
+                                title: string;
+                                authors: string | null;
+                            };
+                            borrower: {
+                                /** @enum {string} */
+                                kind: "student" | "staff";
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                detail: string | null;
+                            };
+                            /** Format: date */
+                            issuedOn: string;
+                            /** Format: date */
+                            dueOn: string;
+                            returnedOn: string | null;
+                            renewals: number;
+                            daysLate: number;
+                            canRenew: boolean;
                         };
                     };
                 };

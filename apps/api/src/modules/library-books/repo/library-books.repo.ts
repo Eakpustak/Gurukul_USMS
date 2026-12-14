@@ -1,4 +1,5 @@
 import type { Db, Prisma } from '../../../platform/db/index.js';
+import { tenant } from '../../../platform/tenant.js';
 
 type Q = Db | Prisma.TransactionClient;
 /** Copies still in the library's stock (not lost or withdrawn). */
@@ -107,4 +108,96 @@ export const libraryBooksRepo = {
     const r = await tx.libraryBookCopy.updateMany({ where: { id, status }, data });
     return r.count === 1;
   },
+
+  // ---------- Slice 2: loan rules and loans ----------
+  settings(db: Q) {
+    return db.librarySettings.findFirst();
+  },
+  saveSettings(tx: Q, data: Omit<Prisma.LibrarySettingsUncheckedCreateInput, 'schoolId'>) {
+    return tx.librarySettings.upsert({
+      where: { schoolId: tenant.requireSchoolId() },
+      create: data,
+      update: data,
+    });
+  },
+  copyByAccession(db: Q, accessionNo: number) {
+    return db.libraryBookCopy.findFirst({ where: { accessionNo }, include: { title: true } });
+  },
+  loan(db: Q, id: string) {
+    return db.libraryLoan.findUnique({ where: { id }, include: loanInclude });
+  },
+  openLoanOfCopy(db: Q, copyId: string) {
+    return db.libraryLoan.findFirst({
+      where: { copyId, returnedOn: null },
+      include: loanInclude,
+    });
+  },
+  openLoansOfCopies(db: Q, copyIds: string[]) {
+    return db.libraryLoan.findMany({
+      where: { copyId: { in: copyIds }, returnedOn: null },
+      include: loanInclude,
+    });
+  },
+  /** A borrower's open loans, and their last 10 returned ones. */
+  async loansOf(db: Q, who: { studentId: string } | { staffId: string }) {
+    const [open, past] = await Promise.all([
+      db.libraryLoan.findMany({
+        where: { ...who, returnedOn: null },
+        include: loanInclude,
+        orderBy: { dueOn: 'asc' },
+      }),
+      db.libraryLoan.findMany({
+        where: { ...who, returnedOn: { not: null } },
+        include: loanInclude,
+        orderBy: [{ returnedOn: 'desc' }, { createdAt: 'desc' }],
+        take: 10,
+      }),
+    ]);
+    return [...open, ...past];
+  },
+  loanWhere(view: 'out' | 'overdue' | 'returned', today: Date): Prisma.LibraryLoanWhereInput {
+    if (view === 'returned') return { returnedOn: { not: null } };
+    if (view === 'overdue') return { returnedOn: null, dueOn: { lt: today } };
+    return { returnedOn: null };
+  },
+  loans(db: Q, view: 'out' | 'overdue' | 'returned', today: Date, skip: number, take: number) {
+    const where = this.loanWhere(view, today);
+    return Promise.all([
+      db.libraryLoan.findMany({
+        where,
+        include: loanInclude,
+        orderBy:
+          view === 'returned'
+            ? [{ returnedOn: 'desc' }, { updatedAt: 'desc' }]
+            : [{ dueOn: 'asc' }, { createdAt: 'asc' }],
+        skip,
+        take,
+      }),
+      db.libraryLoan.count({ where }),
+    ]);
+  },
+  loanCounts(db: Q, today: Date) {
+    return Promise.all([
+      db.libraryLoan.count({ where: this.loanWhere('out', today) }),
+      db.libraryLoan.count({ where: this.loanWhere('overdue', today) }),
+    ]);
+  },
+  createLoan(tx: Q, data: Prisma.LibraryLoanUncheckedCreateInput) {
+    return tx.libraryLoan.create({ data });
+  },
+  /** Changes an open loan only; false if it was already returned. */
+  async updateOpenLoan(tx: Q, id: string, data: Prisma.LibraryLoanUncheckedUpdateInput) {
+    const r = await tx.libraryLoan.updateMany({ where: { id, returnedOn: null }, data });
+    return r.count === 1;
+  },
 };
+
+const loanInclude = {
+  copy: {
+    select: {
+      id: true,
+      accessionNo: true,
+      title: { select: { id: true, title: true, authors: true } },
+    },
+  },
+} as const;

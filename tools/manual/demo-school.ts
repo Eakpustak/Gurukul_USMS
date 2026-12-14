@@ -1939,6 +1939,26 @@ export async function seedDemoSchool(databaseUrl: string, filesDir: string) {
       await api('librarian', 'POST', `/library-books/copies/${g.copyList[0].id}/withdraw`, {
         reason: 'Pages torn out',
       });
+      // Library books (slice 2): books out, one of them overdue.
+      const lend = (borrower: object, accessionNo: number) =>
+        api('librarian', 'POST', '/library-books/loans', { borrower, accessionNo });
+      await lend({ kind: 'student', id: aarav }, 1045);
+      const [, b2, b3] = roster[s8A]!;
+      if (b2) await lend({ kind: 'student', id: b2 }, 1041);
+      await lend({ kind: 'staff', id: staffIds.Kavya! }, 1060);
+      if (b3) {
+        const late = await lend({ kind: 'student', id: b3 }, 1051);
+        // Issued three weeks ago: now five days overdue.
+        await tenant.run(school.id, () =>
+          db.libraryLoan.update({
+            where: { id: late.id },
+            data: {
+              issuedOn: new Date(Date.now() - 19 * 86_400_000),
+              dueOn: new Date(Date.now() - 5 * 86_400_000),
+            },
+          }),
+        );
+      }
     });
 
     // Let after-commit work (notifications) finish.

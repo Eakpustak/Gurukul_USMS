@@ -1,5 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type {
+  LibraryBorrowerRef,
+  LibraryIssue,
+  LibrarySettings,
   LibraryCopiesInput,
   LibraryCopyUpdate,
   LibraryTitleCreate,
@@ -87,6 +90,94 @@ export function useBookActions(id: string) {
             params: { path: { id: copyId } },
           }),
         ),
+      onSuccess: done,
+    }),
+  };
+}
+
+// ---------- Slice 2: loan rules and the issue desk ----------
+
+export function useLibrarySettings() {
+  return useQuery({
+    queryKey: [...booksKey, 'settings'],
+    queryFn: () => unwrap(api.GET('/api/v1/library-books/settings')),
+  });
+}
+
+export function useSaveLibrarySettings() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: LibrarySettings) =>
+      unwrap(api.PUT('/api/v1/library-books/settings', { body })),
+    onSuccess: (s) => {
+      qc.setQueryData([...booksKey, 'settings'], s);
+      void qc.invalidateQueries({ queryKey: [...booksKey, 'borrower'] });
+    },
+  });
+}
+
+export function useFindBorrowers(q: string) {
+  return useQuery({
+    queryKey: [...booksKey, 'borrowers', q],
+    queryFn: () => unwrap(api.GET('/api/v1/library-books/borrowers', { params: { query: { q } } })),
+    enabled: q.trim().length >= 2,
+    placeholderData: (prev) => prev,
+  });
+}
+
+export function useBorrower(ref: LibraryBorrowerRef | null) {
+  return useQuery({
+    queryKey: [...booksKey, 'borrower', ref?.kind, ref?.id],
+    queryFn: () =>
+      unwrap(
+        api.GET('/api/v1/library-books/borrowers/{kind}/{id}', {
+          params: { path: { kind: ref!.kind, id: ref!.id } },
+        }),
+      ),
+    enabled: !!ref,
+  });
+}
+
+export function useCopyLookup(accessionNo: number | null) {
+  return useQuery({
+    queryKey: [...booksKey, 'lookup', accessionNo],
+    queryFn: () =>
+      unwrap(
+        api.GET('/api/v1/library-books/copies/by-accession/{accessionNo}', {
+          params: { path: { accessionNo: accessionNo! } },
+        }),
+      ),
+    enabled: accessionNo !== null,
+    retry: false,
+  });
+}
+
+export function useLoans(view: 'out' | 'overdue' | 'returned', page: number) {
+  return useQuery({
+    queryKey: [...booksKey, 'loans', view, page],
+    queryFn: () =>
+      unwrap(api.GET('/api/v1/library-books/loans', { params: { query: { view, page } } })),
+    placeholderData: (prev) => prev,
+  });
+}
+
+/** Issue, return and renew: every loan change refreshes the desk, lists and books. */
+export function useLoanActions() {
+  const qc = useQueryClient();
+  const done = () => void qc.invalidateQueries({ queryKey: booksKey });
+  return {
+    issue: useMutation({
+      mutationFn: (body: LibraryIssue) => unwrap(api.POST('/api/v1/library-books/loans', { body })),
+      onSuccess: done,
+    }),
+    giveBack: useMutation({
+      mutationFn: (id: string) =>
+        unwrap(api.POST('/api/v1/library-books/loans/{id}/return', { params: { path: { id } } })),
+      onSuccess: done,
+    }),
+    renew: useMutation({
+      mutationFn: (id: string) =>
+        unwrap(api.POST('/api/v1/library-books/loans/{id}/renew', { params: { path: { id } } })),
       onSuccess: done,
     }),
   };
