@@ -58,7 +58,8 @@ export const duesRepo = {
           offPaise: number;
           totalPaise: number;
         }>;
-        transportMonths?: Array<{ month: string; farePaise: number }>;
+        /** Transport / hostel months charged on this due. */
+        months?: Array<{ month: string; farePaise: number; source: 'transport' | 'hostel' }>;
       }>;
     },
   ) {
@@ -101,9 +102,10 @@ export const duesRepo = {
         createdBy: input.actorId,
       })),
     });
-    // Transport months charged on these dues (transport.md §13 (10)–(14)).
+    // Transport and hostel months charged on these dues (transport.md §13 (10)–(14), hostel.md §13 (2)).
     const months = input.dues.flatMap((d) =>
-      (d.transportMonths ?? []).map((m) => ({
+      (d.months ?? []).map((m) => ({
+        source: m.source,
         studentId: d.studentId,
         academicYearId: input.yearId,
         month: m.month,
@@ -115,10 +117,14 @@ export const duesRepo = {
     return created.length;
   },
 
-  /** Transport months already charged in a year, per student. */
-  async transportCharged(db: Q, yearId: string): Promise<Map<string, Set<string>>> {
+  /** Transport (or hostel) months already charged in a year, per student. */
+  async transportCharged(
+    db: Q,
+    yearId: string,
+    source: 'transport' | 'hostel' = 'transport',
+  ): Promise<Map<string, Set<string>>> {
     const rows = await db.feeTransportMonth.findMany({
-      where: { academicYearId: yearId },
+      where: { academicYearId: yearId, source },
       select: { studentId: true, month: true },
     });
     const out = new Map<string, Set<string>>();

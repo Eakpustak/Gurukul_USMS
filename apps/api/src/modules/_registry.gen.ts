@@ -29,6 +29,7 @@ import transport from './transport/module.manifest.js';
 import visitors from './visitors/module.manifest.js';
 import health from './health/module.manifest.js';
 import libraryBooks from './library-books/module.manifest.js';
+import hostel from './hostel/module.manifest.js';
 
 export const manifests: Manifest[] = [
   coreAudit,
@@ -60,5 +61,6 @@ export const manifests: Manifest[] = [
   visitors,
   health,
   libraryBooks,
+  hostel,
   // @gen:module-insert
 ];

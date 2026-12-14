@@ -83,12 +83,17 @@ export function feesService(ctx: PlatformContext) {
     throw e;
   };
 
-  /** One transport head per school (transport.md §13 (10)). */
-  async function transportHeadFree(exceptId?: string) {
+  /** One transport head and one hostel head per school (transport.md §13 (10), hostel.md §13 (2)). */
+  async function sourceHeadFree(source: string, exceptId?: string) {
+    if (source === 'structure') return;
     const other = (await feesRepo.listHeads(ctx.db)).find(
-      (h) => h.source === 'transport' && h.id !== exceptId,
+      (h) => h.source === source && h.id !== exceptId,
     );
-    if (other) throw invalid('source', `${other.name} is already the head Transport charges.`);
+    if (other)
+      throw invalid(
+        'source',
+        `${other.name} is already the head ${source === 'hostel' ? 'Hostel' : 'Transport'} charges.`,
+      );
   }
 
   async function heads(): Promise<FeeHead[]> {
@@ -100,7 +105,7 @@ export function feesService(ctx: PlatformContext) {
 
     async createHead(body: HeadBody, meta: AuditRequestMeta): Promise<FeeHead> {
       await nameFree(body.name);
-      if (body.source === 'transport') await transportHeadFree();
+      await sourceHeadFree(body.source);
       if ((await feesRepo.countHeads(ctx.db)) >= FEE_HEADS_MAX)
         throw errors.conflict(`A school can have up to ${FEE_HEADS_MAX} fee heads.`);
       const h = await ctx.db
@@ -124,13 +129,13 @@ export function feesService(ctx: PlatformContext) {
       if (patch.name !== undefined) await nameFree(patch.name, id);
       const source = patch.source ?? before.source;
       const frequency = patch.frequency ?? before.frequency;
-      if (source === 'transport' && frequency !== 'monthly')
-        throw invalid('frequency', 'A transport head is charged monthly');
+      if (source !== 'structure' && frequency !== 'monthly')
+        throw invalid('frequency', 'A transport or hostel head is charged monthly');
       if (patch.source !== undefined && patch.source !== before.source) {
         if (await duesRepo.countLinesForHead(ctx.db, id))
           throw errors.conflict(`${before.name} is on raised dues; add a new head instead.`);
-        if (patch.source === 'transport') {
-          await transportHeadFree(id);
+        if (patch.source !== 'structure') {
+          await sourceHeadFree(patch.source, id);
           const inUse = (await heads()).find((x) => x.id === id)?.classCount ?? 0;
           if (inUse)
             throw errors.conflict(
@@ -190,7 +195,7 @@ export function feesService(ctx: PlatformContext) {
       if (yearId && !year) throw errors.notFound('Academic year');
       const canManage = scopeFor(who, P.structureWrite) !== null;
       // The transport head is charged per rider, never in a class structure.
-      const all = (await heads()).filter((h) => h.source !== 'transport');
+      const all = (await heads()).filter((h) => h.source === 'structure');
       if (!year)
         return { year: null, years, heads: all.filter((h) => h.active), classes: [], canManage };
 
@@ -243,10 +248,12 @@ export function feesService(ctx: PlatformContext) {
       body.items.forEach((i, n) => {
         const h = found.get(i.headId);
         if (!h) throw invalid(`items.${n}.headId`, 'This fee head no longer exists.');
-        if (h.source === 'transport')
+        if (h.source !== 'structure')
           throw invalid(
             `items.${n}.headId`,
-            `${h.name} is charged by Transport, from each rider's fare.`,
+            h.source === 'hostel'
+              ? `${h.name} is charged by Hostel, from each boarder's room type.`
+              : `${h.name} is charged by Transport, from each rider's fare.`,
           );
         if (!h.active && !onClass.has(h.id))
           throw invalid(

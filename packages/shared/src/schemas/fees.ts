@@ -107,7 +107,7 @@ const HeadName = z
  * Where a head's amount comes from: class structures, or Transport (each rider's monthly fare,
  * month by month; transport.md §13 (10)–(14)). A transport head is monthly; one per school.
  */
-export const FEE_HEAD_SOURCES = ['structure', 'transport'] as const;
+export const FEE_HEAD_SOURCES = ['structure', 'transport', 'hostel'] as const;
 export type FeeHeadSource = (typeof FEE_HEAD_SOURCES)[number];
 
 export const FeeHeadInputSchema = z
@@ -118,9 +118,9 @@ export const FeeHeadInputSchema = z
     refundable: z.boolean().default(false),
     source: z.enum(FEE_HEAD_SOURCES).default('structure'),
   })
-  .refine((h) => h.source !== 'transport' || h.frequency === 'monthly', {
+  .refine((h) => h.source === 'structure' || h.frequency === 'monthly', {
     path: ['frequency'],
-    message: 'A transport head is charged monthly',
+    message: 'A transport or hostel head is charged monthly',
   });
 export type FeeHeadInput = z.input<typeof FeeHeadInputSchema>;
 
@@ -662,6 +662,7 @@ export const DUE_SKIP_REASONS = [
   'left',
   'nothing_due',
   'no_transport_fare',
+  'no_hostel_fee',
 ] as const;
 export type DueSkipReason = (typeof DUE_SKIP_REASONS)[number];
 export const DUE_SKIP_LABEL: Record<DueSkipReason, string> = {
@@ -670,6 +671,7 @@ export const DUE_SKIP_LABEL: Record<DueSkipReason, string> = {
   left: 'Left on or before the due date',
   nothing_due: 'Nothing due in this installment',
   no_transport_fare: 'Their transport stop or route has no fare yet',
+  no_hostel_fee: 'Their hostel room type has no monthly fee yet',
 };
 
 export const FeeDueLineSchema = z.object({

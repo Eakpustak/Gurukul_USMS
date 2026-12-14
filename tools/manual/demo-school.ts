@@ -40,6 +40,7 @@ export const DEMO_USERS = {
   gate: 'gate@demo.school',
   nurse: 'nurse@demo.school',
   librarian: 'librarian@demo.school',
+  warden: 'warden@demo.school',
 } as const;
 type Who = keyof typeof DEMO_USERS;
 
@@ -213,6 +214,7 @@ export async function seedDemoSchool(databaseUrl: string, filesDir: string) {
       ['gate', 'Prakash Sahu', 'gate_security'],
       ['nurse', 'Lata Mohanty', 'school_nurse'],
       ['librarian', 'Rekha Dash', 'librarian'],
+      ['warden', 'Bijay Swain', 'warden'],
     ];
     await tenant.run(school.id, async () => {
       for (const [k, name, role] of people) {
@@ -668,6 +670,20 @@ export async function seedDemoSchool(databaseUrl: string, filesDir: string) {
         })
       ).id as string;
       await api('accountant', 'PUT', `/fees/plan/${bus}`, {
+        yearId,
+        installments: plan([3, 3, 3, 3]),
+      });
+    });
+    // Hostel fees (hostel slice 2): one monthly head charged per boarder by Hostel.
+    await soft('hostel head', async () => {
+      const h = (
+        await api('accountant', 'POST', '/fees/heads', {
+          name: 'Hostel fee',
+          frequency: 'monthly',
+          source: 'hostel',
+        })
+      ).id as string;
+      await api('accountant', 'PUT', `/fees/plan/${h}`, {
         yearId,
         installments: plan([3, 3, 3, 3]),
       });
@@ -1956,6 +1972,101 @@ export async function seedDemoSchool(databaseUrl: string, filesDir: string) {
               issuedOn: new Date(Date.now() - 19 * 86_400_000),
               dueOn: new Date(Date.now() - 5 * 86_400_000),
             },
+          }),
+        );
+      }
+    });
+
+    // Hostel (slices 1–4): two blocks, rooms with beds, boarders, tonight's roll-call, outings.
+    await soft('hostel', async () => {
+      for (const name of ['Three-bed', 'Dormitory'])
+        await api('warden', 'POST', '/hostel/room-types', { name });
+      let setup = await api('warden', 'GET', '/hostel/setup');
+      const type = (n: string) => setup.roomTypes.find((t: { name: string }) => t.name === n).id;
+      await api('accountant', 'PUT', `/hostel/room-types/${type('Three-bed')}/fee`, {
+        monthlyFeePaise: 350_000,
+      });
+      await api('accountant', 'PUT', `/hostel/room-types/${type('Dormitory')}/fee`, {
+        monthlyFeePaise: 250_000,
+      });
+      await api('warden', 'POST', '/hostel/blocks', { name: 'Ganga', kind: 'girls' });
+      await api('warden', 'POST', '/hostel/blocks', { name: 'Mahanadi', kind: 'boys' });
+      setup = await api('warden', 'GET', '/hostel/setup');
+      const block = (n: string) => setup.blocks.find((b: { name: string }) => b.name === n).id;
+      for (const [b, room, t, beds] of [
+        ['Mahanadi', '101', 'Three-bed', 3],
+        ['Mahanadi', '102', 'Three-bed', 3],
+        ['Mahanadi', '103', 'Dormitory', 6],
+        ['Ganga', '201', 'Three-bed', 3],
+        ['Ganga', '202', 'Dormitory', 6],
+      ] as const)
+        await api('warden', 'POST', '/hostel/rooms', {
+          blockId: block(b),
+          name: room,
+          roomTypeId: type(t),
+          beds,
+          floor: room.startsWith('1') ? 'Ground' : 'First',
+        });
+      setup = await api('warden', 'GET', '/hostel/setup');
+      const bedsOf = (b: string) =>
+        setup.blocks
+          .find((x: { name: string }) => x.name === b)
+          .rooms.flatMap((r: { beds: Array<{ id: string }> }) => r.beds.map((x) => x.id));
+      const boys = bedsOf('Mahanadi');
+      const girls = bedsOf('Ganga');
+      const kids = [...roster[s6A]!.slice(5, 9), ...roster[s6B]!.slice(5, 9)];
+      const allot: string[] = [];
+      for (const [i, id] of kids.entries()) {
+        const st = await tenant.run(school.id, () =>
+          db.student.findUniqueOrThrow({ where: { id }, select: { gender: true } }),
+        );
+        const pool = st.gender === 'female' ? girls : boys;
+        const bedId = pool.shift();
+        if (!bedId) continue;
+        const from = `${y}-06-${String(10 + i).padStart(2, '0')}`;
+        await api('warden', 'POST', '/hostel/stays', {
+          studentId: id,
+          bedId,
+          startsOn: from < today ? from : today,
+        });
+        allot.push(id);
+      }
+      // Last night's roll-call of the boys' block: one missing.
+      const rc = await api('warden', 'GET', `/hostel/roll-call?blockId=${block('Mahanadi')}`);
+      if (rc.boarders.length)
+        await api('warden', 'PUT', '/hostel/roll-call', {
+          blockId: block('Mahanadi'),
+          date: today,
+          marks: rc.boarders.map((b: { studentId: string }, i: number) => ({
+            studentId: b.studentId,
+            mark: i === 1 ? 'absent' : 'present',
+            note: i === 1 ? 'Not in room at 9 pm' : null,
+          })),
+        });
+      // Outings: one a parent asked for, one approved, one out now.
+      const at = (h: number) => new Date(Date.now() + h * 3600_000).toISOString();
+      const ask = (studentId: string, kind: string, from: number, to: number, reason: string) =>
+        api('warden', 'POST', '/hostel/outings', {
+          studentId,
+          kind,
+          leavesAt: at(from),
+          returnsBy: at(to),
+          reason,
+        });
+      if (allot[0]) await ask(allot[0], 'home', 20, 68, 'Sister’s wedding at home');
+      if (allot[2]) {
+        const o = await ask(allot[2], 'outing', 0.05, 4, 'Dentist visit');
+        const g = await api('warden', 'GET', '/hostel/outings?view=today');
+        const row = g.data.find((x: { id: string }) => x.id === o.id);
+        if (row?.pickup?.[0])
+          await api('warden', 'POST', `/hostel/outings/${o.id}/out`, { handedTo: row.pickup[0] });
+      }
+      if (allot[5]) {
+        const o = await ask(allot[5], 'outing', 26, 30, 'Science fair at the district school');
+        await tenant.run(school.id, () =>
+          db.hostelOuting.update({
+            where: { id: o.id },
+            data: { status: 'requested', askedVia: 'parent', decidedBy: null, decidedAt: null },
           }),
         );
       }

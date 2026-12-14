@@ -824,11 +824,13 @@ model FeeTransportMonth {
   /// YYYY-MM
   month          String
   farePaise      Int      @map("fare_paise")
+  /// transport | hostel: which module's monthly charge (hostel.md §13 (2)).
+  source         String   @default("transport")
   dueId          String   @map("due_id") @db.Uuid
   due            FeeDue   @relation(fields: [dueId], references: [id], onDelete: Restrict)
   createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz
 
-  @@unique([schoolId, studentId, academicYearId, month], map: "fees_transport_months_student_month_key")
+  @@unique([schoolId, studentId, academicYearId, month, source], map: "fees_transport_months_student_month_key")
   @@index([schoolId, dueId], map: "fees_transport_months_due_idx")
   @@map("fees_transport_months")
 }

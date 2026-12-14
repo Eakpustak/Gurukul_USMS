@@ -22,6 +22,7 @@ import transport from './transport/module.client';
 import visitors from './visitors/module.client';
 import health from './health/module.client';
 import libraryBooks from './library-books/module.client';
+import hostel from './hostel/module.client';
 
 export const clientModules: ClientModule[] = [
   demo,
@@ -46,5 +47,6 @@ export const clientModules: ClientModule[] = [
   visitors,
   health,
   libraryBooks,
+  hostel,
   // @gen:module-insert
 ];

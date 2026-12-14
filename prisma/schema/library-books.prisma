@@ -70,60 +70,60 @@ model LibraryBookCopy {
 
 /// Loan rules per school (slice 2); a missing row means the defaults.
 model LibrarySettings {
-  id           String   @id @default(uuid(7)) @db.Uuid
-  schoolId     String   @unique @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
-  school       School   @relation(fields: [schoolId], references: [id], onDelete: Restrict)
-  studentBooks Int      @map("student_books")
-  studentDays  Int      @map("student_days")
-  staffBooks   Int      @map("staff_books")
-  staffDays    Int      @map("staff_days")
-  maxRenewals  Int      @map("max_renewals")
+  id              String   @id @default(uuid(7)) @db.Uuid
+  schoolId        String   @unique @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school          School   @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  studentBooks    Int      @map("student_books")
+  studentDays     Int      @map("student_days")
+  staffBooks      Int      @map("staff_books")
+  staffDays       Int      @map("staff_days")
+  maxRenewals     Int      @map("max_renewals")
   /// Late fine per calendar day in paise (0 = no fines), slice 3.
-  finePerDayPaise Int   @default(100) @map("fine_per_day_paise")
+  finePerDayPaise Int      @default(100) @map("fine_per_day_paise")
   /// Most a late fine can be when the copy has no price (null = no cap).
-  fineCapPaise Int?     @map("fine_cap_paise")
+  fineCapPaise    Int?     @map("fine_cap_paise")
   /// Charged for a lost / damaged copy with no price (null = the copy needs a price), slice 4.
-  lostAmountPaise Int?  @map("lost_amount_paise")
-  updatedBy    String?  @map("updated_by") @db.Uuid
-  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz
-  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz
+  lostAmountPaise Int?     @map("lost_amount_paise")
+  updatedBy       String?  @map("updated_by") @db.Uuid
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt       DateTime @updatedAt @map("updated_at") @db.Timestamptz
 
   @@map("lbk_settings")
 }
 
 /// A copy lent to a student or staff member (slice 2). Open while returned_on is null.
 model LibraryLoan {
-  id           String          @id @default(uuid(7)) @db.Uuid
-  schoolId     String          @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
-  school       School          @relation(fields: [schoolId], references: [id], onDelete: Restrict)
-  copyId       String          @map("copy_id") @db.Uuid
-  copy         LibraryBookCopy @relation(fields: [copyId], references: [id], onDelete: Restrict)
+  id                 String          @id @default(uuid(7)) @db.Uuid
+  schoolId           String          @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school             School          @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  copyId             String          @map("copy_id") @db.Uuid
+  copy               LibraryBookCopy @relation(fields: [copyId], references: [id], onDelete: Restrict)
   /// student | staff (DB check); the matching id is set, the other null.
-  borrowerKind String          @map("borrower_kind")
+  borrowerKind       String          @map("borrower_kind")
   /// students / staff ids (no FK: not shared kernel).
-  studentId    String?         @map("student_id") @db.Uuid
-  staffId      String?         @map("staff_id") @db.Uuid
-  issuedOn     DateTime        @map("issued_on") @db.Date
-  dueOn        DateTime        @map("due_on") @db.Date
-  returnedOn   DateTime?       @map("returned_on") @db.Date
-  renewals     Int             @default(0)
+  studentId          String?         @map("student_id") @db.Uuid
+  staffId            String?         @map("staff_id") @db.Uuid
+  issuedOn           DateTime        @map("issued_on") @db.Date
+  dueOn              DateTime        @map("due_on") @db.Date
+  returnedOn         DateTime?       @map("returned_on") @db.Date
+  renewals           Int             @default(0)
   /// returned | lost | damaged once closed (slice 3–4).
-  outcome      String?
+  outcome            String?
   /// Late fine worked out at return (students only; 0 for staff).
-  finePaise    Int             @default(0) @map("fine_paise")
-  fineWaivedReason String?     @map("fine_waived_reason")
-  fineWaivedBy String?         @map("fine_waived_by") @db.Uuid
+  finePaise          Int             @default(0) @map("fine_paise")
+  fineWaivedReason   String?         @map("fine_waived_reason")
+  fineWaivedBy       String?         @map("fine_waived_by") @db.Uuid
   /// fees_dues id of the fine raised on the ledger (no FK: fees isn't shared kernel).
-  fineDueId    String?         @map("fine_due_id") @db.Uuid
+  fineDueId          String?         @map("fine_due_id") @db.Uuid
   /// Price charged for a lost / damaged copy (slice 4).
-  chargePaise  Int             @default(0) @map("charge_paise")
-  chargeWaivedReason String?   @map("charge_waived_reason")
-  chargeWaivedBy String?       @map("charge_waived_by") @db.Uuid
-  chargeDueId  String?         @map("charge_due_id") @db.Uuid
-  issuedBy     String?         @map("issued_by") @db.Uuid
-  returnedBy   String?         @map("returned_by") @db.Uuid
-  createdAt    DateTime        @default(now()) @map("created_at") @db.Timestamptz
-  updatedAt    DateTime        @updatedAt @map("updated_at") @db.Timestamptz
+  chargePaise        Int             @default(0) @map("charge_paise")
+  chargeWaivedReason String?         @map("charge_waived_reason")
+  chargeWaivedBy     String?         @map("charge_waived_by") @db.Uuid
+  chargeDueId        String?         @map("charge_due_id") @db.Uuid
+  issuedBy           String?         @map("issued_by") @db.Uuid
+  returnedBy         String?         @map("returned_by") @db.Uuid
+  createdAt          DateTime        @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt          DateTime        @updatedAt @map("updated_at") @db.Timestamptz
 
   @@index([schoolId, returnedOn, dueOn])
   @@index([studentId])

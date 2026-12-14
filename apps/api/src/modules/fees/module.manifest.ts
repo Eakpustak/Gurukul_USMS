@@ -13,7 +13,7 @@ export default defineModule<PlatformContext>({
   icon: 'wallet',
   defaultEnabled: false,
   dependsOn: ['academics', 'students', 'core.settings', 'core.rbac', 'core.notifications'],
-  optionalWith: ['transport'],
+  optionalWith: ['transport', 'hostel'],
   pages: 14,
   permissions: [
     { key: FEES_PERMISSIONS.structureRead, description: 'See fee heads and class fee structures' },

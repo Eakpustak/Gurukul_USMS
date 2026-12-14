@@ -315,6 +315,9 @@ const SHOTS: Shot[] = [
     path: () => '/library-books/loans?view=overdue',
     act: () => `await clickFirst('[aria-label^="Return "]'); await wait(800);`,
   },
+  { name: 'hostel-rooms', who: 'warden', path: () => '/hostel', height: 1100 },
+  { name: 'hostel-rollcall', who: 'warden', path: () => '/hostel/roll-call' },
+  { name: 'hostel-outings', who: 'warden', path: () => '/hostel/outings' },
   {
     name: 'parent-library-books',
     who: 'parent',

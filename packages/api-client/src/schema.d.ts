@@ -12303,7 +12303,7 @@ export interface paths {
                                 frequency: "once" | "annual" | "half_yearly" | "quarterly" | "monthly";
                                 refundable: boolean;
                                 /** @enum {string} */
-                                source: "structure" | "transport";
+                                source: "structure" | "transport" | "hostel";
                                 active: boolean;
                                 classCount: number;
                                 updatedAt: string;
@@ -12334,7 +12334,7 @@ export interface paths {
                          * @default structure
                          * @enum {string}
                          */
-                        source?: "structure" | "transport";
+                        source?: "structure" | "transport" | "hostel";
                     };
                 };
             };
@@ -12353,7 +12353,7 @@ export interface paths {
                             frequency: "once" | "annual" | "half_yearly" | "quarterly" | "monthly";
                             refundable: boolean;
                             /** @enum {string} */
-                            source: "structure" | "transport";
+                            source: "structure" | "transport" | "hostel";
                             active: boolean;
                             classCount: number;
                             updatedAt: string;
@@ -12424,7 +12424,7 @@ export interface paths {
                         frequency?: "once" | "annual" | "half_yearly" | "quarterly" | "monthly";
                         refundable?: boolean;
                         /** @enum {string} */
-                        source?: "structure" | "transport";
+                        source?: "structure" | "transport" | "hostel";
                         active?: boolean;
                     };
                 };
@@ -12444,7 +12444,7 @@ export interface paths {
                             frequency: "once" | "annual" | "half_yearly" | "quarterly" | "monthly";
                             refundable: boolean;
                             /** @enum {string} */
-                            source: "structure" | "transport";
+                            source: "structure" | "transport" | "hostel";
                             active: boolean;
                             classCount: number;
                             updatedAt: string;
@@ -12500,7 +12500,7 @@ export interface paths {
                                 frequency: "once" | "annual" | "half_yearly" | "quarterly" | "monthly";
                                 refundable: boolean;
                                 /** @enum {string} */
-                                source: "structure" | "transport";
+                                source: "structure" | "transport" | "hostel";
                                 active: boolean;
                                 classCount: number;
                                 updatedAt: string;
@@ -12650,7 +12650,7 @@ export interface paths {
                                 frequency: "once" | "annual" | "half_yearly" | "quarterly" | "monthly";
                                 refundable: boolean;
                                 /** @enum {string} */
-                                source: "structure" | "transport";
+                                source: "structure" | "transport" | "hostel";
                                 active: boolean;
                                 classCount: number;
                                 updatedAt: string;
@@ -12814,7 +12814,7 @@ export interface paths {
                                 frequency: "once" | "annual" | "half_yearly" | "quarterly" | "monthly";
                                 refundable: boolean;
                                 /** @enum {string} */
-                                source: "structure" | "transport";
+                                source: "structure" | "transport" | "hostel";
                                 active: boolean;
                                 classCount: number;
                                 updatedAt: string;
@@ -13004,7 +13004,7 @@ export interface paths {
                                 frequency: "once" | "annual" | "half_yearly" | "quarterly" | "monthly";
                                 refundable: boolean;
                                 /** @enum {string} */
-                                source: "structure" | "transport";
+                                source: "structure" | "transport" | "hostel";
                                 active: boolean;
                                 classCount: number;
                                 updatedAt: string;
@@ -13662,7 +13662,7 @@ export interface paths {
                                 admissionNo: string;
                                 classLabel: string;
                                 /** @enum {string} */
-                                reason: "raised" | "joined_after" | "left" | "nothing_due" | "no_transport_fare";
+                                reason: "raised" | "joined_after" | "left" | "nothing_due" | "no_transport_fare" | "no_hostel_fee";
                             }[];
                             totalPaise: number;
                             raisedCount: number;
@@ -34941,6 +34941,1397 @@ export interface paths {
                 };
             };
         };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hostel/setup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Blocks, rooms, beds, room types */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            roomTypes: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                monthlyFeePaise: number | null;
+                                rooms: number;
+                            }[];
+                            blocks: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                /** @enum {string} */
+                                kind: "boys" | "girls" | "mixed";
+                                active: boolean;
+                                rooms: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                    floor: string | null;
+                                    roomType: {
+                                        /** Format: uuid */
+                                        id: string;
+                                        name: string;
+                                    };
+                                    active: boolean;
+                                    beds: {
+                                        /** Format: uuid */
+                                        id: string;
+                                        label: string;
+                                        active: boolean;
+                                        occupant: {
+                                            /** Format: uuid */
+                                            stayId: string;
+                                            /** Format: uuid */
+                                            studentId: string;
+                                            name: string;
+                                            classLabel: string | null;
+                                            /** Format: date */
+                                            startsOn: string;
+                                            endsOn: string | null;
+                                        } | null;
+                                    }[];
+                                }[];
+                            }[];
+                            totals: {
+                                beds: number;
+                                taken: number;
+                                free: number;
+                            };
+                            canManage: boolean;
+                            canSetFees: boolean;
+                            canAllot: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hostel/room-types": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add a room type */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        name: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            ok: true;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hostel/room-types/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Rename a room type */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        name: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            ok: true;
+                        };
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hostel/room-types/{id}/fee": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Monthly hostel fee of a room type */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        monthlyFeePaise: number | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            ok: true;
+                        };
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hostel/blocks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add a block */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        name: string;
+                        /**
+                         * @default mixed
+                         * @enum {string}
+                         */
+                        kind?: "boys" | "girls" | "mixed";
+                        active?: boolean;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            ok: true;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hostel/blocks/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Change a block */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        name: string;
+                        /**
+                         * @default mixed
+                         * @enum {string}
+                         */
+                        kind?: "boys" | "girls" | "mixed";
+                        active?: boolean;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            ok: true;
+                        };
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hostel/rooms": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add a room with its beds */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        blockId: string;
+                        name: string;
+                        floor?: string | null;
+                        /** Format: uuid */
+                        roomTypeId: string;
+                        beds: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            ok: true;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hostel/rooms/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Change a room */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        name: string;
+                        floor?: string | null;
+                        /** Format: uuid */
+                        roomTypeId: string;
+                        active: boolean;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            ok: true;
+                        };
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hostel/rooms/{id}/beds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add a bed */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            ok: true;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hostel/beds/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Take a bed out of use or back */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        active: boolean;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            ok: true;
+                        };
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hostel/stays": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Boarders today, or every stay of a year */
+        get: {
+            parameters: {
+                query?: {
+                    yearId?: string;
+                    view?: "now" | "all";
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            year: {
+                                /** Format: uuid */
+                                id: string;
+                                label: string;
+                            } | null;
+                            data: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                yearId: string;
+                                student: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                    admissionNo: string;
+                                    classLabel: string | null;
+                                };
+                                bed: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    label: string;
+                                    room: string;
+                                    block: string;
+                                };
+                                roomType: string;
+                                monthlyFeePaise: number | null;
+                                /** Format: date */
+                                startsOn: string;
+                                endsOn: string | null;
+                                endReason: string | null;
+                            }[];
+                            canManage: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Give a student a bed */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        studentId: string;
+                        /** Format: uuid */
+                        bedId: string;
+                        /** Format: date */
+                        startsOn: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            /** Format: uuid */
+                            yearId: string;
+                            student: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                admissionNo: string;
+                                classLabel: string | null;
+                            };
+                            bed: {
+                                /** Format: uuid */
+                                id: string;
+                                label: string;
+                                room: string;
+                                block: string;
+                            };
+                            roomType: string;
+                            monthlyFeePaise: number | null;
+                            /** Format: date */
+                            startsOn: string;
+                            endsOn: string | null;
+                            endReason: string | null;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hostel/stays/{id}/move": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Move to another bed from a night */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        bedId: string;
+                        /** Format: date */
+                        from: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            /** Format: uuid */
+                            yearId: string;
+                            student: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                admissionNo: string;
+                                classLabel: string | null;
+                            };
+                            bed: {
+                                /** Format: uuid */
+                                id: string;
+                                label: string;
+                                room: string;
+                                block: string;
+                            };
+                            roomType: string;
+                            monthlyFeePaise: number | null;
+                            /** Format: date */
+                            startsOn: string;
+                            endsOn: string | null;
+                            endReason: string | null;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hostel/stays/{id}/end": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** End a stay */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: date */
+                        endsOn: string;
+                        reason: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            /** Format: uuid */
+                            yearId: string;
+                            student: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                admissionNo: string;
+                                classLabel: string | null;
+                            };
+                            bed: {
+                                /** Format: uuid */
+                                id: string;
+                                label: string;
+                                room: string;
+                                block: string;
+                            };
+                            roomType: string;
+                            monthlyFeePaise: number | null;
+                            /** Format: date */
+                            startsOn: string;
+                            endsOn: string | null;
+                            endReason: string | null;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hostel/roll-call": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A block’s night roll-call */
+        get: {
+            parameters: {
+                query: {
+                    blockId: string;
+                    date?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            block: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                            };
+                            /** Format: date */
+                            date: string;
+                            taken: boolean;
+                            takenBy: string | null;
+                            takenAt: string | null;
+                            boarders: {
+                                /** Format: uuid */
+                                studentId: string;
+                                name: string;
+                                classLabel: string | null;
+                                room: string;
+                                bed: string;
+                                outing: boolean;
+                                mark: ("present" | "absent" | "outing") | null;
+                                note: string | null;
+                            }[];
+                            canTake: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        /** Save the roll-call; absentees flagged */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        blockId: string;
+                        /** Format: date */
+                        date: string;
+                        marks: {
+                            /** Format: uuid */
+                            studentId: string;
+                            /** @enum {string} */
+                            mark: "present" | "absent" | "outing";
+                            note?: string | null;
+                        }[];
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            block: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                            };
+                            /** Format: date */
+                            date: string;
+                            taken: boolean;
+                            takenBy: string | null;
+                            takenAt: string | null;
+                            boarders: {
+                                /** Format: uuid */
+                                studentId: string;
+                                name: string;
+                                classLabel: string | null;
+                                room: string;
+                                bed: string;
+                                outing: boolean;
+                                mark: ("present" | "absent" | "outing") | null;
+                                note: string | null;
+                            }[];
+                            canTake: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hostel/outings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Outings to approve, today, out */
+        get: {
+            parameters: {
+                query?: {
+                    view?: "waiting" | "today" | "out" | "all";
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                /** Format: uuid */
+                                id: string;
+                                student: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                    classLabel: string | null;
+                                };
+                                /** @enum {string} */
+                                kind: "outing" | "home";
+                                leavesAt: string;
+                                returnsBy: string;
+                                reason: string;
+                                /** @enum {string} */
+                                status: "requested" | "approved" | "rejected" | "cancelled" | "out" | "returned";
+                                /** @enum {string} */
+                                askedVia: "parent" | "warden";
+                                askedBy: string | null;
+                                decidedBy: string | null;
+                                decisionNote: string | null;
+                                leftAt: string | null;
+                                handedTo: string | null;
+                                returnedAt: string | null;
+                                late: boolean;
+                                pickup: string[];
+                            }[];
+                            counts: {
+                                waiting: number;
+                                out: number;
+                                late: number;
+                            };
+                            canApprove: boolean;
+                            canGate: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Ask for (parent) or enter (warden) an outing */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        studentId: string;
+                        /** @enum {string} */
+                        kind: "outing" | "home";
+                        /** Format: date-time */
+                        leavesAt: string;
+                        /** Format: date-time */
+                        returnsBy: string;
+                        reason: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            student: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                classLabel: string | null;
+                            };
+                            /** @enum {string} */
+                            kind: "outing" | "home";
+                            leavesAt: string;
+                            returnsBy: string;
+                            reason: string;
+                            /** @enum {string} */
+                            status: "requested" | "approved" | "rejected" | "cancelled" | "out" | "returned";
+                            /** @enum {string} */
+                            askedVia: "parent" | "warden";
+                            askedBy: string | null;
+                            decidedBy: string | null;
+                            decisionNote: string | null;
+                            leftAt: string | null;
+                            handedTo: string | null;
+                            returnedAt: string | null;
+                            late: boolean;
+                            pickup: string[];
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hostel/outings/{id}/decide": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Approve or refuse */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        decision: "approve" | "reject";
+                        note?: string | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            student: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                classLabel: string | null;
+                            };
+                            /** @enum {string} */
+                            kind: "outing" | "home";
+                            leavesAt: string;
+                            returnsBy: string;
+                            reason: string;
+                            /** @enum {string} */
+                            status: "requested" | "approved" | "rejected" | "cancelled" | "out" | "returned";
+                            /** @enum {string} */
+                            askedVia: "parent" | "warden";
+                            askedBy: string | null;
+                            decidedBy: string | null;
+                            decisionNote: string | null;
+                            leftAt: string | null;
+                            handedTo: string | null;
+                            returnedAt: string | null;
+                            late: boolean;
+                            pickup: string[];
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hostel/outings/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel before leaving */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            student: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                classLabel: string | null;
+                            };
+                            /** @enum {string} */
+                            kind: "outing" | "home";
+                            leavesAt: string;
+                            returnsBy: string;
+                            reason: string;
+                            /** @enum {string} */
+                            status: "requested" | "approved" | "rejected" | "cancelled" | "out" | "returned";
+                            /** @enum {string} */
+                            askedVia: "parent" | "warden";
+                            askedBy: string | null;
+                            decidedBy: string | null;
+                            decisionNote: string | null;
+                            leftAt: string | null;
+                            handedTo: string | null;
+                            returnedAt: string | null;
+                            late: boolean;
+                            pickup: string[];
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hostel/outings/{id}/out": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Hand over at the gate */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        handedTo: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            student: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                classLabel: string | null;
+                            };
+                            /** @enum {string} */
+                            kind: "outing" | "home";
+                            leavesAt: string;
+                            returnsBy: string;
+                            reason: string;
+                            /** @enum {string} */
+                            status: "requested" | "approved" | "rejected" | "cancelled" | "out" | "returned";
+                            /** @enum {string} */
+                            askedVia: "parent" | "warden";
+                            askedBy: string | null;
+                            decidedBy: string | null;
+                            decisionNote: string | null;
+                            leftAt: string | null;
+                            handedTo: string | null;
+                            returnedAt: string | null;
+                            late: boolean;
+                            pickup: string[];
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hostel/outings/{id}/back": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Back in the hostel */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            student: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                classLabel: string | null;
+                            };
+                            /** @enum {string} */
+                            kind: "outing" | "home";
+                            leavesAt: string;
+                            returnsBy: string;
+                            reason: string;
+                            /** @enum {string} */
+                            status: "requested" | "approved" | "rejected" | "cancelled" | "out" | "returned";
+                            /** @enum {string} */
+                            askedVia: "parent" | "warden";
+                            askedBy: string | null;
+                            decidedBy: string | null;
+                            decisionNote: string | null;
+                            leftAt: string | null;
+                            handedTo: string | null;
+                            returnedAt: string | null;
+                            late: boolean;
+                            pickup: string[];
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hostel/children/{studentId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A parent’s child: bed and outings */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    studentId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            stay: {
+                                block: string;
+                                room: string;
+                                bed: string;
+                                /** Format: date */
+                                since: string;
+                                endsOn: string | null;
+                            } | null;
+                            outings: {
+                                /** Format: uuid */
+                                id: string;
+                                student: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                    classLabel: string | null;
+                                };
+                                /** @enum {string} */
+                                kind: "outing" | "home";
+                                leavesAt: string;
+                                returnsBy: string;
+                                reason: string;
+                                /** @enum {string} */
+                                status: "requested" | "approved" | "rejected" | "cancelled" | "out" | "returned";
+                                /** @enum {string} */
+                                askedVia: "parent" | "warden";
+                                askedBy: string | null;
+                                decidedBy: string | null;
+                                decisionNote: string | null;
+                                leftAt: string | null;
+                                handedTo: string | null;
+                                returnedAt: string | null;
+                                late: boolean;
+                                pickup: string[];
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
