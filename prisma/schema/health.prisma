@@ -21,3 +21,27 @@ model HealthProfile {
   @@unique([schoolId, studentId])
   @@map("hlt_profiles")
 }
+
+/// A parent's suggested change to a child's health profile (health.md slice 2). Never deleted.
+model HealthSuggestion {
+  id            String    @id @default(uuid(7)) @db.Uuid
+  schoolId      String    @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school        School    @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  studentId     String    @map("student_id") @db.Uuid
+  /// @pii Sealed JSON: only the changed fields, and the parent's note.
+  sealed        String
+  /// Names of the changed fields (plain, for lists).
+  fields        String[]
+  /// pending | accepted | declined | withdrawn
+  status        String    @default("pending")
+  askedBy       String?   @map("asked_by") @db.Uuid
+  decidedBy     String?   @map("decided_by") @db.Uuid
+  decidedAt     DateTime? @map("decided_at") @db.Timestamptz
+  declineReason String?   @map("decline_reason")
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt     DateTime  @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@index([schoolId, studentId, createdAt])
+  @@index([schoolId, status, decidedAt])
+  @@map("hlt_suggestions")
+}

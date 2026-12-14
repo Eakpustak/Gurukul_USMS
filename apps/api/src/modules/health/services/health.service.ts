@@ -3,7 +3,6 @@ import {
   HEALTH_PROFILE_FIELDS,
   todayIst,
   type HealthAlerts,
-  type HealthProfile,
   type HealthProfileInputSchema,
   type HealthStudent,
   type Scope,
@@ -11,24 +10,12 @@ import {
 import type { z } from 'zod';
 import type { AuditRequestMeta, PlatformContext, Principal } from '../../../platform/context.js';
 import { scopeFor } from '../../../platform/auth/scopes.js';
-import { AppError, errors } from '../../../platform/errors/index.js';
-import { tenant } from '../../../platform/tenant.js';
+import { errors } from '../../../platform/errors/index.js';
 import { listYearClasses } from '../../academics/index.js';
 import { academicYearOn } from '../../core-settings/index.js';
 import { placements, sectionRoster, type StudentPlacement } from '../../students/index.js';
 import { healthRepo } from '../repo/health.repo.js';
-
-const EMPTY: HealthProfile = {
-  alert: null,
-  emergency: null,
-  allergies: null,
-  conditions: null,
-  medicines: null,
-  diet: null,
-  doctorName: null,
-  doctorPhone: null,
-  notes: null,
-};
+import { EMPTY_PROFILE, sealer } from './sealed.js';
 
 /**
  * Children's health profiles (health.md slice 1, §13 (1), (4)). The profile is sealed with
@@ -36,16 +23,8 @@ const EMPTY: HealthProfile = {
  * teachers only the alert line and the emergency steps.
  */
 export function healthService(ctx: PlatformContext) {
-  const seal = (p: HealthProfile) => ctx.secrets.seal(JSON.stringify(p), tenant.requireSchoolId());
-  const open = (sealed: string | null): HealthProfile => {
-    if (!sealed) return { ...EMPTY };
-    const raw = JSON.parse(ctx.secrets.open(sealed, tenant.requireSchoolId())) as Partial<
-      Record<keyof HealthProfile, unknown>
-    >;
-    const out = { ...EMPTY };
-    for (const k of HEALTH_PROFILE_FIELDS) out[k] = typeof raw[k] === 'string' ? raw[k] : null;
-    return out;
-  };
+  const sealed = sealer(ctx);
+  const open = sealed.profile;
 
   /** Does a scope reach this child (their class now)? */
   const reaches = async (who: Principal, scope: Scope | null, place: StudentPlacement) => {
@@ -71,6 +50,10 @@ export function healthService(ctx: PlatformContext) {
       updatedAt: full && row ? row.updatedAt.toISOString() : null,
       updatedBy: full && row ? await healthRepo.userName(ctx.db, row.updatedBy) : null,
       canEdit: full && scopeFor(who, P.profileManage) !== null,
+      pendingSuggestionId:
+        full && who.permissions.has(P.suggestionReview)
+          ? ((await healthRepo.pendingOf(ctx.db, studentId))?.id ?? null)
+          : null,
     } satisfies HealthStudent;
   }
 
@@ -108,35 +91,9 @@ export function healthService(ctx: PlatformContext) {
       const place = (await placements(ctx.db, [studentId])).get(studentId);
       if (!place || !(await reaches(who, scopeFor(who, P.profileManage), place)))
         throw errors.notFound('Student');
-      if (!ctx.secrets.available)
-        throw new AppError(
-          'SERVICE_UNAVAILABLE',
-          503,
-          "Health records can't be saved yet: the server has no secrets key (SECRETS_KEY). Ask your administrator.",
-        );
-      const next: HealthProfile = { ...EMPTY };
+      const next = { ...EMPTY_PROFILE };
       for (const k of HEALTH_PROFILE_FIELDS) next[k] = body[k] ?? null;
-      const empty = HEALTH_PROFILE_FIELDS.every((k) => next[k] === null);
-      await ctx.db.$transaction(async (tx) => {
-        const before = await healthRepo.find(tx, studentId);
-        const old = open(before?.sealed ?? null);
-        const changed = HEALTH_PROFILE_FIELDS.filter((k) => old[k] !== next[k]);
-        if (before && !changed.length) return;
-        await healthRepo.upsert(
-          tx,
-          studentId,
-          empty ? null : seal(next),
-          Boolean(next.alert || next.emergency),
-          meta.actorId,
-        );
-        await ctx.audit.record(tx, meta, {
-          action: 'health.profile.save',
-          entity: 'health_profile',
-          entityId: studentId,
-          // Never the content: only which fields changed (CLAUDE.md rule 6).
-          after: { studentId, changed },
-        });
-      });
+      await ctx.db.$transaction((tx) => sealed.write(tx, studentId, next, meta));
       return view(who, studentId, 'full');
     },
 

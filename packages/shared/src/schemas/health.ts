@@ -8,6 +8,17 @@ export const HEALTH_PERMISSIONS = {
   profileManage: 'health:profile:manage',
   /** See health alerts and emergency steps (nurse, principal, office; teachers own class). */
   alertRead: 'health:alert:read',
+  /** See and decide parents' suggested changes (school nurse, principal). */
+  suggestionReview: 'health:suggestion:review',
+  /** Parents: see their child's health card, without the nurse's notes (own children). */
+  childRead: 'health:child:read',
+  /** Parents: suggest changes to their child's health record (own children). */
+  suggestionCreate: 'health:suggestion:create',
+} as const;
+
+export const HEALTH_FLAGS = {
+  /** Parents see their children's health card and suggest changes (slice 2). */
+  parentView: 'health.parent_view',
 } as const;
 
 /** One line of text (spaces tidied), blank → null. */
@@ -104,6 +115,8 @@ export const HealthStudentSchema = z.object({
   updatedAt: z.iso.datetime({ offset: true }).nullable(),
   updatedBy: z.string().nullable(),
   canEdit: z.boolean(),
+  /** A parent's suggestion waiting for review (full level only). */
+  pendingSuggestionId: z.uuid().nullable(),
 });
 export type HealthStudent = z.infer<typeof HealthStudentSchema>;
 
@@ -125,3 +138,109 @@ export const HealthAlertsSchema = z.object({
   ),
 });
 export type HealthAlerts = z.infer<typeof HealthAlertsSchema>;
+
+/** Fields parents see and may suggest changes to: everything but the nurse's notes. */
+export const HEALTH_PARENT_FIELDS = [
+  'alert',
+  'emergency',
+  'allergies',
+  'conditions',
+  'medicines',
+  'diet',
+  'doctorName',
+  'doctorPhone',
+] as const satisfies readonly HealthProfileField[];
+export type HealthParentField = (typeof HEALTH_PARENT_FIELDS)[number];
+
+export const HEALTH_FIELD_LABEL: Record<HealthProfileField, string> = {
+  alert: 'Alert line',
+  emergency: 'In an emergency',
+  allergies: 'Allergies',
+  conditions: 'Conditions',
+  medicines: 'Regular medicines',
+  diet: 'Food / diet',
+  doctorName: 'Family doctor',
+  doctorPhone: 'Doctor’s phone',
+  notes: 'Nurse’s notes',
+};
+
+export const HealthParentProfileSchema = HealthProfileSchema.omit({ notes: true });
+export type HealthParentProfile = z.infer<typeof HealthParentProfileSchema>;
+
+/** The parent's version of the fields and a note for the nurse. */
+export const HealthSuggestionCreateSchema = HealthProfileInputSchema.omit({ notes: true }).extend({
+  note: z
+    .string()
+    .trim()
+    .max(300, 'Up to 300 characters')
+    .transform((x) => x.replace(/\s+/g, ' ') || null)
+    .nullable()
+    .optional(),
+});
+export type HealthSuggestionCreate = z.input<typeof HealthSuggestionCreateSchema>;
+
+export const HEALTH_SUGGESTION_STATUSES = ['pending', 'accepted', 'declined', 'withdrawn'] as const;
+export type HealthSuggestionStatus = (typeof HEALTH_SUGGESTION_STATUSES)[number];
+
+const ParentFieldSchema = z.enum(HEALTH_PARENT_FIELDS);
+
+/** The parent's view of their latest suggestion. */
+export const HealthChildSuggestionSchema = z.object({
+  id: z.uuid(),
+  status: z.enum(HEALTH_SUGGESTION_STATUSES),
+  fields: z.array(ParentFieldSchema),
+  askedAt: z.iso.datetime({ offset: true }),
+  decidedAt: z.iso.datetime({ offset: true }).nullable(),
+  declineReason: z.string().nullable(),
+  /** The signed-in parent sent it (and may withdraw it while pending). */
+  mine: z.boolean(),
+});
+
+export const HealthChildSchema = z.object({
+  student: z.object({ id: z.uuid(), firstName: z.string() }),
+  /** Null when the school has no health details yet. */
+  profile: HealthParentProfileSchema.nullable(),
+  suggestion: HealthChildSuggestionSchema.nullable(),
+});
+export type HealthChild = z.infer<typeof HealthChildSchema>;
+
+const SuggestionRowSchema = z.object({
+  id: z.uuid(),
+  student: z.object({ id: z.uuid(), name: z.string(), classLabel: z.string().nullable() }),
+  fields: z.array(ParentFieldSchema),
+  status: z.enum(HEALTH_SUGGESTION_STATUSES),
+  askedBy: z.string().nullable(),
+  askedAt: z.iso.datetime({ offset: true }),
+  decidedBy: z.string().nullable(),
+  decidedAt: z.iso.datetime({ offset: true }).nullable(),
+  declineReason: z.string().nullable(),
+});
+export type HealthSuggestionRow = z.infer<typeof SuggestionRowSchema>;
+
+export const HealthSuggestionListSchema = z.object({
+  pending: z.array(SuggestionRowSchema),
+  /** Decided in the last 30 days, newest first. */
+  decided: z.array(SuggestionRowSchema),
+});
+export type HealthSuggestionList = z.infer<typeof HealthSuggestionListSchema>;
+
+export const HealthSuggestionDetailSchema = SuggestionRowSchema.extend({
+  note: z.string().nullable(),
+  changes: z.array(
+    z.object({
+      field: ParentFieldSchema,
+      now: z.string().nullable(),
+      suggested: z.string().nullable(),
+    }),
+  ),
+  canAccept: z.boolean(),
+});
+export type HealthSuggestionDetail = z.infer<typeof HealthSuggestionDetailSchema>;
+
+export const HealthDeclineSchema = z.object({
+  reason: z
+    .string()
+    .trim()
+    .transform((x) => x.replace(/\s+/g, ' '))
+    .pipe(z.string().min(3, 'At least 3 characters').max(200, 'Up to 200 characters')),
+});

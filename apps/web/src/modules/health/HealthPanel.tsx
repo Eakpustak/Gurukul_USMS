@@ -1,3 +1,4 @@
+import { Link } from '@tanstack/react-router';
 import { HeartPulse, Lock, Pencil } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import type { HealthProfile, HealthProfileField, HealthStudent } from '@usms/shared';
@@ -69,6 +70,18 @@ export default function HealthPanel({ studentId }: StudentPanelProps) {
         ) : null}
       </div>
       <div className="flex flex-col gap-4 px-5 py-4 text-sm">
+        {d.pendingSuggestionId ? (
+          <p className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-warning/30 bg-warning/10 px-3 py-2 text-warning">
+            Parents suggested changes to this record.
+            <Link
+              to={'/student-health/suggestions' as string}
+              search={{ open: d.pendingSuggestionId } as never}
+              className="font-medium underline"
+            >
+              Review
+            </Link>
+          </p>
+        ) : null}
         {nothing ? (
           <p className="text-muted">
             {d.level === 'full' ? 'No health details recorded yet.' : 'No health alert.'}

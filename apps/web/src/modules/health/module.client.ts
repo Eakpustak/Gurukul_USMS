@@ -19,7 +19,20 @@ export default defineClientModule({
       permission: HEALTH_PERMISSIONS.alertRead,
       component: () => import('./routes/HealthAlertsPage'),
     },
+    {
+      path: '/student-health/suggestions',
+      title: 'Parent suggestions',
+      permission: HEALTH_PERMISSIONS.suggestionReview,
+      component: () => import('./routes/SuggestionsPage'),
+    },
   ],
+  childCards: {
+    'health.child': {
+      order: 60,
+      permission: HEALTH_PERMISSIONS.childRead,
+      component: () => import('./ChildHealthCard'),
+    },
+  },
   widgets: {},
   studentPanels: {
     'health.profile': {
@@ -29,6 +42,12 @@ export default defineClientModule({
     },
   },
   commands: [
+    {
+      id: 'health.suggestions',
+      label: 'Parent suggestions (health)',
+      to: '/student-health/suggestions',
+      permission: HEALTH_PERMISSIONS.suggestionReview,
+    },
     {
       id: 'health.alerts',
       label: 'Health alerts',

@@ -32378,6 +32378,7 @@ export interface paths {
                             updatedAt: string | null;
                             updatedBy: string | null;
                             canEdit: boolean;
+                            pendingSuggestionId: string | null;
                         };
                     };
                 };
@@ -32440,12 +32441,525 @@ export interface paths {
                             updatedAt: string | null;
                             updatedBy: string | null;
                             canEdit: boolean;
+                            pendingSuggestionId: string | null;
                         };
                     };
                 };
             };
         };
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/health/children/{studentId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A parent's view of their child's health record (flag health.parent_view) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    studentId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            student: {
+                                /** Format: uuid */
+                                id: string;
+                                firstName: string;
+                            };
+                            profile: {
+                                alert: string | null;
+                                emergency: string | null;
+                                allergies: string | null;
+                                conditions: string | null;
+                                medicines: string | null;
+                                diet: string | null;
+                                doctorName: string | null;
+                                doctorPhone: string | null;
+                            } | null;
+                            suggestion: {
+                                /** Format: uuid */
+                                id: string;
+                                /** @enum {string} */
+                                status: "pending" | "accepted" | "declined" | "withdrawn";
+                                fields: ("alert" | "emergency" | "allergies" | "conditions" | "medicines" | "diet" | "doctorName" | "doctorPhone")[];
+                                /** Format: date-time */
+                                askedAt: string;
+                                decidedAt: string | null;
+                                declineReason: string | null;
+                                mine: boolean;
+                            } | null;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/health/children/{studentId}/suggestions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Suggest changes to the child's health record for the school nurse */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    studentId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        alert?: string | null;
+                        emergency?: string | null;
+                        allergies?: string | null;
+                        conditions?: string | null;
+                        medicines?: string | null;
+                        diet?: string | null;
+                        doctorName?: string | null;
+                        doctorPhone?: string | null;
+                        note?: string | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            student: {
+                                /** Format: uuid */
+                                id: string;
+                                firstName: string;
+                            };
+                            profile: {
+                                alert: string | null;
+                                emergency: string | null;
+                                allergies: string | null;
+                                conditions: string | null;
+                                medicines: string | null;
+                                diet: string | null;
+                                doctorName: string | null;
+                                doctorPhone: string | null;
+                            } | null;
+                            suggestion: {
+                                /** Format: uuid */
+                                id: string;
+                                /** @enum {string} */
+                                status: "pending" | "accepted" | "declined" | "withdrawn";
+                                fields: ("alert" | "emergency" | "allergies" | "conditions" | "medicines" | "diet" | "doctorName" | "doctorPhone")[];
+                                /** Format: date-time */
+                                askedAt: string;
+                                decidedAt: string | null;
+                                declineReason: string | null;
+                                mine: boolean;
+                            } | null;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/health/children/{studentId}/suggestions/{id}/withdraw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Withdraw your waiting suggestion */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    studentId: string;
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            student: {
+                                /** Format: uuid */
+                                id: string;
+                                firstName: string;
+                            };
+                            profile: {
+                                alert: string | null;
+                                emergency: string | null;
+                                allergies: string | null;
+                                conditions: string | null;
+                                medicines: string | null;
+                                diet: string | null;
+                                doctorName: string | null;
+                                doctorPhone: string | null;
+                            } | null;
+                            suggestion: {
+                                /** Format: uuid */
+                                id: string;
+                                /** @enum {string} */
+                                status: "pending" | "accepted" | "declined" | "withdrawn";
+                                fields: ("alert" | "emergency" | "allergies" | "conditions" | "medicines" | "diet" | "doctorName" | "doctorPhone")[];
+                                /** Format: date-time */
+                                askedAt: string;
+                                decidedAt: string | null;
+                                declineReason: string | null;
+                                mine: boolean;
+                            } | null;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/health/suggestions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Parents’ suggestions: waiting, and decided in the last 30 days */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            pending: {
+                                /** Format: uuid */
+                                id: string;
+                                student: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                    classLabel: string | null;
+                                };
+                                fields: ("alert" | "emergency" | "allergies" | "conditions" | "medicines" | "diet" | "doctorName" | "doctorPhone")[];
+                                /** @enum {string} */
+                                status: "pending" | "accepted" | "declined" | "withdrawn";
+                                askedBy: string | null;
+                                /** Format: date-time */
+                                askedAt: string;
+                                decidedBy: string | null;
+                                decidedAt: string | null;
+                                declineReason: string | null;
+                            }[];
+                            decided: {
+                                /** Format: uuid */
+                                id: string;
+                                student: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                    classLabel: string | null;
+                                };
+                                fields: ("alert" | "emergency" | "allergies" | "conditions" | "medicines" | "diet" | "doctorName" | "doctorPhone")[];
+                                /** @enum {string} */
+                                status: "pending" | "accepted" | "declined" | "withdrawn";
+                                askedBy: string | null;
+                                /** Format: date-time */
+                                askedAt: string;
+                                decidedBy: string | null;
+                                decidedAt: string | null;
+                                declineReason: string | null;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/health/suggestions/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One suggestion: now and suggested for each changed field (logged as a view) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            student: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                classLabel: string | null;
+                            };
+                            fields: ("alert" | "emergency" | "allergies" | "conditions" | "medicines" | "diet" | "doctorName" | "doctorPhone")[];
+                            /** @enum {string} */
+                            status: "pending" | "accepted" | "declined" | "withdrawn";
+                            askedBy: string | null;
+                            /** Format: date-time */
+                            askedAt: string;
+                            decidedBy: string | null;
+                            decidedAt: string | null;
+                            declineReason: string | null;
+                            note: string | null;
+                            changes: {
+                                /** @enum {string} */
+                                field: "alert" | "emergency" | "allergies" | "conditions" | "medicines" | "diet" | "doctorName" | "doctorPhone";
+                                now: string | null;
+                                suggested: string | null;
+                            }[];
+                            canAccept: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/health/suggestions/{id}/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Accept: the changed fields go into the health record; parents told */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            pending: {
+                                /** Format: uuid */
+                                id: string;
+                                student: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                    classLabel: string | null;
+                                };
+                                fields: ("alert" | "emergency" | "allergies" | "conditions" | "medicines" | "diet" | "doctorName" | "doctorPhone")[];
+                                /** @enum {string} */
+                                status: "pending" | "accepted" | "declined" | "withdrawn";
+                                askedBy: string | null;
+                                /** Format: date-time */
+                                askedAt: string;
+                                decidedBy: string | null;
+                                decidedAt: string | null;
+                                declineReason: string | null;
+                            }[];
+                            decided: {
+                                /** Format: uuid */
+                                id: string;
+                                student: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                    classLabel: string | null;
+                                };
+                                fields: ("alert" | "emergency" | "allergies" | "conditions" | "medicines" | "diet" | "doctorName" | "doctorPhone")[];
+                                /** @enum {string} */
+                                status: "pending" | "accepted" | "declined" | "withdrawn";
+                                askedBy: string | null;
+                                /** Format: date-time */
+                                askedAt: string;
+                                decidedBy: string | null;
+                                decidedAt: string | null;
+                                declineReason: string | null;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/health/suggestions/{id}/decline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Decline with a reason the parents see */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        reason: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            pending: {
+                                /** Format: uuid */
+                                id: string;
+                                student: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                    classLabel: string | null;
+                                };
+                                fields: ("alert" | "emergency" | "allergies" | "conditions" | "medicines" | "diet" | "doctorName" | "doctorPhone")[];
+                                /** @enum {string} */
+                                status: "pending" | "accepted" | "declined" | "withdrawn";
+                                askedBy: string | null;
+                                /** Format: date-time */
+                                askedAt: string;
+                                decidedBy: string | null;
+                                decidedAt: string | null;
+                                declineReason: string | null;
+                            }[];
+                            decided: {
+                                /** Format: uuid */
+                                id: string;
+                                student: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                    classLabel: string | null;
+                                };
+                                fields: ("alert" | "emergency" | "allergies" | "conditions" | "medicines" | "diet" | "doctorName" | "doctorPhone")[];
+                                /** @enum {string} */
+                                status: "pending" | "accepted" | "declined" | "withdrawn";
+                                askedBy: string | null;
+                                /** Format: date-time */
+                                askedAt: string;
+                                decidedBy: string | null;
+                                decidedAt: string | null;
+                                declineReason: string | null;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;

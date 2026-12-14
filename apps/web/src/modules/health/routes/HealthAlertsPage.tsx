@@ -5,6 +5,7 @@ import { Badge, Card, EmptyState, ErrorState, Skeleton, cn, inputClass } from '@
 import { ApiError } from '../../../lib/api';
 import { useCan } from '../../../lib/bootstrap';
 import { useHealthAlerts } from '../api';
+import { HealthTabs } from './HealthTabs';
 
 /** A section's children with their health alerts and emergency steps (health.md slice 1). */
 export default function HealthAlertsPage() {
@@ -45,6 +46,7 @@ export default function HealthAlertsPage() {
           </label>
         ) : null}
       </header>
+      <HealthTabs />
 
       {q.isError ? (
         <Card>

@@ -11,6 +11,7 @@ import {
 import type { PlatformContext } from '../../../platform/context.js';
 import { auditMeta } from '../../../platform/http/meta.js';
 import { healthService } from '../services/health.service.js';
+import { suggestionsRoutes } from './suggestions.routes.js';
 
 /** Children's health profiles and alerts (health.md slice 1). */
 export async function healthRoutes(app: FastifyInstance, ctx: PlatformContext) {
@@ -65,4 +66,6 @@ export async function healthRoutes(app: FastifyInstance, ctx: PlatformContext) {
     },
     (req) => svc.put(req.principal!, req.params.studentId, req.body, auditMeta(req)),
   );
+
+  await suggestionsRoutes(app, ctx);
 }

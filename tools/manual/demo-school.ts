@@ -189,6 +189,7 @@ export async function seedDemoSchool(databaseUrl: string, filesDir: string) {
             'exams.parent_results',
             'exams.parent_hall_tickets',
             'communication.messages',
+            'health.parent_view',
           ],
         },
       },
@@ -1765,6 +1766,19 @@ export async function seedDemoSchool(databaseUrl: string, filesDir: string) {
           medicines: 'Insulin at home, morning and night',
         });
       if (c) await api('nurse', 'PUT', `/health/students/${c}`, { diet: 'Vegetarian' });
+      // Health (slice 2): Aarav's parent tells the nurse about a new allergy.
+      await api('parent', 'POST', `/health/children/${a}/suggestions`, {
+        alert: 'Severe peanut allergy — EpiPen in the front pocket of his bag',
+        emergency:
+          'Give the EpiPen in the outer thigh, then call 108.\nTell the office to ring his mother.',
+        allergies: 'Peanuts, cashews, sesame',
+        conditions: 'Mild asthma (exercise)',
+        medicines: 'Salbutamol inhaler before games',
+        diet: 'No nuts or sesame; checks his tiffin with the teacher on trip days',
+        doctorName: 'Dr. Sangeeta Pradhan',
+        doctorPhone: '0674 254 1180',
+        note: 'Allergy test at the clinic last week found sesame too.',
+      });
     });
 
     // Let after-commit work (notifications) finish.

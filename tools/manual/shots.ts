@@ -282,6 +282,19 @@ const SHOTS: Shot[] = [
     act: () => `await wait(600); await scrollTo('Health');`,
   },
   {
+    name: 'health-suggestions',
+    who: 'nurse',
+    path: () => '/student-health/suggestions',
+    act: () => `await clickFirst('main ul button'); await wait(900);`,
+  },
+  {
+    name: 'parent-health',
+    who: 'parent',
+    phone: true,
+    path: () => '/family',
+    act: () => `await scrollTo('What the school knows');`,
+  },
+  {
     name: 'visitor-pickup',
     who: 'office',
     path: (c) => `/visitors/pickup?student=${c.ids.aarav}`,
