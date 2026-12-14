@@ -1,15 +1,19 @@
 import { Link, useNavigate, useSearch } from '@tanstack/react-router';
-import { BookCopy, Plus, Search, Settings2 } from 'lucide-react';
+import { BookCopy, Plus, Search, Settings2, Upload } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Button, Card, EmptyState, ErrorState, Input, Skeleton } from '@usms/ui';
 import { ApiError } from '../../../lib/api';
+import { useCan } from '../../../lib/bootstrap';
 import { useBookTitles } from '../api';
 import { AddBookDialog, LoanRulesDialog } from '../BookDialogs';
 import { LibraryTabs } from './LibraryTabs';
 
 /** The catalogue: search books, see copies on the shelf, add a book (slice 1). */
+const IMPORT: string = '/library-books/import';
+
 export default function CatalogPage() {
   const navigate = useNavigate();
+  const canImport = useCan('data-tools:import:create');
   const search = useSearch({ strict: false }) as { q?: string; page?: number; add?: string };
   const [rules, setRules] = useState(false);
   const [text, setText] = useState(search.q ?? '');
@@ -46,6 +50,13 @@ export default function CatalogPage() {
           <Button variant="outline" onClick={() => setRules(true)}>
             <Settings2 aria-hidden /> Loan rules
           </Button>
+          {d?.canManage && canImport ? (
+            <Button asChild variant="outline">
+              <Link to={IMPORT}>
+                <Upload aria-hidden /> Import
+              </Link>
+            </Button>
+          ) : null}
           {d?.canManage ? (
             <Button variant="primary" onClick={() => go({ q: q || undefined, add: '1' })}>
               <Plus aria-hidden /> Add a book

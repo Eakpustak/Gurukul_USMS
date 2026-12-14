@@ -310,6 +310,19 @@ const SHOTS: Shot[] = [
   },
   { name: 'library-overdue', who: 'librarian', path: () => '/library-books/loans?view=overdue' },
   {
+    name: 'library-fine',
+    who: 'librarian',
+    path: () => '/library-books/loans?view=overdue',
+    act: () => `await clickFirst('[aria-label^="Return "]'); await wait(800);`,
+  },
+  {
+    name: 'parent-library-books',
+    who: 'parent',
+    phone: true,
+    path: () => '/family',
+    act: () => `await scrollTo('Library books');`,
+  },
+  {
     name: 'visitor-pickup',
     who: 'office',
     path: (c) => `/visitors/pickup?student=${c.ids.aarav}`,

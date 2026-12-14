@@ -9,11 +9,14 @@ import {
   type LibraryIssue,
   type LibraryLoan,
   type LibraryLoans,
+  type LibraryLost,
+  type LibraryReturn,
   type LibrarySettings,
 } from '@usms/shared';
 import type { AuditRequestMeta, PlatformContext, Principal } from '../../../platform/context.js';
 import { AppError, errors } from '../../../platform/errors/index.js';
 import { schoolDays } from '../../core-settings/index.js';
+import { raiseCharge } from '../../fees/index.js';
 import { findActiveStaff, staffCards } from '../../staff/index.js';
 import { findActiveStudents, placements, studentWithGuardians } from '../../students/index.js';
 import { libraryBooksRepo as repo } from '../repo/library-books.repo.js';
@@ -27,6 +30,17 @@ const day = (s: string) => new Date(`${s}T00:00:00Z`);
 const addDays = (s: string, n: number) => ymd(new Date(day(s).getTime() + n * DAY));
 const between = (from: string, to: string) =>
   Math.round((day(to).getTime() - day(from).getTime()) / DAY);
+
+/** Late fine: per calendar day, capped at the copy's price (or the school's cap), §13 (2). */
+export const fineFor = (
+  rules: LibrarySettings,
+  daysLate: number,
+  pricePaise: number | null,
+): number => {
+  const raw = daysLate * rules.finePerDayPaise;
+  const cap = pricePaise ?? rules.fineCapPaise;
+  return cap === null ? raw : Math.min(raw, cap);
+};
 
 const conflict = (reason: string, detail: string, extra: Record<string, unknown> = {}) =>
   new AppError('CONFLICT', 409, detail, { reason, ...extra });
@@ -42,6 +56,9 @@ export function loansService(ctx: PlatformContext) {
           staffBooks: s.staffBooks,
           staffDays: s.staffDays,
           maxRenewals: s.maxRenewals,
+          finePerDayPaise: s.finePerDayPaise,
+          fineCapPaise: s.fineCapPaise,
+          lostAmountPaise: s.lostAmountPaise,
         }
       : LIBRARY_DEFAULT_SETTINGS;
   }
@@ -99,6 +116,17 @@ export function loansService(ctx: PlatformContext) {
         renewals: r.renewals,
         daysLate,
         canRenew: !returned && daysLate === 0 && r.renewals < rules.maxRenewals,
+        outcome: r.outcome as LibraryLoan['outcome'],
+        finePaise: returned
+          ? r.finePaise
+          : r.studentId
+            ? fineFor(rules, daysLate, r.copy.pricePaise)
+            : 0,
+        fineWaivedReason: r.fineWaivedReason,
+        fineCharged: r.fineDueId !== null,
+        chargePaise: r.chargePaise,
+        chargeWaivedReason: r.chargeWaivedReason,
+        chargeCharged: r.chargeDueId !== null,
       };
     });
   }
@@ -109,7 +137,12 @@ export function loansService(ctx: PlatformContext) {
     return (await views([r]))[0]!;
   }
 
+  const feesOn = () => ctx.registry.isEnabled('fees');
+
   const svc = {
+    /** The loan rules as they stand (defaults until the principal saves them). */
+    rules: () => settings(),
+
     async getSettings(who: Principal) {
       return { ...(await settings()), canManage: who.permissions.has(P.settingsManage) };
     },
@@ -256,16 +289,41 @@ export function loansService(ctx: PlatformContext) {
     },
 
     /** Takes a book back today; the days late are shown (fines arrive with slice 3). */
-    async return(id: string, meta: AuditRequestMeta) {
+    /**
+     * Takes a book back today. A student's late fine (§13 (2)) goes on their fee ledger as
+     * "Library late fine" unless waived with a reason; staff are never fined.
+     */
+    async return(who: Principal, id: string, body: LibraryReturn, meta: AuditRequestMeta) {
       const l = await repo.loan(ctx.db, id);
       if (!l) throw errors.notFound('Loan');
       if (l.returnedOn) throw conflict('returned', 'This book was already returned.');
+      const [v] = await views([l]);
+      const fine = v!.finePaise;
+      const waive = fine > 0 ? (body.waiveFine ?? null) : null;
+      if (waive && !who.permissions.has(P.fineWaive)) throw errors.forbidden(P.fineWaive);
       const today = todayIst();
       await ctx.db.$transaction(async (tx) => {
-        if (
-          !(await repo.updateOpenLoan(tx, id, { returnedOn: day(today), returnedBy: meta.actorId }))
-        )
-          throw conflict('returned', 'This book was already returned.');
+        let fineDueId: string | null = null;
+        if (fine > 0 && !waive && l.studentId && feesOn()) {
+          const due = await raiseCharge(ctx, tx, {
+            studentId: l.studentId,
+            name: 'Library late fine',
+            amountPaise: fine,
+            description: `Library late fine: ${l.copy.title.title} (${l.copy.accessionNo}), ${v!.daysLate} ${v!.daysLate === 1 ? 'day' : 'days'} late`,
+            actorId: meta.actorId,
+          });
+          fineDueId = due?.dueId ?? null;
+        }
+        const closed = await repo.updateOpenLoan(tx, id, {
+          returnedOn: day(today),
+          returnedBy: meta.actorId,
+          outcome: 'returned',
+          finePaise: fine,
+          fineWaivedReason: waive,
+          fineWaivedBy: waive ? meta.actorId : null,
+          fineDueId,
+        });
+        if (!closed) throw conflict('returned', 'This book was already returned.');
         await repo.moveCopy(tx, l.copyId, 'issued', {
           status: 'available',
           updatedBy: meta.actorId,
@@ -276,14 +334,86 @@ export function loansService(ctx: PlatformContext) {
           entityId: id,
           after: {
             accessionNo: l.copy.accessionNo,
-            daysLate: Math.max(0, between(ymd(l.dueOn), today)),
+            daysLate: v!.daysLate,
+            finePaise: fine,
+            fineWaived: waive,
+            fineDueId,
           },
         });
       });
       return loanView(id);
     },
 
-    /** One more loan period from today, if not overdue and renewals are left. */
+    /**
+     * A copy lost, or returned damaged beyond use (§13 (3)): the loan closes, the copy leaves the
+     * stock, and a student is charged the copy's price (or the school's amount) as "Library book
+     * lost / damaged" unless the principal waives it. Staff are recorded, not charged.
+     */
+    async lost(who: Principal, id: string, body: LibraryLost, meta: AuditRequestMeta) {
+      const l = await repo.loan(ctx.db, id);
+      if (!l) throw errors.notFound('Loan');
+      if (l.returnedOn) throw conflict('returned', 'This loan is already closed.');
+      const waive = body.waiveCharge ?? null;
+      if (waive && !who.permissions.has(P.chargeWaive)) throw errors.forbidden(P.chargeWaive);
+      const rules = await settings();
+      const price = l.studentId ? (l.copy.pricePaise ?? rules.lostAmountPaise) : 0;
+      if (price === null)
+        throw conflict(
+          'no_price',
+          `Copy ${l.copy.accessionNo} has no price and the school has no amount for lost books. Add the copy's price first.`,
+        );
+      const today = todayIst();
+      const what = body.kind === 'lost' ? 'lost' : 'damaged';
+      await ctx.db.$transaction(async (tx) => {
+        let chargeDueId: string | null = null;
+        if (price > 0 && !waive && l.studentId && feesOn()) {
+          const due = await raiseCharge(ctx, tx, {
+            studentId: l.studentId,
+            name: `Library book ${what}`,
+            amountPaise: price,
+            description: `Library book ${what}: ${l.copy.title.title} (${l.copy.accessionNo})`,
+            actorId: meta.actorId,
+          });
+          chargeDueId = due?.dueId ?? null;
+        }
+        const closed = await repo.updateOpenLoan(tx, id, {
+          returnedOn: day(today),
+          returnedBy: meta.actorId,
+          outcome: body.kind,
+          chargePaise: price,
+          chargeWaivedReason: waive,
+          chargeWaivedBy: waive ? meta.actorId : null,
+          chargeDueId,
+        });
+        if (!closed) throw conflict('returned', 'This loan is already closed.');
+        await repo.moveCopy(
+          tx,
+          l.copyId,
+          'issued',
+          body.kind === 'lost'
+            ? { status: 'lost', updatedBy: meta.actorId }
+            : {
+                status: 'withdrawn',
+                withdrawnOn: day(today),
+                withdrawnReason: 'Returned damaged beyond use',
+                updatedBy: meta.actorId,
+              },
+        );
+        await ctx.audit.record(tx, meta, {
+          action: `library-books.loan.${body.kind}`,
+          entity: 'lbk_loan',
+          entityId: id,
+          after: {
+            accessionNo: l.copy.accessionNo,
+            chargePaise: price,
+            chargeWaived: waive,
+            chargeDueId,
+          },
+        });
+      });
+      return loanView(id);
+    },
+
     async renew(id: string, meta: AuditRequestMeta) {
       const [v] = await views([(await repo.loan(ctx.db, id)) ?? throwNotFound()]);
       if (v!.returnedOn) throw conflict('returned', 'This book was already returned.');

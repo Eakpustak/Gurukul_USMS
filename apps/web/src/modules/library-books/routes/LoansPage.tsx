@@ -1,6 +1,6 @@
 import { Link, useNavigate, useSearch } from '@tanstack/react-router';
 import { BookCheck } from 'lucide-react';
-import { LIBRARY_BOOKS_PERMISSIONS as P } from '@usms/shared';
+import { LIBRARY_BOOKS_PERMISSIONS as P, formatPaise, type LibraryLoan } from '@usms/shared';
 import { Badge, Button, Card, EmptyState, ErrorState, Skeleton, cn } from '@usms/ui';
 import { ApiError } from '../../../lib/api';
 import { useCan } from '../../../lib/bootstrap';
@@ -10,6 +10,20 @@ import { LoanRow, lateText } from './DeskPage';
 import { LibraryTabs } from './LibraryTabs';
 
 type View = 'out' | 'overdue' | 'returned';
+
+/** Fine or charge of a closed loan: charged on the fee ledger, or waived. */
+const moneyNote = (l: LibraryLoan) => {
+  const parts: string[] = [];
+  if (l.finePaise)
+    parts.push(
+      `fine ${formatPaise(l.finePaise)}${l.fineWaivedReason ? ' waived' : l.fineCharged ? ' charged' : ''}`,
+    );
+  if (l.chargePaise)
+    parts.push(
+      `${formatPaise(l.chargePaise)}${l.chargeWaivedReason ? ' waived' : l.chargeCharged ? ' charged' : ''}`,
+    );
+  return parts.length ? ` · ${parts.join(' · ')}` : '';
+};
 
 /** Books out (due first), overdue, and returned lately (slice 2). */
 export default function LoansPage() {
@@ -87,7 +101,7 @@ export default function LoansPage() {
                       {l.borrower.name}
                       {l.borrower.detail ? ` (${l.borrower.detail})` : ''} ·{' '}
                       {l.returnedOn
-                        ? `returned ${formatDate(l.returnedOn)}`
+                        ? `${l.outcome === 'lost' ? 'lost' : l.outcome === 'damaged' ? 'came back damaged' : 'returned'} ${formatDate(l.returnedOn)}${moneyNote(l)}`
                         : `due ${formatDate(l.dueOn)}`}
                     </span>
                   </span>

@@ -78,6 +78,12 @@ model LibrarySettings {
   staffBooks   Int      @map("staff_books")
   staffDays    Int      @map("staff_days")
   maxRenewals  Int      @map("max_renewals")
+  /// Late fine per calendar day in paise (0 = no fines), slice 3.
+  finePerDayPaise Int   @default(100) @map("fine_per_day_paise")
+  /// Most a late fine can be when the copy has no price (null = no cap).
+  fineCapPaise Int?     @map("fine_cap_paise")
+  /// Charged for a lost / damaged copy with no price (null = the copy needs a price), slice 4.
+  lostAmountPaise Int?  @map("lost_amount_paise")
   updatedBy    String?  @map("updated_by") @db.Uuid
   createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz
   updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz
@@ -101,6 +107,19 @@ model LibraryLoan {
   dueOn        DateTime        @map("due_on") @db.Date
   returnedOn   DateTime?       @map("returned_on") @db.Date
   renewals     Int             @default(0)
+  /// returned | lost | damaged once closed (slice 3–4).
+  outcome      String?
+  /// Late fine worked out at return (students only; 0 for staff).
+  finePaise    Int             @default(0) @map("fine_paise")
+  fineWaivedReason String?     @map("fine_waived_reason")
+  fineWaivedBy String?         @map("fine_waived_by") @db.Uuid
+  /// fees_dues id of the fine raised on the ledger (no FK: fees isn't shared kernel).
+  fineDueId    String?         @map("fine_due_id") @db.Uuid
+  /// Price charged for a lost / damaged copy (slice 4).
+  chargePaise  Int             @default(0) @map("charge_paise")
+  chargeWaivedReason String?   @map("charge_waived_reason")
+  chargeWaivedBy String?       @map("charge_waived_by") @db.Uuid
+  chargeDueId  String?         @map("charge_due_id") @db.Uuid
   issuedBy     String?         @map("issued_by") @db.Uuid
   returnedBy   String?         @map("returned_by") @db.Uuid
   createdAt    DateTime        @default(now()) @map("created_at") @db.Timestamptz

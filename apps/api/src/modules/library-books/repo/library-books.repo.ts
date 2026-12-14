@@ -190,6 +190,55 @@ export const libraryBooksRepo = {
     const r = await tx.libraryLoan.updateMany({ where: { id, returnedOn: null }, data });
     return r.count === 1;
   },
+
+  // ---------- slice 5 ----------
+  /** A child's loans out, and those closed since `since` (newest first, up to 5). */
+  async childLoans(db: Q, studentId: string, since: Date) {
+    const [out, recent] = await Promise.all([
+      db.libraryLoan.findMany({
+        where: { studentId, returnedOn: null },
+        include: loanInclude,
+        orderBy: { dueOn: 'asc' },
+      }),
+      db.libraryLoan.findMany({
+        where: { studentId, returnedOn: { gte: since } },
+        include: loanInclude,
+        orderBy: [{ returnedOn: 'desc' }, { id: 'desc' }],
+        take: 5,
+      }),
+    ]);
+    return { out, recent };
+  },
+  /** Loans still out whose due date is before `today`. */
+  overdueOpen(db: Q, today: Date) {
+    return db.libraryLoan.findMany({
+      where: { returnedOn: null, dueOn: { lt: today } },
+      include: loanInclude,
+      orderBy: { dueOn: 'asc' },
+    });
+  },
+  /** Which of these accession numbers are taken. */
+  async takenIn(db: Q, nos: number[]) {
+    if (!nos.length) return new Set<number>();
+    const rows = await db.libraryBookCopy.findMany({
+      where: { accessionNo: { in: nos } },
+      select: { accessionNo: true },
+    });
+    return new Set(rows.map((r) => r.accessionNo));
+  },
+  /** Titles with these ISBNs or exact titles (case aside), to add imported copies to. */
+  titlesMatching(db: Q, isbns: string[], names: string[]) {
+    if (!isbns.length && !names.length) return Promise.resolve([]);
+    return db.libraryBookTitle.findMany({
+      where: {
+        OR: [
+          ...(isbns.length ? [{ isbn: { in: isbns } }] : []),
+          ...names.map((n) => ({ title: { equals: n, mode: 'insensitive' as const } })),
+        ],
+      },
+      select: { id: true, title: true, authors: true, isbn: true },
+    });
+  },
 };
 
 const loanInclude = {
@@ -197,6 +246,7 @@ const loanInclude = {
     select: {
       id: true,
       accessionNo: true,
+      pricePaise: true,
       title: { select: { id: true, title: true, authors: true } },
     },
   },

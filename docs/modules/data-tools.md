@@ -17,7 +17,7 @@ Bring a school's existing class lists in from Excel or CSV safely: download a te
 ## 3. Scope
 
 **In (0.1.0):** students import from `.xlsx` and `.csv` (≤ 2 MB, ≤ 2,000 rows), versioned template (`students-v1`), header aliases, dry run, duplicate policy (skip / report), commit with re-validation and idempotency key, error report, job history, expiry and purge.
-**Done since:** staff import (`/staff/import`, matched by employee code). Fee opening balances (`/fees/opening-balances/import`, entity `fee_opening_balances`, fees slice 16): committing makes a batch the principal approves in fees, not records directly.
+**Done since:** staff import (`/staff/import`, matched by employee code). Fee opening balances (`/fees/opening-balances/import`, entity `fee_opening_balances`, fees slice 16): committing makes a batch the principal approves in fees, not records directly. Library books (`/library-books/import`, entity `library_books`, library-books slice 5): one row per copy, rows grouped into books by ISBN or title + author.
 **Next:** manual column mapping, guardians-only imports, exports (filtered CSV/XLSX with scope and sensitive-field rules), background processing (pg-boss) for bigger files, "retry failed rows".
 **Out (spec):** payments, exam results and attendance corrections are never bulk-imported generically.
 

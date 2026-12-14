@@ -12,6 +12,8 @@ export { transferDues } from './services/transfer.js';
 /** What a student paid in a period, by fee head (a fee certificate, certificates.md §13 (21)). */
 export { feesPaid, type FeesPaid } from './services/fees-paid.js';
 export type { Origins } from './services/online.service.js';
+/** A one-off charge raised under another module's rules (library fines, lost books). */
+export { raiseCharge, type RaiseChargeInput } from './services/charges.js';
 
 /** Each student's waiting or approved RTE concession in a year (rte.md §13 (1)). */
 export function rteConcessions(ctx: PlatformContext, yearId: string, studentIds: string[]) {

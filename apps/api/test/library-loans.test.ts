@@ -132,13 +132,22 @@ describe('library books — issue desk (slice 2)', () => {
       maxRenewals: 1,
       canManage: false,
     });
-    const body = { studentBooks: 2, studentDays: 14, staffBooks: 3, staffDays: 30, maxRenewals: 1 };
+    const body = {
+      studentBooks: 2,
+      studentDays: 14,
+      staffBooks: 3,
+      staffDays: 30,
+      maxRenewals: 1,
+      finePerDayPaise: 100,
+      fineCapPaise: null,
+      lostAmountPaise: null,
+    };
     await ok(api('PUT', '/library-books/settings', librarian, body), 403);
     expect((await ok(api('PUT', '/library-books/settings', principal, body))).staffBooks).toBe(3);
   });
 
   it('finds students and staff together', async () => {
-    const r = await ok(api('GET', '/library-books/borrowers?q=ravi', librarian));
+    const r = await ok(api('GET', '/library-books/borrowers?q=nayak', librarian));
     expect(r.data).toEqual([
       expect.objectContaining({ kind: 'staff', id: ravi, name: 'Ravi Nayak' }),
     ]);
@@ -224,16 +233,29 @@ describe('library books — issue desk (slice 2)', () => {
     expect(overdue.counts).toEqual({ out: 3, overdue: 1 });
 
     // Returned 3 days late: the copy is back on the shelf.
-    const back = await ok(api('POST', `/library-books/loans/${l.id}/return`, librarian));
-    expect(back).toMatchObject({ returnedOn: TODAY, daysLate: 3, canRenew: false });
-    await ok(api('POST', `/library-books/loans/${l.id}/return`, librarian), 409);
+    // Staff are never fined.
+    const back = await ok(api('POST', `/library-books/loans/${l.id}/return`, librarian, {}));
+    expect(back).toMatchObject({
+      returnedOn: TODAY,
+      daysLate: 3,
+      canRenew: false,
+      outcome: 'returned',
+      finePaise: 0,
+    });
+    await ok(api('POST', `/library-books/loans/${l.id}/return`, librarian, {}), 409);
     const look = await ok(api('GET', `/library-books/copies/by-accession/${acc[2]}`, librarian));
     expect(look).toMatchObject({ copy: { status: 'available', loan: null }, loan: null });
     expect((await ok(api('GET', '/library-books/loans?view=returned', librarian))).data[0].id).toBe(
       l.id,
     );
     const audits = await t.db.auditLog.findMany({
-      where: { action: { startsWith: 'library-books.loan.' } },
+      where: {
+        action: { startsWith: 'library-books.loan.' },
+        // Only this file's loans (audit rows outlive the reset between files).
+        entityId: {
+          in: (await t.db.libraryLoan.findMany({ select: { id: true } })).map((x) => x.id),
+        },
+      },
       select: { action: true },
     });
     expect(new Set(audits.map((a) => a.action))).toEqual(

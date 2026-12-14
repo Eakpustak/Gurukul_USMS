@@ -20644,7 +20644,8 @@
               "enum": [
                 "students",
                 "staff",
-                "fee_opening_balances"
+                "fee_opening_balances",
+                "library_books"
               ]
             },
             "in": "path",
@@ -20848,7 +20849,8 @@
                     "enum": [
                       "students",
                       "staff",
-                      "fee_opening_balances"
+                      "fee_opening_balances",
+                      "library_books"
                     ]
                   },
                   "fileName": {
@@ -105136,6 +105138,211 @@
         }
       }
     },
+    "/api/v1/library-books/children/{studentId}": {
+      "get": {
+        "summary": "A parent’s child: library books out and recently back",
+        "tags": [
+          "library-books"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "studentId",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "out": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "title": {
+                            "type": "string"
+                          },
+                          "accessionNo": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "issuedOn": {
+                            "type": "string",
+                            "format": "date",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                          },
+                          "dueOn": {
+                            "type": "string",
+                            "format": "date",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                          },
+                          "returnedOn": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "date",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "outcome": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "returned",
+                                  "lost",
+                                  "damaged"
+                                ]
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "daysLate": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "finePaise": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "title",
+                          "accessionNo",
+                          "issuedOn",
+                          "dueOn",
+                          "returnedOn",
+                          "outcome",
+                          "daysLate",
+                          "finePaise"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "recent": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "title": {
+                            "type": "string"
+                          },
+                          "accessionNo": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "issuedOn": {
+                            "type": "string",
+                            "format": "date",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                          },
+                          "dueOn": {
+                            "type": "string",
+                            "format": "date",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                          },
+                          "returnedOn": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "date",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "outcome": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "returned",
+                                  "lost",
+                                  "damaged"
+                                ]
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "daysLate": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "finePaise": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "title",
+                          "accessionNo",
+                          "issuedOn",
+                          "dueOn",
+                          "returnedOn",
+                          "outcome",
+                          "daysLate",
+                          "finePaise"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "finePerDayPaise": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": [
+                    "out",
+                    "recent",
+                    "finePerDayPaise"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/library-books/settings": {
       "get": {
         "summary": "Loan rules",
@@ -105175,6 +105382,35 @@
                       "minimum": 0,
                       "maximum": 5
                     },
+                    "finePerDayPaise": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 100000
+                    },
+                    "fineCapPaise": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 10000000
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "lostAmountPaise": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 10000000
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "canManage": {
                       "type": "boolean"
                     }
@@ -105185,6 +105421,9 @@
                     "staffBooks",
                     "staffDays",
                     "maxRenewals",
+                    "finePerDayPaise",
+                    "fineCapPaise",
+                    "lostAmountPaise",
                     "canManage"
                   ],
                   "additionalProperties": false
@@ -105230,6 +105469,35 @@
                     "type": "integer",
                     "minimum": 0,
                     "maximum": 5
+                  },
+                  "finePerDayPaise": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 100000
+                  },
+                  "fineCapPaise": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 10000000
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "lostAmountPaise": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 10000000
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   }
                 },
                 "required": [
@@ -105237,7 +105505,10 @@
                   "studentDays",
                   "staffBooks",
                   "staffDays",
-                  "maxRenewals"
+                  "maxRenewals",
+                  "finePerDayPaise",
+                  "fineCapPaise",
+                  "lostAmountPaise"
                 ]
               }
             }
@@ -105276,6 +105547,35 @@
                       "minimum": 0,
                       "maximum": 5
                     },
+                    "finePerDayPaise": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 100000
+                    },
+                    "fineCapPaise": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 10000000
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "lostAmountPaise": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 10000000
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "canManage": {
                       "type": "boolean"
                     }
@@ -105286,6 +105586,9 @@
                     "staffBooks",
                     "staffDays",
                     "maxRenewals",
+                    "finePerDayPaise",
+                    "fineCapPaise",
+                    "lostAmountPaise",
                     "canManage"
                   ],
                   "additionalProperties": false
@@ -105564,6 +105867,49 @@
                           },
                           "canRenew": {
                             "type": "boolean"
+                          },
+                          "outcome": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "returned",
+                                  "lost",
+                                  "damaged"
+                                ]
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "finePaise": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "fineWaivedReason": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "fineCharged": {
+                            "type": "boolean"
+                          },
+                          "chargePaise": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "chargeWaivedReason": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "chargeCharged": {
+                            "type": "boolean"
                           }
                         },
                         "required": [
@@ -105576,7 +105922,14 @@
                           "returnedOn",
                           "renewals",
                           "daysLate",
-                          "canRenew"
+                          "canRenew",
+                          "outcome",
+                          "finePaise",
+                          "fineWaivedReason",
+                          "fineCharged",
+                          "chargePaise",
+                          "chargeWaivedReason",
+                          "chargeCharged"
                         ],
                         "additionalProperties": false
                       }
@@ -105928,6 +106281,49 @@
                             },
                             "canRenew": {
                               "type": "boolean"
+                            },
+                            "outcome": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "returned",
+                                    "lost",
+                                    "damaged"
+                                  ]
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "finePaise": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            "fineWaivedReason": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "fineCharged": {
+                              "type": "boolean"
+                            },
+                            "chargePaise": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            "chargeWaivedReason": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "chargeCharged": {
+                              "type": "boolean"
                             }
                           },
                           "required": [
@@ -105940,7 +106336,14 @@
                             "returnedOn",
                             "renewals",
                             "daysLate",
-                            "canRenew"
+                            "canRenew",
+                            "outcome",
+                            "finePaise",
+                            "fineWaivedReason",
+                            "fineCharged",
+                            "chargePaise",
+                            "chargeWaivedReason",
+                            "chargeCharged"
                           ],
                           "additionalProperties": false
                         },
@@ -106137,6 +106540,49 @@
                           },
                           "canRenew": {
                             "type": "boolean"
+                          },
+                          "outcome": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "returned",
+                                  "lost",
+                                  "damaged"
+                                ]
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "finePaise": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "fineWaivedReason": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "fineCharged": {
+                            "type": "boolean"
+                          },
+                          "chargePaise": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "chargeWaivedReason": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "chargeCharged": {
+                            "type": "boolean"
                           }
                         },
                         "required": [
@@ -106149,7 +106595,14 @@
                           "returnedOn",
                           "renewals",
                           "daysLate",
-                          "canRenew"
+                          "canRenew",
+                          "outcome",
+                          "finePaise",
+                          "fineWaivedReason",
+                          "fineCharged",
+                          "chargePaise",
+                          "chargeWaivedReason",
+                          "chargeCharged"
                         ],
                         "additionalProperties": false
                       }
@@ -106376,6 +106829,49 @@
                     },
                     "canRenew": {
                       "type": "boolean"
+                    },
+                    "outcome": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "returned",
+                            "lost",
+                            "damaged"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "finePaise": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "fineWaivedReason": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "fineCharged": {
+                      "type": "boolean"
+                    },
+                    "chargePaise": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "chargeWaivedReason": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "chargeCharged": {
+                      "type": "boolean"
                     }
                   },
                   "required": [
@@ -106388,7 +106884,14 @@
                     "returnedOn",
                     "renewals",
                     "daysLate",
-                    "canRenew"
+                    "canRenew",
+                    "outcome",
+                    "finePaise",
+                    "fineWaivedReason",
+                    "fineCharged",
+                    "chargePaise",
+                    "chargeWaivedReason",
+                    "chargeCharged"
                   ],
                   "additionalProperties": false
                 }
@@ -106400,10 +106903,35 @@
     },
     "/api/v1/library-books/loans/{id}/return": {
       "post": {
-        "summary": "Take a book back today",
+        "summary": "Take a book back today; a student’s late fine goes on the fee ledger unless waived",
         "tags": [
           "library-books"
         ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "waiveFine": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      }
+                    }
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            }
+          }
+        },
         "parameters": [
           {
             "schema": {
@@ -106541,6 +107069,49 @@
                     },
                     "canRenew": {
                       "type": "boolean"
+                    },
+                    "outcome": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "returned",
+                            "lost",
+                            "damaged"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "finePaise": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "fineWaivedReason": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "fineCharged": {
+                      "type": "boolean"
+                    },
+                    "chargePaise": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "chargeWaivedReason": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "chargeCharged": {
+                      "type": "boolean"
                     }
                   },
                   "required": [
@@ -106553,7 +107124,257 @@
                     "returnedOn",
                     "renewals",
                     "daysLate",
-                    "canRenew"
+                    "canRenew",
+                    "outcome",
+                    "finePaise",
+                    "fineWaivedReason",
+                    "fineCharged",
+                    "chargePaise",
+                    "chargeWaivedReason",
+                    "chargeCharged"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/library-books/loans/{id}/lost": {
+      "post": {
+        "summary": "Mark a lent copy lost or returned damaged; a student is charged its price",
+        "tags": [
+          "library-books"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "lost",
+                      "damaged"
+                    ]
+                  },
+                  "waiveCharge": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                },
+                "required": [
+                  "kind"
+                ]
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "copy": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "accessionNo": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "accessionNo"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "book": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "title": {
+                          "type": "string"
+                        },
+                        "authors": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "title",
+                        "authors"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "borrower": {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "student",
+                            "staff"
+                          ]
+                        },
+                        "id": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "detail": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "id",
+                        "name",
+                        "detail"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "issuedOn": {
+                      "type": "string",
+                      "format": "date",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                    },
+                    "dueOn": {
+                      "type": "string",
+                      "format": "date",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                    },
+                    "returnedOn": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "renewals": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "daysLate": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "canRenew": {
+                      "type": "boolean"
+                    },
+                    "outcome": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "returned",
+                            "lost",
+                            "damaged"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "finePaise": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "fineWaivedReason": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "fineCharged": {
+                      "type": "boolean"
+                    },
+                    "chargePaise": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "chargeWaivedReason": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "chargeCharged": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "copy",
+                    "book",
+                    "borrower",
+                    "issuedOn",
+                    "dueOn",
+                    "returnedOn",
+                    "renewals",
+                    "daysLate",
+                    "canRenew",
+                    "outcome",
+                    "finePaise",
+                    "fineWaivedReason",
+                    "fineCharged",
+                    "chargePaise",
+                    "chargeWaivedReason",
+                    "chargeCharged"
                   ],
                   "additionalProperties": false
                 }
@@ -106706,6 +107527,49 @@
                     },
                     "canRenew": {
                       "type": "boolean"
+                    },
+                    "outcome": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "returned",
+                            "lost",
+                            "damaged"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "finePaise": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "fineWaivedReason": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "fineCharged": {
+                      "type": "boolean"
+                    },
+                    "chargePaise": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "chargeWaivedReason": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "chargeCharged": {
+                      "type": "boolean"
                     }
                   },
                   "required": [
@@ -106718,7 +107582,14 @@
                     "returnedOn",
                     "renewals",
                     "daysLate",
-                    "canRenew"
+                    "canRenew",
+                    "outcome",
+                    "finePaise",
+                    "fineWaivedReason",
+                    "fineCharged",
+                    "chargePaise",
+                    "chargeWaivedReason",
+                    "chargeCharged"
                   ],
                   "additionalProperties": false
                 }

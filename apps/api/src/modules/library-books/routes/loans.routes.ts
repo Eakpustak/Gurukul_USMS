@@ -13,11 +13,16 @@ import {
   LibraryLoanSchema,
   LibraryLoansQuerySchema,
   LibraryLoansSchema,
+  LibraryLostSchema,
+  LibraryReturnSchema,
   LibrarySettingsSchema,
   LibrarySettingsViewSchema,
+  ChildBooksSchema,
+  LIBRARY_BOOK_COLUMNS,
 } from '@usms/shared';
 import type { PlatformContext } from '../../../platform/context.js';
 import { auditMeta } from '../../../platform/http/meta.js';
+import { extrasService, OVERDUE_JOB } from '../services/extras.service.js';
 import { loansService } from '../services/loans.service.js';
 
 /** Loan rules and the issue desk (library-books.md slice 2). */
@@ -30,6 +35,34 @@ export async function loansRoutes(app: FastifyInstance, ctx: PlatformContext) {
     preValidation: [ctx.guards.requirePermission(perm)],
   });
   const id = z.object({ id: z.uuid() });
+  const extras = extrasService(ctx);
+
+  // Old stock from an Excel register through Data tools, one row per copy (slice 5).
+  ctx.imports.provide({
+    entity: 'library_books',
+    moduleKey: 'library-books',
+    permission: P.catalogManage,
+    templateVersion: 'library-books-v1',
+    columns: LIBRARY_BOOK_COLUMNS,
+    plan: (rows, onDuplicate) => extras.planImport(rows, onDuplicate),
+    commit: (rows, onDuplicate, meta, ref) => extras.commitImport(rows, onDuplicate, meta, ref),
+  });
+  // Overdue reminders in the app, 09:00 IST: first day late, then weekly (slice 5).
+  ctx.scheduler.daily(OVERDUE_JOB, 'library-books', (log) => extras.daily(log).then(() => {}));
+
+  r.get(
+    '/children/:studentId',
+    {
+      ...guard(P.childRead),
+      schema: {
+        tags,
+        summary: 'A parent’s child: library books out and recently back',
+        params: z.object({ studentId: z.uuid() }),
+        response: { 200: ChildBooksSchema },
+      },
+    },
+    (req) => extras.child(req.principal!, req.params.studentId),
+  );
 
   r.get(
     '/settings',
@@ -130,12 +163,29 @@ export async function loansRoutes(app: FastifyInstance, ctx: PlatformContext) {
       ...guard(P.loanManage),
       schema: {
         tags,
-        summary: 'Take a book back today',
+        summary:
+          'Take a book back today; a student’s late fine goes on the fee ledger unless waived',
         params: id,
+        body: LibraryReturnSchema.nullish(),
         response: { 200: LibraryLoanSchema },
       },
     },
-    (req) => svc.return(req.params.id, auditMeta(req)),
+    (req) => svc.return(req.principal!, req.params.id, req.body ?? {}, auditMeta(req)),
+  );
+
+  r.post(
+    '/loans/:id/lost',
+    {
+      ...guard(P.loanManage),
+      schema: {
+        tags,
+        summary: 'Mark a lent copy lost or returned damaged; a student is charged its price',
+        params: id,
+        body: LibraryLostSchema,
+        response: { 200: LibraryLoanSchema },
+      },
+    },
+    (req) => svc.lost(req.principal!, req.params.id, req.body, auditMeta(req)),
   );
 
   r.post(

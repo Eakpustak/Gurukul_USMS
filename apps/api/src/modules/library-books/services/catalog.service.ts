@@ -296,10 +296,12 @@ export function catalogService(ctx: PlatformContext) {
     async reinstate(who: Principal, id: string, meta: AuditRequestMeta) {
       const c = await repo.copy(ctx.db, id);
       if (!c) throw errors.notFound('Copy');
-      if (c.status !== 'withdrawn') throw errors.conflict('This copy isn’t withdrawn.');
+      // Withdrawn by mistake, or a lost copy that turned up (its charge stays on the ledger).
+      if (c.status !== 'withdrawn' && c.status !== 'lost')
+        throw errors.conflict('This copy isn’t withdrawn or lost.');
       await ctx.db.$transaction(async (tx) => {
         if (
-          !(await repo.moveCopy(tx, id, 'withdrawn', {
+          !(await repo.moveCopy(tx, id, c.status, {
             status: 'available',
             withdrawnOn: null,
             withdrawnReason: null,
@@ -311,7 +313,7 @@ export function catalogService(ctx: PlatformContext) {
           action: 'library-books.copy.reinstate',
           entity: 'lbk_copy',
           entityId: id,
-          before: { reason: c.withdrawnReason },
+          before: { status: c.status, reason: c.withdrawnReason },
           after: { accessionNo: c.accessionNo },
         });
       });

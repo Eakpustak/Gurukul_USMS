@@ -36,6 +36,8 @@ Type in the search box: part of the title, the author's name, the ISBN or an **a
 
 Click **Loan rules** on the Library books page to see how many books students and staff may have at once, for how many days, and how many times a book can be renewed. To start with: students 2 books for 14 days, staff 5 books for 30 days, and one renewal. The **principal** changes them.
 
+The same rules set the **late fine**: ₹1 for every day a student's book is late, to start with (0 means no fines). The fine is never more than the copy's price; for copies with no price you can set a **fine cap**. The **lost book amount** is what a student pays for a lost or damaged copy that has no price written down. Staff are never fined.
+
 If a due date falls on a holiday or a day the school is closed, it moves to the next day the school is open.
 
 ## Issuing a book
@@ -53,6 +55,10 @@ A book can't be issued when the borrower already has as many books as the rules 
 
 When a book comes back, click **Return** beside it on the borrower's card, or type its accession number under **Book returned?** on the issue desk: the app finds who has it. The book goes back on the shelf, and the app says how many days late it was.
 
+When a student's book is late, **Return** first shows the fine. Click **Return and charge**: the fine goes on the student's fees as **Library late fine**, and the family pays it at the fee counter with their other fees. If there is a good reason (the child was ill, say), tick **Waive the fine** and write why; nothing is charged and the reason is kept.
+
+![Returning a late book](../images/library-fine.png)
+
 To give a reader more time, click **Renew**: the book gets the full loan period again from today. A book can be renewed as many times as the loan rules allow, and not once it is overdue.
 
 ## Books out and overdue books
@@ -63,6 +69,30 @@ To give a reader more time, click **Renew**: the book gets the full loan period 
 
 On a book's page, each copy that is out shows who has it and when it is due.
 
-## Coming next
+## Lost and damaged books
 
-Late fines on the fee ledger, lost books, and a Library card in the parent app are on the way.
+If a reader loses a book, or brings it back too damaged to lend, click **Lost / damaged** beside it and choose what happened.
+
+- **Lost:** the copy is marked lost. If it turns up later, open the book and click **Put back** on that copy.
+- **Damaged:** the copy is taken out of stock as "Returned damaged beyond use".
+
+A student is charged the copy's price on their fees, as **Library book lost** or **Library book damaged**. If the copy has no price, the school's lost book amount is charged; when there is neither, add the copy's price first. Only the **principal** can waive the charge, with a reason. Staff are not charged; the loss is recorded.
+
+## What parents see
+
+Parents see a **Library books** card for each child in the parent app: the books out, the date to return each by, and how many days late a book is with the fine so far. Books returned in the last two months are listed with any fine.
+
+![A child's library books in the parent app](../images/parent-library-books.png)
+
+When a book is overdue, the parents get a reminder in the app on the first day it is late, and once a week after that until it is back. For staff, the reminder goes to the staff member.
+
+## Bringing in your old register
+
+If your library already has an accession register in Excel, bring it in instead of typing every book:
+
+1. On **Library books**, click **Import**, then **Download template**.
+2. Fill one row for each copy: the accession number written in the book, title, author, and if you have them the ISBN, price and shelf. Leave the accession number blank to give the next free number.
+3. Upload the file. The app checks it first and shows what it will add, which rows it will skip (an accession number already used), and which rows need fixing.
+4. Click **Import**.
+
+Rows with the same ISBN, or the same title and author, become copies of one book. If the book is already in the catalogue, the copies are added to it.

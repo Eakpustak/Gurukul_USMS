@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type {
   LibraryBorrowerRef,
   LibraryIssue,
+  LibraryLost,
   LibrarySettings,
   LibraryCopiesInput,
   LibraryCopyUpdate,
@@ -171,8 +172,20 @@ export function useLoanActions() {
       onSuccess: done,
     }),
     giveBack: useMutation({
-      mutationFn: (id: string) =>
-        unwrap(api.POST('/api/v1/library-books/loans/{id}/return', { params: { path: { id } } })),
+      mutationFn: ({ id, waiveFine }: { id: string; waiveFine?: string | null }) =>
+        unwrap(
+          api.POST('/api/v1/library-books/loans/{id}/return', {
+            params: { path: { id } },
+            body: { waiveFine: waiveFine ?? null },
+          }),
+        ),
+      onSuccess: done,
+    }),
+    lost: useMutation({
+      mutationFn: ({ id, body }: { id: string; body: LibraryLost }) =>
+        unwrap(
+          api.POST('/api/v1/library-books/loans/{id}/lost', { params: { path: { id } }, body }),
+        ),
       onSuccess: done,
     }),
     renew: useMutation({
@@ -181,4 +194,17 @@ export function useLoanActions() {
       onSuccess: done,
     }),
   };
+}
+
+/** Parent card: the child's books out and recently back. */
+export function useChildBooks(studentId: string) {
+  return useQuery({
+    queryKey: [...booksKey, 'child', studentId],
+    queryFn: () =>
+      unwrap(
+        api.GET('/api/v1/library-books/children/{studentId}', {
+          params: { path: { studentId } },
+        }),
+      ),
+  });
 }

@@ -33,6 +33,13 @@ export default defineClientModule({
     },
   ],
   widgets: {},
+  childCards: {
+    'library-books.child': {
+      order: 36,
+      permission: P.childRead,
+      component: () => import('./ChildBooksCard'),
+    },
+  },
   commands: [
     {
       id: 'library-books.desk',

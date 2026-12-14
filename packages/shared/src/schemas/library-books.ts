@@ -13,6 +13,12 @@ export const LIBRARY_BOOKS_PERMISSIONS = {
   loanManage: 'library-books:loan:manage',
   /** Loan rules: books at once and loan days per borrower type (principal). */
   settingsManage: 'library-books:settings:manage',
+  /** Waive a late fine at return, with a reason (librarian, principal; §13 (2)). */
+  fineWaive: 'library-books:fine:waive',
+  /** Waive the charge for a lost or damaged copy (principal; §13 (3)). */
+  chargeWaive: 'library-books:charge:waive',
+  /** A parent's view of their child's books out (own-children, slice 5). */
+  childRead: 'library-books:child:read',
 } as const;
 
 export const LIBRARY_COPY_STATUSES = ['available', 'issued', 'lost', 'withdrawn'] as const;
@@ -229,6 +235,12 @@ export const LibrarySettingsSchema = z.object({
   staffDays: z.number().int().min(1, 'At least 1 day').max(120, 'Up to 120 days'),
   /** Times a loan can be renewed (0 = never). */
   maxRenewals: z.number().int().min(0).max(5, 'Up to 5'),
+  /** Late fine per calendar day in paise; 0 = no fines (§13 (2)). */
+  finePerDayPaise: z.number().int().min(0).max(100_000, 'Up to ₹1,000 a day'),
+  /** Fine cap when the copy has no price (the price caps it otherwise); null = no cap. */
+  fineCapPaise: z.number().int().min(1).max(10_000_000).nullable(),
+  /** Charged for a lost / damaged copy with no price; null = the copy needs a price (§13 (3)). */
+  lostAmountPaise: z.number().int().min(1).max(10_000_000).nullable(),
 });
 export type LibrarySettings = z.infer<typeof LibrarySettingsSchema>;
 export const LIBRARY_DEFAULT_SETTINGS: LibrarySettings = {
@@ -237,6 +249,9 @@ export const LIBRARY_DEFAULT_SETTINGS: LibrarySettings = {
   staffBooks: 5,
   staffDays: 30,
   maxRenewals: 1,
+  finePerDayPaise: 100,
+  fineCapPaise: null,
+  lostAmountPaise: null,
 };
 export const LibrarySettingsViewSchema = LibrarySettingsSchema.extend({ canManage: z.boolean() });
 
@@ -270,6 +285,18 @@ export const LibraryLoanSchema = z.object({
   /** Calendar days after the due date: up to today while out, up to the return date after. */
   daysLate: z.number().int(),
   canRenew: z.boolean(),
+  /** How it ended: returned, lost, or returned damaged (null while out). */
+  outcome: z.enum(['returned', 'lost', 'damaged']).nullable(),
+  /** Late fine: so far while out (students only), as worked out at return after. */
+  finePaise: z.number().int(),
+  /** Waived at return, with the reason. */
+  fineWaivedReason: z.string().nullable(),
+  /** Put on the student's fee ledger. */
+  fineCharged: z.boolean(),
+  /** Charge for a lost / damaged copy. */
+  chargePaise: z.number().int(),
+  chargeWaivedReason: z.string().nullable(),
+  chargeCharged: z.boolean(),
 });
 export type LibraryLoan = z.infer<typeof LibraryLoanSchema>;
 
@@ -312,3 +339,50 @@ export const LibraryCopyLookupSchema = z.object({
   loan: LibraryLoanSchema.nullable(),
 });
 export type LibraryCopyLookup = z.infer<typeof LibraryCopyLookupSchema>;
+
+// ---------- Slices 3–4: fines, lost and damaged copies ----------
+
+const Reason = z
+  .string()
+  .transform(squash)
+  .pipe(z.string().min(3, 'At least 3 characters').max(200, 'Up to 200 characters'));
+
+export const LibraryReturnSchema = z.object({
+  /** Waive the late fine, with a reason (library-books:fine:waive). */
+  waiveFine: Reason.nullable().optional(),
+});
+export type LibraryReturn = z.input<typeof LibraryReturnSchema>;
+
+export const LibraryLostSchema = z.object({
+  /** lost: the book won't come back; damaged: it came back unusable. */
+  kind: z.enum(['lost', 'damaged']),
+  /** Waive the charge, with a reason (library-books:charge:waive, principal). */
+  waiveCharge: Reason.nullable().optional(),
+});
+export type LibraryLost = z.input<typeof LibraryLostSchema>;
+
+// ---------- Slice 5: parent card ----------
+
+export const ChildBookSchema = z.object({
+  id: z.uuid(),
+  title: z.string(),
+  accessionNo: z.number().int(),
+  issuedOn: IsoDateSchema,
+  dueOn: IsoDateSchema,
+  returnedOn: IsoDateSchema.nullable(),
+  outcome: z.enum(['returned', 'lost', 'damaged']).nullable(),
+  daysLate: z.number().int(),
+  /** Fine so far while out; the fine charged (0 when waived) once back. */
+  finePaise: z.number().int(),
+});
+export type ChildBook = z.infer<typeof ChildBookSchema>;
+
+export const ChildBooksSchema = z.object({
+  /** Out now, earliest due first. */
+  out: z.array(ChildBookSchema),
+  /** Back in the last 60 days, newest first (up to 5). */
+  recent: z.array(ChildBookSchema),
+  /** Per-day fine for a late book (0 = no fines). */
+  finePerDayPaise: z.number().int(),
+});
+export type ChildBooks = z.infer<typeof ChildBooksSchema>;

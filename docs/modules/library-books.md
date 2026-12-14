@@ -1,9 +1,9 @@
 # Module: `library-books` — Library books
 
-- **Status:** Slices 1–2 done (catalogue, issue desk)
-- **Phase:** 7 · **Owner:** EakPustak · **Version:** 0.2.0
+- **Status:** Slices 1–5 done (catalogue, issue desk, late fines, lost books, parents and import)
+- **Phase:** 7 · **Owner:** EakPustak · **Version:** 0.5.0
 - **Group:** campus
-- **Depends on:** `students`, `staff`, `academics`, `core.settings`, `core.rbac` · **Optional with:** `fees` (fines and lost books, slices 3–4)
+- **Depends on:** `students`, `staff`, `academics`, `core.settings`, `core.rbac`, `core.notifications` · **Optional with:** `fees` (fines and lost books, slices 3–4)
 
 ## 1. Purpose
 
@@ -35,20 +35,38 @@ The school's physical library: every book in a catalogue, every copy with its ac
 - **Return** today from the borrower's card, the lists, or by typing the accession number under **Book returned?**; the days late are shown (the fine comes with slice 3). **Renew** from today while the book isn't overdue and renewals are left.
 - **Books out**: all out (due first), **overdue**, and returned lately. The book page shows who has each issued copy and when it's due, to those who may see loans (librarian, principal, office).
 
-**Next slices:** (3) late fines raised on the student's fee ledger, waivers; (4) lost or damaged copies charged at their price, waivers; (5) parents see borrowed books and due dates, reminders; book import through Data tools.
+**In (slice 3, late fines):**
+
+- Loan rules gain the **late fine a day** (default ₹1; 0 = no fines) and a **fine cap** for copies with no price. A student's fine is every calendar day late × the rate, capped at the copy's price (or the cap).
+- The fine shows while the book is out ("fine so far") on the desk and the lists. On **Return**, a late student's fine goes on their fee ledger as a one-off due **Library late fine** (due today, never fined itself, paid at the fee counter; credit pays it at once). The librarian or principal can **waive** it with a reason instead. Staff are never fined.
+
+**In (slice 4, lost and damaged copies):**
+
+- **Lost / damaged** on a book out: lost (won't come back, the copy becomes _lost_) or came back damaged beyond use (the copy is withdrawn "Returned damaged beyond use"). The loan closes. A student is charged the copy's price, or the school's **lost book amount** when the copy has none, as a one-off due **Library book lost / damaged**; only the principal can waive it, with a reason. Staff are recorded, not charged. A copy with no price and no school amount is refused until a price is added.
+- A lost copy that turns up is **put back in stock**; its charge stays on the ledger (reduce it through Fees if the school wishes).
+
+**In (slice 5, parents, reminders and old stock):**
+
+- **Parent card** "Library books" (`library-books:child:read`, own children): books out with the return-by date, days late and fine so far; returned in the last 60 days with any fine. Hidden when the child has never borrowed.
+- **Overdue reminders** in the app, daily at 09:00: to a student's parents (or the staff member) on the first day late and then every 7 days while the book is out.
+- **Import** an old accession register through Data tools (one row per copy: accession no., title, author, publisher, year, ISBN, subject, call no., shelf, price). Rows with the same ISBN, or the same title and author, become copies of one book, added to a book already in the catalogue when it matches. Blank accession numbers get the next free ones; taken numbers are skipped or refused. The librarian has Data tools import.
 
 **Out (for now):** barcode label printing, reservations / holds, inter-library loans, periodicals subscriptions.
 
 ## 4. Screens
 
-| Screen                             | Role(s)                                           | Notes                                                                                                                                                     |
-| ---------------------------------- | ------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Library books (`/library-books`)   | librarian, principal, office, teachers (read)     | Totals, search as you type, books with "on the shelf of copies", pages of 25; Add a book (librarian, principal)                                           |
-| Add a book (dialog)                | librarian, principal                              | Book details, then copies: how many, first accession no. (next free shown), shelf, price, acquired, source                                                |
-| Book (`/library-books/:id`)        | librarian, principal, office, teachers (read)     | Details; copies with accession no., status (with borrower and due date for loan readers), shelf, price, acquired / source; change, withdraw, put back     |
-| Loan rules (dialog)                | all with the catalogue (read); principal (change) | Students and staff: books at once and days; renewals per book                                                                                             |
-| Issue desk (`/library-books/desk`) | librarian, principal                              | Find the borrower → card (books out with Return / Renew, returned lately, limit, what blocks) and Issue by accession no.; Book returned? by accession no. |
-| Books out (`/library-books/loans`) | librarian, principal, office                      | All out (due first) / Overdue / Returned with counts; Return / Renew for the librarian                                                                    |
+| Screen                                         | Role(s)                                           | Notes                                                                                                                                                     |
+| ---------------------------------------------- | ------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Library books (`/library-books`)               | librarian, principal, office, teachers (read)     | Totals, search as you type, books with "on the shelf of copies", pages of 25; Add a book (librarian, principal)                                           |
+| Add a book (dialog)                            | librarian, principal                              | Book details, then copies: how many, first accession no. (next free shown), shelf, price, acquired, source                                                |
+| Book (`/library-books/:id`)                    | librarian, principal, office, teachers (read)     | Details; copies with accession no., status (with borrower and due date for loan readers), shelf, price, acquired / source; change, withdraw, put back     |
+| Loan rules (dialog)                            | all with the catalogue (read); principal (change) | Students and staff: books at once and days; renewals per book                                                                                             |
+| Issue desk (`/library-books/desk`)             | librarian, principal                              | Find the borrower → card (books out with Return / Renew, returned lately, limit, what blocks) and Issue by accession no.; Book returned? by accession no. |
+| Books out (`/library-books/loans`)             | librarian, principal, office                      | All out (due first) / Overdue / Returned with counts (lost, damaged, fines charged or waived); Return / Renew / Lost for the librarian                    |
+| Return a late book (dialog)                    | librarian, principal                              | The fine, Return and charge, or Waive with a reason                                                                                                       |
+| Lost / damaged (dialog)                        | librarian, principal                              | Lost or damaged; the charge; Waive (principal)                                                                                                            |
+| Import library books (`/library-books/import`) | librarian, principal                              | Data tools import of the accession register                                                                                                               |
+| Parent card "Library books"                    | parents                                           | Books out with due date, days late, fine so far; returned recently                                                                                        |
 
 ## 5. Data
 
@@ -56,9 +74,9 @@ The school's physical library: every book in a catalogue, every copy with its ac
 
 `lbk_copies`: `title_id` → lbk_titles, `accession_no` (1–9,999,999, unique per school), `shelf`, `price_paise` (≥ 0), `acquired_on`, `source` (`purchase` | `donation` | `other`), `source_name`, `bill_no`, `status` (`available` | `issued` | `lost` | `withdrawn`), `withdrawn_on` + `withdrawn_reason` (3–200; set exactly when withdrawn), `created_by`, `updated_by`, timestamps.
 
-`lbk_settings` (slice 2, one row per school; none = defaults): `student_books` 1–10, `student_days` 1–60, `staff_books` 1–20, `staff_days` 1–120, `max_renewals` 0–5, `updated_by`.
+`lbk_settings` (slice 2, one row per school; none = defaults): `student_books` 1–10, `student_days` 1–60, `staff_books` 1–20, `staff_days` 1–120, `max_renewals` 0–5, `fine_per_day_paise` 0–100000 (default 100), `fine_cap_paise` and `lost_amount_paise` (null or 1–10,000,000) (slices 3–4), `updated_by`.
 
-`lbk_loans` (slice 2): `copy_id` → lbk_copies, `borrower_kind` (`student` | `staff`) with exactly the matching `student_id` or `staff_id` (no FK), `issued_on`, `due_on` (≥ issued), `returned_on` (null while out), `renewals`, `issued_by`, `returned_by`, timestamps. One open loan per copy (partial unique); the copy's status moves to `issued` and back in the same transaction.
+`lbk_loans` (slice 2): `copy_id` → lbk_copies, `borrower_kind` (`student` | `staff`) with exactly the matching `student_id` or `staff_id` (no FK), `issued_on`, `due_on` (≥ issued), `returned_on` (null while out), `renewals`, `issued_by`, `returned_by`, timestamps. One open loan per copy (partial unique); the copy's status moves to `issued` and back in the same transaction. Slices 3–4: `outcome` (`returned` | `lost` | `damaged`, set exactly when closed), `fine_paise` (0 for staff), `fine_waived_reason` / `fine_waived_by`, `fine_due_id`, `charge_paise` (only when lost / damaged), `charge_waived_reason` / `charge_waived_by`, `charge_due_id` (fees_dues ids, no FK; a waived fine or charge has none).
 
 All: school_id + RLS, `DELETE` revoked. Accession numbers are given out under a per-school advisory lock.
 
@@ -80,7 +98,10 @@ All: school_id + RLS, `DELETE` revoked. Accession numbers are given out under a 
 | `GET /api/v1/library-books/copies/by-accession/:no`      | `library-books:loan:read`                                      | `{ copy, book, loan }`                                                                                                                                                                                 |
 | `GET /api/v1/library-books/loans?view=`                  | `library-books:loan:read`                                      | `out` (due first) · `overdue` · `returned` (latest first); paged; `counts: { out, overdue }`                                                                                                           |
 | `POST /api/v1/library-books/loans`                       | `library-books:loan:manage`                                    | `{ borrower: { kind, id }, accessionNo }` → 201; 409 `blocked` (limit, overdue, left), `issued` (names the borrower), `lost` / `withdrawn`; 404 unknown number                                         |
-| `POST /api/v1/library-books/loans/:id/return` · `/renew` | `library-books:loan:manage`                                    | Return today (409 `returned`); renew from today (409 `overdue`, `renewals`)                                                                                                                            |
+| `POST /api/v1/library-books/loans/:id/return` · `/renew` | `library-books:loan:manage`                                    | Return today, body `{ waiveFine? }` (needs `fine:waive`; the fine goes on the ledger otherwise; 409 `returned`); renew from today (409 `overdue`, `renewals`)                                          |
+| `POST /api/v1/library-books/loans/:id/lost`              | `library-books:loan:manage`                                    | `{ kind: lost \| damaged, waiveCharge? }` (waiving needs `charge:waive`); 409 `no_price`                                                                                                               |
+| `GET /api/v1/library-books/children/:studentId`          | `library-books:child:read` (own children)                      | `{ out[], recent[], finePerDayPaise }`                                                                                                                                                                 |
+| Data tools entity `library_books`                        | `library-books:catalog:manage` + data-tools import             | One row per copy; template `library-books-v1`                                                                                                                                                          |
 
 ## 7. Permissions
 
@@ -91,10 +112,13 @@ All: school_id + RLS, `DELETE` revoked. Accession numbers are given out under a 
 | `library-books:loan:read`       | Who has which book, overdue list, find borrowers | Librarian, principal, office                 |
 | `library-books:loan:manage`     | Issue, take back and renew                       | Librarian, principal                         |
 | `library-books:settings:manage` | Change the loan rules                            | Principal                                    |
+| `library-books:fine:waive`      | Waive a late fine at return                      | Librarian, principal                         |
+| `library-books:charge:waive`    | Waive the charge for a lost or damaged book      | Principal                                    |
+| `library-books:child:read`      | Parents: their child's library books             | Parent (own children)                        |
 
 ## 8. Events
 
-**Publishes:** none. **Subscribes:** none. **Public API:** none yet.
+**Publishes:** none. **Subscribes:** none. **Public API:** none. **Uses:** fees `raiseCharge` (one-off dues, only while Fees is on), students `isGuardianOf` / `parentLogins`, staff `staffUserIds`, core.notifications `notify`, Data tools import provider.
 
 ## 9. Flags & settings
 
@@ -102,11 +126,11 @@ All: school_id + RLS, `DELETE` revoked. Accession numbers are given out under a 
 | ------------ | ------- | --------------------------------------------- |
 | module       | off     | The school turns Library books on in Modules. |
 
-Loan rules (slice 2) are school settings in `lbk_settings`, changed by the principal; the fine per day and cap arrive with slice 3.
+Loan rules, the fine a day, its cap and the lost book amount are school settings in `lbk_settings`, changed by the principal. With Fees off, fines and charges are worked out and recorded on the loan but nothing goes on a ledger.
 
 ## 10. Jobs / integrations
 
-None yet.
+`library-books.overdue`: daily at 09:00 IST (platform scheduler), in-app reminders for books 1, 8, 15 … days late; once per loan and day.
 
 ## 11. Dashboard widgets & ⌘K commands
 
@@ -123,6 +147,10 @@ None yet.
 - [x] A book is issued by accession number; its due date skips holidays; the same copy can't go out twice (the message names the borrower); limits, overdue books, leavers and withdrawn copies are refused.
 - [x] Renewed once from today, then refused; an overdue book can't be renewed and blocks new loans; it shows on the overdue list and is returned with its days late; issue, renew and return are audited.
 - [x] Who has a copy is shown to the librarian, principal and office, not to teachers.
+- [x] 6 days late at ₹1 = ₹6 on the student's ledger as "Library late fine" in their class; 30 days late on a ₹15 copy charges ₹15; a waiver needs a reason and raises nothing; staff 9 days late pay nothing.
+- [x] A lost ₹15 copy charges ₹15 and the copy is lost; found, it goes back in stock. A copy with no price needs the school amount; only the principal waives; damaged copies are withdrawn.
+- [x] A parent sees their child's book 8 days late with ₹8 so far, not another child's; the overdue reminder goes once that day; after return it shows under returned with the fine.
+- [x] An Excel register makes one book from two rows of the same title, adds a copy to an existing book with the next free number, skips a taken number and reports bad rows.
 - [x] Toggle contract: off → `403 MODULE_DISABLED`.
 
 ## 13. Rules decided (product owner, 2026-12-14)
@@ -147,7 +175,16 @@ Chosen with slice 2 (2026-12-14), within (1):
 12. Days late are calendar days after the due date; how the fine counts them is decided with slice 3.
 13. Who has a copy is for those who see loans (librarian, principal, office), not every teacher.
 
+Decided 2026-12-14 for slices 3–5 (within (2)–(3)):
+
+14. **Late fine ₹1 per calendar day** by default (school-set, 0 = none), **capped at the copy's price**, or at a school-set cap when the copy has no price (no cap when neither).
+15. The fine is raised **on return** (one due per late book, due that day, never fined itself), in the student's class in the year they are in today; waived fines and charges are kept on the loan with the reason and who waived.
+16. Lost or damaged: lost → the copy is _lost_ (can be put back if found, the charge stays); damaged → withdrawn. Only the principal waives a lost / damaged charge.
+17. Parents see books out and those back in the last 60 days, with fines; reminders go in the app on the first day late and weekly after (SMS later with communication).
+18. The import makes books from rows by ISBN, else title + author, and adds to existing books the same way; old copies come in with source _other_.
+
 ## 14. Changelog
 
+- 0.5.0 — slices 3–5: late fines on the fee ledger with waivers, lost / damaged copies charged at their price, parent card, overdue reminders, register import through Data tools.
 - 0.2.0 — slice 2: loan rules, issue desk, returns, renewals, books out and overdue lists.
 - 0.1.0 — slice 1: catalogue of books and copies with accession numbers, withdraw / put back, search, Librarian role.

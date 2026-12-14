@@ -1,8 +1,27 @@
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import { BookCheck, BookUp, RefreshCw, Search, UserRound, X } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
-import { type LibraryBorrowerKind, type LibraryBorrowerRef, type LibraryLoan } from '@usms/shared';
-import { Badge, Button, Card, EmptyState, ErrorState, Input, Skeleton, toast } from '@usms/ui';
+import {
+  LIBRARY_BOOKS_PERMISSIONS as P,
+  formatPaise,
+  type LibraryBorrowerKind,
+  type LibraryBorrowerRef,
+  type LibraryLoan,
+} from '@usms/shared';
+import {
+  Badge,
+  Button,
+  Card,
+  Dialog,
+  DialogContent,
+  EmptyState,
+  ErrorState,
+  Field,
+  Input,
+  Skeleton,
+  toast,
+} from '@usms/ui';
+import { useCan } from '../../../lib/bootstrap';
 import { ApiError } from '../../../lib/api';
 import { formatDate } from '../../../lib/format';
 import { useBorrower, useCopyLookup, useFindBorrowers, useLoanActions } from '../api';
@@ -228,7 +247,14 @@ function BorrowerCard({ who, onClear }: { who: LibraryBorrowerRef; onClear: () =
 /** One book out, with Return and Renew. */
 export function LoanRow({ l, showBorrower = false }: { l: LibraryLoan; showBorrower?: boolean }) {
   const acts = useLoanActions();
+  const [dialog, setDialog] = useState<'return' | 'lost' | null>(null);
   const late = lateText(l);
+  const returned = (r: LibraryLoan) =>
+    toast.success(
+      `${r.book.title} back on the shelf${r.daysLate ? ` (${lateText(r)})` : ''}${
+        r.fineCharged ? `; ${formatPaise(r.finePaise)} fine on the fee ledger` : ''
+      }`,
+    );
   return (
     <li className="flex flex-wrap items-center justify-between gap-2 py-2">
       <span className="text-sm">
@@ -240,6 +266,7 @@ export function LoanRow({ l, showBorrower = false }: { l: LibraryLoan; showBorro
             : ''}
           Due {formatDate(l.dueOn)}
           {l.renewals ? ` · renewed ${l.renewals === 1 ? 'once' : `${l.renewals} times`}` : ''}
+          {l.finePaise ? ` · fine so far ${formatPaise(l.finePaise)}` : ''}
         </span>
       </span>
       <span className="flex items-center gap-2">
@@ -259,24 +286,200 @@ export function LoanRow({ l, showBorrower = false }: { l: LibraryLoan; showBorro
             <RefreshCw aria-hidden /> Renew
           </Button>
         ) : null}
+        <Button size="sm" variant="ghost" onClick={() => setDialog('lost')}>
+          Lost / damaged
+        </Button>
         <Button
           size="sm"
           variant="outline"
-          loading={acts.giveBack.isPending && acts.giveBack.variables === l.id}
+          aria-label={`Return ${l.book.title} (${l.copy.accessionNo})`}
+          loading={acts.giveBack.isPending && acts.giveBack.variables?.id === l.id}
           onClick={() =>
-            acts.giveBack.mutate(l.id, {
-              onSuccess: (r) =>
-                toast.success(
-                  `${r.book.title} back on the shelf${r.daysLate ? ` (${lateText(r)})` : ''}`,
-                ),
-              onError: (e) => toast.error(e.message),
-            })
+            l.finePaise
+              ? setDialog('return')
+              : acts.giveBack.mutate(
+                  { id: l.id },
+                  { onSuccess: returned, onError: (e) => toast.error(e.message) },
+                )
           }
         >
           <BookCheck aria-hidden /> Return
         </Button>
       </span>
+      {dialog === 'return' ? (
+        <ReturnWithFine l={l} onClose={() => setDialog(null)} onDone={returned} />
+      ) : null}
+      {dialog === 'lost' ? <LostDialog l={l} onClose={() => setDialog(null)} /> : null}
     </li>
+  );
+}
+
+/** Returning a late book: the fine goes on the fee ledger, or is waived with a reason. */
+function ReturnWithFine({
+  l,
+  onClose,
+  onDone,
+}: {
+  l: LibraryLoan;
+  onClose: () => void;
+  onDone: (r: LibraryLoan) => void;
+}) {
+  const acts = useLoanActions();
+  const canWaive = useCan(P.fineWaive);
+  const [waive, setWaive] = useState(false);
+  const [reason, setReason] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    acts.giveBack.mutate(
+      { id: l.id, waiveFine: waive ? reason : null },
+      {
+        onSuccess: (r) => {
+          onDone(r);
+          onClose();
+        },
+        onError: (er) => setError(er.message),
+      },
+    );
+  };
+  return (
+    <Dialog open onOpenChange={(o) => (o ? undefined : onClose())}>
+      <DialogContent
+        className="sm:max-w-md"
+        title={`Return ${l.book.title}`}
+        description={`${lateText(l)}: the late fine is ${formatPaise(l.finePaise)}.`}
+      >
+        <form onSubmit={submit} noValidate className="flex flex-col gap-4">
+          <p className="text-sm">
+            The fine goes on {l.borrower.name}’s fee ledger as <em>Library late fine</em>, to pay at
+            the fee counter.
+          </p>
+          {canWaive ? (
+            <label className="flex items-center gap-2 text-sm">
+              <input type="checkbox" checked={waive} onChange={(e) => setWaive(e.target.checked)} />
+              Waive the fine
+            </label>
+          ) : null}
+          {waive ? (
+            <Field label="Why?" hint="e.g. Was in hospital">
+              {(p) => (
+                <Input
+                  {...p}
+                  autoFocus
+                  maxLength={200}
+                  value={reason}
+                  onChange={(e) => setReason(e.target.value)}
+                />
+              )}
+            </Field>
+          ) : null}
+          {error ? (
+            <p role="alert" className="text-sm text-danger">
+              {error}
+            </p>
+          ) : null}
+          <div className="flex justify-end gap-2">
+            <Button type="button" variant="outline" onClick={onClose}>
+              Cancel
+            </Button>
+            <Button type="submit" variant="primary" loading={acts.giveBack.isPending}>
+              {waive ? 'Return, fine waived' : `Return and charge ${formatPaise(l.finePaise)}`}
+            </Button>
+          </div>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+/** A lent copy lost, or back damaged: a student is charged its price unless the principal waives. */
+function LostDialog({ l, onClose }: { l: LibraryLoan; onClose: () => void }) {
+  const acts = useLoanActions();
+  const canWaive = useCan(P.chargeWaive);
+  const [kind, setKind] = useState<'lost' | 'damaged'>('lost');
+  const [waive, setWaive] = useState(false);
+  const [reason, setReason] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    acts.lost.mutate(
+      { id: l.id, body: { kind, waiveCharge: waive ? reason : null } },
+      {
+        onSuccess: (r) => {
+          toast.success(
+            r.chargeCharged
+              ? `${formatPaise(r.chargePaise)} put on the fee ledger`
+              : `Copy ${r.copy.accessionNo} marked ${kind}`,
+          );
+          onClose();
+        },
+        onError: (er) => setError(er.message),
+      },
+    );
+  };
+  return (
+    <Dialog open onOpenChange={(o) => (o ? undefined : onClose())}>
+      <DialogContent
+        className="sm:max-w-md"
+        title={`${l.book.title} · ${l.copy.accessionNo}`}
+        description="The copy leaves the stock."
+      >
+        <form onSubmit={submit} noValidate className="flex flex-col gap-4">
+          <fieldset className="flex flex-col gap-2 text-sm">
+            <legend className="mb-1 font-medium">What happened?</legend>
+            <label className="flex items-center gap-2">
+              <input type="radio" checked={kind === 'lost'} onChange={() => setKind('lost')} />
+              Lost: it won’t come back
+            </label>
+            <label className="flex items-center gap-2">
+              <input
+                type="radio"
+                checked={kind === 'damaged'}
+                onChange={() => setKind('damaged')}
+              />
+              Came back damaged beyond use
+            </label>
+          </fieldset>
+          <p className="text-sm text-muted">
+            {l.borrower.kind === 'student'
+              ? `${l.borrower.name} is charged the copy’s price on the fee ledger.`
+              : 'Staff are not charged; it is recorded.'}
+          </p>
+          {canWaive && l.borrower.kind === 'student' ? (
+            <label className="flex items-center gap-2 text-sm">
+              <input type="checkbox" checked={waive} onChange={(e) => setWaive(e.target.checked)} />
+              Waive the charge
+            </label>
+          ) : null}
+          {waive ? (
+            <Field label="Why?">
+              {(p) => (
+                <Input
+                  {...p}
+                  autoFocus
+                  maxLength={200}
+                  value={reason}
+                  onChange={(e) => setReason(e.target.value)}
+                />
+              )}
+            </Field>
+          ) : null}
+          {error ? (
+            <p role="alert" className="text-sm text-danger">
+              {error}
+            </p>
+          ) : null}
+          <div className="flex justify-end gap-2">
+            <Button type="button" variant="outline" onClick={onClose}>
+              Cancel
+            </Button>
+            <Button type="submit" variant="destructive" loading={acts.lost.isPending}>
+              Mark {kind}
+            </Button>
+          </div>
+        </form>
+      </DialogContent>
+    </Dialog>
   );
 }
 

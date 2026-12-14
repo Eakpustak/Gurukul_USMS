@@ -19,6 +19,12 @@ export default defineClientModule({
       component: () => import('./routes/OpeningImportPage'),
     },
     {
+      path: '/library-books/import',
+      title: 'Import library books',
+      permission: DATA_TOOLS_PERMISSIONS.jobRead,
+      component: () => import('./routes/BooksImportPage'),
+    },
+    {
       path: '/staff/import',
       title: 'Import staff',
       permission: DATA_TOOLS_PERMISSIONS.jobRead,

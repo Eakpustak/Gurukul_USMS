@@ -3,6 +3,7 @@ import {
   LIBRARY_COPY_SOURCES,
   LIBRARY_COPY_SOURCE_LABEL,
   LIBRARY_MAX_COPIES_AT_ONCE,
+  formatPaise,
   paiseToInput,
   parseRupees,
   todayIst,
@@ -548,6 +549,9 @@ function LoanRulesForm({
     staffBooks: String(s.staffBooks),
     staffDays: String(s.staffDays),
     maxRenewals: String(s.maxRenewals),
+    fine: paiseToInput(s.finePerDayPaise),
+    cap: s.fineCapPaise != null ? paiseToInput(s.fineCapPaise) : '',
+    lost: s.lostAmountPaise != null ? paiseToInput(s.lostAmountPaise) : '',
   });
   const [errors, setErrors] = useState<Errors>({});
   const f = { v, set, errors, type: 'number', inputMode: 'numeric' as const };
@@ -570,6 +574,12 @@ function LoanRulesForm({
             </dd>
             <dt className="text-muted">Renewals</dt>
             <dd>{s.maxRenewals ? `${s.maxRenewals} per book` : 'None'}</dd>
+            <dt className="text-muted">Late fine</dt>
+            <dd>
+              {s.finePerDayPaise
+                ? `${formatPaise(s.finePerDayPaise)} a day, up to the book’s price`
+                : 'None'}
+            </dd>
           </dl>
         </DialogContent>
       </Dialog>
@@ -587,6 +597,9 @@ function LoanRulesForm({
             staffBooks: Number(v.staffBooks),
             staffDays: Number(v.staffDays),
             maxRenewals: Number(v.maxRenewals),
+            finePerDayPaise: parseRupees(v.fine || '0') ?? -1,
+            fineCapPaise: v.cap?.trim() ? (parseRupees(v.cap) ?? -1) : null,
+            lostAmountPaise: v.lost?.trim() ? (parseRupees(v.lost) ?? -1) : null,
           },
           {
             onSuccess: () => {
@@ -607,6 +620,35 @@ function LoanRulesForm({
         <TextField k="staffBooks" label="Staff: books at once" {...f} />
         <TextField k="staffDays" label="Staff: days" {...f} />
         <TextField k="maxRenewals" label="Renewals per book" hint="0 = no renewals" {...f} />
+      </div>
+      <div className="grid gap-4 sm:grid-cols-3">
+        <TextField
+          k="fine"
+          label="Late fine a day (₹)"
+          inputMode="decimal"
+          hint="0 = no fines; staff are never fined"
+          v={v}
+          set={set}
+          errors={{ ...errors, fine: errors.finePerDayPaise ?? '' }}
+        />
+        <TextField
+          k="cap"
+          label="Fine cap (₹)"
+          inputMode="decimal"
+          hint="When the copy has no price"
+          v={v}
+          set={set}
+          errors={{ ...errors, cap: errors.fineCapPaise ?? '' }}
+        />
+        <TextField
+          k="lost"
+          label="Lost book amount (₹)"
+          inputMode="decimal"
+          hint="When the copy has no price"
+          v={v}
+          set={set}
+          errors={{ ...errors, lost: errors.lostAmountPaise ?? '' }}
+        />
       </div>
     </FormDialog>
   );

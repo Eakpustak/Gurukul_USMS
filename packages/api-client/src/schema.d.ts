@@ -7817,7 +7817,7 @@ export interface paths {
                 };
                 header?: never;
                 path: {
-                    entity: "students" | "staff" | "fee_opening_balances";
+                    entity: "students" | "staff" | "fee_opening_balances" | "library_books";
                 };
                 cookie?: never;
             };
@@ -7910,7 +7910,7 @@ export interface paths {
                 content: {
                     "application/json": {
                         /** @enum {string} */
-                        entity: "students" | "staff" | "fee_opening_balances";
+                        entity: "students" | "staff" | "fee_opening_balances" | "library_books";
                         fileName: string;
                         /** Format: byte */
                         file: string;
@@ -34152,6 +34152,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/library-books/children/{studentId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A parent’s child: library books out and recently back */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    studentId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            out: {
+                                /** Format: uuid */
+                                id: string;
+                                title: string;
+                                accessionNo: number;
+                                /** Format: date */
+                                issuedOn: string;
+                                /** Format: date */
+                                dueOn: string;
+                                returnedOn: string | null;
+                                outcome: ("returned" | "lost" | "damaged") | null;
+                                daysLate: number;
+                                finePaise: number;
+                            }[];
+                            recent: {
+                                /** Format: uuid */
+                                id: string;
+                                title: string;
+                                accessionNo: number;
+                                /** Format: date */
+                                issuedOn: string;
+                                /** Format: date */
+                                dueOn: string;
+                                returnedOn: string | null;
+                                outcome: ("returned" | "lost" | "damaged") | null;
+                                daysLate: number;
+                                finePaise: number;
+                            }[];
+                            finePerDayPaise: number;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/library-books/settings": {
         parameters: {
             query?: never;
@@ -34181,6 +34249,9 @@ export interface paths {
                             staffBooks: number;
                             staffDays: number;
                             maxRenewals: number;
+                            finePerDayPaise: number;
+                            fineCapPaise: number | null;
+                            lostAmountPaise: number | null;
                             canManage: boolean;
                         };
                     };
@@ -34203,6 +34274,9 @@ export interface paths {
                         staffBooks: number;
                         staffDays: number;
                         maxRenewals: number;
+                        finePerDayPaise: number;
+                        fineCapPaise: number | null;
+                        lostAmountPaise: number | null;
                     };
                 };
             };
@@ -34219,6 +34293,9 @@ export interface paths {
                             staffBooks: number;
                             staffDays: number;
                             maxRenewals: number;
+                            finePerDayPaise: number;
+                            fineCapPaise: number | null;
+                            lostAmountPaise: number | null;
                             canManage: boolean;
                         };
                     };
@@ -34345,6 +34422,13 @@ export interface paths {
                                 renewals: number;
                                 daysLate: number;
                                 canRenew: boolean;
+                                outcome: ("returned" | "lost" | "damaged") | null;
+                                finePaise: number;
+                                fineWaivedReason: string | null;
+                                fineCharged: boolean;
+                                chargePaise: number;
+                                chargeWaivedReason: string | null;
+                                chargeCharged: boolean;
                             }[];
                             blocked: string | null;
                         };
@@ -34448,6 +34532,13 @@ export interface paths {
                                 renewals: number;
                                 daysLate: number;
                                 canRenew: boolean;
+                                outcome: ("returned" | "lost" | "damaged") | null;
+                                finePaise: number;
+                                fineWaivedReason: string | null;
+                                fineCharged: boolean;
+                                chargePaise: number;
+                                chargeWaivedReason: string | null;
+                                chargeCharged: boolean;
                             } | null;
                         };
                     };
@@ -34520,6 +34611,13 @@ export interface paths {
                                 renewals: number;
                                 daysLate: number;
                                 canRenew: boolean;
+                                outcome: ("returned" | "lost" | "damaged") | null;
+                                finePaise: number;
+                                fineWaivedReason: string | null;
+                                fineCharged: boolean;
+                                chargePaise: number;
+                                chargeWaivedReason: string | null;
+                                chargeCharged: boolean;
                             }[];
                             total: number;
                             page: number;
@@ -34592,6 +34690,13 @@ export interface paths {
                             renewals: number;
                             daysLate: number;
                             canRenew: boolean;
+                            outcome: ("returned" | "lost" | "damaged") | null;
+                            finePaise: number;
+                            fineWaivedReason: string | null;
+                            fineCharged: boolean;
+                            chargePaise: number;
+                            chargeWaivedReason: string | null;
+                            chargeCharged: boolean;
                         };
                     };
                 };
@@ -34612,7 +34717,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Take a book back today */
+        /** Take a book back today; a student’s late fine goes on the fee ledger unless waived */
         post: {
             parameters: {
                 query?: never;
@@ -34622,7 +34727,13 @@ export interface paths {
                 };
                 cookie?: never;
             };
-            requestBody?: never;
+            requestBody: {
+                content: {
+                    "application/json": {
+                        waiveFine?: string | null;
+                    } | null;
+                };
+            };
             responses: {
                 /** @description Default Response */
                 200: {
@@ -34660,6 +34771,96 @@ export interface paths {
                             renewals: number;
                             daysLate: number;
                             canRenew: boolean;
+                            outcome: ("returned" | "lost" | "damaged") | null;
+                            finePaise: number;
+                            fineWaivedReason: string | null;
+                            fineCharged: boolean;
+                            chargePaise: number;
+                            chargeWaivedReason: string | null;
+                            chargeCharged: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/library-books/loans/{id}/lost": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mark a lent copy lost or returned damaged; a student is charged its price */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        kind: "lost" | "damaged";
+                        waiveCharge?: string | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            copy: {
+                                /** Format: uuid */
+                                id: string;
+                                accessionNo: number;
+                            };
+                            book: {
+                                /** Format: uuid */
+                                id: string;
+                                title: string;
+                                authors: string | null;
+                            };
+                            borrower: {
+                                /** @enum {string} */
+                                kind: "student" | "staff";
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                detail: string | null;
+                            };
+                            /** Format: date */
+                            issuedOn: string;
+                            /** Format: date */
+                            dueOn: string;
+                            returnedOn: string | null;
+                            renewals: number;
+                            daysLate: number;
+                            canRenew: boolean;
+                            outcome: ("returned" | "lost" | "damaged") | null;
+                            finePaise: number;
+                            fineWaivedReason: string | null;
+                            fineCharged: boolean;
+                            chargePaise: number;
+                            chargeWaivedReason: string | null;
+                            chargeCharged: boolean;
                         };
                     };
                 };
@@ -34728,6 +34929,13 @@ export interface paths {
                             renewals: number;
                             daysLate: number;
                             canRenew: boolean;
+                            outcome: ("returned" | "lost" | "damaged") | null;
+                            finePaise: number;
+                            fineWaivedReason: string | null;
+                            fineCharged: boolean;
+                            chargePaise: number;
+                            chargeWaivedReason: string | null;
+                            chargeCharged: boolean;
                         };
                     };
                 };
