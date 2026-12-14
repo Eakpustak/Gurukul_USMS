@@ -23,6 +23,7 @@ import { markReadByKey, notify } from '../../core-notifications/index.js';
 import { usersWithPermission } from '../../core-rbac/index.js';
 import { isGuardianOf, parentLogins, placements } from '../../students/index.js';
 import { healthRepo } from '../repo/health.repo.js';
+import { recordsService } from './records.service.js';
 import { sealer } from './sealed.js';
 
 type Row = NonNullable<Awaited<ReturnType<typeof healthRepo.suggestion>>>;
@@ -37,6 +38,7 @@ const decided = () =>
  */
 export function suggestionsService(ctx: PlatformContext) {
   const sealed = sealer(ctx);
+  const records = recordsService(ctx);
   const fieldsOf = (r: Row) =>
     r.fields.filter((f): f is HealthParentField =>
       (HEALTH_PARENT_FIELDS as readonly string[]).includes(f),
@@ -113,7 +115,15 @@ export function suggestionsService(ctx: PlatformContext) {
       ]);
       if (!place) throw errors.notFound('Student');
       const p = sealed.profile(row?.sealed ?? null);
+      const rec = await records.of(studentId);
+      const strip = <T extends { note: unknown; recordedBy: unknown }>({
+        note: _n,
+        recordedBy: _r,
+        ...rest
+      }: T) => rest;
       return {
+        vaccinations: rec.vaccinations.map(strip),
+        checkup: rec.checkups[0] ? strip(rec.checkups[0]) : null,
         student: { id: studentId, firstName: place.firstName },
         profile: row?.sealed
           ? Object.fromEntries(HEALTH_PARENT_FIELDS.map((k) => [k, p[k]]))
@@ -234,6 +244,8 @@ export function suggestionsService(ctx: PlatformContext) {
       const r = await healthRepo.suggestion(ctx.db, id);
       if (!r) throw errors.notFound('Suggestion');
       const [row] = await rows([r]);
+      if (!r.sealed)
+        throw new AppError('CONFLICT', 409, 'This suggestion was erased.', { reason: 'erased' });
       const s = sealed.raw(r.sealed) as { changes?: Record<string, unknown>; note?: unknown };
       const now = sealed.profile((await healthRepo.find(ctx.db, r.studentId))?.sealed ?? null);
       await ctx.db.$transaction((tx) =>
@@ -261,7 +273,7 @@ export function suggestionsService(ctx: PlatformContext) {
       if (!who.permissions.has(P.profileManage)) throw errors.forbidden(P.profileManage);
       const r = await healthRepo.suggestion(ctx.db, id);
       if (!r) throw errors.notFound('Suggestion');
-      if (r.status !== 'pending') throw decided();
+      if (r.status !== 'pending' || !r.sealed) throw decided();
       const s = sealed.raw(r.sealed) as { changes?: Record<string, unknown> };
       const patch = Object.fromEntries(fieldsOf(r).map((k) => [k, sealed.str(s.changes?.[k])]));
       await ctx.db.$transaction(async (tx) => {

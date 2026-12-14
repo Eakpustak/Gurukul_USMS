@@ -4,18 +4,20 @@ import { cn } from '@usms/ui';
 import { useCan } from '../../../lib/bootstrap';
 import { useHealthSuggestions } from '../api';
 
-/** Health alerts | Parent suggestions (the second only for the nurse and principal). */
+/** Health alerts | Sick room | Parent suggestions (the last two for the nurse and principal). */
 export function HealthTabs() {
   const review = useCan(HEALTH_PERMISSIONS.suggestionReview);
-  if (!review) return null;
-  return <Tabs />;
+  const visits = useCan(HEALTH_PERMISSIONS.visitRead);
+  if (!review && !visits) return null;
+  return <Tabs review={review} visits={visits} />;
 }
 
-function Tabs() {
-  const q = useHealthSuggestions();
+function Tabs({ review, visits }: { review: boolean; visits: boolean }) {
+  const q = useHealthSuggestions(review);
   const waiting = q.data?.pending.length ?? 0;
   const tabs = [
     ['/student-health', 'Health alerts'],
+    ...(visits ? [['/student-health/visits', 'Sick room'] as const] : []),
     [
       '/student-health/suggestions',
       waiting ? `Parent suggestions (${waiting})` : 'Parent suggestions',

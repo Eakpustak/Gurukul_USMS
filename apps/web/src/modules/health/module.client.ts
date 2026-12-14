@@ -25,6 +25,12 @@ export default defineClientModule({
       permission: HEALTH_PERMISSIONS.suggestionReview,
       component: () => import('./routes/SuggestionsPage'),
     },
+    {
+      path: '/student-health/visits',
+      title: 'Sick room',
+      permission: HEALTH_PERMISSIONS.visitRead,
+      component: () => import('./routes/VisitsPage'),
+    },
   ],
   childCards: {
     'health.child': {
@@ -42,6 +48,12 @@ export default defineClientModule({
     },
   },
   commands: [
+    {
+      id: 'health.visit',
+      label: 'Record a sick-room visit',
+      to: '/student-health/visits?record=1',
+      permission: HEALTH_PERMISSIONS.visitRecord,
+    },
     {
       id: 'health.suggestions',
       label: 'Parent suggestions (health)',

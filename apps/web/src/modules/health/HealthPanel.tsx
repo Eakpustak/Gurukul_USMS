@@ -18,6 +18,7 @@ import type { StudentPanelProps } from '../../app/module-kit';
 import { ApiError } from '../../lib/api';
 import { formatIst } from '../../lib/format';
 import { useSaveHealth, useStudentHealth } from './api';
+import { HealthRecords } from './HealthRecords';
 
 const fieldErrors = (err: unknown) =>
   Object.fromEntries(
@@ -82,7 +83,12 @@ export default function HealthPanel({ studentId }: StudentPanelProps) {
             </Link>
           </p>
         ) : null}
-        {nothing ? (
+        {d.erased ? (
+          <p className="rounded-lg bg-surface-2 px-3 py-2 text-muted">
+            Health details erased: the school keeps them for 3 years after a child leaves.
+          </p>
+        ) : null}
+        {nothing && !d.erased ? (
           <p className="text-muted">
             {d.level === 'full' ? 'No health details recorded yet.' : 'No health alert.'}
           </p>
@@ -138,6 +144,8 @@ export default function HealthPanel({ studentId }: StudentPanelProps) {
             ) : null}
           </>
         ) : null}
+
+        {d.level === 'full' ? <HealthRecords data={d} studentId={studentId} /> : null}
 
         <p className="text-xs text-muted">
           {d.level === 'full'

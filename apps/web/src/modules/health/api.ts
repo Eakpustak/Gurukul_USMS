@@ -1,5 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { HealthProfileInput, HealthSuggestionCreate } from '@usms/shared';
+import type {
+  HealthCheckupCreate,
+  HealthProfileInput,
+  HealthSuggestionCreate,
+  HealthVaccinationCreate,
+  HealthVisitCreate,
+} from '@usms/shared';
 import { api, unwrap } from '../../lib/api';
 
 export const healthKey = ['health'] as const;
@@ -71,10 +77,11 @@ export function useChildHealthActions(studentId: string) {
   };
 }
 
-export function useHealthSuggestions() {
+export function useHealthSuggestions(enabled = true) {
   return useQuery({
     queryKey: [...healthKey, 'suggestions'],
     queryFn: () => unwrap(api.GET('/api/v1/health/suggestions')),
+    enabled,
   });
 }
 
@@ -108,6 +115,64 @@ export function useSuggestionDecision() {
         unwrap(
           api.POST('/api/v1/health/suggestions/{id}/decline', {
             params: { path: { id } },
+            body: { reason },
+          }),
+        ),
+      onSuccess: done,
+    }),
+  };
+}
+
+/** Active children by name or admission no. (students module's list; needs students read). */
+export function useFindChild(q: string) {
+  return useQuery({
+    queryKey: ['students', 'find', q],
+    queryFn: () => unwrap(api.GET('/api/v1/students', { params: { query: { q, pageSize: 8 } } })),
+    enabled: q.trim().length >= 2,
+  });
+}
+
+/** A day's sick-room register. Each fetch is logged on the server: no background refetch. */
+export function useHealthVisits(date: string) {
+  return useQuery({
+    queryKey: [...healthKey, 'visits', date],
+    queryFn: () => unwrap(api.GET('/api/v1/health/visits', { params: { query: { date } } })),
+    staleTime: Infinity,
+    refetchOnWindowFocus: false,
+  });
+}
+
+export function useRecordVisit() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: HealthVisitCreate) => unwrap(api.POST('/api/v1/health/visits', { body })),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: [...healthKey, 'visits'] });
+      void qc.invalidateQueries({ queryKey: [...healthKey, 'student'] });
+    },
+  });
+}
+
+export function useHealthRecordActions(studentId: string) {
+  const qc = useQueryClient();
+  const done = () => void qc.invalidateQueries({ queryKey: [...healthKey, 'student', studentId] });
+  const path = { params: { path: { studentId } } };
+  return {
+    vaccination: useMutation({
+      mutationFn: (body: HealthVaccinationCreate) =>
+        unwrap(api.POST('/api/v1/health/students/{studentId}/vaccinations', { ...path, body })),
+      onSuccess: done,
+    }),
+    checkup: useMutation({
+      mutationFn: (body: HealthCheckupCreate) =>
+        unwrap(api.POST('/api/v1/health/students/{studentId}/checkups', { ...path, body })),
+      onSuccess: done,
+    }),
+    remove: useMutation({
+      mutationFn: ({ id, reason }: { id: string; reason: string }) =>
+        unwrap(
+          api.POST('/api/v1/health/students/{studentId}/records/{id}/remove', {
+            params: { path: { studentId, id } },
             body: { reason },
           }),
         ),

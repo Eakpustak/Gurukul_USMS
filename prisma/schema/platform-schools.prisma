@@ -160,6 +160,8 @@ model School {
   visitorVisits         VisitorVisit[]
   healthProfiles        HealthProfile[]
   healthSuggestions     HealthSuggestion[]
+  healthVisits          HealthVisit[]
+  healthRecords         HealthRecord[]
   visitorPickupPeople   VisitorPickupPerson[]
   visitorGatePasses     VisitorGatePass[]
 

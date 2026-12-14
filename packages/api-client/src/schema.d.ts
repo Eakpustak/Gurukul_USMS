@@ -32379,6 +32379,55 @@ export interface paths {
                             updatedBy: string | null;
                             canEdit: boolean;
                             pendingSuggestionId: string | null;
+                            erased: boolean;
+                            visits: {
+                                /** Format: uuid */
+                                id: string;
+                                student: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                    classLabel: string | null;
+                                };
+                                /** Format: date */
+                                date: string;
+                                /** Format: date-time */
+                                seenAt: string;
+                                complaint: string | null;
+                                treatment: string | null;
+                                /** @enum {string} */
+                                outcome: "class" | "rested" | "home" | "hospital";
+                                parentsTold: number;
+                                recordedBy: string | null;
+                                erased: boolean;
+                            }[];
+                            vaccinations: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: date */
+                                givenOn: string;
+                                /** @enum {string} */
+                                vaccine: "bcg" | "hep_b" | "opv" | "ipv" | "dtp" | "pentavalent" | "rotavirus" | "pcv" | "mmr" | "je" | "typhoid" | "hep_a" | "varicella" | "td" | "hpv" | "influenza" | "covid19" | "other";
+                                otherName: string | null;
+                                dose: ("1" | "2" | "3" | "4" | "5" | "booster") | null;
+                                note: string | null;
+                                recordedBy: string | null;
+                            }[];
+                            checkups: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: date */
+                                checkedOn: string;
+                                heightCm: number | null;
+                                weightKg: number | null;
+                                bmi: number | null;
+                                visionLeft: string | null;
+                                visionRight: string | null;
+                                teeth: string | null;
+                                hearing: string | null;
+                                note: string | null;
+                                recordedBy: string | null;
+                            }[];
                         };
                     };
                 };
@@ -32442,6 +32491,55 @@ export interface paths {
                             updatedBy: string | null;
                             canEdit: boolean;
                             pendingSuggestionId: string | null;
+                            erased: boolean;
+                            visits: {
+                                /** Format: uuid */
+                                id: string;
+                                student: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                    classLabel: string | null;
+                                };
+                                /** Format: date */
+                                date: string;
+                                /** Format: date-time */
+                                seenAt: string;
+                                complaint: string | null;
+                                treatment: string | null;
+                                /** @enum {string} */
+                                outcome: "class" | "rested" | "home" | "hospital";
+                                parentsTold: number;
+                                recordedBy: string | null;
+                                erased: boolean;
+                            }[];
+                            vaccinations: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: date */
+                                givenOn: string;
+                                /** @enum {string} */
+                                vaccine: "bcg" | "hep_b" | "opv" | "ipv" | "dtp" | "pentavalent" | "rotavirus" | "pcv" | "mmr" | "je" | "typhoid" | "hep_a" | "varicella" | "td" | "hpv" | "influenza" | "covid19" | "other";
+                                otherName: string | null;
+                                dose: ("1" | "2" | "3" | "4" | "5" | "booster") | null;
+                                note: string | null;
+                                recordedBy: string | null;
+                            }[];
+                            checkups: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: date */
+                                checkedOn: string;
+                                heightCm: number | null;
+                                weightKg: number | null;
+                                bmi: number | null;
+                                visionLeft: string | null;
+                                visionRight: string | null;
+                                teeth: string | null;
+                                hearing: string | null;
+                                note: string | null;
+                                recordedBy: string | null;
+                            }[];
                         };
                     };
                 };
@@ -32506,6 +32604,29 @@ export interface paths {
                                 decidedAt: string | null;
                                 declineReason: string | null;
                                 mine: boolean;
+                            } | null;
+                            vaccinations: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: date */
+                                givenOn: string;
+                                /** @enum {string} */
+                                vaccine: "bcg" | "hep_b" | "opv" | "ipv" | "dtp" | "pentavalent" | "rotavirus" | "pcv" | "mmr" | "je" | "typhoid" | "hep_a" | "varicella" | "td" | "hpv" | "influenza" | "covid19" | "other";
+                                otherName: string | null;
+                                dose: ("1" | "2" | "3" | "4" | "5" | "booster") | null;
+                            }[];
+                            checkup: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: date */
+                                checkedOn: string;
+                                heightCm: number | null;
+                                weightKg: number | null;
+                                bmi: number | null;
+                                visionLeft: string | null;
+                                visionRight: string | null;
+                                teeth: string | null;
+                                hearing: string | null;
                             } | null;
                         };
                     };
@@ -32589,6 +32710,29 @@ export interface paths {
                                 declineReason: string | null;
                                 mine: boolean;
                             } | null;
+                            vaccinations: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: date */
+                                givenOn: string;
+                                /** @enum {string} */
+                                vaccine: "bcg" | "hep_b" | "opv" | "ipv" | "dtp" | "pentavalent" | "rotavirus" | "pcv" | "mmr" | "je" | "typhoid" | "hep_a" | "varicella" | "td" | "hpv" | "influenza" | "covid19" | "other";
+                                otherName: string | null;
+                                dose: ("1" | "2" | "3" | "4" | "5" | "booster") | null;
+                            }[];
+                            checkup: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: date */
+                                checkedOn: string;
+                                heightCm: number | null;
+                                weightKg: number | null;
+                                bmi: number | null;
+                                visionLeft: string | null;
+                                visionRight: string | null;
+                                teeth: string | null;
+                                hearing: string | null;
+                            } | null;
                         };
                     };
                 };
@@ -32655,6 +32799,29 @@ export interface paths {
                                 decidedAt: string | null;
                                 declineReason: string | null;
                                 mine: boolean;
+                            } | null;
+                            vaccinations: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: date */
+                                givenOn: string;
+                                /** @enum {string} */
+                                vaccine: "bcg" | "hep_b" | "opv" | "ipv" | "dtp" | "pentavalent" | "rotavirus" | "pcv" | "mmr" | "je" | "typhoid" | "hep_a" | "varicella" | "td" | "hpv" | "influenza" | "covid19" | "other";
+                                otherName: string | null;
+                                dose: ("1" | "2" | "3" | "4" | "5" | "booster") | null;
+                            }[];
+                            checkup: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: date */
+                                checkedOn: string;
+                                heightCm: number | null;
+                                weightKg: number | null;
+                                bmi: number | null;
+                                visionLeft: string | null;
+                                visionRight: string | null;
+                                teeth: string | null;
+                                hearing: string | null;
                             } | null;
                         };
                     };
@@ -32954,6 +33121,353 @@ export interface paths {
                                 decidedBy: string | null;
                                 decidedAt: string | null;
                                 declineReason: string | null;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/health/visits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A day’s sick-room register, newest first (logged as a view) */
+        get: {
+            parameters: {
+                query?: {
+                    date?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: date */
+                            date: string;
+                            visits: {
+                                /** Format: uuid */
+                                id: string;
+                                student: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                    classLabel: string | null;
+                                };
+                                /** Format: date */
+                                date: string;
+                                /** Format: date-time */
+                                seenAt: string;
+                                complaint: string | null;
+                                treatment: string | null;
+                                /** @enum {string} */
+                                outcome: "class" | "rested" | "home" | "hospital";
+                                parentsTold: number;
+                                recordedBy: string | null;
+                                erased: boolean;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Record a sick-room visit today; parents told when ticked or sent home */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        studentId: string;
+                        time?: string | null;
+                        complaint: string;
+                        treatment?: string | null;
+                        /** @enum {string} */
+                        outcome: "class" | "rested" | "home" | "hospital";
+                        /** @default false */
+                        tellParents?: boolean;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            student: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                classLabel: string | null;
+                            };
+                            /** Format: date */
+                            date: string;
+                            /** Format: date-time */
+                            seenAt: string;
+                            complaint: string | null;
+                            treatment: string | null;
+                            /** @enum {string} */
+                            outcome: "class" | "rested" | "home" | "hospital";
+                            parentsTold: number;
+                            recordedBy: string | null;
+                            erased: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/health/students/{studentId}/vaccinations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add a vaccination */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    studentId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: date */
+                        givenOn: string;
+                        /** @enum {string} */
+                        vaccine: "bcg" | "hep_b" | "opv" | "ipv" | "dtp" | "pentavalent" | "rotavirus" | "pcv" | "mmr" | "je" | "typhoid" | "hep_a" | "varicella" | "td" | "hpv" | "influenza" | "covid19" | "other";
+                        otherName?: string | null;
+                        dose?: ("1" | "2" | "3" | "4" | "5" | "booster") | null;
+                        note?: string | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            vaccinations: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: date */
+                                givenOn: string;
+                                /** @enum {string} */
+                                vaccine: "bcg" | "hep_b" | "opv" | "ipv" | "dtp" | "pentavalent" | "rotavirus" | "pcv" | "mmr" | "je" | "typhoid" | "hep_a" | "varicella" | "td" | "hpv" | "influenza" | "covid19" | "other";
+                                otherName: string | null;
+                                dose: ("1" | "2" | "3" | "4" | "5" | "booster") | null;
+                                note: string | null;
+                                recordedBy: string | null;
+                            }[];
+                            checkups: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: date */
+                                checkedOn: string;
+                                heightCm: number | null;
+                                weightKg: number | null;
+                                bmi: number | null;
+                                visionLeft: string | null;
+                                visionRight: string | null;
+                                teeth: string | null;
+                                hearing: string | null;
+                                note: string | null;
+                                recordedBy: string | null;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/health/students/{studentId}/checkups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add a check-up (height, weight, eyes, teeth, hearing) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    studentId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: date */
+                        checkedOn: string;
+                        heightCm?: number | null;
+                        weightKg?: number | null;
+                        visionLeft?: string | null;
+                        visionRight?: string | null;
+                        teeth?: string | null;
+                        hearing?: string | null;
+                        note?: string | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            vaccinations: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: date */
+                                givenOn: string;
+                                /** @enum {string} */
+                                vaccine: "bcg" | "hep_b" | "opv" | "ipv" | "dtp" | "pentavalent" | "rotavirus" | "pcv" | "mmr" | "je" | "typhoid" | "hep_a" | "varicella" | "td" | "hpv" | "influenza" | "covid19" | "other";
+                                otherName: string | null;
+                                dose: ("1" | "2" | "3" | "4" | "5" | "booster") | null;
+                                note: string | null;
+                                recordedBy: string | null;
+                            }[];
+                            checkups: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: date */
+                                checkedOn: string;
+                                heightCm: number | null;
+                                weightKg: number | null;
+                                bmi: number | null;
+                                visionLeft: string | null;
+                                visionRight: string | null;
+                                teeth: string | null;
+                                hearing: string | null;
+                                note: string | null;
+                                recordedBy: string | null;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/health/students/{studentId}/records/{id}/remove": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Remove a vaccination or check-up entered by mistake (kept, with the reason) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    studentId: string;
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        reason: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            vaccinations: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: date */
+                                givenOn: string;
+                                /** @enum {string} */
+                                vaccine: "bcg" | "hep_b" | "opv" | "ipv" | "dtp" | "pentavalent" | "rotavirus" | "pcv" | "mmr" | "je" | "typhoid" | "hep_a" | "varicella" | "td" | "hpv" | "influenza" | "covid19" | "other";
+                                otherName: string | null;
+                                dose: ("1" | "2" | "3" | "4" | "5" | "booster") | null;
+                                note: string | null;
+                                recordedBy: string | null;
+                            }[];
+                            checkups: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: date */
+                                checkedOn: string;
+                                heightCm: number | null;
+                                weightKg: number | null;
+                                bmi: number | null;
+                                visionLeft: string | null;
+                                visionRight: string | null;
+                                teeth: string | null;
+                                hearing: string | null;
+                                note: string | null;
+                                recordedBy: string | null;
                             }[];
                         };
                     };

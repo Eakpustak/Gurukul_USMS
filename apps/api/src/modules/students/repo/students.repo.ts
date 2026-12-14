@@ -277,6 +277,14 @@ export const studentsRepo = {
 
   /** Students with their enrolment (if any) in one academic year. */
   /** Active → left on a date, with the year's enrolment (a TC). False when not active. */
+  /** Ids of students who left or graduated on or before `date`. */
+  async leftOnOrBefore(db: Q, date: Date) {
+    const rows = await db.student.findMany({
+      where: { status: { in: ['left', 'graduated'] }, leftOn: { lte: date } },
+      select: { id: true },
+    });
+    return rows.map((r) => r.id);
+  },
   async markLeft(tx: Tx, studentId: string, leftOn: string, yearId: string, by: string | null) {
     const r = await tx.student.updateMany({
       where: { id: studentId, status: 'active' },

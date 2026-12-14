@@ -1779,6 +1779,51 @@ export async function seedDemoSchool(databaseUrl: string, filesDir: string) {
         doctorPhone: '0674 254 1180',
         note: 'Allergy test at the clinic last week found sesame too.',
       });
+      // Health (slice 5): Aarav's vaccinations and this year's check-up.
+      for (const v of [
+        { givenOn: '2013-09-20', vaccine: 'mmr', dose: '2' },
+        {
+          givenOn: '2016-11-04',
+          vaccine: 'td',
+          dose: 'booster',
+          note: 'From the immunisation card',
+        },
+        { givenOn: `${String(new Date().getFullYear() - 1)}-10-12`, vaccine: 'typhoid' },
+      ])
+        await api('nurse', 'POST', `/health/students/${a}/vaccinations`, v);
+      await api('nurse', 'POST', `/health/students/${a}/checkups`, {
+        checkedOn: todayIst(),
+        heightCm: 148.5,
+        weightKg: 39,
+        visionLeft: '6/6',
+        visionRight: '6/9',
+        teeth: 'One cavity, lower left',
+        hearing: 'Normal',
+        note: 'Asked parents to see an eye doctor for the right eye.',
+      });
+      // Health (slice 3): today's sick room.
+      const visits = [
+        {
+          studentId: b,
+          complaint: 'Felt shaky before lunch',
+          treatment: 'Glucose tablets and a biscuit; sugar normal after 15 minutes',
+          outcome: 'rested',
+          tellParents: true,
+        },
+        {
+          studentId: roster[s8A]![4],
+          complaint: 'Scraped knee at games',
+          treatment: 'Cleaned and dressed',
+          outcome: 'class',
+        },
+        {
+          studentId: a,
+          complaint: 'Fever 101°F and headache',
+          treatment: 'Paracetamol syrup as the parents allowed; rested in the sick room',
+          outcome: 'home',
+        },
+      ];
+      for (const v of visits) if (v.studentId) await api('nurse', 'POST', '/health/visits', v);
     });
 
     // Let after-commit work (notifications) finish.

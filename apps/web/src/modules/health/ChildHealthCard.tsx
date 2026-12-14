@@ -23,8 +23,9 @@ import {
 import type { ChildCardProps } from '../../app/module-kit';
 import { ApiError } from '../../lib/api';
 import { useFlag } from '../../lib/bootstrap';
-import { formatIst } from '../../lib/format';
+import { formatDate, formatIst } from '../../lib/format';
 import { useChildHealth, useChildHealthActions } from './api';
+import { vaccineName } from './HealthRecords';
 
 const LONG: ReadonlySet<HealthParentField> = new Set([
   'emergency',
@@ -112,6 +113,37 @@ function HealthCard({ studentId, firstName }: ChildCardProps) {
           ))}
         </dl>
       )}
+      {d.vaccinations.length ? (
+        <div className="text-sm">
+          <p className="text-xs text-muted">Vaccinations</p>
+          <ul className="flex flex-col gap-0.5">
+            {d.vaccinations.map((v) => (
+              <li key={v.id}>
+                {vaccineName(v)} <span className="text-muted">· {formatDate(v.givenOn)}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+      {d.checkup ? (
+        <div className="text-sm">
+          <p className="text-xs text-muted">Last check-up, {formatDate(d.checkup.checkedOn)}</p>
+          <p>
+            {[
+              d.checkup.heightCm !== null ? `${d.checkup.heightCm} cm` : null,
+              d.checkup.weightKg !== null ? `${d.checkup.weightKg} kg` : null,
+              d.checkup.bmi !== null ? `BMI ${d.checkup.bmi}` : null,
+              d.checkup.visionLeft || d.checkup.visionRight
+                ? `Eyes L ${d.checkup.visionLeft ?? '—'} · R ${d.checkup.visionRight ?? '—'}`
+                : null,
+              d.checkup.teeth ? `Teeth: ${d.checkup.teeth}` : null,
+              d.checkup.hearing ? `Hearing: ${d.checkup.hearing}` : null,
+            ]
+              .filter(Boolean)
+              .join(' · ')}
+          </p>
+        </div>
+      ) : null}
       {editing ? (
         <Suggest data={d} studentId={studentId} onClose={() => setEditing(false)} />
       ) : null}

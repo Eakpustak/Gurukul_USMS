@@ -45,3 +45,35 @@ The nurse and the principal are told in the app when a parent suggests a change.
 Either way the parents are told in the app. Opening a suggestion is logged like opening a health record, because it shows the record.
 
 ![Reviewing a parent's suggested changes](../images/health-suggestions.png)
+
+## The sick room
+
+When a child comes to the nurse, open **Health → Sick room** (or press ⌘K or Ctrl+K and type _sick room_) and click **Record a visit**.
+
+1. Find the child by name or admission number.
+2. The **time** is now unless you change it (it can't be later than now).
+3. Write the **complaint**, for example _Fever and headache_, and **what was done**, for example _Paracetamol syrup as the parents allowed_.
+4. Choose what happened next: **back to class**, **rested, then back to class**, **sent home** or **taken to hospital**.
+5. Tick **Tell parents in the app** if the parents should know. When a child is **sent home** or **taken to hospital**, the parents are always told. They see the complaint, what was done and what happened next.
+6. Click **Record visit**.
+
+The register lists the day's visits, newest first, and whether the parents were told. Pick another **Day** to look back. Only the nurse and the principal see the sick room, and opening a day is written in the audit log, like opening a health record. The child's Health panel lists their last few visits.
+
+![Today's sick room](../images/health-visits.png)
+
+## Vaccinations and check-ups
+
+The nurse keeps each child's **vaccinations** and **check-ups** on the child's Health panel, under the record:
+
+- **Vaccinations → Add**: the vaccine (BCG, Hepatitis B, polio, DPT, measles / MMR, typhoid, HPV and others, or **Other** with its name), the dose, the date it was given, and an optional note.
+- **Check-ups → Add**: the date, height and weight (the BMI is worked out for you), eyes left and right (for example _6/6_), teeth, hearing, and an optional note. Fill in what you checked; leave the rest blank.
+
+Notes stay private to the nurse and principal. If parents can see health records, their Health card also shows the vaccinations and the latest check-up, without your notes.
+
+Made a mistake? Click the bin beside the entry and say why, for example _Entered for the wrong child_. The entry disappears from the panel, but the school keeps it with your reason.
+
+![Vaccinations and check-ups on a child's Health panel](../images/health-records.png)
+
+## How long health records are kept
+
+Health details are kept for **3 years after a child leaves** or finishes school. After that, the app erases them on its own every night: the record, parents' suggestions, sick-room visits, vaccinations and check-ups. Dates and how a visit ended stay, so the school's counts still add up, but nothing about the child's health remains. An erased record shows _Health details erased_ and can't be changed.

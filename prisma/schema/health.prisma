@@ -28,8 +28,8 @@ model HealthSuggestion {
   schoolId      String    @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
   school        School    @relation(fields: [schoolId], references: [id], onDelete: Restrict)
   studentId     String    @map("student_id") @db.Uuid
-  /// @pii Sealed JSON: only the changed fields, and the parent's note.
-  sealed        String
+  /// @pii Sealed JSON: only the changed fields, and the parent's note. Null once erased.
+  sealed        String?
   /// Names of the changed fields (plain, for lists).
   fields        String[]
   /// pending | accepted | declined | withdrawn
@@ -38,10 +38,60 @@ model HealthSuggestion {
   decidedBy     String?   @map("decided_by") @db.Uuid
   decidedAt     DateTime? @map("decided_at") @db.Timestamptz
   declineReason String?   @map("decline_reason")
+  /// Content erased 3 years after the child left (slice 4).
+  erasedAt      DateTime? @map("erased_at") @db.Timestamptz
   createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz
   updatedAt     DateTime  @updatedAt @map("updated_at") @db.Timestamptz
 
   @@index([schoolId, studentId, createdAt])
   @@index([schoolId, status, decidedAt])
   @@map("hlt_suggestions")
+}
+
+/// A sick-room visit (health.md slice 3). Details sealed; erased 3 years after the child left.
+model HealthVisit {
+  id          String    @id @default(uuid(7)) @db.Uuid
+  schoolId    String    @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school      School    @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  studentId   String    @map("student_id") @db.Uuid
+  /// School day (IST).
+  visitDate   DateTime  @map("visit_date") @db.Date
+  seenAt      DateTime  @map("seen_at") @db.Timestamptz
+  /// @pii Sealed JSON: complaint, what was done.
+  sealed      String?
+  /// class | rested | home | hospital
+  outcome     String
+  parentsTold Int       @default(0) @map("parents_told")
+  recordedBy  String?   @map("recorded_by") @db.Uuid
+  erasedAt    DateTime? @map("erased_at") @db.Timestamptz
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@index([schoolId, visitDate])
+  @@index([schoolId, studentId, seenAt])
+  @@map("hlt_visits")
+}
+
+/// A vaccination or a yearly check-up (health.md slice 5). Removed with a reason, never deleted.
+model HealthRecord {
+  id           String    @id @default(uuid(7)) @db.Uuid
+  schoolId     String    @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school       School    @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  studentId    String    @map("student_id") @db.Uuid
+  /// vaccination | checkup
+  kind         String
+  /// Date given / checked.
+  onDate       DateTime  @map("on_date") @db.Date
+  /// @pii Sealed JSON: vaccine + dose + note, or height, weight, eyes, teeth, hearing, note.
+  sealed       String?
+  recordedBy   String?   @map("recorded_by") @db.Uuid
+  removedAt    DateTime? @map("removed_at") @db.Timestamptz
+  removedBy    String?   @map("removed_by") @db.Uuid
+  removeReason String?   @map("remove_reason")
+  erasedAt     DateTime? @map("erased_at") @db.Timestamptz
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt    DateTime  @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@index([schoolId, studentId, kind, onDate])
+  @@map("hlt_records")
 }

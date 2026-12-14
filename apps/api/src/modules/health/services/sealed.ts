@@ -51,6 +51,13 @@ export function sealer(ctx: PlatformContext) {
   ) {
     needKey();
     const before = await healthRepo.find(tx, studentId);
+    if (before?.erasedAt)
+      throw new AppError(
+        'CONFLICT',
+        409,
+        'This health record was erased 3 years after the child left; it can’t be changed.',
+        { reason: 'erased' },
+      );
     const old = profile(before?.sealed ?? null);
     const next = { ...old, ...patch };
     const changed = HEALTH_PROFILE_FIELDS.filter((k) => old[k] !== next[k]);

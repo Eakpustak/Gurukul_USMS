@@ -15,7 +15,9 @@ import { listYearClasses } from '../../academics/index.js';
 import { academicYearOn } from '../../core-settings/index.js';
 import { placements, sectionRoster, type StudentPlacement } from '../../students/index.js';
 import { healthRepo } from '../repo/health.repo.js';
+import { recordsService } from './records.service.js';
 import { EMPTY_PROFILE, sealer } from './sealed.js';
+import { visitsService } from './visits.service.js';
 
 /**
  * Children's health profiles (health.md slice 1, §13 (1), (4)). The profile is sealed with
@@ -25,6 +27,8 @@ import { EMPTY_PROFILE, sealer } from './sealed.js';
 export function healthService(ctx: PlatformContext) {
   const sealed = sealer(ctx);
   const open = sealed.profile;
+  const records = recordsService(ctx);
+  const visits = visitsService(ctx);
 
   /** Does a scope reach this child (their class now)? */
   const reaches = async (who: Principal, scope: Scope | null, place: StudentPlacement) => {
@@ -49,11 +53,14 @@ export function healthService(ctx: PlatformContext) {
       profile: full && row?.sealed ? p : null,
       updatedAt: full && row ? row.updatedAt.toISOString() : null,
       updatedBy: full && row ? await healthRepo.userName(ctx.db, row.updatedBy) : null,
-      canEdit: full && scopeFor(who, P.profileManage) !== null,
+      canEdit: full && !row?.erasedAt && scopeFor(who, P.profileManage) !== null,
       pendingSuggestionId:
         full && who.permissions.has(P.suggestionReview)
           ? ((await healthRepo.pendingOf(ctx.db, studentId))?.id ?? null)
           : null,
+      erased: row?.erasedAt != null,
+      visits: full && who.permissions.has(P.visitRead) ? await visits.of(studentId) : [],
+      ...(full ? await records.of(studentId) : { vaccinations: [], checkups: [] }),
     } satisfies HealthStudent;
   }
 

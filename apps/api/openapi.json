@@ -98471,6 +98471,278 @@
                           "type": "null"
                         }
                       ]
+                    },
+                    "erased": {
+                      "type": "boolean"
+                    },
+                    "visits": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "student": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "classLabel": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "name",
+                              "classLabel"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "date": {
+                            "type": "string",
+                            "format": "date",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                          },
+                          "seenAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                          },
+                          "complaint": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "treatment": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "outcome": {
+                            "type": "string",
+                            "enum": [
+                              "class",
+                              "rested",
+                              "home",
+                              "hospital"
+                            ]
+                          },
+                          "parentsTold": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "recordedBy": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "erased": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "student",
+                          "date",
+                          "seenAt",
+                          "complaint",
+                          "treatment",
+                          "outcome",
+                          "parentsTold",
+                          "recordedBy",
+                          "erased"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "vaccinations": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "givenOn": {
+                            "type": "string",
+                            "format": "date",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                          },
+                          "vaccine": {
+                            "type": "string",
+                            "enum": [
+                              "bcg",
+                              "hep_b",
+                              "opv",
+                              "ipv",
+                              "dtp",
+                              "pentavalent",
+                              "rotavirus",
+                              "pcv",
+                              "mmr",
+                              "je",
+                              "typhoid",
+                              "hep_a",
+                              "varicella",
+                              "td",
+                              "hpv",
+                              "influenza",
+                              "covid19",
+                              "other"
+                            ]
+                          },
+                          "otherName": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "dose": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "1",
+                                  "2",
+                                  "3",
+                                  "4",
+                                  "5",
+                                  "booster"
+                                ]
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "note": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "recordedBy": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "givenOn",
+                          "vaccine",
+                          "otherName",
+                          "dose",
+                          "note",
+                          "recordedBy"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "checkups": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "checkedOn": {
+                            "type": "string",
+                            "format": "date",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                          },
+                          "heightCm": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
+                          "weightKg": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
+                          "bmi": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
+                          "visionLeft": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "visionRight": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "teeth": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "hearing": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "note": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "recordedBy": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "checkedOn",
+                          "heightCm",
+                          "weightKg",
+                          "bmi",
+                          "visionLeft",
+                          "visionRight",
+                          "teeth",
+                          "hearing",
+                          "note",
+                          "recordedBy"
+                        ],
+                        "additionalProperties": false
+                      }
                     }
                   },
                   "required": [
@@ -98482,7 +98754,11 @@
                     "updatedAt",
                     "updatedBy",
                     "canEdit",
-                    "pendingSuggestionId"
+                    "pendingSuggestionId",
+                    "erased",
+                    "visits",
+                    "vaccinations",
+                    "checkups"
                   ],
                   "additionalProperties": false
                 }
@@ -98736,6 +99012,278 @@
                           "type": "null"
                         }
                       ]
+                    },
+                    "erased": {
+                      "type": "boolean"
+                    },
+                    "visits": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "student": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "classLabel": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "name",
+                              "classLabel"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "date": {
+                            "type": "string",
+                            "format": "date",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                          },
+                          "seenAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                          },
+                          "complaint": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "treatment": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "outcome": {
+                            "type": "string",
+                            "enum": [
+                              "class",
+                              "rested",
+                              "home",
+                              "hospital"
+                            ]
+                          },
+                          "parentsTold": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "recordedBy": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "erased": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "student",
+                          "date",
+                          "seenAt",
+                          "complaint",
+                          "treatment",
+                          "outcome",
+                          "parentsTold",
+                          "recordedBy",
+                          "erased"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "vaccinations": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "givenOn": {
+                            "type": "string",
+                            "format": "date",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                          },
+                          "vaccine": {
+                            "type": "string",
+                            "enum": [
+                              "bcg",
+                              "hep_b",
+                              "opv",
+                              "ipv",
+                              "dtp",
+                              "pentavalent",
+                              "rotavirus",
+                              "pcv",
+                              "mmr",
+                              "je",
+                              "typhoid",
+                              "hep_a",
+                              "varicella",
+                              "td",
+                              "hpv",
+                              "influenza",
+                              "covid19",
+                              "other"
+                            ]
+                          },
+                          "otherName": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "dose": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "1",
+                                  "2",
+                                  "3",
+                                  "4",
+                                  "5",
+                                  "booster"
+                                ]
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "note": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "recordedBy": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "givenOn",
+                          "vaccine",
+                          "otherName",
+                          "dose",
+                          "note",
+                          "recordedBy"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "checkups": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "checkedOn": {
+                            "type": "string",
+                            "format": "date",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                          },
+                          "heightCm": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
+                          "weightKg": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
+                          "bmi": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
+                          "visionLeft": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "visionRight": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "teeth": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "hearing": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "note": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "recordedBy": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "checkedOn",
+                          "heightCm",
+                          "weightKg",
+                          "bmi",
+                          "visionLeft",
+                          "visionRight",
+                          "teeth",
+                          "hearing",
+                          "note",
+                          "recordedBy"
+                        ],
+                        "additionalProperties": false
+                      }
                     }
                   },
                   "required": [
@@ -98747,7 +99295,11 @@
                     "updatedAt",
                     "updatedBy",
                     "canEdit",
-                    "pendingSuggestionId"
+                    "pendingSuggestionId",
+                    "erased",
+                    "visits",
+                    "vaccinations",
+                    "checkups"
                   ],
                   "additionalProperties": false
                 }
@@ -98949,12 +99501,163 @@
                           "type": "null"
                         }
                       ]
+                    },
+                    "vaccinations": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "givenOn": {
+                            "type": "string",
+                            "format": "date",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                          },
+                          "vaccine": {
+                            "type": "string",
+                            "enum": [
+                              "bcg",
+                              "hep_b",
+                              "opv",
+                              "ipv",
+                              "dtp",
+                              "pentavalent",
+                              "rotavirus",
+                              "pcv",
+                              "mmr",
+                              "je",
+                              "typhoid",
+                              "hep_a",
+                              "varicella",
+                              "td",
+                              "hpv",
+                              "influenza",
+                              "covid19",
+                              "other"
+                            ]
+                          },
+                          "otherName": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "dose": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "1",
+                                  "2",
+                                  "3",
+                                  "4",
+                                  "5",
+                                  "booster"
+                                ]
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "givenOn",
+                          "vaccine",
+                          "otherName",
+                          "dose"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "checkup": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            },
+                            "checkedOn": {
+                              "type": "string",
+                              "format": "date",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                            },
+                            "heightCm": {
+                              "type": [
+                                "number",
+                                "null"
+                              ]
+                            },
+                            "weightKg": {
+                              "type": [
+                                "number",
+                                "null"
+                              ]
+                            },
+                            "bmi": {
+                              "type": [
+                                "number",
+                                "null"
+                              ]
+                            },
+                            "visionLeft": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "visionRight": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "teeth": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "hearing": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "checkedOn",
+                            "heightCm",
+                            "weightKg",
+                            "bmi",
+                            "visionLeft",
+                            "visionRight",
+                            "teeth",
+                            "hearing"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     }
                   },
                   "required": [
                     "student",
                     "profile",
-                    "suggestion"
+                    "suggestion",
+                    "vaccinations",
+                    "checkup"
                   ],
                   "additionalProperties": false
                 }
@@ -99227,12 +99930,163 @@
                           "type": "null"
                         }
                       ]
+                    },
+                    "vaccinations": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "givenOn": {
+                            "type": "string",
+                            "format": "date",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                          },
+                          "vaccine": {
+                            "type": "string",
+                            "enum": [
+                              "bcg",
+                              "hep_b",
+                              "opv",
+                              "ipv",
+                              "dtp",
+                              "pentavalent",
+                              "rotavirus",
+                              "pcv",
+                              "mmr",
+                              "je",
+                              "typhoid",
+                              "hep_a",
+                              "varicella",
+                              "td",
+                              "hpv",
+                              "influenza",
+                              "covid19",
+                              "other"
+                            ]
+                          },
+                          "otherName": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "dose": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "1",
+                                  "2",
+                                  "3",
+                                  "4",
+                                  "5",
+                                  "booster"
+                                ]
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "givenOn",
+                          "vaccine",
+                          "otherName",
+                          "dose"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "checkup": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            },
+                            "checkedOn": {
+                              "type": "string",
+                              "format": "date",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                            },
+                            "heightCm": {
+                              "type": [
+                                "number",
+                                "null"
+                              ]
+                            },
+                            "weightKg": {
+                              "type": [
+                                "number",
+                                "null"
+                              ]
+                            },
+                            "bmi": {
+                              "type": [
+                                "number",
+                                "null"
+                              ]
+                            },
+                            "visionLeft": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "visionRight": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "teeth": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "hearing": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "checkedOn",
+                            "heightCm",
+                            "weightKg",
+                            "bmi",
+                            "visionLeft",
+                            "visionRight",
+                            "teeth",
+                            "hearing"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     }
                   },
                   "required": [
                     "student",
                     "profile",
-                    "suggestion"
+                    "suggestion",
+                    "vaccinations",
+                    "checkup"
                   ],
                   "additionalProperties": false
                 }
@@ -99444,12 +100298,163 @@
                           "type": "null"
                         }
                       ]
+                    },
+                    "vaccinations": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "givenOn": {
+                            "type": "string",
+                            "format": "date",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                          },
+                          "vaccine": {
+                            "type": "string",
+                            "enum": [
+                              "bcg",
+                              "hep_b",
+                              "opv",
+                              "ipv",
+                              "dtp",
+                              "pentavalent",
+                              "rotavirus",
+                              "pcv",
+                              "mmr",
+                              "je",
+                              "typhoid",
+                              "hep_a",
+                              "varicella",
+                              "td",
+                              "hpv",
+                              "influenza",
+                              "covid19",
+                              "other"
+                            ]
+                          },
+                          "otherName": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "dose": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "1",
+                                  "2",
+                                  "3",
+                                  "4",
+                                  "5",
+                                  "booster"
+                                ]
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "givenOn",
+                          "vaccine",
+                          "otherName",
+                          "dose"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "checkup": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            },
+                            "checkedOn": {
+                              "type": "string",
+                              "format": "date",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                            },
+                            "heightCm": {
+                              "type": [
+                                "number",
+                                "null"
+                              ]
+                            },
+                            "weightKg": {
+                              "type": [
+                                "number",
+                                "null"
+                              ]
+                            },
+                            "bmi": {
+                              "type": [
+                                "number",
+                                "null"
+                              ]
+                            },
+                            "visionLeft": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "visionRight": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "teeth": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "hearing": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "checkedOn",
+                            "heightCm",
+                            "weightKg",
+                            "bmi",
+                            "visionLeft",
+                            "visionRight",
+                            "teeth",
+                            "hearing"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     }
                   },
                   "required": [
                     "student",
                     "profile",
-                    "suggestion"
+                    "suggestion",
+                    "vaccinations",
+                    "checkup"
                   ],
                   "additionalProperties": false
                 }
@@ -100420,6 +101425,1121 @@
                   "required": [
                     "pending",
                     "decided"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/health/visits": {
+      "get": {
+        "summary": "A day’s sick-room register, newest first (logged as a view)",
+        "tags": [
+          "health"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+            },
+            "in": "query",
+            "name": "date",
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "date": {
+                      "type": "string",
+                      "format": "date",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                    },
+                    "visits": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "student": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "classLabel": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "name",
+                              "classLabel"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "date": {
+                            "type": "string",
+                            "format": "date",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                          },
+                          "seenAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                          },
+                          "complaint": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "treatment": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "outcome": {
+                            "type": "string",
+                            "enum": [
+                              "class",
+                              "rested",
+                              "home",
+                              "hospital"
+                            ]
+                          },
+                          "parentsTold": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "recordedBy": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "erased": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "student",
+                          "date",
+                          "seenAt",
+                          "complaint",
+                          "treatment",
+                          "outcome",
+                          "parentsTold",
+                          "recordedBy",
+                          "erased"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "date",
+                    "visits"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Record a sick-room visit today; parents told when ticked or sent home",
+        "tags": [
+          "health"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "studentId": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                  },
+                  "time": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "complaint": {
+                    "type": "string"
+                  },
+                  "treatment": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "outcome": {
+                    "type": "string",
+                    "enum": [
+                      "class",
+                      "rested",
+                      "home",
+                      "hospital"
+                    ]
+                  },
+                  "tellParents": {
+                    "default": false,
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "studentId",
+                  "complaint",
+                  "outcome"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "student": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "classLabel": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "name",
+                        "classLabel"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "date": {
+                      "type": "string",
+                      "format": "date",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                    },
+                    "seenAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                    },
+                    "complaint": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "treatment": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "outcome": {
+                      "type": "string",
+                      "enum": [
+                        "class",
+                        "rested",
+                        "home",
+                        "hospital"
+                      ]
+                    },
+                    "parentsTold": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "recordedBy": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "erased": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "student",
+                    "date",
+                    "seenAt",
+                    "complaint",
+                    "treatment",
+                    "outcome",
+                    "parentsTold",
+                    "recordedBy",
+                    "erased"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/health/students/{studentId}/vaccinations": {
+      "post": {
+        "summary": "Add a vaccination",
+        "tags": [
+          "health"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "givenOn": {
+                    "type": "string",
+                    "format": "date",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                  },
+                  "vaccine": {
+                    "type": "string",
+                    "enum": [
+                      "bcg",
+                      "hep_b",
+                      "opv",
+                      "ipv",
+                      "dtp",
+                      "pentavalent",
+                      "rotavirus",
+                      "pcv",
+                      "mmr",
+                      "je",
+                      "typhoid",
+                      "hep_a",
+                      "varicella",
+                      "td",
+                      "hpv",
+                      "influenza",
+                      "covid19",
+                      "other"
+                    ]
+                  },
+                  "otherName": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "dose": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "1",
+                          "2",
+                          "3",
+                          "4",
+                          "5",
+                          "booster"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "note": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                },
+                "required": [
+                  "givenOn",
+                  "vaccine"
+                ]
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "studentId",
+            "required": true
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "vaccinations": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "givenOn": {
+                            "type": "string",
+                            "format": "date",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                          },
+                          "vaccine": {
+                            "type": "string",
+                            "enum": [
+                              "bcg",
+                              "hep_b",
+                              "opv",
+                              "ipv",
+                              "dtp",
+                              "pentavalent",
+                              "rotavirus",
+                              "pcv",
+                              "mmr",
+                              "je",
+                              "typhoid",
+                              "hep_a",
+                              "varicella",
+                              "td",
+                              "hpv",
+                              "influenza",
+                              "covid19",
+                              "other"
+                            ]
+                          },
+                          "otherName": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "dose": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "1",
+                                  "2",
+                                  "3",
+                                  "4",
+                                  "5",
+                                  "booster"
+                                ]
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "note": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "recordedBy": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "givenOn",
+                          "vaccine",
+                          "otherName",
+                          "dose",
+                          "note",
+                          "recordedBy"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "checkups": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "checkedOn": {
+                            "type": "string",
+                            "format": "date",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                          },
+                          "heightCm": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
+                          "weightKg": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
+                          "bmi": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
+                          "visionLeft": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "visionRight": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "teeth": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "hearing": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "note": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "recordedBy": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "checkedOn",
+                          "heightCm",
+                          "weightKg",
+                          "bmi",
+                          "visionLeft",
+                          "visionRight",
+                          "teeth",
+                          "hearing",
+                          "note",
+                          "recordedBy"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "vaccinations",
+                    "checkups"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/health/students/{studentId}/checkups": {
+      "post": {
+        "summary": "Add a check-up (height, weight, eyes, teeth, hearing)",
+        "tags": [
+          "health"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "checkedOn": {
+                    "type": "string",
+                    "format": "date",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                  },
+                  "heightCm": {
+                    "anyOf": [
+                      {
+                        "type": "number",
+                        "minimum": 40,
+                        "maximum": 230
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "weightKg": {
+                    "anyOf": [
+                      {
+                        "type": "number",
+                        "minimum": 5,
+                        "maximum": 250
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "visionLeft": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "visionRight": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "teeth": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "hearing": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "note": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                },
+                "required": [
+                  "checkedOn"
+                ]
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "studentId",
+            "required": true
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "vaccinations": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "givenOn": {
+                            "type": "string",
+                            "format": "date",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                          },
+                          "vaccine": {
+                            "type": "string",
+                            "enum": [
+                              "bcg",
+                              "hep_b",
+                              "opv",
+                              "ipv",
+                              "dtp",
+                              "pentavalent",
+                              "rotavirus",
+                              "pcv",
+                              "mmr",
+                              "je",
+                              "typhoid",
+                              "hep_a",
+                              "varicella",
+                              "td",
+                              "hpv",
+                              "influenza",
+                              "covid19",
+                              "other"
+                            ]
+                          },
+                          "otherName": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "dose": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "1",
+                                  "2",
+                                  "3",
+                                  "4",
+                                  "5",
+                                  "booster"
+                                ]
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "note": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "recordedBy": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "givenOn",
+                          "vaccine",
+                          "otherName",
+                          "dose",
+                          "note",
+                          "recordedBy"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "checkups": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "checkedOn": {
+                            "type": "string",
+                            "format": "date",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                          },
+                          "heightCm": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
+                          "weightKg": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
+                          "bmi": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
+                          "visionLeft": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "visionRight": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "teeth": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "hearing": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "note": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "recordedBy": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "checkedOn",
+                          "heightCm",
+                          "weightKg",
+                          "bmi",
+                          "visionLeft",
+                          "visionRight",
+                          "teeth",
+                          "hearing",
+                          "note",
+                          "recordedBy"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "vaccinations",
+                    "checkups"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/health/students/{studentId}/records/{id}/remove": {
+      "post": {
+        "summary": "Remove a vaccination or check-up entered by mistake (kept, with the reason)",
+        "tags": [
+          "health"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "reason": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "reason"
+                ]
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "studentId",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "vaccinations": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "givenOn": {
+                            "type": "string",
+                            "format": "date",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                          },
+                          "vaccine": {
+                            "type": "string",
+                            "enum": [
+                              "bcg",
+                              "hep_b",
+                              "opv",
+                              "ipv",
+                              "dtp",
+                              "pentavalent",
+                              "rotavirus",
+                              "pcv",
+                              "mmr",
+                              "je",
+                              "typhoid",
+                              "hep_a",
+                              "varicella",
+                              "td",
+                              "hpv",
+                              "influenza",
+                              "covid19",
+                              "other"
+                            ]
+                          },
+                          "otherName": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "dose": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "1",
+                                  "2",
+                                  "3",
+                                  "4",
+                                  "5",
+                                  "booster"
+                                ]
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "note": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "recordedBy": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "givenOn",
+                          "vaccine",
+                          "otherName",
+                          "dose",
+                          "note",
+                          "recordedBy"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "checkups": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "checkedOn": {
+                            "type": "string",
+                            "format": "date",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                          },
+                          "heightCm": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
+                          "weightKg": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
+                          "bmi": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
+                          "visionLeft": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "visionRight": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "teeth": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "hearing": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "note": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "recordedBy": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "checkedOn",
+                          "heightCm",
+                          "weightKg",
+                          "bmi",
+                          "visionLeft",
+                          "visionRight",
+                          "teeth",
+                          "hearing",
+                          "note",
+                          "recordedBy"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "vaccinations",
+                    "checkups"
                   ],
                   "additionalProperties": false
                 }

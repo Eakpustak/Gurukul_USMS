@@ -65,6 +65,78 @@ export const healthRepo = {
     });
     return new Map(rows.map((r) => [r.id, r.name]));
   },
+  // ---------- Slice 3: sick-room visits ----------
+  visitsOn(db: Q, date: Date) {
+    return db.healthVisit.findMany({ where: { visitDate: date }, orderBy: { seenAt: 'desc' } });
+  },
+  visitsOf(db: Q, studentId: string, take: number) {
+    return db.healthVisit.findMany({ where: { studentId }, orderBy: { seenAt: 'desc' }, take });
+  },
+  createVisit(tx: Q, data: Prisma.HealthVisitUncheckedCreateInput) {
+    return tx.healthVisit.create({ data });
+  },
+  setVisitTold(tx: Q, id: string, parentsTold: number) {
+    return tx.healthVisit.update({ where: { id }, data: { parentsTold } });
+  },
+
+  // ---------- Slice 5: vaccinations and check-ups ----------
+  recordsOf(db: Q, studentId: string, kind?: 'vaccination' | 'checkup') {
+    return db.healthRecord.findMany({
+      where: { studentId, removedAt: null, erasedAt: null, ...(kind ? { kind } : {}) },
+      orderBy: [{ onDate: 'desc' }, { createdAt: 'desc' }],
+    });
+  },
+  record(db: Q, id: string) {
+    return db.healthRecord.findUnique({ where: { id } });
+  },
+  createRecord(tx: Q, data: Prisma.HealthRecordUncheckedCreateInput) {
+    return tx.healthRecord.create({ data });
+  },
+  /** Removes only a live entry; false when someone already did. */
+  async removeRecord(tx: Q, id: string, by: string | null, reason: string) {
+    const r = await tx.healthRecord.updateMany({
+      where: { id, removedAt: null, erasedAt: null },
+      data: { removedAt: new Date(), removedBy: by, removeReason: reason },
+    });
+    return r.count === 1;
+  },
+
+  // ---------- Slice 4: erasure ----------
+  /** Erases every piece of health content of these students; counts per table. */
+  async eraseStudents(tx: Q, studentIds: string[], at: Date) {
+    if (!studentIds.length) return { profiles: 0, suggestions: 0, visits: 0, records: 0 };
+    const studentId = { in: studentIds };
+    // A suggestion still waiting is closed first (a pending one can't be erased).
+    await tx.healthSuggestion.updateMany({
+      where: { studentId, status: 'pending' },
+      data: { status: 'withdrawn', decidedAt: at },
+    });
+    const [profiles, suggestions, visits, records] = await Promise.all([
+      tx.healthProfile.updateMany({
+        where: { studentId, erasedAt: null },
+        data: { sealed: null, hasAlert: false, erasedAt: at },
+      }),
+      tx.healthSuggestion.updateMany({
+        where: { studentId, erasedAt: null },
+        data: { sealed: null, erasedAt: at },
+      }),
+      tx.healthVisit.updateMany({
+        where: { studentId, erasedAt: null },
+        data: { sealed: null, erasedAt: at },
+      }),
+      tx.healthRecord.updateMany({
+        where: { studentId, erasedAt: null },
+        data: { sealed: null, erasedAt: at },
+      }),
+    ]);
+    return {
+      profiles: profiles.count,
+      suggestions: suggestions.count,
+      visits: visits.count,
+      records: records.count,
+    };
+  },
+
   async userName(db: Q, userId: string | null) {
     if (!userId) return null;
     const u = await db.user.findUnique({ where: { id: userId }, select: { name: true } });
