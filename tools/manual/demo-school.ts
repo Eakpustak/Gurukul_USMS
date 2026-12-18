@@ -2322,6 +2322,38 @@ export async function seedDemoSchool(databaseUrl: string, filesDir: string) {
         });
     });
 
+    // Expenses: starter categories, a month of spending with bills, one waiting for the principal.
+    await soft('expenses', async () => {
+      const setup = await api('accountant', 'POST', '/expenses/categories/starters');
+      const cat = (n: string) =>
+        setup.categories.find((c: { name: string }) => c.name.startsWith(n)).id as string;
+      const day = (n: number) => {
+        const d = new Date(`${todayIst()}T00:00:00Z`);
+        d.setUTCDate(Math.max(1, d.getUTCDate() - n));
+        return d.toISOString().slice(0, 10);
+      };
+      const PNG =
+        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+      for (const [n, c, payee, rupees, mode, ref, what] of [
+        [12, 'Electricity', 'TPCODL', 18_640, 'bank', 'UTR6612094', 'November bill'],
+        [10, 'Stationery', 'Kalinga Stationers', 2_350, 'upi', 'UPI4471203', 'Chalk, registers'],
+        [8, 'Repairs', 'Sahoo Electricals', 4_200, 'cash', null, 'Two ceiling fans in 6-A'],
+        [6, 'Cleaning', 'Clean Odisha Services', 3_800, 'upi', 'UPI4472910', 'Phenyl, brooms'],
+        [3, 'Telephone', 'BSNL', 1_180, 'bank', 'UTR6618822', 'Office broadband'],
+        [1, 'Events', 'Utkal Decorators', 12_500, 'cheque', '004517', 'Annual day stage'],
+      ] as const)
+        await api('accountant', 'POST', '/expenses', {
+          spentOn: day(n),
+          categoryId: cat(c),
+          payee,
+          amountPaise: rupees * 100,
+          mode,
+          ref,
+          description: what,
+          bill: { fileName: 'bill.png', file: PNG },
+        });
+    });
+
     // Let after-commit work (notifications) finish.
     while ((await ctx.events.dispatchOnce()) > 0);
 

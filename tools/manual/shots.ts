@@ -326,6 +326,7 @@ const SHOTS: Shot[] = [
   { name: 'payroll-run', who: 'accountant', path: () => '/payroll/runs' },
   { name: 'payroll-my', who: 'kavya', path: () => '/payroll/my' },
   { name: 'payroll-bank', who: 'accountant', path: () => '/payroll/bank' },
+  { name: 'expenses-list', who: 'principal', path: () => '/expenses' },
   {
     name: 'parent-library-books',
     who: 'parent',
