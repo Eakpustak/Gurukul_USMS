@@ -37236,6 +37236,596 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/payroll/setup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Pay heads and salary templates */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            heads: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                /** @enum {string} */
+                                kind: "earning" | "deduction";
+                                /** @enum {string} */
+                                calc: "fixed" | "percent";
+                                isBasic: boolean;
+                                active: boolean;
+                                used: boolean;
+                            }[];
+                            templates: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                active: boolean;
+                                lines: {
+                                    /** Format: uuid */
+                                    headId: string;
+                                    name: string;
+                                    /** @enum {string} */
+                                    kind: "earning" | "deduction";
+                                    /** @enum {string} */
+                                    calc: "fixed" | "percent";
+                                    isBasic: boolean;
+                                    amountPaise: number | null;
+                                    percentBp: number | null;
+                                    valuePaise: number;
+                                }[];
+                                grossPaise: number;
+                                netPaise: number;
+                            }[];
+                            canManage: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payroll/heads": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add a pay head */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        name: string;
+                        /** @enum {string} */
+                        kind: "earning" | "deduction";
+                        /** @enum {string} */
+                        calc: "fixed" | "percent";
+                        active?: boolean;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            ok: true;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payroll/heads/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Change a pay head */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        name: string;
+                        /** @enum {string} */
+                        kind: "earning" | "deduction";
+                        /** @enum {string} */
+                        calc: "fixed" | "percent";
+                        active?: boolean;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            ok: true;
+                        };
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payroll/templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add a salary template */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        name: string;
+                        active?: boolean;
+                        lines: {
+                            /** Format: uuid */
+                            headId: string;
+                            amountPaise?: number | null;
+                            percentBp?: number | null;
+                        }[];
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payroll/templates/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Change a salary template (salaries already set keep their lines) */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        name: string;
+                        active?: boolean;
+                        lines: {
+                            /** Format: uuid */
+                            headId: string;
+                            amountPaise?: number | null;
+                            percentBp?: number | null;
+                        }[];
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                        };
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payroll/salaries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Staff in use with the salary in effect for a month */
+        get: {
+            parameters: {
+                query?: {
+                    month?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            month: string;
+                            data: {
+                                staff: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                    designation: string;
+                                    employeeCode: string;
+                                };
+                                salary: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    /** Format: uuid */
+                                    staffId: string;
+                                    fromMonth: string;
+                                    template: {
+                                        /** Format: uuid */
+                                        id: string;
+                                        name: string;
+                                    } | null;
+                                    note: string | null;
+                                    lines: {
+                                        /** Format: uuid */
+                                        headId: string;
+                                        name: string;
+                                        /** @enum {string} */
+                                        kind: "earning" | "deduction";
+                                        /** @enum {string} */
+                                        calc: "fixed" | "percent";
+                                        isBasic: boolean;
+                                        amountPaise: number | null;
+                                        percentBp: number | null;
+                                        valuePaise: number;
+                                    }[];
+                                    grossPaise: number;
+                                    deductionsPaise: number;
+                                    netPaise: number;
+                                    updatedAt: string;
+                                    updatedBy: string | null;
+                                } | null;
+                            }[];
+                            totals: {
+                                staff: number;
+                                withSalary: number;
+                                grossPaise: number;
+                                netPaise: number;
+                            };
+                            canManage: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Set a salary from a month */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        staffId: string;
+                        fromMonth: string;
+                        templateId?: string | null;
+                        note?: string | null;
+                        lines: {
+                            /** Format: uuid */
+                            headId: string;
+                            amountPaise?: number | null;
+                            percentBp?: number | null;
+                        }[];
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            /** Format: uuid */
+                            staffId: string;
+                            fromMonth: string;
+                            template: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                            } | null;
+                            note: string | null;
+                            lines: {
+                                /** Format: uuid */
+                                headId: string;
+                                name: string;
+                                /** @enum {string} */
+                                kind: "earning" | "deduction";
+                                /** @enum {string} */
+                                calc: "fixed" | "percent";
+                                isBasic: boolean;
+                                amountPaise: number | null;
+                                percentBp: number | null;
+                                valuePaise: number;
+                            }[];
+                            grossPaise: number;
+                            deductionsPaise: number;
+                            netPaise: number;
+                            updatedAt: string;
+                            updatedBy: string | null;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payroll/salaries/staff/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A staff member’s salaries, newest first */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            staff: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                designation: string;
+                                employeeCode: string;
+                            };
+                            data: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                staffId: string;
+                                fromMonth: string;
+                                template: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                } | null;
+                                note: string | null;
+                                lines: {
+                                    /** Format: uuid */
+                                    headId: string;
+                                    name: string;
+                                    /** @enum {string} */
+                                    kind: "earning" | "deduction";
+                                    /** @enum {string} */
+                                    calc: "fixed" | "percent";
+                                    isBasic: boolean;
+                                    amountPaise: number | null;
+                                    percentBp: number | null;
+                                    valuePaise: number;
+                                }[];
+                                grossPaise: number;
+                                deductionsPaise: number;
+                                netPaise: number;
+                                updatedAt: string;
+                                updatedBy: string | null;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payroll/salaries/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Correct a salary */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        templateId?: string | null;
+                        note?: string | null;
+                        lines: {
+                            /** Format: uuid */
+                            headId: string;
+                            amountPaise?: number | null;
+                            percentBp?: number | null;
+                        }[];
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            /** Format: uuid */
+                            staffId: string;
+                            fromMonth: string;
+                            template: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                            } | null;
+                            note: string | null;
+                            lines: {
+                                /** Format: uuid */
+                                headId: string;
+                                name: string;
+                                /** @enum {string} */
+                                kind: "earning" | "deduction";
+                                /** @enum {string} */
+                                calc: "fixed" | "percent";
+                                isBasic: boolean;
+                                amountPaise: number | null;
+                                percentBp: number | null;
+                                valuePaise: number;
+                            }[];
+                            grossPaise: number;
+                            deductionsPaise: number;
+                            netPaise: number;
+                            updatedAt: string;
+                            updatedBy: string | null;
+                        };
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {

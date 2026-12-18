@@ -24,6 +24,7 @@ import health from './health/module.client';
 import libraryBooks from './library-books/module.client';
 import hostel from './hostel/module.client';
 import inventory from './inventory/module.client';
+import payroll from './payroll/module.client';
 
 export const clientModules: ClientModule[] = [
   demo,
@@ -50,5 +51,6 @@ export const clientModules: ClientModule[] = [
   libraryBooks,
   hostel,
   inventory,
+  payroll,
   // @gen:module-insert
 ];

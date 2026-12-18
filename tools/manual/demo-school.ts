@@ -2198,6 +2198,69 @@ export async function seedDemoSchool(databaseUrl: string, filesDir: string) {
       });
     });
 
+    // Payroll (slice 1): pay heads, salary templates per post, salaries from last month, one
+    // raise from next month, and one staff member still without a salary.
+    await soft('payroll', async () => {
+      const month = (n: number) => {
+        const d = new Date(`${todayIst().slice(0, 7)}-01T00:00:00Z`);
+        d.setUTCMonth(d.getUTCMonth() + n);
+        return d.toISOString().slice(0, 7);
+      };
+      let setup = await api('accountant', 'GET', '/payroll/setup');
+      for (const [name, kind, calc] of [
+        ['DA', 'earning', 'percent'],
+        ['HRA', 'earning', 'percent'],
+        ['Transport allowance', 'earning', 'fixed'],
+        ['Staff welfare fund', 'deduction', 'fixed'],
+      ])
+        await api('accountant', 'POST', '/payroll/heads', { name, kind, calc });
+      setup = await api('accountant', 'GET', '/payroll/setup');
+      const h = (n: string) => setup.heads.find((x: { name: string }) => x.name === n).id;
+      const template = (basic: number, transport: number) => [
+        { headId: h('Basic'), amountPaise: basic * 100 },
+        { headId: h('DA'), percentBp: 5300 },
+        { headId: h('HRA'), percentBp: 1000 },
+        { headId: h('Transport allowance'), amountPaise: transport * 100 },
+        { headId: h('Staff welfare fund'), amountPaise: 20_000 },
+      ];
+      const tpl: Record<string, string> = {};
+      for (const [name, basic, transport] of [
+        ['PGT', 47_600, 3_600],
+        ['TGT', 44_900, 3_600],
+        ['PRT', 35_400, 1_800],
+        ['Office staff', 25_500, 1_800],
+      ] as const)
+        tpl[name] = (
+          await api('accountant', 'POST', '/payroll/templates', {
+            name,
+            lines: template(basic, transport),
+          })
+        ).id;
+      const pay = (staffId: string | undefined, t: string) =>
+        staffId
+          ? api('accountant', 'POST', '/payroll/salaries', {
+              staffId,
+              fromMonth: month(-1),
+              templateId: tpl[t],
+              lines: [],
+            })
+          : null;
+      await pay(staffIds.Ananya, 'PGT');
+      await pay(staffIds.Amit, 'PGT');
+      for (const k of ['Kavya', 'Meena', 'Ravi', 'Sunil', 'Rekha']) await pay(staffIds[k], 'TGT');
+      await pay(staffIds.Priya, 'PRT');
+      await pay(staffIds.Suresh, 'Office staff');
+      // Meera and Bikash have no salary yet; Kavya gets a raise next month.
+      if (staffIds.Kavya)
+        await api('accountant', 'POST', '/payroll/salaries', {
+          staffId: staffIds.Kavya,
+          fromMonth: month(1),
+          templateId: tpl.TGT,
+          note: 'Annual increment',
+          lines: template(46_300, 3_600),
+        });
+    });
+
     // Let after-commit work (notifications) finish.
     while ((await ctx.events.dispatchOnce()) > 0);
 

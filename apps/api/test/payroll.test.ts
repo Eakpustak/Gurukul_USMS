@@ -1,0 +1,291 @@
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { todayIst } from '@usms/shared';
+import {
+  bearer,
+  createTestApp,
+  createUser,
+  login,
+  resetSchoolData,
+  setModule,
+  type TestApp,
+} from './helpers.js';
+
+/** Payroll slice 1 (payroll.md §13 (1), (5)–(6)): pay heads, templates, salaries from a month. */
+let t: TestApp;
+/** Audit entries from earlier test files stay (the log is append-only); count only this file's. */
+const SINCE = new Date();
+let admin: string;
+let acc: string;
+let principal: string;
+let office: string;
+let meena: string;
+let ravi: string;
+const head = {} as Record<'basic' | 'da' | 'hra' | 'transport' | 'welfare', string>;
+let tgt: string;
+
+const THIS = todayIst().slice(0, 7);
+const monthAdd = (m: string, n: number) => {
+  const d = new Date(`${m}-01T00:00:00Z`);
+  d.setUTCMonth(d.getUTCMonth() + n);
+  return d.toISOString().slice(0, 7);
+};
+const NEXT = monthAdd(THIS, 1);
+const LAST = monthAdd(THIS, -1);
+
+const api = (method: 'GET' | 'POST' | 'PUT', url: string, token?: string, payload?: object) =>
+  t.app.inject({ method, url: `/api/v1${url}`, headers: token ? bearer(token) : {}, payload });
+const ok = async (p: ReturnType<typeof api>, code = 200) => {
+  const res = await p;
+  expect(res.statusCode, res.body).toBe(code);
+  return res.body ? res.json() : null;
+};
+const setup = () => ok(api('GET', '/payroll/setup', acc));
+const salaries = (month: string) => ok(api('GET', `/payroll/salaries?month=${month}`, acc));
+const rowOf = async (month: string, staffId: string) =>
+  (await salaries(month)).data.find((r: { staff: { id: string } }) => r.staff.id === staffId);
+
+beforeAll(async () => {
+  t = await createTestApp();
+  await resetSchoolData(t.db);
+  for (const k of ['staff', 'payroll']) await setModule(t, k, true);
+  admin = (await login(t.app, (await createUser(t.db, 'super_admin')).email)).token;
+  acc = (await login(t.app, (await createUser(t.db, 'accountant')).email)).token;
+  principal = (await login(t.app, (await createUser(t.db, 'principal')).email)).token;
+  office = (await login(t.app, (await createUser(t.db, 'admin_staff')).email)).token;
+  const staff = async (firstName: string) =>
+    (
+      await ok(
+        api('POST', '/staff', admin, { firstName, gender: 'female', designation: 'TGT' }),
+        201,
+      )
+    ).id as string;
+  meena = await staff('Meena');
+  ravi = await staff('Ravi');
+});
+afterAll(async () => {
+  await resetSchoolData(t.db);
+  await t.close();
+});
+
+describe('payroll — pay heads (slice 1)', () => {
+  it('Basic is there from the start and stays an earning with a fixed amount', async () => {
+    const s = await setup();
+    const basic = s.heads.find((h: { isBasic: boolean }) => h.isBasic);
+    expect(basic).toMatchObject({ name: 'Basic', kind: 'earning', calc: 'fixed', active: true });
+    head.basic = basic.id;
+    expect(s.canManage).toBe(true);
+    await ok(
+      api('PUT', `/payroll/heads/${basic.id}`, acc, {
+        name: 'Basic',
+        kind: 'earning',
+        calc: 'percent',
+      }),
+      400,
+    );
+  });
+
+  it('the accountant adds heads; a name used twice is refused; others can’t', async () => {
+    const add = (name: string, kind: string, calc: string) =>
+      ok(api('POST', '/payroll/heads', acc, { name, kind, calc }), 201);
+    await add('DA', 'earning', 'percent');
+    await add('HRA', 'earning', 'percent');
+    await add('Transport', 'earning', 'fixed');
+    await add('Staff welfare', 'deduction', 'fixed');
+    const dup = await api('POST', '/payroll/heads', acc, {
+      name: 'HRA',
+      kind: 'earning',
+      calc: 'fixed',
+    });
+    expect(dup.statusCode).toBe(400);
+    expect(dup.json().errors[0].path).toBe('name');
+    await ok(
+      api('POST', '/payroll/heads', principal, { name: 'X', kind: 'earning', calc: 'fixed' }),
+      403,
+    );
+    await ok(api('GET', '/payroll/setup', office), 403);
+    const s = await ok(api('GET', '/payroll/setup', principal));
+    expect(s.canManage).toBe(false);
+    const id = (n: string) => s.heads.find((h: { name: string }) => h.name === n).id;
+    head.da = id('DA');
+    head.hra = id('HRA');
+    head.transport = id('Transport');
+    head.welfare = id('Staff welfare');
+  });
+});
+
+describe('payroll — templates (slice 1)', () => {
+  it('a TGT template works out % lines on its Basic, rounded to the rupee', async () => {
+    await ok(
+      api('POST', '/payroll/templates', acc, {
+        name: 'TGT',
+        lines: [{ headId: head.hra, percentBp: 1000 }],
+      }),
+      400,
+    ); // Basic is needed
+    await ok(
+      api('POST', '/payroll/templates', acc, {
+        name: 'TGT',
+        lines: [{ headId: head.basic, percentBp: 1000 }],
+      }),
+      400,
+    ); // Basic is a fixed amount
+    tgt = (
+      await ok(
+        api('POST', '/payroll/templates', acc, {
+          name: 'TGT',
+          lines: [
+            { headId: head.basic, amountPaise: 3_543_300 }, // ₹35,433
+            { headId: head.da, percentBp: 5300 }, // 53 % = ₹18,779.49 → ₹18,779
+            { headId: head.hra, percentBp: 1000 }, // 10 % = ₹3,543.30 → ₹3,543
+            { headId: head.transport, amountPaise: 160_000 },
+            { headId: head.welfare, amountPaise: 20_000 },
+          ],
+        }),
+        201,
+      )
+    ).id;
+    const t1 = (await setup()).templates[0];
+    expect(
+      t1.lines.map((l: { name: string; valuePaise: number }) => [l.name, l.valuePaise]),
+    ).toEqual([
+      ['Basic', 3_543_300],
+      ['DA', 1_877_900],
+      ['HRA', 354_300],
+      ['Transport', 160_000],
+      ['Staff welfare', 20_000],
+    ]);
+    expect(t1).toMatchObject({ grossPaise: 5_935_500, netPaise: 5_915_500 });
+  });
+
+  it('a head used in a template keeps its kind and way of working out', async () => {
+    const r = await api('PUT', `/payroll/heads/${head.hra}`, acc, {
+      name: 'House rent',
+      kind: 'earning',
+      calc: 'fixed',
+    });
+    expect(r.statusCode).toBe(400);
+    expect(r.json().errors[0].path).toBe('calc');
+    await ok(
+      api('PUT', `/payroll/heads/${head.hra}`, acc, {
+        name: 'House rent',
+        kind: 'earning',
+        calc: 'percent',
+      }),
+    );
+  });
+});
+
+describe('payroll — salaries (slice 1)', () => {
+  it('a salary from a template copies its lines; changing the template later leaves it', async () => {
+    const s = await ok(
+      api('POST', '/payroll/salaries', acc, {
+        staffId: meena,
+        fromMonth: LAST,
+        templateId: tgt,
+        lines: [],
+      }),
+      201,
+    );
+    expect(s).toMatchObject({
+      fromMonth: LAST,
+      template: { id: tgt, name: 'TGT' },
+      grossPaise: 5_935_500,
+      netPaise: 5_915_500,
+    });
+    await ok(
+      api('PUT', `/payroll/templates/${tgt}`, acc, {
+        name: 'TGT',
+        lines: [{ headId: head.basic, amountPaise: 4_000_000 }],
+      }),
+    );
+    expect((await rowOf(THIS, meena)).salary.grossPaise).toBe(5_935_500);
+  });
+
+  it('a raise from next month keeps this month; a month with a salary already is refused', async () => {
+    await ok(
+      api('POST', '/payroll/salaries', acc, {
+        staffId: meena,
+        fromMonth: LAST,
+        lines: [{ headId: head.basic, amountPaise: 1 }],
+      }),
+      409,
+    );
+    await ok(
+      api('POST', '/payroll/salaries', acc, {
+        staffId: meena,
+        fromMonth: NEXT,
+        note: 'Annual increment',
+        lines: [
+          { headId: head.basic, amountPaise: 3_650_000 },
+          { headId: head.hra, percentBp: 1000 },
+        ],
+      }),
+      201,
+    );
+    expect((await rowOf(THIS, meena)).salary).toMatchObject({
+      fromMonth: LAST,
+      grossPaise: 5_935_500,
+    });
+    expect((await rowOf(NEXT, meena)).salary).toMatchObject({
+      fromMonth: NEXT,
+      grossPaise: 4_015_000,
+      note: 'Annual increment',
+    });
+    expect((await rowOf(monthAdd(LAST, -1), meena)).salary).toBeNull();
+    const h = await ok(api('GET', `/payroll/salaries/staff/${meena}`, principal));
+    expect(h.data.map((s: { fromMonth: string }) => s.fromMonth)).toEqual([NEXT, LAST]);
+  });
+
+  it('a salary needs Basic above ₹0; a correction is audited', async () => {
+    await ok(
+      api('POST', '/payroll/salaries', acc, {
+        staffId: ravi,
+        fromMonth: THIS,
+        lines: [{ headId: head.basic, amountPaise: 0 }],
+      }),
+      400,
+    );
+    const s = await ok(
+      api('POST', '/payroll/salaries', acc, {
+        staffId: ravi,
+        fromMonth: THIS,
+        lines: [{ headId: head.basic, amountPaise: 2_500_000 }],
+      }),
+      201,
+    );
+    const fixed = await ok(
+      api('PUT', `/payroll/salaries/${s.id}`, acc, {
+        lines: [
+          { headId: head.basic, amountPaise: 2_600_000 },
+          { headId: head.welfare, amountPaise: 20_000 },
+        ],
+      }),
+    );
+    expect(fixed).toMatchObject({ fromMonth: THIS, grossPaise: 2_600_000, netPaise: 2_580_000 });
+    const sheet = await salaries(THIS);
+    expect(sheet.totals).toMatchObject({
+      staff: 2,
+      withSalary: 2,
+      grossPaise: 5_935_500 + 2_600_000,
+    });
+    const audit = await t.db.auditLog.findFirstOrThrow({
+      where: { action: 'payroll.salary.update', entityId: s.id, at: { gte: SINCE } },
+    });
+    expect(audit.before).toMatchObject({ grossPaise: 2_500_000 });
+    expect(audit.after).toMatchObject({ grossPaise: 2_600_000 });
+  });
+
+  it('only the accountant changes salaries; the principal reads; the office can’t see them', async () => {
+    await ok(
+      api('POST', '/payroll/salaries', principal, {
+        staffId: ravi,
+        fromMonth: NEXT,
+        lines: [{ headId: head.basic, amountPaise: 1 }],
+      }),
+      403,
+    );
+    expect((await ok(api('GET', '/payroll/salaries', principal))).canManage).toBe(false);
+    await ok(api('GET', '/payroll/salaries', office), 403);
+    await ok(api('GET', `/payroll/salaries/staff/${ravi}`, office), 403);
+  });
+});

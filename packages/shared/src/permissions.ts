@@ -80,6 +80,7 @@ import { STAFF_LEAVE_PERMISSIONS } from './schemas/leave.js';
 import { HEALTH_PERMISSIONS } from './schemas/health.js';
 import { HOSTEL_PERMISSIONS } from './schemas/hostel.js';
 import { INVENTORY_PERMISSIONS } from './schemas/inventory.js';
+import { PAYROLL_PERMISSIONS } from './schemas/payroll.js';
 
 const all = (permission: string) => ({ permission, scope: 'all' as const });
 const ownRecord = (permission: string) => ({ permission, scope: 'own-record' as const });
@@ -167,6 +168,7 @@ export const SYSTEM_ROLES: readonly SystemRoleSeed[] = [
       all(HOSTEL_PERMISSIONS.rollCallAlert),
       all(INVENTORY_PERMISSIONS.stockRead),
       all(INVENTORY_PERMISSIONS.writeOffApprove),
+      all(PAYROLL_PERMISSIONS.salaryRead),
       all(INVENTORY_PERMISSIONS.assetRead),
       all(HOSTEL_PERMISSIONS.outingRead),
       all(HOSTEL_PERMISSIONS.outingApprove),
@@ -305,6 +307,9 @@ export const SYSTEM_ROLES: readonly SystemRoleSeed[] = [
     grants: [
       all(INVENTORY_PERMISSIONS.stockRead),
       all(INVENTORY_PERMISSIONS.assetRead),
+      all(PAYROLL_PERMISSIONS.salaryRead),
+      all(PAYROLL_PERMISSIONS.setupManage),
+      all(PAYROLL_PERMISSIONS.salaryManage),
       all(HOSTEL_PERMISSIONS.setupRead),
       all(HOSTEL_PERMISSIONS.feeManage),
       all(HOSTEL_PERMISSIONS.stayRead),

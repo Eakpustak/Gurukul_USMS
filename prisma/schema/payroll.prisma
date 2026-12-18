@@ -1,0 +1,95 @@
+// payroll — tables owned by this module (payroll.md §5). Prefix: pay_*
+// Staff by id only (MODULES.md §5).
+
+/// An earning or deduction on a salary: a fixed amount, or a % of Basic (payroll.md §13 (1)).
+model PayHead {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  schoolId  String   @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school    School   @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  name      String
+  /// earning | deduction
+  kind      String
+  /// fixed | percent (of Basic)
+  calc      String
+  /// Basic: one per school, an earning with a fixed amount.
+  isBasic   Boolean  @default(false) @map("is_basic")
+  sort      Int      @default(0)
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  templateLines PayTemplateLine[]
+  salaryLines   PaySalaryLine[]
+
+  @@unique([schoolId, name], map: "pay_heads_name_key")
+  @@map("pay_heads")
+}
+
+/// A salary pattern for a kind of post (e.g. TGT), copied into a person's salary.
+model PayTemplate {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  schoolId  String   @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school    School   @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  name      String
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  lines PayTemplateLine[]
+
+  @@unique([schoolId, name], map: "pay_templates_name_key")
+  @@map("pay_templates")
+}
+
+model PayTemplateLine {
+  id          String      @id @default(uuid(7)) @db.Uuid
+  schoolId    String      @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school      School      @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  templateId  String      @map("template_id") @db.Uuid
+  template    PayTemplate @relation(fields: [templateId], references: [id], onDelete: Restrict)
+  headId      String      @map("head_id") @db.Uuid
+  head        PayHead     @relation(fields: [headId], references: [id], onDelete: Restrict)
+  amountPaise Int?        @map("amount_paise")
+  /// Basis points of Basic: 4000 = 40 %.
+  percentBp   Int?        @map("percent_bp")
+
+  @@unique([templateId, headId], map: "pay_template_lines_head_key")
+  @@map("pay_template_lines")
+}
+
+/// A staff member's salary from a month on (§13 (5)); the latest from a month or before applies.
+model PaySalary {
+  id         String   @id @default(uuid(7)) @db.Uuid
+  schoolId   String   @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school     School   @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  staffId    String   @map("staff_id") @db.Uuid
+  /// The 1st of the month it starts from.
+  fromMonth  DateTime @map("from_month") @db.Date
+  /// The template it was started from, for reference only.
+  templateId String?  @map("template_id") @db.Uuid
+  note       String?
+  createdBy  String?  @map("created_by") @db.Uuid
+  updatedBy  String?  @map("updated_by") @db.Uuid
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt  DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  lines PaySalaryLine[]
+
+  @@unique([schoolId, staffId, fromMonth], map: "pay_salaries_month_key")
+  @@map("pay_salaries")
+}
+
+model PaySalaryLine {
+  id          String    @id @default(uuid(7)) @db.Uuid
+  schoolId    String    @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school      School    @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  salaryId    String    @map("salary_id") @db.Uuid
+  salary      PaySalary @relation(fields: [salaryId], references: [id], onDelete: Restrict)
+  headId      String    @map("head_id") @db.Uuid
+  head        PayHead   @relation(fields: [headId], references: [id], onDelete: Restrict)
+  amountPaise Int?      @map("amount_paise")
+  percentBp   Int?      @map("percent_bp")
+
+  @@unique([salaryId, headId], map: "pay_salary_lines_head_key")
+  @@map("pay_salary_lines")
+}

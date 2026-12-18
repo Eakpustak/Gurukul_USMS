@@ -24,6 +24,7 @@ import { HEALTH_PERMISSIONS } from './schemas/health.js';
 import { LIBRARY_BOOKS_PERMISSIONS } from './schemas/library-books.js';
 import { HOSTEL_PERMISSIONS } from './schemas/hostel.js';
 import { INVENTORY_PERMISSIONS } from './schemas/inventory.js';
+import { PAYROLL_PERMISSIONS } from './schemas/payroll.js';
 import { FlagKeySchema, ModuleKeySchema } from './schemas/modules.js';
 
 describe('permissions', () => {
@@ -57,6 +58,7 @@ describe('permissions', () => {
       ...Object.values(LIBRARY_BOOKS_PERMISSIONS),
       ...Object.values(HOSTEL_PERMISSIONS),
       ...Object.values(INVENTORY_PERMISSIONS),
+      ...Object.values(PAYROLL_PERMISSIONS),
     ]);
     for (const r of SYSTEM_ROLES) {
       if (r.grants === '*') continue;
