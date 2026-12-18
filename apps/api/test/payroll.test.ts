@@ -263,8 +263,9 @@ describe('payroll — salaries (slice 1)', () => {
     );
     expect(fixed).toMatchObject({ fromMonth: THIS, grossPaise: 2_600_000, netPaise: 2_580_000 });
     const sheet = await salaries(THIS);
+    // Staff from earlier test files may still be listed; only this file's have salaries.
+    expect(sheet.totals.staff).toBe(sheet.data.length);
     expect(sheet.totals).toMatchObject({
-      staff: 2,
       withSalary: 2,
       grossPaise: 5_935_500 + 2_600_000,
     });
