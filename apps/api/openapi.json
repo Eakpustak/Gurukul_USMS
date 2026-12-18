@@ -113562,6 +113562,131 @@
                         "additionalProperties": false
                       }
                     },
+                    "statutory": {
+                      "type": "object",
+                      "properties": {
+                        "pf": {
+                          "type": "object",
+                          "properties": {
+                            "on": {
+                              "type": "boolean"
+                            },
+                            "employeeBp": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 10000
+                            },
+                            "employerBp": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 10000
+                            },
+                            "ceilingPaise": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 100000000
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "headIds": {
+                              "maxItems": 40,
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              }
+                            }
+                          },
+                          "required": [
+                            "on",
+                            "employeeBp",
+                            "employerBp",
+                            "ceilingPaise",
+                            "headIds"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "esi": {
+                          "type": "object",
+                          "properties": {
+                            "on": {
+                              "type": "boolean"
+                            },
+                            "employeeBp": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 10000
+                            },
+                            "employerBp": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 10000
+                            },
+                            "ceilingPaise": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 100000000
+                            }
+                          },
+                          "required": [
+                            "on",
+                            "employeeBp",
+                            "employerBp",
+                            "ceilingPaise"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "pt": {
+                          "type": "object",
+                          "properties": {
+                            "on": {
+                              "type": "boolean"
+                            },
+                            "slabs": {
+                              "maxItems": 20,
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "fromPaise": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 100000000
+                                  },
+                                  "amountPaise": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 100000000
+                                  }
+                                },
+                                "required": [
+                                  "fromPaise",
+                                  "amountPaise"
+                                ],
+                                "additionalProperties": false
+                              }
+                            }
+                          },
+                          "required": [
+                            "on",
+                            "slabs"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "required": [
+                        "pf",
+                        "esi",
+                        "pt"
+                      ],
+                      "additionalProperties": false
+                    },
                     "canManage": {
                       "type": "boolean"
                     }
@@ -113569,6 +113694,7 @@
                   "required": [
                     "heads",
                     "templates",
+                    "statutory",
                     "canManage"
                   ],
                   "additionalProperties": false
@@ -113929,6 +114055,275 @@
         }
       }
     },
+    "/api/v1/payroll/statutory": {
+      "put": {
+        "summary": "PF, ESI and Professional Tax settings",
+        "tags": [
+          "payroll"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "pf": {
+                    "type": "object",
+                    "properties": {
+                      "on": {
+                        "type": "boolean"
+                      },
+                      "employeeBp": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 10000
+                      },
+                      "employerBp": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 10000
+                      },
+                      "ceilingPaise": {
+                        "anyOf": [
+                          {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 100000000
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "headIds": {
+                        "maxItems": 40,
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        }
+                      }
+                    },
+                    "required": [
+                      "on",
+                      "employeeBp",
+                      "employerBp",
+                      "ceilingPaise",
+                      "headIds"
+                    ]
+                  },
+                  "esi": {
+                    "type": "object",
+                    "properties": {
+                      "on": {
+                        "type": "boolean"
+                      },
+                      "employeeBp": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 10000
+                      },
+                      "employerBp": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 10000
+                      },
+                      "ceilingPaise": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 100000000
+                      }
+                    },
+                    "required": [
+                      "on",
+                      "employeeBp",
+                      "employerBp",
+                      "ceilingPaise"
+                    ]
+                  },
+                  "pt": {
+                    "type": "object",
+                    "properties": {
+                      "on": {
+                        "type": "boolean"
+                      },
+                      "slabs": {
+                        "maxItems": 20,
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "fromPaise": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 100000000
+                            },
+                            "amountPaise": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 100000000
+                            }
+                          },
+                          "required": [
+                            "fromPaise",
+                            "amountPaise"
+                          ]
+                        }
+                      }
+                    },
+                    "required": [
+                      "on",
+                      "slabs"
+                    ]
+                  }
+                },
+                "required": [
+                  "pf",
+                  "esi",
+                  "pt"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "pf": {
+                      "type": "object",
+                      "properties": {
+                        "on": {
+                          "type": "boolean"
+                        },
+                        "employeeBp": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 10000
+                        },
+                        "employerBp": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 10000
+                        },
+                        "ceilingPaise": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 100000000
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "headIds": {
+                          "maxItems": 40,
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          }
+                        }
+                      },
+                      "required": [
+                        "on",
+                        "employeeBp",
+                        "employerBp",
+                        "ceilingPaise",
+                        "headIds"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "esi": {
+                      "type": "object",
+                      "properties": {
+                        "on": {
+                          "type": "boolean"
+                        },
+                        "employeeBp": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 10000
+                        },
+                        "employerBp": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 10000
+                        },
+                        "ceilingPaise": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 100000000
+                        }
+                      },
+                      "required": [
+                        "on",
+                        "employeeBp",
+                        "employerBp",
+                        "ceilingPaise"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "pt": {
+                      "type": "object",
+                      "properties": {
+                        "on": {
+                          "type": "boolean"
+                        },
+                        "slabs": {
+                          "maxItems": 20,
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "fromPaise": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 100000000
+                              },
+                              "amountPaise": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 100000000
+                              }
+                            },
+                            "required": [
+                              "fromPaise",
+                              "amountPaise"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "on",
+                        "slabs"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "pf",
+                    "esi",
+                    "pt"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/payroll/salaries": {
       "get": {
         "summary": "Staff in use with the salary in effect for a month",
@@ -114133,6 +114528,59 @@
                                       "string",
                                       "null"
                                     ]
+                                  },
+                                  "pf": {
+                                    "type": "boolean"
+                                  },
+                                  "esi": {
+                                    "type": "boolean"
+                                  },
+                                  "pt": {
+                                    "type": "boolean"
+                                  },
+                                  "statutory": {
+                                    "type": "object",
+                                    "properties": {
+                                      "pfWagesPaise": {
+                                        "type": "integer",
+                                        "minimum": -9007199254740991,
+                                        "maximum": 9007199254740991
+                                      },
+                                      "pfPaise": {
+                                        "type": "integer",
+                                        "minimum": -9007199254740991,
+                                        "maximum": 9007199254740991
+                                      },
+                                      "pfEmployerPaise": {
+                                        "type": "integer",
+                                        "minimum": -9007199254740991,
+                                        "maximum": 9007199254740991
+                                      },
+                                      "esiPaise": {
+                                        "type": "integer",
+                                        "minimum": -9007199254740991,
+                                        "maximum": 9007199254740991
+                                      },
+                                      "esiEmployerPaise": {
+                                        "type": "integer",
+                                        "minimum": -9007199254740991,
+                                        "maximum": 9007199254740991
+                                      },
+                                      "ptPaise": {
+                                        "type": "integer",
+                                        "minimum": -9007199254740991,
+                                        "maximum": 9007199254740991
+                                      }
+                                    },
+                                    "required": [
+                                      "pfWagesPaise",
+                                      "pfPaise",
+                                      "pfEmployerPaise",
+                                      "esiPaise",
+                                      "esiEmployerPaise",
+                                      "ptPaise"
+                                    ],
+                                    "additionalProperties": false
                                   }
                                 },
                                 "required": [
@@ -114146,7 +114594,11 @@
                                   "deductionsPaise",
                                   "netPaise",
                                   "updatedAt",
-                                  "updatedBy"
+                                  "updatedBy",
+                                  "pf",
+                                  "esi",
+                                  "pt",
+                                  "statutory"
                                 ],
                                 "additionalProperties": false
                               },
@@ -114291,6 +114743,18 @@
                         "headId"
                       ]
                     }
+                  },
+                  "pf": {
+                    "default": true,
+                    "type": "boolean"
+                  },
+                  "esi": {
+                    "default": true,
+                    "type": "boolean"
+                  },
+                  "pt": {
+                    "default": true,
+                    "type": "boolean"
                   }
                 },
                 "required": [
@@ -114450,6 +114914,59 @@
                         "string",
                         "null"
                       ]
+                    },
+                    "pf": {
+                      "type": "boolean"
+                    },
+                    "esi": {
+                      "type": "boolean"
+                    },
+                    "pt": {
+                      "type": "boolean"
+                    },
+                    "statutory": {
+                      "type": "object",
+                      "properties": {
+                        "pfWagesPaise": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "pfPaise": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "pfEmployerPaise": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "esiPaise": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "esiEmployerPaise": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "ptPaise": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        }
+                      },
+                      "required": [
+                        "pfWagesPaise",
+                        "pfPaise",
+                        "pfEmployerPaise",
+                        "esiPaise",
+                        "esiEmployerPaise",
+                        "ptPaise"
+                      ],
+                      "additionalProperties": false
                     }
                   },
                   "required": [
@@ -114463,7 +114980,11 @@
                     "deductionsPaise",
                     "netPaise",
                     "updatedAt",
-                    "updatedBy"
+                    "updatedBy",
+                    "pf",
+                    "esi",
+                    "pt",
+                    "statutory"
                   ],
                   "additionalProperties": false
                 }
@@ -114670,6 +115191,59 @@
                               "string",
                               "null"
                             ]
+                          },
+                          "pf": {
+                            "type": "boolean"
+                          },
+                          "esi": {
+                            "type": "boolean"
+                          },
+                          "pt": {
+                            "type": "boolean"
+                          },
+                          "statutory": {
+                            "type": "object",
+                            "properties": {
+                              "pfWagesPaise": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              "pfPaise": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              "pfEmployerPaise": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              "esiPaise": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              "esiEmployerPaise": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              "ptPaise": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              }
+                            },
+                            "required": [
+                              "pfWagesPaise",
+                              "pfPaise",
+                              "pfEmployerPaise",
+                              "esiPaise",
+                              "esiEmployerPaise",
+                              "ptPaise"
+                            ],
+                            "additionalProperties": false
                           }
                         },
                         "required": [
@@ -114683,7 +115257,11 @@
                           "deductionsPaise",
                           "netPaise",
                           "updatedAt",
-                          "updatedBy"
+                          "updatedBy",
+                          "pf",
+                          "esi",
+                          "pt",
+                          "statutory"
                         ],
                         "additionalProperties": false
                       }
@@ -114772,6 +115350,18 @@
                         "headId"
                       ]
                     }
+                  },
+                  "pf": {
+                    "default": true,
+                    "type": "boolean"
+                  },
+                  "esi": {
+                    "default": true,
+                    "type": "boolean"
+                  },
+                  "pt": {
+                    "default": true,
+                    "type": "boolean"
                   }
                 },
                 "required": [
@@ -114941,6 +115531,59 @@
                         "string",
                         "null"
                       ]
+                    },
+                    "pf": {
+                      "type": "boolean"
+                    },
+                    "esi": {
+                      "type": "boolean"
+                    },
+                    "pt": {
+                      "type": "boolean"
+                    },
+                    "statutory": {
+                      "type": "object",
+                      "properties": {
+                        "pfWagesPaise": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "pfPaise": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "pfEmployerPaise": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "esiPaise": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "esiEmployerPaise": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "ptPaise": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        }
+                      },
+                      "required": [
+                        "pfWagesPaise",
+                        "pfPaise",
+                        "pfEmployerPaise",
+                        "esiPaise",
+                        "esiEmployerPaise",
+                        "ptPaise"
+                      ],
+                      "additionalProperties": false
                     }
                   },
                   "required": [
@@ -114954,7 +115597,11 @@
                     "deductionsPaise",
                     "netPaise",
                     "updatedAt",
-                    "updatedBy"
+                    "updatedBy",
+                    "pf",
+                    "esi",
+                    "pt",
+                    "statutory"
                   ],
                   "additionalProperties": false
                 }

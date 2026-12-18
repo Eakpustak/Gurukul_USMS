@@ -37293,6 +37293,28 @@ export interface paths {
                                 grossPaise: number;
                                 netPaise: number;
                             }[];
+                            statutory: {
+                                pf: {
+                                    on: boolean;
+                                    employeeBp: number;
+                                    employerBp: number;
+                                    ceilingPaise: number | null;
+                                    headIds: string[];
+                                };
+                                esi: {
+                                    on: boolean;
+                                    employeeBp: number;
+                                    employerBp: number;
+                                    ceilingPaise: number;
+                                };
+                                pt: {
+                                    on: boolean;
+                                    slabs: {
+                                        fromPaise: number;
+                                        amountPaise: number;
+                                    }[];
+                                };
+                            };
                             canManage: boolean;
                         };
                     };
@@ -37515,6 +37537,88 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/payroll/statutory": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** PF, ESI and Professional Tax settings */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        pf: {
+                            on: boolean;
+                            employeeBp: number;
+                            employerBp: number;
+                            ceilingPaise: number | null;
+                            headIds: string[];
+                        };
+                        esi: {
+                            on: boolean;
+                            employeeBp: number;
+                            employerBp: number;
+                            ceilingPaise: number;
+                        };
+                        pt: {
+                            on: boolean;
+                            slabs: {
+                                fromPaise: number;
+                                amountPaise: number;
+                            }[];
+                        };
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            pf: {
+                                on: boolean;
+                                employeeBp: number;
+                                employerBp: number;
+                                ceilingPaise: number | null;
+                                headIds: string[];
+                            };
+                            esi: {
+                                on: boolean;
+                                employeeBp: number;
+                                employerBp: number;
+                                ceilingPaise: number;
+                            };
+                            pt: {
+                                on: boolean;
+                                slabs: {
+                                    fromPaise: number;
+                                    amountPaise: number;
+                                }[];
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/payroll/salaries": {
         parameters: {
             query?: never;
@@ -37580,6 +37684,17 @@ export interface paths {
                                     netPaise: number;
                                     updatedAt: string;
                                     updatedBy: string | null;
+                                    pf: boolean;
+                                    esi: boolean;
+                                    pt: boolean;
+                                    statutory: {
+                                        pfWagesPaise: number;
+                                        pfPaise: number;
+                                        pfEmployerPaise: number;
+                                        esiPaise: number;
+                                        esiEmployerPaise: number;
+                                        ptPaise: number;
+                                    };
                                 } | null;
                             }[];
                             totals: {
@@ -37617,6 +37732,12 @@ export interface paths {
                             amountPaise?: number | null;
                             percentBp?: number | null;
                         }[];
+                        /** @default true */
+                        pf?: boolean;
+                        /** @default true */
+                        esi?: boolean;
+                        /** @default true */
+                        pt?: boolean;
                     };
                 };
             };
@@ -37657,6 +37778,17 @@ export interface paths {
                             netPaise: number;
                             updatedAt: string;
                             updatedBy: string | null;
+                            pf: boolean;
+                            esi: boolean;
+                            pt: boolean;
+                            statutory: {
+                                pfWagesPaise: number;
+                                pfPaise: number;
+                                pfEmployerPaise: number;
+                                esiPaise: number;
+                                esiEmployerPaise: number;
+                                ptPaise: number;
+                            };
                         };
                     };
                 };
@@ -37731,6 +37863,17 @@ export interface paths {
                                 netPaise: number;
                                 updatedAt: string;
                                 updatedBy: string | null;
+                                pf: boolean;
+                                esi: boolean;
+                                pt: boolean;
+                                statutory: {
+                                    pfWagesPaise: number;
+                                    pfPaise: number;
+                                    pfEmployerPaise: number;
+                                    esiPaise: number;
+                                    esiEmployerPaise: number;
+                                    ptPaise: number;
+                                };
                             }[];
                         };
                     };
@@ -37774,6 +37917,12 @@ export interface paths {
                             amountPaise?: number | null;
                             percentBp?: number | null;
                         }[];
+                        /** @default true */
+                        pf?: boolean;
+                        /** @default true */
+                        esi?: boolean;
+                        /** @default true */
+                        pt?: boolean;
                     };
                 };
             };
@@ -37814,6 +37963,17 @@ export interface paths {
                             netPaise: number;
                             updatedAt: string;
                             updatedBy: string | null;
+                            pf: boolean;
+                            esi: boolean;
+                            pt: boolean;
+                            statutory: {
+                                pfWagesPaise: number;
+                                pfPaise: number;
+                                pfEmployerPaise: number;
+                                esiPaise: number;
+                                esiEmployerPaise: number;
+                                ptPaise: number;
+                            };
                         };
                     };
                 };

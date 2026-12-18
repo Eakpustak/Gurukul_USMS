@@ -2,7 +2,7 @@
 
 **Payroll** keeps every staff member's salary: what they earn and what is deducted, month after month. Your school turns it on in **Modules** when it's ready. The **accountant** sets it up and keeps salaries up to date; the **principal** can see everything. Nobody else sees salaries.
 
-This first part keeps salaries. Running the month's payroll, PF / ESI / Professional Tax, payslips and paying staff come next.
+This part keeps salaries, with PF, ESI and Professional Tax. Running the month's payroll, payslips and paying staff come next.
 
 ## Pay heads
 
@@ -20,6 +20,18 @@ A % of Basic is worked out on each person's Basic and rounded to the nearest rup
 A **template** is the usual salary for a kind of post, for example _PGT_, _TGT_, _PRT_ or _Office staff_. Click **+ Template**, give it a name and fill in each head: rupees for a fixed head, a % for a % of Basic. The gross, deductions and net are worked out as you type.
 
 Changing a template later doesn't change salaries already set from it.
+
+## PF, ESI and Professional Tax
+
+At the bottom of **Pay heads & templates**, turn on what your school deducts and click **Save**. Each stays off until you turn it on.
+
+- **Provident Fund:** the staff share and the school's share (12 % each to start), the heads that make up PF wages (tick Basic, and DA if your school includes it), and the most wages counted in a month (₹15,000 to start; leave it empty for no limit). PF is rounded to the nearest rupee.
+- **ESI:** the staff share and the school's share (0.75 % and 3.25 % to start), taken only when a person's monthly gross is up to the limit (₹21,000 to start). ESI is rounded up to the rupee.
+- **Professional Tax:** type your state's monthly slabs: from what gross, how much tax. Click **+ Slab** for each row. The highest slab a person's gross reaches applies; below the first slab, nothing is taken.
+
+Check the rates and limits against the current government rules before you turn them on; the software doesn't change them by itself.
+
+Salaries then show PF, ESI and PT in the deductions and net. When you set or change a salary, the window shows what will be taken off and what the school pays on top, and the boxes under **Applies to this person** leave someone out, for example a person not covered by ESI.
 
 ## Setting a salary
 

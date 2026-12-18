@@ -7,7 +7,7 @@ export default defineModule<PlatformContext>({
   key: 'payroll',
   name: 'Payroll',
   description: 'Staff salaries: pay heads, salary templates and each person’s salary.',
-  version: '0.1.0',
+  version: '0.2.0',
   group: 'money',
   icon: 'banknote',
   defaultEnabled: false,

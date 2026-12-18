@@ -125,6 +125,98 @@ export function payTotals<
   };
 }
 
+// ---------- Statutory deductions (slice 2, payroll.md §13 (2), (7)–(10)) ----------
+
+const Bp = z.number().int().min(0).max(10_000);
+const Paise = z.number().int().min(0).max(100_000_000);
+export const PayStatutorySchema = z.object({
+  pf: z
+    .object({
+      on: z.boolean(),
+      /** 1200 = 12 % of PF wages. */
+      employeeBp: Bp,
+      employerBp: Bp,
+      /** PF wages counted up to this a month; null = no cap. */
+      ceilingPaise: Paise.nullable(),
+      /** Earning heads that make up PF wages. */
+      headIds: z.array(z.uuid()).max(40),
+    })
+    .refine((p) => !p.on || p.headIds.length > 0, {
+      path: ['headIds'],
+      message: 'Choose the heads PF is worked out on',
+    }),
+  esi: z.object({
+    on: z.boolean(),
+    employeeBp: Bp,
+    employerBp: Bp,
+    /** Only when monthly gross is at most this. */
+    ceilingPaise: Paise,
+  }),
+  pt: z
+    .object({
+      on: z.boolean(),
+      /** Monthly gross from this amount pays this much a month. */
+      slabs: z.array(z.object({ fromPaise: Paise, amountPaise: Paise })).max(20),
+    })
+    .refine((p) => new Set(p.slabs.map((x) => x.fromPaise)).size === p.slabs.length, {
+      path: ['slabs'],
+      message: 'Each slab starts at a different amount',
+    }),
+});
+export type PayStatutory = z.infer<typeof PayStatutorySchema>;
+export type PayStatutoryInput = z.input<typeof PayStatutorySchema>;
+
+/** Who a salary leaves out of PF, ESI or PT (all apply by default). */
+export type PayStatutoryFlags = { pf: boolean; esi: boolean; pt: boolean };
+
+export const PayStatutoryAmountsSchema = z.object({
+  pfWagesPaise: z.number().int(),
+  pfPaise: z.number().int(),
+  pfEmployerPaise: z.number().int(),
+  esiPaise: z.number().int(),
+  esiEmployerPaise: z.number().int(),
+  ptPaise: z.number().int(),
+});
+export type PayStatutoryAmounts = z.infer<typeof PayStatutoryAmountsSchema>;
+
+/**
+ * PF on the chosen heads (capped at the ceiling) rounded to the nearest rupee; ESI on gross when
+ * gross is at most the ceiling, rounded up to the rupee; PT from the highest slab gross reaches.
+ * Shared so screens show what the server works out.
+ */
+export function payStatutory(
+  worked: {
+    lines: Array<{ headId: string; kind: PayHeadKind; valuePaise: number }>;
+    grossPaise: number;
+  },
+  s: PayStatutory,
+  flags: PayStatutoryFlags,
+): PayStatutoryAmounts {
+  const on = (k: keyof PayStatutoryFlags) => s[k].on && flags[k];
+  const heads = new Set(s.pf.headIds);
+  const wagesAll = worked.lines
+    .filter((l) => l.kind === 'earning' && heads.has(l.headId))
+    .reduce((n, l) => n + l.valuePaise, 0);
+  const wages = s.pf.ceilingPaise == null ? wagesAll : Math.min(wagesAll, s.pf.ceilingPaise);
+  const nearest = (paise: number, bp: number) => Math.round((paise * bp) / 1_000_000) * 100;
+  const up = (paise: number, bp: number) => Math.ceil((paise * bp) / 1_000_000) * 100;
+  const pf = on('pf');
+  const esi = on('esi') && worked.grossPaise > 0 && worked.grossPaise <= s.esi.ceilingPaise;
+  const slab = on('pt')
+    ? [...s.pt.slabs]
+        .sort((a, b) => b.fromPaise - a.fromPaise)
+        .find((x) => worked.grossPaise >= x.fromPaise)
+    : undefined;
+  return {
+    pfWagesPaise: pf ? wages : 0,
+    pfPaise: pf ? nearest(wages, s.pf.employeeBp) : 0,
+    pfEmployerPaise: pf ? nearest(wages, s.pf.employerBp) : 0,
+    esiPaise: esi ? up(worked.grossPaise, s.esi.employeeBp) : 0,
+    esiEmployerPaise: esi ? up(worked.grossPaise, s.esi.employerBp) : 0,
+    ptPaise: slab?.amountPaise ?? 0,
+  };
+}
+
 // ---------- Templates ----------
 
 export const PayTemplateInputSchema = z.object({
@@ -146,6 +238,7 @@ export type PayTemplate = z.infer<typeof PayTemplateSchema>;
 export const PaySetupSchema = z.object({
   heads: z.array(PayHeadSchema),
   templates: z.array(PayTemplateSchema),
+  statutory: PayStatutorySchema,
   canManage: z.boolean(),
 });
 export type PaySetup = z.infer<typeof PaySetupSchema>;
@@ -158,6 +251,10 @@ export const PaySalaryInputSchema = z.object({
   templateId: z.uuid().nullable().optional(),
   note: opt(300),
   lines: Lines,
+  /** Leave this person out of PF / ESI / PT (each applies when the school has it on). */
+  pf: z.boolean().default(true),
+  esi: z.boolean().default(true),
+  pt: z.boolean().default(true),
 });
 export type PaySalaryInput = z.input<typeof PaySalaryInputSchema>;
 export const PaySalaryUpdateSchema = PaySalaryInputSchema.omit({ staffId: true, fromMonth: true });
@@ -175,6 +272,11 @@ export const PaySalarySchema = z.object({
   netPaise: z.number().int(),
   updatedAt: z.string(),
   updatedBy: z.string().nullable(),
+  pf: z.boolean(),
+  esi: z.boolean(),
+  pt: z.boolean(),
+  /** Worked out with the school's settings; included in deductions and net. */
+  statutory: PayStatutoryAmountsSchema,
 });
 export type PaySalary = z.infer<typeof PaySalarySchema>;
 

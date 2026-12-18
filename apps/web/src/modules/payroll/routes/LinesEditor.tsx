@@ -1,4 +1,13 @@
-import { formatPaise, parseRupees, payTotals, type PayHead, type PayLineInput } from '@usms/shared';
+import {
+  formatPaise,
+  parseRupees,
+  payStatutory,
+  payTotals,
+  type PayHead,
+  type PayLineInput,
+  type PayStatutory,
+  type PayStatutoryFlags,
+} from '@usms/shared';
 import { Input, cn } from '@usms/ui';
 
 /** What is typed per head: rupees for a fixed head, a % for a % of Basic head. */
@@ -46,10 +55,15 @@ export function LinesEditor({
   heads,
   value,
   onChange,
+  statutory,
+  flags = { pf: true, esi: true, pt: true },
 }: {
   heads: PayHead[];
   value: LineText;
   onChange: (v: LineText) => void;
+  /** The school's PF / ESI / PT, taken off in the preview. */
+  statutory?: PayStatutory;
+  flags?: PayStatutoryFlags;
 }) {
   const shown = heads.filter((h) => h.active || (value[h.id] ?? '').trim());
   const { lines } = linesOf(shown, value);
@@ -67,6 +81,17 @@ export function LinesEditor({
     }),
   );
   const worked = new Map(w.lines.map((l) => [l.headId, l.valuePaise]));
+  const st = statutory ? payStatutory(w, statutory, flags) : null;
+  const taken = st
+    ? (
+        [
+          ['PF', st.pfPaise],
+          ['ESI', st.esiPaise],
+          ['Professional Tax', st.ptPaise],
+        ] as const
+      ).filter(([, v]) => v > 0)
+    : [];
+  const deductions = w.deductionsPaise + taken.reduce((n, [, v]) => n + v, 0);
   const group = (kind: PayHead['kind'], title: string) => {
     const hs = shown.filter((h) => h.kind === kind);
     if (!hs.length) return null;
@@ -106,12 +131,25 @@ export function LinesEditor({
     <div className="flex flex-col gap-4">
       {group('earning', 'Earnings')}
       {group('deduction', 'Deductions')}
+      {taken.length ? (
+        <p className="text-sm text-muted">
+          Also taken off: {taken.map(([k, v]) => `${k} ${formatPaise(v)}`).join(' · ')}
+          {st && (st.pfEmployerPaise || st.esiEmployerPaise)
+            ? `. The school pays ${[
+                st.pfEmployerPaise ? `PF ${formatPaise(st.pfEmployerPaise)}` : null,
+                st.esiEmployerPaise ? `ESI ${formatPaise(st.esiEmployerPaise)}` : null,
+              ]
+                .filter(Boolean)
+                .join(' and ')} on top.`
+            : '.'}
+        </p>
+      ) : null}
       <dl className="grid grid-cols-3 gap-2 rounded-lg border border-border p-3 text-sm">
         {(
           [
             ['Gross', w.grossPaise],
-            ['Deductions', w.deductionsPaise],
-            ['Net', w.netPaise],
+            ['Deductions', deductions],
+            ['Net', w.grossPaise - deductions],
           ] as const
         ).map(([k, v]) => (
           <div key={k}>

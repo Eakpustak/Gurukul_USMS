@@ -5,6 +5,7 @@ import {
   todayIst,
   type PayHead,
   type PaySalaries,
+  type PayStatutory,
   type PayTemplate,
 } from '@usms/shared';
 import {
@@ -147,6 +148,7 @@ export default function SalariesPage() {
           row={editing}
           month={month}
           heads={setup.data.heads}
+          statutory={setup.data.statutory}
           templates={setup.data.templates.filter((t) => t.active)}
           onClose={() => setEditing(null)}
         />
@@ -164,12 +166,14 @@ function SalaryDialog({
   row,
   month,
   heads,
+  statutory,
   templates,
   onClose,
 }: {
   row: Row;
   month: string;
   heads: PayHead[];
+  statutory: PayStatutory;
   templates: PayTemplate[];
   onClose: () => void;
 }) {
@@ -179,6 +183,7 @@ function SalaryDialog({
   const [templateId, setTemplateId] = useState(s?.template?.id ?? '');
   const [text, setText] = useState<LineText>(s ? textOf(s.lines) : {});
   const [note, setNote] = useState(s?.note ?? '');
+  const [flags, setFlags] = useState({ pf: s?.pf ?? true, esi: s?.esi ?? true, pt: s?.pt ?? true });
   const [error, setError] = useState<string | null>(null);
   const correcting = !!s && fromMonth === s.fromMonth;
   const m = correcting ? updateSalary : addSalary;
@@ -192,7 +197,7 @@ function SalaryDialog({
     const { lines, error: bad } = linesOf(heads, text);
     if (bad) return setError(bad);
     setError(null);
-    const body = { templateId: templateId || null, note: note || null, lines };
+    const body = { templateId: templateId || null, note: note || null, lines, ...flags };
     const done = () => {
       toast.success(`${row.staff.name}: salary saved`);
       onClose();
@@ -248,7 +253,36 @@ function SalaryDialog({
           )}
         </Field>
       </div>
-      <LinesEditor heads={heads} value={text} onChange={setText} />
+      <LinesEditor
+        heads={heads}
+        value={text}
+        onChange={setText}
+        statutory={statutory}
+        flags={flags}
+      />
+      {(['pf', 'esi', 'pt'] as const).some((k) => statutory[k].on) ? (
+        <fieldset className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
+          <legend className="mb-1 text-muted">Applies to this person</legend>
+          {(
+            [
+              ['pf', 'PF'],
+              ['esi', 'ESI'],
+              ['pt', 'Professional Tax'],
+            ] as const
+          )
+            .filter(([k]) => statutory[k].on)
+            .map(([k, label]) => (
+              <label key={k} className="flex items-center gap-2">
+                <input
+                  type="checkbox"
+                  checked={flags[k]}
+                  onChange={(e) => setFlags({ ...flags, [k]: e.target.checked })}
+                />
+                {label}
+              </label>
+            ))}
+        </fieldset>
+      ) : null}
       <Field label="Note" hint="Optional, e.g. Annual increment" error={errs.note}>
         {(p) => <Input {...p} value={note} onChange={(e) => setNote(e.target.value)} />}
       </Field>

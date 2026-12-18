@@ -52,6 +52,17 @@ export const payrollRepo = {
     return (await db.payHead.aggregate({ _max: { sort: true } }))._max.sort ?? 0;
   },
 
+  // ---------- statutory settings ----------
+  settings(db: Q) {
+    return db.paySettings.findFirst();
+  },
+  async saveSettings(tx: Q, data: Omit<Prisma.PaySettingsUncheckedCreateInput, 'schoolId'>) {
+    const row = await tx.paySettings.findFirst({ select: { id: true } });
+    return row
+      ? tx.paySettings.update({ where: { id: row.id }, data })
+      : tx.paySettings.create({ data });
+  },
+
   // ---------- templates ----------
   templates(db: Q) {
     return db.payTemplate.findMany({

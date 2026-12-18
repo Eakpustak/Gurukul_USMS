@@ -2259,6 +2259,25 @@ export async function seedDemoSchool(databaseUrl: string, filesDir: string) {
           note: 'Annual increment',
           lines: template(46_300, 3_600),
         });
+      // PF on Basic + DA capped at ₹15,000; ESI (nobody here earns under its limit);
+      // example PT slabs a school would type from its state's rules.
+      await api('accountant', 'PUT', '/payroll/statutory', {
+        pf: {
+          on: true,
+          employeeBp: 1200,
+          employerBp: 1200,
+          ceilingPaise: 1_500_000,
+          headIds: [h('Basic'), h('DA')],
+        },
+        esi: { on: true, employeeBp: 75, employerBp: 325, ceilingPaise: 2_100_000 },
+        pt: {
+          on: true,
+          slabs: [
+            { fromPaise: 1_333_400, amountPaise: 12_500 },
+            { fromPaise: 2_500_100, amountPaise: 20_000 },
+          ],
+        },
+      });
     });
 
     // Let after-commit work (notifications) finish.

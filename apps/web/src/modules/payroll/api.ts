@@ -1,5 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { PayHeadInput, PaySalaryInput, PaySalaryUpdate, PayTemplateInput } from '@usms/shared';
+import type {
+  PayHeadInput,
+  PaySalaryInput,
+  PaySalaryUpdate,
+  PayStatutoryInput,
+  PayTemplateInput,
+} from '@usms/shared';
 import { api, unwrap } from '../../lib/api';
 
 export const payrollKey = ['payroll'] as const;
@@ -49,6 +55,9 @@ export function usePayrollActions() {
     ),
     updateTemplate: useM(({ id, body }: { id: string; body: PayTemplateInput }) =>
       unwrap(api.PUT('/api/v1/payroll/templates/{id}', { params: { path: { id } }, body })),
+    ),
+    saveStatutory: useM((body: PayStatutoryInput) =>
+      unwrap(api.PUT('/api/v1/payroll/statutory', { body })),
     ),
     addSalary: useM((body: PaySalaryInput) =>
       unwrap(api.POST('/api/v1/payroll/salaries', { body })),

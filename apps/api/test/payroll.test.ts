@@ -10,7 +10,7 @@ import {
   type TestApp,
 } from './helpers.js';
 
-/** Payroll slice 1 (payroll.md §13 (1), (5)–(6)): pay heads, templates, salaries from a month. */
+/** Payroll slices 1–2 (payroll.md §13 (1)–(2), (5)–(10)): pay heads, templates, salaries, PF/ESI/PT. */
 let t: TestApp;
 /** Audit entries from earlier test files stay (the log is append-only); count only this file's. */
 const SINCE = new Date();
@@ -288,5 +288,172 @@ describe('payroll — salaries (slice 1)', () => {
     expect((await ok(api('GET', '/payroll/salaries', principal))).canManage).toBe(false);
     await ok(api('GET', '/payroll/salaries', office), 403);
     await ok(api('GET', `/payroll/salaries/staff/${ravi}`, office), 403);
+  });
+});
+
+describe('payroll — PF, ESI and Professional Tax (slice 2)', () => {
+  const statutory = (over: Record<string, unknown> = {}) => ({
+    pf: {
+      on: true,
+      employeeBp: 1200,
+      employerBp: 1200,
+      ceilingPaise: 1_500_000,
+      headIds: [head.basic, head.da],
+    },
+    esi: { on: true, employeeBp: 75, employerBp: 325, ceilingPaise: 2_100_000 },
+    // Out of order on purpose: slabs are kept from the lowest.
+    pt: {
+      on: true,
+      slabs: [
+        { fromPaise: 2_500_000, amountPaise: 20_000 },
+        { fromPaise: 1_000_000, amountPaise: 15_000 },
+      ],
+    },
+    ...over,
+  });
+
+  it('all off until the school turns them on; PF starts on Basic', async () => {
+    const s = (await setup()).statutory;
+    expect(s.pf).toMatchObject({ on: false, employeeBp: 1200, headIds: [head.basic] });
+    expect(s.esi.on).toBe(false);
+    expect(s.pt).toEqual({ on: false, slabs: [] });
+    expect((await rowOf(THIS, meena)).salary.statutory).toEqual({
+      pfWagesPaise: 0,
+      pfPaise: 0,
+      pfEmployerPaise: 0,
+      esiPaise: 0,
+      esiEmployerPaise: 0,
+      ptPaise: 0,
+    });
+  });
+
+  it('PF on the chosen heads up to the ceiling; PT from the slab gross reaches', async () => {
+    const saved = await ok(api('PUT', '/payroll/statutory', acc, statutory()));
+    expect(saved.pt.slabs.map((x: { fromPaise: number }) => x.fromPaise)).toEqual([
+      1_000_000, 2_500_000,
+    ]);
+    // Meena: gross ₹59,355; PF wages Basic + DA ₹54,212 capped at ₹15,000 → 12 % = ₹1,800.
+    // Gross above ₹21,000: no ESI. PT ₹200. With the welfare fund ₹200: ₹2,200 off.
+    expect((await rowOf(THIS, meena)).salary).toMatchObject({
+      grossPaise: 5_935_500,
+      deductionsPaise: 220_000,
+      netPaise: 5_715_500,
+      statutory: {
+        pfWagesPaise: 1_500_000,
+        pfPaise: 180_000,
+        pfEmployerPaise: 180_000,
+        esiPaise: 0,
+        ptPaise: 20_000,
+      },
+    });
+    // No cap: 12 % of ₹54,212 = ₹6,505.44 → ₹6,505.
+    await ok(
+      api(
+        'PUT',
+        '/payroll/statutory',
+        acc,
+        statutory({ pf: { ...statutory().pf, ceilingPaise: null } }),
+      ),
+    );
+    expect((await rowOf(THIS, meena)).salary.statutory).toMatchObject({
+      pfWagesPaise: 5_421_200,
+      pfPaise: 650_500,
+    });
+    await ok(api('PUT', '/payroll/statutory', acc, statutory()));
+  });
+
+  it('ESI when gross is at most the limit, rounded up to the rupee', async () => {
+    const asha = (
+      await ok(
+        api('POST', '/staff', admin, { firstName: 'Asha', gender: 'female', designation: 'PRT' }),
+        201,
+      )
+    ).id as string;
+    const s = await ok(
+      api('POST', '/payroll/salaries', acc, {
+        staffId: asha,
+        fromMonth: THIS,
+        lines: [
+          { headId: head.basic, amountPaise: 1_500_000 },
+          { headId: head.hra, percentBp: 1000 },
+        ],
+      }),
+      201,
+    );
+    // Gross ₹16,500: PF ₹1,800 on Basic; ESI 0.75 % = ₹123.75 → ₹124 (school 3.25 % → ₹537);
+    // PT ₹150.
+    expect(s).toMatchObject({
+      grossPaise: 1_650_000,
+      statutory: {
+        pfPaise: 180_000,
+        esiPaise: 12_400,
+        esiEmployerPaise: 53_700,
+        ptPaise: 15_000,
+      },
+      deductionsPaise: 207_400,
+      netPaise: 1_442_600,
+    });
+  });
+
+  it('a salary can leave a person out of PF, ESI or PT', async () => {
+    const r = (await rowOf(THIS, ravi)).salary;
+    expect(r.statutory).toMatchObject({ pfPaise: 180_000, ptPaise: 20_000 });
+    const out = await ok(
+      api('PUT', `/payroll/salaries/${r.id}`, acc, {
+        lines: r.lines.map((l: { headId: string; amountPaise: number | null }) => ({
+          headId: l.headId,
+          amountPaise: l.amountPaise,
+        })),
+        pf: false,
+        esi: true,
+        pt: false,
+      }),
+    );
+    expect(out).toMatchObject({
+      pf: false,
+      pt: false,
+      statutory: { pfPaise: 0, ptPaise: 0 },
+      deductionsPaise: 20_000,
+      netPaise: 2_580_000,
+    });
+  });
+
+  it('PF only on earnings, needs a head when on, one tax per slab start; audited', async () => {
+    const bad = async (body: object, path: string) => {
+      const res = await api('PUT', '/payroll/statutory', acc, body);
+      expect(res.statusCode, res.body).toBe(400);
+      expect(res.body).toContain(path);
+    };
+    await bad(statutory({ pf: { ...statutory().pf, headIds: [head.welfare] } }), 'pf.headIds.0');
+    await bad(statutory({ pf: { ...statutory().pf, headIds: [] } }), 'headIds');
+    await bad(
+      statutory({
+        pt: {
+          on: true,
+          slabs: [
+            { fromPaise: 1_000_000, amountPaise: 15_000 },
+            { fromPaise: 1_000_000, amountPaise: 20_000 },
+          ],
+        },
+      }),
+      'slabs',
+    );
+    // Off, PF needs no heads.
+    await ok(
+      api(
+        'PUT',
+        '/payroll/statutory',
+        acc,
+        statutory({ pf: { ...statutory().pf, on: false, headIds: [] } }),
+      ),
+    );
+    expect((await rowOf(THIS, meena)).salary.statutory.pfPaise).toBe(0);
+    const audit = await t.db.auditLog.findFirstOrThrow({
+      where: { action: 'payroll.statutory.update', at: { gte: SINCE } },
+      orderBy: { at: 'desc' },
+    });
+    expect(audit.before).toMatchObject({ pf: { on: true } });
+    expect(audit.after).toMatchObject({ pf: { on: false } });
+    await ok(api('PUT', '/payroll/statutory', principal, statutory()), 403);
   });
 });

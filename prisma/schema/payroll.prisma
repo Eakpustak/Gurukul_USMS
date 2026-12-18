@@ -68,6 +68,10 @@ model PaySalary {
   /// The template it was started from, for reference only.
   templateId String?  @map("template_id") @db.Uuid
   note       String?
+  /// Leave this person out of PF / ESI / PT (§13 (10)).
+  pf         Boolean  @default(true)
+  esi        Boolean  @default(true)
+  pt         Boolean  @default(true)
   createdBy  String?  @map("created_by") @db.Uuid
   updatedBy  String?  @map("updated_by") @db.Uuid
   createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz
@@ -92,4 +96,30 @@ model PaySalaryLine {
 
   @@unique([salaryId, headId], map: "pay_salary_lines_head_key")
   @@map("pay_salary_lines")
+}
+
+/// The school's PF, ESI and Professional Tax settings (payroll.md §13 (2), (7)–(10)); one per school.
+model PaySettings {
+  id              String   @id @default(uuid(7)) @db.Uuid
+  schoolId        String   @unique(map: "pay_settings_school_key") @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school          School   @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  pfOn            Boolean  @default(false) @map("pf_on")
+  pfEmployeeBp    Int      @default(1200) @map("pf_employee_bp")
+  pfEmployerBp    Int      @default(1200) @map("pf_employer_bp")
+  /// PF wages counted up to this a month; null = no cap.
+  pfCeilingPaise  Int?     @default(1500000) @map("pf_ceiling_paise")
+  /// Earning heads that make up PF wages.
+  pfHeadIds       String[] @default([]) @map("pf_head_ids") @db.Uuid
+  esiOn           Boolean  @default(false) @map("esi_on")
+  esiEmployeeBp   Int      @default(75) @map("esi_employee_bp")
+  esiEmployerBp   Int      @default(325) @map("esi_employer_bp")
+  /// ESI applies when monthly gross is at most this.
+  esiCeilingPaise Int      @default(2100000) @map("esi_ceiling_paise")
+  ptOn            Boolean  @default(false) @map("pt_on")
+  /// [{ fromPaise, amountPaise }]
+  ptSlabs         Json     @default("[]") @map("pt_slabs")
+  updatedBy       String?  @map("updated_by") @db.Uuid
+  updatedAt       DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@map("pay_settings")
 }

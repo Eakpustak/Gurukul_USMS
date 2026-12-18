@@ -11,6 +11,7 @@ import {
   PaySalarySchema,
   PaySalaryUpdateSchema,
   PaySetupSchema,
+  PayStatutorySchema,
   PayTemplateInputSchema,
 } from '@usms/shared';
 import type { PlatformContext } from '../../../platform/context.js';
@@ -97,6 +98,20 @@ export async function payrollRoutes(app: FastifyInstance, ctx: PlatformContext) 
       },
     },
     async (req) => ({ id: await svc.saveTemplate(req.params.id, req.body, auditMeta(req)) }),
+  );
+
+  r.put(
+    '/statutory',
+    {
+      ...guard(P.setupManage),
+      schema: {
+        tags,
+        summary: 'PF, ESI and Professional Tax settings',
+        body: PayStatutorySchema,
+        response: { 200: PayStatutorySchema },
+      },
+    },
+    (req) => svc.saveStatutory(req.body, auditMeta(req)),
   );
 
   r.get(

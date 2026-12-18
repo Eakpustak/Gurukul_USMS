@@ -173,6 +173,7 @@ model School {
   payTemplateLines      PayTemplateLine[]
   paySalaries           PaySalary[]
   paySalaryLines        PaySalaryLine[]
+  paySettings           PaySettings?
   visitorVisits         VisitorVisit[]
   healthProfiles        HealthProfile[]
   healthSuggestions     HealthSuggestion[]

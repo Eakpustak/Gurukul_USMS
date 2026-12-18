@@ -1,5 +1,6 @@
 import {
   PAYROLL_PERMISSIONS as P,
+  payStatutory,
   payTotals,
   todayIst,
   type PayHeadCalc,
@@ -12,6 +13,8 @@ import {
   type PaySalaryInputSchema,
   type PaySalaryUpdateSchema,
   type PaySetup,
+  type PayStatutory,
+  type PayStatutoryFlags,
   type PayTemplateInputSchema,
 } from '@usms/shared';
 import type { z } from 'zod';
@@ -97,7 +100,36 @@ export function payrollService(ctx: PlatformContext) {
     return out.map(({ h: _h, ...l }) => l);
   }
 
+  /** The school's PF / ESI / PT settings, defaults when never saved (all off). */
+  async function statutory(): Promise<PayStatutory> {
+    const [r, basic] = await Promise.all([repo.settings(db), repo.basic(db)]);
+    const slabs = (r?.ptSlabs ?? []) as Array<{ fromPaise: number; amountPaise: number }>;
+    return {
+      pf: {
+        on: r?.pfOn ?? false,
+        employeeBp: r?.pfEmployeeBp ?? 1200,
+        employerBp: r?.pfEmployerBp ?? 1200,
+        ceilingPaise: r ? r.pfCeilingPaise : 1_500_000,
+        headIds: r?.pfHeadIds.length ? r.pfHeadIds : basic ? [basic.id] : [],
+      },
+      esi: {
+        on: r?.esiOn ?? false,
+        employeeBp: r?.esiEmployeeBp ?? 75,
+        employerBp: r?.esiEmployerBp ?? 325,
+        ceilingPaise: r?.esiCeilingPaise ?? 2_100_000,
+      },
+      pt: { on: r?.ptOn ?? false, slabs: [...slabs].sort((a, b) => a.fromPaise - b.fromPaise) },
+    };
+  }
+  /** Lines worked out, then PF / ESI / PT taken off (§13 (2), (7)–(10)). */
+  function withStatutory(w: ReturnType<typeof lineViews>, s: PayStatutory, f: PayStatutoryFlags) {
+    const st = payStatutory(w, s, f);
+    const deductionsPaise = w.deductionsPaise + st.pfPaise + st.esiPaise + st.ptPaise;
+    return { st, deductionsPaise, netPaise: w.grossPaise - deductionsPaise };
+  }
+
   async function salaryViews(rows: SalaryRow[]): Promise<PaySalary[]> {
+    const s = await statutory();
     const [names, templates] = await Promise.all([
       repo.userNames(db, [...new Set(rows.flatMap((r) => (r.updatedBy ? [r.updatedBy] : [])))]),
       repo.templateNames(db, [
@@ -107,8 +139,12 @@ export function payrollService(ctx: PlatformContext) {
     const tName = new Map(templates.map((t) => [t.id, t.name]));
     return rows.map((r) => {
       const w = lineViews(r.lines);
+      const flags = { pf: r.pf, esi: r.esi, pt: r.pt };
+      const x = withStatutory(w, s, flags);
       return {
         id: r.id,
+        ...flags,
+        statutory: x.st,
         staffId: r.staffId,
         fromMonth: ymd(r.fromMonth).slice(0, 7),
         template:
@@ -118,8 +154,8 @@ export function payrollService(ctx: PlatformContext) {
         note: r.note,
         lines: w.lines,
         grossPaise: w.grossPaise,
-        deductionsPaise: w.deductionsPaise,
-        netPaise: w.netPaise,
+        deductionsPaise: x.deductionsPaise,
+        netPaise: x.netPaise,
         updatedAt: r.updatedAt.toISOString(),
         updatedBy: r.updatedBy ? (names.get(r.updatedBy) ?? null) : null,
       };
@@ -135,10 +171,11 @@ export function payrollService(ctx: PlatformContext) {
     // ---------- setup ----------
     async setup(who: Principal): Promise<PaySetup> {
       await ensureBasic();
-      const [heads, used, templates] = await Promise.all([
+      const [heads, used, templates, s] = await Promise.all([
         repo.heads(db),
         repo.usedHeadIds(db),
         repo.templates(db),
+        statutory(),
       ]);
       return {
         heads: heads.map((h) => ({
@@ -158,9 +195,10 @@ export function payrollService(ctx: PlatformContext) {
             active: t.active,
             lines: w.lines,
             grossPaise: w.grossPaise,
-            netPaise: w.netPaise,
+            netPaise: withStatutory(w, s, { pf: true, esi: true, pt: true }).netPaise,
           };
         }),
+        statutory: s,
         canManage: who.permissions.has(P.setupManage),
       };
     },
@@ -253,6 +291,44 @@ export function payrollService(ctx: PlatformContext) {
       return tid;
     },
 
+    /** PF, ESI and PT for the school (§13 (2), (7)–(10)); PF wages from earning heads only. */
+    async saveStatutory(b: PayStatutory, meta: AuditRequestMeta) {
+      await ensureBasic();
+      const heads = await headMap();
+      for (const [i, id] of b.pf.headIds.entries()) {
+        const h = heads.get(id);
+        if (!h || h.kind !== 'earning')
+          throw invalid(`pf.headIds.${i}`, 'PF is worked out on earning heads only');
+      }
+      const before = await statutory();
+      const slabs = [...b.pt.slabs].sort((x, y) => x.fromPaise - y.fromPaise);
+      await db.$transaction(async (tx) => {
+        await repo.saveSettings(tx, {
+          pfOn: b.pf.on,
+          pfEmployeeBp: b.pf.employeeBp,
+          pfEmployerBp: b.pf.employerBp,
+          pfCeilingPaise: b.pf.ceilingPaise,
+          pfHeadIds: [...new Set(b.pf.headIds)],
+          esiOn: b.esi.on,
+          esiEmployeeBp: b.esi.employeeBp,
+          esiEmployerBp: b.esi.employerBp,
+          esiCeilingPaise: b.esi.ceilingPaise,
+          ptOn: b.pt.on,
+          ptSlabs: slabs,
+          updatedBy: meta.actorId,
+        });
+        await ctx.audit.record(tx, meta, {
+          action: 'payroll.statutory.update',
+          entity: 'pay_settings',
+          entityId: null,
+          before,
+          after: { ...b, pt: { ...b.pt, slabs } },
+        });
+      });
+      changed();
+      return statutory();
+    },
+
     // ---------- salaries ----------
     async salaries(who: Principal, q: { month?: string }): Promise<PaySalaries> {
       const month = q.month ?? todayIst().slice(0, 7);
@@ -317,6 +393,9 @@ export function payrollService(ctx: PlatformContext) {
             fromMonth: monthDate(b.fromMonth),
             templateId: tpl?.id ?? null,
             note: b.note ?? null,
+            pf: b.pf,
+            esi: b.esi,
+            pt: b.pt,
             createdBy: meta.actorId,
             updatedBy: meta.actorId,
           });
@@ -331,6 +410,9 @@ export function payrollService(ctx: PlatformContext) {
               fromMonth: b.fromMonth,
               templateId: tpl?.id ?? null,
               lines,
+              pf: b.pf,
+              esi: b.esi,
+              pt: b.pt,
               grossPaise: w.grossPaise,
               netPaise: w.netPaise,
             },
@@ -368,6 +450,9 @@ export function payrollService(ctx: PlatformContext) {
         await repo.updateSalary(tx, id, {
           templateId: b.templateId === undefined ? before.templateId : (tpl?.id ?? null),
           note: b.note ?? null,
+          pf: b.pf,
+          esi: b.esi,
+          pt: b.pt,
           updatedBy: meta.actorId,
         });
         await repo.replaceSalaryLines(tx, id, lines);
@@ -380,6 +465,9 @@ export function payrollService(ctx: PlatformContext) {
           before: {
             lines: plain(before.lines),
             note: before.note,
+            pf: before.pf,
+            esi: before.esi,
+            pt: before.pt,
             grossPaise: was.grossPaise,
             netPaise: was.netPaise,
           },

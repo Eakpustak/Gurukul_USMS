@@ -23,6 +23,7 @@ import { fieldErrors } from '../errors';
 import { LinesEditor, linesOf, textOf, type LineText } from './LinesEditor';
 import { PayrollTabs } from './PayrollTabs';
 import { Shell } from './Shell';
+import { StatutoryCard } from './StatutoryCard';
 
 const showValue = (l: PayTemplate['lines'][number]) =>
   l.percentBp != null ? `${l.percentBp / 100} %` : formatPaise(l.amountPaise ?? 0);
@@ -128,6 +129,12 @@ export default function SetupPage() {
               </ul>
             )}
           </Card>
+          <StatutoryCard
+            key={JSON.stringify(d.statutory)}
+            value={d.statutory}
+            heads={d.heads}
+            canManage={d.canManage}
+          />
         </div>
       )}
       {head ? (

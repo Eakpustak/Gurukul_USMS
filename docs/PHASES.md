@@ -123,7 +123,7 @@ Each is independent — build in the order the school needs.
 ## Phase 8 — People & Money back-office (week 28–34)
 
 - `payroll`, `expenses`, staff attendance, service records
-- `payroll` rules decided 2026-12-18 (`docs/modules/payroll.md §13`: school pay heads (fixed or % of Basic) and salary templates per kind of post, overridable per person; PF / ESI from school-set rates and ceilings, PT from a state slab the school enters, TDS typed; only leave without pay cuts pay, a day = gross ÷ days in the month; accountant prepares, principal approves and locks, bank transfer CSV or cash / cheque, payslip PDFs). Slice 1 done (pay heads with Basic always there, salary templates, each person's salary from a month with history; % of Basic rounded to the rupee).
+- `payroll` rules decided 2026-12-18 (`docs/modules/payroll.md §13`: school pay heads (fixed or % of Basic) and salary templates per kind of post, overridable per person; PF / ESI from school-set rates and ceilings, PT from a state slab the school enters, TDS typed; only leave without pay cuts pay, a day = gross ÷ days in the month; accountant prepares, principal approves and locks, bank transfer CSV or cash / cheque, payslip PDFs). Slice 1 done (pay heads with Basic always there, salary templates, each person's salary from a month with history; % of Basic rounded to the rupee). Slice 2 done (PF / ESI / PT settings: PF on chosen earning heads up to a ceiling, ESI on gross up to a limit rounded up, PT slabs the school types; per-person opt-outs; choices `payroll.md §13` (7)–(10)).
 - `reports` v2 (scheduled, saved), analytics dashboards
   ✅ Exit: month-end payroll run + payslips; income-vs-expense view.
 
