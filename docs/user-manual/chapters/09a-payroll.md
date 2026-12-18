@@ -2,7 +2,7 @@
 
 **Payroll** keeps every staff member's salary: what they earn and what is deducted, month after month. Your school turns it on in **Modules** when it's ready. The **accountant** sets it up and keeps salaries up to date; the **principal** can see everything. Nobody else sees salaries.
 
-Set up pay heads and salaries once; then each month the accountant prepares the payroll, the principal approves it, and everyone gets a payslip. Recording how staff were paid comes next.
+Set up pay heads and salaries once; then each month the accountant prepares the payroll, the principal approves it, and everyone gets a payslip.
 
 ## Pay heads
 
@@ -76,3 +76,19 @@ Once a month is approved, click **Payslip** beside a person, or **All payslips**
 Every staff member sees their own under **My payslips** in the menu, with each month's net pay and a **Payslip** button to download it.
 
 ![My payslips](../images/payroll-my.png)
+
+## Bank details
+
+Open **Payroll → Bank accounts**. Click **Add** beside a person and type the account holder's name, the account number and the IFSC (11 characters, like SBIN0001234). The account number is kept sealed: afterwards only its last 4 digits are shown. To change anything, type the full number again.
+
+![Bank accounts](../images/payroll-bank.png)
+
+## Paying staff
+
+After the principal approves a month, the accountant opens it in **Monthly payroll**:
+
+1. Click **Bank file** to download a CSV of everyone not yet paid who has bank details: name, account number, IFSC and amount. Copy the columns into your bank's bulk transfer sheet. Every download is recorded.
+2. When the money has gone, click **Mark paid**. Choose the date, tick the people, and for each say **Bank transfer** (type the UTR), **Cheque** (type the cheque number) or **Cash**.
+3. The **Paid** column shows how and when each person was paid. When everyone is paid, the month shows **Paid**.
+
+> **Note:** Once anyone in a month is marked paid, the month can't be reopened. Check the payroll before you pay.

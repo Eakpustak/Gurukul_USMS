@@ -1,18 +1,21 @@
 import {
   PAYROLL_PERMISSIONS as P,
   payForMonth,
+  todayIst,
   type MyPayslips,
   type PayHeadKind,
   type PayRun,
   type PayRunItem,
   type PayRunLine,
   type PayRunLineUpdate,
+  type PayRunPay as PayRunPayInput,
   type PayRunView,
   type PayRunsListSchema,
 } from '@usms/shared';
 import type { z } from 'zod';
 import type { AuditRequestMeta, PlatformContext, Principal } from '../../../platform/context.js';
 import { AppError, errors } from '../../../platform/errors/index.js';
+import { tenant } from '../../../platform/tenant.js';
 import { getSchoolContact } from '../../core-settings/index.js';
 import { notify } from '../../core-notifications/index.js';
 import { unpaidLeaveHalves } from '../../leave/index.js';
@@ -40,7 +43,7 @@ const label = (m: string) =>
 const conflict = (reason: string, message: string) =>
   new AppError('CONFLICT', 409, message, { reason });
 
-function lineView(l: LineRow): PayRunLine {
+function lineView(l: LineRow, last4: Map<string, string>, names: Map<string, string>): PayRunLine {
   return {
     id: l.id,
     staff: {
@@ -66,6 +69,15 @@ function lineView(l: LineRow): PayRunLine {
     deductionsPaise: l.deductionsPaise,
     netPaise: l.netPaise,
     note: l.note,
+    paid: l.paidMode
+      ? {
+          mode: l.paidMode as 'bank' | 'cash' | 'cheque',
+          ref: l.paidRef,
+          paidOn: l.paidOn!.toISOString().slice(0, 10),
+          by: l.paidBy ? (names.get(l.paidBy) ?? null) : null,
+        }
+      : null,
+    bankLast4: last4.get(l.staffId) ?? null,
   };
 }
 
@@ -158,6 +170,21 @@ export function runsService(ctx: PlatformContext, payroll: ReturnType<typeof pay
     return { lines, noSalary, withSalary: new Set(lines.map((l) => l.staffId)), staff };
   }
 
+  async function linesOf(r: RunRow) {
+    const [accounts, names] = await Promise.all([
+      repo.bankAccounts(
+        db,
+        r.lines.map((l) => l.staffId),
+      ),
+      repo.userNames(
+        db,
+        r.lines.flatMap((l) => (l.paidBy ? [l.paidBy] : [])),
+      ),
+    ]);
+    const last4 = new Map(accounts.map((a) => [a.staffId, a.accountLast4]));
+    return r.lines.map((l) => lineView(l, last4, names));
+  }
+
   async function runView(r: RunRow): Promise<PayRun> {
     const month = monthOf(r.month);
     const { withSalary, noSalary, staff } = await workOut(month, new Map());
@@ -243,9 +270,10 @@ export function runsService(ctx: PlatformContext, payroll: ReturnType<typeof pay
       return {
         month,
         run: r ? await runView(r) : null,
-        lines: r ? r.lines.map(lineView) : [],
+        lines: r ? await linesOf(r) : [],
         canPrepare: who.permissions.has(P.runPrepare),
         canApprove: who.permissions.has(P.runApprove),
+        canPay: who.permissions.has(P.runPay),
       };
     },
 
@@ -390,6 +418,8 @@ export function runsService(ctx: PlatformContext, payroll: ReturnType<typeof pay
     async reopen(who: Principal, id: string, reason: string, meta: AuditRequestMeta) {
       const r = await repo.runById(db, id);
       if (!r) throw errors.notFound('Payroll month');
+      if (r.status === 'approved' && r.lines.some((l) => l.paidMode))
+        throw conflict('paid', 'Some of this month is paid already, so it can’t be reopened.');
       if (r.status !== 'approved')
         throw conflict(
           r.status === 'paid' ? 'paid' : 'not_approved',
@@ -456,6 +486,129 @@ export function runsService(ctx: PlatformContext, payroll: ReturnType<typeof pay
       const lines = r.lines.filter((l) => l.staffId === me.id);
       if (!lines.length) throw errors.notFound('Payslip');
       return { pdf: await slips(r, lines), fileName: `payslip-${monthOf(r.month)}.pdf` };
+    },
+
+    // ---------- paying (slice 4) ----------
+
+    /**
+     * The bank transfer file of an approved month: unpaid people with bank details (§13 (17)).
+     * Opens sealed account numbers, so every download is audited (without them).
+     */
+    async bankFile(id: string, meta: AuditRequestMeta) {
+      const r = await repo.runById(db, id);
+      if (!r) throw errors.notFound('Payroll month');
+      if (r.status !== 'approved')
+        throw conflict(
+          r.status === 'draft' ? 'not_approved' : 'paid',
+          r.status === 'draft'
+            ? 'The bank file is ready once the principal approves the month.'
+            : 'Everyone in this month is paid.',
+        );
+      const unpaid = r.lines.filter((l) => !l.paidMode && l.netPaise > 0);
+      const accounts = new Map(
+        (
+          await repo.bankAccounts(
+            db,
+            unpaid.map((l) => l.staffId),
+          )
+        ).map((a) => [a.staffId, a]),
+      );
+      const rows = unpaid.flatMap((l) => {
+        const a = accounts.get(l.staffId);
+        return a ? [{ l, a }] : [];
+      });
+      if (!rows.length) throw conflict('no_accounts', 'Nobody unpaid here has bank details yet.');
+      const month = monthOf(r.month);
+      const cell = (x: string) => (/[",\n]/.test(x) ? `"${x.replace(/"/g, '""')}"` : x);
+      const csv = [
+        ['Beneficiary name', 'Account number', 'IFSC', 'Amount', 'Narration', 'Employee code'],
+        ...rows.map(({ l, a }) => [
+          a.holderName,
+          ctx.secrets.open(a.accountSealed, tenant.requireSchoolId()),
+          a.ifsc,
+          (l.netPaise / 100).toFixed(2),
+          `Salary ${label(month)}`,
+          l.employeeCode,
+        ]),
+      ]
+        .map((row) => row.map((x) => cell(String(x))).join(','))
+        .join('\r\n');
+      await db.$transaction((tx) =>
+        ctx.audit.record(tx, meta, {
+          action: 'payroll.run.bank_file',
+          entity: 'pay_run',
+          entityId: id,
+          after: {
+            month,
+            people: rows.length,
+            totalPaise: rows.reduce((n, x) => n + x.l.netPaise, 0),
+          },
+        }),
+      );
+      return { csv: `${csv}\r\n`, fileName: `salary-${month}-bank.csv` };
+    },
+
+    /** Marks people of an approved month paid; once everyone is, the month is Paid (§13 (18)). */
+    async pay(who: Principal, id: string, b: PayRunPayInput, meta: AuditRequestMeta) {
+      const r = await repo.runById(db, id);
+      if (!r) throw errors.notFound('Payroll month');
+      if (r.status !== 'approved')
+        throw conflict(
+          r.status === 'draft' ? 'not_approved' : 'paid',
+          r.status === 'draft'
+            ? 'The principal approves the month before anyone is paid.'
+            : 'Everyone in this month is paid.',
+        );
+      const month = monthOf(r.month);
+      if (b.paidOn > todayIst())
+        throw new AppError('VALIDATION_ERROR', 400, 'Paid on can’t be in the future.', {
+          errors: [{ path: 'paidOn', message: 'Can’t be in the future' }],
+        });
+      const byId = new Map(r.lines.map((l) => [l.id, l]));
+      b.lines.forEach((x, i) => {
+        const l = byId.get(x.lineId);
+        if (!l)
+          throw new AppError('VALIDATION_ERROR', 400, 'That person is not in this month.', {
+            errors: [{ path: `lines.${i}.lineId`, message: 'Not in this month' }],
+          });
+        if (l.paidMode) throw conflict('already_paid', `${l.staffName} is marked paid already.`);
+      });
+      if (new Set(b.lines.map((x) => x.lineId)).size !== b.lines.length)
+        throw new AppError('VALIDATION_ERROR', 400, 'Each person once.', {
+          errors: [{ path: 'lines', message: 'Each person once' }],
+        });
+      await db.$transaction(async (tx) => {
+        await repo.lock(tx);
+        for (const x of b.lines)
+          await repo.updateRunLine(tx, x.lineId, {
+            paidMode: x.mode,
+            paidRef: x.mode === 'cash' ? null : x.ref!.trim(),
+            paidOn: new Date(`${b.paidOn}T00:00:00Z`),
+            paidBy: meta.actorId,
+          });
+        const left = await repo.unpaidCount(tx, id);
+        if (!left) await repo.updateRun(tx, id, { status: 'paid' });
+        await ctx.audit.record(tx, meta, {
+          action: 'payroll.run.pay',
+          entity: 'pay_run',
+          entityId: id,
+          after: {
+            month,
+            paidOn: b.paidOn,
+            people: b.lines.length,
+            byMode: Object.fromEntries(
+              (['bank', 'cash', 'cheque'] as const).map((m) => [
+                m,
+                b.lines.filter((x) => x.mode === m).length,
+              ]),
+            ),
+            totalPaise: b.lines.reduce((n, x) => n + byId.get(x.lineId)!.netPaise, 0),
+            monthPaid: !left,
+          },
+        });
+      });
+      changed();
+      return this.month(who, month);
     },
   };
 }

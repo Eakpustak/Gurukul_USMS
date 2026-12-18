@@ -150,6 +150,7 @@ export async function resetSchoolData(db: Db) {
   await db.notification.deleteMany();
   await db.authSettings.deleteMany();
   await db.payRunLine.deleteMany();
+  await db.payBankAccount.deleteMany();
   await db.payRun.deleteMany();
   await db.paySettings.deleteMany();
   await db.paySalaryLine.deleteMany();

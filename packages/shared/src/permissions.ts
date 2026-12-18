@@ -314,6 +314,7 @@ export const SYSTEM_ROLES: readonly SystemRoleSeed[] = [
       all(PAYROLL_PERMISSIONS.setupManage),
       all(PAYROLL_PERMISSIONS.salaryManage),
       all(PAYROLL_PERMISSIONS.runPrepare),
+      all(PAYROLL_PERMISSIONS.runPay),
       all(HOSTEL_PERMISSIONS.setupRead),
       all(HOSTEL_PERMISSIONS.feeManage),
       all(HOSTEL_PERMISSIONS.stayRead),

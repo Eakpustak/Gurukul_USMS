@@ -5,6 +5,9 @@ import {
   PAYROLL_PERMISSIONS as P,
   MonthSchema,
   MyPayslipsSchema,
+  PayBankAccountInputSchema,
+  PayBankAccountsSchema,
+  PayRunPaySchema,
   PayRunLineUpdateSchema,
   PayRunPrepareSchema,
   PayRunReopenSchema,
@@ -24,6 +27,7 @@ import {
 import type { PlatformContext } from '../../../platform/context.js';
 import { auditMeta } from '../../../platform/http/meta.js';
 import { payrollService } from '../services/payroll.service.js';
+import { bankService } from '../services/bank.service.js';
 import { runsService } from '../services/runs.service.js';
 
 /** Pay heads, templates and salaries (payroll.md §6). */
@@ -31,6 +35,7 @@ export async function payrollRoutes(app: FastifyInstance, ctx: PlatformContext) 
   const r = app.withTypeProvider<ZodTypeProvider>();
   const svc = payrollService(ctx);
   const runs = runsService(ctx, svc);
+  const bank = bankService(ctx);
   const tags = ['payroll'];
   const guard = (perm: string) => ({
     onRequest: [ctx.guards.authenticate],
@@ -293,5 +298,66 @@ export async function payrollRoutes(app: FastifyInstance, ctx: PlatformContext) 
       schema: { tags, summary: 'One of my payslips', params: runId },
     },
     async (req, reply) => pdf(reply, await runs.myPdf(req.principal!, req.params.id)),
+  );
+
+  // ---------- paying (slice 4) ----------
+  r.get(
+    '/bank-accounts',
+    {
+      ...guard(P.salaryRead),
+      schema: {
+        tags,
+        summary: 'Staff bank accounts (last 4 digits only)',
+        response: { 200: PayBankAccountsSchema },
+      },
+    },
+    (req) => bank.list(req.principal!),
+  );
+  r.put(
+    '/bank-accounts/:id',
+    {
+      ...guard(P.salaryManage),
+      schema: {
+        tags,
+        summary: 'Set a staff member’s bank account (sealed)',
+        params: runId,
+        body: PayBankAccountInputSchema,
+        response: { 200: ok },
+      },
+    },
+    (req) => bank.save(req.params.id, req.body, auditMeta(req)),
+  );
+  r.get(
+    '/runs/:id/bank.csv',
+    {
+      ...guard(P.runPay),
+      schema: {
+        tags,
+        summary: 'Bank transfer file of an approved month (unpaid people)',
+        params: runId,
+      },
+    },
+    async (req, reply) => {
+      const f = await runs.bankFile(req.params.id, auditMeta(req));
+      return reply
+        .header('content-type', 'text/csv; charset=utf-8')
+        .header('content-disposition', `attachment; filename="${f.fileName}"`)
+        .header('cache-control', 'no-store')
+        .send(f.csv);
+    },
+  );
+  r.post(
+    '/runs/:id/pay',
+    {
+      ...guard(P.runPay),
+      schema: {
+        tags,
+        summary: 'Mark people of an approved month paid',
+        params: runId,
+        body: PayRunPaySchema,
+        response: { 200: PayRunViewSchema },
+      },
+    },
+    (req) => runs.pay(req.principal!, req.params.id, req.body, auditMeta(req)),
   );
 }

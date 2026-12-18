@@ -15,6 +15,8 @@ export const PAYROLL_PERMISSIONS = {
   runApprove: 'payroll:run:approve',
   /** One's own payslips (scope own-record; slice 3). */
   payslipOwn: 'payroll:payslip:own',
+  /** Bank file and marking an approved month paid (slice 4). */
+  runPay: 'payroll:run:pay',
 } as const;
 
 const squash = (s: string) => s.trim().replace(/\s+/g, ' ');
@@ -354,6 +356,17 @@ export const PayRunLineSchema = z.object({
   deductionsPaise: z.number().int(),
   netPaise: z.number().int(),
   note: z.string().nullable(),
+  /** How it was paid (slice 4); null = not yet. */
+  paid: z
+    .object({
+      mode: z.enum(['bank', 'cash', 'cheque']),
+      ref: z.string().nullable(),
+      paidOn: z.string(),
+      by: z.string().nullable(),
+    })
+    .nullable(),
+  /** Bank details on file: last 4 digits of the account (slice 4). */
+  bankLast4: z.string().nullable(),
 });
 export type PayRunLine = z.infer<typeof PayRunLineSchema>;
 
@@ -396,6 +409,7 @@ export const PayRunViewSchema = z.object({
   lines: z.array(PayRunLineSchema),
   canPrepare: z.boolean(),
   canApprove: z.boolean(),
+  canPay: z.boolean(),
 });
 export type PayRunView = z.infer<typeof PayRunViewSchema>;
 
@@ -480,3 +494,79 @@ export function payForMonth(
     netPaise: earnedPaise - deductionsPaise,
   };
 }
+
+// ---------- Paying (slice 4, payroll.md §13 (4), (16)–(19)) ----------
+
+export const PAY_MODES = ['bank', 'cash', 'cheque'] as const;
+export type PayMode = (typeof PAY_MODES)[number];
+
+export const IFSC_RE = /^[A-Z]{4}0[A-Z0-9]{6}$/;
+export const PayBankAccountInputSchema = z.object({
+  holderName: z.string().trim().min(2).max(80),
+  /** 9–18 digits; sealed, never shown again in full. */
+  accountNo: z
+    .string()
+    .trim()
+    .regex(/^\d{9,18}$/, 'Enter 9 to 18 digits'),
+  ifsc: z
+    .string()
+    .trim()
+    .transform((x) => x.toUpperCase())
+    .pipe(z.string().regex(IFSC_RE, 'IFSC is 11 characters, like SBIN0001234')),
+  bankName: z.string().trim().max(80).nullable().optional(),
+});
+export type PayBankAccountInput = z.input<typeof PayBankAccountInputSchema>;
+
+export const PayBankAccountsSchema = z.object({
+  data: z.array(
+    z.object({
+      staff: z.object({
+        id: z.uuid(),
+        name: z.string(),
+        designation: z.string(),
+        employeeCode: z.string(),
+      }),
+      account: z
+        .object({
+          holderName: z.string(),
+          ifsc: z.string(),
+          bankName: z.string().nullable(),
+          last4: z.string(),
+          updatedAt: z.string(),
+        })
+        .nullable(),
+    }),
+  ),
+  canManage: z.boolean(),
+  /** False when the server has no SECRETS_KEY: bank details can't be saved. */
+  canSeal: z.boolean(),
+});
+export type PayBankAccounts = z.infer<typeof PayBankAccountsSchema>;
+
+export const PayRunPaySchema = z
+  .object({
+    paidOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+    lines: z
+      .array(
+        z.object({
+          lineId: z.uuid(),
+          mode: z.enum(PAY_MODES),
+          /** UTR / transfer reference for bank, cheque number for cheque. */
+          ref: z.string().trim().max(40).nullable().optional(),
+        }),
+      )
+      .min(1)
+      .max(500),
+  })
+  .superRefine((b, c) =>
+    b.lines.forEach((l, i) => {
+      if (l.mode !== 'cash' && !l.ref?.trim())
+        c.addIssue({
+          code: 'custom',
+          path: ['lines', i, 'ref'],
+          message:
+            l.mode === 'bank' ? 'Enter the transfer reference (UTR)' : 'Enter the cheque number',
+        });
+    }),
+  );
+export type PayRunPay = z.input<typeof PayRunPaySchema>;

@@ -27,6 +27,12 @@ export default defineClientModule({
       component: () => import('./routes/RunPage'),
     },
     {
+      path: '/payroll/bank',
+      title: 'Bank accounts',
+      permission: P.salaryRead,
+      component: () => import('./routes/BankPage'),
+    },
+    {
       path: '/payroll/my',
       title: 'My payslips',
       permission: P.payslipOwn,

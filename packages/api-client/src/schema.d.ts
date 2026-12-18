@@ -38131,9 +38131,18 @@ export interface paths {
                                 deductionsPaise: number;
                                 netPaise: number;
                                 note: string | null;
+                                paid: {
+                                    /** @enum {string} */
+                                    mode: "bank" | "cash" | "cheque";
+                                    ref: string | null;
+                                    paidOn: string;
+                                    by: string | null;
+                                } | null;
+                                bankLast4: string | null;
                             }[];
                             canPrepare: boolean;
                             canApprove: boolean;
+                            canPay: boolean;
                         };
                     };
                 };
@@ -38242,9 +38251,18 @@ export interface paths {
                                 deductionsPaise: number;
                                 netPaise: number;
                                 note: string | null;
+                                paid: {
+                                    /** @enum {string} */
+                                    mode: "bank" | "cash" | "cheque";
+                                    ref: string | null;
+                                    paidOn: string;
+                                    by: string | null;
+                                } | null;
+                                bankLast4: string | null;
                             }[];
                             canPrepare: boolean;
                             canApprove: boolean;
+                            canPay: boolean;
                         };
                     };
                 };
@@ -38364,9 +38382,18 @@ export interface paths {
                                 deductionsPaise: number;
                                 netPaise: number;
                                 note: string | null;
+                                paid: {
+                                    /** @enum {string} */
+                                    mode: "bank" | "cash" | "cheque";
+                                    ref: string | null;
+                                    paidOn: string;
+                                    by: string | null;
+                                } | null;
+                                bankLast4: string | null;
                             }[];
                             canPrepare: boolean;
                             canApprove: boolean;
+                            canPay: boolean;
                         };
                     };
                 };
@@ -38478,9 +38505,18 @@ export interface paths {
                                 deductionsPaise: number;
                                 netPaise: number;
                                 note: string | null;
+                                paid: {
+                                    /** @enum {string} */
+                                    mode: "bank" | "cash" | "cheque";
+                                    ref: string | null;
+                                    paidOn: string;
+                                    by: string | null;
+                                } | null;
+                                bankLast4: string | null;
                             }[];
                             canPrepare: boolean;
                             canApprove: boolean;
+                            canPay: boolean;
                         };
                     };
                 };
@@ -38597,9 +38633,18 @@ export interface paths {
                                 deductionsPaise: number;
                                 netPaise: number;
                                 note: string | null;
+                                paid: {
+                                    /** @enum {string} */
+                                    mode: "bank" | "cash" | "cheque";
+                                    ref: string | null;
+                                    paidOn: string;
+                                    by: string | null;
+                                } | null;
+                                bankLast4: string | null;
                             }[];
                             canPrepare: boolean;
                             canApprove: boolean;
+                            canPay: boolean;
                         };
                     };
                 };
@@ -38729,6 +38774,282 @@ export interface paths {
         };
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payroll/bank-accounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Staff bank accounts (last 4 digits only) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                staff: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                    designation: string;
+                                    employeeCode: string;
+                                };
+                                account: {
+                                    holderName: string;
+                                    ifsc: string;
+                                    bankName: string | null;
+                                    last4: string;
+                                    updatedAt: string;
+                                } | null;
+                            }[];
+                            canManage: boolean;
+                            canSeal: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payroll/bank-accounts/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set a staff member’s bank account (sealed) */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        holderName: string;
+                        accountNo: string;
+                        ifsc: string;
+                        bankName?: string | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            ok: true;
+                        };
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payroll/runs/{id}/bank.csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Bank transfer file of an approved month (unpaid people) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payroll/runs/{id}/pay": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mark people of an approved month paid */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        paidOn: string;
+                        lines: {
+                            /** Format: uuid */
+                            lineId: string;
+                            /** @enum {string} */
+                            mode: "bank" | "cash" | "cheque";
+                            ref?: string | null;
+                        }[];
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            month: string;
+                            run: {
+                                /** Format: uuid */
+                                id: string;
+                                month: string;
+                                /** @enum {string} */
+                                status: "draft" | "approved" | "paid";
+                                totals: {
+                                    staff: number;
+                                    grossPaise: number;
+                                    lwpPaise: number;
+                                    earnedPaise: number;
+                                    deductionsPaise: number;
+                                    netPaise: number;
+                                    pfPaise: number;
+                                    esiPaise: number;
+                                    ptPaise: number;
+                                    tdsPaise: number;
+                                    employerPaise: number;
+                                };
+                                preparedBy: string | null;
+                                preparedAt: string;
+                                approvedBy: string | null;
+                                approvedAt: string | null;
+                                reopenReason: string | null;
+                                missing: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                }[];
+                                noSalary: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                }[];
+                            } | null;
+                            lines: {
+                                /** Format: uuid */
+                                id: string;
+                                staff: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                    designation: string;
+                                    employeeCode: string;
+                                };
+                                daysInMonth: number;
+                                unpaidHalves: number;
+                                items: {
+                                    /** Format: uuid */
+                                    headId: string;
+                                    name: string;
+                                    /** @enum {string} */
+                                    kind: "earning" | "deduction";
+                                    fullPaise: number;
+                                    paidPaise: number;
+                                }[];
+                                grossPaise: number;
+                                lwpPaise: number;
+                                earnedPaise: number;
+                                pfWagesPaise: number;
+                                pfPaise: number;
+                                pfEmployerPaise: number;
+                                esiPaise: number;
+                                esiEmployerPaise: number;
+                                ptPaise: number;
+                                ptTyped: boolean;
+                                tdsPaise: number;
+                                deductionsPaise: number;
+                                netPaise: number;
+                                note: string | null;
+                                paid: {
+                                    /** @enum {string} */
+                                    mode: "bank" | "cash" | "cheque";
+                                    ref: string | null;
+                                    paidOn: string;
+                                    by: string | null;
+                                } | null;
+                                bankLast4: string | null;
+                            }[];
+                            canPrepare: boolean;
+                            canApprove: boolean;
+                            canPay: boolean;
+                        };
+                    };
+                };
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;

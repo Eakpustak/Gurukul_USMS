@@ -307,3 +307,116 @@ describe('payroll — the monthly run (slice 3)', () => {
     });
   });
 });
+
+describe('payroll — paying (slice 4)', () => {
+  it('bank accounts are sealed; only the last 4 digits are shown or audited', async () => {
+    const list = await ok(api('GET', '/payroll/bank-accounts', acc));
+    expect(list.canSeal).toBe(true);
+    expect(
+      list.data.find((x: { staff: { id: string } }) => x.staff.id === staff.Meena).account,
+    ).toBeNull();
+    await ok(api('GET', '/payroll/bank-accounts', teacher.token), 403);
+    const body = { holderName: 'Meena', accountNo: '123456789012', ifsc: 'sbin0001234' };
+    await ok(api('PUT', `/payroll/bank-accounts/${staff.Meena}`, principal, body), 403);
+    const bad = await api('PUT', `/payroll/bank-accounts/${staff.Meena}`, acc, {
+      ...body,
+      ifsc: 'SBIN1234',
+    });
+    expect(bad.statusCode).toBe(400);
+    await ok(api('PUT', `/payroll/bank-accounts/${staff.Meena}`, acc, body));
+    const res = await api('GET', '/payroll/bank-accounts', acc);
+    expect(res.body).not.toContain('123456789012');
+    expect(
+      res.json().data.find((x: { staff: { id: string } }) => x.staff.id === staff.Meena).account,
+    ).toMatchObject({ holderName: 'Meena', ifsc: 'SBIN0001234', last4: '9012' });
+    const row = await t.db.payBankAccount.findFirstOrThrow({ where: { staffId: staff.Meena } });
+    expect(row.accountSealed.startsWith('v1.')).toBe(true);
+    expect(row.accountSealed).not.toContain('123456789012');
+    const audit = await t.db.auditLog.findFirstOrThrow({
+      where: { action: 'payroll.bank.create', entityId: staff.Meena, at: { gte: SINCE } },
+    });
+    expect(JSON.stringify(audit)).not.toContain('123456789012');
+    expect(audit.after).toMatchObject({ accountLast4: '9012' });
+  });
+
+  it('the bank file lists unpaid people with bank details, with the full number; audited', async () => {
+    const v = await view();
+    await ok(api('GET', `/payroll/runs/${v.run.id}/bank.csv`, principal), 403);
+    const res = await ok(api('GET', `/payroll/runs/${v.run.id}/bank.csv`, acc));
+    expect(res.headers['content-type']).toContain('text/csv');
+    const rows = res.body.trim().split('\r\n');
+    expect(rows).toHaveLength(2);
+    const meena = lineOf(v, staff.Meena);
+    expect(rows[1]).toBe(
+      `Meena,123456789012,SBIN0001234,${((meena.netPaise as number) / 100).toFixed(2)},Salary ${new Date(`${nextMonth}-01T00:00:00Z`).toLocaleDateString('en-IN', { month: 'long', year: 'numeric', timeZone: 'UTC' })},${(meena.staff as { employeeCode?: string }).employeeCode ?? ''}`,
+    );
+    const audit = await t.db.auditLog.findFirstOrThrow({
+      where: { action: 'payroll.run.bank_file', entityId: v.run.id, at: { gte: SINCE } },
+    });
+    expect(JSON.stringify(audit)).not.toContain('123456789012');
+    expect(audit.after).toMatchObject({ people: 1 });
+  });
+
+  it('people are marked paid by bank, cheque or cash; the month is Paid once everyone is', async () => {
+    const v = await view();
+    const meena = lineOf(v, staff.Meena);
+    const ravi = lineOf(v, staff.Ravi);
+    await ok(
+      api('POST', `/payroll/runs/${v.run.id}/pay`, principal, {
+        paidOn: TODAY,
+        lines: [{ lineId: meena.id, mode: 'cash' }],
+      }),
+      403,
+    );
+    const noRef = await api('POST', `/payroll/runs/${v.run.id}/pay`, acc, {
+      paidOn: TODAY,
+      lines: [{ lineId: ravi.id, mode: 'cheque' }],
+    });
+    expect(noRef.statusCode).toBe(400);
+    expect(noRef.body).toContain('lines.0.ref');
+    await ok(
+      api('POST', `/payroll/runs/${v.run.id}/pay`, acc, {
+        paidOn: addDays(TODAY, 1),
+        lines: [{ lineId: meena.id, mode: 'cash' }],
+      }),
+      400,
+    );
+    let p = await ok(
+      api('POST', `/payroll/runs/${v.run.id}/pay`, acc, {
+        paidOn: TODAY,
+        lines: [{ lineId: meena.id, mode: 'bank', ref: 'UTR0001' }],
+      }),
+    );
+    expect(p.run.status).toBe('approved');
+    expect(lineOf(p, staff.Meena).paid).toMatchObject({
+      mode: 'bank',
+      ref: 'UTR0001',
+      paidOn: TODAY,
+    });
+    expect(lineOf(p, staff.Meena).bankLast4).toBe('9012');
+    // Part paid: no reopening; Meena can't be paid twice; the bank file has nobody left.
+    await ok(
+      api('POST', `/payroll/runs/${v.run.id}/reopen`, principal, { reason: 'Too late now' }),
+      409,
+    );
+    await ok(
+      api('POST', `/payroll/runs/${v.run.id}/pay`, acc, {
+        paidOn: TODAY,
+        lines: [{ lineId: meena.id, mode: 'cash' }],
+      }),
+      409,
+    );
+    await ok(api('GET', `/payroll/runs/${v.run.id}/bank.csv`, acc), 409);
+    p = await ok(
+      api('POST', `/payroll/runs/${v.run.id}/pay`, acc, {
+        paidOn: TODAY,
+        lines: [{ lineId: ravi.id, mode: 'cheque', ref: '000123' }],
+      }),
+    );
+    expect(p.run.status).toBe('paid');
+    const audit = await t.db.auditLog.findMany({
+      where: { action: 'payroll.run.pay', entityId: v.run.id, at: { gte: SINCE } },
+    });
+    expect(audit.map((a) => (a.after as { monthPaid: boolean }).monthPaid)).toEqual([false, true]);
+  });
+});

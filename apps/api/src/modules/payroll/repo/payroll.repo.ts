@@ -88,6 +88,9 @@ export const payrollRepo = {
   updateRunLine(tx: Q, id: string, data: Prisma.PayRunLineUncheckedUpdateInput) {
     return tx.payRunLine.update({ where: { id }, data });
   },
+  unpaidCount(tx: Q, runId: string) {
+    return tx.payRunLine.count({ where: { runId, paidMode: null } });
+  },
   /** One person's lines in approved / paid runs, newest first (own payslips). */
   myLines(db: Q, staffId: string) {
     return db.payRunLine.findMany({
@@ -95,6 +98,29 @@ export const payrollRepo = {
       include: { run: true },
       orderBy: { run: { month: 'desc' } },
     });
+  },
+
+  // ---------- bank accounts (slice 4) ----------
+  bankAccounts(db: Q, staffIds: string[]) {
+    return staffIds.length
+      ? db.payBankAccount.findMany({ where: { staffId: { in: staffIds } } })
+      : Promise.resolve([]);
+  },
+  bankAccount(db: Q, staffId: string) {
+    return db.payBankAccount.findFirst({ where: { staffId } });
+  },
+  saveBankAccount(
+    tx: Q,
+    staffId: string,
+    data: Omit<Prisma.PayBankAccountUncheckedCreateInput, 'schoolId' | 'staffId'>,
+  ) {
+    return tx.payBankAccount
+      .findFirst({ where: { staffId }, select: { id: true } })
+      .then((row) =>
+        row
+          ? tx.payBankAccount.update({ where: { id: row.id }, data })
+          : tx.payBankAccount.create({ data: { ...data, staffId } }),
+      );
   },
 
   // ---------- statutory settings ----------

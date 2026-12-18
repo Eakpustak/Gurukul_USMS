@@ -116123,6 +116123,54 @@
                               "string",
                               "null"
                             ]
+                          },
+                          "paid": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "mode": {
+                                    "type": "string",
+                                    "enum": [
+                                      "bank",
+                                      "cash",
+                                      "cheque"
+                                    ]
+                                  },
+                                  "ref": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "paidOn": {
+                                    "type": "string"
+                                  },
+                                  "by": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "mode",
+                                  "ref",
+                                  "paidOn",
+                                  "by"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "bankLast4": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           }
                         },
                         "required": [
@@ -116144,7 +116192,9 @@
                           "tdsPaise",
                           "deductionsPaise",
                           "netPaise",
-                          "note"
+                          "note",
+                          "paid",
+                          "bankLast4"
                         ],
                         "additionalProperties": false
                       }
@@ -116154,6 +116204,9 @@
                     },
                     "canApprove": {
                       "type": "boolean"
+                    },
+                    "canPay": {
+                      "type": "boolean"
                     }
                   },
                   "required": [
@@ -116161,7 +116214,8 @@
                     "run",
                     "lines",
                     "canPrepare",
-                    "canApprove"
+                    "canApprove",
+                    "canPay"
                   ],
                   "additionalProperties": false
                 }
@@ -116539,6 +116593,54 @@
                               "string",
                               "null"
                             ]
+                          },
+                          "paid": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "mode": {
+                                    "type": "string",
+                                    "enum": [
+                                      "bank",
+                                      "cash",
+                                      "cheque"
+                                    ]
+                                  },
+                                  "ref": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "paidOn": {
+                                    "type": "string"
+                                  },
+                                  "by": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "mode",
+                                  "ref",
+                                  "paidOn",
+                                  "by"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "bankLast4": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           }
                         },
                         "required": [
@@ -116560,7 +116662,9 @@
                           "tdsPaise",
                           "deductionsPaise",
                           "netPaise",
-                          "note"
+                          "note",
+                          "paid",
+                          "bankLast4"
                         ],
                         "additionalProperties": false
                       }
@@ -116570,6 +116674,9 @@
                     },
                     "canApprove": {
                       "type": "boolean"
+                    },
+                    "canPay": {
+                      "type": "boolean"
                     }
                   },
                   "required": [
@@ -116577,7 +116684,8 @@
                     "run",
                     "lines",
                     "canPrepare",
-                    "canApprove"
+                    "canApprove",
+                    "canPay"
                   ],
                   "additionalProperties": false
                 }
@@ -117000,6 +117108,54 @@
                               "string",
                               "null"
                             ]
+                          },
+                          "paid": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "mode": {
+                                    "type": "string",
+                                    "enum": [
+                                      "bank",
+                                      "cash",
+                                      "cheque"
+                                    ]
+                                  },
+                                  "ref": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "paidOn": {
+                                    "type": "string"
+                                  },
+                                  "by": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "mode",
+                                  "ref",
+                                  "paidOn",
+                                  "by"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "bankLast4": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           }
                         },
                         "required": [
@@ -117021,7 +117177,9 @@
                           "tdsPaise",
                           "deductionsPaise",
                           "netPaise",
-                          "note"
+                          "note",
+                          "paid",
+                          "bankLast4"
                         ],
                         "additionalProperties": false
                       }
@@ -117031,6 +117189,9 @@
                     },
                     "canApprove": {
                       "type": "boolean"
+                    },
+                    "canPay": {
+                      "type": "boolean"
                     }
                   },
                   "required": [
@@ -117038,7 +117199,8 @@
                     "run",
                     "lines",
                     "canPrepare",
-                    "canApprove"
+                    "canApprove",
+                    "canPay"
                   ],
                   "additionalProperties": false
                 }
@@ -117417,6 +117579,54 @@
                               "string",
                               "null"
                             ]
+                          },
+                          "paid": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "mode": {
+                                    "type": "string",
+                                    "enum": [
+                                      "bank",
+                                      "cash",
+                                      "cheque"
+                                    ]
+                                  },
+                                  "ref": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "paidOn": {
+                                    "type": "string"
+                                  },
+                                  "by": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "mode",
+                                  "ref",
+                                  "paidOn",
+                                  "by"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "bankLast4": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           }
                         },
                         "required": [
@@ -117438,7 +117648,9 @@
                           "tdsPaise",
                           "deductionsPaise",
                           "netPaise",
-                          "note"
+                          "note",
+                          "paid",
+                          "bankLast4"
                         ],
                         "additionalProperties": false
                       }
@@ -117448,6 +117660,9 @@
                     },
                     "canApprove": {
                       "type": "boolean"
+                    },
+                    "canPay": {
+                      "type": "boolean"
                     }
                   },
                   "required": [
@@ -117455,7 +117670,8 @@
                     "run",
                     "lines",
                     "canPrepare",
-                    "canApprove"
+                    "canApprove",
+                    "canPay"
                   ],
                   "additionalProperties": false
                 }
@@ -117854,6 +118070,54 @@
                               "string",
                               "null"
                             ]
+                          },
+                          "paid": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "mode": {
+                                    "type": "string",
+                                    "enum": [
+                                      "bank",
+                                      "cash",
+                                      "cheque"
+                                    ]
+                                  },
+                                  "ref": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "paidOn": {
+                                    "type": "string"
+                                  },
+                                  "by": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "mode",
+                                  "ref",
+                                  "paidOn",
+                                  "by"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "bankLast4": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           }
                         },
                         "required": [
@@ -117875,7 +118139,9 @@
                           "tdsPaise",
                           "deductionsPaise",
                           "netPaise",
-                          "note"
+                          "note",
+                          "paid",
+                          "bankLast4"
                         ],
                         "additionalProperties": false
                       }
@@ -117885,6 +118151,9 @@
                     },
                     "canApprove": {
                       "type": "boolean"
+                    },
+                    "canPay": {
+                      "type": "boolean"
                     }
                   },
                   "required": [
@@ -117892,7 +118161,8 @@
                     "run",
                     "lines",
                     "canPrepare",
-                    "canApprove"
+                    "canApprove",
+                    "canPay"
                   ],
                   "additionalProperties": false
                 }
@@ -118049,6 +118319,755 @@
         "responses": {
           "200": {
             "description": "Default Response"
+          }
+        }
+      }
+    },
+    "/api/v1/payroll/bank-accounts": {
+      "get": {
+        "summary": "Staff bank accounts (last 4 digits only)",
+        "tags": [
+          "payroll"
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "staff": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "designation": {
+                                "type": "string"
+                              },
+                              "employeeCode": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "name",
+                              "designation",
+                              "employeeCode"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "account": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "holderName": {
+                                    "type": "string"
+                                  },
+                                  "ifsc": {
+                                    "type": "string"
+                                  },
+                                  "bankName": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "last4": {
+                                    "type": "string"
+                                  },
+                                  "updatedAt": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "holderName",
+                                  "ifsc",
+                                  "bankName",
+                                  "last4",
+                                  "updatedAt"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "required": [
+                          "staff",
+                          "account"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "canManage": {
+                      "type": "boolean"
+                    },
+                    "canSeal": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "canManage",
+                    "canSeal"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/payroll/bank-accounts/{id}": {
+      "put": {
+        "summary": "Set a staff member’s bank account (sealed)",
+        "tags": [
+          "payroll"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "holderName": {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 80
+                  },
+                  "accountNo": {
+                    "type": "string",
+                    "pattern": "^\\d{9,18}$"
+                  },
+                  "ifsc": {
+                    "type": "string"
+                  },
+                  "bankName": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 80
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "holderName",
+                  "accountNo",
+                  "ifsc"
+                ]
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    }
+                  },
+                  "required": [
+                    "ok"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/payroll/runs/{id}/bank.csv": {
+      "get": {
+        "summary": "Bank transfer file of an approved month (unpaid people)",
+        "tags": [
+          "payroll"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response"
+          }
+        }
+      }
+    },
+    "/api/v1/payroll/runs/{id}/pay": {
+      "post": {
+        "summary": "Mark people of an approved month paid",
+        "tags": [
+          "payroll"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "paidOn": {
+                    "type": "string",
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                  },
+                  "lines": {
+                    "minItems": 1,
+                    "maxItems": 500,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "lineId": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "mode": {
+                          "type": "string",
+                          "enum": [
+                            "bank",
+                            "cash",
+                            "cheque"
+                          ]
+                        },
+                        "ref": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "maxLength": 40
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "lineId",
+                        "mode"
+                      ]
+                    }
+                  }
+                },
+                "required": [
+                  "paidOn",
+                  "lines"
+                ]
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "month": {
+                      "type": "string"
+                    },
+                    "run": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            },
+                            "month": {
+                              "type": "string"
+                            },
+                            "status": {
+                              "type": "string",
+                              "enum": [
+                                "draft",
+                                "approved",
+                                "paid"
+                              ]
+                            },
+                            "totals": {
+                              "type": "object",
+                              "properties": {
+                                "staff": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                "grossPaise": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                "lwpPaise": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                "earnedPaise": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                "deductionsPaise": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                "netPaise": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                "pfPaise": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                "esiPaise": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                "ptPaise": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                "tdsPaise": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                "employerPaise": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                }
+                              },
+                              "required": [
+                                "staff",
+                                "grossPaise",
+                                "lwpPaise",
+                                "earnedPaise",
+                                "deductionsPaise",
+                                "netPaise",
+                                "pfPaise",
+                                "esiPaise",
+                                "ptPaise",
+                                "tdsPaise",
+                                "employerPaise"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "preparedBy": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "preparedAt": {
+                              "type": "string"
+                            },
+                            "approvedBy": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "approvedAt": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "reopenReason": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "missing": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                  },
+                                  "name": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "name"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "noSalary": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                  },
+                                  "name": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "name"
+                                ],
+                                "additionalProperties": false
+                              }
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "month",
+                            "status",
+                            "totals",
+                            "preparedBy",
+                            "preparedAt",
+                            "approvedBy",
+                            "approvedAt",
+                            "reopenReason",
+                            "missing",
+                            "noSalary"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "lines": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "staff": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "designation": {
+                                "type": "string"
+                              },
+                              "employeeCode": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "name",
+                              "designation",
+                              "employeeCode"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "daysInMonth": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "unpaidHalves": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "items": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "headId": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                },
+                                "name": {
+                                  "type": "string"
+                                },
+                                "kind": {
+                                  "type": "string",
+                                  "enum": [
+                                    "earning",
+                                    "deduction"
+                                  ]
+                                },
+                                "fullPaise": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                "paidPaise": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                }
+                              },
+                              "required": [
+                                "headId",
+                                "name",
+                                "kind",
+                                "fullPaise",
+                                "paidPaise"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "grossPaise": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "lwpPaise": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "earnedPaise": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "pfWagesPaise": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "pfPaise": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "pfEmployerPaise": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "esiPaise": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "esiEmployerPaise": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "ptPaise": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "ptTyped": {
+                            "type": "boolean"
+                          },
+                          "tdsPaise": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "deductionsPaise": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "netPaise": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "note": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "paid": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "mode": {
+                                    "type": "string",
+                                    "enum": [
+                                      "bank",
+                                      "cash",
+                                      "cheque"
+                                    ]
+                                  },
+                                  "ref": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "paidOn": {
+                                    "type": "string"
+                                  },
+                                  "by": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "mode",
+                                  "ref",
+                                  "paidOn",
+                                  "by"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "bankLast4": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "staff",
+                          "daysInMonth",
+                          "unpaidHalves",
+                          "items",
+                          "grossPaise",
+                          "lwpPaise",
+                          "earnedPaise",
+                          "pfWagesPaise",
+                          "pfPaise",
+                          "pfEmployerPaise",
+                          "esiPaise",
+                          "esiEmployerPaise",
+                          "ptPaise",
+                          "ptTyped",
+                          "tdsPaise",
+                          "deductionsPaise",
+                          "netPaise",
+                          "note",
+                          "paid",
+                          "bankLast4"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "canPrepare": {
+                      "type": "boolean"
+                    },
+                    "canApprove": {
+                      "type": "boolean"
+                    },
+                    "canPay": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "month",
+                    "run",
+                    "lines",
+                    "canPrepare",
+                    "canApprove",
+                    "canPay"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
           }
         }
       }

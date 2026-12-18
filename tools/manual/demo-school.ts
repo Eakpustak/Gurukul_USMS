@@ -2282,6 +2282,35 @@ export async function seedDemoSchool(databaseUrl: string, filesDir: string) {
       // principal.
       const last = await api('accountant', 'POST', '/payroll/runs', { month: month(-1) });
       await api('principal', 'POST', `/payroll/runs/${last.run.id}/approve`);
+      // Bank details for most staff; last month paid by bank file, Priya by cheque.
+      const accounts: Array<[string, string, string]> = [
+        ['Ananya', '30219876541', 'SBIN0001234'],
+        ['Amit', '30219876552', 'SBIN0001234'],
+        ['Kavya', '50100234567812', 'HDFC0000456'],
+        ['Meena', '50100234567823', 'HDFC0000456'],
+        ['Ravi', '30219876563', 'SBIN0001234'],
+        ['Sunil', '30219876574', 'SBIN0001234'],
+        ['Rekha', '30219876585', 'SBIN0001234'],
+        ['Suresh', '30219876596', 'SBIN0001234'],
+      ];
+      for (const [k, accountNo, ifsc] of accounts)
+        if (staffIds[k])
+          await api('accountant', 'PUT', `/payroll/bank-accounts/${staffIds[k]}`, {
+            holderName: k,
+            accountNo,
+            ifsc,
+            bankName: ifsc.startsWith('SBIN') ? 'SBI, Saheed Nagar' : 'HDFC Bank, Patia',
+          });
+      const lastLines = (await api('accountant', 'GET', `/payroll/runs/month/${month(-1)}`))
+        .lines as Array<{ id: string; staff: { id: string } }>;
+      await api('accountant', 'POST', `/payroll/runs/${last.run.id}/pay`, {
+        paidOn: todayIst().slice(0, 8) + '01',
+        lines: lastLines.map((l, i) =>
+          l.staff.id === staffIds.Priya
+            ? { lineId: l.id, mode: 'cheque', ref: '204518' }
+            : { lineId: l.id, mode: 'bank', ref: `SBINR5202612${String(i).padStart(4, '0')}` },
+        ),
+      });
       const now = await api('accountant', 'POST', '/payroll/runs', { month: month(0) });
       const ananya = now.lines.find(
         (l: { staff: { id: string } }) => l.staff.id === staffIds.Ananya,

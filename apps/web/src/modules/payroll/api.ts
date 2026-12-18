@@ -1,7 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type {
   PayHeadInput,
+  PayBankAccountInput,
   PayRunLineUpdate,
+  PayRunPay,
   PaySalaryInput,
   PaySalaryUpdate,
   PayStatutoryInput,
@@ -49,6 +51,34 @@ export function useRuns() {
     queryKey: [...payrollKey, 'runs'],
     queryFn: () => unwrap(api.GET('/api/v1/payroll/runs')),
   });
+}
+
+export function useBankAccounts() {
+  return useQuery({
+    queryKey: [...payrollKey, 'bank'],
+    queryFn: () => unwrap(api.GET('/api/v1/payroll/bank-accounts')),
+  });
+}
+
+/** Downloads a file the API sends (e.g. the bank transfer CSV), with the in-memory token. */
+export async function downloadFile(path: string, fileName: string) {
+  const get = () =>
+    fetch(`/api/v1${path}`, { headers: { Authorization: `Bearer ${getAccessToken() ?? ''}` } });
+  let res = await get();
+  if (res.status === 401) {
+    await refreshSession();
+    res = await get();
+  }
+  if (!res.ok) {
+    const problem = (await res.json().catch(() => null)) as { detail?: string } | null;
+    throw new Error(problem?.detail ?? `The file didn't download (${res.status}).`);
+  }
+  const url = URL.createObjectURL(await res.blob());
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = fileName;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }
 
 export function useMyPayslips() {
@@ -126,6 +156,14 @@ export function usePayrollActions() {
           body: { reason },
         }),
       ),
+    ),
+    saveBankAccount: useM(({ staffId, body }: { staffId: string; body: PayBankAccountInput }) =>
+      unwrap(
+        api.PUT('/api/v1/payroll/bank-accounts/{id}', { params: { path: { id: staffId } }, body }),
+      ),
+    ),
+    payRun: useM(({ id, body }: { id: string; body: PayRunPay }) =>
+      unwrap(api.POST('/api/v1/payroll/runs/{id}/pay', { params: { path: { id } }, body })),
     ),
     addSalary: useM((body: PaySalaryInput) =>
       unwrap(api.POST('/api/v1/payroll/salaries', { body })),

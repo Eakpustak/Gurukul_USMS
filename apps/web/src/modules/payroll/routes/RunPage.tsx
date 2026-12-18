@@ -1,6 +1,22 @@
-import { Banknote, CheckCircle2, FileDown, Pencil, RefreshCw, RotateCcw } from 'lucide-react';
+import {
+  Banknote,
+  CheckCircle2,
+  FileDown,
+  HandCoins,
+  Landmark,
+  Pencil,
+  RefreshCw,
+  RotateCcw,
+} from 'lucide-react';
 import { useState } from 'react';
-import { formatPaise, parseRupees, todayIst, type PayRunLine, type PayRunView } from '@usms/shared';
+import {
+  formatPaise,
+  parseRupees,
+  todayIst,
+  type PayMode,
+  type PayRunLine,
+  type PayRunView,
+} from '@usms/shared';
 import {
   Badge,
   Button,
@@ -9,10 +25,11 @@ import {
   ErrorState,
   Field,
   Input,
+  inputClass,
   Skeleton,
   toast,
 } from '@usms/ui';
-import { openPdf, usePayrollActions, useRun } from '../api';
+import { downloadFile, openPdf, usePayrollActions, useRun } from '../api';
 import { fieldErrors } from '../errors';
 import { PayrollTabs } from './PayrollTabs';
 import { Shell } from './Shell';
@@ -26,6 +43,7 @@ const monthLong = (m: string) =>
   });
 const tone = { draft: 'warning', approved: 'success', paid: 'neutral' } as const;
 const word = { draft: 'Draft', approved: 'Approved', paid: 'Paid' } as const;
+const modeWord = { bank: 'Bank', cash: 'Cash', cheque: 'Cheque' } as const;
 
 /** A month's payroll: prepare, TDS, approve, payslips (payroll slice 3). */
 export default function RunPage() {
@@ -34,6 +52,7 @@ export default function RunPage() {
   const { prepareRun, approveRun } = usePayrollActions();
   const [editing, setEditing] = useState<PayRunLine | null>(null);
   const [reopening, setReopening] = useState(false);
+  const [paying, setPaying] = useState(false);
   const d = run.data;
   const r = d?.run ?? null;
   const fail = (e: Error) => toast.error(e.message);
@@ -137,6 +156,24 @@ export default function RunPage() {
                   <FileDown aria-hidden /> All payslips
                 </Button>
               ) : null}
+              {r.status === 'approved' && d.canPay ? (
+                <>
+                  <Button
+                    variant="outline"
+                    onClick={() =>
+                      void downloadFile(
+                        `/payroll/runs/${r.id}/bank.csv`,
+                        `salary-${month}-bank.csv`,
+                      ).catch(fail)
+                    }
+                  >
+                    <Landmark aria-hidden /> Bank file
+                  </Button>
+                  <Button variant="primary" onClick={() => setPaying(true)}>
+                    <HandCoins aria-hidden /> Mark paid
+                  </Button>
+                </>
+              ) : null}
             </div>
           </Card>
           {r.missing.length ? (
@@ -156,6 +193,7 @@ export default function RunPage() {
       )}
       {editing ? <LineDialog line={editing} onClose={() => setEditing(null)} /> : null}
       {reopening && r ? <ReopenDialog id={r.id} onClose={() => setReopening(false)} /> : null}
+      {paying && d?.run ? <PayDialog d={d} onClose={() => setPaying(false)} /> : null}
     </div>
   );
 }
@@ -175,6 +213,7 @@ function Lines({ d, onEdit }: { d: PayRunView; onEdit: (l: PayRunLine) => void }
             <th className="px-4 py-2 text-right font-medium">TDS</th>
             <th className="px-4 py-2 text-right font-medium">Deductions</th>
             <th className="px-4 py-2 text-right font-medium">Net pay</th>
+            {r.status !== 'draft' ? <th className="px-4 py-2 font-medium">Paid</th> : null}
             <th className="px-4 py-2" />
           </tr>
         </thead>
@@ -213,6 +252,23 @@ function Lines({ d, onEdit }: { d: PayRunView; onEdit: (l: PayRunLine) => void }
               <td className="px-4 py-2 text-right font-medium tabular-nums">
                 {formatPaise(l.netPaise)}
               </td>
+              {r.status !== 'draft' ? (
+                <td className="px-4 py-2 text-xs">
+                  {l.paid ? (
+                    <>
+                      {modeWord[l.paid.mode]}
+                      {l.paid.ref ? ` · ${l.paid.ref}` : ''}
+                      <div className="text-muted">
+                        {new Date(`${l.paid.paidOn}T00:00:00Z`).toLocaleDateString('en-IN', {
+                          timeZone: 'UTC',
+                        })}
+                      </div>
+                    </>
+                  ) : (
+                    <Badge tone="warning">Not yet</Badge>
+                  )}
+                </td>
+              ) : null}
               <td className="px-4 py-2 text-right whitespace-nowrap">
                 {canEdit ? (
                   <Button size="sm" variant="ghost" onClick={() => onEdit(l)}>
@@ -348,6 +404,118 @@ function ReopenDialog({ id, onClose }: { id: string; onClose: () => void }) {
           />
         )}
       </Field>
+    </Shell>
+  );
+}
+
+/** Marks unpaid people paid: bank (with UTR), cheque (number) or cash, on one date. */
+function PayDialog({ d, onClose }: { d: PayRunView; onClose: () => void }) {
+  const { payRun } = usePayrollActions();
+  const unpaid = d.lines.filter((l) => !l.paid);
+  const [paidOn, setPaidOn] = useState(todayIst());
+  const [rows, setRows] = useState(() =>
+    Object.fromEntries(
+      unpaid.map((l) => [
+        l.id,
+        { on: true, mode: (l.bankLast4 ? 'bank' : 'cash') as PayMode, ref: '' },
+      ]),
+    ),
+  );
+  const errs = fieldErrors(payRun.error);
+  const chosen = unpaid.filter((l) => rows[l.id]!.on);
+  const set = (id: string, v: Partial<(typeof rows)[string]>) =>
+    setRows({ ...rows, [id]: { ...rows[id]!, ...v } });
+  return (
+    <Shell
+      wide
+      title="Mark paid"
+      description="Tick who was paid, how, and the transfer reference or cheque number."
+      onClose={onClose}
+      onSubmit={() =>
+        payRun.mutate(
+          {
+            id: d.run!.id,
+            body: {
+              paidOn,
+              lines: chosen.map((l) => ({
+                lineId: l.id,
+                mode: rows[l.id]!.mode,
+                ref: rows[l.id]!.mode === 'cash' ? null : rows[l.id]!.ref.trim() || null,
+              })),
+            },
+          },
+          {
+            onSuccess: () => {
+              toast.success(`${chosen.length} marked paid`);
+              onClose();
+            },
+          },
+        )
+      }
+      busy={payRun.isPending}
+      submit={`Mark ${chosen.length} paid`}
+      error={payRun.error && !Object.keys(errs).length ? payRun.error.message : null}
+    >
+      <Field label="Paid on" error={errs.paidOn}>
+        {(p) => (
+          <Input
+            {...p}
+            type="date"
+            max={todayIst()}
+            value={paidOn}
+            onChange={(e) => setPaidOn(e.target.value)}
+          />
+        )}
+      </Field>
+      <div className="flex max-h-80 flex-col divide-y divide-border overflow-y-auto">
+        {unpaid.map((l) => {
+          const x = rows[l.id]!;
+          const at = chosen.indexOf(l);
+          return (
+            <div key={l.id} className="flex flex-wrap items-center gap-2 py-2 text-sm">
+              <label className="flex min-w-40 flex-1 items-center gap-2">
+                <input
+                  type="checkbox"
+                  checked={x.on}
+                  onChange={(e) => set(l.id, { on: e.target.checked })}
+                />
+                <span>
+                  {l.staff.name}
+                  <span className="block text-xs text-muted tabular-nums">
+                    {formatPaise(l.netPaise)}
+                    {l.bankLast4 ? ` · •••• ${l.bankLast4}` : ' · no bank details'}
+                  </span>
+                </span>
+              </label>
+              <select
+                aria-label={`How ${l.staff.name} was paid`}
+                className={inputClass}
+                value={x.mode}
+                disabled={!x.on}
+                onChange={(e) => set(l.id, { mode: e.target.value as PayMode })}
+              >
+                <option value="bank">Bank transfer</option>
+                <option value="cheque">Cheque</option>
+                <option value="cash">Cash</option>
+              </select>
+              {x.mode !== 'cash' ? (
+                <Input
+                  aria-label={x.mode === 'bank' ? 'Transfer reference (UTR)' : 'Cheque number'}
+                  placeholder={x.mode === 'bank' ? 'UTR' : 'Cheque no.'}
+                  className="w-36"
+                  maxLength={40}
+                  disabled={!x.on}
+                  value={x.ref}
+                  onChange={(e) => set(l.id, { ref: e.target.value })}
+                />
+              ) : null}
+              {at >= 0 && errs[`lines.${at}.ref`] ? (
+                <span className="w-full text-xs text-danger">{errs[`lines.${at}.ref`]}</span>
+              ) : null}
+            </div>
+          );
+        })}
+      </div>
     </Shell>
   );
 }

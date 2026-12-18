@@ -176,6 +176,7 @@ model School {
   paySettings           PaySettings?
   payRuns               PayRun[]
   payRunLines           PayRunLine[]
+  payBankAccounts       PayBankAccount[]
   visitorVisits         VisitorVisit[]
   healthProfiles        HealthProfile[]
   healthSuggestions     HealthSuggestion[]
