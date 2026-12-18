@@ -71,7 +71,7 @@ Errors: `403` someone else's leave without office reach, deciding your own leave
 
 ## 8. Events
 
-**Publishes:** none (in-app notifications `leave.request.created` to principals, `leave.request.approved|declined|cancelled` to the person). **Subscribes:** none. **Reads:** `timetable.teacherLessonsOn` (only while Timetable is on).
+**Publishes:** none (in-app notifications `leave.request.created` to principals, `leave.request.approved|declined|cancelled` to the person). **Subscribes:** none. **Reads:** `timetable.teacherLessonsOn` (only while Timetable is on). **Public API:** `approvedLeaveOn` (timetable substitutes); `unpaidLeaveHalves(from, to)` (payroll run: a leave's unpaid half-days are its last school days, counted in the range they fall in).
 
 ## 9. Flags & settings
 

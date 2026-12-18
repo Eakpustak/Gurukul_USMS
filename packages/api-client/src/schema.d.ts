@@ -37986,6 +37986,755 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/payroll/runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Payroll months, newest first */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                /** Format: uuid */
+                                id: string;
+                                month: string;
+                                /** @enum {string} */
+                                status: "draft" | "approved" | "paid";
+                                totals: {
+                                    staff: number;
+                                    grossPaise: number;
+                                    lwpPaise: number;
+                                    earnedPaise: number;
+                                    deductionsPaise: number;
+                                    netPaise: number;
+                                    pfPaise: number;
+                                    esiPaise: number;
+                                    ptPaise: number;
+                                    tdsPaise: number;
+                                    employerPaise: number;
+                                };
+                                approvedAt: string | null;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Prepare a month, or work a draft out again */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        month: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            month: string;
+                            run: {
+                                /** Format: uuid */
+                                id: string;
+                                month: string;
+                                /** @enum {string} */
+                                status: "draft" | "approved" | "paid";
+                                totals: {
+                                    staff: number;
+                                    grossPaise: number;
+                                    lwpPaise: number;
+                                    earnedPaise: number;
+                                    deductionsPaise: number;
+                                    netPaise: number;
+                                    pfPaise: number;
+                                    esiPaise: number;
+                                    ptPaise: number;
+                                    tdsPaise: number;
+                                    employerPaise: number;
+                                };
+                                preparedBy: string | null;
+                                preparedAt: string;
+                                approvedBy: string | null;
+                                approvedAt: string | null;
+                                reopenReason: string | null;
+                                missing: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                }[];
+                                noSalary: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                }[];
+                            } | null;
+                            lines: {
+                                /** Format: uuid */
+                                id: string;
+                                staff: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                    designation: string;
+                                    employeeCode: string;
+                                };
+                                daysInMonth: number;
+                                unpaidHalves: number;
+                                items: {
+                                    /** Format: uuid */
+                                    headId: string;
+                                    name: string;
+                                    /** @enum {string} */
+                                    kind: "earning" | "deduction";
+                                    fullPaise: number;
+                                    paidPaise: number;
+                                }[];
+                                grossPaise: number;
+                                lwpPaise: number;
+                                earnedPaise: number;
+                                pfWagesPaise: number;
+                                pfPaise: number;
+                                pfEmployerPaise: number;
+                                esiPaise: number;
+                                esiEmployerPaise: number;
+                                ptPaise: number;
+                                ptTyped: boolean;
+                                tdsPaise: number;
+                                deductionsPaise: number;
+                                netPaise: number;
+                                note: string | null;
+                            }[];
+                            canPrepare: boolean;
+                            canApprove: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payroll/runs/month/{month}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A month’s run and its lines (run null = not prepared) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    month: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            month: string;
+                            run: {
+                                /** Format: uuid */
+                                id: string;
+                                month: string;
+                                /** @enum {string} */
+                                status: "draft" | "approved" | "paid";
+                                totals: {
+                                    staff: number;
+                                    grossPaise: number;
+                                    lwpPaise: number;
+                                    earnedPaise: number;
+                                    deductionsPaise: number;
+                                    netPaise: number;
+                                    pfPaise: number;
+                                    esiPaise: number;
+                                    ptPaise: number;
+                                    tdsPaise: number;
+                                    employerPaise: number;
+                                };
+                                preparedBy: string | null;
+                                preparedAt: string;
+                                approvedBy: string | null;
+                                approvedAt: string | null;
+                                reopenReason: string | null;
+                                missing: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                }[];
+                                noSalary: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                }[];
+                            } | null;
+                            lines: {
+                                /** Format: uuid */
+                                id: string;
+                                staff: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                    designation: string;
+                                    employeeCode: string;
+                                };
+                                daysInMonth: number;
+                                unpaidHalves: number;
+                                items: {
+                                    /** Format: uuid */
+                                    headId: string;
+                                    name: string;
+                                    /** @enum {string} */
+                                    kind: "earning" | "deduction";
+                                    fullPaise: number;
+                                    paidPaise: number;
+                                }[];
+                                grossPaise: number;
+                                lwpPaise: number;
+                                earnedPaise: number;
+                                pfWagesPaise: number;
+                                pfPaise: number;
+                                pfEmployerPaise: number;
+                                esiPaise: number;
+                                esiEmployerPaise: number;
+                                ptPaise: number;
+                                ptTyped: boolean;
+                                tdsPaise: number;
+                                deductionsPaise: number;
+                                netPaise: number;
+                                note: string | null;
+                            }[];
+                            canPrepare: boolean;
+                            canApprove: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payroll/runs/lines/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** TDS, this month’s PT and a note for one person (draft) */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        tdsPaise: number;
+                        ptPaise: number | null;
+                        note?: string | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            month: string;
+                            run: {
+                                /** Format: uuid */
+                                id: string;
+                                month: string;
+                                /** @enum {string} */
+                                status: "draft" | "approved" | "paid";
+                                totals: {
+                                    staff: number;
+                                    grossPaise: number;
+                                    lwpPaise: number;
+                                    earnedPaise: number;
+                                    deductionsPaise: number;
+                                    netPaise: number;
+                                    pfPaise: number;
+                                    esiPaise: number;
+                                    ptPaise: number;
+                                    tdsPaise: number;
+                                    employerPaise: number;
+                                };
+                                preparedBy: string | null;
+                                preparedAt: string;
+                                approvedBy: string | null;
+                                approvedAt: string | null;
+                                reopenReason: string | null;
+                                missing: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                }[];
+                                noSalary: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                }[];
+                            } | null;
+                            lines: {
+                                /** Format: uuid */
+                                id: string;
+                                staff: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                    designation: string;
+                                    employeeCode: string;
+                                };
+                                daysInMonth: number;
+                                unpaidHalves: number;
+                                items: {
+                                    /** Format: uuid */
+                                    headId: string;
+                                    name: string;
+                                    /** @enum {string} */
+                                    kind: "earning" | "deduction";
+                                    fullPaise: number;
+                                    paidPaise: number;
+                                }[];
+                                grossPaise: number;
+                                lwpPaise: number;
+                                earnedPaise: number;
+                                pfWagesPaise: number;
+                                pfPaise: number;
+                                pfEmployerPaise: number;
+                                esiPaise: number;
+                                esiEmployerPaise: number;
+                                ptPaise: number;
+                                ptTyped: boolean;
+                                tdsPaise: number;
+                                deductionsPaise: number;
+                                netPaise: number;
+                                note: string | null;
+                            }[];
+                            canPrepare: boolean;
+                            canApprove: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payroll/runs/{id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Approve and lock the month; staff are told */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            month: string;
+                            run: {
+                                /** Format: uuid */
+                                id: string;
+                                month: string;
+                                /** @enum {string} */
+                                status: "draft" | "approved" | "paid";
+                                totals: {
+                                    staff: number;
+                                    grossPaise: number;
+                                    lwpPaise: number;
+                                    earnedPaise: number;
+                                    deductionsPaise: number;
+                                    netPaise: number;
+                                    pfPaise: number;
+                                    esiPaise: number;
+                                    ptPaise: number;
+                                    tdsPaise: number;
+                                    employerPaise: number;
+                                };
+                                preparedBy: string | null;
+                                preparedAt: string;
+                                approvedBy: string | null;
+                                approvedAt: string | null;
+                                reopenReason: string | null;
+                                missing: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                }[];
+                                noSalary: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                }[];
+                            } | null;
+                            lines: {
+                                /** Format: uuid */
+                                id: string;
+                                staff: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                    designation: string;
+                                    employeeCode: string;
+                                };
+                                daysInMonth: number;
+                                unpaidHalves: number;
+                                items: {
+                                    /** Format: uuid */
+                                    headId: string;
+                                    name: string;
+                                    /** @enum {string} */
+                                    kind: "earning" | "deduction";
+                                    fullPaise: number;
+                                    paidPaise: number;
+                                }[];
+                                grossPaise: number;
+                                lwpPaise: number;
+                                earnedPaise: number;
+                                pfWagesPaise: number;
+                                pfPaise: number;
+                                pfEmployerPaise: number;
+                                esiPaise: number;
+                                esiEmployerPaise: number;
+                                ptPaise: number;
+                                ptTyped: boolean;
+                                tdsPaise: number;
+                                deductionsPaise: number;
+                                netPaise: number;
+                                note: string | null;
+                            }[];
+                            canPrepare: boolean;
+                            canApprove: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payroll/runs/{id}/reopen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reopen an approved month (not paid) with a reason */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        reason: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            month: string;
+                            run: {
+                                /** Format: uuid */
+                                id: string;
+                                month: string;
+                                /** @enum {string} */
+                                status: "draft" | "approved" | "paid";
+                                totals: {
+                                    staff: number;
+                                    grossPaise: number;
+                                    lwpPaise: number;
+                                    earnedPaise: number;
+                                    deductionsPaise: number;
+                                    netPaise: number;
+                                    pfPaise: number;
+                                    esiPaise: number;
+                                    ptPaise: number;
+                                    tdsPaise: number;
+                                    employerPaise: number;
+                                };
+                                preparedBy: string | null;
+                                preparedAt: string;
+                                approvedBy: string | null;
+                                approvedAt: string | null;
+                                reopenReason: string | null;
+                                missing: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                }[];
+                                noSalary: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                }[];
+                            } | null;
+                            lines: {
+                                /** Format: uuid */
+                                id: string;
+                                staff: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                    designation: string;
+                                    employeeCode: string;
+                                };
+                                daysInMonth: number;
+                                unpaidHalves: number;
+                                items: {
+                                    /** Format: uuid */
+                                    headId: string;
+                                    name: string;
+                                    /** @enum {string} */
+                                    kind: "earning" | "deduction";
+                                    fullPaise: number;
+                                    paidPaise: number;
+                                }[];
+                                grossPaise: number;
+                                lwpPaise: number;
+                                earnedPaise: number;
+                                pfWagesPaise: number;
+                                pfPaise: number;
+                                pfEmployerPaise: number;
+                                esiPaise: number;
+                                esiEmployerPaise: number;
+                                ptPaise: number;
+                                ptTyped: boolean;
+                                tdsPaise: number;
+                                deductionsPaise: number;
+                                netPaise: number;
+                                note: string | null;
+                            }[];
+                            canPrepare: boolean;
+                            canApprove: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payroll/runs/{id}/payslips.pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Payslips of an approved month (all, or ?staffId=) */
+        get: {
+            parameters: {
+                query?: {
+                    staffId?: string;
+                };
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payroll/my/payslips": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My payslips */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            staff: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                            } | null;
+                            data: {
+                                /** Format: uuid */
+                                runId: string;
+                                month: string;
+                                earnedPaise: number;
+                                deductionsPaise: number;
+                                netPaise: number;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payroll/my/payslips/{id}.pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One of my payslips */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {

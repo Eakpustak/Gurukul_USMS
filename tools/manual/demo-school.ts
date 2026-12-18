@@ -2278,6 +2278,19 @@ export async function seedDemoSchool(databaseUrl: string, filesDir: string) {
           ],
         },
       });
+      // Last month approved (payslips out); this month prepared with one TDS, waiting for the
+      // principal.
+      const last = await api('accountant', 'POST', '/payroll/runs', { month: month(-1) });
+      await api('principal', 'POST', `/payroll/runs/${last.run.id}/approve`);
+      const now = await api('accountant', 'POST', '/payroll/runs', { month: month(0) });
+      const ananya = now.lines.find(
+        (l: { staff: { id: string } }) => l.staff.id === staffIds.Ananya,
+      );
+      if (ananya)
+        await api('accountant', 'PUT', `/payroll/runs/lines/${ananya.id}`, {
+          tdsPaise: 350_000,
+          ptPaise: null,
+        });
     });
 
     // Let after-commit work (notifications) finish.

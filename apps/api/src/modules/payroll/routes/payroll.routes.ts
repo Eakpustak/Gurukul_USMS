@@ -1,8 +1,15 @@
-import type { FastifyInstance } from 'fastify';
+import type { FastifyInstance, FastifyReply } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import {
   PAYROLL_PERMISSIONS as P,
+  MonthSchema,
+  MyPayslipsSchema,
+  PayRunLineUpdateSchema,
+  PayRunPrepareSchema,
+  PayRunReopenSchema,
+  PayRunViewSchema,
+  PayRunsListSchema,
   PayHeadInputSchema,
   PaySalariesQuerySchema,
   PaySalariesSchema,
@@ -17,11 +24,13 @@ import {
 import type { PlatformContext } from '../../../platform/context.js';
 import { auditMeta } from '../../../platform/http/meta.js';
 import { payrollService } from '../services/payroll.service.js';
+import { runsService } from '../services/runs.service.js';
 
 /** Pay heads, templates and salaries (payroll.md §6). */
 export async function payrollRoutes(app: FastifyInstance, ctx: PlatformContext) {
   const r = app.withTypeProvider<ZodTypeProvider>();
   const svc = payrollService(ctx);
+  const runs = runsService(ctx, svc);
   const tags = ['payroll'];
   const guard = (perm: string) => ({
     onRequest: [ctx.guards.authenticate],
@@ -166,5 +175,123 @@ export async function payrollRoutes(app: FastifyInstance, ctx: PlatformContext) 
       },
     },
     (req) => svc.updateSalary(req.params.id, req.body, auditMeta(req)),
+  );
+
+  // ---------- monthly run (slice 3) ----------
+  const pdf = (reply: FastifyReply, f: { pdf: Buffer; fileName: string }) =>
+    reply
+      .header('content-type', 'application/pdf')
+      .header('content-disposition', `inline; filename="${f.fileName.replace(/[^\w.-]/g, '_')}"`)
+      .header('cache-control', 'no-store')
+      .send(f.pdf);
+  const runId = z.object({ id: z.uuid() });
+
+  r.get(
+    '/runs',
+    {
+      ...guard(P.salaryRead),
+      schema: {
+        tags,
+        summary: 'Payroll months, newest first',
+        response: { 200: PayRunsListSchema },
+      },
+    },
+    () => runs.list(),
+  );
+  r.get(
+    '/runs/month/:month',
+    {
+      ...guard(P.salaryRead),
+      schema: {
+        tags,
+        summary: 'A month’s run and its lines (run null = not prepared)',
+        params: z.object({ month: MonthSchema }),
+        response: { 200: PayRunViewSchema },
+      },
+    },
+    (req) => runs.month(req.principal!, req.params.month),
+  );
+  r.post(
+    '/runs',
+    {
+      ...guard(P.runPrepare),
+      schema: {
+        tags,
+        summary: 'Prepare a month, or work a draft out again',
+        body: PayRunPrepareSchema,
+        response: { 200: PayRunViewSchema },
+      },
+    },
+    (req) => runs.prepare(req.principal!, req.body.month, auditMeta(req)),
+  );
+  r.put(
+    '/runs/lines/:id',
+    {
+      ...guard(P.runPrepare),
+      schema: {
+        tags,
+        summary: 'TDS, this month’s PT and a note for one person (draft)',
+        params: runId,
+        body: PayRunLineUpdateSchema,
+        response: { 200: PayRunViewSchema },
+      },
+    },
+    (req) => runs.updateLine(req.principal!, req.params.id, req.body, auditMeta(req)),
+  );
+  r.post(
+    '/runs/:id/approve',
+    {
+      ...guard(P.runApprove),
+      schema: {
+        tags,
+        summary: 'Approve and lock the month; staff are told',
+        params: runId,
+        response: { 200: PayRunViewSchema },
+      },
+    },
+    (req) => runs.approve(req.principal!, req.params.id, auditMeta(req)),
+  );
+  r.post(
+    '/runs/:id/reopen',
+    {
+      ...guard(P.runApprove),
+      schema: {
+        tags,
+        summary: 'Reopen an approved month (not paid) with a reason',
+        params: runId,
+        body: PayRunReopenSchema,
+        response: { 200: PayRunViewSchema },
+      },
+    },
+    (req) => runs.reopen(req.principal!, req.params.id, req.body.reason, auditMeta(req)),
+  );
+  r.get(
+    '/runs/:id/payslips.pdf',
+    {
+      ...guard(P.salaryRead),
+      schema: {
+        tags,
+        summary: 'Payslips of an approved month (all, or ?staffId=)',
+        params: runId,
+        querystring: z.object({ staffId: z.uuid().optional() }),
+      },
+    },
+    async (req, reply) => pdf(reply, await runs.payslipsPdf(req.params.id, req.query.staffId)),
+  );
+  r.get(
+    '/my/payslips',
+    {
+      ...guard(P.payslipOwn),
+      schema: { tags, summary: 'My payslips', response: { 200: MyPayslipsSchema } },
+    },
+    (req) => runs.mine(req.principal!),
+  );
+  r.get(
+    '/my/payslips/:id.pdf',
+    {
+      ...guard(P.payslipOwn),
+      schema: { tags, summary: 'One of my payslips', params: runId },
+    },
+    async (req, reply) => pdf(reply, await runs.myPdf(req.principal!, req.params.id)),
   );
 }

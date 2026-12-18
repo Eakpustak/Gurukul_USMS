@@ -52,6 +52,51 @@ export const payrollRepo = {
     return (await db.payHead.aggregate({ _max: { sort: true } }))._max.sort ?? 0;
   },
 
+  // ---------- monthly runs (slice 3) ----------
+  runs(db: Q) {
+    return db.payRun.findMany({ orderBy: { month: 'desc' }, include: { lines: true } });
+  },
+  runOf(db: Q, month: Date) {
+    return db.payRun.findFirst({
+      where: { month },
+      include: { lines: { orderBy: { staffName: 'asc' } } },
+    });
+  },
+  runById(db: Q, id: string) {
+    return db.payRun.findFirst({
+      where: { id },
+      include: { lines: { orderBy: { staffName: 'asc' } } },
+    });
+  },
+  createRun(tx: Q, data: Omit<Prisma.PayRunUncheckedCreateInput, 'schoolId'>) {
+    return tx.payRun.create({ data });
+  },
+  updateRun(tx: Q, id: string, data: Prisma.PayRunUncheckedUpdateInput) {
+    return tx.payRun.update({ where: { id }, data });
+  },
+  async replaceRunLines(
+    tx: Q,
+    runId: string,
+    lines: Omit<Prisma.PayRunLineUncheckedCreateInput, 'schoolId' | 'runId'>[],
+  ) {
+    await tx.payRunLine.deleteMany({ where: { runId } });
+    if (lines.length) await tx.payRunLine.createMany({ data: lines.map((l) => ({ ...l, runId })) });
+  },
+  runLine(db: Q, id: string) {
+    return db.payRunLine.findFirst({ where: { id }, include: { run: true } });
+  },
+  updateRunLine(tx: Q, id: string, data: Prisma.PayRunLineUncheckedUpdateInput) {
+    return tx.payRunLine.update({ where: { id }, data });
+  },
+  /** One person's lines in approved / paid runs, newest first (own payslips). */
+  myLines(db: Q, staffId: string) {
+    return db.payRunLine.findMany({
+      where: { staffId, run: { status: { in: ['approved', 'paid'] } } },
+      include: { run: true },
+      orderBy: { run: { month: 'desc' } },
+    });
+  },
+
   // ---------- statutory settings ----------
   settings(db: Q) {
     return db.paySettings.findFirst();

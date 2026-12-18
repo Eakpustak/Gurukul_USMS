@@ -3,7 +3,10 @@ import { defineClientModule } from '../../app/module-kit';
 
 export default defineClientModule({
   key: 'payroll',
-  nav: [{ label: 'Payroll', icon: 'banknote', to: '/payroll', permission: P.salaryRead }],
+  nav: [
+    { label: 'Payroll', icon: 'banknote', to: '/payroll', permission: P.salaryRead },
+    { label: 'My payslips', icon: 'banknote', to: '/payroll/my', permission: P.payslipOwn },
+  ],
   routes: [
     {
       path: '/payroll',
@@ -17,9 +20,23 @@ export default defineClientModule({
       permission: P.salaryRead,
       component: () => import('./routes/SetupPage'),
     },
+    {
+      path: '/payroll/runs',
+      title: 'Monthly payroll',
+      permission: P.salaryRead,
+      component: () => import('./routes/RunPage'),
+    },
+    {
+      path: '/payroll/my',
+      title: 'My payslips',
+      permission: P.payslipOwn,
+      component: () => import('./routes/MyPayslipsPage'),
+    },
   ],
   widgets: {},
   commands: [
+    { id: 'payroll.runs', label: 'Monthly payroll', to: '/payroll/runs', permission: P.salaryRead },
+    { id: 'payroll.my', label: 'My payslips', to: '/payroll/my', permission: P.payslipOwn },
     { id: 'payroll.salaries', label: 'Salaries', to: '/payroll', permission: P.salaryRead },
     {
       id: 'payroll.setup',

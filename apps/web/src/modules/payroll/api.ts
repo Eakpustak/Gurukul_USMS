@@ -1,12 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type {
   PayHeadInput,
+  PayRunLineUpdate,
   PaySalaryInput,
   PaySalaryUpdate,
   PayStatutoryInput,
   PayTemplateInput,
 } from '@usms/shared';
-import { api, unwrap } from '../../lib/api';
+import { api, getAccessToken, refreshSession, unwrap } from '../../lib/api';
 
 export const payrollKey = ['payroll'] as const;
 
@@ -35,6 +36,56 @@ export function useSalaryHistory(staffId: string | null) {
   });
 }
 
+export function useRun(month: string) {
+  return useQuery({
+    queryKey: [...payrollKey, 'run', month],
+    queryFn: () =>
+      unwrap(api.GET('/api/v1/payroll/runs/month/{month}', { params: { path: { month } } })),
+  });
+}
+
+export function useRuns() {
+  return useQuery({
+    queryKey: [...payrollKey, 'runs'],
+    queryFn: () => unwrap(api.GET('/api/v1/payroll/runs')),
+  });
+}
+
+export function useMyPayslips() {
+  return useQuery({
+    queryKey: [...payrollKey, 'mine'],
+    queryFn: () => unwrap(api.GET('/api/v1/payroll/my/payslips')),
+  });
+}
+
+/**
+ * Opens a payslip PDF in a new tab (the token lives in memory, so a plain link can't send it).
+ * The tab is opened inside the click, so pop-up blockers allow it.
+ */
+export async function openPdf(path: string) {
+  const tab = window.open('', '_blank');
+  const get = () =>
+    fetch(`/api/v1${path}`, { headers: { Authorization: `Bearer ${getAccessToken() ?? ''}` } });
+  try {
+    let res = await get();
+    if (res.status === 401) {
+      await refreshSession();
+      res = await get();
+    }
+    if (!res.ok) {
+      const problem = (await res.json().catch(() => null)) as { detail?: string } | null;
+      throw new Error(problem?.detail ?? `The payslip didn't open (${res.status}).`);
+    }
+    const url = URL.createObjectURL(await res.blob());
+    if (tab) tab.location.href = url;
+    else window.location.assign(url);
+    setTimeout(() => URL.revokeObjectURL(url), 60_000);
+  } catch (e) {
+    tab?.close();
+    throw e;
+  }
+}
+
 /** A payroll change: refresh all payroll data after it. */
 function useM<T, R>(fn: (v: T) => Promise<R>) {
   const qc = useQueryClient();
@@ -58,6 +109,23 @@ export function usePayrollActions() {
     ),
     saveStatutory: useM((body: PayStatutoryInput) =>
       unwrap(api.PUT('/api/v1/payroll/statutory', { body })),
+    ),
+    prepareRun: useM((month: string) =>
+      unwrap(api.POST('/api/v1/payroll/runs', { body: { month } })),
+    ),
+    updateRunLine: useM(({ id, body }: { id: string; body: PayRunLineUpdate }) =>
+      unwrap(api.PUT('/api/v1/payroll/runs/lines/{id}', { params: { path: { id } }, body })),
+    ),
+    approveRun: useM((id: string) =>
+      unwrap(api.POST('/api/v1/payroll/runs/{id}/approve', { params: { path: { id } } })),
+    ),
+    reopenRun: useM(({ id, reason }: { id: string; reason: string }) =>
+      unwrap(
+        api.POST('/api/v1/payroll/runs/{id}/reopen', {
+          params: { path: { id } },
+          body: { reason },
+        }),
+      ),
     ),
     addSalary: useM((body: PaySalaryInput) =>
       unwrap(api.POST('/api/v1/payroll/salaries', { body })),

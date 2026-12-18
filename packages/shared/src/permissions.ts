@@ -169,6 +169,7 @@ export const SYSTEM_ROLES: readonly SystemRoleSeed[] = [
       all(INVENTORY_PERMISSIONS.stockRead),
       all(INVENTORY_PERMISSIONS.writeOffApprove),
       all(PAYROLL_PERMISSIONS.salaryRead),
+      all(PAYROLL_PERMISSIONS.runApprove),
       all(INVENTORY_PERMISSIONS.assetRead),
       all(HOSTEL_PERMISSIONS.outingRead),
       all(HOSTEL_PERMISSIONS.outingApprove),
@@ -211,6 +212,7 @@ export const SYSTEM_ROLES: readonly SystemRoleSeed[] = [
       all(HEALTH_PERMISSIONS.visitRecord),
       all(STAFF_LEAVE_PERMISSIONS.read),
       all(STAFF_LEAVE_PERMISSIONS.apply),
+      ownRecord(PAYROLL_PERMISSIONS.payslipOwn),
       all(STAFF_LEAVE_PERMISSIONS.approve),
       all(STAFF_LEAVE_PERMISSIONS.typeManage),
     ],
@@ -297,6 +299,7 @@ export const SYSTEM_ROLES: readonly SystemRoleSeed[] = [
       all(HEALTH_PERMISSIONS.alertRead),
       all(STAFF_LEAVE_PERMISSIONS.read),
       all(STAFF_LEAVE_PERMISSIONS.apply),
+      ownRecord(PAYROLL_PERMISSIONS.payslipOwn),
       all(STAFF_LEAVE_PERMISSIONS.typeManage),
     ],
   },
@@ -310,6 +313,7 @@ export const SYSTEM_ROLES: readonly SystemRoleSeed[] = [
       all(PAYROLL_PERMISSIONS.salaryRead),
       all(PAYROLL_PERMISSIONS.setupManage),
       all(PAYROLL_PERMISSIONS.salaryManage),
+      all(PAYROLL_PERMISSIONS.runPrepare),
       all(HOSTEL_PERMISSIONS.setupRead),
       all(HOSTEL_PERMISSIONS.feeManage),
       all(HOSTEL_PERMISSIONS.stayRead),
@@ -345,6 +349,7 @@ export const SYSTEM_ROLES: readonly SystemRoleSeed[] = [
       all(FEES_PERMISSIONS.cashbookClose),
       ownRecord(STAFF_LEAVE_PERMISSIONS.read),
       ownRecord(STAFF_LEAVE_PERMISSIONS.apply),
+      ownRecord(PAYROLL_PERMISSIONS.payslipOwn),
     ],
   },
   {
@@ -395,6 +400,7 @@ export const SYSTEM_ROLES: readonly SystemRoleSeed[] = [
       all(HEALTH_PERMISSIONS.visitRecord),
       ownRecord(STAFF_LEAVE_PERMISSIONS.read),
       ownRecord(STAFF_LEAVE_PERMISSIONS.apply),
+      ownRecord(PAYROLL_PERMISSIONS.payslipOwn),
     ],
   },
   {
@@ -418,6 +424,7 @@ export const SYSTEM_ROLES: readonly SystemRoleSeed[] = [
       all(DATA_TOOLS_PERMISSIONS.jobRead),
       ownRecord(STAFF_LEAVE_PERMISSIONS.read),
       ownRecord(STAFF_LEAVE_PERMISSIONS.apply),
+      ownRecord(PAYROLL_PERMISSIONS.payslipOwn),
     ],
   },
   {
@@ -434,6 +441,7 @@ export const SYSTEM_ROLES: readonly SystemRoleSeed[] = [
       all(INVENTORY_PERMISSIONS.assetManage),
       ownRecord(STAFF_LEAVE_PERMISSIONS.read),
       ownRecord(STAFF_LEAVE_PERMISSIONS.apply),
+      ownRecord(PAYROLL_PERMISSIONS.payslipOwn),
     ],
   },
   {
@@ -457,6 +465,7 @@ export const SYSTEM_ROLES: readonly SystemRoleSeed[] = [
       all(HOSTEL_PERMISSIONS.outingGate),
       ownRecord(STAFF_LEAVE_PERMISSIONS.read),
       ownRecord(STAFF_LEAVE_PERMISSIONS.apply),
+      ownRecord(PAYROLL_PERMISSIONS.payslipOwn),
     ],
   },
   {
@@ -493,6 +502,7 @@ export const SYSTEM_ROLES: readonly SystemRoleSeed[] = [
       ownClass(HEALTH_PERMISSIONS.alertRead),
       ownRecord(STAFF_LEAVE_PERMISSIONS.read),
       ownRecord(STAFF_LEAVE_PERMISSIONS.apply),
+      ownRecord(PAYROLL_PERMISSIONS.payslipOwn),
     ],
   },
   {
@@ -530,6 +540,7 @@ export const SYSTEM_ROLES: readonly SystemRoleSeed[] = [
       ownClass(HEALTH_PERMISSIONS.alertRead),
       ownRecord(STAFF_LEAVE_PERMISSIONS.read),
       ownRecord(STAFF_LEAVE_PERMISSIONS.apply),
+      ownRecord(PAYROLL_PERMISSIONS.payslipOwn),
     ],
   },
   {
