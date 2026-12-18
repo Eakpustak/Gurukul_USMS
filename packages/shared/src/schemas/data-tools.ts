@@ -333,17 +333,100 @@ export const FEE_OPENING_COLUMNS: readonly TemplateColumn[] = [
   },
 ];
 
-export const IMPORT_ENTITIES = ['students', 'staff', 'fee_opening_balances'] as const;
+/** Library book register, one row per copy (library-books slice 5). */
+export const LIBRARY_BOOK_COLUMNS: readonly TemplateColumn[] = [
+  {
+    key: 'accession_no',
+    text: true,
+    header: 'Accession No',
+    required: false,
+    help: 'The number written in the book, from your old register. Leave blank to give the next free number.',
+    aliases: ['acc no', 'accession number', 'acc. no.', 'accn no', 'book no'],
+  },
+  {
+    key: 'title',
+    header: 'Title',
+    required: true,
+    help: 'Book title. Rows with the same ISBN, or the same title and author, become copies of one book.',
+    aliases: ['book title', 'name of book', 'book name'],
+  },
+  {
+    key: 'authors',
+    header: 'Author',
+    required: false,
+    help: 'One or more, e.g. "R. K. Narayan".',
+    aliases: ['authors', 'writer'],
+  },
+  {
+    key: 'publisher',
+    header: 'Publisher',
+    required: false,
+    help: 'Optional.',
+    aliases: ['publication'],
+  },
+  {
+    key: 'year',
+    header: 'Year',
+    required: false,
+    help: 'Year published, e.g. 2019.',
+    aliases: ['year of publication', 'pub year'],
+  },
+  {
+    key: 'isbn',
+    text: true,
+    header: 'ISBN',
+    required: false,
+    help: '10 or 13 digits; checked.',
+    aliases: ['isbn no', 'isbn number'],
+  },
+  {
+    key: 'subject',
+    header: 'Subject',
+    required: false,
+    help: 'e.g. Science, Hindi stories.',
+    aliases: ['category'],
+  },
+  {
+    key: 'call_number',
+    header: 'Call No',
+    required: false,
+    help: 'Class number on the spine, e.g. 823.914 NAR.',
+    aliases: ['call number', 'class no'],
+  },
+  {
+    key: 'shelf',
+    header: 'Shelf',
+    required: false,
+    help: 'Where the copy sits, e.g. Rack 3.',
+    aliases: ['rack', 'almirah'],
+  },
+  {
+    key: 'price',
+    header: 'Price',
+    required: false,
+    help: 'Rupees, e.g. 250 or 199.50. Charged if the copy is lost.',
+    aliases: ['price rs', 'price (rs)', 'cost', 'rate'],
+  },
+];
+
+export const IMPORT_ENTITIES = [
+  'students',
+  'staff',
+  'fee_opening_balances',
+  'library_books',
+] as const;
 export type ImportEntity = (typeof IMPORT_ENTITIES)[number];
 export const IMPORT_ENTITY_LABEL: Record<ImportEntity, string> = {
   students: 'Students',
   staff: 'Staff',
   fee_opening_balances: 'Opening balances',
+  library_books: 'Library books',
 };
 export const IMPORT_COLUMNS: Record<ImportEntity, readonly TemplateColumn[]> = {
   students: STUDENT_COLUMNS,
   staff: STAFF_COLUMNS,
   fee_opening_balances: FEE_OPENING_COLUMNS,
+  library_books: LIBRARY_BOOK_COLUMNS,
 };
 
 /* --------------------------------------------------------------- contracts */

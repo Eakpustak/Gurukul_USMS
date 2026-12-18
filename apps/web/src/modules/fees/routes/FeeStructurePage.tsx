@@ -210,9 +210,9 @@ export default function FeeStructurePage() {
                               Refundable
                             </Badge>
                           ) : null}
-                          {h.source === 'transport' ? (
+                          {h.source !== 'structure' ? (
                             <Badge tone="info" className="ml-2">
-                              By Transport
+                              {h.source === 'hostel' ? 'By Hostel' : 'By Transport'}
                             </Badge>
                           ) : null}
                           {!h.active ? (
@@ -223,8 +223,10 @@ export default function FeeStructurePage() {
                         </td>
                         <td className="px-4">{FEE_FREQUENCY_LABEL[h.frequency]}</td>
                         <td className="px-4 text-right tabular">
-                          {h.source === 'transport' ? (
-                            <span className="text-muted">Riders</span>
+                          {h.source !== 'structure' ? (
+                            <span className="text-muted">
+                              {h.source === 'hostel' ? 'Boarders' : 'Riders'}
+                            </span>
                           ) : (
                             h.classCount
                           )}
@@ -407,6 +409,7 @@ function HeadDialog({ head, onClose }: { head: FeeHead | 'new' | null; onClose: 
   const [frequency, setFrequency] = useState<FeeFrequency>('monthly');
   const [refundable, setRefundable] = useState(false);
   const [byTransport, setByTransport] = useState(false);
+  const [byHostel, setByHostel] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
   const create = useCreateFeeHead();
@@ -418,6 +421,7 @@ function HeadDialog({ head, onClose }: { head: FeeHead | 'new' | null; onClose: 
     setFrequency(existing?.frequency ?? 'monthly');
     setRefundable(existing?.refundable ?? false);
     setByTransport(existing?.source === 'transport');
+    setByHostel(existing?.source === 'hostel');
     setErrors({});
     setFormError(null);
   }, [head, existing]);
@@ -432,9 +436,13 @@ function HeadDialog({ head, onClose }: { head: FeeHead | 'new' | null; onClose: 
     if (name.trim().length < 2) return setErrors({ name: 'At least 2 characters' });
     const body = {
       name,
-      frequency: byTransport ? ('monthly' as const) : frequency,
+      frequency: byTransport || byHostel ? ('monthly' as const) : frequency,
       refundable,
-      source: byTransport ? ('transport' as const) : ('structure' as const),
+      source: byTransport
+        ? ('transport' as const)
+        : byHostel
+          ? ('hostel' as const)
+          : ('structure' as const),
     };
     const done = (h: FeeHead) => {
       toast.success(`${h.name} saved`);
@@ -472,8 +480,8 @@ function HeadDialog({ head, onClose }: { head: FeeHead | 'new' | null; onClose: 
             {(p) => (
               <select
                 {...p}
-                value={byTransport ? 'monthly' : frequency}
-                disabled={byTransport}
+                value={byTransport || byHostel ? 'monthly' : frequency}
+                disabled={byTransport || byHostel}
                 onChange={(e) => setFrequency(e.target.value as FeeFrequency)}
                 className={inputClass}
               >
@@ -500,8 +508,28 @@ function HeadDialog({ head, onClose }: { head: FeeHead | 'new' | null; onClose: 
             </span>
             <Switch
               checked={byTransport}
-              onCheckedChange={setByTransport}
+              onCheckedChange={(v: boolean) => {
+                setByTransport(v);
+                if (v) setByHostel(false);
+              }}
               aria-label="Charged by Transport"
+            />
+          </label>
+          <label className="flex items-start justify-between gap-4 rounded-[var(--radius-input)] border border-border p-3">
+            <span className="flex flex-col">
+              <span className="text-sm font-medium">Charged by Hostel</span>
+              <span className="text-xs text-muted">
+                Each boarder pays their room type&apos;s monthly fee for the months they stay, with
+                each installment. Monthly, not in class structures; one such head.
+              </span>
+            </span>
+            <Switch
+              checked={byHostel}
+              onCheckedChange={(v: boolean) => {
+                setByHostel(v);
+                if (v) setByTransport(false);
+              }}
+              aria-label="Charged by Hostel"
             />
           </label>
           <label className="flex items-start justify-between gap-4 rounded-[var(--radius-input)] border border-border p-3">

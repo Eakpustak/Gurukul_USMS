@@ -14,6 +14,8 @@ import {
 
 /** Certificates slice 1: Bonafide and Character, office asks, principal issues, QR verify. */
 let t: TestApp;
+/** Audit entries from earlier test files stay (the log is append-only); count only this file's. */
+const SINCE = new Date();
 let admin: string;
 let office: string;
 let principal: string;
@@ -48,7 +50,7 @@ const ok = async (p: ReturnType<typeof api>, code = 200) => {
   return res.json();
 };
 const audits = (action: string) =>
-  t.db.auditLog.findMany({ where: { action }, orderBy: { at: 'asc' } });
+  t.db.auditLog.findMany({ where: { action, at: { gte: SINCE } }, orderBy: { at: 'asc' } });
 
 const admit = async (
   student: { firstName: string; lastName: string; gender: string },

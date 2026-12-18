@@ -1,0 +1,92 @@
+// inventory — tables owned by this module (inventory.md §5). Prefix: inv_*
+// Staff by id only (MODULES.md §5).
+
+/// A consumable the store keeps (chalk, paper, cleaning liquid), counted in whole units.
+model InventoryItem {
+  id           String   @id @default(uuid(7)) @db.Uuid
+  schoolId     String   @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school       School   @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  name         String
+  /// e.g. box, ream, piece, litre
+  unit         String
+  category     String?
+  /// Low stock at or below this (0 = never).
+  reorderLevel Int      @default(0) @map("reorder_level")
+  /// Kept in step with done movements, under a per-school lock; never below 0.
+  onHand       Int      @default(0) @map("on_hand")
+  active       Boolean  @default(true)
+  createdBy    String?  @map("created_by") @db.Uuid
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  movements InventoryMovement[]
+
+  @@unique([schoolId, name], map: "inv_items_name_key")
+  @@map("inv_items")
+}
+
+/// Stock in, issue, or a stock-take adjustment (inventory.md §13 (1)–(3)); never deleted.
+model InventoryMovement {
+  id             String        @id @default(uuid(7)) @db.Uuid
+  schoolId       String        @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school         School        @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  itemId         String        @map("item_id") @db.Uuid
+  item           InventoryItem @relation(fields: [itemId], references: [id], onDelete: Restrict)
+  /// in | issue | adjust
+  kind           String
+  /// + in, − issue, ± adjust
+  qty            Int
+  unitPricePaise Int?          @map("unit_price_paise")
+  supplier       String?
+  billNo         String?       @map("bill_no")
+  onDate         DateTime      @map("on_date") @db.Date
+  toStaffId      String?       @map("to_staff_id") @db.Uuid
+  /// A room or department, e.g. "Science lab".
+  toPlace        String?       @map("to_place")
+  reason         String?
+  /// done | pending (a write-off waiting for the principal) | rejected
+  status         String        @default("done")
+  createdBy      String?       @map("created_by") @db.Uuid
+  decidedBy      String?       @map("decided_by") @db.Uuid
+  decidedAt      DateTime?     @map("decided_at") @db.Timestamptz
+  decisionNote   String?       @map("decision_note")
+  createdAt      DateTime      @default(now()) @map("created_at") @db.Timestamptz
+
+  @@index([schoolId, itemId, createdAt], map: "inv_movements_item_idx")
+  @@index([schoolId, status], map: "inv_movements_status_idx")
+  @@map("inv_movements")
+}
+
+/// A tagged thing the school owns (computer, furniture) (inventory.md §13 (4)).
+model InventoryAsset {
+  id               String    @id @default(uuid(7)) @db.Uuid
+  schoolId         String    @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school           School    @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  tag              String
+  name             String
+  category         String?
+  location         String?
+  custodianStaffId String?   @map("custodian_staff_id") @db.Uuid
+  /// new | good | fair | poor | broken
+  condition        String    @default("good")
+  purchasedOn      DateTime? @map("purchased_on") @db.Date
+  pricePaise       Int?      @map("price_paise")
+  supplier         String?
+  billNo           String?   @map("bill_no")
+  notes            String?
+  /// in_use | disposal_pending | disposed
+  status           String    @default("in_use")
+  disposeReason    String?   @map("dispose_reason")
+  disposeAskedBy   String?   @map("dispose_asked_by") @db.Uuid
+  disposedOn       DateTime? @map("disposed_on") @db.Date
+  decidedBy        String?   @map("decided_by") @db.Uuid
+  decisionNote     String?   @map("decision_note")
+  createdBy        String?   @map("created_by") @db.Uuid
+  updatedBy        String?   @map("updated_by") @db.Uuid
+  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt        DateTime  @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@unique([schoolId, tag], map: "inv_assets_tag_key")
+  @@index([schoolId, status], map: "inv_assets_status_idx")
+  @@map("inv_assets")
+}

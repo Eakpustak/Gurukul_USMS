@@ -1,0 +1,168 @@
+// hostel — tables owned by this module (hostel.md §5). Prefix: hos_*
+// FKs only within the module and to schools; students and years by id (MODULES.md §5).
+
+/// A kind of room and its monthly fee (hostel.md §13 (2)).
+model HostelRoomType {
+  id              String   @id @default(uuid(7)) @db.Uuid
+  schoolId        String   @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school          School   @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  name            String
+  /// Hostel fee a month in paise; null until set (dues skip boarders without one).
+  monthlyFeePaise Int?     @map("monthly_fee_paise")
+  createdBy       String?  @map("created_by") @db.Uuid
+  updatedBy       String?  @map("updated_by") @db.Uuid
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt       DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  rooms HostelRoom[]
+
+  @@unique([schoolId, name], map: "hos_room_types_name_key")
+  @@map("hos_room_types")
+}
+
+model HostelBlock {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  schoolId  String   @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school    School   @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  name      String
+  /// boys | girls | mixed
+  kind      String   @default("mixed")
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  rooms     HostelRoom[]
+  rollCalls HostelRollCall[]
+
+  @@unique([schoolId, name], map: "hos_blocks_name_key")
+  @@map("hos_blocks")
+}
+
+model HostelRoom {
+  id         String         @id @default(uuid(7)) @db.Uuid
+  schoolId   String         @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school     School         @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  blockId    String         @map("block_id") @db.Uuid
+  block      HostelBlock    @relation(fields: [blockId], references: [id], onDelete: Restrict)
+  name       String
+  floor      String?
+  roomTypeId String         @map("room_type_id") @db.Uuid
+  roomType   HostelRoomType @relation(fields: [roomTypeId], references: [id], onDelete: Restrict)
+  active     Boolean        @default(true)
+  createdAt  DateTime       @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt  DateTime       @updatedAt @map("updated_at") @db.Timestamptz
+
+  beds HostelBed[]
+
+  @@unique([schoolId, blockId, name], map: "hos_rooms_block_name_key")
+  @@index([schoolId, roomTypeId], map: "hos_rooms_type_idx")
+  @@map("hos_rooms")
+}
+
+model HostelBed {
+  id        String     @id @default(uuid(7)) @db.Uuid
+  schoolId  String     @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school    School     @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  roomId    String     @map("room_id") @db.Uuid
+  room      HostelRoom @relation(fields: [roomId], references: [id], onDelete: Restrict)
+  label     String
+  active    Boolean    @default(true)
+  createdAt DateTime   @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt DateTime   @updatedAt @map("updated_at") @db.Timestamptz
+
+  stays HostelStay[]
+
+  @@unique([schoolId, roomId, label], map: "hos_beds_room_label_key")
+  @@map("hos_beds")
+}
+
+/// A student on a bed for part of a year (hostel.md §13 (1)); ended, never deleted.
+model HostelStay {
+  id        String    @id @default(uuid(7)) @db.Uuid
+  schoolId  String    @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school    School    @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  yearId    String    @map("year_id") @db.Uuid
+  studentId String    @map("student_id") @db.Uuid
+  bedId     String    @map("bed_id") @db.Uuid
+  bed       HostelBed @relation(fields: [bedId], references: [id], onDelete: Restrict)
+  startsOn  DateTime  @map("starts_on") @db.Date
+  /// Last night in the hostel; null while staying.
+  endsOn    DateTime? @map("ends_on") @db.Date
+  endReason String?   @map("end_reason")
+  createdBy String?   @map("created_by") @db.Uuid
+  endedBy   String?   @map("ended_by") @db.Uuid
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt DateTime  @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@index([schoolId, yearId, studentId], map: "hos_stays_year_student_idx")
+  @@index([schoolId, bedId], map: "hos_stays_bed_idx")
+  @@map("hos_stays")
+}
+
+/// Night roll-call of a block on a date (hostel.md §13 (4)).
+model HostelRollCall {
+  id        String      @id @default(uuid(7)) @db.Uuid
+  schoolId  String      @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school    School      @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  blockId   String      @map("block_id") @db.Uuid
+  block     HostelBlock @relation(fields: [blockId], references: [id], onDelete: Restrict)
+  onDate    DateTime    @map("on_date") @db.Date
+  takenBy   String?     @map("taken_by") @db.Uuid
+  createdAt DateTime    @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt DateTime    @updatedAt @map("updated_at") @db.Timestamptz
+
+  marks HostelRollCallMark[]
+
+  @@unique([schoolId, blockId, onDate], map: "hos_roll_calls_block_date_key")
+  @@map("hos_roll_calls")
+}
+
+model HostelRollCallMark {
+  id         String         @id @default(uuid(7)) @db.Uuid
+  schoolId   String         @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school     School         @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  rollCallId String         @map("roll_call_id") @db.Uuid
+  rollCall   HostelRollCall @relation(fields: [rollCallId], references: [id], onDelete: Restrict)
+  studentId  String         @map("student_id") @db.Uuid
+  /// present | absent | outing (out on an approved outing)
+  status     String
+  note       String?
+  /// When parents and the principal were told of an absence (once).
+  alertedAt  DateTime?      @map("alerted_at") @db.Timestamptz
+
+  @@unique([schoolId, rollCallId, studentId], map: "hos_roll_call_marks_student_key")
+  @@map("hos_roll_call_marks")
+}
+
+/// Leaving the hostel for a while (hostel.md §13 (5)–(7)): asked → approved → out → back.
+model HostelOuting {
+  id            String    @id @default(uuid(7)) @db.Uuid
+  schoolId      String    @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school        School    @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  studentId     String    @map("student_id") @db.Uuid
+  /// outing (same day) | home (home visit)
+  kind          String
+  leavesAt      DateTime  @map("leaves_at") @db.Timestamptz
+  returnsBy     DateTime  @map("returns_by") @db.Timestamptz
+  reason        String
+  /// requested | approved | rejected | cancelled | out | returned
+  status        String    @default("requested")
+  /// parent | warden
+  askedVia      String    @map("asked_via")
+  askedBy       String?   @map("asked_by") @db.Uuid
+  decidedBy     String?   @map("decided_by") @db.Uuid
+  decidedAt     DateTime? @map("decided_at") @db.Timestamptz
+  decisionNote  String?   @map("decision_note")
+  leftAt        DateTime? @map("left_at") @db.Timestamptz
+  /// Who took the child: a name from the pickup list (snapshot).
+  handedTo      String?   @map("handed_to")
+  handedBy      String?   @map("handed_by") @db.Uuid
+  returnedAt    DateTime? @map("returned_at") @db.Timestamptz
+  returnNotedBy String?   @map("return_noted_by") @db.Uuid
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt     DateTime  @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@index([schoolId, studentId, leavesAt], map: "hos_outings_student_idx")
+  @@index([schoolId, status], map: "hos_outings_status_idx")
+  @@map("hos_outings")
+}

@@ -366,6 +366,8 @@ Publishes `fees.form_fee.paid` `{ applicationId, paymentId }` when an admission 
 
 **Publishes:** none yet (planned `fees.payment.received`, `fees.dues.generated`). **Subscribes:** none.
 
+**Public API `raiseCharge(ctx, tx, { studentId, name, amountPaise, dueOn?, description, actorId })`** (library-books slices 3–4): a one-off due of kind `charge` raised under another module's own rules (library late fines, lost books) straight onto the ledger, no approval, never fined, in the year the student is in today (else their latest), class label from that year; credit pays it at once. Null when the student was never in a class. Reductions go through the usual one-off flow (slice 13).
+
 ## 9. Flags & settings
 
 Flags: `fees.late_fine` (off by default; turns on late fines by the school's rule); `fees.parent_view` (off by default; parents see their children's fees and receipts). `fees.online_payments` (off by default; parents pay online through the school's gateway; needs `fees.parent_view` and complete keys). **School settings** (`fees_settings`, Concessions page): concession approval (default on), stacking (default add them up).

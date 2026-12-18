@@ -21,6 +21,10 @@ import { RTE_PERMISSIONS } from './schemas/rte.js';
 import { TRANSPORT_PERMISSIONS } from './schemas/transport.js';
 import { VISITORS_PERMISSIONS } from './schemas/visitors.js';
 import { HEALTH_PERMISSIONS } from './schemas/health.js';
+import { LIBRARY_BOOKS_PERMISSIONS } from './schemas/library-books.js';
+import { HOSTEL_PERMISSIONS } from './schemas/hostel.js';
+import { INVENTORY_PERMISSIONS } from './schemas/inventory.js';
+import { PAYROLL_PERMISSIONS } from './schemas/payroll.js';
 import { FlagKeySchema, ModuleKeySchema } from './schemas/modules.js';
 
 describe('permissions', () => {
@@ -51,6 +55,10 @@ describe('permissions', () => {
       ...Object.values(TRANSPORT_PERMISSIONS),
       ...Object.values(VISITORS_PERMISSIONS),
       ...Object.values(HEALTH_PERMISSIONS),
+      ...Object.values(LIBRARY_BOOKS_PERMISSIONS),
+      ...Object.values(HOSTEL_PERMISSIONS),
+      ...Object.values(INVENTORY_PERMISSIONS),
+      ...Object.values(PAYROLL_PERMISSIONS),
     ]);
     for (const r of SYSTEM_ROLES) {
       if (r.grants === '*') continue;
@@ -246,5 +254,15 @@ describe('attendancePercent', () => {
     expect(attendancePercent(emptyCounts())).toBeNull();
     expect(attendancePercent(c({ leave: 2 }))).toBeNull();
     expect(attendancePercent(c({ present: 2, absent: 1 }))).toBe(66.7);
+  });
+});
+
+describe('library books — ISBN', () => {
+  it('accepts valid ISBN-10 / ISBN-13 and rejects a wrong check digit', async () => {
+    const { normaliseIsbn } = await import('./schemas/library-books.js');
+    expect(normaliseIsbn('81-7371-505-x')).toBe('817371505X');
+    expect(normaliseIsbn('978 93 5290 440 2')).toBe('9789352904402');
+    expect(normaliseIsbn('9789352904405')).toBeNull();
+    expect(normaliseIsbn('12345')).toBeNull();
   });
 });

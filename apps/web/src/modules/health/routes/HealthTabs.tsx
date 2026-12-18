@@ -18,10 +18,14 @@ function Tabs({ review, visits }: { review: boolean; visits: boolean }) {
   const tabs = [
     ['/student-health', 'Health alerts'],
     ...(visits ? [['/student-health/visits', 'Sick room'] as const] : []),
-    [
-      '/student-health/suggestions',
-      waiting ? `Parent suggestions (${waiting})` : 'Parent suggestions',
-    ],
+    ...(review
+      ? [
+          [
+            '/student-health/suggestions',
+            waiting ? `Parent suggestions (${waiting})` : 'Parent suggestions',
+          ] as const,
+        ]
+      : []),
   ] as const;
   return (
     <nav aria-label="Health" className="flex gap-1 border-b border-border">

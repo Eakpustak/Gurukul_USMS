@@ -37,3 +37,7 @@ export * from './schemas/transport.js';
 export * from './schemas/visitors.js';
 export * from './schemas/leave.js';
 export * from './schemas/health.js';
+export * from './schemas/library-books.js';
+export * from './schemas/hostel.js';
+export * from './schemas/inventory.js';
+export * from './schemas/payroll.js';

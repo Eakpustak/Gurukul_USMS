@@ -18,6 +18,7 @@ import type { AuditRequestMeta, PlatformContext, Principal } from '../../../plat
 import { AppError, errors } from '../../../platform/errors/index.js';
 import { getAcademicYear, listAcademicYears } from '../../core-settings/index.js';
 import { studentsInYear, yearRoll } from '../../students/index.js';
+import { hostelStayMonths } from '../../hostel/index.js';
 import { transportRideMonths, transportYearMonths } from '../../transport/index.js';
 import { concessionRepo } from '../repo/concession.repo.js';
 import { duesRepo } from '../repo/dues.repo.js';
@@ -56,6 +57,9 @@ const isUniqueViolation = (e: unknown) =>
  * ledger entry. Raised dues never change; raising again only adds students not yet raised
  * (new admissions). Rules: fees.md §13.
  */
+type MonthlySource = 'transport' | 'hostel';
+const MONTHLY_SOURCES: MonthlySource[] = ['transport', 'hostel'];
+
 export function duesService(ctx: PlatformContext) {
   const changed = () => ctx.sse.broadcast('fees.changed', {});
   const concessions = concessionService(ctx);
@@ -74,7 +78,7 @@ export function duesService(ctx: PlatformContext) {
   /** The preview, plus the transport months each due would charge (recorded on raising). */
   async function build(installmentId: string): Promise<{
     preview: FeeRaisePreview;
-    months: Map<string, Array<{ month: string; farePaise: number }>>;
+    months: Map<string, Array<{ month: string; farePaise: number; source: MonthlySource }>>;
   }> {
     const inst = await installmentOrFail(installmentId);
     const year = (await getAcademicYear(ctx.db, inst.academicYearId))!;
@@ -94,14 +98,18 @@ export function duesService(ctx: PlatformContext) {
     ]);
     const itemsOf = new Map(structures.map((s) => [s.classId, s.items]));
 
-    // Transport (transport.md §13 (10)–(14)): the school's transport head, when Transport is on.
-    const tHead = ctx.registry.isEnabled('transport')
-      ? headRows.find((h) => h.source === 'transport' && h.active)
-      : undefined;
+    // Per-student monthly heads: Transport (transport.md §13 (10)–(14)) and Hostel (hostel.md
+    // §13 (2)), each the school's one head of that source while its module is on.
+    const monthly = MONTHLY_SOURCES.flatMap((source) => {
+      const head = ctx.registry.isEnabled(source)
+        ? headRows.find((h) => h.source === source && h.active)
+        : undefined;
+      return head ? [{ source, head }] : [];
+    });
 
     // Every head a class charges this year must be fully placed before anything is raised.
     const charged = new Set(structures.flatMap((s) => s.items.map((i) => i.headId)));
-    if (tHead) charged.add(tHead.id);
+    for (const m of monthly) charged.add(m.head.id);
     const blockedBy = heads
       .filter((h) => charged.has(h.id))
       .filter(
@@ -130,33 +138,41 @@ export function duesService(ctx: PlatformContext) {
       concessionsOf.set(c.studentId, list);
     }
 
-    // A monthly transport head's n-th charge is the year's n-th month; installments take them in
-    // order. Months of earlier installments not charged yet are caught up here.
-    let nowMonths: string[] = [];
-    const earlierMonths: string[] = [];
-    let rides = new Map<string, Array<{ month: string; farePaise: number | null }>>();
-    let done = new Map<string, Set<string>>();
-    if (tHead) {
-      const months = transportYearMonths(year.startDate);
+    // A monthly head's n-th charge is the year's n-th month; installments take them in order.
+    // Months of earlier installments not charged yet are caught up here.
+    const sources = [];
+    for (const { source, head } of monthly) {
+      const all = transportYearMonths(year.startDate);
       let at = 0;
       let before = true;
+      const nowMonths: string[] = [];
+      const earlierMonths: string[] = [];
       for (const i of installments) {
-        const n = i.heads.find((h) => h.headId === tHead.id)?.periods ?? 0;
-        const slice = months.slice(at, at + n);
+        const n = i.heads.find((h) => h.headId === head.id)?.periods ?? 0;
+        const slice = all.slice(at, at + n);
         at += n;
         if (i.id === inst.id) {
-          nowMonths = slice;
+          nowMonths.push(...slice);
           before = false;
         } else if (before) earlierMonths.push(...slice);
       }
-      rides = await transportRideMonths(
-        ctx.db,
-        year,
-        roll.map((s) => s.studentId),
-      );
-      done = await duesRepo.transportCharged(ctx.db, year.id);
+      const ids = roll.map((s) => s.studentId);
+      const rides: Map<string, Array<{ month: string; farePaise: number | null }>> = source ===
+      'transport'
+        ? await transportRideMonths(ctx.db, year, ids)
+        : new Map(
+            [...(await hostelStayMonths(ctx.db, year, ids))].map(([k, v]) => [
+              k,
+              v.map((m) => ({ month: m.month, farePaise: m.feePaise })),
+            ]),
+          );
+      const done = await duesRepo.transportCharged(ctx.db, year.id, source);
+      sources.push({ source, head, nowMonths, earlierMonths, rides, done });
     }
-    const months = new Map<string, Array<{ month: string; farePaise: number }>>();
+    const months = new Map<
+      string,
+      Array<{ month: string; farePaise: number; source: MonthlySource }>
+    >();
 
     const toRaise: FeeRaisePreview['toRaise'] = [];
     const skipped: FeeRaisePreview['skipped'] = [];
@@ -187,9 +203,11 @@ export function duesService(ctx: PlatformContext) {
         continue;
       }
       const lines = 'skip' in r ? [] : [...r.lines];
-      if (tHead) {
-        const ridden = rides.get(s.studentId) ?? [];
-        const charged = done.get(s.studentId) ?? new Set<string>();
+      let missing: 'no_transport_fare' | 'no_hostel_fee' | null = null;
+      const taken: Array<{ month: string; farePaise: number; source: MonthlySource }> = [];
+      for (const src of sources) {
+        const ridden = src.rides.get(s.studentId) ?? [];
+        const charged = src.done.get(s.studentId) ?? new Set<string>();
         // A leaver isn't charged for months after leaving (transport.md §13 (9)).
         const pick = (ms: string[]) =>
           ridden.filter(
@@ -198,14 +216,14 @@ export function duesService(ctx: PlatformContext) {
               !charged.has(m.month) &&
               (!s.leftOn || `${m.month}-01` <= s.leftOn),
           );
-        const now = pick(nowMonths);
-        const earlier = pick(earlierMonths);
+        const now = pick(src.nowMonths);
+        const earlier = pick(src.earlierMonths);
         if ([...now, ...earlier].some((m) => m.farePaise === null)) {
-          skipped.push({ ...who, reason: 'no_transport_fare' });
-          continue;
+          missing = src.source === 'transport' ? 'no_transport_fare' : 'no_hostel_fee';
+          break;
         }
         const conc = (concessionsOf.get(s.studentId) ?? []).filter((c) =>
-          c.headIds.includes(tHead.id),
+          c.headIds.includes(src.head.id),
         );
         const group = (ms: typeof now, name: string) => {
           const byFare = new Map<number, number>();
@@ -213,7 +231,7 @@ export function duesService(ctx: PlatformContext) {
           for (const [fare, periods] of byFare) {
             const off = concessionOffPaise(fare, conc, rules.concessionStacking);
             lines.push({
-              headId: tHead.id,
+              headId: src.head.id,
               name,
               periods,
               amountPaise: fare,
@@ -222,14 +240,16 @@ export function duesService(ctx: PlatformContext) {
             });
           }
         };
-        group(now, tHead.name);
-        group(earlier, `${tHead.name} (earlier months)`);
-        const taken = [...earlier, ...now].map((m) => ({
-          month: m.month,
-          farePaise: m.farePaise!,
-        }));
-        if (taken.length) months.set(s.studentId, taken);
+        group(now, src.head.name);
+        group(earlier, `${src.head.name} (earlier months)`);
+        for (const m of [...earlier, ...now])
+          taken.push({ month: m.month, farePaise: m.farePaise!, source: src.source });
       }
+      if (missing) {
+        skipped.push({ ...who, reason: missing });
+        continue;
+      }
+      if (taken.length) months.set(s.studentId, taken);
       if (!lines.length) {
         skipped.push({ ...who, reason: 'nothing_due' });
         continue;
@@ -282,7 +302,7 @@ export function duesService(ctx: PlatformContext) {
                 classLabel: d.classLabel,
                 totalPaise: d.totalPaise,
                 lines: d.lines,
-                transportMonths: months.get(d.studentId),
+                months: months.get(d.studentId),
               })),
             });
             // Students holding advance credit: use it against what was just raised.

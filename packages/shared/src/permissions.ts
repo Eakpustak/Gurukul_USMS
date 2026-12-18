@@ -39,6 +39,9 @@ export const ROLE_KEYS = [
   'transport_incharge',
   'gate_security',
   'school_nurse',
+  'librarian',
+  'warden',
+  'store_keeper',
   'parent',
   'student',
 ] as const;
@@ -66,6 +69,7 @@ import { EXAMS_PERMISSIONS } from './schemas/exams.js';
 import { TIMETABLE_PERMISSIONS } from './schemas/timetable.js';
 import { HOMEWORK_PERMISSIONS } from './schemas/homework.js';
 import { LIBRARY_PERMISSIONS } from './schemas/library.js';
+import { LIBRARY_BOOKS_PERMISSIONS } from './schemas/library-books.js';
 import { ADMISSIONS_PERMISSIONS } from './schemas/admissions.js';
 import { CERTIFICATES_PERMISSIONS } from './schemas/certificates.js';
 import { RTE_PERMISSIONS } from './schemas/rte.js';
@@ -74,6 +78,9 @@ import { VISITORS_PERMISSIONS } from './schemas/visitors.js';
 import { DIARY_PERMISSIONS } from './schemas/diary.js';
 import { STAFF_LEAVE_PERMISSIONS } from './schemas/leave.js';
 import { HEALTH_PERMISSIONS } from './schemas/health.js';
+import { HOSTEL_PERMISSIONS } from './schemas/hostel.js';
+import { INVENTORY_PERMISSIONS } from './schemas/inventory.js';
+import { PAYROLL_PERMISSIONS } from './schemas/payroll.js';
 
 const all = (permission: string) => ({ permission, scope: 'all' as const });
 const ownRecord = (permission: string) => ({ permission, scope: 'own-record' as const });
@@ -145,6 +152,26 @@ export const SYSTEM_ROLES: readonly SystemRoleSeed[] = [
       all(HOMEWORK_PERMISSIONS.read),
       all(HOMEWORK_PERMISSIONS.manage),
       all(LIBRARY_PERMISSIONS.read),
+      all(LIBRARY_BOOKS_PERMISSIONS.catalogRead),
+      all(LIBRARY_BOOKS_PERMISSIONS.catalogManage),
+      all(LIBRARY_BOOKS_PERMISSIONS.loanRead),
+      all(LIBRARY_BOOKS_PERMISSIONS.loanManage),
+      all(LIBRARY_BOOKS_PERMISSIONS.settingsManage),
+      all(LIBRARY_BOOKS_PERMISSIONS.fineWaive),
+      all(LIBRARY_BOOKS_PERMISSIONS.chargeWaive),
+      all(HOSTEL_PERMISSIONS.setupRead),
+      all(HOSTEL_PERMISSIONS.setupManage),
+      all(HOSTEL_PERMISSIONS.feeManage),
+      all(HOSTEL_PERMISSIONS.stayRead),
+      all(HOSTEL_PERMISSIONS.stayManage),
+      all(HOSTEL_PERMISSIONS.rollCallRead),
+      all(HOSTEL_PERMISSIONS.rollCallAlert),
+      all(INVENTORY_PERMISSIONS.stockRead),
+      all(INVENTORY_PERMISSIONS.writeOffApprove),
+      all(PAYROLL_PERMISSIONS.salaryRead),
+      all(INVENTORY_PERMISSIONS.assetRead),
+      all(HOSTEL_PERMISSIONS.outingRead),
+      all(HOSTEL_PERMISSIONS.outingApprove),
       all(LIBRARY_PERMISSIONS.manage),
       all(DIARY_PERMISSIONS.read),
       all(DIARY_PERMISSIONS.write),
@@ -237,6 +264,12 @@ export const SYSTEM_ROLES: readonly SystemRoleSeed[] = [
       all(HOMEWORK_PERMISSIONS.read),
       all(HOMEWORK_PERMISSIONS.manage),
       all(LIBRARY_PERMISSIONS.read),
+      all(LIBRARY_BOOKS_PERMISSIONS.catalogRead),
+      all(LIBRARY_BOOKS_PERMISSIONS.loanRead),
+      all(HOSTEL_PERMISSIONS.setupRead),
+      all(HOSTEL_PERMISSIONS.stayRead),
+      all(HOSTEL_PERMISSIONS.outingRead),
+      all(INVENTORY_PERMISSIONS.assetRead),
       all(LIBRARY_PERMISSIONS.manage),
       all(DIARY_PERMISSIONS.read),
       all(DIARY_PERMISSIONS.write),
@@ -272,6 +305,14 @@ export const SYSTEM_ROLES: readonly SystemRoleSeed[] = [
     name: 'Accountant',
     description: 'Fees, payments, payroll, expenses, finance reports.',
     grants: [
+      all(INVENTORY_PERMISSIONS.stockRead),
+      all(INVENTORY_PERMISSIONS.assetRead),
+      all(PAYROLL_PERMISSIONS.salaryRead),
+      all(PAYROLL_PERMISSIONS.setupManage),
+      all(PAYROLL_PERMISSIONS.salaryManage),
+      all(HOSTEL_PERMISSIONS.setupRead),
+      all(HOSTEL_PERMISSIONS.feeManage),
+      all(HOSTEL_PERMISSIONS.stayRead),
       all(CORE_PERMISSIONS.calendarRead),
       all(ACADEMICS_PERMISSIONS.classRead),
       all(STUDENTS_PERMISSIONS.studentRead),
@@ -332,6 +373,8 @@ export const SYSTEM_ROLES: readonly SystemRoleSeed[] = [
       all(VISITORS_PERMISSIONS.pickupRead),
       all(VISITORS_PERMISSIONS.passRead),
       all(VISITORS_PERMISSIONS.passRequest),
+      all(HOSTEL_PERMISSIONS.outingRead),
+      all(HOSTEL_PERMISSIONS.outingGate),
     ],
   },
   {
@@ -350,6 +393,68 @@ export const SYSTEM_ROLES: readonly SystemRoleSeed[] = [
       all(HEALTH_PERMISSIONS.suggestionReview),
       all(HEALTH_PERMISSIONS.visitRead),
       all(HEALTH_PERMISSIONS.visitRecord),
+      ownRecord(STAFF_LEAVE_PERMISSIONS.read),
+      ownRecord(STAFF_LEAVE_PERMISSIONS.apply),
+    ],
+  },
+  {
+    key: 'librarian',
+    name: 'Librarian',
+    description: 'The school library: books, copies, issue and return.',
+    grants: [
+      all(CORE_PERMISSIONS.calendarRead),
+      all(ACADEMICS_PERMISSIONS.classRead),
+      all(STUDENTS_PERMISSIONS.studentRead),
+      all(COMMUNICATION_PERMISSIONS.noticeRead),
+      all(EVENTS_PERMISSIONS.read),
+      all(LIBRARY_BOOKS_PERMISSIONS.catalogRead),
+      all(LIBRARY_BOOKS_PERMISSIONS.catalogManage),
+      all(LIBRARY_BOOKS_PERMISSIONS.loanRead),
+      all(LIBRARY_BOOKS_PERMISSIONS.loanManage),
+      all(LIBRARY_BOOKS_PERMISSIONS.fineWaive),
+      // Old stock from an Excel register (slice 5).
+      all(DATA_TOOLS_PERMISSIONS.importCreate),
+      all(DATA_TOOLS_PERMISSIONS.importCommit),
+      all(DATA_TOOLS_PERMISSIONS.jobRead),
+      ownRecord(STAFF_LEAVE_PERMISSIONS.read),
+      ownRecord(STAFF_LEAVE_PERMISSIONS.apply),
+    ],
+  },
+  {
+    key: 'store_keeper',
+    name: 'Store keeper',
+    description: 'The school store: stock in and out, counts, the asset register.',
+    grants: [
+      all(CORE_PERMISSIONS.calendarRead),
+      all(COMMUNICATION_PERMISSIONS.noticeRead),
+      all(EVENTS_PERMISSIONS.read),
+      all(INVENTORY_PERMISSIONS.stockRead),
+      all(INVENTORY_PERMISSIONS.stockManage),
+      all(INVENTORY_PERMISSIONS.assetRead),
+      all(INVENTORY_PERMISSIONS.assetManage),
+      ownRecord(STAFF_LEAVE_PERMISSIONS.read),
+      ownRecord(STAFF_LEAVE_PERMISSIONS.apply),
+    ],
+  },
+  {
+    key: 'warden',
+    name: 'Warden',
+    description: 'The hostel: rooms and beds, night roll-call, outings.',
+    grants: [
+      all(CORE_PERMISSIONS.calendarRead),
+      all(ACADEMICS_PERMISSIONS.classRead),
+      all(STUDENTS_PERMISSIONS.studentRead),
+      all(COMMUNICATION_PERMISSIONS.noticeRead),
+      all(EVENTS_PERMISSIONS.read),
+      all(HOSTEL_PERMISSIONS.setupRead),
+      all(HOSTEL_PERMISSIONS.setupManage),
+      all(HOSTEL_PERMISSIONS.stayRead),
+      all(HOSTEL_PERMISSIONS.stayManage),
+      all(HOSTEL_PERMISSIONS.rollCallRead),
+      all(HOSTEL_PERMISSIONS.rollCallTake),
+      all(HOSTEL_PERMISSIONS.outingRead),
+      all(HOSTEL_PERMISSIONS.outingApprove),
+      all(HOSTEL_PERMISSIONS.outingGate),
       ownRecord(STAFF_LEAVE_PERMISSIONS.read),
       ownRecord(STAFF_LEAVE_PERMISSIONS.apply),
     ],
@@ -380,6 +485,7 @@ export const SYSTEM_ROLES: readonly SystemRoleSeed[] = [
       ownClass(HOMEWORK_PERMISSIONS.read),
       ownClass(HOMEWORK_PERMISSIONS.manage),
       all(LIBRARY_PERMISSIONS.read),
+      all(LIBRARY_BOOKS_PERMISSIONS.catalogRead),
       ownClass(LIBRARY_PERMISSIONS.manage),
       ownClass(DIARY_PERMISSIONS.read),
       ownClass(DIARY_PERMISSIONS.write),
@@ -416,6 +522,7 @@ export const SYSTEM_ROLES: readonly SystemRoleSeed[] = [
       ownClass(HOMEWORK_PERMISSIONS.read),
       ownClass(HOMEWORK_PERMISSIONS.manage),
       all(LIBRARY_PERMISSIONS.read),
+      all(LIBRARY_BOOKS_PERMISSIONS.catalogRead),
       ownClass(LIBRARY_PERMISSIONS.manage),
       ownClass(DIARY_PERMISSIONS.read),
       ownClass(DIARY_PERMISSIONS.write),
@@ -441,11 +548,14 @@ export const SYSTEM_ROLES: readonly SystemRoleSeed[] = [
       { permission: HOMEWORK_PERMISSIONS.childRead, scope: 'own-children' },
       { permission: HOMEWORK_PERMISSIONS.handIn, scope: 'own-children' },
       { permission: LIBRARY_PERMISSIONS.childRead, scope: 'own-children' },
+      { permission: LIBRARY_BOOKS_PERMISSIONS.childRead, scope: 'own-children' },
       { permission: DIARY_PERMISSIONS.childRead, scope: 'own-children' },
       { permission: DIARY_PERMISSIONS.acknowledge, scope: 'own-children' },
       { permission: TRANSPORT_PERMISSIONS.childRead, scope: 'own-children' },
       { permission: HEALTH_PERMISSIONS.childRead, scope: 'own-children' },
       { permission: HEALTH_PERMISSIONS.suggestionCreate, scope: 'own-children' },
+      { permission: HOSTEL_PERMISSIONS.childRead, scope: 'own-children' },
+      { permission: HOSTEL_PERMISSIONS.outingRequest, scope: 'own-children' },
     ],
   },
   {

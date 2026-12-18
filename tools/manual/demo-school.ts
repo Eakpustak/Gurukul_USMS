@@ -39,6 +39,9 @@ export const DEMO_USERS = {
   parent: 'parent@demo.school',
   gate: 'gate@demo.school',
   nurse: 'nurse@demo.school',
+  librarian: 'librarian@demo.school',
+  warden: 'warden@demo.school',
+  store: 'store@demo.school',
 } as const;
 type Who = keyof typeof DEMO_USERS;
 
@@ -211,6 +214,9 @@ export async function seedDemoSchool(databaseUrl: string, filesDir: string) {
       ['sunil', 'Sunil Behera', 'teacher'],
       ['gate', 'Prakash Sahu', 'gate_security'],
       ['nurse', 'Lata Mohanty', 'school_nurse'],
+      ['librarian', 'Rekha Dash', 'librarian'],
+      ['warden', 'Bijay Swain', 'warden'],
+      ['store', 'Gopal Rout', 'store_keeper'],
     ];
     await tenant.run(school.id, async () => {
       for (const [k, name, role] of people) {
@@ -666,6 +672,20 @@ export async function seedDemoSchool(databaseUrl: string, filesDir: string) {
         })
       ).id as string;
       await api('accountant', 'PUT', `/fees/plan/${bus}`, {
+        yearId,
+        installments: plan([3, 3, 3, 3]),
+      });
+    });
+    // Hostel fees (hostel slice 2): one monthly head charged per boarder by Hostel.
+    await soft('hostel head', async () => {
+      const h = (
+        await api('accountant', 'POST', '/fees/heads', {
+          name: 'Hostel fee',
+          frequency: 'monthly',
+          source: 'hostel',
+        })
+      ).id as string;
+      await api('accountant', 'PUT', `/fees/plan/${h}`, {
         yearId,
         installments: plan([3, 3, 3, 3]),
       });
@@ -1826,12 +1846,447 @@ export async function seedDemoSchool(databaseUrl: string, filesDir: string) {
       for (const v of visits) if (v.studentId) await api('nurse', 'POST', '/health/visits', v);
     });
 
+    let bookId = '';
+    await soft('library-books', async () => {
+      // Library books (slice 1): a small catalogue; old stock keeps its register numbers.
+      const books: Array<[Record<string, unknown>, Record<string, unknown>]> = [
+        [
+          {
+            title: 'Wings of Fire',
+            authors: 'A. P. J. Abdul Kalam',
+            publisher: 'Universities Press',
+            year: 1999,
+            isbn: '817371505X',
+            language: 'English',
+            subject: 'Biography',
+            callNumber: '920 KAL',
+          },
+          {
+            count: 3,
+            firstAccessionNo: 1041,
+            shelf: 'B-1',
+            pricePaise: 25_000,
+            acquiredOn: '2019-07-10',
+            source: 'donation',
+            sourceName: 'Class of 2019',
+          },
+        ],
+        [
+          {
+            title: 'Godan',
+            authors: 'Premchand',
+            publisher: 'Rajkamal Prakashan',
+            year: 1936,
+            isbn: '9789352904402',
+            language: 'Hindi',
+            subject: 'Hindi novels',
+            callNumber: '891.43 PRE',
+          },
+          {
+            count: 4,
+            shelf: 'H-2',
+            pricePaise: 29_500,
+            acquiredOn: '2026-06-12',
+            source: 'purchase',
+            sourceName: 'Bharati Book Store',
+            billNo: '4471',
+          },
+        ],
+        [
+          {
+            title: 'The Story of My Experiments with Truth',
+            authors: 'M. K. Gandhi',
+            publisher: 'Navajivan',
+            language: 'English',
+            subject: 'Biography',
+            callNumber: '920 GAN',
+          },
+          {
+            count: 2,
+            shelf: 'B-1',
+            pricePaise: 6_000,
+            acquiredOn: '2026-06-12',
+            source: 'purchase',
+            sourceName: 'Bharati Book Store',
+            billNo: '4471',
+          },
+        ],
+        [
+          {
+            title: 'Panchatantra Stories',
+            authors: 'Vishnu Sharma (retold)',
+            publisher: 'National Book Trust',
+            language: 'Hindi',
+            subject: 'Stories',
+            callNumber: '398.2 PAN',
+          },
+          {
+            count: 5,
+            shelf: 'K-4',
+            pricePaise: 9_000,
+            acquiredOn: '2026-07-01',
+            source: 'purchase',
+            sourceName: 'NBT book fair',
+          },
+        ],
+        [
+          {
+            title: 'NCERT Science Exemplar, Class 8',
+            publisher: 'NCERT',
+            year: 2024,
+            language: 'English',
+            subject: 'Science',
+            callNumber: '507 NCE',
+          },
+          {
+            count: 6,
+            shelf: 'R-1',
+            pricePaise: 12_000,
+            acquiredOn: '2026-04-05',
+            source: 'purchase',
+            sourceName: 'NCERT sales counter',
+          },
+        ],
+      ];
+      for (const [book, copies] of books) {
+        const b = await api('librarian', 'POST', '/library-books/titles', { ...book, copies });
+        if (book.title === 'Godan') bookId = b.id;
+      }
+      // One worn-out copy taken out of stock.
+      const g = await api('librarian', 'GET', `/library-books/titles/${bookId}`);
+      await api('librarian', 'POST', `/library-books/copies/${g.copyList[0].id}/withdraw`, {
+        reason: 'Pages torn out',
+      });
+      // Library books (slice 2): books out, one of them overdue.
+      const lend = (borrower: object, accessionNo: number) =>
+        api('librarian', 'POST', '/library-books/loans', { borrower, accessionNo });
+      await lend({ kind: 'student', id: aarav }, 1045);
+      const [, b2, b3] = roster[s8A]!;
+      if (b2) await lend({ kind: 'student', id: b2 }, 1041);
+      await lend({ kind: 'staff', id: staffIds.Kavya! }, 1060);
+      if (b3) {
+        const late = await lend({ kind: 'student', id: b3 }, 1051);
+        // Issued three weeks ago: now five days overdue.
+        await tenant.run(school.id, () =>
+          db.libraryLoan.update({
+            where: { id: late.id },
+            data: {
+              issuedOn: new Date(Date.now() - 19 * 86_400_000),
+              dueOn: new Date(Date.now() - 5 * 86_400_000),
+            },
+          }),
+        );
+      }
+    });
+
+    // Hostel (slices 1–4): two blocks, rooms with beds, boarders, tonight's roll-call, outings.
+    await soft('hostel', async () => {
+      for (const name of ['Three-bed', 'Dormitory'])
+        await api('warden', 'POST', '/hostel/room-types', { name });
+      let setup = await api('warden', 'GET', '/hostel/setup');
+      const type = (n: string) => setup.roomTypes.find((t: { name: string }) => t.name === n).id;
+      await api('accountant', 'PUT', `/hostel/room-types/${type('Three-bed')}/fee`, {
+        monthlyFeePaise: 350_000,
+      });
+      await api('accountant', 'PUT', `/hostel/room-types/${type('Dormitory')}/fee`, {
+        monthlyFeePaise: 250_000,
+      });
+      await api('warden', 'POST', '/hostel/blocks', { name: 'Ganga', kind: 'girls' });
+      await api('warden', 'POST', '/hostel/blocks', { name: 'Mahanadi', kind: 'boys' });
+      setup = await api('warden', 'GET', '/hostel/setup');
+      const block = (n: string) => setup.blocks.find((b: { name: string }) => b.name === n).id;
+      for (const [b, room, t, beds] of [
+        ['Mahanadi', '101', 'Three-bed', 3],
+        ['Mahanadi', '102', 'Three-bed', 3],
+        ['Mahanadi', '103', 'Dormitory', 6],
+        ['Ganga', '201', 'Three-bed', 3],
+        ['Ganga', '202', 'Dormitory', 6],
+      ] as const)
+        await api('warden', 'POST', '/hostel/rooms', {
+          blockId: block(b),
+          name: room,
+          roomTypeId: type(t),
+          beds,
+          floor: room.startsWith('1') ? 'Ground' : 'First',
+        });
+      setup = await api('warden', 'GET', '/hostel/setup');
+      const bedsOf = (b: string) =>
+        setup.blocks
+          .find((x: { name: string }) => x.name === b)
+          .rooms.flatMap((r: { beds: Array<{ id: string }> }) => r.beds.map((x) => x.id));
+      const boys = bedsOf('Mahanadi');
+      const girls = bedsOf('Ganga');
+      const kids = [...roster[s6A]!.slice(5, 9), ...roster[s6B]!.slice(5, 9)];
+      const allot: string[] = [];
+      for (const [i, id] of kids.entries()) {
+        const st = await tenant.run(school.id, () =>
+          db.student.findUniqueOrThrow({ where: { id }, select: { gender: true } }),
+        );
+        const pool = st.gender === 'female' ? girls : boys;
+        const bedId = pool.shift();
+        if (!bedId) continue;
+        const from = `${y}-06-${String(10 + i).padStart(2, '0')}`;
+        await api('warden', 'POST', '/hostel/stays', {
+          studentId: id,
+          bedId,
+          startsOn: from < today ? from : today,
+        });
+        allot.push(id);
+      }
+      // Last night's roll-call of the boys' block: one missing.
+      const rc = await api('warden', 'GET', `/hostel/roll-call?blockId=${block('Mahanadi')}`);
+      if (rc.boarders.length)
+        await api('warden', 'PUT', '/hostel/roll-call', {
+          blockId: block('Mahanadi'),
+          date: today,
+          marks: rc.boarders.map((b: { studentId: string }, i: number) => ({
+            studentId: b.studentId,
+            mark: i === 1 ? 'absent' : 'present',
+            note: i === 1 ? 'Not in room at 9 pm' : null,
+          })),
+        });
+      // Outings: one a parent asked for, one approved, one out now.
+      const at = (h: number) => new Date(Date.now() + h * 3600_000).toISOString();
+      const ask = (studentId: string, kind: string, from: number, to: number, reason: string) =>
+        api('warden', 'POST', '/hostel/outings', {
+          studentId,
+          kind,
+          leavesAt: at(from),
+          returnsBy: at(to),
+          reason,
+        });
+      if (allot[0]) await ask(allot[0], 'home', 20, 68, 'Sister’s wedding at home');
+      if (allot[2]) {
+        const o = await ask(allot[2], 'outing', 0.05, 4, 'Dentist visit');
+        const g = await api('warden', 'GET', '/hostel/outings?view=today');
+        const row = g.data.find((x: { id: string }) => x.id === o.id);
+        if (row?.pickup?.[0])
+          await api('warden', 'POST', `/hostel/outings/${o.id}/out`, { handedTo: row.pickup[0] });
+      }
+      if (allot[5]) {
+        const o = await ask(allot[5], 'outing', 26, 30, 'Science fair at the district school');
+        await tenant.run(school.id, () =>
+          db.hostelOuting.update({
+            where: { id: o.id },
+            data: { status: 'requested', askedVia: 'parent', decidedBy: null, decidedAt: null },
+          }),
+        );
+      }
+    });
+
+    // Inventory (slices 1–3): store items with purchases and issues, a count short of the
+    // books waiting for the principal, and the asset register with one disposal to decide.
+    await soft('inventory', async () => {
+      const ago = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString().slice(0, 10);
+      const items: Array<[string, string, string, number, number, number, string]> = [
+        // name, unit, category, reorder level, bought, price (₹), supplier
+        ['Chalk (white)', 'box', 'Stationery', 10, 40, 45, 'Utkal Stationers'],
+        ['Whiteboard marker', 'piece', 'Stationery', 20, 60, 35, 'Utkal Stationers'],
+        ['A4 paper', 'ream', 'Stationery', 15, 30, 290, 'Utkal Stationers'],
+        ['Floor cleaner', 'litre', 'Housekeeping', 10, 25, 120, 'Kalinga Traders'],
+        ['Hand wash', 'litre', 'Housekeeping', 8, 12, 150, 'Kalinga Traders'],
+        ['Test tubes', 'piece', 'Science lab', 30, 100, 18, 'Odisha Scientific'],
+      ];
+      for (const [name, unit, category, reorderLevel] of items)
+        await api('store', 'POST', '/inventory/items', { name, unit, category, reorderLevel });
+      const list = (await api('store', 'GET', '/inventory/items')).data as Array<{
+        id: string;
+        name: string;
+      }>;
+      const item = (n: string) => list.find((i) => i.name === n)!.id;
+      for (const [name, , , , qty, rupees, supplier] of items)
+        await api('store', 'POST', '/inventory/stock-in', {
+          itemId: item(name),
+          qty,
+          unitPricePaise: rupees * 100,
+          supplier,
+          billNo: `B-${String(4100 + qty)}`,
+          onDate: ago(20),
+        });
+      const issue = (
+        name: string,
+        qty: number,
+        to: { toStaffId?: string; toPlace?: string },
+        d: number,
+      ) =>
+        api('store', 'POST', '/inventory/issue', {
+          itemId: item(name),
+          qty,
+          ...to,
+          onDate: ago(d),
+        });
+      await issue('Chalk (white)', 12, { toStaffId: staffIds.Kavya! }, 12);
+      await issue('Chalk (white)', 10, { toStaffId: staffIds.Meena! }, 6);
+      await issue('Whiteboard marker', 44, { toPlace: 'Staff room' }, 9);
+      await issue('A4 paper', 18, { toPlace: 'Office' }, 4);
+      await issue('Floor cleaner', 9, { toPlace: 'Housekeeping' }, 3);
+      await issue('Hand wash', 6, { toPlace: 'Junior block washrooms' }, 2);
+      await issue('Test tubes', 20, { toStaffId: staffIds.Ravi! }, 5);
+      // Stock-take: five test tubes broken in the lab, waiting for the principal.
+      await api('store', 'POST', '/inventory/count', {
+        itemId: item('Test tubes'),
+        counted: 75,
+        reason: 'Five broken during the Class 9 practical',
+      });
+
+      const assets: Array<Record<string, unknown>> = [
+        {
+          name: 'Desktop computer',
+          category: 'Computers',
+          location: 'Computer lab',
+          custodianStaffId: staffIds.Amit,
+          condition: 'good',
+          purchasedOn: ago(400),
+          pricePaise: 4_250_000,
+          supplier: 'Infotech Bhubaneswar',
+          billNo: 'IT/2291',
+        },
+        {
+          name: 'Desktop computer',
+          category: 'Computers',
+          location: 'Computer lab',
+          custodianStaffId: staffIds.Amit,
+          condition: 'good',
+          purchasedOn: ago(400),
+          pricePaise: 4_250_000,
+          supplier: 'Infotech Bhubaneswar',
+          billNo: 'IT/2291',
+        },
+        {
+          name: 'Projector',
+          category: 'AV',
+          location: 'Room 8A',
+          custodianStaffId: staffIds.Kavya,
+          condition: 'new',
+          purchasedOn: ago(60),
+          pricePaise: 3_800_000,
+          supplier: 'Infotech Bhubaneswar',
+          billNo: 'IT/2417',
+        },
+        {
+          name: 'Steel almirah',
+          category: 'Furniture',
+          location: 'Office',
+          condition: 'fair',
+          purchasedOn: ago(1500),
+          pricePaise: 1_450_000,
+        },
+        {
+          name: 'Microscope',
+          category: 'Science lab',
+          location: 'Science lab',
+          custodianStaffId: staffIds.Ravi,
+          condition: 'good',
+          purchasedOn: ago(900),
+          pricePaise: 1_200_000,
+          supplier: 'Odisha Scientific',
+        },
+        {
+          name: 'Printer',
+          category: 'Computers',
+          location: 'Office',
+          condition: 'broken',
+          purchasedOn: ago(2200),
+          pricePaise: 1_800_000,
+          notes: 'Paper feed broken; not worth repairing',
+        },
+      ];
+      const made: Array<{ id: string }> = [];
+      for (const a of assets) made.push(await api('store', 'POST', '/inventory/assets', a));
+      await api('store', 'POST', `/inventory/assets/${made[5]!.id}/dispose`, {
+        reason: 'Beyond repair; the service centre quoted more than a new one',
+      });
+    });
+
+    // Payroll (slice 1): pay heads, salary templates per post, salaries from last month, one
+    // raise from next month, and one staff member still without a salary.
+    await soft('payroll', async () => {
+      const month = (n: number) => {
+        const d = new Date(`${todayIst().slice(0, 7)}-01T00:00:00Z`);
+        d.setUTCMonth(d.getUTCMonth() + n);
+        return d.toISOString().slice(0, 7);
+      };
+      let setup = await api('accountant', 'GET', '/payroll/setup');
+      for (const [name, kind, calc] of [
+        ['DA', 'earning', 'percent'],
+        ['HRA', 'earning', 'percent'],
+        ['Transport allowance', 'earning', 'fixed'],
+        ['Staff welfare fund', 'deduction', 'fixed'],
+      ])
+        await api('accountant', 'POST', '/payroll/heads', { name, kind, calc });
+      setup = await api('accountant', 'GET', '/payroll/setup');
+      const h = (n: string) => setup.heads.find((x: { name: string }) => x.name === n).id;
+      const template = (basic: number, transport: number) => [
+        { headId: h('Basic'), amountPaise: basic * 100 },
+        { headId: h('DA'), percentBp: 5300 },
+        { headId: h('HRA'), percentBp: 1000 },
+        { headId: h('Transport allowance'), amountPaise: transport * 100 },
+        { headId: h('Staff welfare fund'), amountPaise: 20_000 },
+      ];
+      const tpl: Record<string, string> = {};
+      for (const [name, basic, transport] of [
+        ['PGT', 47_600, 3_600],
+        ['TGT', 44_900, 3_600],
+        ['PRT', 35_400, 1_800],
+        ['Office staff', 25_500, 1_800],
+      ] as const)
+        tpl[name] = (
+          await api('accountant', 'POST', '/payroll/templates', {
+            name,
+            lines: template(basic, transport),
+          })
+        ).id;
+      const pay = (staffId: string | undefined, t: string) =>
+        staffId
+          ? api('accountant', 'POST', '/payroll/salaries', {
+              staffId,
+              fromMonth: month(-1),
+              templateId: tpl[t],
+              lines: [],
+            })
+          : null;
+      await pay(staffIds.Ananya, 'PGT');
+      await pay(staffIds.Amit, 'PGT');
+      for (const k of ['Kavya', 'Meena', 'Ravi', 'Sunil', 'Rekha']) await pay(staffIds[k], 'TGT');
+      await pay(staffIds.Priya, 'PRT');
+      await pay(staffIds.Suresh, 'Office staff');
+      // Meera and Bikash have no salary yet; Kavya gets a raise next month.
+      if (staffIds.Kavya)
+        await api('accountant', 'POST', '/payroll/salaries', {
+          staffId: staffIds.Kavya,
+          fromMonth: month(1),
+          templateId: tpl.TGT,
+          note: 'Annual increment',
+          lines: template(46_300, 3_600),
+        });
+      // PF on Basic + DA capped at ₹15,000; ESI (nobody here earns under its limit);
+      // example PT slabs a school would type from its state's rules.
+      await api('accountant', 'PUT', '/payroll/statutory', {
+        pf: {
+          on: true,
+          employeeBp: 1200,
+          employerBp: 1200,
+          ceilingPaise: 1_500_000,
+          headIds: [h('Basic'), h('DA')],
+        },
+        esi: { on: true, employeeBp: 75, employerBp: 325, ceilingPaise: 2_100_000 },
+        pt: {
+          on: true,
+          slabs: [
+            { fromPaise: 1_333_400, amountPaise: 12_500 },
+            { fromPaise: 2_500_100, amountPaise: 20_000 },
+          ],
+        },
+      });
+    });
+
     // Let after-commit work (notifications) finish.
     while ((await ctx.events.dispatchOnce()) > 0);
 
     return {
       yearId,
       ids: {
+        book: bookId,
         s8A,
         s6A,
         s6B,

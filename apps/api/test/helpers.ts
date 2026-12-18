@@ -145,6 +145,30 @@ export async function allowParentPasswords(t: TestApp) {
 
 /** Clears school data in FK-safe order (fees → attendance → students → classes → years). Per-run schema only. */
 export async function resetSchoolData(db: Db) {
+  // Left by earlier files, these change later ones: notifications counted by type, and a
+  // school allowing parent passwords (then parent access hands out a temporary password).
+  await db.notification.deleteMany();
+  await db.authSettings.deleteMany();
+  await db.paySalaryLine.deleteMany();
+  await db.paySalary.deleteMany();
+  await db.payTemplateLine.deleteMany();
+  await db.payTemplate.deleteMany();
+  await db.payHead.deleteMany();
+  await db.inventoryMovement.deleteMany();
+  await db.inventoryItem.deleteMany();
+  await db.inventoryAsset.deleteMany();
+  await db.hostelRollCallMark.deleteMany();
+  await db.hostelRollCall.deleteMany();
+  await db.hostelOuting.deleteMany();
+  await db.hostelStay.deleteMany();
+  await db.hostelBed.deleteMany();
+  await db.hostelRoom.deleteMany();
+  await db.hostelBlock.deleteMany();
+  await db.hostelRoomType.deleteMany();
+  await db.libraryLoan.deleteMany();
+  await db.librarySettings.deleteMany();
+  await db.libraryBookCopy.deleteMany();
+  await db.libraryBookTitle.deleteMany();
   await db.healthRecord.deleteMany();
   await db.healthVisit.deleteMany();
   await db.healthSuggestion.deleteMany();

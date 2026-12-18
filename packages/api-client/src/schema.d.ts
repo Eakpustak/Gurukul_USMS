@@ -7817,7 +7817,7 @@ export interface paths {
                 };
                 header?: never;
                 path: {
-                    entity: "students" | "staff" | "fee_opening_balances";
+                    entity: "students" | "staff" | "fee_opening_balances" | "library_books";
                 };
                 cookie?: never;
             };
@@ -7910,7 +7910,7 @@ export interface paths {
                 content: {
                     "application/json": {
                         /** @enum {string} */
-                        entity: "students" | "staff" | "fee_opening_balances";
+                        entity: "students" | "staff" | "fee_opening_balances" | "library_books";
                         fileName: string;
                         /** Format: byte */
                         file: string;
@@ -12303,7 +12303,7 @@ export interface paths {
                                 frequency: "once" | "annual" | "half_yearly" | "quarterly" | "monthly";
                                 refundable: boolean;
                                 /** @enum {string} */
-                                source: "structure" | "transport";
+                                source: "structure" | "transport" | "hostel";
                                 active: boolean;
                                 classCount: number;
                                 updatedAt: string;
@@ -12334,7 +12334,7 @@ export interface paths {
                          * @default structure
                          * @enum {string}
                          */
-                        source?: "structure" | "transport";
+                        source?: "structure" | "transport" | "hostel";
                     };
                 };
             };
@@ -12353,7 +12353,7 @@ export interface paths {
                             frequency: "once" | "annual" | "half_yearly" | "quarterly" | "monthly";
                             refundable: boolean;
                             /** @enum {string} */
-                            source: "structure" | "transport";
+                            source: "structure" | "transport" | "hostel";
                             active: boolean;
                             classCount: number;
                             updatedAt: string;
@@ -12424,7 +12424,7 @@ export interface paths {
                         frequency?: "once" | "annual" | "half_yearly" | "quarterly" | "monthly";
                         refundable?: boolean;
                         /** @enum {string} */
-                        source?: "structure" | "transport";
+                        source?: "structure" | "transport" | "hostel";
                         active?: boolean;
                     };
                 };
@@ -12444,7 +12444,7 @@ export interface paths {
                             frequency: "once" | "annual" | "half_yearly" | "quarterly" | "monthly";
                             refundable: boolean;
                             /** @enum {string} */
-                            source: "structure" | "transport";
+                            source: "structure" | "transport" | "hostel";
                             active: boolean;
                             classCount: number;
                             updatedAt: string;
@@ -12500,7 +12500,7 @@ export interface paths {
                                 frequency: "once" | "annual" | "half_yearly" | "quarterly" | "monthly";
                                 refundable: boolean;
                                 /** @enum {string} */
-                                source: "structure" | "transport";
+                                source: "structure" | "transport" | "hostel";
                                 active: boolean;
                                 classCount: number;
                                 updatedAt: string;
@@ -12650,7 +12650,7 @@ export interface paths {
                                 frequency: "once" | "annual" | "half_yearly" | "quarterly" | "monthly";
                                 refundable: boolean;
                                 /** @enum {string} */
-                                source: "structure" | "transport";
+                                source: "structure" | "transport" | "hostel";
                                 active: boolean;
                                 classCount: number;
                                 updatedAt: string;
@@ -12814,7 +12814,7 @@ export interface paths {
                                 frequency: "once" | "annual" | "half_yearly" | "quarterly" | "monthly";
                                 refundable: boolean;
                                 /** @enum {string} */
-                                source: "structure" | "transport";
+                                source: "structure" | "transport" | "hostel";
                                 active: boolean;
                                 classCount: number;
                                 updatedAt: string;
@@ -13004,7 +13004,7 @@ export interface paths {
                                 frequency: "once" | "annual" | "half_yearly" | "quarterly" | "monthly";
                                 refundable: boolean;
                                 /** @enum {string} */
-                                source: "structure" | "transport";
+                                source: "structure" | "transport" | "hostel";
                                 active: boolean;
                                 classCount: number;
                                 updatedAt: string;
@@ -13662,7 +13662,7 @@ export interface paths {
                                 admissionNo: string;
                                 classLabel: string;
                                 /** @enum {string} */
-                                reason: "raised" | "joined_after" | "left" | "nothing_due" | "no_transport_fare";
+                                reason: "raised" | "joined_after" | "left" | "nothing_due" | "no_transport_fare" | "no_hostel_fee";
                             }[];
                             totalPaise: number;
                             raisedCount: number;
@@ -33474,6 +33474,4512 @@ export interface paths {
                 };
             };
         };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/library-books/titles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Search the catalogue (title, author, ISBN, subject, accession number) */
+        get: {
+            parameters: {
+                query?: {
+                    q?: string;
+                    page?: number;
+                    pageSize?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                /** Format: uuid */
+                                id: string;
+                                title: string;
+                                authors: string | null;
+                                publisher: string | null;
+                                edition: string | null;
+                                year: number | null;
+                                isbn: string | null;
+                                language: string | null;
+                                subject: string | null;
+                                callNumber: string | null;
+                                notes: string | null;
+                                copies: number;
+                                available: number;
+                            }[];
+                            total: number;
+                            page: number;
+                            pageSize: number;
+                            totals: {
+                                titles: number;
+                                copies: number;
+                                available: number;
+                            };
+                            nextAccessionNo: number;
+                            canManage: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Add a book with its first copies (consecutive accession numbers) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        title: string;
+                        authors?: string | null;
+                        publisher?: string | null;
+                        edition?: string | null;
+                        year?: number | null;
+                        isbn?: string | null;
+                        language?: string | null;
+                        subject?: string | null;
+                        callNumber?: string | null;
+                        notes?: string | null;
+                        copies: {
+                            count: number;
+                            firstAccessionNo?: number | null;
+                            shelf?: string | null;
+                            pricePaise?: number | null;
+                            acquiredOn?: string | null;
+                            /**
+                             * @default purchase
+                             * @enum {string}
+                             */
+                            source?: "purchase" | "donation" | "other";
+                            sourceName?: string | null;
+                            billNo?: string | null;
+                        };
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            title: string;
+                            authors: string | null;
+                            publisher: string | null;
+                            edition: string | null;
+                            year: number | null;
+                            isbn: string | null;
+                            language: string | null;
+                            subject: string | null;
+                            callNumber: string | null;
+                            notes: string | null;
+                            copies: number;
+                            available: number;
+                            copyList: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                titleId: string;
+                                accessionNo: number;
+                                shelf: string | null;
+                                pricePaise: number | null;
+                                acquiredOn: string | null;
+                                /** @enum {string} */
+                                source: "purchase" | "donation" | "other";
+                                sourceName: string | null;
+                                billNo: string | null;
+                                /** @enum {string} */
+                                status: "available" | "issued" | "lost" | "withdrawn";
+                                withdrawnOn: string | null;
+                                withdrawnReason: string | null;
+                                loan: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    borrower: string;
+                                    /** Format: date */
+                                    dueOn: string;
+                                    overdue: boolean;
+                                } | null;
+                            }[];
+                            canManage: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/library-books/titles/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A book with every copy */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            title: string;
+                            authors: string | null;
+                            publisher: string | null;
+                            edition: string | null;
+                            year: number | null;
+                            isbn: string | null;
+                            language: string | null;
+                            subject: string | null;
+                            callNumber: string | null;
+                            notes: string | null;
+                            copies: number;
+                            available: number;
+                            copyList: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                titleId: string;
+                                accessionNo: number;
+                                shelf: string | null;
+                                pricePaise: number | null;
+                                acquiredOn: string | null;
+                                /** @enum {string} */
+                                source: "purchase" | "donation" | "other";
+                                sourceName: string | null;
+                                billNo: string | null;
+                                /** @enum {string} */
+                                status: "available" | "issued" | "lost" | "withdrawn";
+                                withdrawnOn: string | null;
+                                withdrawnReason: string | null;
+                                loan: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    borrower: string;
+                                    /** Format: date */
+                                    dueOn: string;
+                                    overdue: boolean;
+                                } | null;
+                            }[];
+                            canManage: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        /** Change a book’s details */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        title: string;
+                        authors?: string | null;
+                        publisher?: string | null;
+                        edition?: string | null;
+                        year?: number | null;
+                        isbn?: string | null;
+                        language?: string | null;
+                        subject?: string | null;
+                        callNumber?: string | null;
+                        notes?: string | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            title: string;
+                            authors: string | null;
+                            publisher: string | null;
+                            edition: string | null;
+                            year: number | null;
+                            isbn: string | null;
+                            language: string | null;
+                            subject: string | null;
+                            callNumber: string | null;
+                            notes: string | null;
+                            copies: number;
+                            available: number;
+                            copyList: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                titleId: string;
+                                accessionNo: number;
+                                shelf: string | null;
+                                pricePaise: number | null;
+                                acquiredOn: string | null;
+                                /** @enum {string} */
+                                source: "purchase" | "donation" | "other";
+                                sourceName: string | null;
+                                billNo: string | null;
+                                /** @enum {string} */
+                                status: "available" | "issued" | "lost" | "withdrawn";
+                                withdrawnOn: string | null;
+                                withdrawnReason: string | null;
+                                loan: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    borrower: string;
+                                    /** Format: date */
+                                    dueOn: string;
+                                    overdue: boolean;
+                                } | null;
+                            }[];
+                            canManage: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/library-books/titles/{id}/copies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add more copies of a book */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        count: number;
+                        firstAccessionNo?: number | null;
+                        shelf?: string | null;
+                        pricePaise?: number | null;
+                        acquiredOn?: string | null;
+                        /**
+                         * @default purchase
+                         * @enum {string}
+                         */
+                        source?: "purchase" | "donation" | "other";
+                        sourceName?: string | null;
+                        billNo?: string | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            title: string;
+                            authors: string | null;
+                            publisher: string | null;
+                            edition: string | null;
+                            year: number | null;
+                            isbn: string | null;
+                            language: string | null;
+                            subject: string | null;
+                            callNumber: string | null;
+                            notes: string | null;
+                            copies: number;
+                            available: number;
+                            copyList: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                titleId: string;
+                                accessionNo: number;
+                                shelf: string | null;
+                                pricePaise: number | null;
+                                acquiredOn: string | null;
+                                /** @enum {string} */
+                                source: "purchase" | "donation" | "other";
+                                sourceName: string | null;
+                                billNo: string | null;
+                                /** @enum {string} */
+                                status: "available" | "issued" | "lost" | "withdrawn";
+                                withdrawnOn: string | null;
+                                withdrawnReason: string | null;
+                                loan: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    borrower: string;
+                                    /** Format: date */
+                                    dueOn: string;
+                                    overdue: boolean;
+                                } | null;
+                            }[];
+                            canManage: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/library-books/copies/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Change a copy’s shelf, price or source */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        shelf?: string | null;
+                        pricePaise?: number | null;
+                        acquiredOn?: string | null;
+                        /** @enum {string} */
+                        source: "purchase" | "donation" | "other";
+                        sourceName?: string | null;
+                        billNo?: string | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            title: string;
+                            authors: string | null;
+                            publisher: string | null;
+                            edition: string | null;
+                            year: number | null;
+                            isbn: string | null;
+                            language: string | null;
+                            subject: string | null;
+                            callNumber: string | null;
+                            notes: string | null;
+                            copies: number;
+                            available: number;
+                            copyList: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                titleId: string;
+                                accessionNo: number;
+                                shelf: string | null;
+                                pricePaise: number | null;
+                                acquiredOn: string | null;
+                                /** @enum {string} */
+                                source: "purchase" | "donation" | "other";
+                                sourceName: string | null;
+                                billNo: string | null;
+                                /** @enum {string} */
+                                status: "available" | "issued" | "lost" | "withdrawn";
+                                withdrawnOn: string | null;
+                                withdrawnReason: string | null;
+                                loan: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    borrower: string;
+                                    /** Format: date */
+                                    dueOn: string;
+                                    overdue: boolean;
+                                } | null;
+                            }[];
+                            canManage: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/library-books/copies/{id}/withdraw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Withdraw a copy from stock, with a reason (kept) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        reason: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            title: string;
+                            authors: string | null;
+                            publisher: string | null;
+                            edition: string | null;
+                            year: number | null;
+                            isbn: string | null;
+                            language: string | null;
+                            subject: string | null;
+                            callNumber: string | null;
+                            notes: string | null;
+                            copies: number;
+                            available: number;
+                            copyList: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                titleId: string;
+                                accessionNo: number;
+                                shelf: string | null;
+                                pricePaise: number | null;
+                                acquiredOn: string | null;
+                                /** @enum {string} */
+                                source: "purchase" | "donation" | "other";
+                                sourceName: string | null;
+                                billNo: string | null;
+                                /** @enum {string} */
+                                status: "available" | "issued" | "lost" | "withdrawn";
+                                withdrawnOn: string | null;
+                                withdrawnReason: string | null;
+                                loan: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    borrower: string;
+                                    /** Format: date */
+                                    dueOn: string;
+                                    overdue: boolean;
+                                } | null;
+                            }[];
+                            canManage: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/library-books/copies/{id}/reinstate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Put a withdrawn copy back in stock */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            title: string;
+                            authors: string | null;
+                            publisher: string | null;
+                            edition: string | null;
+                            year: number | null;
+                            isbn: string | null;
+                            language: string | null;
+                            subject: string | null;
+                            callNumber: string | null;
+                            notes: string | null;
+                            copies: number;
+                            available: number;
+                            copyList: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                titleId: string;
+                                accessionNo: number;
+                                shelf: string | null;
+                                pricePaise: number | null;
+                                acquiredOn: string | null;
+                                /** @enum {string} */
+                                source: "purchase" | "donation" | "other";
+                                sourceName: string | null;
+                                billNo: string | null;
+                                /** @enum {string} */
+                                status: "available" | "issued" | "lost" | "withdrawn";
+                                withdrawnOn: string | null;
+                                withdrawnReason: string | null;
+                                loan: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    borrower: string;
+                                    /** Format: date */
+                                    dueOn: string;
+                                    overdue: boolean;
+                                } | null;
+                            }[];
+                            canManage: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/library-books/children/{studentId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A parent’s child: library books out and recently back */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    studentId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            out: {
+                                /** Format: uuid */
+                                id: string;
+                                title: string;
+                                accessionNo: number;
+                                /** Format: date */
+                                issuedOn: string;
+                                /** Format: date */
+                                dueOn: string;
+                                returnedOn: string | null;
+                                outcome: ("returned" | "lost" | "damaged") | null;
+                                daysLate: number;
+                                finePaise: number;
+                            }[];
+                            recent: {
+                                /** Format: uuid */
+                                id: string;
+                                title: string;
+                                accessionNo: number;
+                                /** Format: date */
+                                issuedOn: string;
+                                /** Format: date */
+                                dueOn: string;
+                                returnedOn: string | null;
+                                outcome: ("returned" | "lost" | "damaged") | null;
+                                daysLate: number;
+                                finePaise: number;
+                            }[];
+                            finePerDayPaise: number;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/library-books/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Loan rules */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            studentBooks: number;
+                            studentDays: number;
+                            staffBooks: number;
+                            staffDays: number;
+                            maxRenewals: number;
+                            finePerDayPaise: number;
+                            fineCapPaise: number | null;
+                            lostAmountPaise: number | null;
+                            canManage: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        /** Change the loan rules (books at once, loan days, renewals) */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        studentBooks: number;
+                        studentDays: number;
+                        staffBooks: number;
+                        staffDays: number;
+                        maxRenewals: number;
+                        finePerDayPaise: number;
+                        fineCapPaise: number | null;
+                        lostAmountPaise: number | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            studentBooks: number;
+                            studentDays: number;
+                            staffBooks: number;
+                            staffDays: number;
+                            maxRenewals: number;
+                            finePerDayPaise: number;
+                            fineCapPaise: number | null;
+                            lostAmountPaise: number | null;
+                            canManage: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/library-books/borrowers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Find students and staff by name, admission no. or employee code */
+        get: {
+            parameters: {
+                query: {
+                    q: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                /** @enum {string} */
+                                kind: "student" | "staff";
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                detail: string | null;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/library-books/borrowers/{kind}/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A borrower’s books out, limit and what blocks a new loan */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    kind: "student" | "staff";
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            kind: "student" | "staff";
+                            /** Format: uuid */
+                            id: string;
+                            name: string;
+                            detail: string | null;
+                            active: boolean;
+                            limit: number;
+                            days: number;
+                            loans: {
+                                /** Format: uuid */
+                                id: string;
+                                copy: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    accessionNo: number;
+                                };
+                                book: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    title: string;
+                                    authors: string | null;
+                                };
+                                borrower: {
+                                    /** @enum {string} */
+                                    kind: "student" | "staff";
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                    detail: string | null;
+                                };
+                                /** Format: date */
+                                issuedOn: string;
+                                /** Format: date */
+                                dueOn: string;
+                                returnedOn: string | null;
+                                renewals: number;
+                                daysLate: number;
+                                canRenew: boolean;
+                                outcome: ("returned" | "lost" | "damaged") | null;
+                                finePaise: number;
+                                fineWaivedReason: string | null;
+                                fineCharged: boolean;
+                                chargePaise: number;
+                                chargeWaivedReason: string | null;
+                                chargeCharged: boolean;
+                            }[];
+                            blocked: string | null;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/library-books/copies/by-accession/{accessionNo}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A copy by its accession number, with who has it */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    accessionNo: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            copy: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                titleId: string;
+                                accessionNo: number;
+                                shelf: string | null;
+                                pricePaise: number | null;
+                                acquiredOn: string | null;
+                                /** @enum {string} */
+                                source: "purchase" | "donation" | "other";
+                                sourceName: string | null;
+                                billNo: string | null;
+                                /** @enum {string} */
+                                status: "available" | "issued" | "lost" | "withdrawn";
+                                withdrawnOn: string | null;
+                                withdrawnReason: string | null;
+                                loan: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    borrower: string;
+                                    /** Format: date */
+                                    dueOn: string;
+                                    overdue: boolean;
+                                } | null;
+                            };
+                            book: {
+                                /** Format: uuid */
+                                id: string;
+                                title: string;
+                                authors: string | null;
+                            };
+                            loan: {
+                                /** Format: uuid */
+                                id: string;
+                                copy: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    accessionNo: number;
+                                };
+                                book: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    title: string;
+                                    authors: string | null;
+                                };
+                                borrower: {
+                                    /** @enum {string} */
+                                    kind: "student" | "staff";
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                    detail: string | null;
+                                };
+                                /** Format: date */
+                                issuedOn: string;
+                                /** Format: date */
+                                dueOn: string;
+                                returnedOn: string | null;
+                                renewals: number;
+                                daysLate: number;
+                                canRenew: boolean;
+                                outcome: ("returned" | "lost" | "damaged") | null;
+                                finePaise: number;
+                                fineWaivedReason: string | null;
+                                fineCharged: boolean;
+                                chargePaise: number;
+                                chargeWaivedReason: string | null;
+                                chargeCharged: boolean;
+                            } | null;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/library-books/loans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Books out (due first), overdue, or returned (latest first) */
+        get: {
+            parameters: {
+                query?: {
+                    view?: "out" | "overdue" | "returned";
+                    page?: number;
+                    pageSize?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                /** Format: uuid */
+                                id: string;
+                                copy: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    accessionNo: number;
+                                };
+                                book: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    title: string;
+                                    authors: string | null;
+                                };
+                                borrower: {
+                                    /** @enum {string} */
+                                    kind: "student" | "staff";
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                    detail: string | null;
+                                };
+                                /** Format: date */
+                                issuedOn: string;
+                                /** Format: date */
+                                dueOn: string;
+                                returnedOn: string | null;
+                                renewals: number;
+                                daysLate: number;
+                                canRenew: boolean;
+                                outcome: ("returned" | "lost" | "damaged") | null;
+                                finePaise: number;
+                                fineWaivedReason: string | null;
+                                fineCharged: boolean;
+                                chargePaise: number;
+                                chargeWaivedReason: string | null;
+                                chargeCharged: boolean;
+                            }[];
+                            total: number;
+                            page: number;
+                            pageSize: number;
+                            counts: {
+                                out: number;
+                                overdue: number;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Issue a copy (by accession number) to a student or staff member */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        borrower: {
+                            /** @enum {string} */
+                            kind: "student" | "staff";
+                            /** Format: uuid */
+                            id: string;
+                        };
+                        accessionNo: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            copy: {
+                                /** Format: uuid */
+                                id: string;
+                                accessionNo: number;
+                            };
+                            book: {
+                                /** Format: uuid */
+                                id: string;
+                                title: string;
+                                authors: string | null;
+                            };
+                            borrower: {
+                                /** @enum {string} */
+                                kind: "student" | "staff";
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                detail: string | null;
+                            };
+                            /** Format: date */
+                            issuedOn: string;
+                            /** Format: date */
+                            dueOn: string;
+                            returnedOn: string | null;
+                            renewals: number;
+                            daysLate: number;
+                            canRenew: boolean;
+                            outcome: ("returned" | "lost" | "damaged") | null;
+                            finePaise: number;
+                            fineWaivedReason: string | null;
+                            fineCharged: boolean;
+                            chargePaise: number;
+                            chargeWaivedReason: string | null;
+                            chargeCharged: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/library-books/loans/{id}/return": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Take a book back today; a student’s late fine goes on the fee ledger unless waived */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        waiveFine?: string | null;
+                    } | null;
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            copy: {
+                                /** Format: uuid */
+                                id: string;
+                                accessionNo: number;
+                            };
+                            book: {
+                                /** Format: uuid */
+                                id: string;
+                                title: string;
+                                authors: string | null;
+                            };
+                            borrower: {
+                                /** @enum {string} */
+                                kind: "student" | "staff";
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                detail: string | null;
+                            };
+                            /** Format: date */
+                            issuedOn: string;
+                            /** Format: date */
+                            dueOn: string;
+                            returnedOn: string | null;
+                            renewals: number;
+                            daysLate: number;
+                            canRenew: boolean;
+                            outcome: ("returned" | "lost" | "damaged") | null;
+                            finePaise: number;
+                            fineWaivedReason: string | null;
+                            fineCharged: boolean;
+                            chargePaise: number;
+                            chargeWaivedReason: string | null;
+                            chargeCharged: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/library-books/loans/{id}/lost": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mark a lent copy lost or returned damaged; a student is charged its price */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        kind: "lost" | "damaged";
+                        waiveCharge?: string | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            copy: {
+                                /** Format: uuid */
+                                id: string;
+                                accessionNo: number;
+                            };
+                            book: {
+                                /** Format: uuid */
+                                id: string;
+                                title: string;
+                                authors: string | null;
+                            };
+                            borrower: {
+                                /** @enum {string} */
+                                kind: "student" | "staff";
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                detail: string | null;
+                            };
+                            /** Format: date */
+                            issuedOn: string;
+                            /** Format: date */
+                            dueOn: string;
+                            returnedOn: string | null;
+                            renewals: number;
+                            daysLate: number;
+                            canRenew: boolean;
+                            outcome: ("returned" | "lost" | "damaged") | null;
+                            finePaise: number;
+                            fineWaivedReason: string | null;
+                            fineCharged: boolean;
+                            chargePaise: number;
+                            chargeWaivedReason: string | null;
+                            chargeCharged: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/library-books/loans/{id}/renew": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Renew a book that isn’t overdue, from today */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            copy: {
+                                /** Format: uuid */
+                                id: string;
+                                accessionNo: number;
+                            };
+                            book: {
+                                /** Format: uuid */
+                                id: string;
+                                title: string;
+                                authors: string | null;
+                            };
+                            borrower: {
+                                /** @enum {string} */
+                                kind: "student" | "staff";
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                detail: string | null;
+                            };
+                            /** Format: date */
+                            issuedOn: string;
+                            /** Format: date */
+                            dueOn: string;
+                            returnedOn: string | null;
+                            renewals: number;
+                            daysLate: number;
+                            canRenew: boolean;
+                            outcome: ("returned" | "lost" | "damaged") | null;
+                            finePaise: number;
+                            fineWaivedReason: string | null;
+                            fineCharged: boolean;
+                            chargePaise: number;
+                            chargeWaivedReason: string | null;
+                            chargeCharged: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hostel/setup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Blocks, rooms, beds, room types */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            roomTypes: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                monthlyFeePaise: number | null;
+                                rooms: number;
+                            }[];
+                            blocks: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                /** @enum {string} */
+                                kind: "boys" | "girls" | "mixed";
+                                active: boolean;
+                                rooms: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                    floor: string | null;
+                                    roomType: {
+                                        /** Format: uuid */
+                                        id: string;
+                                        name: string;
+                                    };
+                                    active: boolean;
+                                    beds: {
+                                        /** Format: uuid */
+                                        id: string;
+                                        label: string;
+                                        active: boolean;
+                                        occupant: {
+                                            /** Format: uuid */
+                                            stayId: string;
+                                            /** Format: uuid */
+                                            studentId: string;
+                                            name: string;
+                                            classLabel: string | null;
+                                            /** Format: date */
+                                            startsOn: string;
+                                            endsOn: string | null;
+                                        } | null;
+                                    }[];
+                                }[];
+                            }[];
+                            totals: {
+                                beds: number;
+                                taken: number;
+                                free: number;
+                            };
+                            canManage: boolean;
+                            canSetFees: boolean;
+                            canAllot: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hostel/room-types": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add a room type */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        name: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            ok: true;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hostel/room-types/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Rename a room type */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        name: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            ok: true;
+                        };
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hostel/room-types/{id}/fee": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Monthly hostel fee of a room type */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        monthlyFeePaise: number | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            ok: true;
+                        };
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hostel/blocks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add a block */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        name: string;
+                        /**
+                         * @default mixed
+                         * @enum {string}
+                         */
+                        kind?: "boys" | "girls" | "mixed";
+                        active?: boolean;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            ok: true;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hostel/blocks/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Change a block */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        name: string;
+                        /**
+                         * @default mixed
+                         * @enum {string}
+                         */
+                        kind?: "boys" | "girls" | "mixed";
+                        active?: boolean;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            ok: true;
+                        };
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hostel/rooms": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add a room with its beds */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        blockId: string;
+                        name: string;
+                        floor?: string | null;
+                        /** Format: uuid */
+                        roomTypeId: string;
+                        beds: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            ok: true;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hostel/rooms/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Change a room */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        name: string;
+                        floor?: string | null;
+                        /** Format: uuid */
+                        roomTypeId: string;
+                        active: boolean;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            ok: true;
+                        };
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hostel/rooms/{id}/beds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add a bed */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            ok: true;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hostel/beds/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Take a bed out of use or back */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        active: boolean;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            ok: true;
+                        };
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hostel/stays": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Boarders today, or every stay of a year */
+        get: {
+            parameters: {
+                query?: {
+                    yearId?: string;
+                    view?: "now" | "all";
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            year: {
+                                /** Format: uuid */
+                                id: string;
+                                label: string;
+                            } | null;
+                            data: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                yearId: string;
+                                student: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                    admissionNo: string;
+                                    classLabel: string | null;
+                                };
+                                bed: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    label: string;
+                                    room: string;
+                                    block: string;
+                                };
+                                roomType: string;
+                                monthlyFeePaise: number | null;
+                                /** Format: date */
+                                startsOn: string;
+                                endsOn: string | null;
+                                endReason: string | null;
+                            }[];
+                            canManage: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Give a student a bed */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        studentId: string;
+                        /** Format: uuid */
+                        bedId: string;
+                        /** Format: date */
+                        startsOn: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            /** Format: uuid */
+                            yearId: string;
+                            student: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                admissionNo: string;
+                                classLabel: string | null;
+                            };
+                            bed: {
+                                /** Format: uuid */
+                                id: string;
+                                label: string;
+                                room: string;
+                                block: string;
+                            };
+                            roomType: string;
+                            monthlyFeePaise: number | null;
+                            /** Format: date */
+                            startsOn: string;
+                            endsOn: string | null;
+                            endReason: string | null;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hostel/stays/{id}/move": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Move to another bed from a night */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        bedId: string;
+                        /** Format: date */
+                        from: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            /** Format: uuid */
+                            yearId: string;
+                            student: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                admissionNo: string;
+                                classLabel: string | null;
+                            };
+                            bed: {
+                                /** Format: uuid */
+                                id: string;
+                                label: string;
+                                room: string;
+                                block: string;
+                            };
+                            roomType: string;
+                            monthlyFeePaise: number | null;
+                            /** Format: date */
+                            startsOn: string;
+                            endsOn: string | null;
+                            endReason: string | null;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hostel/stays/{id}/end": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** End a stay */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: date */
+                        endsOn: string;
+                        reason: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            /** Format: uuid */
+                            yearId: string;
+                            student: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                admissionNo: string;
+                                classLabel: string | null;
+                            };
+                            bed: {
+                                /** Format: uuid */
+                                id: string;
+                                label: string;
+                                room: string;
+                                block: string;
+                            };
+                            roomType: string;
+                            monthlyFeePaise: number | null;
+                            /** Format: date */
+                            startsOn: string;
+                            endsOn: string | null;
+                            endReason: string | null;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hostel/roll-call": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A block’s night roll-call */
+        get: {
+            parameters: {
+                query: {
+                    blockId: string;
+                    date?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            block: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                            };
+                            /** Format: date */
+                            date: string;
+                            taken: boolean;
+                            takenBy: string | null;
+                            takenAt: string | null;
+                            boarders: {
+                                /** Format: uuid */
+                                studentId: string;
+                                name: string;
+                                classLabel: string | null;
+                                room: string;
+                                bed: string;
+                                outing: boolean;
+                                mark: ("present" | "absent" | "outing") | null;
+                                note: string | null;
+                            }[];
+                            canTake: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        /** Save the roll-call; absentees flagged */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        blockId: string;
+                        /** Format: date */
+                        date: string;
+                        marks: {
+                            /** Format: uuid */
+                            studentId: string;
+                            /** @enum {string} */
+                            mark: "present" | "absent" | "outing";
+                            note?: string | null;
+                        }[];
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            block: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                            };
+                            /** Format: date */
+                            date: string;
+                            taken: boolean;
+                            takenBy: string | null;
+                            takenAt: string | null;
+                            boarders: {
+                                /** Format: uuid */
+                                studentId: string;
+                                name: string;
+                                classLabel: string | null;
+                                room: string;
+                                bed: string;
+                                outing: boolean;
+                                mark: ("present" | "absent" | "outing") | null;
+                                note: string | null;
+                            }[];
+                            canTake: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hostel/outings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Outings to approve, today, out */
+        get: {
+            parameters: {
+                query?: {
+                    view?: "waiting" | "today" | "out" | "all";
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                /** Format: uuid */
+                                id: string;
+                                student: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                    classLabel: string | null;
+                                };
+                                /** @enum {string} */
+                                kind: "outing" | "home";
+                                leavesAt: string;
+                                returnsBy: string;
+                                reason: string;
+                                /** @enum {string} */
+                                status: "requested" | "approved" | "rejected" | "cancelled" | "out" | "returned";
+                                /** @enum {string} */
+                                askedVia: "parent" | "warden";
+                                askedBy: string | null;
+                                decidedBy: string | null;
+                                decisionNote: string | null;
+                                leftAt: string | null;
+                                handedTo: string | null;
+                                returnedAt: string | null;
+                                late: boolean;
+                                pickup: string[];
+                            }[];
+                            counts: {
+                                waiting: number;
+                                out: number;
+                                late: number;
+                            };
+                            canApprove: boolean;
+                            canGate: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Ask for (parent) or enter (warden) an outing */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        studentId: string;
+                        /** @enum {string} */
+                        kind: "outing" | "home";
+                        /** Format: date-time */
+                        leavesAt: string;
+                        /** Format: date-time */
+                        returnsBy: string;
+                        reason: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            student: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                classLabel: string | null;
+                            };
+                            /** @enum {string} */
+                            kind: "outing" | "home";
+                            leavesAt: string;
+                            returnsBy: string;
+                            reason: string;
+                            /** @enum {string} */
+                            status: "requested" | "approved" | "rejected" | "cancelled" | "out" | "returned";
+                            /** @enum {string} */
+                            askedVia: "parent" | "warden";
+                            askedBy: string | null;
+                            decidedBy: string | null;
+                            decisionNote: string | null;
+                            leftAt: string | null;
+                            handedTo: string | null;
+                            returnedAt: string | null;
+                            late: boolean;
+                            pickup: string[];
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hostel/outings/{id}/decide": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Approve or refuse */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        decision: "approve" | "reject";
+                        note?: string | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            student: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                classLabel: string | null;
+                            };
+                            /** @enum {string} */
+                            kind: "outing" | "home";
+                            leavesAt: string;
+                            returnsBy: string;
+                            reason: string;
+                            /** @enum {string} */
+                            status: "requested" | "approved" | "rejected" | "cancelled" | "out" | "returned";
+                            /** @enum {string} */
+                            askedVia: "parent" | "warden";
+                            askedBy: string | null;
+                            decidedBy: string | null;
+                            decisionNote: string | null;
+                            leftAt: string | null;
+                            handedTo: string | null;
+                            returnedAt: string | null;
+                            late: boolean;
+                            pickup: string[];
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hostel/outings/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel before leaving */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            student: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                classLabel: string | null;
+                            };
+                            /** @enum {string} */
+                            kind: "outing" | "home";
+                            leavesAt: string;
+                            returnsBy: string;
+                            reason: string;
+                            /** @enum {string} */
+                            status: "requested" | "approved" | "rejected" | "cancelled" | "out" | "returned";
+                            /** @enum {string} */
+                            askedVia: "parent" | "warden";
+                            askedBy: string | null;
+                            decidedBy: string | null;
+                            decisionNote: string | null;
+                            leftAt: string | null;
+                            handedTo: string | null;
+                            returnedAt: string | null;
+                            late: boolean;
+                            pickup: string[];
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hostel/outings/{id}/out": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Hand over at the gate */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        handedTo: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            student: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                classLabel: string | null;
+                            };
+                            /** @enum {string} */
+                            kind: "outing" | "home";
+                            leavesAt: string;
+                            returnsBy: string;
+                            reason: string;
+                            /** @enum {string} */
+                            status: "requested" | "approved" | "rejected" | "cancelled" | "out" | "returned";
+                            /** @enum {string} */
+                            askedVia: "parent" | "warden";
+                            askedBy: string | null;
+                            decidedBy: string | null;
+                            decisionNote: string | null;
+                            leftAt: string | null;
+                            handedTo: string | null;
+                            returnedAt: string | null;
+                            late: boolean;
+                            pickup: string[];
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hostel/outings/{id}/back": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Back in the hostel */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            student: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                classLabel: string | null;
+                            };
+                            /** @enum {string} */
+                            kind: "outing" | "home";
+                            leavesAt: string;
+                            returnsBy: string;
+                            reason: string;
+                            /** @enum {string} */
+                            status: "requested" | "approved" | "rejected" | "cancelled" | "out" | "returned";
+                            /** @enum {string} */
+                            askedVia: "parent" | "warden";
+                            askedBy: string | null;
+                            decidedBy: string | null;
+                            decisionNote: string | null;
+                            leftAt: string | null;
+                            handedTo: string | null;
+                            returnedAt: string | null;
+                            late: boolean;
+                            pickup: string[];
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hostel/children/{studentId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A parent’s child: bed and outings */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    studentId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            stay: {
+                                block: string;
+                                room: string;
+                                bed: string;
+                                /** Format: date */
+                                since: string;
+                                endsOn: string | null;
+                            } | null;
+                            outings: {
+                                /** Format: uuid */
+                                id: string;
+                                student: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                    classLabel: string | null;
+                                };
+                                /** @enum {string} */
+                                kind: "outing" | "home";
+                                leavesAt: string;
+                                returnsBy: string;
+                                reason: string;
+                                /** @enum {string} */
+                                status: "requested" | "approved" | "rejected" | "cancelled" | "out" | "returned";
+                                /** @enum {string} */
+                                askedVia: "parent" | "warden";
+                                askedBy: string | null;
+                                decidedBy: string | null;
+                                decisionNote: string | null;
+                                leftAt: string | null;
+                                handedTo: string | null;
+                                returnedAt: string | null;
+                                late: boolean;
+                                pickup: string[];
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inventory/items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Store items with stock */
+        get: {
+            parameters: {
+                query?: {
+                    q?: string;
+                    low?: "1";
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                unit: string;
+                                category: string | null;
+                                reorderLevel: number;
+                                onHand: number;
+                                low: boolean;
+                                active: boolean;
+                                lastPricePaise: number | null;
+                            }[];
+                            counts: {
+                                items: number;
+                                low: number;
+                                pending: number;
+                            };
+                            canManage: boolean;
+                            canApprove: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Add an item */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        name: string;
+                        unit: string;
+                        category?: string | null;
+                        reorderLevel: number;
+                        active?: boolean;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            ok: true;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inventory/items/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Change an item */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        name: string;
+                        unit: string;
+                        category?: string | null;
+                        reorderLevel: number;
+                        active?: boolean;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            ok: true;
+                        };
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inventory/movements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Stock in, issues and counts (latest first) */
+        get: {
+            parameters: {
+                query?: {
+                    itemId?: string;
+                    status?: "pending";
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                /** Format: uuid */
+                                id: string;
+                                item: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                    unit: string;
+                                };
+                                /** @enum {string} */
+                                kind: "in" | "issue" | "adjust";
+                                qty: number;
+                                unitPricePaise: number | null;
+                                supplier: string | null;
+                                billNo: string | null;
+                                /** Format: date */
+                                onDate: string;
+                                to: string | null;
+                                reason: string | null;
+                                /** @enum {string} */
+                                status: "done" | "pending" | "rejected";
+                                by: string | null;
+                                decidedBy: string | null;
+                                decisionNote: string | null;
+                                createdAt: string;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inventory/stock-in": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** A purchase into the store */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        itemId: string;
+                        qty: number;
+                        unitPricePaise: number;
+                        supplier?: string | null;
+                        billNo?: string | null;
+                        /** Format: date */
+                        onDate: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            item: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                unit: string;
+                            };
+                            /** @enum {string} */
+                            kind: "in" | "issue" | "adjust";
+                            qty: number;
+                            unitPricePaise: number | null;
+                            supplier: string | null;
+                            billNo: string | null;
+                            /** Format: date */
+                            onDate: string;
+                            to: string | null;
+                            reason: string | null;
+                            /** @enum {string} */
+                            status: "done" | "pending" | "rejected";
+                            by: string | null;
+                            decidedBy: string | null;
+                            decisionNote: string | null;
+                            createdAt: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inventory/issue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Issue to staff or a room; 409 not_enough */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        itemId: string;
+                        qty: number;
+                        toStaffId?: string | null;
+                        toPlace?: string | null;
+                        /** Format: date */
+                        onDate: string;
+                        reason?: string | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            item: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                unit: string;
+                            };
+                            /** @enum {string} */
+                            kind: "in" | "issue" | "adjust";
+                            qty: number;
+                            unitPricePaise: number | null;
+                            supplier: string | null;
+                            billNo: string | null;
+                            /** Format: date */
+                            onDate: string;
+                            to: string | null;
+                            reason: string | null;
+                            /** @enum {string} */
+                            status: "done" | "pending" | "rejected";
+                            by: string | null;
+                            decidedBy: string | null;
+                            decisionNote: string | null;
+                            createdAt: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inventory/count": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Stock-take: more goes in, less waits for the principal */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        itemId: string;
+                        counted: number;
+                        reason: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            item: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                unit: string;
+                            };
+                            /** @enum {string} */
+                            kind: "in" | "issue" | "adjust";
+                            qty: number;
+                            unitPricePaise: number | null;
+                            supplier: string | null;
+                            billNo: string | null;
+                            /** Format: date */
+                            onDate: string;
+                            to: string | null;
+                            reason: string | null;
+                            /** @enum {string} */
+                            status: "done" | "pending" | "rejected";
+                            by: string | null;
+                            decidedBy: string | null;
+                            decisionNote: string | null;
+                            createdAt: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inventory/write-offs/{id}/decide": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Approve or refuse a write-off */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        decision: "approve" | "reject";
+                        note?: string | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            item: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                unit: string;
+                            };
+                            /** @enum {string} */
+                            kind: "in" | "issue" | "adjust";
+                            qty: number;
+                            unitPricePaise: number | null;
+                            supplier: string | null;
+                            billNo: string | null;
+                            /** Format: date */
+                            onDate: string;
+                            to: string | null;
+                            reason: string | null;
+                            /** @enum {string} */
+                            status: "done" | "pending" | "rejected";
+                            by: string | null;
+                            decidedBy: string | null;
+                            decisionNote: string | null;
+                            createdAt: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inventory/staff": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Current staff to issue to or make custodian */
+        get: {
+            parameters: {
+                query?: {
+                    q?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                detail: string | null;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inventory/assets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The asset register */
+        get: {
+            parameters: {
+                query?: {
+                    q?: string;
+                    status?: "in_use" | "disposal_pending" | "disposed";
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                /** Format: uuid */
+                                id: string;
+                                tag: string;
+                                name: string;
+                                category: string | null;
+                                location: string | null;
+                                custodian: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                } | null;
+                                /** @enum {string} */
+                                condition: "new" | "good" | "fair" | "poor" | "broken";
+                                purchasedOn: string | null;
+                                pricePaise: number | null;
+                                supplier: string | null;
+                                billNo: string | null;
+                                notes: string | null;
+                                /** @enum {string} */
+                                status: "in_use" | "disposal_pending" | "disposed";
+                                disposeReason: string | null;
+                                disposedOn: string | null;
+                                decisionNote: string | null;
+                            }[];
+                            counts: {
+                                inUse: number;
+                                pending: number;
+                                disposed: number;
+                            };
+                            canManage: boolean;
+                            canApprove: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Add an asset */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        tag?: string | null;
+                        name: string;
+                        category?: string | null;
+                        location?: string | null;
+                        custodianStaffId?: string | null;
+                        /**
+                         * @default good
+                         * @enum {string}
+                         */
+                        condition?: "new" | "good" | "fair" | "poor" | "broken";
+                        purchasedOn?: string | null;
+                        pricePaise?: number | null;
+                        supplier?: string | null;
+                        billNo?: string | null;
+                        notes?: string | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            tag: string;
+                            name: string;
+                            category: string | null;
+                            location: string | null;
+                            custodian: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                            } | null;
+                            /** @enum {string} */
+                            condition: "new" | "good" | "fair" | "poor" | "broken";
+                            purchasedOn: string | null;
+                            pricePaise: number | null;
+                            supplier: string | null;
+                            billNo: string | null;
+                            notes: string | null;
+                            /** @enum {string} */
+                            status: "in_use" | "disposal_pending" | "disposed";
+                            disposeReason: string | null;
+                            disposedOn: string | null;
+                            decisionNote: string | null;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inventory/assets/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Move, custodian, condition */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        name: string;
+                        category?: string | null;
+                        location?: string | null;
+                        custodianStaffId?: string | null;
+                        /**
+                         * @default good
+                         * @enum {string}
+                         */
+                        condition?: "new" | "good" | "fair" | "poor" | "broken";
+                        purchasedOn?: string | null;
+                        pricePaise?: number | null;
+                        supplier?: string | null;
+                        billNo?: string | null;
+                        notes?: string | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            tag: string;
+                            name: string;
+                            category: string | null;
+                            location: string | null;
+                            custodian: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                            } | null;
+                            /** @enum {string} */
+                            condition: "new" | "good" | "fair" | "poor" | "broken";
+                            purchasedOn: string | null;
+                            pricePaise: number | null;
+                            supplier: string | null;
+                            billNo: string | null;
+                            notes: string | null;
+                            /** @enum {string} */
+                            status: "in_use" | "disposal_pending" | "disposed";
+                            disposeReason: string | null;
+                            disposedOn: string | null;
+                            decisionNote: string | null;
+                        };
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inventory/assets/{id}/dispose": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ask to dispose of an asset */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        reason: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            tag: string;
+                            name: string;
+                            category: string | null;
+                            location: string | null;
+                            custodian: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                            } | null;
+                            /** @enum {string} */
+                            condition: "new" | "good" | "fair" | "poor" | "broken";
+                            purchasedOn: string | null;
+                            pricePaise: number | null;
+                            supplier: string | null;
+                            billNo: string | null;
+                            notes: string | null;
+                            /** @enum {string} */
+                            status: "in_use" | "disposal_pending" | "disposed";
+                            disposeReason: string | null;
+                            disposedOn: string | null;
+                            decisionNote: string | null;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inventory/assets/{id}/decide": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Approve or refuse a disposal */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        decision: "approve" | "reject";
+                        note?: string | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            tag: string;
+                            name: string;
+                            category: string | null;
+                            location: string | null;
+                            custodian: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                            } | null;
+                            /** @enum {string} */
+                            condition: "new" | "good" | "fair" | "poor" | "broken";
+                            purchasedOn: string | null;
+                            pricePaise: number | null;
+                            supplier: string | null;
+                            billNo: string | null;
+                            notes: string | null;
+                            /** @enum {string} */
+                            status: "in_use" | "disposal_pending" | "disposed";
+                            disposeReason: string | null;
+                            disposedOn: string | null;
+                            decisionNote: string | null;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payroll/setup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Pay heads and salary templates */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            heads: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                /** @enum {string} */
+                                kind: "earning" | "deduction";
+                                /** @enum {string} */
+                                calc: "fixed" | "percent";
+                                isBasic: boolean;
+                                active: boolean;
+                                used: boolean;
+                            }[];
+                            templates: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                active: boolean;
+                                lines: {
+                                    /** Format: uuid */
+                                    headId: string;
+                                    name: string;
+                                    /** @enum {string} */
+                                    kind: "earning" | "deduction";
+                                    /** @enum {string} */
+                                    calc: "fixed" | "percent";
+                                    isBasic: boolean;
+                                    amountPaise: number | null;
+                                    percentBp: number | null;
+                                    valuePaise: number;
+                                }[];
+                                grossPaise: number;
+                                netPaise: number;
+                            }[];
+                            statutory: {
+                                pf: {
+                                    on: boolean;
+                                    employeeBp: number;
+                                    employerBp: number;
+                                    ceilingPaise: number | null;
+                                    headIds: string[];
+                                };
+                                esi: {
+                                    on: boolean;
+                                    employeeBp: number;
+                                    employerBp: number;
+                                    ceilingPaise: number;
+                                };
+                                pt: {
+                                    on: boolean;
+                                    slabs: {
+                                        fromPaise: number;
+                                        amountPaise: number;
+                                    }[];
+                                };
+                            };
+                            canManage: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payroll/heads": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add a pay head */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        name: string;
+                        /** @enum {string} */
+                        kind: "earning" | "deduction";
+                        /** @enum {string} */
+                        calc: "fixed" | "percent";
+                        active?: boolean;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            ok: true;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payroll/heads/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Change a pay head */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        name: string;
+                        /** @enum {string} */
+                        kind: "earning" | "deduction";
+                        /** @enum {string} */
+                        calc: "fixed" | "percent";
+                        active?: boolean;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            ok: true;
+                        };
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payroll/templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add a salary template */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        name: string;
+                        active?: boolean;
+                        lines: {
+                            /** Format: uuid */
+                            headId: string;
+                            amountPaise?: number | null;
+                            percentBp?: number | null;
+                        }[];
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payroll/templates/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Change a salary template (salaries already set keep their lines) */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        name: string;
+                        active?: boolean;
+                        lines: {
+                            /** Format: uuid */
+                            headId: string;
+                            amountPaise?: number | null;
+                            percentBp?: number | null;
+                        }[];
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                        };
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payroll/statutory": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** PF, ESI and Professional Tax settings */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        pf: {
+                            on: boolean;
+                            employeeBp: number;
+                            employerBp: number;
+                            ceilingPaise: number | null;
+                            headIds: string[];
+                        };
+                        esi: {
+                            on: boolean;
+                            employeeBp: number;
+                            employerBp: number;
+                            ceilingPaise: number;
+                        };
+                        pt: {
+                            on: boolean;
+                            slabs: {
+                                fromPaise: number;
+                                amountPaise: number;
+                            }[];
+                        };
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            pf: {
+                                on: boolean;
+                                employeeBp: number;
+                                employerBp: number;
+                                ceilingPaise: number | null;
+                                headIds: string[];
+                            };
+                            esi: {
+                                on: boolean;
+                                employeeBp: number;
+                                employerBp: number;
+                                ceilingPaise: number;
+                            };
+                            pt: {
+                                on: boolean;
+                                slabs: {
+                                    fromPaise: number;
+                                    amountPaise: number;
+                                }[];
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payroll/salaries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Staff in use with the salary in effect for a month */
+        get: {
+            parameters: {
+                query?: {
+                    month?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            month: string;
+                            data: {
+                                staff: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                    designation: string;
+                                    employeeCode: string;
+                                };
+                                salary: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    /** Format: uuid */
+                                    staffId: string;
+                                    fromMonth: string;
+                                    template: {
+                                        /** Format: uuid */
+                                        id: string;
+                                        name: string;
+                                    } | null;
+                                    note: string | null;
+                                    lines: {
+                                        /** Format: uuid */
+                                        headId: string;
+                                        name: string;
+                                        /** @enum {string} */
+                                        kind: "earning" | "deduction";
+                                        /** @enum {string} */
+                                        calc: "fixed" | "percent";
+                                        isBasic: boolean;
+                                        amountPaise: number | null;
+                                        percentBp: number | null;
+                                        valuePaise: number;
+                                    }[];
+                                    grossPaise: number;
+                                    deductionsPaise: number;
+                                    netPaise: number;
+                                    updatedAt: string;
+                                    updatedBy: string | null;
+                                    pf: boolean;
+                                    esi: boolean;
+                                    pt: boolean;
+                                    statutory: {
+                                        pfWagesPaise: number;
+                                        pfPaise: number;
+                                        pfEmployerPaise: number;
+                                        esiPaise: number;
+                                        esiEmployerPaise: number;
+                                        ptPaise: number;
+                                    };
+                                } | null;
+                            }[];
+                            totals: {
+                                staff: number;
+                                withSalary: number;
+                                grossPaise: number;
+                                netPaise: number;
+                            };
+                            canManage: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Set a salary from a month */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        staffId: string;
+                        fromMonth: string;
+                        templateId?: string | null;
+                        note?: string | null;
+                        lines: {
+                            /** Format: uuid */
+                            headId: string;
+                            amountPaise?: number | null;
+                            percentBp?: number | null;
+                        }[];
+                        /** @default true */
+                        pf?: boolean;
+                        /** @default true */
+                        esi?: boolean;
+                        /** @default true */
+                        pt?: boolean;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            /** Format: uuid */
+                            staffId: string;
+                            fromMonth: string;
+                            template: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                            } | null;
+                            note: string | null;
+                            lines: {
+                                /** Format: uuid */
+                                headId: string;
+                                name: string;
+                                /** @enum {string} */
+                                kind: "earning" | "deduction";
+                                /** @enum {string} */
+                                calc: "fixed" | "percent";
+                                isBasic: boolean;
+                                amountPaise: number | null;
+                                percentBp: number | null;
+                                valuePaise: number;
+                            }[];
+                            grossPaise: number;
+                            deductionsPaise: number;
+                            netPaise: number;
+                            updatedAt: string;
+                            updatedBy: string | null;
+                            pf: boolean;
+                            esi: boolean;
+                            pt: boolean;
+                            statutory: {
+                                pfWagesPaise: number;
+                                pfPaise: number;
+                                pfEmployerPaise: number;
+                                esiPaise: number;
+                                esiEmployerPaise: number;
+                                ptPaise: number;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payroll/salaries/staff/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A staff member’s salaries, newest first */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            staff: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                designation: string;
+                                employeeCode: string;
+                            };
+                            data: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                staffId: string;
+                                fromMonth: string;
+                                template: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                } | null;
+                                note: string | null;
+                                lines: {
+                                    /** Format: uuid */
+                                    headId: string;
+                                    name: string;
+                                    /** @enum {string} */
+                                    kind: "earning" | "deduction";
+                                    /** @enum {string} */
+                                    calc: "fixed" | "percent";
+                                    isBasic: boolean;
+                                    amountPaise: number | null;
+                                    percentBp: number | null;
+                                    valuePaise: number;
+                                }[];
+                                grossPaise: number;
+                                deductionsPaise: number;
+                                netPaise: number;
+                                updatedAt: string;
+                                updatedBy: string | null;
+                                pf: boolean;
+                                esi: boolean;
+                                pt: boolean;
+                                statutory: {
+                                    pfWagesPaise: number;
+                                    pfPaise: number;
+                                    pfEmployerPaise: number;
+                                    esiPaise: number;
+                                    esiEmployerPaise: number;
+                                    ptPaise: number;
+                                };
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payroll/salaries/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Correct a salary */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        templateId?: string | null;
+                        note?: string | null;
+                        lines: {
+                            /** Format: uuid */
+                            headId: string;
+                            amountPaise?: number | null;
+                            percentBp?: number | null;
+                        }[];
+                        /** @default true */
+                        pf?: boolean;
+                        /** @default true */
+                        esi?: boolean;
+                        /** @default true */
+                        pt?: boolean;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            /** Format: uuid */
+                            staffId: string;
+                            fromMonth: string;
+                            template: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                            } | null;
+                            note: string | null;
+                            lines: {
+                                /** Format: uuid */
+                                headId: string;
+                                name: string;
+                                /** @enum {string} */
+                                kind: "earning" | "deduction";
+                                /** @enum {string} */
+                                calc: "fixed" | "percent";
+                                isBasic: boolean;
+                                amountPaise: number | null;
+                                percentBp: number | null;
+                                valuePaise: number;
+                            }[];
+                            grossPaise: number;
+                            deductionsPaise: number;
+                            netPaise: number;
+                            updatedAt: string;
+                            updatedBy: string | null;
+                            pf: boolean;
+                            esi: boolean;
+                            pt: boolean;
+                            statutory: {
+                                pfWagesPaise: number;
+                                pfPaise: number;
+                                pfEmployerPaise: number;
+                                esiPaise: number;
+                                esiEmployerPaise: number;
+                                ptPaise: number;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;

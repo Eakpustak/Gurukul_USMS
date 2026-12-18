@@ -100,6 +100,22 @@ const COPY: Record<
     codeLabel: 'Adm. no.',
     done: 'sent to the principal for approval',
   },
+  library_books: {
+    list: '/library-books',
+    listLabel: 'Library books',
+    page: '/library-books/import',
+    title: 'Import library books',
+    intro:
+      'Bring your old accession register in from Excel: one row per copy. Rows with the same ISBN, or the same title and author, become copies of one book.',
+    one: 'copy',
+    many: 'copies',
+    templateHint:
+      'Accession no. as in the book (blank = next free number), title, author, ISBN, price in rupees and shelf.',
+    existing: 'Copies whose accession no. is already in the catalogue',
+    skipHint: 'Use this to add only the copies that are new in this file.',
+    rejectHint: 'Use this when every accession no. in the file should be new.',
+    codeLabel: 'Acc. no.',
+  },
 };
 const EntityCtx = createContext<ImportEntity>('students');
 const useCopy = () => {

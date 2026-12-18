@@ -48,6 +48,16 @@ function whereOf(f: StaffFilter): Prisma.StaffWhereInput {
   return { AND: and };
 }
 
+const cardSelect = {
+  id: true,
+  status: true,
+  designation: true,
+  employeeCode: true,
+  firstName: true,
+  middleName: true,
+  lastName: true,
+} as const;
+
 export const staffRepo = {
   /** Setup guide: someone is on the staff register. */
   async hasStaff(db: Q) {
@@ -241,6 +251,32 @@ export const staffRepo = {
       select: { id: true, designation: true, firstName: true, middleName: true, lastName: true },
       orderBy: [{ firstName: 'asc' }, { lastName: 'asc' }],
     });
+  },
+
+  /** Active staff by name or employee code (public API: library-books borrowers). */
+  findActive(db: Q, q: string, take: number) {
+    const words = q.split(/\s+/).filter(Boolean).slice(0, 3);
+    return db.staff.findMany({
+      where: {
+        status: 'active',
+        AND: words.map((w) => ({
+          OR: [
+            { firstName: { contains: w, mode: 'insensitive' as const } },
+            { middleName: { contains: w, mode: 'insensitive' as const } },
+            { lastName: { contains: w, mode: 'insensitive' as const } },
+            { employeeCode: { equals: w, mode: 'insensitive' as const } },
+          ],
+        })),
+      },
+      select: cardSelect,
+      orderBy: [{ firstName: 'asc' }, { lastName: 'asc' }],
+      take,
+    });
+  },
+
+  /** Name cards of these staff members, current or former (public API). */
+  cards(db: Q, ids: string[]) {
+    return db.staff.findMany({ where: { id: { in: ids } }, select: cardSelect });
   },
 
   /** A staff member's name and designation, by id or by login (public API: timetable). */
