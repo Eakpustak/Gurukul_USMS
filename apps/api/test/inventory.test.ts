@@ -12,6 +12,8 @@ import {
 
 /** Inventory slices 1–3 (inventory.md §13): store, write-offs, asset register. */
 let t: TestApp;
+/** Audit entries from earlier test files stay (the log is append-only); count only this file's. */
+const SINCE = new Date();
 let keeper: string;
 let keeperId: string;
 let principal: string;
@@ -250,7 +252,7 @@ describe('inventory — assets (slice 3)', () => {
       disposed: 1,
     });
     const audits = await t.db.auditLog.findMany({
-      where: { action: { startsWith: 'inventory.asset.dispose' } },
+      where: { action: { startsWith: 'inventory.asset.dispose' }, at: { gte: SINCE } },
       select: { action: true },
     });
     expect(audits.map((x) => x.action).sort()).toEqual([

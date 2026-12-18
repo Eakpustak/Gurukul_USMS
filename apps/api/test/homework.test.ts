@@ -13,6 +13,8 @@ import {
 
 /** Homework slice 1 (docs/modules/homework.md, rules §13). */
 let t: TestApp;
+/** Audit entries from earlier test files stay (the log is append-only); count only this file's. */
+const SINCE = new Date();
 let admin: string;
 let office: string;
 let mathsTeacher: string;
@@ -524,6 +526,7 @@ describe('homework — review and send back', () => {
     const trail = await t.db.auditLog.findMany({
       where: {
         entity: 'homework_hand_in',
+        at: { gte: SINCE },
         action: { in: ['homework.hand_in.review', 'homework.hand_in.send_back'] },
       },
     });

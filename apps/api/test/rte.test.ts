@@ -13,6 +13,8 @@ import {
 
 /** RTE slice 1 (rte.md): the RTE register and the RTE concession per year. */
 let t: TestApp;
+/** Audit entries from earlier test files stay (the log is append-only); count only this file's. */
+const SINCE = new Date();
 let admin: string;
 let office: string;
 let principal: string;
@@ -50,7 +52,7 @@ const ok = async (p: ReturnType<typeof api>, code = 200) => {
 };
 const randomId = () => '01900000-0000-7000-8000-000000000001';
 const audits = (action: string) =>
-  t.db.auditLog.findMany({ where: { action }, orderBy: { at: 'asc' } });
+  t.db.auditLog.findMany({ where: { action, at: { gte: SINCE } }, orderBy: { at: 'asc' } });
 
 const admit = async (
   student: { firstName: string; lastName: string; gender: string },
