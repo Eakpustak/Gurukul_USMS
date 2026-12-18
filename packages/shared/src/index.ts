@@ -42,3 +42,4 @@ export * from './schemas/hostel.js';
 export * from './schemas/inventory.js';
 export * from './schemas/payroll.js';
 export * from './schemas/expenses.js';
+export * from './schemas/staff-attendance.js';

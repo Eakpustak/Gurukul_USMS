@@ -33,6 +33,7 @@ import hostel from './hostel/module.manifest.js';
 import inventory from './inventory/module.manifest.js';
 import payroll from './payroll/module.manifest.js';
 import expenses from './expenses/module.manifest.js';
+import staffAttendance from './staff-attendance/module.manifest.js';
 
 export const manifests: Manifest[] = [
   coreAudit,
@@ -68,5 +69,6 @@ export const manifests: Manifest[] = [
   inventory,
   payroll,
   expenses,
+  staffAttendance,
   // @gen:module-insert
 ];

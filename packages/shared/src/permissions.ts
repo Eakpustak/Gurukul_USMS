@@ -82,6 +82,7 @@ import { HOSTEL_PERMISSIONS } from './schemas/hostel.js';
 import { INVENTORY_PERMISSIONS } from './schemas/inventory.js';
 import { PAYROLL_PERMISSIONS } from './schemas/payroll.js';
 import { EXPENSES_PERMISSIONS } from './schemas/expenses.js';
+import { STAFF_ATTENDANCE_PERMISSIONS } from './schemas/staff-attendance.js';
 
 const all = (permission: string) => ({ permission, scope: 'all' as const });
 const ownRecord = (permission: string) => ({ permission, scope: 'own-record' as const });
@@ -174,6 +175,8 @@ export const SYSTEM_ROLES: readonly SystemRoleSeed[] = [
       all(EXPENSES_PERMISSIONS.read),
       all(EXPENSES_PERMISSIONS.approve),
       all(EXPENSES_PERMISSIONS.settingsManage),
+      all(STAFF_ATTENDANCE_PERMISSIONS.read),
+      all(STAFF_ATTENDANCE_PERMISSIONS.mark),
       all(INVENTORY_PERMISSIONS.assetRead),
       all(HOSTEL_PERMISSIONS.outingRead),
       all(HOSTEL_PERMISSIONS.outingApprove),
@@ -226,6 +229,8 @@ export const SYSTEM_ROLES: readonly SystemRoleSeed[] = [
     name: 'Admin Staff',
     description: 'Students, admissions, certificates, notices, events.',
     grants: [
+      all(STAFF_ATTENDANCE_PERMISSIONS.read),
+      all(STAFF_ATTENDANCE_PERMISSIONS.mark),
       all(CORE_PERMISSIONS.moduleRead),
       all(CORE_PERMISSIONS.profileRead),
       all(CORE_PERMISSIONS.yearRead),

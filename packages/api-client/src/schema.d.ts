@@ -39674,6 +39674,218 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/staff-attendance/day": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The staff register for a day */
+        get: {
+            parameters: {
+                query?: {
+                    date?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            date: string;
+                            closed: {
+                                /** @enum {string} */
+                                kind: "weekly" | "holiday" | "no-year";
+                                title: string | null;
+                            } | null;
+                            rows: {
+                                staff: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                    designation: string;
+                                    employeeCode: string;
+                                };
+                                mark: ("present" | "absent" | "half_day" | "late") | null;
+                                note: string | null;
+                                leave: {
+                                    type: string;
+                                    halfDay: ("first" | "second") | null;
+                                } | null;
+                            }[];
+                            markedBy: string | null;
+                            markedAt: string | null;
+                            canMark: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        /** Mark staff for a school day */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        date: string;
+                        marks: {
+                            /** Format: uuid */
+                            staffId: string;
+                            /** @enum {string} */
+                            mark: "present" | "absent" | "half_day" | "late";
+                            note?: string | null;
+                        }[];
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            date: string;
+                            closed: {
+                                /** @enum {string} */
+                                kind: "weekly" | "holiday" | "no-year";
+                                title: string | null;
+                            } | null;
+                            rows: {
+                                staff: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                    designation: string;
+                                    employeeCode: string;
+                                };
+                                mark: ("present" | "absent" | "half_day" | "late") | null;
+                                note: string | null;
+                                leave: {
+                                    type: string;
+                                    halfDay: ("first" | "second") | null;
+                                } | null;
+                            }[];
+                            markedBy: string | null;
+                            markedAt: string | null;
+                            canMark: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/staff-attendance/month": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A month per person */
+        get: {
+            parameters: {
+                query?: {
+                    month?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            month: string;
+                            schoolDays: number;
+                            rows: {
+                                staff: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                    designation: string;
+                                };
+                                present: number;
+                                late: number;
+                                halfDay: number;
+                                absent: number;
+                                leave: number;
+                                notMarked: number;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/staff-attendance/month.csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A month per person as CSV */
+        get: {
+            parameters: {
+                query: {
+                    month: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {

@@ -180,6 +180,7 @@ model School {
   expenseSettings       ExpenseSettings?
   expenseCategories     ExpenseCategory[]
   expenses              Expense[]
+  staffAttendanceMarks  StaffAttendanceMark[]
   visitorVisits         VisitorVisit[]
   healthProfiles        HealthProfile[]
   healthSuggestions     HealthSuggestion[]

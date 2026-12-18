@@ -1,0 +1,30 @@
+// staff-attendance — tables owned by this module. Prefix: sta_*
+// FKs only to shared-kernel tables (MODULES.md §5). Run `pnpm db:migrate:dev` after adding models.
+//
+// Every table belongs to a school (ADR-020). Add to each model:
+//   schoolId String @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+//   school   School @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+// (+ the back-relation on School), make unique keys per school (@@unique([schoolId, …])), and
+// append to the migration:
+//   ALTER TABLE "<t>" ENABLE ROW LEVEL SECURITY;
+//   CREATE POLICY "school_isolation" ON "<t>" USING ("school_id" = app_school_id())
+//     WITH CHECK ("school_id" = app_school_id());
+// test/tenancy.test.ts fails for any table without them.
+
+/// One staff member's mark for one school day (staff-attendance.md §13). Approved leave isn't
+/// stored here: it comes from the Leave module when the register is read.
+model StaffAttendanceMark {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  schoolId  String   @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school    School   @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  staffId   String   @map("staff_id") @db.Uuid
+  date      DateTime @db.Date
+  mark      String
+  note      String?
+  markedBy  String?  @map("marked_by") @db.Uuid
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@unique([schoolId, staffId, date], map: "sta_marks_staff_day_key")
+  @@index([schoolId, date])
+  @@map("sta_marks")
+}

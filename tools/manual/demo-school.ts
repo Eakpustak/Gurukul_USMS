@@ -2322,6 +2322,39 @@ export async function seedDemoSchool(databaseUrl: string, filesDir: string) {
         });
     });
 
+    // Staff attendance: the office has marked the last school days (one late, one absent).
+    await soft('staff-attendance', async () => {
+      let marked = 0;
+      for (let n = 0; marked < 6 && n < 20; n++) {
+        const d = new Date(`${todayIst()}T00:00:00Z`);
+        d.setUTCDate(d.getUTCDate() - n);
+        const date = d.toISOString().slice(0, 10);
+        const day = await api('office', 'GET', `/staff-attendance/day?date=${date}`);
+        if (day.closed) continue;
+        const marks = (
+          day.rows as { staff: { id: string }; leave: { halfDay: string | null } | null }[]
+        )
+          .filter((r) => !r.leave || r.leave.halfDay)
+          .map((r, i) => ({
+            staffId: r.staff.id,
+            mark: r.leave
+              ? 'half_day'
+              : marked === 1 && i === 2
+                ? 'absent'
+                : i === 4
+                  ? 'late'
+                  : 'present',
+            note: i === 4 ? 'Bus late' : null,
+          }));
+        // Today: leave the last two for the office to finish.
+        await api('office', 'PUT', '/staff-attendance/day', {
+          date,
+          marks: n === 0 ? marks.slice(0, -2) : marks,
+        });
+        marked++;
+      }
+    });
+
     // Expenses: starter categories, a month of spending with bills, one waiting for the principal.
     await soft('expenses', async () => {
       const setup = await api('accountant', 'POST', '/expenses/categories/starters');
