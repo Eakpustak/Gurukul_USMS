@@ -51,6 +51,8 @@ beforeAll(async () => {
   });
   expect(year.statusCode, year.body).toBe(201);
   yearId = year.json().id;
+  // Staff made by earlier test files aren't part of this register.
+  await t.db.staff.updateMany({ where: { status: 'active' }, data: { status: 'left' } });
   for (const name of ['Meena', 'Ravi', 'Asha']) {
     const s = await api('POST', '/staff', admin, {
       firstName: name,

@@ -64,6 +64,8 @@ beforeAll(async () => {
   await t.db.staffLeave.deleteMany();
   await t.db.staffLeaveType.deleteMany();
   for (const k of ['staff', 'leave', 'payroll']) await setModule(t, k, true);
+  // Staff made by earlier test files aren't part of this payroll.
+  await t.db.staff.updateMany({ where: { status: 'active' }, data: { status: 'left' } });
   admin = (await login(t.app, (await createUser(t.db, 'super_admin')).email)).token;
   acc = (await login(t.app, (await createUser(t.db, 'accountant')).email)).token;
   principal = (await login(t.app, (await createUser(t.db, 'principal')).email)).token;
