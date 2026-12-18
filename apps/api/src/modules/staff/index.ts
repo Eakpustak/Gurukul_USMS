@@ -96,3 +96,21 @@ export async function staffCards(db: Q, ids: string[]): Promise<Map<string, Staf
   if (!ids.length) return new Map();
   return new Map((await staffRepo.cards(db, [...new Set(ids)])).map((r) => [r.id, fullCard(r)]));
 }
+
+/** Everyone on the register, current staff first, then those who left (service book). */
+export async function allStaffCards(db: Q): Promise<StaffCard[]> {
+  return (await staffRepo.allCards(db)).map(fullCard);
+}
+
+/** A staff member's card with joining, leaving and qualification (service book); by id or login. */
+export async function staffServiceFacts(db: Q, by: { id: string } | { userId: string }) {
+  const r = await staffRepo.serviceFacts(db, by);
+  if (!r) return null;
+  const day = (d: Date | null) => (d ? d.toISOString().slice(0, 10) : null);
+  return {
+    ...fullCard(r),
+    joinedOn: day(r.joinedOn)!,
+    leftOn: day(r.leftOn),
+    qualification: r.qualification,
+  };
+}

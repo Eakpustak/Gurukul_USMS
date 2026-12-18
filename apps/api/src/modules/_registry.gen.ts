@@ -34,6 +34,7 @@ import inventory from './inventory/module.manifest.js';
 import payroll from './payroll/module.manifest.js';
 import expenses from './expenses/module.manifest.js';
 import staffAttendance from './staff-attendance/module.manifest.js';
+import serviceBook from './service-book/module.manifest.js';
 
 export const manifests: Manifest[] = [
   coreAudit,
@@ -70,5 +71,6 @@ export const manifests: Manifest[] = [
   payroll,
   expenses,
   staffAttendance,
+  serviceBook,
   // @gen:module-insert
 ];

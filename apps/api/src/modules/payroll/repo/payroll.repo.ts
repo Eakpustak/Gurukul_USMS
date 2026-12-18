@@ -172,6 +172,19 @@ export const payrollRepo = {
       include: lineInclude,
     });
   },
+  /** Approved or paid runs between two months (1st of each), with their money lines. */
+  approvedRunsBetween(db: Q, from: Date, to: Date) {
+    return db.payRun.findMany({
+      where: { month: { gte: from, lte: to }, status: { in: ['approved', 'paid'] } },
+      select: {
+        month: true,
+        lines: {
+          select: { netPaise: true, pfEmployerPaise: true, esiEmployerPaise: true },
+        },
+      },
+      orderBy: { month: 'asc' },
+    });
+  },
   history(db: Q, staffId: string) {
     return db.paySalary.findMany({
       where: { staffId },

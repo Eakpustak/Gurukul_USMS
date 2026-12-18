@@ -1,5 +1,7 @@
 import {
   Award,
+  BookUser,
+  ChartColumn,
   Banknote,
   HeartHandshake,
   BookCopy,
@@ -73,6 +75,8 @@ const ICONS: Record<string, LucideIcon> = {
   upload: Upload,
   wallet: Wallet,
   receipt: ReceiptIndianRupee,
+  'book-user': BookUser,
+  'chart-column': ChartColumn,
 };
 
 export const iconFor = (name: string | undefined): LucideIcon => (name && ICONS[name]) || Box;

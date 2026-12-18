@@ -181,6 +181,7 @@ model School {
   expenseCategories     ExpenseCategory[]
   expenses              Expense[]
   staffAttendanceMarks  StaffAttendanceMark[]
+  serviceBookEntries    ServiceBookEntry[]
   visitorVisits         VisitorVisit[]
   healthProfiles        HealthProfile[]
   healthSuggestions     HealthSuggestion[]

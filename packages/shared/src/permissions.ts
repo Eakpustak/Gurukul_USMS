@@ -83,6 +83,7 @@ import { INVENTORY_PERMISSIONS } from './schemas/inventory.js';
 import { PAYROLL_PERMISSIONS } from './schemas/payroll.js';
 import { EXPENSES_PERMISSIONS } from './schemas/expenses.js';
 import { STAFF_ATTENDANCE_PERMISSIONS } from './schemas/staff-attendance.js';
+import { SERVICE_BOOK_PERMISSIONS } from './schemas/service-book.js';
 
 const all = (permission: string) => ({ permission, scope: 'all' as const });
 const ownRecord = (permission: string) => ({ permission, scope: 'own-record' as const });
@@ -177,6 +178,9 @@ export const SYSTEM_ROLES: readonly SystemRoleSeed[] = [
       all(EXPENSES_PERMISSIONS.settingsManage),
       all(STAFF_ATTENDANCE_PERMISSIONS.read),
       all(STAFF_ATTENDANCE_PERMISSIONS.mark),
+      all(SERVICE_BOOK_PERMISSIONS.read),
+      all(SERVICE_BOOK_PERMISSIONS.write),
+      all(SERVICE_BOOK_PERMISSIONS.disciplinary),
       all(INVENTORY_PERMISSIONS.assetRead),
       all(HOSTEL_PERMISSIONS.outingRead),
       all(HOSTEL_PERMISSIONS.outingApprove),
@@ -220,6 +224,7 @@ export const SYSTEM_ROLES: readonly SystemRoleSeed[] = [
       all(STAFF_LEAVE_PERMISSIONS.read),
       all(STAFF_LEAVE_PERMISSIONS.apply),
       ownRecord(PAYROLL_PERMISSIONS.payslipOwn),
+      ownRecord(SERVICE_BOOK_PERMISSIONS.own),
       all(STAFF_LEAVE_PERMISSIONS.approve),
       all(STAFF_LEAVE_PERMISSIONS.typeManage),
     ],
@@ -231,6 +236,8 @@ export const SYSTEM_ROLES: readonly SystemRoleSeed[] = [
     grants: [
       all(STAFF_ATTENDANCE_PERMISSIONS.read),
       all(STAFF_ATTENDANCE_PERMISSIONS.mark),
+      all(SERVICE_BOOK_PERMISSIONS.read),
+      all(SERVICE_BOOK_PERMISSIONS.write),
       all(CORE_PERMISSIONS.moduleRead),
       all(CORE_PERMISSIONS.profileRead),
       all(CORE_PERMISSIONS.yearRead),
@@ -309,6 +316,7 @@ export const SYSTEM_ROLES: readonly SystemRoleSeed[] = [
       all(STAFF_LEAVE_PERMISSIONS.read),
       all(STAFF_LEAVE_PERMISSIONS.apply),
       ownRecord(PAYROLL_PERMISSIONS.payslipOwn),
+      ownRecord(SERVICE_BOOK_PERMISSIONS.own),
       all(STAFF_LEAVE_PERMISSIONS.typeManage),
     ],
   },
@@ -363,6 +371,7 @@ export const SYSTEM_ROLES: readonly SystemRoleSeed[] = [
       ownRecord(STAFF_LEAVE_PERMISSIONS.read),
       ownRecord(STAFF_LEAVE_PERMISSIONS.apply),
       ownRecord(PAYROLL_PERMISSIONS.payslipOwn),
+      ownRecord(SERVICE_BOOK_PERMISSIONS.own),
     ],
   },
   {
@@ -414,6 +423,7 @@ export const SYSTEM_ROLES: readonly SystemRoleSeed[] = [
       ownRecord(STAFF_LEAVE_PERMISSIONS.read),
       ownRecord(STAFF_LEAVE_PERMISSIONS.apply),
       ownRecord(PAYROLL_PERMISSIONS.payslipOwn),
+      ownRecord(SERVICE_BOOK_PERMISSIONS.own),
     ],
   },
   {
@@ -438,6 +448,7 @@ export const SYSTEM_ROLES: readonly SystemRoleSeed[] = [
       ownRecord(STAFF_LEAVE_PERMISSIONS.read),
       ownRecord(STAFF_LEAVE_PERMISSIONS.apply),
       ownRecord(PAYROLL_PERMISSIONS.payslipOwn),
+      ownRecord(SERVICE_BOOK_PERMISSIONS.own),
     ],
   },
   {
@@ -455,6 +466,7 @@ export const SYSTEM_ROLES: readonly SystemRoleSeed[] = [
       ownRecord(STAFF_LEAVE_PERMISSIONS.read),
       ownRecord(STAFF_LEAVE_PERMISSIONS.apply),
       ownRecord(PAYROLL_PERMISSIONS.payslipOwn),
+      ownRecord(SERVICE_BOOK_PERMISSIONS.own),
     ],
   },
   {
@@ -479,6 +491,7 @@ export const SYSTEM_ROLES: readonly SystemRoleSeed[] = [
       ownRecord(STAFF_LEAVE_PERMISSIONS.read),
       ownRecord(STAFF_LEAVE_PERMISSIONS.apply),
       ownRecord(PAYROLL_PERMISSIONS.payslipOwn),
+      ownRecord(SERVICE_BOOK_PERMISSIONS.own),
     ],
   },
   {
@@ -516,6 +529,7 @@ export const SYSTEM_ROLES: readonly SystemRoleSeed[] = [
       ownRecord(STAFF_LEAVE_PERMISSIONS.read),
       ownRecord(STAFF_LEAVE_PERMISSIONS.apply),
       ownRecord(PAYROLL_PERMISSIONS.payslipOwn),
+      ownRecord(SERVICE_BOOK_PERMISSIONS.own),
     ],
   },
   {
@@ -554,6 +568,7 @@ export const SYSTEM_ROLES: readonly SystemRoleSeed[] = [
       ownRecord(STAFF_LEAVE_PERMISSIONS.read),
       ownRecord(STAFF_LEAVE_PERMISSIONS.apply),
       ownRecord(PAYROLL_PERMISSIONS.payslipOwn),
+      ownRecord(SERVICE_BOOK_PERMISSIONS.own),
     ],
   },
   {

@@ -353,6 +353,8 @@ export async function seedDemoSchool(databaseUrl: string, filesDir: string) {
         gender,
         designation,
         phone: `98610${String(10000 + Object.keys(staffIds).length * 37)}`,
+        // Joined over the past years, so service books start well before today.
+        joinedOn: `${2012 + ((Object.keys(staffIds).length * 3) % 12)}-06-${10 + Object.keys(staffIds).length}`,
       });
       staffIds[first] = s.id;
       if (login) await db.staff.update({ where: { id: s.id }, data: { userId: userIds[login] } });
@@ -2320,6 +2322,44 @@ export async function seedDemoSchool(databaseUrl: string, filesDir: string) {
           tdsPaise: 350_000,
           ptPaise: null,
         });
+    });
+
+    // Service book: a promotion, a training and an award for Kavya; a qualification for Meena.
+    await soft('service-book', async () => {
+      const staff = (await api('office', 'GET', '/service-book/staff')).data as {
+        id: string;
+        name: string;
+      }[];
+      const id = (n: string) => staff.find((x) => x.name.startsWith(n))!.id;
+      const write = (who: 'office' | 'principal', name: string, body: object) =>
+        api(who, 'POST', `/service-book/staff/${id(name)}/entries`, body);
+      await write('office', 'Kavya', {
+        kind: 'qualification',
+        onDate: '2022-05-30',
+        title: 'B.Ed., Utkal University',
+      });
+      await write('office', 'Kavya', {
+        kind: 'post',
+        onDate: '2023-04-01',
+        title: 'Made TGT English (was PRT)',
+        orderRef: 'GV/ADM/2023/18',
+      });
+      await write('office', 'Kavya', {
+        kind: 'training',
+        onDate: '2024-05-21',
+        title: 'CBSE capacity building: competency-based assessment',
+        details: 'Two days, CoE Bhubaneswar',
+      });
+      await write('principal', 'Kavya', {
+        kind: 'award',
+        onDate: '2025-09-05',
+        title: 'Best Teacher award, Teachers’ Day',
+      });
+      await write('office', 'Meena', {
+        kind: 'qualification',
+        onDate: '2024-03-15',
+        title: 'M.Sc. Mathematics (distance), IGNOU',
+      });
     });
 
     // Staff attendance: the office has marked the last school days (one late, one absent).

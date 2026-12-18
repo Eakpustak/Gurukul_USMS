@@ -149,6 +149,7 @@ export async function resetSchoolData(db: Db) {
   // school allowing parent passwords (then parent access hands out a temporary password).
   await db.notification.deleteMany();
   await db.authSettings.deleteMany();
+  await db.serviceBookEntry.deleteMany();
   await db.staffAttendanceMark.deleteMany();
   await db.expense.deleteMany();
   await db.expenseCategory.deleteMany();

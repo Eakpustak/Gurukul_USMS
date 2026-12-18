@@ -59,6 +59,14 @@ export const reportsRepo = {
   },
 
   /** Receipts cancelled in [from, to). */
+  /** Fee credit refunds paid out in [from, to) (income vs expense, cash basis). */
+  creditRefundsPaidBetween(db: Db, from: Date, to: Date) {
+    return db.feeCreditRefund.findMany({
+      where: { status: 'paid', paidAt: { gte: from, lt: to } },
+      select: { paidAt: true, amountPaise: true },
+    });
+  },
+
   cancelledBetween(db: Db, from: Date, to: Date) {
     return db.feePayment.findMany({
       where: { cancelledAt: { gte: from, lt: to }, status: 'cancelled' },

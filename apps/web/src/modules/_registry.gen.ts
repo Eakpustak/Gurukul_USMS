@@ -27,6 +27,7 @@ import inventory from './inventory/module.client';
 import payroll from './payroll/module.client';
 import expenses from './expenses/module.client';
 import staffAttendance from './staff-attendance/module.client';
+import serviceBook from './service-book/module.client';
 
 export const clientModules: ClientModule[] = [
   demo,
@@ -56,5 +57,6 @@ export const clientModules: ClientModule[] = [
   payroll,
   expenses,
   staffAttendance,
+  serviceBook,
   // @gen:module-insert
 ];

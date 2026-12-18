@@ -37,7 +37,7 @@ const taken = (e: unknown) =>
 const plain = (ls: LineRow[]) =>
   ls.map(({ headId, amountPaise, percentBp }) => ({ headId, amountPaise, percentBp }));
 
-function lineViews(rows: LineRow[]) {
+export function lineViews(rows: LineRow[]) {
   return payTotals(
     rows.map((l): Omit<PayLine, 'valuePaise'> => ({
       headId: l.headId,
