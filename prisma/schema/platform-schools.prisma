@@ -182,6 +182,7 @@ model School {
   expenses              Expense[]
   staffAttendanceMarks  StaffAttendanceMark[]
   serviceBookEntries    ServiceBookEntry[]
+  savedReports          SavedReport[]
   visitorVisits         VisitorVisit[]
   healthProfiles        HealthProfile[]
   healthSuggestions     HealthSuggestion[]

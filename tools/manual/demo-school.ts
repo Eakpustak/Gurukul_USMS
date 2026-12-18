@@ -2324,6 +2324,17 @@ export async function seedDemoSchool(databaseUrl: string, filesDir: string) {
         });
     });
 
+    // Reports: the principal saved this financial year's income vs expense.
+    await soft('reports', async () => {
+      const m = todayIst().slice(0, 7);
+      const fy = Number(m.slice(0, 4)) - (Number(m.slice(5, 7)) < 4 ? 1 : 0);
+      await api('principal', 'POST', '/reports/saved', {
+        name: `FY ${fy}-${String((fy + 1) % 100).padStart(2, '0')}`,
+        kind: 'income-expense',
+        filters: { from: `${fy}-04`, to: `${fy + 1}-03` },
+      });
+    });
+
     // Service book: a promotion, a training and an award for Kavya; a qualification for Meena.
     await soft('service-book', async () => {
       const staff = (await api('office', 'GET', '/service-book/staff')).data as {

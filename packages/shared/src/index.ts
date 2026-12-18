@@ -44,3 +44,4 @@ export * from './schemas/payroll.js';
 export * from './schemas/expenses.js';
 export * from './schemas/staff-attendance.js';
 export * from './schemas/service-book.js';
+export * from './schemas/reports.js';

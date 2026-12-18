@@ -113,6 +113,7 @@ REST + OpenAPI 3.1, generated from Zod schemas. Base: `/api/v1`. Interactive doc
 **expenses** — ✅ `GET /expenses/setup` · `POST /expenses/categories/starters` · `POST /expenses/categories` · `PUT /expenses/categories/:id` · `PUT /expenses/settings` · `GET /expenses?month=&status=&categoryId=` · `GET /expenses/export.csv?month=` · `POST /expenses` · `POST /expenses/:id/approve|decline|cancel` (slice 1; `docs/modules/expenses.md §6`)
 **staff-attendance** — ✅ `GET /staff-attendance/day?date=` · `PUT /staff-attendance/day` · `GET /staff-attendance/month?month=` · `GET /staff-attendance/month.csv?month=` (slice 1; `docs/modules/staff-attendance.md §6`)
 **service-book** — ✅ `GET /service-book/staff` · `GET /service-book/staff/:id` · `GET /service-book/me` · `POST /service-book/staff/:id/entries` · `POST /service-book/entries/:id/strike` (slice 1; `docs/modules/service-book.md §6`)
+**reports** — ✅ `GET /reports/income-expense?from=&to=` · `GET /reports/income-expense.csv` · `GET|POST /reports/saved` · `DELETE /reports/saved/:id` (slice 1; `docs/modules/reports.md §6`)
 
 **inventory** — ✅ `GET /inventory/items` · `POST /inventory/items` · `PUT /inventory/items/:id` · `GET /inventory/movements` · `POST /inventory/stock-in|issue|count` · `GET /inventory/staff` (slices 1–2) · `POST /inventory/write-offs/:id/decide` (slice 2) · `GET|POST /inventory/assets` · `PUT /inventory/assets/:id` · `POST /inventory/assets/:id/dispose|decide` (slice 3; `docs/modules/inventory.md §6`)
 

@@ -28,6 +28,7 @@ import { PAYROLL_PERMISSIONS } from './schemas/payroll.js';
 import { EXPENSES_PERMISSIONS } from './schemas/expenses.js';
 import { STAFF_ATTENDANCE_PERMISSIONS } from './schemas/staff-attendance.js';
 import { SERVICE_BOOK_PERMISSIONS } from './schemas/service-book.js';
+import { REPORTS_PERMISSIONS } from './schemas/reports.js';
 import { FlagKeySchema, ModuleKeySchema } from './schemas/modules.js';
 
 describe('permissions', () => {
@@ -65,6 +66,7 @@ describe('permissions', () => {
       ...Object.values(EXPENSES_PERMISSIONS),
       ...Object.values(STAFF_ATTENDANCE_PERMISSIONS),
       ...Object.values(SERVICE_BOOK_PERMISSIONS),
+      ...Object.values(REPORTS_PERMISSIONS),
     ]);
     for (const r of SYSTEM_ROLES) {
       if (r.grants === '*') continue;
