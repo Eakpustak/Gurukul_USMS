@@ -39,3 +39,4 @@ export * from './schemas/leave.js';
 export * from './schemas/health.js';
 export * from './schemas/library-books.js';
 export * from './schemas/hostel.js';
+export * from './schemas/inventory.js';

@@ -36338,6 +36338,904 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/inventory/items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Store items with stock */
+        get: {
+            parameters: {
+                query?: {
+                    q?: string;
+                    low?: "1";
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                unit: string;
+                                category: string | null;
+                                reorderLevel: number;
+                                onHand: number;
+                                low: boolean;
+                                active: boolean;
+                                lastPricePaise: number | null;
+                            }[];
+                            counts: {
+                                items: number;
+                                low: number;
+                                pending: number;
+                            };
+                            canManage: boolean;
+                            canApprove: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Add an item */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        name: string;
+                        unit: string;
+                        category?: string | null;
+                        reorderLevel: number;
+                        active?: boolean;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            ok: true;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inventory/items/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Change an item */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        name: string;
+                        unit: string;
+                        category?: string | null;
+                        reorderLevel: number;
+                        active?: boolean;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            ok: true;
+                        };
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inventory/movements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Stock in, issues and counts (latest first) */
+        get: {
+            parameters: {
+                query?: {
+                    itemId?: string;
+                    status?: "pending";
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                /** Format: uuid */
+                                id: string;
+                                item: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                    unit: string;
+                                };
+                                /** @enum {string} */
+                                kind: "in" | "issue" | "adjust";
+                                qty: number;
+                                unitPricePaise: number | null;
+                                supplier: string | null;
+                                billNo: string | null;
+                                /** Format: date */
+                                onDate: string;
+                                to: string | null;
+                                reason: string | null;
+                                /** @enum {string} */
+                                status: "done" | "pending" | "rejected";
+                                by: string | null;
+                                decidedBy: string | null;
+                                decisionNote: string | null;
+                                createdAt: string;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inventory/stock-in": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** A purchase into the store */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        itemId: string;
+                        qty: number;
+                        unitPricePaise: number;
+                        supplier?: string | null;
+                        billNo?: string | null;
+                        /** Format: date */
+                        onDate: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            item: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                unit: string;
+                            };
+                            /** @enum {string} */
+                            kind: "in" | "issue" | "adjust";
+                            qty: number;
+                            unitPricePaise: number | null;
+                            supplier: string | null;
+                            billNo: string | null;
+                            /** Format: date */
+                            onDate: string;
+                            to: string | null;
+                            reason: string | null;
+                            /** @enum {string} */
+                            status: "done" | "pending" | "rejected";
+                            by: string | null;
+                            decidedBy: string | null;
+                            decisionNote: string | null;
+                            createdAt: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inventory/issue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Issue to staff or a room; 409 not_enough */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        itemId: string;
+                        qty: number;
+                        toStaffId?: string | null;
+                        toPlace?: string | null;
+                        /** Format: date */
+                        onDate: string;
+                        reason?: string | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            item: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                unit: string;
+                            };
+                            /** @enum {string} */
+                            kind: "in" | "issue" | "adjust";
+                            qty: number;
+                            unitPricePaise: number | null;
+                            supplier: string | null;
+                            billNo: string | null;
+                            /** Format: date */
+                            onDate: string;
+                            to: string | null;
+                            reason: string | null;
+                            /** @enum {string} */
+                            status: "done" | "pending" | "rejected";
+                            by: string | null;
+                            decidedBy: string | null;
+                            decisionNote: string | null;
+                            createdAt: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inventory/count": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Stock-take: more goes in, less waits for the principal */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        itemId: string;
+                        counted: number;
+                        reason: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            item: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                unit: string;
+                            };
+                            /** @enum {string} */
+                            kind: "in" | "issue" | "adjust";
+                            qty: number;
+                            unitPricePaise: number | null;
+                            supplier: string | null;
+                            billNo: string | null;
+                            /** Format: date */
+                            onDate: string;
+                            to: string | null;
+                            reason: string | null;
+                            /** @enum {string} */
+                            status: "done" | "pending" | "rejected";
+                            by: string | null;
+                            decidedBy: string | null;
+                            decisionNote: string | null;
+                            createdAt: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inventory/write-offs/{id}/decide": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Approve or refuse a write-off */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        decision: "approve" | "reject";
+                        note?: string | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            item: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                unit: string;
+                            };
+                            /** @enum {string} */
+                            kind: "in" | "issue" | "adjust";
+                            qty: number;
+                            unitPricePaise: number | null;
+                            supplier: string | null;
+                            billNo: string | null;
+                            /** Format: date */
+                            onDate: string;
+                            to: string | null;
+                            reason: string | null;
+                            /** @enum {string} */
+                            status: "done" | "pending" | "rejected";
+                            by: string | null;
+                            decidedBy: string | null;
+                            decisionNote: string | null;
+                            createdAt: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inventory/staff": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Current staff to issue to or make custodian */
+        get: {
+            parameters: {
+                query?: {
+                    q?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                detail: string | null;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inventory/assets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The asset register */
+        get: {
+            parameters: {
+                query?: {
+                    q?: string;
+                    status?: "in_use" | "disposal_pending" | "disposed";
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                /** Format: uuid */
+                                id: string;
+                                tag: string;
+                                name: string;
+                                category: string | null;
+                                location: string | null;
+                                custodian: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                } | null;
+                                /** @enum {string} */
+                                condition: "new" | "good" | "fair" | "poor" | "broken";
+                                purchasedOn: string | null;
+                                pricePaise: number | null;
+                                supplier: string | null;
+                                billNo: string | null;
+                                notes: string | null;
+                                /** @enum {string} */
+                                status: "in_use" | "disposal_pending" | "disposed";
+                                disposeReason: string | null;
+                                disposedOn: string | null;
+                                decisionNote: string | null;
+                            }[];
+                            counts: {
+                                inUse: number;
+                                pending: number;
+                                disposed: number;
+                            };
+                            canManage: boolean;
+                            canApprove: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Add an asset */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        tag?: string | null;
+                        name: string;
+                        category?: string | null;
+                        location?: string | null;
+                        custodianStaffId?: string | null;
+                        /**
+                         * @default good
+                         * @enum {string}
+                         */
+                        condition?: "new" | "good" | "fair" | "poor" | "broken";
+                        purchasedOn?: string | null;
+                        pricePaise?: number | null;
+                        supplier?: string | null;
+                        billNo?: string | null;
+                        notes?: string | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            tag: string;
+                            name: string;
+                            category: string | null;
+                            location: string | null;
+                            custodian: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                            } | null;
+                            /** @enum {string} */
+                            condition: "new" | "good" | "fair" | "poor" | "broken";
+                            purchasedOn: string | null;
+                            pricePaise: number | null;
+                            supplier: string | null;
+                            billNo: string | null;
+                            notes: string | null;
+                            /** @enum {string} */
+                            status: "in_use" | "disposal_pending" | "disposed";
+                            disposeReason: string | null;
+                            disposedOn: string | null;
+                            decisionNote: string | null;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inventory/assets/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Move, custodian, condition */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        name: string;
+                        category?: string | null;
+                        location?: string | null;
+                        custodianStaffId?: string | null;
+                        /**
+                         * @default good
+                         * @enum {string}
+                         */
+                        condition?: "new" | "good" | "fair" | "poor" | "broken";
+                        purchasedOn?: string | null;
+                        pricePaise?: number | null;
+                        supplier?: string | null;
+                        billNo?: string | null;
+                        notes?: string | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            tag: string;
+                            name: string;
+                            category: string | null;
+                            location: string | null;
+                            custodian: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                            } | null;
+                            /** @enum {string} */
+                            condition: "new" | "good" | "fair" | "poor" | "broken";
+                            purchasedOn: string | null;
+                            pricePaise: number | null;
+                            supplier: string | null;
+                            billNo: string | null;
+                            notes: string | null;
+                            /** @enum {string} */
+                            status: "in_use" | "disposal_pending" | "disposed";
+                            disposeReason: string | null;
+                            disposedOn: string | null;
+                            decisionNote: string | null;
+                        };
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inventory/assets/{id}/dispose": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ask to dispose of an asset */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        reason: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            tag: string;
+                            name: string;
+                            category: string | null;
+                            location: string | null;
+                            custodian: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                            } | null;
+                            /** @enum {string} */
+                            condition: "new" | "good" | "fair" | "poor" | "broken";
+                            purchasedOn: string | null;
+                            pricePaise: number | null;
+                            supplier: string | null;
+                            billNo: string | null;
+                            notes: string | null;
+                            /** @enum {string} */
+                            status: "in_use" | "disposal_pending" | "disposed";
+                            disposeReason: string | null;
+                            disposedOn: string | null;
+                            decisionNote: string | null;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inventory/assets/{id}/decide": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Approve or refuse a disposal */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        decision: "approve" | "reject";
+                        note?: string | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            tag: string;
+                            name: string;
+                            category: string | null;
+                            location: string | null;
+                            custodian: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                            } | null;
+                            /** @enum {string} */
+                            condition: "new" | "good" | "fair" | "poor" | "broken";
+                            purchasedOn: string | null;
+                            pricePaise: number | null;
+                            supplier: string | null;
+                            billNo: string | null;
+                            notes: string | null;
+                            /** @enum {string} */
+                            status: "in_use" | "disposal_pending" | "disposed";
+                            disposeReason: string | null;
+                            disposedOn: string | null;
+                            decisionNote: string | null;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {

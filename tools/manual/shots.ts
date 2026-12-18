@@ -318,6 +318,9 @@ const SHOTS: Shot[] = [
   { name: 'hostel-rooms', who: 'warden', path: () => '/hostel', height: 1100 },
   { name: 'hostel-rollcall', who: 'warden', path: () => '/hostel/roll-call' },
   { name: 'hostel-outings', who: 'warden', path: () => '/hostel/outings' },
+  { name: 'inventory-store', who: 'store', path: () => '/inventory' },
+  { name: 'inventory-writeoffs', who: 'principal', path: () => '/inventory/write-offs' },
+  { name: 'inventory-assets', who: 'store', path: () => '/inventory/assets' },
   {
     name: 'parent-library-books',
     who: 'parent',

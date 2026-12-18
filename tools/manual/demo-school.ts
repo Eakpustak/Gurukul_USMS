@@ -41,6 +41,7 @@ export const DEMO_USERS = {
   nurse: 'nurse@demo.school',
   librarian: 'librarian@demo.school',
   warden: 'warden@demo.school',
+  store: 'store@demo.school',
 } as const;
 type Who = keyof typeof DEMO_USERS;
 
@@ -215,6 +216,7 @@ export async function seedDemoSchool(databaseUrl: string, filesDir: string) {
       ['nurse', 'Lata Mohanty', 'school_nurse'],
       ['librarian', 'Rekha Dash', 'librarian'],
       ['warden', 'Bijay Swain', 'warden'],
+      ['store', 'Gopal Rout', 'store_keeper'],
     ];
     await tenant.run(school.id, async () => {
       for (const [k, name, role] of people) {
@@ -2070,6 +2072,130 @@ export async function seedDemoSchool(databaseUrl: string, filesDir: string) {
           }),
         );
       }
+    });
+
+    // Inventory (slices 1–3): store items with purchases and issues, a count short of the
+    // books waiting for the principal, and the asset register with one disposal to decide.
+    await soft('inventory', async () => {
+      const ago = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString().slice(0, 10);
+      const items: Array<[string, string, string, number, number, number, string]> = [
+        // name, unit, category, reorder level, bought, price (₹), supplier
+        ['Chalk (white)', 'box', 'Stationery', 10, 40, 45, 'Utkal Stationers'],
+        ['Whiteboard marker', 'piece', 'Stationery', 20, 60, 35, 'Utkal Stationers'],
+        ['A4 paper', 'ream', 'Stationery', 15, 30, 290, 'Utkal Stationers'],
+        ['Floor cleaner', 'litre', 'Housekeeping', 10, 25, 120, 'Kalinga Traders'],
+        ['Hand wash', 'litre', 'Housekeeping', 8, 12, 150, 'Kalinga Traders'],
+        ['Test tubes', 'piece', 'Science lab', 30, 100, 18, 'Odisha Scientific'],
+      ];
+      for (const [name, unit, category, reorderLevel] of items)
+        await api('store', 'POST', '/inventory/items', { name, unit, category, reorderLevel });
+      const list = (await api('store', 'GET', '/inventory/items')).data as Array<{
+        id: string;
+        name: string;
+      }>;
+      const item = (n: string) => list.find((i) => i.name === n)!.id;
+      for (const [name, , , , qty, rupees, supplier] of items)
+        await api('store', 'POST', '/inventory/stock-in', {
+          itemId: item(name),
+          qty,
+          unitPricePaise: rupees * 100,
+          supplier,
+          billNo: `B-${String(4100 + qty)}`,
+          onDate: ago(20),
+        });
+      const issue = (
+        name: string,
+        qty: number,
+        to: { toStaffId?: string; toPlace?: string },
+        d: number,
+      ) =>
+        api('store', 'POST', '/inventory/issue', {
+          itemId: item(name),
+          qty,
+          ...to,
+          onDate: ago(d),
+        });
+      await issue('Chalk (white)', 12, { toStaffId: staffIds.Kavya! }, 12);
+      await issue('Chalk (white)', 10, { toStaffId: staffIds.Meena! }, 6);
+      await issue('Whiteboard marker', 44, { toPlace: 'Staff room' }, 9);
+      await issue('A4 paper', 18, { toPlace: 'Office' }, 4);
+      await issue('Floor cleaner', 9, { toPlace: 'Housekeeping' }, 3);
+      await issue('Hand wash', 6, { toPlace: 'Junior block washrooms' }, 2);
+      await issue('Test tubes', 20, { toStaffId: staffIds.Ravi! }, 5);
+      // Stock-take: five test tubes broken in the lab, waiting for the principal.
+      await api('store', 'POST', '/inventory/count', {
+        itemId: item('Test tubes'),
+        counted: 75,
+        reason: 'Five broken during the Class 9 practical',
+      });
+
+      const assets: Array<Record<string, unknown>> = [
+        {
+          name: 'Desktop computer',
+          category: 'Computers',
+          location: 'Computer lab',
+          custodianStaffId: staffIds.Amit,
+          condition: 'good',
+          purchasedOn: ago(400),
+          pricePaise: 4_250_000,
+          supplier: 'Infotech Bhubaneswar',
+          billNo: 'IT/2291',
+        },
+        {
+          name: 'Desktop computer',
+          category: 'Computers',
+          location: 'Computer lab',
+          custodianStaffId: staffIds.Amit,
+          condition: 'good',
+          purchasedOn: ago(400),
+          pricePaise: 4_250_000,
+          supplier: 'Infotech Bhubaneswar',
+          billNo: 'IT/2291',
+        },
+        {
+          name: 'Projector',
+          category: 'AV',
+          location: 'Room 8A',
+          custodianStaffId: staffIds.Kavya,
+          condition: 'new',
+          purchasedOn: ago(60),
+          pricePaise: 3_800_000,
+          supplier: 'Infotech Bhubaneswar',
+          billNo: 'IT/2417',
+        },
+        {
+          name: 'Steel almirah',
+          category: 'Furniture',
+          location: 'Office',
+          condition: 'fair',
+          purchasedOn: ago(1500),
+          pricePaise: 1_450_000,
+        },
+        {
+          name: 'Microscope',
+          category: 'Science lab',
+          location: 'Science lab',
+          custodianStaffId: staffIds.Ravi,
+          condition: 'good',
+          purchasedOn: ago(900),
+          pricePaise: 1_200_000,
+          supplier: 'Odisha Scientific',
+        },
+        {
+          name: 'Printer',
+          category: 'Computers',
+          location: 'Office',
+          condition: 'broken',
+          purchasedOn: ago(2200),
+          pricePaise: 1_800_000,
+          notes: 'Paper feed broken; not worth repairing',
+        },
+      ];
+      const made: Array<{ id: string }> = [];
+      for (const a of assets) made.push(await api('store', 'POST', '/inventory/assets', a));
+      await api('store', 'POST', `/inventory/assets/${made[5]!.id}/dispose`, {
+        reason: 'Beyond repair; the service centre quoted more than a new one',
+      });
     });
 
     // Let after-commit work (notifications) finish.

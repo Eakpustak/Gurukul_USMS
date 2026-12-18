@@ -41,6 +41,7 @@ export const ROLE_KEYS = [
   'school_nurse',
   'librarian',
   'warden',
+  'store_keeper',
   'parent',
   'student',
 ] as const;
@@ -78,6 +79,7 @@ import { DIARY_PERMISSIONS } from './schemas/diary.js';
 import { STAFF_LEAVE_PERMISSIONS } from './schemas/leave.js';
 import { HEALTH_PERMISSIONS } from './schemas/health.js';
 import { HOSTEL_PERMISSIONS } from './schemas/hostel.js';
+import { INVENTORY_PERMISSIONS } from './schemas/inventory.js';
 
 const all = (permission: string) => ({ permission, scope: 'all' as const });
 const ownRecord = (permission: string) => ({ permission, scope: 'own-record' as const });
@@ -163,6 +165,9 @@ export const SYSTEM_ROLES: readonly SystemRoleSeed[] = [
       all(HOSTEL_PERMISSIONS.stayManage),
       all(HOSTEL_PERMISSIONS.rollCallRead),
       all(HOSTEL_PERMISSIONS.rollCallAlert),
+      all(INVENTORY_PERMISSIONS.stockRead),
+      all(INVENTORY_PERMISSIONS.writeOffApprove),
+      all(INVENTORY_PERMISSIONS.assetRead),
       all(HOSTEL_PERMISSIONS.outingRead),
       all(HOSTEL_PERMISSIONS.outingApprove),
       all(LIBRARY_PERMISSIONS.manage),
@@ -262,6 +267,7 @@ export const SYSTEM_ROLES: readonly SystemRoleSeed[] = [
       all(HOSTEL_PERMISSIONS.setupRead),
       all(HOSTEL_PERMISSIONS.stayRead),
       all(HOSTEL_PERMISSIONS.outingRead),
+      all(INVENTORY_PERMISSIONS.assetRead),
       all(LIBRARY_PERMISSIONS.manage),
       all(DIARY_PERMISSIONS.read),
       all(DIARY_PERMISSIONS.write),
@@ -297,6 +303,8 @@ export const SYSTEM_ROLES: readonly SystemRoleSeed[] = [
     name: 'Accountant',
     description: 'Fees, payments, payroll, expenses, finance reports.',
     grants: [
+      all(INVENTORY_PERMISSIONS.stockRead),
+      all(INVENTORY_PERMISSIONS.assetRead),
       all(HOSTEL_PERMISSIONS.setupRead),
       all(HOSTEL_PERMISSIONS.feeManage),
       all(HOSTEL_PERMISSIONS.stayRead),
@@ -403,6 +411,22 @@ export const SYSTEM_ROLES: readonly SystemRoleSeed[] = [
       all(DATA_TOOLS_PERMISSIONS.importCreate),
       all(DATA_TOOLS_PERMISSIONS.importCommit),
       all(DATA_TOOLS_PERMISSIONS.jobRead),
+      ownRecord(STAFF_LEAVE_PERMISSIONS.read),
+      ownRecord(STAFF_LEAVE_PERMISSIONS.apply),
+    ],
+  },
+  {
+    key: 'store_keeper',
+    name: 'Store keeper',
+    description: 'The school store: stock in and out, counts, the asset register.',
+    grants: [
+      all(CORE_PERMISSIONS.calendarRead),
+      all(COMMUNICATION_PERMISSIONS.noticeRead),
+      all(EVENTS_PERMISSIONS.read),
+      all(INVENTORY_PERMISSIONS.stockRead),
+      all(INVENTORY_PERMISSIONS.stockManage),
+      all(INVENTORY_PERMISSIONS.assetRead),
+      all(INVENTORY_PERMISSIONS.assetManage),
       ownRecord(STAFF_LEAVE_PERMISSIONS.read),
       ownRecord(STAFF_LEAVE_PERMISSIONS.apply),
     ],
