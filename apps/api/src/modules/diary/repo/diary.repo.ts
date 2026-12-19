@@ -8,6 +8,10 @@ const full = {
     orderBy: [{ createdAt: 'asc' }],
   },
 } satisfies Prisma.DiaryPageInclude;
+const noteWith = {
+  student: { select: { firstName: true, lastName: true } },
+  subject: { select: { name: true } },
+} satisfies Prisma.DiaryNoteInclude;
 export type PageRow = Prisma.DiaryPageGetPayload<{ include: typeof full }>;
 export type LineRow = PageRow['lines'][number];
 
@@ -16,6 +20,35 @@ export const fromDbDate = (d: Date) => d.toISOString().slice(0, 10);
 
 /** dia_pages + dia_lines + dia_line_revisions (diary.md §5). */
 export const diaryRepo = {
+  /** Notes of a section for a day, oldest first, with the child's name and subject. */
+  notes(db: Db | Tx, sectionId: string, date: string) {
+    return db.diaryNote.findMany({
+      where: { sectionId, date: toDbDate(date), removedAt: null },
+      include: noteWith,
+      orderBy: { createdAt: 'asc' },
+    });
+  },
+  /** A child's own notes from a day on, newest first. */
+  childNotes(db: Db | Tx, studentId: string, from: string) {
+    return db.diaryNote.findMany({
+      where: { studentId, date: { gte: toDbDate(from) }, removedAt: null },
+      include: noteWith,
+      orderBy: [{ date: 'desc' }, { createdAt: 'desc' }],
+    });
+  },
+  note(db: Db | Tx, id: string) {
+    return db.diaryNote.findUnique({ where: { id }, include: noteWith });
+  },
+  addNote(tx: Tx, data: Prisma.DiaryNoteUncheckedCreateInput) {
+    return tx.diaryNote.create({ data });
+  },
+  removeNote(tx: Tx, id: string, removedBy: string | null) {
+    return tx.diaryNote.updateMany({
+      where: { id, removedAt: null },
+      data: { removedAt: new Date(), removedBy },
+    });
+  },
+
   page(db: Db | Tx, sectionId: string, date: string) {
     return db.diaryPage.findFirst({ where: { sectionId, date: toDbDate(date) }, include: full });
   },

@@ -18,9 +18,11 @@ import type {
 import { scopeFor } from '../../../platform/auth/scopes.js';
 import { AppError, errors } from '../../../platform/errors/index.js';
 import { getSectionPlacement, listYearClasses } from '../../academics/index.js';
+import { publishedExams } from '../../exams/index.js';
 import { notify } from '../../core-notifications/index.js';
 import { staffRoles, usersHolding } from '../../core-rbac/index.js';
 import { academicYearOn, holidaysBetween } from '../../core-settings/index.js';
+import { coversTakenBy } from '../../timetable/index.js';
 import { childSections, parentsInSections } from '../../students/index.js';
 import { eventsRepo, fromDbDate, toDbDate, type EventRow } from '../repo/events.repo.js';
 
@@ -52,6 +54,15 @@ const when = (e: EventRow) => {
   const t = fromDbDate(e.endDate);
   return `${day(s)}${t !== s ? ` – ${day(t)}` : ''}${e.startTime ? `, ${e.startTime}` : ''}`;
 };
+
+const shortFmt = new Intl.DateTimeFormat('en-IN', {
+  day: 'numeric',
+  month: 'short',
+  timeZone: 'UTC',
+});
+const short = (iso: string) => shortFmt.format(new Date(`${iso}T00:00:00Z`));
+const span = (dates: string[]) =>
+  dates[0] === dates.at(-1) ? short(dates[0]!) : `${short(dates[0]!)} – ${short(dates.at(-1)!)}`;
 
 /** What the audit log keeps: dates, kind and audience; never the description. */
 const auditShape = (e: EventRow) => ({
@@ -106,6 +117,7 @@ export function eventsService(ctx: PlatformContext) {
 
   const shape = (e: EventRow, names: Map<string, string>): SchoolEvent => ({
     id: e.id,
+    source: 'event',
     title: e.title,
     description: e.description,
     location: e.location,
@@ -121,6 +133,73 @@ export function eventsService(ctx: PlatformContext) {
     updatedAt: e.updatedAt.toISOString(),
   });
   const one = async (e: EventRow) => shape(e, await labels(e.audienceSections));
+
+  /**
+   * Published date sheets as events (exams.md §13 (32)): staff see each class's days; parents
+   * the papers of their own children's classes. Nothing is copied, so a change shows at once.
+   */
+  async function examEvents(from: string, to: string, mine?: string[]): Promise<SchoolEvent[]> {
+    if (!ctx.registry.isEnabled('exams')) return [];
+    return (await publishedExams(ctx.db, from, to)).flatMap((e): SchoolEvent[] => {
+      const classes = e.classes
+        .map((c) => ({
+          ...c,
+          sections: mine ? c.sections.filter((s) => mine.includes(s.id)) : c.sections,
+        }))
+        .filter((c) => !mine || c.sections.length);
+      const dates = classes.flatMap((c) => c.papers.map((p) => p.date)).sort();
+      if (!dates.length || dates[0]! > to || dates.at(-1)! < from) return [];
+      const lines = classes.flatMap((c) =>
+        mine
+          ? c.papers.map(
+              (p) =>
+                `${classes.length > 1 ? `${c.label} · ` : ''}${short(p.date)}${p.startTime ? `, ${p.startTime}` : ''} · ${p.subjectName}`,
+            )
+          : [
+              `${c.label} · ${span(c.papers.map((p) => p.date))} · ${c.papers.length} ${c.papers.length === 1 ? 'paper' : 'papers'}`,
+            ],
+      );
+      return [
+        {
+          id: e.id,
+          source: 'exam',
+          title: e.name,
+          description: lines.join('\n'),
+          location: null,
+          category: 'exam',
+          audience: 'sections',
+          audienceSections: classes.flatMap((c) =>
+            c.sections.map((s) => ({ sectionId: s.id, label: `${c.label} · ${s.name}` })),
+          ),
+          startDate: dates[0]!,
+          endDate: dates.at(-1)!,
+          startTime: null,
+          endTime: null,
+          updatedAt: e.updatedAt,
+        },
+      ];
+    });
+  }
+
+  /** The caller's own substitutions (timetable.md §13 (13)); nobody else sees them here. */
+  async function myCovers(who: Principal, from: string, to: string): Promise<SchoolEvent[]> {
+    if (!ctx.registry.isEnabled('timetable')) return [];
+    return (await coversTakenBy(ctx.db, who.userId, from, to)).map((c) => ({
+      id: c.id,
+      source: 'substitution',
+      title: `Substitution: ${c.subjectName}, ${c.sections.join(' + ')}`,
+      description: c.periodName,
+      location: null,
+      category: 'other',
+      audience: 'staff',
+      audienceSections: [],
+      startDate: c.date,
+      endDate: c.date,
+      startTime: c.start,
+      endTime: c.end,
+      updatedAt: c.updatedAt,
+    }));
+  }
 
   /** Sections of the current year by class. */
   async function currentClasses() {
@@ -194,9 +273,11 @@ export function eventsService(ctx: PlatformContext) {
       // Both given: the query schema caps the range; one given: a 31-day window.
       const to = q.to ?? addDays(from, DEFAULT_DAYS);
       const parentOf = staffView(who) ? undefined : await childSections(ctx.db, who.userId);
-      const [events, holidays] = await Promise.all([
+      const [events, holidays, exams, covers] = await Promise.all([
         eventsRepo.between(ctx.db, from, to, parentOf),
         holidaysBetween(ctx.db, from, to),
+        examEvents(from, to, parentOf),
+        parentOf ? [] : myCovers(who, from, to),
       ]);
       // Parents only learn the labels of their own children's sections.
       const names = await labels(
@@ -208,7 +289,11 @@ export function eventsService(ctx: PlatformContext) {
         from,
         to,
         today,
-        events: events.map((e) => shape(e, names)),
+        events: [...events.map((e) => shape(e, names)), ...exams, ...covers].sort(
+          (a, b) =>
+            a.startDate.localeCompare(b.startDate) ||
+            (a.startTime ?? '').localeCompare(b.startTime ?? ''),
+        ),
         holidays,
         canManage: scopeFor(who, P.manage) !== null,
       };

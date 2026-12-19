@@ -236,10 +236,16 @@ None yet. Nav: **Exams** (`/exams`). ⌘K: **Exams and date sheets**, **Exam res
 27. **Cards and sheets show the paper total**; parts are for marks entry.
 28. **Set per paper on the date sheet**: 2–4 named parts adding up to the paper's max; the split is fixed once marks are entered (names can change).
 
+Date sheet and calendar (issues #36, #37 and #38, 2026-12-19):
+
+29. **Closed days are refused.** A paper can't be put on a weekly off or holiday. Only the principal (`exams:datesheet:override`) can, with a reason that is kept on the paper and in the audit log. A paper already on that day can stay; a day closed later shows as a warning.
+30. **Publish the date sheet.** Until then only staff see it. Publishing (office or principal) tells the class teachers and the parents of classes with papers. Exams that had papers before this change count as published.
+31. **Rescheduling.** A published date sheet can still change; a class whose days or times change is told again. There is no unpublishing.
+32. **In Events by itself.** A published exam shows in Events from its first to its last paper: staff see each class's days, parents the papers of their own children's classes. Nothing is copied, so a change shows at once (public API `publishedExams`). Parents' hall tickets need a published date sheet too.
+
 Still open (before the slices that need them):
 
 1. **Report card**: layout per board, bilingual (PRD §12 Q4) (attendance, rank, remarks and signatures decided in (14)–(17); co-scholastic in (18)–(20)).
-2. **Parents**: see the date sheet as soon as it's set, or only results after publishing (decided: results after publishing)?
 
 ## 14. Changelog
 
@@ -253,3 +259,4 @@ Still open (before the slices that need them):
 - 0.8.0 — slice 8: co-scholastic areas with their own grades per class, class teacher grading per result, printed on the report card.
 - 0.9.0 — slice 9: hall tickets (two to a page, photo, school instructions, principal signature), parent download behind `exams.parent_hall_tickets`.
 - 0.10.0 — slice 10: paper parts (2–4 per paper on the date sheet, marks per part with codes, paper mark worked out from the parts).
+- 0.11.0 — closed days need the principal, publishing the date sheet, exams in Events, fill start time and minutes for every subject, dd/mm/yyyy dates.

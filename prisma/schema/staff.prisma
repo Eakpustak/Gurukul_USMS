@@ -43,6 +43,7 @@ model Staff {
   assignments   StaffAssignment[]
   ttLessons     TtLesson[]
   ttCoversAway  TtCover[]         @relation("TtCoverAbsent")
+  ttAway TtAway[]
   ttCoversTaken TtCover[]         @relation("TtCoverSubstitute")
   staffLeaves   StaffLeave[]
 

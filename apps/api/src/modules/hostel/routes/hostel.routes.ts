@@ -32,12 +32,14 @@ import type { PlatformContext } from '../../../platform/context.js';
 import { errors } from '../../../platform/errors/index.js';
 import { auditMeta } from '../../../platform/http/meta.js';
 import { nightsService } from '../services/nights.service.js';
+import { hostelPersonalData } from '../repo/personal-data.js';
 import { setupService } from '../services/setup.service.js';
 import { staysService } from '../services/stays.service.js';
 
 /** Hostel (hostel.md §6): rooms and beds, stays, night roll-call, outings, parent card. */
 export async function hostelRoutes(app: FastifyInstance, ctx: PlatformContext) {
   const r = app.withTypeProvider<ZodTypeProvider>();
+  ctx.personalData.register(hostelPersonalData);
   const setup = setupService(ctx);
   const stays = staysService(ctx);
   const nights = nightsService(ctx);

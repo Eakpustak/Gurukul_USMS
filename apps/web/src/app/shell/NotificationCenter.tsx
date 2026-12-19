@@ -1,3 +1,4 @@
+import { t } from '../../lib/i18n';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { Popover } from 'radix-ui';
 import { Bell } from 'lucide-react';
@@ -46,7 +47,7 @@ export function NotificationCenter() {
           variant="ghost"
           size="icon"
           className="relative"
-          aria-label={unread ? `Notifications, ${unread} unread` : 'Notifications'}
+          aria-label={unread ? t('Notifications, {n} unread', { n: unread }) : t('Notifications')}
         >
           <Bell />
           {unread ? (
@@ -66,9 +67,9 @@ export function NotificationCenter() {
           className="z-50 flex w-[min(92vw,380px)] flex-col rounded-[var(--radius-card)] bg-surface-1 shadow-pop animate-rise motion-reduce:animate-none"
         >
           <div className="flex items-center gap-1 border-b border-border px-2 py-2">
-            <div role="tablist" aria-label="Notifications" className="flex flex-1 gap-1">
+            <div role="tablist" aria-label={t('Notifications')} className="flex flex-1 gap-1">
               <TabButton active={tab === 'mine'} onClick={() => setTab('mine')}>
-                For you
+                {t('For you')}
                 {unread ? (
                   <span className="rounded-full bg-brand/15 px-1.5 text-[0.786rem] font-semibold text-brand-text">
                     {unread}
@@ -135,7 +136,7 @@ function MarkAllRead() {
       disabled={all.isPending}
       className="px-2 text-xs text-muted hover:text-text disabled:opacity-50"
     >
-      Mark all read
+      {t('Mark all read')}
     </button>
   );
 }
@@ -170,7 +171,7 @@ function MyNotifications({
         </div>
       ) : rows.length === 0 ? (
         <p className="px-3 py-8 text-center text-sm text-muted">
-          You’re all caught up. Things that need you will show up here.
+          {t('You’re all caught up. Things that need you will show up here.')}
         </p>
       ) : (
         <ol className="flex flex-col">
@@ -194,7 +195,7 @@ function MyNotifications({
                 </div>
                 {!n.readAt ? (
                   <span className="mt-1.5 size-2 shrink-0 rounded-full bg-brand">
-                    <span className="sr-only">Unread</span>
+                    <span className="sr-only">{t('Unread')}</span>
                   </span>
                 ) : null}
               </button>

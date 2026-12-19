@@ -210,7 +210,7 @@ export function ResourceDialog({
       <DialogContent
         variant="sheet"
         className="sm:max-w-2xl"
-        title={resource ? 'Change material' : 'Add to the library'}
+        title={resource ? 'Change material' : 'Add study material'}
         description={
           resource
             ? resource.status === 'draft'

@@ -24,6 +24,7 @@ import {
 } from '@usms/ui';
 import { useCan, useFlag } from '../../../lib/bootstrap';
 import { formatDate, formatIst, timeAgo } from '../../../lib/format';
+import { t } from '../../../lib/i18n';
 import {
   useMessageChannels,
   useMarkNoticeRead,
@@ -58,13 +59,13 @@ export default function NoticePage() {
         to={LIST}
         className="flex w-fit items-center gap-1.5 text-sm text-muted hover:text-text"
       >
-        <ArrowLeft className="size-4" /> Notices
+        <ArrowLeft className="size-4" /> {t('Notices')}
       </Link>
       {q.isError ? (
         (q.error as { status?: number }).status === 404 ? (
           <Card>
-            <EmptyState icon={<Megaphone />} title="Notice not found">
-              It may have been archived, or it isn't addressed to you.
+            <EmptyState icon={<Megaphone />} title={t('Notice not found')}>
+              {t('It may have been archived, or it isn’t addressed to you.')}
             </EmptyState>
           </Card>
         ) : (
@@ -91,13 +92,13 @@ function NoticeView({ n }: { n: Notice }) {
       <article className="flex max-w-3xl flex-col gap-4">
         <div className="flex flex-wrap items-center gap-2">
           {n.status === 'draft' ? <Badge tone="warning">Draft</Badge> : null}
-          {n.status === 'archived' ? <Badge>Archived</Badge> : null}
+          {n.status === 'archived' ? <Badge>{t('Archived')}</Badge> : null}
           {n.pinned ? (
             <Badge tone="brand">
-              <Pin /> Pinned
+              <Pin /> {t('Pinned')}
             </Badge>
           ) : null}
-          {n.expired && n.status === 'published' ? <Badge>Expired</Badge> : null}
+          {n.expired && n.status === 'published' ? <Badge>{t('Expired')}</Badge> : null}
         </div>
         <h1 className="text-[2rem] font-semibold leading-tight">{n.title}</h1>
         <p className="text-sm text-muted">
@@ -112,7 +113,7 @@ function NoticeView({ n }: { n: Notice }) {
             `Not published · edited ${timeAgo(n.updatedAt)}`
           )}
           {n.canManage ? ` · For ${audience}` : ''}
-          {n.expiresOn ? ` · Shown until ${formatDate(n.expiresOn)}` : ''}
+          {n.expiresOn ? ` · ${t('Shown until {date}', { date: formatDate(n.expiresOn) })}` : ''}
         </p>
         <Card className="p-5 sm:p-6">
           <div className="whitespace-pre-wrap break-words text-[1.071rem] leading-relaxed">

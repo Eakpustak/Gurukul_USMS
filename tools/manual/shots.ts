@@ -184,7 +184,7 @@ const SHOTS: Shot[] = [
     path: (c) => `/homework?section=${c.ids.s8A}`,
     height: 1200,
     act: () =>
-      `await clickFirst('[aria-label="Change Exercise 4.2, questions 1–10"]'); await wait(700); await click('Link from the library'); await wait(900);`,
+      `await clickFirst('[aria-label="Change Exercise 4.2, questions 1–10"]'); await wait(700); await click('Link study material'); await wait(900);`,
   },
   {
     name: 'parent-hand-in',
@@ -503,9 +503,10 @@ class Page {
     });
   }
   static async open(): Promise<Page> {
-    const t = (await (
-      await fetch(`http://127.0.0.1:${CDP_PORT}/json/new?about:blank`, { method: 'PUT' })
-    ).json()) as {
+    const url = `http://127.0.0.1:${CDP_PORT}/json/new?about:blank`; // Chrome on this computer
+    // nosemgrep: typescript.react.security.react-insecure-request.react-insecure-request
+    const res = await fetch(url, { method: 'PUT' });
+    const t = (await res.json()) as {
       webSocketDebuggerUrl: string;
     };
     const ws = new WebSocket(t.webSocketDebuggerUrl);

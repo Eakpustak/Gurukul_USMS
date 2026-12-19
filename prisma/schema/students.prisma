@@ -69,6 +69,7 @@ model Student {
 
   homeworkHandIns HomeworkHandIn[]
   diaryAcks       DiaryAck[]
+  diaryNotes DiaryNote[]
 
   @@unique([schoolId, admissionNo])
   @@unique([schoolId, apaarId])

@@ -50,7 +50,8 @@ const told = (userId: string, type: string) => t.db.notification.count({ where: 
 
 beforeAll(async () => {
   t = await createTestApp();
-  for (const m of ['academics', 'staff', 'timetable', 'leave']) await setModule(t, m, true);
+  for (const m of ['academics', 'staff', 'timetable', 'leave', 'events'])
+    await setModule(t, m, true);
   await resetSchoolData(t.db);
   await t.db.staff.deleteMany();
   await t.db.notification.deleteMany({ where: { type: { startsWith: 'timetable.cover' } } });
@@ -228,6 +229,14 @@ describe('timetable: substitutes (slice 5)', () => {
     ]);
     const mine = await ok(api('GET', '/timetable/cover/mine', tok.Asha));
     expect(mine.data).toEqual([expect.objectContaining({ date: MON, periodName: 'P1' })]);
+    // On the substitute's own calendar too, and on nobody else's (issue #40).
+    const calendar = async (token: string) =>
+      (await ok(api('GET', `/events?from=${MON}&to=${MON}`, token))).events;
+    expect(await calendar(tok.Asha)).toEqual([
+      expect.objectContaining({ source: 'substitution', startDate: MON, startTime: '08:00' }),
+    ]);
+    expect(await calendar(tok.Ravi)).toEqual([]);
+    expect(await calendar(office)).toEqual([]);
     expect((await ok(api('GET', '/timetable/cover/mine', tok.Ravi))).data).toEqual([]);
     const meena = await ok(api('GET', `/timetable/today?date=${MON}`, tok.Meena));
     expect(meena.coveredLessonIds).toEqual([lesson.meenaP1]);
@@ -253,9 +262,29 @@ describe('timetable: substitutes (slice 5)', () => {
   });
 
   it('covers any absence: a teacher at training is added by hand and then stays away all day', async () => {
-    const b = await ok(api('GET', `/timetable/cover?date=${MON}&staffIds=${staff.Ravi}`, office));
+    expect(
+      (await api('POST', '/timetable/cover/away', tok.Ravi, { date: MON, staffId: staff.Ravi }))
+        .statusCode,
+    ).toBe(403);
+    await ok(api('POST', '/timetable/cover/away', office, { date: MON, staffId: staff.Ravi }));
+    // Away from that moment, before any of their periods is covered (issue #40).
+    const before = await ok(
+      api('GET', `/timetable/cover/free?date=${MON}&lessonId=${lesson.meenaP2}`, office),
+    );
+    expect(names(before.data)).toEqual(['Gopal']);
+    expect(
+      (
+        await api('PUT', '/timetable/cover', office, {
+          date: MON,
+          lessonId: lesson.meenaP2,
+          substituteId: staff.Ravi,
+          reason: 'leave',
+        })
+      ).statusCode,
+    ).toBe(409);
+    const b = await ok(api('GET', `/timetable/cover?date=${MON}`, office));
     const ravi = b.away.find((a: { staff: { id: string } }) => a.staff.id === staff.Ravi);
-    expect(ravi).toMatchObject({ leave: null });
+    expect(ravi).toMatchObject({ leave: null, marked: true });
     expect(ravi.periods.map((p: { lessonId: string }) => p.lessonId)).toEqual([lesson.raviP1]);
     await ok(
       api('PUT', '/timetable/cover', office, {
@@ -270,12 +299,33 @@ describe('timetable: substitutes (slice 5)', () => {
       api('GET', `/timetable/cover/free?date=${MON}&lessonId=${lesson.meenaP2}`, office),
     );
     expect(names(p2.data)).toEqual(['Gopal']);
-    // Without the extra id, Ravi stays on the board because a period of his is covered.
+    // Taken off the away list, Ravi stays on the board because a period of theirs is covered.
+    await ok(api('DELETE', `/timetable/cover/away/${MON}/${staff.Ravi}`, office));
     const again = await ok(api('GET', `/timetable/cover?date=${MON}`, office));
     expect(names(again.away.map((a: { staff: { name: string } }) => a.staff))).toEqual([
       'Meena',
       'Ravi',
     ]);
+  });
+
+  it('a substitute marked away loses those periods that day and is told', async () => {
+    const day = addDays(MON, 7);
+    const put = (substituteId: string) =>
+      api('PUT', '/timetable/cover', office, {
+        date: day,
+        lessonId: lesson.meenaP1,
+        substituteId,
+        reason: 'training',
+      });
+    await ok(put(staff.Asha));
+    const removed = await told(uid.Asha, 'timetable.cover.removed');
+    const r = await ok(
+      api('POST', '/timetable/cover/away', office, { date: day, staffId: staff.Asha }),
+    );
+    expect(r.freed).toBe(1);
+    expect(await told(uid.Asha, 'timetable.cover.removed')).toBe(removed + 1);
+    expect((await put(staff.Asha)).statusCode).toBe(409);
+    expect(await t.db.ttCover.count({ where: { date: new Date(`${day}T00:00:00Z`) } })).toBe(0);
   });
 
   it('changing or removing a substitute tells them; the month report counts per teacher', async () => {
@@ -287,8 +337,9 @@ describe('timetable: substitutes (slice 5)', () => {
         reason: 'leave',
       }),
     );
+    const before = await told(uid.Asha, 'timetable.cover.removed');
     await ok(api('DELETE', `/timetable/cover/${asha1}`, office));
-    expect(await told(uid.Asha, 'timetable.cover.removed')).toBe(1);
+    expect(await told(uid.Asha, 'timetable.cover.removed')).toBe(before + 1);
     expect((await api('DELETE', `/timetable/cover/${asha1}`, office)).statusCode).toBe(404);
 
     const r = await ok(api('GET', `/timetable/cover/report?month=${MON.slice(0, 7)}`, principal));

@@ -4,6 +4,7 @@ import {
   ATTENDANCE_STATUS_LABEL,
   CONSENT_STATE_LABEL,
   DIARY_LINE_KIND_LABEL,
+  EVENT_CATEGORY_LABEL,
   HEALTH_FIELD_LABEL,
   HOMEWORK_MARK_LABEL,
   HOSTEL_OUTING_KIND_LABEL,
@@ -34,10 +35,12 @@ for (const [file, code] of Object.entries(sources)) {
   if (file.endsWith('/lib/i18n.ts')) continue;
   for (const m of code.matchAll(/\bt\(\s*'((?:[^'\\]|\\.)*)'/g)) used.add(m[1]!);
 }
+for (const page of ['Dashboard', 'Notices', 'Events']) used.add(page);
 for (const labels of [
   ATTENDANCE_STATUS_LABEL,
   CONSENT_STATE_LABEL,
   DIARY_LINE_KIND_LABEL,
+  EVENT_CATEGORY_LABEL,
   HEALTH_FIELD_LABEL,
   HOMEWORK_MARK_LABEL,
   HOSTEL_OUTING_KIND_LABEL,

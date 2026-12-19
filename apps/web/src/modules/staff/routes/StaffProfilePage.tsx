@@ -1,3 +1,4 @@
+import { DEPARTMENTS } from '../suggestions';
 import { Link, useParams } from '@tanstack/react-router';
 import {
   ArrowLeft,
@@ -14,7 +15,7 @@ import {
   UserPlus,
 } from 'lucide-react';
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
-import { GENDER_LABEL, STAFF_PERMISSIONS, type StaffDetail } from '@usms/shared';
+import { GENDER_LABEL, STAFF_PERMISSIONS, type StaffDetail, DESIGNATIONS } from '@usms/shared';
 import {
   Avatar,
   Badge,
@@ -28,6 +29,7 @@ import {
   inputClass,
   Skeleton,
   toast,
+  SuggestInput,
 } from '@usms/ui';
 import { ApiError } from '../../../lib/api';
 import { useBootstrap, useCan } from '../../../lib/bootstrap';
@@ -693,16 +695,29 @@ function EditDialog({ s, open, onClose }: { s: StaffDetail; open: boolean; onClo
             {fields.map(([k, label, hint]) => (
               <div key={k} className={k === 'address' ? 'sm:col-span-3' : undefined}>
                 <Field label={label} hint={hint} error={errors[k]}>
-                  {(p) => (
-                    <Input
-                      {...p}
-                      type={
-                        k === 'dob' || k === 'joinedOn' ? 'date' : k === 'email' ? 'email' : 'text'
-                      }
-                      value={f[k]}
-                      onChange={(e) => setF((x) => ({ ...x, [k]: e.target.value }))}
-                    />
-                  )}
+                  {(p) =>
+                    k === 'designation' || k === 'department' ? (
+                      <SuggestInput
+                        {...p}
+                        options={k === 'designation' ? DESIGNATIONS : DEPARTMENTS}
+                        value={f[k]}
+                        onChange={(v) => setF((x) => ({ ...x, [k]: v }))}
+                      />
+                    ) : (
+                      <Input
+                        {...p}
+                        type={
+                          k === 'dob' || k === 'joinedOn'
+                            ? 'date'
+                            : k === 'email'
+                              ? 'email'
+                              : 'text'
+                        }
+                        value={f[k]}
+                        onChange={(e) => setF((x) => ({ ...x, [k]: e.target.value }))}
+                      />
+                    )
+                  }
                 </Field>
               </div>
             ))}

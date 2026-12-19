@@ -12,11 +12,23 @@ import {
   type PaperPart,
 } from '@usms/shared';
 import type { z } from 'zod';
-import type { AuditRequestMeta, PlatformContext, Principal } from '../../../platform/context.js';
+import type {
+  AuditRequestMeta,
+  PlatformContext,
+  Principal,
+  Tx,
+} from '../../../platform/context.js';
 import { scopeFor } from '../../../platform/auth/scopes.js';
 import { AppError, errors } from '../../../platform/errors/index.js';
 import { getClass, listYearClasses } from '../../academics/index.js';
-import { getAcademicYear, listAcademicYears } from '../../core-settings/index.js';
+import { notify } from '../../core-notifications/index.js';
+import {
+  getAcademicYear,
+  listAcademicYears,
+  schoolDay,
+  schoolDays,
+} from '../../core-settings/index.js';
+import { parentsInSections } from '../../students/index.js';
 import {
   examsRepo,
   fromDbDate,
@@ -42,6 +54,8 @@ const dayFmt = new Intl.DateTimeFormat('en-IN', {
   year: 'numeric',
   timeZone: 'UTC',
 });
+const nextDay = (iso: string) =>
+  new Date(Date.parse(`${iso}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
 const showDay = (d: string) => dayFmt.format(new Date(`${d}T00:00:00Z`));
 
 const paper = (p: PaperRow): ExamPaper => ({
@@ -53,11 +67,12 @@ const paper = (p: PaperRow): ExamPaper => ({
   maxMarks: p.maxMarks,
   passMarks: p.passMarks,
   parts: p.parts as PaperPart[],
+  closedDayReason: p.closedDayReason,
 });
 /** The split of a paper that marks depend on: how many parts and their max (not names). */
 const split = (parts: PaperPart[]) => parts.map((x) => x.maxMarks).join('+');
 /** What the audit log and the no-op check compare: one line per paper, by subject. */
-const sheetKey = (rows: Array<Omit<ExamPaper, 'id'>>) =>
+const sheetKey = (rows: Array<Omit<ExamPaper, 'id' | 'closedDayReason'>>) =>
   rows
     .map((p) => ({
       subjectId: p.subjectId,
@@ -102,6 +117,61 @@ export function examsService(ctx: PlatformContext) {
     return d >= y.startDate && d <= y.endDate;
   }
 
+  /** Days from `from` to `to` the school calendar closes, with why. */
+  async function closedDays(from: string, to: string) {
+    const open = new Set(await schoolDays(ctx.db, from, to));
+    const out: Array<{ date: string; why: string }> = [];
+    for (let d = from; d <= to; d = nextDay(d)) {
+      if (open.has(d)) continue;
+      const s = await schoolDay(ctx.db, d);
+      if (s.open) continue;
+      out.push({
+        date: d,
+        why: s.reason.kind === 'holiday' ? `Holiday: ${s.reason.title}` : 'Weekly off',
+      });
+    }
+    return out;
+  }
+
+  /**
+   * Tells a class's parents and class teachers about its published date sheet. Parents see the
+   * papers on the Events page, so the link is there only while that module is on.
+   */
+  async function announce(
+    tx: Tx,
+    exam: ExamRow,
+    cls: { label: string; sections: Array<{ id: string }> },
+    papers: Array<{ date: string }>,
+    change: boolean,
+    actorId: string | null,
+  ) {
+    const dates = papers.map((p) => p.date).sort();
+    if (!dates.length) return 0;
+    const sections = cls.sections.map((s) => s.id);
+    const teachers = [
+      ...new Set((await Promise.all(sections.map((s) => ctx.scopes.classTeachersOf(s)))).flat()),
+    ].filter((id) => id !== actorId);
+    const parents = (await parentsInSections(ctx.db, sections)).filter(
+      (id) => id !== actorId && !teachers.includes(id),
+    );
+    const span = `${showDay(dates[0]!)}${dates.length > 1 ? ` – ${showDay(dates.at(-1)!)}` : ''}`;
+    const message = {
+      type: 'exams.datesheet.published',
+      title: `${change ? 'Date sheet changed' : 'Date sheet'}: ${exam.name}`,
+      body: `${cls.label} · ${span} · ${dates.length} ${dates.length === 1 ? 'paper' : 'papers'}`,
+      data: { examId: exam.id },
+    };
+    const events = ctx.registry.isEnabled('events');
+    return (
+      (await notify(tx, { ...message, userIds: teachers, link: `/exams/${exam.id}` })) +
+      (await notify(tx, {
+        ...message,
+        userIds: parents,
+        link: events ? `/events?month=${dates[0]!.slice(0, 7)}` : null,
+      }))
+    );
+  }
+
   async function summarise(rows: ExamRow[]): Promise<Exam[]> {
     const papers = rows.length
       ? await examsRepo.papers(
@@ -120,6 +190,7 @@ export function examsService(ctx: PlatformContext) {
         endsOn: fromDbDate(e.endsOn),
         classes: new Set(mine.map((p) => p.classId)).size,
         papers: mine.length,
+        publishedAt: e.publishedAt?.toISOString() ?? null,
         updatedAt: e.updatedAt.toISOString(),
       };
     });
@@ -163,7 +234,9 @@ export function examsService(ctx: PlatformContext) {
           subjects: c.subjects,
           papers: papers.filter((p) => p.classId === c.id).map(paper),
         })),
+        closedDays: await closedDays(fromDbDate(e.startsOn), fromDbDate(e.endsOn)),
         canManage: canManage(who),
+        canOverrideClosed: scopeFor(who, P.closedDayOverride) !== null,
       };
     },
 
@@ -272,16 +345,65 @@ export function examsService(ctx: PlatformContext) {
       return { ok: true as const };
     },
 
-    /** Replace one class's date sheet. */
-    async putPapers(id: string, classId: string, body: PapersBody, meta: AuditRequestMeta) {
+    /** Publish the date sheet: staff and the classes' parents are told and see it in Events. */
+    async publish(id: string, meta: AuditRequestMeta): Promise<Exam> {
+      const before = await load(id);
+      const classes = await listYearClasses(ctx.db, before.academicYearId);
+      const e = await ctx.db.$transaction(async (tx) => {
+        await examsRepo.lockExam(tx, id);
+        const now = (await examsRepo.find(tx, id))!;
+        if (now.publishedAt) throw errors.conflict('This date sheet is already published.');
+        const papers = (await examsRepo.papers(tx, [id])).map((p) => ({
+          classId: p.classId,
+          date: fromDbDate(p.date),
+        }));
+        if (!papers.length) throw errors.conflict('Add papers before publishing the date sheet.');
+        const after = await examsRepo.update(tx, id, {
+          publishedAt: new Date(),
+          publishedBy: meta.actorId,
+        });
+        let told = 0;
+        for (const c of classes)
+          told += await announce(
+            tx,
+            after,
+            c,
+            papers.filter((p) => p.classId === c.id),
+            false,
+            meta.actorId,
+          );
+        await ctx.audit.record(tx, meta, {
+          action: 'exams.datesheet.publish',
+          entity: 'exam',
+          entityId: id,
+          after: { name: after.name, papers: papers.length, notified: told },
+        });
+        return after;
+      });
+      changed(id);
+      return one(e);
+    },
+
+    /**
+     * Replace one class's date sheet. A paper may be put on a closed day only by the principal,
+     * with a reason; one already there (or a day closed later) can stay. Changing the days or
+     * times of a published sheet tells the class.
+     */
+    async putPapers(
+      who: Principal,
+      id: string,
+      classId: string,
+      body: PapersBody,
+      meta: AuditRequestMeta,
+    ) {
       const e = await load(id);
       const cls = await getClass(ctx.db, classId);
       if (!cls || cls.yearId !== e.academicYearId) throw errors.notFound('Class');
-      const subjects = new Set(
-        (await listYearClasses(ctx.db, e.academicYearId))
-          .find((c) => c.id === classId)!
-          .subjects.map((s) => s.id),
-      );
+      const inYear = (await listYearClasses(ctx.db, e.academicYearId)).find(
+        (c) => c.id === classId,
+      )!;
+      const sections = inYear.sections;
+      const subjects = new Set(inYear.subjects.map((s) => s.id));
       const startsOn = fromDbDate(e.startsOn);
       const endsOn = fromDbDate(e.endsOn);
       const seen = new Set<string>();
@@ -304,12 +426,36 @@ export function examsService(ctx: PlatformContext) {
           'Overlaps another paper of this class on the same day.',
         );
 
+      const closed = new Map(
+        (await closedDays(startsOn, endsOn)).map((d) => [d.date, d.why] as const),
+      );
+      const mayOverride = scopeFor(who, P.closedDayOverride) !== null;
+
       const next = sheetKey(body.papers);
       const result = await ctx.db.$transaction(async (tx) => {
         await examsRepo.lockExam(tx, id);
         const current = await examsRepo.papers(tx, [id], classId);
         const before = sheetKey(current.map(paper));
         if (JSON.stringify(before) === JSON.stringify(next)) return false;
+        const reasons = new Map<string, string | null>();
+        body.papers.forEach((p, i) => {
+          const was = current.find((x) => x.subjectId === p.subjectId);
+          if (was && fromDbDate(was.date) === p.date)
+            return reasons.set(p.subjectId, was.closedDayReason);
+          const why = closed.get(p.date);
+          if (!why) return reasons.set(p.subjectId, null);
+          if (!mayOverride)
+            throw invalid(
+              `papers.${i}.date`,
+              `The school is closed on ${showDay(p.date)} (${why}). Only the principal can put a paper there.`,
+            );
+          if (!body.closedDayReason)
+            throw invalid(
+              'closedDayReason',
+              `The school is closed on ${showDay(p.date)} (${why}). Say why the paper is held then.`,
+            );
+          return reasons.set(p.subjectId, body.closedDayReason);
+        });
         // Marks entered on a paper keep it: it can't go, and its max can't drop below them.
         const stats = await examsRepo.markStats(tx, id, classId);
         const sheets = await examsRepo.sheetStatuses(
@@ -356,26 +502,49 @@ export function examsService(ctx: PlatformContext) {
             maxMarks: p.maxMarks,
             passMarks: p.passMarks,
             parts: p.parts,
+            closedDayReason: reasons.get(p.subjectId) ?? null,
             createdBy: meta.actorId,
             updatedBy: meta.actorId,
           })),
         );
+        const when = (rows: typeof next) =>
+          JSON.stringify(rows.map((p) => [p.subjectId, p.date, p.startTime, p.durationMin]));
+        // Read again under the lock: it may have been published since the page was opened.
+        const exam = (await examsRepo.find(tx, id))!;
+        const told =
+          exam.publishedAt && when(before) !== when(next)
+            ? await announce(
+                tx,
+                exam,
+                { label: cls.label, sections },
+                body.papers,
+                true,
+                meta.actorId,
+              )
+            : null;
         await ctx.audit.record(tx, meta, {
           action: 'exams.datesheet.update',
           entity: 'exam',
           entityId: id,
           before: { class: cls.label, classId, papers: before },
-          after: { class: cls.label, classId, papers: next },
+          after: {
+            class: cls.label,
+            classId,
+            papers: next,
+            closedDays: body.papers
+              .filter((p) => reasons.get(p.subjectId))
+              .map((p) => ({ date: p.date, reason: reasons.get(p.subjectId) })),
+            notified: told,
+          },
         });
         return true;
       });
       if (result) changed(id);
-      const yc = (await listYearClasses(ctx.db, e.academicYearId)).find((c) => c.id === classId)!;
       return {
         id: cls.id,
         label: cls.label,
-        sections: yc.sections,
-        subjects: yc.subjects,
+        sections: inYear.sections,
+        subjects: inYear.subjects,
         papers: (await examsRepo.papers(ctx.db, [id], classId)).map(paper),
       };
     },

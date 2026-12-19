@@ -8,11 +8,12 @@ export default defineModule<PlatformContext>({
   name: 'Events',
   description:
     'School events (PTMs, exams, sports days…) alongside holidays, for staff and parents.',
-  version: '0.2.0',
+  version: '0.3.0',
   group: 'engagement',
   icon: 'calendar-days',
   defaultEnabled: false,
   dependsOn: ['academics', 'students', 'core.settings', 'core.notifications', 'core.rbac'],
+  optionalWith: ['exams', 'timetable'],
   pages: 1,
   permissions: [
     { key: EVENTS_PERMISSIONS.read, description: "See the school's events" },

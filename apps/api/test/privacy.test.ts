@@ -251,6 +251,143 @@ describe('privacy requests', () => {
     expect((await copy()).statusCode).toBe(409);
   });
 
+  it('puts homework, books, bus, hostel and gate records in the copy, and nobody else’s', async () => {
+    const schoolId = t.schoolId;
+    const on = (d: string) => new Date(`${d}T00:00:00Z`);
+    const subject = await t.db.subject.create({ data: { schoolId, name: 'Science', code: 'SCP' } });
+    const homework = await t.db.homework.create({
+      data: {
+        schoolId,
+        academicYearId: yearId,
+        sectionId,
+        subjectId: subject.id,
+        title: 'Leaf drawing',
+        setOn: on(TODAY),
+        dueOn: on(TODAY),
+      },
+    });
+    const title = await t.db.libraryBookTitle.create({ data: { schoolId, title: 'Panchatantra' } });
+    const book = await t.db.libraryBookCopy.create({
+      data: { schoolId, titleId: title.id, accessionNo: 9001 },
+    });
+    const route = await t.db.transportRoute.create({ data: { schoolId, name: 'North route' } });
+    const stop = await t.db.transportStop.create({
+      data: {
+        schoolId,
+        routeId: route.id,
+        name: 'Lake gate',
+        position: 1,
+        pickupTime: '07:10',
+        dropTime: '14:20',
+      },
+    });
+    for (const [studentId, who] of [
+      [ravi, 'Ravi'],
+      [bilal, 'Bilal'],
+    ] as const) {
+      await t.db.homeworkHandIn.create({
+        data: { schoolId, homeworkId: homework.id, studentId, text: `${who} drew a neem leaf` },
+      });
+      await t.db.transportRider.create({
+        data: {
+          schoolId,
+          yearId,
+          studentId,
+          routeId: route.id,
+          stopId: stop.id,
+          startsOn: on(TODAY),
+        },
+      });
+      await t.db.hostelOuting.create({
+        data: {
+          schoolId,
+          studentId,
+          kind: 'home',
+          leavesAt: new Date(`${TODAY}T10:00:00Z`),
+          returnsBy: new Date(`${TODAY}T16:00:00Z`),
+          reason: `${who} family wedding`,
+          askedVia: 'warden',
+        },
+      });
+      await t.db.visitorPickupPerson.create({
+        data: { schoolId, studentId, name: `${who} Uncle`, relation: 'Uncle', phone: '9800012345' },
+      });
+    }
+    const scheme = await t.db.rteScheme.create({
+      data: { schoolId, name: 'Pre-matric scholarship', giver: 'state' },
+    });
+    for (const [studentId, who] of [
+      [ravi, 'Ravi'],
+      [bilal, 'Bilal'],
+    ] as const) {
+      await t.db.certificate.create({
+        data: {
+          schoolId,
+          academicYearId: yearId,
+          studentId,
+          type: 'bonafide',
+          purpose: `${who} passport`,
+        },
+      });
+      await t.db.rteStudent.create({
+        data: { schoolId, studentId, allottedOn: on(TODAY), allotmentRef: `RTE-${who}` },
+      });
+      await t.db.rteScholarship.create({
+        data: { schoolId, schemeId: scheme.id, studentId, yearId, appliedOn: on(TODAY) },
+      });
+      await t.db.admissionApplication.create({
+        data: {
+          schoolId,
+          yearId,
+          classId: (await t.db.section.findUniqueOrThrow({ where: { id: sectionId } })).classId,
+          seq: who === 'Ravi' ? 901 : 902,
+          stage: 'admitted',
+          studentId,
+          firstName: who,
+          gender: 'male',
+          dob: on('2014-01-01'),
+          guardianName: `${who} Parent`,
+          guardianRelation: 'father',
+          guardianPhone: '9800011111',
+          previousSchool: `${who} Playschool`,
+        },
+      });
+    }
+    await t.db.libraryLoan.create({
+      data: {
+        schoolId,
+        copyId: book.id,
+        borrowerKind: 'student',
+        studentId: ravi,
+        issuedOn: on(TODAY),
+        dueOn: on(addDays(TODAY, 14)),
+      },
+    });
+
+    const r = await ok(ask(ravi, 'access'), 201);
+    await ok(api('POST', `/privacy/requests/${r.id}/approve`, principal, {}));
+    const data = await ok(api('GET', `/privacy/requests/${r.id}/copy`, principal));
+    const text = JSON.stringify(data.sections);
+    for (const held of [
+      'Science: Leaf drawing',
+      'Ravi drew a neem leaf',
+      'Panchatantra (no. 9001)',
+      'North route',
+      'Lake gate',
+      'Ravi family wedding',
+      'Ravi Uncle',
+      'Ravi passport',
+      'RTE-Ravi',
+      'Pre-matric scholarship',
+      'Ravi Playschool',
+    ])
+      expect(text).toContain(held);
+    expect(text).not.toContain('Bilal');
+    // The collector's own phone number is theirs, not the child's.
+    expect(text).not.toContain('9800012345');
+    await ok(api('POST', `/privacy/requests/${r.id}/done`, principal));
+  });
+
   it('refuses to erase a child who is still here, or who owes fees', async () => {
     expect((await ask(asha, 'erasure')).json().detail).toContain('still at the school');
     await leave(asha);

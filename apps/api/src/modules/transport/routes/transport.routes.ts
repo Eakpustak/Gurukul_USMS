@@ -16,11 +16,13 @@ import {
 } from '@usms/shared';
 import type { PlatformContext } from '../../../platform/context.js';
 import { auditMeta } from '../../../platform/http/meta.js';
+import { transportPersonalData } from '../repo/personal-data.js';
 import { transportService } from '../services/transport.service.js';
 import { ridersRoutes } from './riders.routes.js';
 
 export async function transportRoutes(app: FastifyInstance, ctx: PlatformContext) {
   const r = app.withTypeProvider<ZodTypeProvider>();
+  ctx.personalData.register(transportPersonalData);
   const svc = transportService(ctx);
   const tags = ['transport'];
   const guard = (perm: string) => ({

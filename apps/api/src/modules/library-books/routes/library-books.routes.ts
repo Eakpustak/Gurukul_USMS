@@ -14,11 +14,13 @@ import {
 } from '@usms/shared';
 import type { PlatformContext } from '../../../platform/context.js';
 import { auditMeta } from '../../../platform/http/meta.js';
+import { libraryBooksPersonalData } from '../repo/personal-data.js';
 import { catalogService } from '../services/catalog.service.js';
 import { loansRoutes } from './loans.routes.js';
 
 export async function libraryBooksRoutes(app: FastifyInstance, ctx: PlatformContext) {
   const r = app.withTypeProvider<ZodTypeProvider>();
+  ctx.personalData.register(libraryBooksPersonalData);
   const svc = catalogService(ctx);
   const tags = ['library-books'];
   const guard = (perm: string) => ({

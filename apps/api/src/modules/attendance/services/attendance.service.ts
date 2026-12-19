@@ -167,6 +167,7 @@ export function attendanceService(ctx: PlatformContext) {
             sortOrder: c.sortOrder,
           })),
       );
+      const markable = await allowedSections(who, P.mark, year.id);
       const ids = sections.map((s) => s.sectionId);
       const [counts, sessions] = await Promise.all([
         rosterCounts(ctx.db, ids),
@@ -183,6 +184,7 @@ export function attendanceService(ctx: PlatformContext) {
           return {
             ...s,
             students: counts.get(s.sectionId) ?? 0,
+            canMark: allows(markable, s.sectionId),
             marked: session
               ? { submittedAt: session.submittedAt.toISOString(), counts: countsOf(session.counts) }
               : null,

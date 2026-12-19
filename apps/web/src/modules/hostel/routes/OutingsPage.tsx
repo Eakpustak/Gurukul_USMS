@@ -1,3 +1,4 @@
+import { t } from '../../../lib/i18n';
 import { Plus } from 'lucide-react';
 import { useState } from 'react';
 import {
@@ -216,7 +217,7 @@ export function OutingFields({
 }) {
   return (
     <>
-      <Field label="Kind">
+      <Field label={t('Kind')}>
         {(p) => (
           <select
             {...p}
@@ -226,14 +227,14 @@ export function OutingFields({
           >
             {HOSTEL_OUTING_KINDS.map((k) => (
               <option key={k} value={k}>
-                {HOSTEL_OUTING_KIND_LABEL[k]}
+                {t(HOSTEL_OUTING_KIND_LABEL[k])}
               </option>
             ))}
           </select>
         )}
       </Field>
       <div className="grid grid-cols-2 gap-3">
-        <Field label="Leaves" error={err.leavesAt}>
+        <Field label={t('Leaves')} error={err.leavesAt}>
           {(p) => (
             <Input
               {...p}
@@ -243,7 +244,7 @@ export function OutingFields({
             />
           )}
         </Field>
-        <Field label="Back by" error={err.returnsBy}>
+        <Field label={t('Back by')} error={err.returnsBy}>
           {(p) => (
             <Input
               {...p}
@@ -254,7 +255,11 @@ export function OutingFields({
           )}
         </Field>
       </div>
-      <Field label="Reason" hint="e.g. Dentist visit, cousin's wedding" error={err.reason}>
+      <Field
+        label={t('Reason')}
+        hint={t('e.g. Dentist visit, cousin’s wedding')}
+        error={err.reason}
+      >
         {(p) => (
           <Input {...p} value={v.reason} onChange={(e) => setV({ ...v, reason: e.target.value })} />
         )}

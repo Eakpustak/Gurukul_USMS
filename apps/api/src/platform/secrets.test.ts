@@ -26,4 +26,11 @@ describe('secrets at rest (ADR-023)', () => {
     const s = createSecrets(loadConfig({ ...prod, SECRETS_KEY: 'k'.repeat(32) }));
     expect(s.open(s.seal('ok', 'x'), 'x')).toBe('ok');
   });
+
+  it('refuses a sealed value whose check tag was cut short', () => {
+    const secrets = createSecrets(loadConfig({ ...base, NODE_ENV: 'test' }));
+    const [v, iv, tag, body] = secrets.seal('hello', 'school').split('.');
+    const short = Buffer.from(tag!, 'base64url').subarray(0, 4).toString('base64url');
+    expect(() => secrets.open([v, iv, short, body].join('.'), 'school')).toThrow();
+  });
 });

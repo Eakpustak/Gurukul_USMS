@@ -8,7 +8,7 @@ export default defineModule<PlatformContext>({
   name: 'Exams & Results',
   description:
     "The year's exams and each class's date sheet; marks, results and report cards follow.",
-  version: '0.10.0',
+  version: '0.11.0',
   group: 'academics',
   icon: 'clipboard-list',
   defaultEnabled: false,
@@ -26,6 +26,10 @@ export default defineModule<PlatformContext>({
     {
       key: EXAMS_PERMISSIONS.examManage,
       description: 'Add, change and remove exams and date sheets',
+    },
+    {
+      key: EXAMS_PERMISSIONS.closedDayOverride,
+      description: 'Put a paper on a day the school is closed, with a reason',
     },
     {
       key: EXAMS_PERMISSIONS.marksEnter,

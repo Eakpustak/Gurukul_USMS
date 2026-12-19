@@ -1,6 +1,6 @@
-# Library
+# Study material
 
-**Library** is a shelf for your school's own material: notes, worksheets, question papers, e-books and links to good videos or web pages. Parents see what's meant for their child's class in the parent app. Your school turns it on when it's ready.
+**Study material** is a shelf for your school's own material: notes, worksheets, question papers, e-books and links to good videos or web pages. Parents see what's meant for their child's class in the parent app. Your school turns it on when it's ready.
 
 ## Adding material
 
@@ -11,7 +11,7 @@
 5. Click **Save draft**. Only you and the office see a draft.
 6. Open it again and click **Publish** when it's ready. Staff and the parents of the chosen classes see it straight away.
 
-![The library](../images/library.png)
+![Study material](../images/library.png)
 
 Teachers can add material for the sections where they teach that subject, and any subject for the section they are class teacher of.
 
@@ -27,6 +27,6 @@ Use the search box and the class, subject, kind and status filters to find mater
 
 ## In the parent app
 
-The **Library** card on the parent's home screen lists the material for their child's class and section and for the whole school, newest first. Tap one to open it, or the download button to keep a copy.
+The **Study material** card on the parent's home screen lists the material for their child's class and section and for the whole school, newest first. Tap one to open it, or the download button to keep a copy.
 
-Teachers can also link library material to a homework (see _Notices, events, homework and the class diary_). Parents then open it from that homework.
+Teachers can also link study material to a homework (see _Notices, events, homework and the class diary_). Parents then open it from that homework.

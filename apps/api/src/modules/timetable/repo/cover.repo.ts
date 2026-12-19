@@ -65,6 +65,21 @@ export const coverRepo = {
     });
   },
 
+  async awayOn(db: Q, date: string) {
+    const rows = await db.ttAway.findMany({
+      where: { date: toDbDate(date) },
+      select: { staffId: true },
+      orderBy: { createdAt: 'asc' },
+    });
+    return rows.map((r) => r.staffId);
+  },
+  markAway(tx: Tx, date: string, staffId: string, createdBy: string | null) {
+    return tx.ttAway.create({ data: { date: toDbDate(date), staffId, createdBy } });
+  },
+  unmarkAway(tx: Tx, date: string, staffId: string) {
+    return tx.ttAway.deleteMany({ where: { date: toDbDate(date), staffId } });
+  },
+
   remove(tx: Tx, id: string) {
     return tx.ttCover.delete({ where: { id } });
   },

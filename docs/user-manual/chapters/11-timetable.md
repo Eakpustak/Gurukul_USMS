@@ -27,6 +27,8 @@ Tap a period to set it:
 
 ![Class 8-A's week, with a combined and split period on Saturday](../images/timetable-grid.png)
 
+Each row is a day, with its periods across. **Print / PDF** prints it on one landscape page (choose "Save as PDF" in the print window to keep a file) and **Excel (CSV)** downloads it. A teacher's timetable has the same two buttons.
+
 The app stops double-booking as you go. A teacher can't be in two classes at the same time (classes on different bells are compared by the clock), and a section can't have two lessons at once unless they are groups of a split period. The message says where the teacher already is.
 
 Teachers can open any section's week to see who teaches what and when.
@@ -43,7 +45,7 @@ Teachers also get a **Today's classes** card on their dashboard. It lists today'
 
 ## Substitutes
 
-When a teacher is away, the office or principal opens **Substitutes** (from **Timetable**, or search for "Substitutes"). Choose the day. Teachers on approved **Staff leave** are listed by themselves; use **Also away** to add a teacher who is out for training or other duty. Each away teacher shows their periods for that day, marked **To cover** until someone takes them.
+When a teacher is away, the office or principal opens **Substitutes** (from **Timetable**, or search for "Substitutes"). Choose the day. Teachers on approved **Staff leave** are listed by themselves; use **Also away** to add a teacher who is out for training or other duty. Anyone away that day can't be a substitute; if they were already down for a period, it opens again and they are told. Each away teacher shows their periods for that day, marked **To cover** until someone takes them.
 
 ![Substitutes for a day](../images/substitutes.png)
 
@@ -51,7 +53,7 @@ Click **Choose substitute** on a period. Only teachers who are free then are off
 
 ![Choosing a substitute from the free teachers](../images/substitutes-pick.png)
 
-The substitute is told in the app. The period appears on their **Today's classes** card, marked **Substitute**, and under **My substitutions** on My timetable. The away teacher's period shows **Covered**. **Change** or **Remove** a substitute at any time; they are told again. **Print the list** prints the day's substitutions for the staff room.
+The substitute is told in the app. The period appears on their **Today's classes** card, marked **Substitute**, and under **My substitutions** on My timetable and in their **Events**. The away teacher's period shows **Covered**. **Change** or **Remove** a substitute at any time; they are told again. **Print the list** prints the day's substitutions for the staff room.
 
 **Month report** counts, for each teacher, the periods they took as a substitute and their own periods that others covered.
 

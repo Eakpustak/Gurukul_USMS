@@ -1,6 +1,6 @@
 # Attendance
 
-Teachers mark attendance once a day, class-wise. It's built for a phone: a class of 30 takes about four taps.
+The class teacher (or the office) marks attendance once a day. Subject teachers can see the register but not change it. It's built for a phone: a class of 30 takes about four taps.
 
 ## Taking attendance
 

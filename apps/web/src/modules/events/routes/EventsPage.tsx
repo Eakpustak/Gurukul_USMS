@@ -4,24 +4,23 @@ import { useState } from 'react';
 import { EVENT_CATEGORY_LABEL, type SchoolEvent } from '@usms/shared';
 import { Badge, Button, EmptyState, ErrorState, Skeleton, cn } from '@usms/ui';
 import { ApiError } from '../../../lib/api';
+import { dateFormat } from '../../../lib/dates';
 import { formatDate } from '../../../lib/format';
+import { t } from '../../../lib/i18n';
 import { addMonths, agenda, monthRange, timeRange, type AgendaItem } from '../agenda';
 import { useEvents } from '../api';
 import { EventEditor } from '../EventEditor';
 
 // Module routes are registered at runtime, so their paths aren't in the router's literal types.
 const PAGE: string = '/events';
-const monthName = new Intl.DateTimeFormat('en-IN', {
-  month: 'long',
-  year: 'numeric',
-  timeZone: 'UTC',
-});
-const dayName = new Intl.DateTimeFormat('en-IN', {
-  weekday: 'short',
-  day: 'numeric',
-  month: 'short',
-  timeZone: 'UTC',
-});
+// Made when drawn, so they follow the parent's language.
+const utc = (date: string) => new Date(`${date}T00:00:00Z`);
+const monthName = (date: string) =>
+  dateFormat({ month: 'long', year: 'numeric', timeZone: 'UTC' }).format(utc(date));
+const dayName = (date: string) =>
+  dateFormat({ weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }).format(
+    utc(date),
+  );
 const thisMonth = () =>
   new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date()).slice(0, 7);
 
@@ -46,9 +45,9 @@ export default function EventsPage() {
     <div className="flex flex-col gap-5">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div className="flex flex-col gap-1">
-          <h1 className="text-[2rem] font-semibold">Events</h1>
+          <h1 className="text-[2rem] font-semibold">{t('Events')}</h1>
           <p className="text-sm text-muted">
-            School events and holidays.{' '}
+            {t('School events and holidays.')}{' '}
             {canManage ? 'Holidays are changed in the school calendar.' : null}
           </p>
         </div>
@@ -71,25 +70,25 @@ export default function EventsPage() {
         <Button
           variant="outline"
           size="icon"
-          aria-label="Previous month"
+          aria-label={t('Previous month')}
           onClick={() => go(addMonths(month, -1))}
         >
           <ChevronLeft />
         </Button>
         <h2 className="min-w-40 text-center font-medium" aria-live="polite">
-          {monthName.format(new Date(`${from}T00:00:00Z`))}
+          {monthName(from)}
         </h2>
         <Button
           variant="outline"
           size="icon"
-          aria-label="Next month"
+          aria-label={t('Next month')}
           onClick={() => go(addMonths(month, 1))}
         >
           <ChevronRight />
         </Button>
         {month !== thisMonth() ? (
           <Button variant="ghost" size="sm" onClick={() => go(thisMonth())}>
-            This month
+            {t('This month')}
           </Button>
         ) : null}
       </div>
@@ -107,8 +106,8 @@ export default function EventsPage() {
           onRetry={() => void q.refetch()}
         />
       ) : !days.length ? (
-        <EmptyState icon={<CalendarDays />} title="Nothing this month">
-          {canManage ? 'Add a PTM, exam week, sports day or trip.' : 'Check back later.'}
+        <EmptyState icon={<CalendarDays />} title={t('Nothing this month')}>
+          {canManage ? 'Add a PTM, exam week, sports day or trip.' : t('Check back later.')}
         </EmptyState>
       ) : (
         <ol className="flex flex-col gap-4">
@@ -120,7 +119,7 @@ export default function EventsPage() {
                   d.date === today ? 'text-brand-text' : 'text-muted',
                 )}
               >
-                {d.date === today ? 'Today' : dayName.format(new Date(`${d.date}T00:00:00Z`))}
+                {d.date === today ? t('Today') : dayName(d.date)}
               </div>
               <ul className="flex flex-1 flex-col gap-2">
                 {d.items.map((item) => (
@@ -128,7 +127,7 @@ export default function EventsPage() {
                     <Item
                       item={item}
                       onEdit={
-                        canManage && item.kind === 'event'
+                        canManage && item.kind === 'event' && item.source === 'event'
                           ? () => setEditing({ event: item, date: item.startDate })
                           : undefined
                       }
@@ -153,19 +152,20 @@ export default function EventsPage() {
 
 /** "Class 8 · A", "Class 8 · A, Class 8 · B", "Class 8 · A +3". */
 function sectionsText(list: { label: string }[]) {
-  if (!list.length) return 'Chosen classes';
+  if (!list.length) return t('Chosen classes');
   if (list.length <= 2) return list.map((x) => x.label).join(', ');
   return `${list[0]!.label} +${list.length - 1}`;
 }
 
 function Item({ item, onEdit }: { item: AgendaItem; onEdit?: () => void }) {
-  const multi = item.endDate !== item.startDate ? `till ${formatDate(item.endDate)}` : null;
+  const multi =
+    item.endDate !== item.startDate ? t('till {date}', { date: formatDate(item.endDate) }) : null;
   if (item.kind === 'holiday') {
     return (
       <div className="flex min-h-12 items-center gap-3 rounded-[10px] border border-dashed border-border px-4 py-3">
         <span className="min-w-0 flex-1 font-medium">{item.title}</span>
         {multi ? <span className="text-[0.929rem] text-muted">{multi}</span> : null}
-        <Badge tone="outline">Holiday</Badge>
+        <Badge tone="outline">{t('Holiday')}</Badge>
       </div>
     );
   }
@@ -174,16 +174,20 @@ function Item({ item, onEdit }: { item: AgendaItem; onEdit?: () => void }) {
     <>
       <div className="flex flex-wrap items-center gap-2">
         <span className="min-w-0 flex-1 font-medium">{item.title}</span>
-        {item.audience === 'staff' ? <Badge tone="info">Staff only</Badge> : null}
+        {item.audience === 'staff' && item.source === 'event' ? (
+          <Badge tone="info">Staff only</Badge>
+        ) : null}
         {item.audience === 'sections' ? (
           <Badge tone="info" title={item.audienceSections.map((x) => x.label).join(', ')}>
             {sectionsText(item.audienceSections)}
           </Badge>
         ) : null}
-        <Badge tone="brand">{EVENT_CATEGORY_LABEL[item.category]}</Badge>
+        <Badge tone="brand">
+          {item.source === 'substitution' ? 'For you' : t(EVENT_CATEGORY_LABEL[item.category])}
+        </Badge>
       </div>
       <div className="flex flex-wrap gap-x-3 gap-y-0.5 text-[0.929rem] text-muted">
-        <span>{time ?? 'All day'}</span>
+        <span>{time ?? t('All day')}</span>
         {multi ? <span>{multi}</span> : null}
         {item.location ? (
           <span className="inline-flex items-center gap-1">

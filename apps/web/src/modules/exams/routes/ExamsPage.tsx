@@ -11,6 +11,7 @@ import {
 import {
   Badge,
   Button,
+  DateInput,
   Dialog,
   DialogContent,
   EmptyState,
@@ -127,6 +128,7 @@ export default function ExamsPage() {
                 <span className="flex flex-wrap items-center gap-2">
                   <span className="font-medium">{e.name}</span>
                   <Badge tone="brand">{EXAM_KIND_LABEL[e.kind]}</Badge>
+                  {e.papers && !e.publishedAt ? <Badge tone="outline">Not published</Badge> : null}
                 </span>
                 <span className="flex flex-wrap gap-x-3 text-[0.929rem] text-muted">
                   <span>{examDays(e)}</span>
@@ -285,23 +287,15 @@ function ExamEditor({
           </Field>
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="First day" error={errors.startsOn}>
-              {(p) => (
-                <Input
-                  {...p}
-                  type="date"
-                  value={f.startsOn}
-                  onChange={(e) => set('startsOn')(e.target.value)}
-                />
-              )}
+              {(p) => <DateInput {...p} value={f.startsOn} onChange={set('startsOn')} />}
             </Field>
             <Field label="Last day" error={errors.endsOn}>
               {(p) => (
-                <Input
+                <DateInput
                   {...p}
-                  type="date"
                   min={f.startsOn || undefined}
                   value={f.endsOn}
-                  onChange={(e) => set('endsOn')(e.target.value)}
+                  onChange={set('endsOn')}
                 />
               )}
             </Field>

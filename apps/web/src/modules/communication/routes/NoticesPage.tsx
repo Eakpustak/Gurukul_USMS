@@ -9,6 +9,7 @@ import {
 import { Badge, Button, Card, EmptyState, ErrorState, Skeleton } from '@usms/ui';
 import { useCan, useFlag } from '../../../lib/bootstrap';
 import { formatDate, timeAgo } from '../../../lib/format';
+import { t } from '../../../lib/i18n';
 import { useNoticeInbox, useNoticeManage } from '../api';
 import { audienceText } from '../audience';
 import { NoticeDialog } from '../compose';
@@ -46,11 +47,11 @@ export default function NoticesPage() {
     <div className="flex flex-col gap-6">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div className="flex max-w-2xl flex-col gap-2">
-          <h1 className="text-[2rem] font-semibold">Notices</h1>
+          <h1 className="text-[2rem] font-semibold">{t('Notices')}</h1>
           <p className="text-muted">
             {manager
               ? 'Write once, send to the right people, and see who has read it.'
-              : 'Notices from the school office, newest and pinned first.'}
+              : t('Notices from the school office, newest and pinned first.')}
           </p>
         </div>
         {manager ? (
@@ -145,8 +146,8 @@ function Inbox() {
   if (!q.data) return <Loading />;
   if (!q.data.data.length) {
     return (
-      <EmptyState icon={<Megaphone />} title="No notices for you">
-        When the office publishes a notice for you, it shows up here and in the bell.
+      <EmptyState icon={<Megaphone />} title={t('No notices for you')}>
+        {t('When the office publishes a notice for you, it shows up here and in the bell.')}
       </EmptyState>
     );
   }
@@ -169,16 +170,16 @@ function Inbox() {
                 </span>
                 {n.pinned ? (
                   <Badge tone="brand">
-                    <Pin /> Pinned
+                    <Pin /> {t('Pinned')}
                   </Badge>
                 ) : null}
-                {n.readAt ? null : <span className="sr-only">(unread)</span>}
+                {n.readAt ? null : <span className="sr-only">{t('(unread)')}</span>}
               </span>
               <span className="line-clamp-2 text-sm text-muted">{n.excerpt}</span>
               <span className="text-xs text-muted">
                 {n.publishedBy ? `${n.publishedBy} · ` : ''}
                 {timeAgo(n.publishedAt)}
-                {n.expiresOn ? ` · until ${formatDate(n.expiresOn)}` : ''}
+                {n.expiresOn ? ` · ${t('until {date}', { date: formatDate(n.expiresOn) })}` : ''}
               </span>
             </span>
           </Link>

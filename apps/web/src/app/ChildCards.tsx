@@ -1,6 +1,14 @@
 import { t } from '../lib/i18n';
-import { lazy, Suspense, useMemo, type ComponentType, type LazyExoticComponent } from 'react';
-import { Skeleton } from '@usms/ui';
+import {
+  lazy,
+  Suspense,
+  useId,
+  useMemo,
+  useState,
+  type ComponentType,
+  type LazyExoticComponent,
+} from 'react';
+import { Card as Frame, Skeleton, cn } from '@usms/ui';
 import { hasPermission, useBootstrap } from '../lib/bootstrap';
 import { clientModules } from '../modules/_registry.gen';
 import type { ChildCardProps, ClientChildCard } from './module-kit';
@@ -33,9 +41,17 @@ export function ChildCards(props: ChildCardProps) {
       </p>
     );
   }
+  const seen = new Set<string>();
   return (
     <>
       {cards.map(([id, c]) => {
+        const group = c.tab ? cards.filter(([, x]) => x.tab?.group === c.tab!.group) : [];
+        if (group.length > 1) {
+          // Shown once, where its first card would be.
+          if (seen.has(c.tab!.group)) return null;
+          seen.add(c.tab!.group);
+          return <TabbedCard key={c.tab!.group} cards={group} {...props} />;
+        }
         const Card = load(id, c);
         return (
           <Suspense key={id} fallback={<Skeleton className="h-40" />}>
@@ -44,5 +60,55 @@ export function ChildCards(props: ChildCardProps) {
         );
       })}
     </>
+  );
+}
+
+/** One card with a tab per module (issue #41: Diary and Homework). */
+function TabbedCard({
+  cards,
+  ...props
+}: ChildCardProps & { cards: Array<[string, ClientChildCard]> }) {
+  const base = useId();
+  const [at, setAt] = useState(0);
+  const [id, c] = cards[at] ?? cards[0]!;
+  const Body = load(id, c);
+  return (
+    <Frame className="flex flex-col gap-4 p-5">
+      <div
+        role="tablist"
+        className="flex gap-1 rounded-[var(--radius-input)] bg-surface-2 p-1"
+        onKeyDown={(e) => {
+          const step = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+          if (!step) return;
+          const next = (at + step + cards.length) % cards.length;
+          setAt(next);
+          document.getElementById(`${base}-tab-${next}`)?.focus();
+        }}
+      >
+        {cards.map(([key, x], i) => (
+          <button
+            key={key}
+            type="button"
+            role="tab"
+            id={`${base}-tab-${i}`}
+            aria-selected={i === at}
+            aria-controls={`${base}-panel`}
+            tabIndex={i === at ? 0 : -1}
+            onClick={() => setAt(i)}
+            className={cn(
+              'min-h-10 flex-1 rounded-[8px] px-3 text-sm font-medium focus-visible:outline-2 focus-visible:outline-brand',
+              i === at ? 'bg-surface-1 text-text shadow-card' : 'text-muted hover:text-text',
+            )}
+          >
+            {t(x.tab!.label)}
+          </button>
+        ))}
+      </div>
+      <div role="tabpanel" id={`${base}-panel`} aria-labelledby={`${base}-tab-${at}`}>
+        <Suspense fallback={<Skeleton className="h-40" />}>
+          <Body {...props} embedded />
+        </Suspense>
+      </div>
+    </Frame>
   );
 }

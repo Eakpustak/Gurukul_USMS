@@ -82,6 +82,11 @@ beforeAll(async () => {
     makeCurrent: true,
   });
   expect(year.statusCode, year.body).toBe(201);
+  // Papers are dated from today: no closed days, whatever the weekday.
+  await api('PUT', `/academic-years/${year.json().id}/week`, admin, {
+    weeklyOff: [],
+    offSaturdays: [],
+  });
   await api('POST', '/academics/classes/quick-setup', admin, {
     classes: [
       { name: '9', sections: ['A', 'B'] },
@@ -145,6 +150,8 @@ beforeAll(async () => {
         papers: [{ subjectId: eng, date: addDays(TODAY, from + 1), maxMarks: 80 }],
       });
       expect(ds.statusCode, ds.body).toBe(200);
+      const pub = await api('POST', `/exams/${res.json().id}/publish`, office);
+      expect(pub.statusCode, pub.body).toBe(200);
     }
     return res.json().id as string;
   };

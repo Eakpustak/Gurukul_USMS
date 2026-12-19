@@ -6,6 +6,12 @@ From the date sheet to the printed report card: plan exams, enter marks, approve
 
 **Exams** lists the year's exams (unit tests, half-yearly, annual). For each exam, the **date sheet** sets each class's papers: date, time, duration, maximum and pass marks. The app stops two papers of a class from clashing.
 
+Most papers share the same start time, length and marks: fill them in once above the table and click **Set for every subject**, then change the exceptions in the table.
+
+If a paper's day is closed in the school calendar, the app says so. Only the principal can hold a paper that day, by giving a reason.
+
+Until you click **Publish date sheet**, parents don't see it. Publishing tells the class teachers and the parents, and the exam appears in **Events** by itself. You can still move a paper afterwards; the class is told again.
+
 A paper can be **split into parts**, for example Theory 70 + Practical 30. Teachers then enter marks for each part.
 
 ![A class's date sheet](../images/datesheet.png)

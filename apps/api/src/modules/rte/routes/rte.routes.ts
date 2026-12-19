@@ -15,12 +15,14 @@ import {
 } from '@usms/shared';
 import type { PlatformContext } from '../../../platform/context.js';
 import { auditMeta } from '../../../platform/http/meta.js';
+import { rtePersonalData } from '../repo/personal-data.js';
 import { rteService } from '../services/rte.service.js';
 import { rteClaimRoutes } from './claims.routes.js';
 import { rteScholarshipRoutes } from './scholarships.routes.js';
 
 export async function rteRoutes(app: FastifyInstance, ctx: PlatformContext) {
   const r = app.withTypeProvider<ZodTypeProvider>();
+  ctx.personalData.register(rtePersonalData);
   const svc = rteService(ctx);
   const tags = ['rte'];
   const guard = (perm: string) => ({

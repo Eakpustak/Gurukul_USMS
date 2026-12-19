@@ -1,5 +1,15 @@
 import { Link, useParams } from '@tanstack/react-router';
-import { ArrowLeft, ClipboardList, PenLine, Plus, Save, Split, Ticket, X } from 'lucide-react';
+import {
+  ArrowLeft,
+  ClipboardList,
+  Megaphone,
+  PenLine,
+  Plus,
+  Save,
+  Split,
+  Ticket,
+  X,
+} from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import {
   EXAMS_PERMISSIONS,
@@ -22,11 +32,14 @@ import {
   cn,
   inputClass,
   toast,
+  DateInput,
+  TimeSelect,
+  time12,
+  isoToDmy,
 } from '@usms/ui';
 import { ApiError } from '../../../lib/api';
 import { useCan } from '../../../lib/bootstrap';
-import { formatDate } from '../../../lib/format';
-import { openPdf, ticketsUrl, useExam, useSavePapers } from '../api';
+import { openPdf, ticketsUrl, useExam, usePublishDateSheet, useSavePapers } from '../api';
 import { fieldErrors } from '../errors';
 import { examDays } from './ExamsPage';
 
@@ -106,12 +119,18 @@ export default function DateSheetPage() {
             <div className="flex flex-col gap-1">
               <h1 className="flex flex-wrap items-center gap-2 text-[2rem] font-semibold">
                 {d.exam.name} <Badge tone="brand">{EXAM_KIND_LABEL[d.exam.kind]}</Badge>
+                {d.exam.papers && !d.exam.publishedAt ? (
+                  <Badge tone="outline">Not published</Badge>
+                ) : null}
               </h1>
               <p className="text-muted">
                 {examDays(d.exam)} · {d.year.label}
               </p>
             </div>
             <div className="flex flex-wrap items-end gap-3">
+              {d.canManage && d.exam.papers && !d.exam.publishedAt ? (
+                <PublishSheet id={d.exam.id} name={d.exam.name} />
+              ) : null}
               {canEnterMarks && d.exam.papers ? (
                 <Button asChild variant="outline">
                   <Link to={MARKS} params={{ id: d.exam.id } as never}>
@@ -164,6 +183,9 @@ export default function DateSheetPage() {
               startsOn={d.exam.startsOn}
               endsOn={d.exam.endsOn}
               canManage={d.canManage}
+              closedDays={d.closedDays}
+              canOverrideClosed={d.canOverrideClosed}
+              published={Boolean(d.exam.publishedAt)}
             />
           )}
         </>
@@ -178,18 +200,24 @@ function Sheet({
   startsOn,
   endsOn,
   canManage,
+  closedDays,
+  canOverrideClosed,
+  published,
 }: {
   examId: string;
   cls: ExamClassSheet;
   startsOn: string;
   endsOn: string;
   canManage: boolean;
+  closedDays: Array<{ date: string; why: string }>;
+  canOverrideClosed: boolean;
+  published: boolean;
 }) {
   const save = useSavePapers(examId);
   const [rows, setRows] = useState(() => rowsOf(cls));
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
-  const [fill, setFill] = useState({ maxMarks: '', passMarks: '' });
+  const [fill, setFill] = useState({ startTime: '', durationMin: '', maxMarks: '', passMarks: '' });
   const saved = useMemo(() => JSON.stringify(rowsOf(cls)), [cls]);
   const dirty = JSON.stringify(rows) !== saved;
 
@@ -202,6 +230,15 @@ function Sheet({
   const set = (subjectId: string, k: Exclude<keyof Row, 'parts'>, v: string) =>
     setRows((r) => ({ ...r, [subjectId]: { ...r[subjectId]!, [k]: v } }));
   const [splitting, setSplitting] = useState<string | null>(null);
+
+  const [closedReason, setClosedReason] = useState('');
+  const closedOn = (iso: string) => closedDays.find((c) => c.date === iso)?.why;
+  const savedPaper = (subjectId: string) => cls.papers.find((p) => p.subjectId === subjectId);
+  /** Papers moved to a day the school is closed since the last save: they need the principal. */
+  const toApprove = cls.subjects.filter((s) => {
+    const day = rows[s.id]!.date;
+    return day && closedOn(day) && savedPaper(s.id)?.date !== day;
+  });
 
   const chosen = cls.subjects.filter((s) => rows[s.id]!.date);
   const payload = (): ExamPaperInput[] =>
@@ -239,16 +276,32 @@ function Sheet({
     }
     setErrors({});
     save.mutate(
-      { classId: cls.id, body: { papers } },
       {
-        onSuccess: () =>
+        classId: cls.id,
+        body: {
+          papers,
+          ...(toApprove.length && closedReason.trim()
+            ? { closedDayReason: closedReason.trim() }
+            : {}),
+        },
+      },
+      {
+        onSuccess: () => {
+          setClosedReason('');
           toast.success('Date sheet saved', {
             description: `${cls.label} · ${papers.length} ${papers.length === 1 ? 'paper' : 'papers'}`,
-          }),
+          });
+        },
         onError: (err) => {
           const fe = Object.entries(fieldErrors(err)).map(([p, m]) => bySubject(p, m));
           setErrors(Object.fromEntries(fe));
-          setFormError(fe.length ? 'Check the highlighted rows.' : err.message);
+          setFormError(
+            fe.some(([k]) => k === 'closedDayReason')
+              ? 'Say why papers are held on a closed day.'
+              : fe.length
+                ? 'Check the highlighted rows.'
+                : err.message,
+          );
         },
       },
     );
@@ -264,6 +317,8 @@ function Sheet({
             // A split paper's max is its parts' sum.
             ...(fill.maxMarks && !v.parts.length ? { maxMarks: fill.maxMarks } : {}),
             ...(fill.passMarks ? { passMarks: fill.passMarks } : {}),
+            ...(fill.startTime ? { startTime: fill.startTime } : {}),
+            ...(fill.durationMin ? { durationMin: fill.durationMin } : {}),
           },
         ]),
       ),
@@ -277,9 +332,27 @@ function Sheet({
       {canManage ? (
         <div className="flex flex-wrap items-end gap-2 rounded-[10px] border border-border bg-surface-1 px-4 py-3">
           <p className="w-full text-sm text-muted sm:w-auto sm:flex-1">
-            Leave a subject&apos;s date empty for no paper. Dates: {formatDate(startsOn)} –{' '}
-            {formatDate(endsOn)}.
+            Set what most papers share here, then change the exceptions in the table. Leave a
+            subject&apos;s date empty for no paper. Dates: {isoToDmy(startsOn)} – {isoToDmy(endsOn)}
+            .
           </p>
+          <label className="flex flex-col gap-1 text-sm">
+            <span className="text-muted">Starts</span>
+            <TimeSelect
+              className="h-9 w-32"
+              value={fill.startTime}
+              onChange={(v) => setFill((f) => ({ ...f, startTime: v }))}
+            />
+          </label>
+          <label className="flex flex-col gap-1 text-sm">
+            <span className="text-muted">Minutes</span>
+            <Input
+              inputMode="numeric"
+              className="h-9 w-24"
+              value={fill.durationMin}
+              onChange={(e) => setFill((f) => ({ ...f, durationMin: e.target.value }))}
+            />
+          </label>
           <label className="flex flex-col gap-1 text-sm">
             <span className="text-muted">Max marks</span>
             <Input
@@ -301,7 +374,7 @@ function Sheet({
           <Button
             variant="outline"
             size="sm"
-            disabled={!fill.maxMarks && !fill.passMarks}
+            disabled={!Object.values(fill).some(Boolean)}
             onClick={fillAll}
           >
             Set for every subject
@@ -381,26 +454,32 @@ function Sheet({
                   {canManage ? (
                     <>
                       <td className="px-2 py-2">
-                        <Input
-                          type="date"
+                        <DateInput
                           aria-label={`${s.name}: date`}
                           aria-invalid={Boolean(err(s.id, 'date')) || undefined}
                           className={cell}
                           min={startsOn}
                           max={endsOn}
                           value={r.date}
-                          onChange={(e) => set(s.id, 'date', e.target.value)}
+                          onChange={(v) => set(s.id, 'date', v)}
+                        />
+                        <ClosedNote
+                          why={closedOn(r.date)}
+                          reason={
+                            savedPaper(s.id)?.date === r.date
+                              ? savedPaper(s.id)?.closedDayReason
+                              : null
+                          }
                         />
                       </td>
                       <td className="px-2 py-2">
-                        <Input
-                          type="time"
+                        <TimeSelect
                           aria-label={`${s.name}: start time`}
                           aria-invalid={Boolean(err(s.id, 'startTime')) || undefined}
                           className={cell}
                           disabled={!r.date}
                           value={r.startTime}
-                          onChange={(e) => set(s.id, 'startTime', e.target.value)}
+                          onChange={(v) => set(s.id, 'startTime', v)}
                         />
                       </td>
                       {(['durationMin', 'maxMarks', 'passMarks'] as const).map((k) => (
@@ -424,8 +503,14 @@ function Sheet({
                     </>
                   ) : (
                     <>
-                      <td className="px-3 py-2">{r.date ? formatDate(r.date) : '—'}</td>
-                      <td className="px-3 py-2">{r.startTime || '—'}</td>
+                      <td className="px-3 py-2">
+                        {r.date ? isoToDmy(r.date) : '—'}
+                        <ClosedNote
+                          why={closedOn(r.date)}
+                          reason={savedPaper(s.id)?.closedDayReason}
+                        />
+                      </td>
+                      <td className="px-3 py-2">{r.startTime ? time12(r.startTime) : '—'}</td>
                       <td className="px-3 py-2">{r.durationMin || '—'}</td>
                       <td className="px-3 py-2">{r.maxMarks || '—'}</td>
                       <td className="px-3 py-2">{r.passMarks || '—'}</td>
@@ -437,6 +522,27 @@ function Sheet({
           </tbody>
         </table>
       </div>
+
+      {canManage && toApprove.length ? (
+        <div className="flex flex-col gap-2 rounded-[10px] border border-warning/40 bg-warning/10 px-4 py-3 text-sm">
+          <p>
+            The school is closed on the day chosen for {toApprove.map((s) => s.name).join(', ')}.{' '}
+            {canOverrideClosed
+              ? 'You can still hold the paper then; say why.'
+              : 'Choose another day, or ask the principal to set it.'}
+          </p>
+          {canOverrideClosed ? (
+            <Input
+              aria-label="Why papers are held on a closed day"
+              aria-invalid={Boolean(errors.closedDayReason) || undefined}
+              placeholder="e.g. Board practical fixed by the CBSE"
+              maxLength={200}
+              value={closedReason}
+              onChange={(e) => setClosedReason(e.target.value)}
+            />
+          ) : null}
+        </div>
+      ) : null}
 
       {splitting ? (
         <PartsDialog
@@ -465,7 +571,12 @@ function Sheet({
               {formError}
             </p>
           ) : dirty ? (
-            <p className="text-sm text-muted">Unsaved changes</p>
+            <p className="text-sm text-muted">
+              Unsaved changes
+              {published
+                ? ' · parents and the class teacher are told when days or times change'
+                : ''}
+            </p>
           ) : null}
           <Button variant="primary" loading={save.isPending} disabled={!dirty} onClick={submit}>
             <Save /> Save date sheet
@@ -473,6 +584,56 @@ function Sheet({
         </div>
       ) : null}
     </section>
+  );
+}
+
+function ClosedNote({ why, reason }: { why?: string; reason?: string | null }) {
+  if (!why && !reason) return null;
+  return (
+    <span className="mt-1 block text-[0.857rem] text-warning">
+      {why ?? 'Closed day'}
+      {reason ? ` · ${reason}` : ''}
+    </span>
+  );
+}
+
+/** Publish once: class teachers and parents are told; the sheet can still change afterwards. */
+function PublishSheet({ id, name }: { id: string; name: string }) {
+  const publish = usePublishDateSheet(id);
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <Button variant="primary" onClick={() => setOpen(true)}>
+        <Megaphone /> Publish date sheet
+      </Button>
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent
+          title={`Publish ${name}?`}
+          description="Class teachers and parents of the classes with papers are told, and the papers show in Events. You can still change days and times later; the class is told again."
+        >
+          <div className="flex justify-end gap-2">
+            <Button variant="ghost" onClick={() => setOpen(false)}>
+              Cancel
+            </Button>
+            <Button
+              variant="primary"
+              loading={publish.isPending}
+              onClick={() =>
+                publish.mutate(undefined, {
+                  onSuccess: () => {
+                    toast.success('Date sheet published');
+                    setOpen(false);
+                  },
+                  onError: (e) => toast.error('Not published', { description: e.message }),
+                })
+              }
+            >
+              Publish
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+    </>
   );
 }
 

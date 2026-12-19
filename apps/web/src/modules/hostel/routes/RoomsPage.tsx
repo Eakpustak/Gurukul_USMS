@@ -1,3 +1,4 @@
+import { t } from '../../../lib/i18n';
 import { BedDouble, Plus } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import {
@@ -261,7 +262,7 @@ export function Shell({
           ) : null}
           <div className="flex justify-end gap-2">
             <Button type="button" variant="outline" onClick={onClose}>
-              Cancel
+              {t('Cancel')}
             </Button>
             <Button type="submit" variant="primary" loading={busy}>
               {submit}

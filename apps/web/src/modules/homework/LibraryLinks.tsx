@@ -1,3 +1,4 @@
+import { t } from '../../lib/i18n';
 import { Download, FileText, ImageIcon, LibraryBig, Link2, Plus, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import {
@@ -27,7 +28,7 @@ export function ResourceList({
   if (!resources.length) return null;
   return (
     <ul
-      aria-label="From the library"
+      aria-label={t('Study material')}
       className="flex flex-col divide-y divide-border rounded-[10px] border border-border"
     >
       {resources.map((r) => {
@@ -50,12 +51,17 @@ export function ResourceList({
                 <span className="block truncate text-muted">{r.title}</span>
               )}
               <span className="flex flex-wrap items-center gap-1.5 text-xs text-muted">
-                {LIBRARY_CATEGORY_LABEL[r.category]}
-                {!r.available ? <Badge tone="warning">Archived in the library</Badge> : null}
+                {t(LIBRARY_CATEGORY_LABEL[r.category])}
+                {!r.available ? <Badge tone="warning">Archived</Badge> : null}
               </span>
             </span>
             {r.downloadUrl && r.available ? (
-              <Button asChild variant="ghost" size="icon" aria-label={`Download ${r.title}`}>
+              <Button
+                asChild
+                variant="ghost"
+                size="icon"
+                aria-label={t('Download {name}', { name: r.title })}
+              >
                 <a href={r.downloadUrl}>
                   <Download />
                 </a>
@@ -92,7 +98,7 @@ export function LibraryLinks({ homework }: { homework: Homework }) {
   return (
     <div className="flex flex-col gap-2">
       <span className="flex items-center gap-2 text-sm font-medium">
-        <LibraryBig className="size-4 text-muted" aria-hidden /> From the library
+        <LibraryBig className="size-4 text-muted" aria-hidden /> Study material
       </span>
       {homework.resources.length ? (
         <ResourceList
@@ -106,7 +112,7 @@ export function LibraryLinks({ homework }: { homework: Homework }) {
         />
       ) : (
         <p className="text-xs text-muted">
-          Notes, worksheets or a video already in the library. Parents can open them here.
+          Notes, worksheets or a video already under Study material. Parents can open them here.
         </p>
       )}
       {enabled && picking && !full ? (
@@ -132,7 +138,7 @@ export function LibraryLinks({ homework }: { homework: Homework }) {
           className="self-start"
           onClick={() => setPicking(true)}
         >
-          <Plus /> Link from the library
+          <Plus /> Link study material
         </Button>
       ) : null}
       {error ? (
@@ -178,7 +184,7 @@ function Picker({
     : q
       ? 'Nothing published matches.'
       : allSubjects
-        ? 'Nothing is published in the library yet.'
+        ? 'No study material is published yet.'
         : `Nothing published${where} yet.${hint}`;
 
   return (
@@ -188,7 +194,7 @@ function Picker({
           type="search"
           className={inputClass}
           placeholder="Search published material"
-          aria-label="Search the library"
+          aria-label="Search study material"
           value={text}
           onChange={(e) => setText(e.target.value)}
           autoFocus

@@ -5,7 +5,7 @@ import { libraryRoutes } from './routes/library.routes.js';
 
 export default defineModule<PlatformContext>({
   key: 'library',
-  name: 'Library',
+  name: 'Study material',
   description:
     'Notes, worksheets, question papers and links for classes or the whole school; parents see their child’s.',
   version: '0.1.0',

@@ -190,6 +190,11 @@ beforeAll(async () => {
     201,
   );
   yearId = year.json().id;
+  // Papers are dated from today: no closed days, whatever the weekday.
+  await api('PUT', `/academic-years/${yearId}/week`, tok.admin, {
+    weeklyOff: [],
+    offSaturdays: [],
+  });
   await api('POST', '/academics/classes/quick-setup', tok.admin, {
     classes: [{ name: '8', sections: ['A'] }],
   });

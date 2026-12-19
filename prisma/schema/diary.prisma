@@ -107,3 +107,30 @@ model DiaryAck {
   @@index([pageId])
   @@map("dia_acks")
 }
+
+/// A note about one child, for that child's parents only. Never copied into audit or logs.
+/// Removed = `removed_at` set: parents no longer see it.
+model DiaryNote {
+  id             String       @id @default(uuid(7)) @db.Uuid
+  schoolId       String       @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school         School       @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  academicYearId String       @map("academic_year_id") @db.Uuid
+  academicYear   AcademicYear @relation(fields: [academicYearId], references: [id], onDelete: Restrict)
+  sectionId      String       @map("section_id") @db.Uuid
+  section        Section      @relation(fields: [sectionId], references: [id], onDelete: Restrict)
+  studentId      String       @map("student_id") @db.Uuid
+  student        Student      @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  date           DateTime     @db.Date
+  subjectId      String?      @map("subject_id") @db.Uuid
+  subject        Subject?     @relation(fields: [subjectId], references: [id], onDelete: Restrict)
+  text           String
+  removedAt      DateTime?    @map("removed_at") @db.Timestamptz
+  removedBy      String?      @map("removed_by") @db.Uuid
+  createdBy      String?      @map("created_by") @db.Uuid
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz
+
+  @@index([sectionId, date])
+  @@index([studentId, date])
+  @@index([schoolId])
+  @@map("dia_notes")
+}

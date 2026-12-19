@@ -2,7 +2,7 @@
 
 ## The staff register
 
-**Staff** lists everyone with their designation, status and the section they're class teacher of. **Add staff** takes their details; you can also **import** staff from Excel the same way as students.
+**Staff** lists everyone with their designation, status and the section they're class teacher of. **Add staff** takes their details: choose the designation and the department or subject from the list, or type your own; you can also **import** staff from Excel the same way as students.
 
 ![The staff register](../images/staff-list.png)
 

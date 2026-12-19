@@ -79,6 +79,8 @@ export const AttendanceDaySectionSchema = z.object({
   sectionName: z.string(),
   sortOrder: z.number().int(),
   students: z.number().int(),
+  /** Whether the caller takes this section's attendance (class teacher or office). */
+  canMark: z.boolean(),
   marked: z.object({ submittedAt: z.string(), counts: AttendanceCountsSchema }).nullable(),
 });
 export type AttendanceDaySection = z.infer<typeof AttendanceDaySectionSchema>;

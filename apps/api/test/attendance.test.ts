@@ -300,6 +300,47 @@ describe('attendance — past days', () => {
   });
 });
 
+describe('attendance — only the class teacher takes it (issue #34)', () => {
+  it('a subject teacher sees the register but can neither mark it nor ask for corrections', async () => {
+    const u = await createUser(t.db, 'teacher');
+    const token = (await login(t.app, u.email)).token;
+    const staff = (
+      await api('POST', '/staff', admin, {
+        firstName: 'Subject',
+        gender: 'female',
+        designation: 'TGT',
+      })
+    ).json();
+    await t.db.staff.update({ where: { id: staff.id }, data: { userId: u.id } });
+    const subject = (
+      await api('POST', '/academics/subjects', admin, { name: 'Civics', code: 'CIV' })
+    ).json();
+    const classId = (await api('GET', '/academics/classes', admin)).json().data[0].id;
+    await api('PUT', `/academics/classes/${classId}/subjects`, admin, {
+      subjects: [{ subjectId: subject.id }],
+    });
+    const set = await api('PUT', `/staff/${staff.id}/subjects`, admin, {
+      assignments: [{ sectionId: secA, subjectId: subject.id }],
+    });
+    expect(set.statusCode, set.body).toBe(200);
+
+    const day = (await api('GET', '/attendance/day', token)).json();
+    expect(day.sections).toEqual([expect.objectContaining({ sectionId: secA, canMark: false })]);
+    expect((await api('GET', sheetUrl(secA, TODAY), token)).json()).toMatchObject({
+      canEdit: false,
+      canRequestCorrection: false,
+    });
+    const save = await api('PUT', sheetUrl(secA, TODAY), token, {
+      records: allPresent(sectionA()),
+    });
+    expect(save.statusCode).toBe(403);
+    const mine = (await api('GET', '/attendance/day', teacher)).json();
+    expect(mine.sections[0].canMark).toBe(true);
+    const all = (await api('GET', '/attendance/day', office)).json();
+    expect(all.sections.every((s: { canMark: boolean }) => s.canMark)).toBe(true);
+  });
+});
+
 describe('attendance — module toggle and tenancy', () => {
   it('is off → 403 MODULE_DISABLED', async () => {
     await setModule(t, 'attendance', false);

@@ -4,6 +4,7 @@ import { addMonths, agenda, monthRange, timeRange } from './agenda';
 
 const ev = (id: string, startDate: string, over: Partial<SchoolEvent> = {}): SchoolEvent => ({
   id,
+  source: 'event',
   title: id,
   description: null,
   location: null,

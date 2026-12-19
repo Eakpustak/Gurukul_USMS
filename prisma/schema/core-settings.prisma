@@ -82,6 +82,7 @@ model AcademicYear {
   admissionFormSettings AdmissionSettings[]
 
   staffLeaves StaffLeave[]
+  diaryNotes DiaryNote[]
 
   @@unique([schoolId, label])
   @@index([schoolId, startDate])

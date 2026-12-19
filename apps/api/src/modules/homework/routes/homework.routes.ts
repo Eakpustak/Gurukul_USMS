@@ -28,6 +28,7 @@ import {
 import type { PlatformContext } from '../../../platform/context.js';
 import { auditMeta } from '../../../platform/http/meta.js';
 import { handInsService } from '../services/handins.service.js';
+import { homeworkPersonalData } from '../repo/personal-data.js';
 import { homeworkService } from '../services/homework.service.js';
 
 const P = HOMEWORK_PERMISSIONS;
@@ -35,6 +36,7 @@ const tags = ['homework'];
 
 export async function homeworkRoutes(app: FastifyInstance, ctx: PlatformContext) {
   const r = app.withTypeProvider<ZodTypeProvider>();
+  ctx.personalData.register(homeworkPersonalData);
   const svc = homeworkService(ctx);
   const handIns = handInsService(ctx);
   const guard = (permission: string) => ({

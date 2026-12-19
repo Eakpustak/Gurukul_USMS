@@ -133,12 +133,12 @@ Errors:
 | Key                             | Meaning                                      | Defaults                                                        |
 | ------------------------------- | -------------------------------------------- | --------------------------------------------------------------- |
 | `attendance:session:read`       | View attendance                              | principal, admin_staff: all · teacher, class_teacher: own-class |
-| `attendance:session:mark`       | Take or change today's attendance            | admin_staff: all · teacher, class_teacher: own-class            |
+| `attendance:session:mark`       | Take or change today's attendance            | admin_staff: all · teacher, class_teacher: as class teacher only |
 | `attendance:session:amend`      | Change a past day (reason required, audited) | admin_staff, principal: all                                     |
 | `attendance:child:read`         | See your own children's attendance           | parent: own-children                                            |
 | `attendance:leave:request`      | Ask for leave for your own child             | parent: own-children                                            |
 | `attendance:leave:review`       | Approve or reject leave requests             | admin_staff, principal: all · class_teacher: own-class          |
-| `attendance:correction:request` | Ask the office to correct a past day         | teacher, class_teacher: own-class                               |
+| `attendance:correction:request` | Ask the office to correct a past day         | teacher, class_teacher: as class teacher only                   |
 
 Super Admin has everything. Defaults match RBAC.md §3; existing roles receive them once at boot.
 
@@ -163,7 +163,7 @@ Sidebar entry + `g t` (`g a` is the audit log); ⌘K "Take today's attendance", 
 ## 12. Acceptance criteria
 
 - [ ] A teacher marks a 40-student section in ≤ 3 taps when everyone is present.
-- [ ] Teachers only see and mark their own sections; office sees all.
+- [ ] Teachers only see their own sections; only the section's class teacher (or the office) marks it or asks for a correction, subject teachers view (issue #34); office sees all.
 - [ ] Closed days (weekly off, holiday, no academic year) and future dates are refused, with the reason.
 - [ ] A past day can only be changed with `amend` and a reason; the audit entry holds the reason and the changed statuses (student ids, no names).
 - [ ] Students who left aren't on the roster; the PUT must match the roster exactly.

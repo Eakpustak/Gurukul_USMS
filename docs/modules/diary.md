@@ -110,7 +110,7 @@ Slice 1 choices (change if the product owner prefers otherwise):
 5. Only the class teacher (or office / principal) publishes; subject teachers' lines wait for that. Lines added to a published page show at once; parents aren't told again.
 6. Lines without a subject (reminders and remarks for the whole class) are the class teacher's; a subject teacher can add a reminder or remark tagged with their own subject.
 7. Pages are for days of the current academic year up to today; past days can still be written and published; pages of past years are read only. No unpublishing.
-8. The diary is for the whole section: the form reminds teachers not to write about one child. Parents see the last 7 days.
+8. The diary is for the whole section: the form reminds teachers not to write about one child (notes about one child: (14)). Parents see the last 7 days.
 
 Slice 2 choices, "Seen by parent" (rule 4; change if the product owner prefers otherwise):
 
@@ -120,7 +120,15 @@ Slice 2 choices, "Seen by parent" (rule 4; change if the product owner prefers o
 12. **Not consent:** Seen only records that a parent read the page in the app (`USMS-V2 §12.1`). Stopping asking keeps the Seens already given.
 13. No reminders to parents who haven't tapped Seen yet (a later slice, deduplicated).
 
+Notes about chosen children (issue #41, 2026-12-19):
+
+14. **Separate from the page.** A note about one or more children is stored per child (`dia_notes`), never on the class page, and goes to that child's parents at once.
+15. **Who writes:** office and principal anywhere, the class teacher in their section, a subject teacher for their own subject. Class teacher and office see all notes of the section; others only their own.
+16. **Private:** the text isn't in the audit log or the notification. Notes are part of the child's data copy and are erased with it.
+17. **Taking back** a note hides it from the parents; it can't be edited. The parent app shows Diary and Homework as two tabs of one card, so homework isn't listed twice.
+
 ## 14. Changelog
 
+- 0.3.0 — notes about chosen children; Diary and Homework share one card in the parent app.
 - 0.2.0 — slice 2: ask parents to tap Seen on a page; Seen per child and parent with the page version; "Seen by n of m" and the section list for staff.
 - 0.1.0 — slice 1: a page per section and day with classwork, reminders and remarks; draft → published with one notice to parents; corrections keep the earlier wording; homework set that day on the page; staff Class diary page and parent Class diary card.

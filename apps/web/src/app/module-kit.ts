@@ -39,11 +39,15 @@ export interface ClientChildCard {
   /** Lower first. */
   order: number;
   permission?: string;
+  /** Cards with the same group share one card, a tab each; alone, a card shows as usual. */
+  tab?: { group: string; label: string };
   component: () => Promise<{ default: ComponentType<ChildCardProps> }>;
 }
 export interface ChildCardProps {
   studentId: string;
   firstName: string;
+  /** Inside a shared card with tabs: no frame or heading of its own. */
+  embedded?: boolean;
 }
 
 /** A panel on a staff member's view of a student profile (`/students/$id`). */
