@@ -2,6 +2,7 @@ import type { FastifyReply, FastifyRequest } from 'fastify';
 import { AppError, errors } from '../errors/index.js';
 import type { Principal } from '../context.js';
 import type { ModuleRegistry } from '../registry/registry.js';
+import type { BillingAccess } from '../billing-access.js';
 import type { Jwt } from './jwt.js';
 import type { Schools } from '../schools.js';
 import { tenant } from '../tenant.js';
@@ -16,6 +17,8 @@ export interface Guards {
   requirePermission: (permission: string) => Hook;
   /** preValidation: 403 MODULE_DISABLED when the module is off. Mounted automatically per module. */
   requireModule: (key: string) => Hook;
+  /** preValidation: 403 MODULE_READ_ONLY on writes while the module is view only. Automatic too. */
+  requireWritable: (key: string) => Hook;
 }
 
 const ALLOWED_BEFORE_PASSWORD = new Set([
@@ -29,6 +32,7 @@ export function createGuards(deps: {
   jwt: Jwt;
   registry: ModuleRegistry;
   schools: Schools;
+  billing: BillingAccess;
   loadPrincipal: PrincipalLoader;
 }): Guards {
   return {
@@ -75,6 +79,14 @@ export function createGuards(deps: {
       return async () => {
         if (!deps.registry.isEnabled(key))
           throw errors.moduleDisabled(key, deps.registry.get(key)?.name);
+      };
+    },
+    requireWritable(key) {
+      return async (req) => {
+        if (req.method === 'GET' || req.method === 'HEAD') return;
+        if (req.routeOptions.config.worksReadOnly) return;
+        if (deps.billing.isReadOnly(key))
+          throw errors.moduleReadOnly(key, deps.registry.get(key)?.name);
       };
     },
   };

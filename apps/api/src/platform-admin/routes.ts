@@ -21,6 +21,7 @@ import {
   InvoicePaymentsSchema,
   InvoiceListQuerySchema,
   InvoiceListSchema,
+  InvoiceExtendSchema,
   InvoiceParamsSchema,
   InvoiceSchema,
   PLATFORM_HEADER,
@@ -482,6 +483,21 @@ export function platformAdminRoutes(ctx: PlatformContext) {
             },
           },
           (req) => invoices.get(req.params.id),
+        );
+
+        r.post(
+          '/billing/invoices/:id/extend',
+          {
+            ...signedIn,
+            schema: {
+              tags,
+              summary: 'Give a school a later last day to pay an invoice, with a reason',
+              params: InvoiceParamsSchema,
+              body: InvoiceExtendSchema,
+              response: { 200: InvoiceSchema },
+            },
+          },
+          (req) => invoices.extend(req.operator!, req.params.id, req.body, where(req)),
         );
 
         r.get(

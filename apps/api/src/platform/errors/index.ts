@@ -12,6 +12,7 @@ const TITLES: Record<ErrorCode, string> = {
   DEPENDENCY_MISSING: 'Missing dependency',
   MODULE_LOCKED: 'Core module is locked',
   MODULE_DISABLED: 'Module disabled',
+  MODULE_READ_ONLY: 'View only right now',
   FLAG_DISABLED: 'Feature disabled',
   RATE_LIMITED: 'Too many requests',
   PAYMENT_FAILED: 'Payment failed',
@@ -48,6 +49,14 @@ export const errors = {
       {
         module,
       },
+    ),
+  /** Says nothing about billing: teachers and parents see it too. Admins see why in the shell. */
+  moduleReadOnly: (module: string, name = module) =>
+    new AppError(
+      'MODULE_READ_ONLY',
+      403,
+      `${name} is view only right now, so nothing was changed. Please ask the school office.`,
+      { module },
     ),
   conflict: (detail: string) => new AppError('CONFLICT', 409, detail),
 };

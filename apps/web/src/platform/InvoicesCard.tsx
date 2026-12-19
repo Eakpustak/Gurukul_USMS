@@ -10,6 +10,7 @@ import {
 import { Badge, Button, Card, EmptyState, ErrorState, Skeleton } from '@usms/ui';
 import { ApiError } from '../lib/api';
 import { useInvoices } from './api';
+import { PayByCard } from './PayByCard';
 import { PaymentsPanel, STATUS_TONE } from './PaymentsPanel';
 
 /**
@@ -89,11 +90,21 @@ export function InvoicesCard({ onOpen }: { onOpen: (inv: Invoice) => void }) {
                       <td className="px-3 py-3 text-right tabular-nums">
                         {formatPaise(i.totalPaise)}
                       </td>
-                      <td className="px-3 py-3 text-muted">{fmt(i.dueOn)}</td>
+                      <td className="px-3 py-3 text-muted">
+                        {fmt(i.payBy)}
+                        {i.payBy !== i.dueOn ? (
+                          <span className="block text-xs">extended from {fmt(i.dueOn)}</span>
+                        ) : null}
+                      </td>
                       <td className="px-4 py-3">
                         <Badge tone={STATUS_TONE[i.balance.status]}>
                           {INVOICE_STATUS_LABEL[i.balance.status]}
                         </Badge>
+                        {i.overdue ? (
+                          <Badge tone="danger" className="ml-1.5">
+                            Overdue
+                          </Badge>
+                        ) : null}
                         {i.balance.status === 'part' ? (
                           <span className="ml-2 text-xs tabular-nums text-muted">
                             {formatPaise(i.balance.balancePaise)} owed
@@ -272,7 +283,12 @@ export function InvoicePage({ invoice: i, onBack }: { invoice: Invoice; onBack: 
         </footer>
         {i.totalPaise === 0 ? <Badge tone="neutral">No charge</Badge> : null}
       </article>
-      {i.totalPaise > 0 ? <PaymentsPanel invoice={i} /> : null}
+      {i.totalPaise > 0 ? (
+        <>
+          <PayByCard invoice={i} />
+          <PaymentsPanel invoice={i} />
+        </>
+      ) : null}
     </div>
   );
 }

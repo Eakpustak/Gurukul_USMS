@@ -1,5 +1,5 @@
 import { blockingDependents, planEnable } from '@usms/module-kit';
-import type { Bootstrap, ModuleSummary } from '@usms/shared';
+import { CORE_PERMISSIONS, type Bootstrap, type ModuleSummary } from '@usms/shared';
 import type { AuditRequestMeta, PlatformContext, Principal } from '../../../platform/context.js';
 import { AppError, errors } from '../../../platform/errors/index.js';
 import { MODULES_CHANNEL } from '../../../platform/registry/notify.js';
@@ -34,9 +34,11 @@ export function createModulesService(ctx: PlatformContext, instanceId: string) {
           icon: m.icon,
           version: m.version,
           enabled: m.enabled,
+          readOnly: ctx.billing.isReadOnly(m.key),
         })),
         flags: registry.flags(),
         permissions: permissionList(p),
+        billing: p.permissions.has(CORE_PERMISSIONS.moduleManage) ? ctx.billing.notice() : null,
         settings: await getBootstrapSettings(ctx.db, ctx.config.SCHOOL_NAME),
       };
     },

@@ -1,6 +1,6 @@
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { COMMUNICATION_FLAGS, todayIst } from '@usms/shared';
 import { upsertOperator } from '../src/platform-admin/service.js';
 import {
@@ -287,6 +287,23 @@ describe('billed per use', () => {
     expect(v.month.sms).toEqual({ units: 6, amountPaise: 75, credits: 3 });
     const ch = await ok(api('GET', '/notices/messages/channels'));
     expect(ch.plan).toMatchObject({ mode: 'billed', smsPartPaise: 25, creditsLeft: null });
+  });
+
+  it('stops while a usage invoice is overdue; credits already bought still send', async () => {
+    const stopped = vi.spyOn(t.ctx.billing, 'billedMessagesStopped').mockReturnValue(true);
+    try {
+      const ch = await ok(api('GET', '/notices/messages/channels'));
+      expect(ch.sms.available).toBe(false);
+      expect(ch.sms.reason).toMatch(/paused/);
+      expect((await perChild()).statusCode).toBe(409);
+      const plan = (body: object) => console_('PUT', `/schools/${t.schoolId}/messaging`, body);
+      await ok(plan({ mode: 'credits', emailCredits: 1 }));
+      expect((await ok(api('GET', '/notices/messages/channels'))).sms.available).toBe(true);
+      await ok(plan({ mode: 'billed', smsPartPaise: 25, emailPaise: 10 }));
+    } finally {
+      stopped.mockRestore();
+    }
+    expect((await ok(api('GET', '/notices/messages/channels'))).sms.available).toBe(true);
   });
 
   it('taking the plan away stops EakPustak’s account; credits stay; every change is audited', async () => {

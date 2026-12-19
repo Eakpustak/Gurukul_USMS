@@ -39,7 +39,9 @@ export async function admissionsRoutes(app: FastifyInstance, ctx: PlatformContex
   const form = formService(ctx, app.log);
   // Daily housekeeping (03:00 IST), once per school and day: erasure and old form codes.
   const erasure = erasureService(ctx);
-  ctx.scheduler.daily(ERASE_JOB, 'admissions', (log) => erasure.daily(log).then(() => {}), 3);
+  ctx.scheduler.daily(ERASE_JOB, 'admissions', (log) => erasure.daily(log).then(() => {}), 3, {
+    evenReadOnly: true,
+  });
   // The public form has no sign-in: the school comes from its address; a tight rate limit too.
   const open = {
     config: { rateLimit: { max: ctx.config.AUTH_RATE_LIMIT_PER_MIN, timeWindow: '1 minute' } },
@@ -274,6 +276,7 @@ export async function admissionsRoutes(app: FastifyInstance, ctx: PlatformContex
     '/public/payments/:id/confirm',
     {
       ...open,
+      config: { ...open.config, worksReadOnly: true }, // the parent has already paid
       schema: {
         tags,
         summary: 'Public: the checkout ended; verify the form fee with the gateway',

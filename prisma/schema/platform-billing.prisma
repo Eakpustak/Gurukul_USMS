@@ -120,11 +120,27 @@ model BillingInvoice {
   totalPaise    Int              @map("total_paise")
   createdAt     DateTime         @default(now()) @map("created_at") @db.Timestamptz
   payments      BillingPayment[]
+  extensions    BillingExtension[]
 
   @@unique([schoolId, kind, countDate])
   @@unique([financialYear, seq])
   @@index([issuedOn])
   @@map("platform_billing_invoices")
+}
+
+/// A later last day to pay, given by an operator (ADR-026 (16)). Append-only; the newest row is
+/// in force. Kept after a purge, like the invoice.
+model BillingExtension {
+  id        String         @id @default(uuid(7)) @db.Uuid
+  invoiceId String         @map("invoice_id") @db.Uuid
+  invoice   BillingInvoice @relation(fields: [invoiceId], references: [id], onDelete: Restrict)
+  payBy     DateTime       @map("pay_by") @db.Date
+  reason    String
+  createdBy String?        @map("created_by") @db.Uuid
+  createdAt DateTime       @default(now()) @map("created_at") @db.Timestamptz
+
+  @@index([invoiceId, createdAt])
+  @@map("platform_billing_extensions")
 }
 
 /// A payment against an invoice, recorded by an operator (ADR-026 (9)–(12)). Received amount

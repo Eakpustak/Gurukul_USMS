@@ -37,7 +37,9 @@ export async function recordsRoutes(app: FastifyInstance, ctx: PlatformContext) 
   });
 
   // Once a day at 03:00 IST, like the other erasure jobs.
-  ctx.scheduler.daily(ERASE_JOB, 'health', (log) => erasure.daily(log).then(() => {}), 3);
+  ctx.scheduler.daily(ERASE_JOB, 'health', (log) => erasure.daily(log).then(() => {}), 3, {
+    evenReadOnly: true,
+  });
 
   r.get(
     '/visits',

@@ -18,11 +18,13 @@ async function main() {
     audit: ctx.audit,
   });
 
+  await ctx.billing.reload();
+
   const stopListening = await listenForModuleChanges(
     config.DATABASE_URL,
     ctx.instanceId,
     async () => {
-      await ctx.registry.reload();
+      await Promise.all([ctx.registry.reload(), ctx.billing.reload()]);
       ctx.sse.broadcast('modules.changed', {});
     },
     app.log,

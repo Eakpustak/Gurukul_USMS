@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { AuthUserSchema } from './auth.js';
+import { BillingNoticeSchema } from './billing.js';
 import { MODULE_GROUPS } from './modules.js';
 
 export const BootstrapSchema = z.object({
@@ -12,10 +13,14 @@ export const BootstrapSchema = z.object({
       icon: z.string(),
       version: z.string(),
       enabled: z.boolean(),
+      /** View only while the school's EakPustak invoice is overdue (ADR-026 (13)). */
+      readOnly: z.boolean(),
     }),
   ),
   flags: z.record(z.string(), z.boolean()),
   permissions: z.array(z.string()),
+  /** Unpaid EakPustak invoices, for whoever manages modules; null for everyone else. */
+  billing: BillingNoticeSchema.nullable(),
   settings: z.object({
     school: z.object({ name: z.string() }),
     /** The current academic year, or null until an admin sets one. */

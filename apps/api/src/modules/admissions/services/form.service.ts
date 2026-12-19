@@ -88,6 +88,7 @@ export function formService(ctx: PlatformContext, log: FastifyBaseLogger) {
   /** The form as parents see it, or 404 when the school has no open form. */
   async function openForm() {
     if (!tenant.store()?.schoolId || !ctx.registry.isEnabled('admissions')) throw closed();
+    if (ctx.billing.isReadOnly('admissions')) throw closed();
     const s = await formRepo.settings(ctx.db);
     if (!s?.formEnabled || !s.formYearId) throw closed();
     const year = (await openYears()).find((y) => y.id === s.formYearId);

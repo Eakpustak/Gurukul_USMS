@@ -1314,6 +1314,12 @@ export interface paths {
                                 issuedOn: string;
                                 countDate: string;
                                 dueOn: string;
+                                payBy: string;
+                                overdue: boolean;
+                                extension: {
+                                    reason: string;
+                                    createdAt: string;
+                                } | null;
                                 students: number;
                                 supplier: {
                                     legalName: string;
@@ -1412,6 +1418,12 @@ export interface paths {
                             issuedOn: string;
                             countDate: string;
                             dueOn: string;
+                            payBy: string;
+                            overdue: boolean;
+                            extension: {
+                                reason: string;
+                                createdAt: string;
+                            } | null;
                             students: number;
                             supplier: {
                                 legalName: string;
@@ -1458,6 +1470,109 @@ export interface paths {
         };
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/billing/invoices/{id}/extend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Give a school a later last day to pay an invoice, with a reason */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: date */
+                        payBy: string;
+                        reason: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            number: string;
+                            /** Format: uuid */
+                            schoolId: string;
+                            schoolName: string;
+                            /** @enum {string} */
+                            kind: "yearly" | "messaging";
+                            issuedOn: string;
+                            countDate: string;
+                            dueOn: string;
+                            payBy: string;
+                            overdue: boolean;
+                            extension: {
+                                reason: string;
+                                createdAt: string;
+                            } | null;
+                            students: number;
+                            supplier: {
+                                legalName: string;
+                                gstin: string;
+                                stateCode: string;
+                                address: string;
+                                email: string | null;
+                            };
+                            billTo: {
+                                name: string;
+                                address: string;
+                                stateCode: string;
+                                gstin: string | null;
+                            };
+                            sac: string;
+                            gstRateBp: number;
+                            lines: {
+                                name: string;
+                                /** @enum {string} */
+                                kind: "package" | "addon" | "sms" | "email";
+                                quantity?: number;
+                                unitPaise: number;
+                                amountPaise: number;
+                            }[];
+                            taxablePaise: number;
+                            cgstPaise: number;
+                            sgstPaise: number;
+                            igstPaise: number;
+                            roundOffPaise: number;
+                            totalPaise: number;
+                            balance: {
+                                /** @enum {string} */
+                                status: "unpaid" | "part" | "paid";
+                                paidPaise: number;
+                                tdsPaise: number;
+                                pendingPaise: number;
+                                balancePaise: number;
+                            };
+                            createdAt: string;
+                        };
+                    };
+                };
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;
@@ -4417,11 +4532,22 @@ export interface paths {
                                 icon: string;
                                 version: string;
                                 enabled: boolean;
+                                readOnly: boolean;
                             }[];
                             flags: {
                                 [key: string]: boolean;
                             };
                             permissions: string[];
+                            billing: {
+                                invoices: {
+                                    number: string;
+                                    /** @enum {string} */
+                                    kind: "yearly" | "messaging";
+                                    payBy: string;
+                                    balancePaise: number;
+                                    overdue: boolean;
+                                }[];
+                            } | null;
                             settings: {
                                 school: {
                                     name: string;

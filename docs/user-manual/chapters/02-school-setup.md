@@ -58,3 +58,11 @@ In **Settings → Sign-in**, choose any mix of:
 The Super Admin switches each part of the app (attendance, fees, exams…) on or off in **Modules**. Some extras for parents, such as seeing fees or results in the parent app, are separate switches. Turn them on when your school is ready. Switching something off hides it but keeps its data.
 
 ![Modules: turn parts of the app on or off for your school](../images/modules.png)
+
+### If an EakPustak invoice is unpaid
+
+You have 30 days to pay an EakPustak invoice. In the last week, whoever manages modules sees a notice at the top of the app with the invoice number, the amount and the last day to pay.
+
+If the yearly invoice isn't paid in full by then, the modules it covers become **view only**. Everyone can still look, print and download, but nothing can be added or changed. **Attendance, health, visitors and hostel always keep working.** Online fee payments a parent has already made are still recorded. Everything opens again as soon as EakPustak records your payment (a cheque counts once it clears). If you need more time, ask EakPustak.
+
+If a monthly invoice for SMS and email is unpaid, only new messages on EakPustak's account stop. In-app notices keep working.

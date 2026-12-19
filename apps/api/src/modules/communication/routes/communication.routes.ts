@@ -188,6 +188,7 @@ export async function communicationRoutes(app: FastifyInstance, ctx: PlatformCon
   r.post(
     '/messages/reports/:school/:delivery/:sig',
     {
+      config: { worksReadOnly: true }, // reports on messages already sent
       onRequest: [
         async (req: FastifyRequest) => {
           const { school } = req.params as { school: string };
@@ -345,6 +346,7 @@ export async function communicationRoutes(app: FastifyInstance, ctx: PlatformCon
   r.post(
     '/:id/read',
     {
+      config: { worksReadOnly: true }, // reading a notice isn't a change
       ...read,
       schema: {
         tags,

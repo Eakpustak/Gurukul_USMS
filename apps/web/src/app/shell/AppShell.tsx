@@ -10,6 +10,7 @@ import { useLiveUpdates } from '../../lib/stream';
 import { ApiError } from '../../lib/api';
 import { clientModules } from '../../modules/_registry.gen';
 import { adminNav, coreNav, moduleNav, type NavEntry } from './nav';
+import { BillingBanner } from './BillingBanner';
 import { Sidebar } from './Sidebar';
 import { TopBar } from './TopBar';
 import { CommandPalette } from './CommandPalette';
@@ -121,7 +122,10 @@ export function AppShell() {
               onRetry={() => void boot.refetch()}
             />
           ) : (
-            <Outlet />
+            <>
+              <BillingBanner />
+              <Outlet />
+            </>
           )}
         </main>
       </div>

@@ -12,6 +12,7 @@ export default defineModule<PlatformContext>({
   group: 'campus',
   icon: 'bed-double',
   defaultEnabled: false,
+  staysWritable: true,
   dependsOn: ['students', 'academics', 'core.settings', 'core.rbac', 'core.notifications'],
   optionalWith: ['visitors'],
   pages: 4,

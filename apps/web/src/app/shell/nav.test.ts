@@ -14,10 +14,19 @@ const boot = (enabled: boolean, permissions: string[]): Bootstrap => ({
     mustChangePassword: false,
   },
   modules: [
-    { key: 'demo', name: 'Demo', group: 'engagement', icon: 'lamp', version: '0.1.0', enabled },
+    {
+      key: 'demo',
+      name: 'Demo',
+      group: 'engagement',
+      icon: 'lamp',
+      version: '0.1.0',
+      enabled,
+      readOnly: false,
+    },
   ],
   flags: {},
   permissions,
+  billing: null,
   settings: { school: { name: 'S' }, academicYear: null },
 });
 const demo = defineClientModule({

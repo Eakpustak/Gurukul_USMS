@@ -15,6 +15,7 @@ import type { SchoolHint, Schools } from './schools.js';
 import type { SetupGuide } from './setup.js';
 import type { Services } from './services.js';
 import type { Secrets } from './secrets.js';
+import type { BillingAccess } from './billing-access.js';
 import type { Messaging } from './messaging.js';
 
 export type Tx = Prisma.TransactionClient;
@@ -86,6 +87,8 @@ export interface PlatformContext {
   services: Services;
   /** Messages on EakPustak's account: plans, credits, usage (platform tables). */
   messaging: Messaging;
+  /** What unpaid EakPustak invoices stop in a school (ADR-026 (13)–(17)). */
+  billing: BillingAccess;
 }
 
 export type Manifest = ModuleManifest<PlatformContext>;
@@ -95,5 +98,12 @@ declare module 'fastify' {
     principal?: Principal;
     /** Set by the tenant hook in app.ts. */
     schoolHint?: SchoolHint;
+  }
+  interface FastifyContextConfig {
+    /**
+     * A write that still works while its module is view only (ADR-026 (13)): money already on its
+     * way, a gateway's report, a read receipt. Nothing else.
+     */
+    worksReadOnly?: boolean;
   }
 }

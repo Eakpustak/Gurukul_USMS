@@ -12,6 +12,7 @@ export default defineModule<PlatformContext>({
   group: 'campus',
   icon: 'door',
   defaultEnabled: false,
+  staysWritable: true,
   dependsOn: ['students', 'core.settings', 'core.rbac', 'core.files', 'core.notifications'],
   pages: 3,
   permissions: [

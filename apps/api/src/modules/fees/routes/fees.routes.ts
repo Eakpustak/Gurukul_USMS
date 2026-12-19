@@ -1269,6 +1269,7 @@ export async function feesRoutes(app: FastifyInstance, ctx: PlatformContext) {
   r.post(
     '/children/:studentId/online-orders/:orderId/confirm',
     {
+      config: { worksReadOnly: true }, // the parent has already paid
       ...guard(P.childPay),
       schema: {
         tags,
@@ -1313,6 +1314,7 @@ export async function feesRoutes(app: FastifyInstance, ctx: PlatformContext) {
     hooks.withTypeProvider<ZodTypeProvider>().post(
       '/online/webhooks/:provider/:school',
       {
+        config: { worksReadOnly: true }, // money already on its way
         onRequest: [
           async (req: FastifyRequest) => {
             const { school } = req.params as { school: string };

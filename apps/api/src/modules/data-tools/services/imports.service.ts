@@ -59,11 +59,18 @@ const csvCell = (v: string | number | null) => {
 
 export function importsService(ctx: PlatformContext) {
   /** The entity's handler, if its module is on and the caller may import it. */
-  const handlerFor = (entity: ImportEntity, who?: Principal): ImportHandler => {
+  const handlerFor = (
+    entity: ImportEntity,
+    who?: Principal,
+    { writes = true } = {},
+  ): ImportHandler => {
     const h = ctx.imports.get(entity);
     if (!h || !ctx.registry.isEnabled(h.moduleKey)) {
       throw new AppError('MODULE_DISABLED', 403, `${IMPORT_ENTITY_LABEL[entity]} is switched off.`);
     }
+    // The records belong to the entity's module, which may be view only when data-tools isn't.
+    if (writes && ctx.billing.isReadOnly(h.moduleKey))
+      throw errors.moduleReadOnly(h.moduleKey, ctx.registry.get(h.moduleKey)?.name);
     if (who && !who.permissions.has(h.permission)) throw errors.forbidden(h.permission);
     return h;
   };
@@ -81,7 +88,7 @@ export function importsService(ctx: PlatformContext) {
 
   return {
     async template(entity: ImportEntity, format: 'csv' | 'xlsx', who: Principal) {
-      const h = handlerFor(entity, who);
+      const h = handlerFor(entity, who, { writes: false });
       if (format === 'csv') return templateCsv(h.columns);
       const label = IMPORT_ENTITY_LABEL[entity];
       return templateXlsx({

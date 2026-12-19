@@ -29,7 +29,9 @@ export async function visitorsRoutes(app: FastifyInstance, ctx: PlatformContext)
   const bodyLimit = Math.ceil(2 * 1024 * 1024 * 1.4) + 16 * 1024;
   // Daily housekeeping (03:00 IST), once per school and day: erase year-old visitor details.
   const erasure = erasureService(ctx);
-  ctx.scheduler.daily(ERASE_JOB, 'visitors', (log) => erasure.daily(log).then(() => {}), 3);
+  ctx.scheduler.daily(ERASE_JOB, 'visitors', (log) => erasure.daily(log).then(() => {}), 3, {
+    evenReadOnly: true,
+  });
   await pickupRoutes(app, ctx);
   await passesRoutes(app, ctx);
 
