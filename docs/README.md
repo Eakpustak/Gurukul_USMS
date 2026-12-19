@@ -24,6 +24,9 @@ Read in this order:
 | 16  | [mobile-security.md](./mobile-security.md)                         | How the Android app's sign-in is protected, and what is still to check                                       |
 | 17  | [android-architecture.md](./android-architecture.md)               | How the Android app is put together and what differs from the website                                        |
 | 18  | [android-build.md](./android-build.md)                             | Building and trying the Android app                                                                          |
+| 19  | [android-release.md](./android-release.md)                         | Signing and releasing the app                                                                                |
+| 20  | [google-play-checklist.md](./google-play-checklist.md)             | What Google asks for before publishing                                                                       |
+| 21  | [mobile-deployment.md](./mobile-deployment.md)                     | The app and the server: settings and order                                                                   |
 | —   | [modules/_TEMPLATE.md](./modules/_TEMPLATE.md)                     | Copy for each new module's mini-PRD                                                                          |
 
 **Status:** Phase 0 (Foundation) built — see `PHASES.md`. Module docs live in `modules/` (`core-auth`, `core-rbac`, `core-audit`, `core-modules`, `demo`).

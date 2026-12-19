@@ -64,7 +64,7 @@ Our own review, not a penetration test: the code, Capacitor's code under it, and
 Use the test app with a test school, never a real one.
 
 1. **Traffic (Burp):** with Burp's certificate added to the phone, the app must refuse to connect. That is the pass.
-2. **MobSF:** upload the release APK. Compare its findings with the tables above.
+2. **MobSF:** upload the bundle from the release workflow, or the test app until there is one. Compare its findings with the tables above.
 3. **Storage (adb, test app):** `adb shell run-as com.eakpustak.gurukul.test ls -R` after signing out: nothing in `cache/documents`; `shared_prefs/gurukul.secure.xml` holds sealed text only.
 4. **Log:** `adb logcat` while signing in and refreshing: no token, name or number.
 5. **Shared phone:** sign out, sign in as another parent: nothing of the first one, no push for them.
@@ -72,4 +72,4 @@ Use the test app with a test school, never a real one.
 7. **Recent apps:** blank preview on Android 13 and newer.
 8. **An old phone (Android 8 or 9):** take a homework photo, hand it in, sign out; `Android/data/com.eakpustak.gurukul.test/files/Pictures` is empty.
 
-Signing keys stay only in GitHub Secrets, with two backups (with the release step).
+Signing keys stay only in GitHub Secrets, with two backups (`android-release.md`).
