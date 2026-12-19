@@ -28,6 +28,7 @@ import {
 } from '@usms/shared';
 import type { PlatformContext } from '../../../platform/context.js';
 import { auditMeta } from '../../../platform/http/meta.js';
+import { admissionsPersonalData } from '../repo/personal-data.js';
 import { admissionsService } from '../services/admissions.service.js';
 import { formService } from '../services/form.service.js';
 import { ERASE_JOB, erasureService } from '../services/erasure.service.js';
@@ -35,6 +36,7 @@ import { ERASE_JOB, erasureService } from '../services/erasure.service.js';
 /** Admissions (admissions.md §6): the office register of enquiries and applications. */
 export async function admissionsRoutes(app: FastifyInstance, ctx: PlatformContext) {
   const r = app.withTypeProvider<ZodTypeProvider>();
+  ctx.personalData.register(admissionsPersonalData);
   const svc = admissionsService(ctx);
   const form = formService(ctx, app.log);
   // Daily housekeeping (03:00 IST), once per school and day: erasure and old form codes.

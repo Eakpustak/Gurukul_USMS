@@ -313,6 +313,46 @@ describe('privacy requests', () => {
         data: { schoolId, studentId, name: `${who} Uncle`, relation: 'Uncle', phone: '9800012345' },
       });
     }
+    const scheme = await t.db.rteScheme.create({
+      data: { schoolId, name: 'Pre-matric scholarship', giver: 'state' },
+    });
+    for (const [studentId, who] of [
+      [ravi, 'Ravi'],
+      [bilal, 'Bilal'],
+    ] as const) {
+      await t.db.certificate.create({
+        data: {
+          schoolId,
+          academicYearId: yearId,
+          studentId,
+          type: 'bonafide',
+          purpose: `${who} passport`,
+        },
+      });
+      await t.db.rteStudent.create({
+        data: { schoolId, studentId, allottedOn: on(TODAY), allotmentRef: `RTE-${who}` },
+      });
+      await t.db.rteScholarship.create({
+        data: { schoolId, schemeId: scheme.id, studentId, yearId, appliedOn: on(TODAY) },
+      });
+      await t.db.admissionApplication.create({
+        data: {
+          schoolId,
+          yearId,
+          classId: (await t.db.section.findUniqueOrThrow({ where: { id: sectionId } })).classId,
+          seq: who === 'Ravi' ? 901 : 902,
+          stage: 'admitted',
+          studentId,
+          firstName: who,
+          gender: 'male',
+          dob: on('2014-01-01'),
+          guardianName: `${who} Parent`,
+          guardianRelation: 'father',
+          guardianPhone: '9800011111',
+          previousSchool: `${who} Playschool`,
+        },
+      });
+    }
     await t.db.libraryLoan.create({
       data: {
         schoolId,
@@ -336,6 +376,10 @@ describe('privacy requests', () => {
       'Lake gate',
       'Ravi family wedding',
       'Ravi Uncle',
+      'Ravi passport',
+      'RTE-Ravi',
+      'Pre-matric scholarship',
+      'Ravi Playschool',
     ])
       expect(text).toContain(held);
     expect(text).not.toContain('Bilal');

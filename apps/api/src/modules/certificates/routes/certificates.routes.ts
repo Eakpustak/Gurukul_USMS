@@ -16,11 +16,13 @@ import {
 } from '@usms/shared';
 import type { PlatformContext } from '../../../platform/context.js';
 import { auditMeta } from '../../../platform/http/meta.js';
+import { certificatesPersonalData } from '../repo/personal-data.js';
 import { certificatesService } from '../services/certificates.service.js';
 
 /** Certificates (certificates.md §6). */
 export async function certificatesRoutes(app: FastifyInstance, ctx: PlatformContext) {
   const r = app.withTypeProvider<ZodTypeProvider>();
+  ctx.personalData.register(certificatesPersonalData);
   const svc = certificatesService(ctx);
   const tags = ['certificates'];
   const guard = (perm: string) => ({

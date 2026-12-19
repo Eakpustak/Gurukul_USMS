@@ -58,7 +58,7 @@ Choices made while building:
 5. Any guardian can answer for a child and the newest answer counts.
 6. "No dues" uses the same rule as a Transfer Certificate: what fell due by the leaving date. It is checked while `fees` is on.
 7. "Contacts" means the address, the link to the parents, and each parent's name, mobile, email, occupation and app login. A parent who still has another child's record at the school, erased children aside, keeps theirs, and so does a login that also belongs to staff.
-8. Diary pages name no child, so what is erased is the parents' "Seen".
+8. Diary pages name no child, so what is erased is the notes about the child and the parents' "Seen".
 9. The principal types the admission number to confirm. Erasing can't be undone.
 10. Privacy never becomes view only for an unpaid invoice.
 11. The copy names the people who may collect the child, or did, with their relation, but not their phone, ID or photo: those are the collector's own data.
@@ -67,7 +67,7 @@ Open, to decide with the lawyer:
 
 - Records the decision doesn't name are **kept** for now: date of birth, category, last 4 of Aadhaar, APAAR and PEN, attendance and leave notes, homework hand-ins, pickup people and gate passes, transport, hostel, library, messages sent, and a converted admission application (it has the parent's contacts).
 - The audit log can't be edited, so old values in it stay. So do nightly backups until they expire (30 nights, 12 months).
-- The data copy covers the register, attendance, fees, marks, homework, diary, health, library books, bus, hostel, gate records and consents. Certificates, RTE and scholarships, messages sent and the admission application still have to register theirs.
+- The data copy covers the register, attendance, fees, marks, homework, diary, health, library books, bus, hostel, gate records and consents, certificates, the RTE seat, scholarships and the admission application. **Messages sent by SMS or email are left out:** they are stored per parent and can name a brother or sister, so whose copy they belong in is for the lawyer.
 
 ## 14. Changelog
 
