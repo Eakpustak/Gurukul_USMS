@@ -330,6 +330,9 @@ importers:
       '@capacitor/barcode-scanner':
         specifier: ~4.0.1
         version: 4.0.1(@capacitor/core@9.2.0)
+      '@capacitor/browser':
+        specifier: ~9.0.2
+        version: 9.0.2(@capacitor/core@9.2.0)
       '@capacitor/core':
         specifier: ^9.2.0
         version: 9.2.0
@@ -598,6 +601,11 @@ packages:
 
   '@capacitor/barcode-scanner@4.0.1':
     resolution: {integrity: sha512-vTnH1ZmyvQiPXOfvLAEJcVJoL8uSAiPOiClO5e/MhYfKKymE5ZAz/dubS+jaUwOLRi6zdUz+QixEAf+ei0itlw==}
+    peerDependencies:
+      '@capacitor/core': '>=9.0.0'
+
+  '@capacitor/browser@9.0.2':
+    resolution: {integrity: sha512-de2tcCwO1f9ITlTJ1oK8kO4zdyMHuvR39g4gMXC3jTeuazg4ckUnU3k8CgPnGAUsZSrkIA4LYmdIECQggilDvQ==}
     peerDependencies:
       '@capacitor/core': '>=9.0.0'
 
@@ -5311,6 +5319,10 @@ snapshots:
     dependencies:
       '@capacitor/core': 9.2.0
       html5-qrcode: 2.3.8
+
+  '@capacitor/browser@9.0.2(@capacitor/core@9.2.0)':
+    dependencies:
+      '@capacitor/core': 9.2.0
 
   '@capacitor/cli@9.2.0(supports-color@10.2.2)':
     dependencies:

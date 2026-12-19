@@ -19,6 +19,8 @@ export default defineClientModule({
       shortcut: 'g p',
     },
   ],
+  // Where parents pay who tapped Pay in the Android app (ADR-031).
+  publicRoutes: [{ path: '/pay/$school', component: () => import('./routes/PayPage') }],
   routes: [
     {
       path: '/fees/structure',

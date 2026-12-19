@@ -404,5 +404,21 @@ const hi: Record<string, string> = {
   'This can’t be undone. You will be signed out on every device.':
     'यह वापस नहीं हो सकता। आप हर फ़ोन और कंप्यूटर से साइन आउट हो जाएँगे।',
   'Your account was not deleted. Try again.': 'आपका खाता नहीं हटा। फिर कोशिश करें।',
+  'Pay in the browser, then come back here.': 'ब्राउज़र में भुगतान करें, फिर यहाँ वापस आएँ।',
+  'If you’ve paid, don’t pay again: the receipt appears by itself.':
+    'अगर आपने भुगतान कर दिया है, तो दोबारा न करें: रसीद अपने आप दिखेगी।',
+  'I didn’t pay': 'मैंने भुगतान नहीं किया',
+  'Open the payment page again': 'भुगतान पेज फिर खोलें',
+  'This page has nothing to pay. Go back to the app and tap Pay again.':
+    'इस पेज पर कोई भुगतान नहीं है। ऐप में वापस जाएँ और फिर से भुगतान करें दबाएँ।',
+  'This payment link was already used or is too old. Go back to the app and tap Pay again.':
+    'यह भुगतान लिंक इस्तेमाल हो चुका है या पुराना है। ऐप में वापस जाएँ और फिर से भुगतान करें दबाएँ।',
+  'This payment is already done.': 'यह भुगतान पहले ही हो चुका है।',
+  'This link can’t be used': 'यह लिंक इस्तेमाल नहीं हो सकता',
+  'Close this page to go back to the app. The receipt is there.':
+    'ऐप में वापस जाने के लिए यह पेज बंद करें। रसीद वहाँ है।',
+  'Don’t pay again. Close this page to go back to the app: the receipt appears there once the bank confirms it.':
+    'दोबारा भुगतान न करें। ऐप में वापस जाने के लिए यह पेज बंद करें: बैंक की पुष्टि होते ही रसीद वहाँ दिखेगी।',
+  'School fees': 'स्कूल फ़ीस',
 };
 export default hi;

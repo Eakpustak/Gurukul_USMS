@@ -33,6 +33,7 @@ The app is the website's own code in a Capacitor 9 shell. The pages are inside t
 | PDF or photo in a tab    | Opens in the phone's own viewer; the copy is deleted the next time the app starts |
 | Our own page in a tab    | Opens in the app; Back returns                                                    |
 | Print                    | Android's print window, also "Save as PDF"                                        |
+| Paying online            | Opens our payment page in the phone's browser, over the app (ADR-031)             |
 | Back                     | Closes an open dialog, then goes back; from a first page it leaves the app        |
 | Google sign-in           | Hidden (ADR-030 (7))                                                              |
 | Photo or file to hand in | Android's chooser, with the camera                                                |
@@ -43,10 +44,14 @@ The app is the website's own code in a Capacitor 9 shell. The pages are inside t
 
 A build without `google-services.json` works without notifications (`PhonePlugin.canPush`).
 
-## Only three ready-made plugins
+## Paying
 
-`@capacitor/app` (version, Back), `@capacitor/barcode-scanner` (QR) and `@capacitor/push-notifications` (Firebase). Storage, files, print and bar colours are about 300 lines of our own instead of five more packages, because the token passes through them.
+`PayOnlineDialog` asks for the order with `browser: true` and opens the answer's `payPath` through `phoneBrowser()` (`lib/documents.ts`). `PayPage` (`/pay/<school>#<secret>`) runs the gateway's checkout there. Meanwhile the dialog asks for the order's status, at once when the parent comes back. Closing the dialog doesn't forget the payment: opened again, it's still the same one.
+
+## Only four ready-made plugins
+
+`@capacitor/app` (version, Back), `@capacitor/barcode-scanner` (QR), `@capacitor/browser` (payments) and `@capacitor/push-notifications` (Firebase). Storage, files, print and bar colours are about 300 lines of our own instead of five more packages, because the token passes through them.
 
 ## Not built yet
 
-The first signed release. Online payments haven't been tried in the app, and notifications not yet with a real Firebase project.
+The first signed release. No payment has been made from a real phone yet, and no notification sent with a real Firebase project.

@@ -404,5 +404,21 @@ const odia: Record<string, string> = {
   'This can’t be undone. You will be signed out on every device.':
     'ଏହା ଫେରାଯାଇପାରିବ ନାହିଁ। ଆପଣ ସବୁ ଡିଭାଇସରୁ ସାଇନ୍ ଆଉଟ୍ ହୋଇଯିବେ।',
   'Your account was not deleted. Try again.': 'ଆପଣଙ୍କ ଖାତା ହଟିଲା ନାହିଁ। ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ।',
+  'Pay in the browser, then come back here.': 'ବ୍ରାଉଜରରେ ପେମେଣ୍ଟ କରନ୍ତୁ, ତା’ପରେ ଏଠାକୁ ଫେରନ୍ତୁ।',
+  'If you’ve paid, don’t pay again: the receipt appears by itself.':
+    'ଯଦି ଆପଣ ପେମେଣ୍ଟ କରିସାରିଛନ୍ତି, ପୁଣି କରନ୍ତୁ ନାହିଁ: ରସିଦ ଆପେ ଆପେ ଦେଖାଯିବ।',
+  'I didn’t pay': 'ମୁଁ ପେମେଣ୍ଟ କରିନାହିଁ',
+  'Open the payment page again': 'ପେମେଣ୍ଟ ପୃଷ୍ଠା ପୁଣି ଖୋଲନ୍ତୁ',
+  'This page has nothing to pay. Go back to the app and tap Pay again.':
+    'ଏହି ପୃଷ୍ଠାରେ କୌଣସି ପେମେଣ୍ଟ ନାହିଁ। ଆପ୍‌କୁ ଫେରି ପୁଣି ପେମେଣ୍ଟ କରନ୍ତୁ।',
+  'This payment link was already used or is too old. Go back to the app and tap Pay again.':
+    'ଏହି ପେମେଣ୍ଟ ଲିଙ୍କ ବ୍ୟବହାର ହୋଇସାରିଛି କିମ୍ବା ପୁରୁଣା। ଆପ୍‌କୁ ଫେରି ପୁଣି ପେମେଣ୍ଟ କରନ୍ତୁ।',
+  'This payment is already done.': 'ଏହି ପେମେଣ୍ଟ ପୂର୍ବରୁ ହୋଇସାରିଛି।',
+  'This link can’t be used': 'ଏହି ଲିଙ୍କ ବ୍ୟବହାର ହୋଇପାରିବ ନାହିଁ',
+  'Close this page to go back to the app. The receipt is there.':
+    'ଆପ୍‌କୁ ଫେରିବା ପାଇଁ ଏହି ପୃଷ୍ଠା ବନ୍ଦ କରନ୍ତୁ। ରସିଦ ସେଠାରେ ଅଛି।',
+  'Don’t pay again. Close this page to go back to the app: the receipt appears there once the bank confirms it.':
+    'ପୁଣି ପେମେଣ୍ଟ କରନ୍ତୁ ନାହିଁ। ଆପ୍‌କୁ ଫେରିବା ପାଇଁ ଏହି ପୃଷ୍ଠା ବନ୍ଦ କରନ୍ତୁ: ବ୍ୟାଙ୍କ ନିଶ୍ଚିତ କଲେ ରସିଦ ସେଠାରେ ଦେଖାଯିବ।',
+  'School fees': 'ସ୍କୁଲ ଫି',
 };
 export default odia;

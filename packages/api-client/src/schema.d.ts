@@ -19171,6 +19171,7 @@ export interface paths {
                         upToDueId: string;
                         /** Format: uuid */
                         idempotencyKey: string;
+                        browser?: boolean;
                     };
                 };
             };
@@ -19201,6 +19202,7 @@ export interface paths {
                                 name: string;
                                 description: string;
                             };
+                            payPath: string | null;
                         };
                     };
                 };
@@ -19313,6 +19315,114 @@ export interface paths {
         };
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fees/online/pay/{school}/open": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Public: open the app’s payment link (once, within 10 minutes) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        token: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            provider: "razorpay" | "cashfree" | "phonepe";
+                            totalPaise: number;
+                            checkout: {
+                                keyId: string;
+                                token: string | null;
+                                sandbox: boolean;
+                                providerOrderId: string;
+                                amountPaise: number;
+                                /** @enum {string} */
+                                currency: "INR";
+                                name: string;
+                                description: string;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fees/online/pay/{school}/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Public: the checkout on the payment link’s page ended; verify with the gateway */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        token: string;
+                        providerPaymentId?: string;
+                        signature?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            status: "created" | "paid" | "failed" | "mismatch";
+                        };
+                    };
+                };
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;
@@ -28621,6 +28731,7 @@ export interface paths {
                                     name: string;
                                     description: string;
                                 };
+                                payPath: string | null;
                             };
                         };
                     };
@@ -28721,6 +28832,7 @@ export interface paths {
                                     name: string;
                                     description: string;
                                 };
+                                payPath: string | null;
                             };
                         };
                     };
