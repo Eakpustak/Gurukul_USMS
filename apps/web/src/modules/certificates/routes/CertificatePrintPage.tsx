@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import { CERTIFICATE_TYPE_LABEL, formatPaise, todayIst } from '@usms/shared';
 import { Button, ErrorState, Skeleton } from '@usms/ui';
 import { ApiError } from '../../../lib/api';
+import { SchoolLogo } from '../../../lib/SchoolLogo';
 import { formatDate } from '../../../lib/format';
 import { useCertificate } from '../api';
 import { certificateText, tcRows } from '../wording';
@@ -99,6 +100,7 @@ export default function CertificatePrintPage() {
           </span>
         ) : null}
         <header className="flex flex-col items-center gap-0.5 border-b-2 border-neutral-800 pb-4 text-center">
+          <SchoolLogo className={tc ? 'mb-1 size-16' : 'mb-1 size-20'} />
           <h1 className="text-2xl font-semibold">{s.name}</h1>
           {s.address ? <p className="text-sm">{s.address}</p> : null}
           <p className="text-xs text-neutral-600">
@@ -124,7 +126,9 @@ export default function CertificatePrintPage() {
           </span>
         </div>
 
-        <h2 className="mt-8 text-center text-xl font-semibold uppercase tracking-[0.2em] underline underline-offset-8">
+        <h2
+          className={`${tc ? 'mt-8 print:mt-4' : 'mt-8'} text-center text-xl font-semibold uppercase tracking-[0.2em] underline underline-offset-8`}
+        >
           {CERTIFICATE_TYPE_LABEL[c.type]}
         </h2>
 
@@ -135,7 +139,8 @@ export default function CertificatePrintPage() {
               {tc.tc!.auto.apaarId ? <span>APAAR ID {tc.tc!.auto.apaarId}</span> : null}
               {tc.tc!.auto.udisePen ? <span>PEN {tc.tc!.auto.udisePen}</span> : null}
             </p>
-            <table className="mt-4 w-full border-collapse text-[13px] leading-snug">
+            {/* 24 rows, signatures and the QR code fit one printed A4 page. */}
+            <table className="mt-4 w-full border-collapse text-[13px] leading-snug print:mt-2 print:text-[12px] print:[&_td]:py-[3px]">
               <tbody>
                 {tcRows(tc, issuedOn).map(([label, value], i) => (
                   <tr key={label} className="border-b border-neutral-300 align-top">
@@ -157,7 +162,7 @@ export default function CertificatePrintPage() {
         {c.type === 'fee' && c.content.fee ? <FeeTable fee={c.content.fee} /> : null}
 
         {tc ? (
-          <div className="mt-auto flex items-end justify-between gap-6 pt-12">
+          <div className="mt-auto flex items-end justify-between gap-6 pt-12 print:pt-4">
             {['Class teacher', 'Checked by', 'Principal'].map((who) => (
               <div key={who} className="text-center text-sm">
                 <div className="mb-1 h-10 w-40 border-b border-neutral-800" />
@@ -166,7 +171,9 @@ export default function CertificatePrintPage() {
             ))}
           </div>
         ) : null}
-        <footer className={`flex items-end justify-between gap-6 ${tc ? 'pt-6' : 'mt-auto pt-16'}`}>
+        <footer
+          className={`flex items-end justify-between gap-6 ${tc ? 'pt-6 print:pt-3' : 'mt-auto pt-16'}`}
+        >
           <div className="flex items-end gap-3">
             {qr ? (
               <img src={qr} alt="" className="size-24 shrink-0" />

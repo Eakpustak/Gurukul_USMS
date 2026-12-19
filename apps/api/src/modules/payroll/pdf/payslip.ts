@@ -4,6 +4,8 @@ import type { PayRunItem } from '@usms/shared';
 /** One person's payslip for a month (payroll slice 3, ADR-024 pdfkit). */
 export interface Payslip {
   school: { name: string; address: string | null; phone: string | null };
+  /** PNG / JPG bytes. */
+  logo: Buffer | null;
   /** e.g. "December 2026". */
   monthLabel: string;
   staff: { name: string; designation: string; employeeCode: string };
@@ -58,16 +60,36 @@ export function renderPayslips(slips: Payslip[]): Promise<Buffer> {
     doc.addPage();
     const left = doc.page.margins.left;
     const width = doc.page.width - left - doc.page.margins.right;
-    doc.fillColor(INK).font('Helvetica-Bold').fontSize(16).text(p.school.name, { align: 'center' });
+    const headY = doc.y;
+    const size = 44;
+    // Centred between equal side gaps, so a long school name never runs into the logo.
+    const gap = p.logo ? size + 8 : 0;
+    const centred = { align: 'center' as const, width: width - gap * 2 };
+    if (p.logo) {
+      try {
+        doc.image(p.logo, left, headY, { fit: [size, size] });
+      } catch {
+        // A damaged image never stops a payslip.
+      }
+    }
+    doc
+      .fillColor(INK)
+      .font('Helvetica-Bold')
+      .fontSize(16)
+      .text(p.school.name, left + gap, headY, centred);
     const contact = [p.school.address, p.school.phone].filter(Boolean).join(' · ');
     if (contact)
-      doc.font('Helvetica').fontSize(9).fillColor(MUTED).text(contact, { align: 'center' });
+      doc
+        .font('Helvetica')
+        .fontSize(9)
+        .fillColor(MUTED)
+        .text(contact, left + gap, doc.y, centred);
     doc.moveDown(0.6);
     doc
       .font('Helvetica-Bold')
       .fontSize(12)
       .fillColor(INK)
-      .text(`Payslip for ${p.monthLabel}`, { align: 'center' });
+      .text(`Payslip for ${p.monthLabel}`, left + gap, doc.y, centred);
     doc.moveDown(0.8);
 
     // Who

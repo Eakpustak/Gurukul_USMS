@@ -18,6 +18,7 @@ import type {
   SheetActionInput,
 } from '@usms/shared';
 import { api, getAccessToken, refreshSession, unwrap } from '../../lib/api';
+import { toBase64 } from '../../lib/files';
 
 export const examsKey = ['exams'] as const;
 
@@ -304,7 +305,7 @@ export function useReportCardImage(image: 'logo' | 'signature') {
         ? unwrap(
             api.PUT('/api/v1/exams/report-cards/images/{image}', {
               params: { path: { image } },
-              body: { fileName: file.name, file: await fileBase64(file) },
+              body: { fileName: file.name, file: await toBase64(file) },
             }),
           )
         : unwrap(
@@ -312,7 +313,11 @@ export function useReportCardImage(image: 'logo' | 'signature') {
               params: { path: { image } },
             }),
           ),
-    onSuccess: (d) => qc.setQueryData([...examsKey, 'report-cards', 'settings'], d),
+    onSuccess: (d) => {
+      qc.setQueryData([...examsKey, 'report-cards', 'settings'], d);
+      // The logo is the school's, shared by every document.
+      if (image === 'logo') void qc.invalidateQueries({ queryKey: ['settings', 'logo'] });
+    },
   });
 }
 
@@ -342,15 +347,6 @@ export function useSaveRemarks(resultId: string, sectionId: string) {
     onSuccess: (d) => qc.setQueryData([...examsKey, 'remarks', resultId, sectionId], d),
   });
 }
-
-/** File → base64 (without the data: prefix). */
-const fileBase64 = (file: File) =>
-  new Promise<string>((resolve, reject) => {
-    const r = new FileReader();
-    r.onload = () => resolve(String(r.result).split(',')[1] ?? '');
-    r.onerror = () => reject(new Error("The file couldn't be read."));
-    r.readAsDataURL(file);
-  });
 
 /**
  * Opens a report card PDF in a new tab (the token lives in memory, so a plain link can't send

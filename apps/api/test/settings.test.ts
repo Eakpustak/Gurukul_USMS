@@ -12,6 +12,7 @@ let t: TestApp;
 let admin: string;
 let principal: string;
 let teacher: string;
+const startedAt = new Date();
 
 beforeAll(async () => {
   t = await createTestApp();
@@ -23,8 +24,12 @@ beforeAll(async () => {
 });
 afterAll(() => t.close());
 
-const call = (method: 'GET' | 'POST' | 'PATCH', url: string, token: string, payload?: object) =>
-  t.app.inject({ method, url: `/api/v1${url}`, headers: bearer(token), payload });
+const call = (
+  method: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE',
+  url: string,
+  token: string,
+  payload?: object,
+) => t.app.inject({ method, url: `/api/v1${url}`, headers: bearer(token), payload });
 
 describe('core.settings — school profile', () => {
   it('returns the profile, created from SCHOOL_NAME on first read', async () => {
@@ -170,5 +175,48 @@ describe('core.settings — academic years', () => {
     expect((await call('POST', `/academic-years/${first}/current`, principal)).statusCode).toBe(
       403,
     );
+  });
+});
+
+describe('core.settings — school logo', () => {
+  /** 1×1 PNG. */
+  const file =
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
+
+  it('Super Admin sets one logo, anyone signed in gets a working link', async () => {
+    expect((await call('GET', '/settings/logo', teacher)).json()).toEqual({ url: null });
+    const body = { fileName: 'logo.png', file };
+    expect((await call('PUT', '/settings/logo', teacher, body)).statusCode).toBe(403);
+    expect((await call('PUT', '/settings/logo', principal, body)).statusCode).toBe(403);
+    const set = await call('PUT', '/settings/logo', admin, body);
+    expect(set.statusCode, set.body).toBe(200);
+    const { url } = (await call('GET', '/settings/logo', teacher)).json() as { url: string };
+    const img = await t.app.inject({ method: 'GET', url });
+    expect(img.statusCode).toBe(200);
+    expect(img.headers['content-type']).toBe('image/png');
+    expect((await t.app.inject({ method: 'GET', url: '/api/v1/settings/logo' })).statusCode).toBe(
+      401,
+    );
+  });
+
+  it('takes PNG and JPG only, because PDFs print nothing else', async () => {
+    const webp = Buffer.concat([Buffer.from('RIFF0000WEBP'), Buffer.alloc(20)]).toString('base64');
+    const res = await call('PUT', '/settings/logo', admin, { fileName: 'l.webp', file: webp });
+    expect(res.statusCode).toBe(400);
+    expect(res.json().detail).toBe('Use a PNG or JPG image.');
+    // The one already there stays.
+    expect((await call('GET', '/settings/logo', admin)).json().url).toEqual(expect.any(String));
+  });
+
+  it('removing it needs the same permission and is audited, once', async () => {
+    expect((await call('DELETE', '/settings/logo', principal)).statusCode).toBe(403);
+    for (let i = 0; i < 2; i++)
+      expect((await call('DELETE', '/settings/logo', admin)).json()).toEqual({ url: null });
+    expect((await call('GET', '/settings/logo', teacher)).json()).toEqual({ url: null });
+    const audit = await t.db.auditLog.findMany({
+      where: { action: { startsWith: 'settings.logo.' }, at: { gte: startedAt } },
+      orderBy: { at: 'asc' },
+    });
+    expect(audit.map((a) => a.action)).toEqual(['settings.logo.set', 'settings.logo.remove']);
   });
 });

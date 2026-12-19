@@ -518,7 +518,8 @@ export async function examsRoutes(app: FastifyInstance, ctx: PlatformContext) {
       bodyLimit: Math.ceil(2 * 1024 * 1024 * 1.4) + 16 * 1024,
       schema: {
         tags,
-        summary: 'Set the school logo or the principal signature (PNG / JPG ≤ 2 MB)',
+        summary:
+          'Set the principal signature, or the school logo all documents share (PNG / JPG ≤ 2 MB)',
         params: ReportCardImageParamsSchema,
         body: ReportCardImageSchema,
         response: { 200: ReportCardSettingsSchema },

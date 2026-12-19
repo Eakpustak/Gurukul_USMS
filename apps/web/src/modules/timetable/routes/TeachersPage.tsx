@@ -3,6 +3,7 @@ import { ArrowLeft, CalendarRange, UserRound } from 'lucide-react';
 import { type TeacherLesson, type TeacherWeek } from '@usms/shared';
 import { Button, Card, EmptyState, ErrorState, Skeleton, cn, inputClass } from '@usms/ui';
 import { ApiError } from '../../../lib/api';
+import { PrintLetterhead } from '../../../lib/SchoolLogo';
 import { useMyCovers, usePickedVersion, useTeacherWeek, useVersions } from '../api';
 import { ExportButtons } from '../components/ExportButtons';
 import { VersionBar } from '../components/VersionBar';
@@ -27,6 +28,7 @@ export default function TeachersPage() {
 
   return (
     <div className="flex flex-col gap-5">
+      <PrintLetterhead />
       <div className="print:hidden">
         <Button asChild variant="ghost" size="sm">
           <Link to={GRID}>

@@ -8,6 +8,7 @@
  * Every name is invented. Logins all use DEMO_PASSWORD.
  */
 import { randomUUID } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { loadConfig } from '../../apps/api/src/platform/config/index.js';
 import { createPrisma, type Db } from '../../apps/api/src/platform/db/index.js';
 import { buildApp } from '../../apps/api/src/app.js';
@@ -256,6 +257,12 @@ export async function seedDemoSchool(databaseUrl: string, filesDir: string) {
         email: 'office@demo.school',
         board: 'cbse',
         affiliationNo: '1530000',
+      }),
+    );
+    await soft('logo', () =>
+      api('admin', 'PUT', '/settings/logo', {
+        fileName: 'logo.png',
+        file: readFileSync(new URL('./demo-logo.png', import.meta.url)).toString('base64'),
       }),
     );
     const year = await api('admin', 'POST', '/academic-years', {

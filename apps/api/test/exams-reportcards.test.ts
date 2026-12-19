@@ -264,11 +264,17 @@ describe('exams: report card settings', () => {
       where: { action: { startsWith: 'exams.reportcard.' }, at: { gte: startedAt } },
     });
     expect(audit.map((a) => a.action).sort()).toEqual([
-      'exams.reportcard.logo.set',
       'exams.reportcard.settings',
       'exams.reportcard.settings',
       'exams.reportcard.signature.set',
     ]);
+    // The logo is the school's own: every document shares it.
+    expect(
+      await t.db.auditLog.count({
+        where: { action: 'settings.logo.set', at: { gte: startedAt } },
+      }),
+    ).toBe(1);
+    expect((await api('GET', '/settings/logo', office)).json().url).toEqual(expect.any(String));
   });
 });
 

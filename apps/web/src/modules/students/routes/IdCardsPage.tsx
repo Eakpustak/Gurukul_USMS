@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from 'react';
 import type { IdCards } from '@usms/shared';
 import { Button, Card, cn, EmptyState, ErrorState, inputClass, Skeleton } from '@usms/ui';
 import { ApiError } from '../../../lib/api';
+import { SchoolLogo } from '../../../lib/SchoolLogo';
 import { formatDate } from '../../../lib/format';
 import { useClassOptions, useIdCards } from '../api';
 
@@ -148,7 +149,8 @@ export default function IdCardsPage() {
               className="id-card relative flex h-[54mm] w-[85.6mm] flex-col overflow-hidden rounded-[3mm] border border-dashed border-neutral-400 bg-white text-[2.6mm] leading-tight text-neutral-900"
             >
               <header className="flex items-center justify-between gap-[2mm] border-b-[0.6mm] border-[#0068d6] px-[3mm] py-[1.6mm]">
-                <div className="min-w-0">
+                <SchoolLogo className="size-[8mm]" />
+                <div className="min-w-0 flex-1">
                   <p className="truncate text-[3.2mm] font-semibold">{q.data.school.name}</p>
                   <p className="truncate text-[2.1mm] text-neutral-600">
                     {[q.data.school.address, q.data.school.phone].filter(Boolean).join(' · ') ||

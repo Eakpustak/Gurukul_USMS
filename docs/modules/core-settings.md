@@ -1,7 +1,7 @@
 # Module: `core.settings` — School settings
 
 - **Status:** In progress (slice 1 of Phase 1)
-- **Phase:** 1 · **Version:** 0.4.0
+- **Phase:** 1 · **Version:** 0.5.0
 - **Group:** core (locked, always on)
 - **Depends on:** `core.rbac`, `core.audit` · **Used by:** `core.modules` (bootstrap), and every module that needs the current year
 
@@ -20,7 +20,8 @@ The school's master settings: its profile (name, address, affiliation, UDISE+, c
 **In (0.1.0):** school profile, academic years (create, edit, make current), current year in bootstrap, live refresh over SSE.
 **Done since:** numbering formats (0.2.0), school calendar — terms, working week, holidays (0.3.0), setup guide for new schools (0.4.0).
 **Done since:** fee receipt numbering (series `receipt`, default `{AY}/{SEQ:6}` restarting yearly; shown when the fees module is on).
-**Next slices:** roll numbering, logo upload (needs `core.files`), events calendar (FR-C-03) — now its own module `events` (`docs/modules/events.md`).
+**Done since:** school logo (0.5.0): one image for every document the school prints. Uploaded under Settings → School profile, or in Exams → Grading → Report card, which sets the same one.
+**Next slices:** roll numbering, events calendar (FR-C-03) — now its own module `events` (`docs/modules/events.md`).
 **Out:** multi-campus.
 
 ## 4. Screens
@@ -35,6 +36,7 @@ The school's master settings: its profile (name, address, affiliation, UDISE+, c
 ## 5. Data
 
 - `school_profile` — single row (`singleton` unique). Created from `SCHOOL_NAME` on boot/seed; never overwritten afterwards.
+- `school_profile.logo_file_id` — the logo (PNG / JPG ≤ 2 MB in `core.files`; PDFs embed nothing else). Migration `school_logo` moved it here from `exam_settings`.
 - `school_profile.setup_hidden_at`, `setup_marked text[]` — setup guide hidden from the dashboard, and the steps marked done by hand.
 - `academic_years` — `label` unique, `start_date`/`end_date` (`date`), `is_current`. DB guarantees: at most one current year (partial unique index), `end_date > start_date` (check constraint). Service guarantees: no overlapping years, length ≤ 18 months.
 
@@ -62,14 +64,16 @@ All return the whole calendar. Audit: `settings.calendar.week|terms`, `settings.
 
 ## 6. API
 
-| Method | Path                                 | Permission                | Notes                                                                                                        |
-| ------ | ------------------------------------ | ------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| GET    | `/api/v1/settings/school`            | `settings:profile:read`   |                                                                                                              |
-| PATCH  | `/api/v1/settings/school`            | `settings:profile:manage` | Partial. Blank strings clear a field. UDISE+ = 11 digits.                                                    |
-| GET    | `/api/v1/academic-years`             | `settings:year:read`      | Newest first.                                                                                                |
-| POST   | `/api/v1/academic-years`             | `settings:year:manage`    | `{label, startDate, endDate, makeCurrent?}`. The first year becomes current. 409 on overlap/duplicate label. |
-| PATCH  | `/api/v1/academic-years/:id`         | `settings:year:manage`    | Overlap-checked against other years.                                                                         |
-| POST   | `/api/v1/academic-years/:id/current` | `settings:year:manage`    | Switches the current year atomically.                                                                        |
+| Method       | Path                                 | Permission                | Notes                                                                                                        |
+| ------------ | ------------------------------------ | ------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| GET          | `/api/v1/settings/school`            | `settings:profile:read`   |                                                                                                              |
+| PATCH        | `/api/v1/settings/school`            | `settings:profile:manage` | Partial. Blank strings clear a field. UDISE+ = 11 digits.                                                    |
+| GET          | `/api/v1/settings/logo`              | Signed in                 | `{ url }`, a link that works for 5 minutes, or null. Parents print receipts with it, so no permission.       |
+| PUT / DELETE | `/api/v1/settings/logo`              | `settings:profile:manage` | `{ fileName, file }` (base64 PNG / JPG ≤ 2 MB). Audited `settings.logo.set` / `settings.logo.remove`.        |
+| GET          | `/api/v1/academic-years`             | `settings:year:read`      | Newest first.                                                                                                |
+| POST         | `/api/v1/academic-years`             | `settings:year:manage`    | `{label, startDate, endDate, makeCurrent?}`. The first year becomes current. 409 on overlap/duplicate label. |
+| PATCH        | `/api/v1/academic-years/:id`         | `settings:year:manage`    | Overlap-checked against other years.                                                                         |
+| POST         | `/api/v1/academic-years/:id/current` | `settings:year:manage`    | Switches the current year atomically.                                                                        |
 
 | GET | `/api/v1/setup` | `settings:profile:manage` | Setup guide: `{ steps: [{key,title,body,path,hash,done,marked,canDo}], done, total, hidden }`. |
 | PUT | `/api/v1/setup` | `settings:profile:manage` | `{ hidden? , mark?: {key, done} }`; audited `settings.setup.update`; unknown step 404. |
@@ -151,3 +155,4 @@ Settings appears in ⌘K and the admin nav (`g s`).
 - 0.1.0 — school profile and academic years.
 - 0.2.0 — admission number formats with auto-increment (numbering).
 - 0.4.0 — setup guide for new schools (steps from modules, dashboard card, Settings row, console progress).
+- 0.5.0 — one school logo on every document (Settings → School profile).

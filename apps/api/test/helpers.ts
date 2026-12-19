@@ -150,6 +150,7 @@ export async function resetSchoolData(db: Db) {
   // school allowing parent passwords (then parent access hands out a temporary password).
   await db.notification.deleteMany();
   await db.authSettings.deleteMany();
+  await db.schoolProfile.updateMany({ data: { logoFileId: null } });
   await db.savedReport.deleteMany();
   await db.privacyRequest.deleteMany();
   await db.privacyConsent.deleteMany();

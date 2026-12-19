@@ -10,6 +10,10 @@ import {
   type TestApp,
 } from './helpers.js';
 
+/** 1×1 PNG. */
+const PNG =
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
+
 /** Payroll slice 3 (payroll.md §13 (3)–(4), (11)–(15)): the monthly run, approval and payslips. */
 let t: TestApp;
 const SINCE = new Date();
@@ -256,6 +260,11 @@ describe('payroll — the monthly run (slice 3)', () => {
     const pdf = await ok(api('GET', `/payroll/runs/${v.run.id}/payslips.pdf`, acc));
     expect(pdf.headers['content-type']).toBe('application/pdf');
     expect(pdf.rawPayload.subarray(0, 4).toString()).toBe('%PDF');
+    expect(pdf.rawPayload.includes('/Subtype /Image')).toBe(false);
+    // The school's logo prints on every slip once there is one.
+    await ok(api('PUT', '/settings/logo', admin, { fileName: 'logo.png', file: PNG }));
+    const withLogo = await ok(api('GET', `/payroll/runs/${v.run.id}/payslips.pdf`, acc));
+    expect(withLogo.rawPayload.includes('/Subtype /Image')).toBe(true);
   });
 
   it('staff see and download only their own payslips', async () => {

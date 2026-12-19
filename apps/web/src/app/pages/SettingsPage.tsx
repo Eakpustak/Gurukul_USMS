@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { CalendarDays, CalendarRange, Pencil, Plus } from 'lucide-react';
+import { CalendarDays, CalendarRange, ImagePlus, Pencil, Plus } from 'lucide-react';
 import { Link } from '@tanstack/react-router';
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import {
   formatNumber,
   NUMBERING_PRESETS,
@@ -35,7 +35,9 @@ import {
 } from '@usms/ui';
 import { api, ApiError, unwrap } from '../../lib/api';
 import { bootstrapKey, useCan, useModuleEnabled } from '../../lib/bootstrap';
+import { toBase64 } from '../../lib/files';
 import { formatDate } from '../../lib/format';
+import { schoolLogoKey, useSchoolLogo } from '../../lib/SchoolLogo';
 import { SetupGuideSetting } from '../SetupGuide';
 import { useAcademicYears, useNumbering, useSchoolProfile } from '../../lib/queries';
 
@@ -309,9 +311,10 @@ function ProfileSection() {
           School profile
         </h2>
         <p className="text-sm text-muted">
-          Shown in the app and on receipts, ID cards and report cards.
+          Shown in the app and on every document the school prints.
         </p>
       </div>
+      <LogoCard canEdit={canEdit} />
       <Card>
         {q.isLoading || !draft ? (
           q.error ? (
@@ -401,6 +404,89 @@ function ProfileSection() {
         )}
       </Card>
     </section>
+  );
+}
+
+/** One logo for every document the school gives out. Saved as soon as it is picked. */
+function LogoCard({ canEdit }: { canEdit: boolean }) {
+  const q = useSchoolLogo();
+  const qc = useQueryClient();
+  const input = useRef<HTMLInputElement>(null);
+  const m = useMutation({
+    mutationFn: async (file: File | null) =>
+      file
+        ? unwrap(
+            api.PUT('/api/v1/settings/logo', {
+              body: { fileName: file.name, file: await toBase64(file) },
+            }),
+          )
+        : unwrap(api.DELETE('/api/v1/settings/logo')),
+    onSuccess: (d, file) => {
+      qc.setQueryData(schoolLogoKey, d);
+      void qc.invalidateQueries({ queryKey: ['exams', 'report-cards', 'settings'] });
+      void qc.invalidateQueries({ queryKey: ['audit'] });
+      toast.success(file ? 'School logo saved' : 'School logo removed');
+    },
+    onError: (e) => toast.error('Logo not saved', { description: e.message }),
+  });
+  const pick = (file: File | undefined) => {
+    if (!file) return;
+    if (!['image/png', 'image/jpeg'].includes(file.type)) {
+      toast.error('Use a PNG or JPG image.');
+      return;
+    }
+    if (file.size > 2 * 1024 * 1024) {
+      toast.error('The image is larger than 2 MB.');
+      return;
+    }
+    m.mutate(file);
+  };
+  const url = q.data?.url;
+  return (
+    <Card className="flex flex-wrap items-center gap-4 p-5">
+      <div className="flex size-20 shrink-0 items-center justify-center overflow-hidden rounded-[var(--radius-input)] border border-border bg-white">
+        {url ? (
+          <img src={url} alt="School logo" className="max-h-full max-w-full object-contain" />
+        ) : (
+          <ImagePlus className="size-6 text-neutral-500" aria-hidden />
+        )}
+      </div>
+      <div className="flex min-w-0 flex-1 basis-56 flex-col gap-0.5">
+        <h3 className="font-medium">School logo</h3>
+        <p className="text-sm text-muted">
+          Prints on receipts, certificates, report cards, hall tickets, ID cards, payslips,
+          timetables and privacy papers. PNG or JPG, up to 2 MB.
+        </p>
+        {q.isError ? (
+          <p role="alert" className="text-sm text-danger">
+            The logo could not be loaded.
+          </p>
+        ) : null}
+      </div>
+      {canEdit ? (
+        <div className="flex gap-2">
+          <input
+            ref={input}
+            type="file"
+            accept="image/png,image/jpeg"
+            className="sr-only"
+            aria-label="Upload school logo"
+            onChange={(e) => {
+              pick(e.target.files?.[0]);
+              e.target.value = '';
+            }}
+          />
+          <Button variant="outline" loading={m.isPending} onClick={() => input.current?.click()}>
+            {url ? 'Replace' : 'Upload'}
+          </Button>
+          {url ? (
+            <Button variant="ghost" disabled={m.isPending} onClick={() => m.mutate(null)}>
+              Remove
+            </Button>
+          ) : null}
+        </div>
+      ) : null}
+    </Card>
   );
 }
 

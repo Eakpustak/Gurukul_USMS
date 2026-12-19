@@ -33,15 +33,8 @@ export const reportCardsRepo = {
     return tx.examSettings.upsert({ where: { schoolId }, create: data, update: data });
   },
 
-  setImage(
-    tx: Tx,
-    schoolId: string,
-    image: 'logo' | 'signature',
-    fileId: string | null,
-    updatedBy: string | null,
-  ) {
-    const data =
-      image === 'logo' ? { logoFileId: fileId, updatedBy } : { signatureFileId: fileId, updatedBy };
+  setSignature(tx: Tx, schoolId: string, fileId: string | null, updatedBy: string | null) {
+    const data = { signatureFileId: fileId, updatedBy };
     return tx.examSettings.upsert({ where: { schoolId }, create: data, update: data });
   },
 

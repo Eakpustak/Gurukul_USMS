@@ -19,6 +19,8 @@ model SchoolProfile {
   board         String?
   /// Free text, e.g. "BSE Odisha" for a state board.
   boardName     String?   @map("board_name")
+  /// The school's logo on every document (PNG / JPG; core.files).
+  logoFileId    String?   @map("logo_file_id") @db.Uuid
   updatedBy     String?   @map("updated_by") @db.Uuid
   /// Setup guide (core.settings): hidden from the dashboard, and steps marked done by hand.
   setupHiddenAt DateTime? @map("setup_hidden_at") @db.Timestamptz

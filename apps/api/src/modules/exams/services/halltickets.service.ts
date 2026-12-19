@@ -12,12 +12,16 @@ import { scopeFor } from '../../../platform/auth/scopes.js';
 import { AppError, errors } from '../../../platform/errors/index.js';
 import { tenant } from '../../../platform/tenant.js';
 import { getSectionPlacement } from '../../academics/index.js';
-import { getAcademicYear, getSchoolContact } from '../../core-settings/index.js';
+import {
+  embeddable,
+  getAcademicYear,
+  getSchoolContact,
+  schoolLogo,
+} from '../../core-settings/index.js';
 import { isGuardianOf, placements, sectionRoster, studentPhotos } from '../../students/index.js';
 import { renderHallTickets, type HallTicket } from '../pdf/hall-ticket.js';
 import { examsRepo } from '../repo/exams.repo.js';
 import { reportCardsRepo } from '../repo/reportcards.repo.js';
-import { embeddable } from './reportcards.service.js';
 
 type SettingsPut = z.output<typeof HallTicketSettingsPutSchema>;
 const P = EXAMS_PERMISSIONS;
@@ -65,7 +69,7 @@ export function hallTicketsService(ctx: PlatformContext) {
     const [school, year, logo, signature, photoIds] = await Promise.all([
       getSchoolContact(ctx.db, ctx.config.SCHOOL_NAME),
       getAcademicYear(ctx.db, exam.academicYearId),
-      image(s?.logoFileId),
+      schoolLogo(ctx),
       signatureMode === 'image' ? image(s?.signatureFileId) : Promise.resolve(null),
       studentPhotos(
         ctx.db,

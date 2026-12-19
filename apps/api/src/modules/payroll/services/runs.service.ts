@@ -16,7 +16,7 @@ import type { z } from 'zod';
 import type { AuditRequestMeta, PlatformContext, Principal } from '../../../platform/context.js';
 import { AppError, errors } from '../../../platform/errors/index.js';
 import { tenant } from '../../../platform/tenant.js';
-import { getSchoolContact } from '../../core-settings/index.js';
+import { getSchoolContact, schoolLogo } from '../../core-settings/index.js';
 import { notify } from '../../core-notifications/index.js';
 import { unpaidLeaveHalves } from '../../leave/index.js';
 import { staffOfUser, staffUserIds } from '../../staff/index.js';
@@ -223,11 +223,15 @@ export function runsService(ctx: PlatformContext, payroll: ReturnType<typeof pay
   };
 
   async function slips(r: RunRow, lines: LineRow[]): Promise<Buffer> {
-    const school = await getSchoolContact(db, ctx.config.SCHOOL_NAME);
+    const [school, logo] = await Promise.all([
+      getSchoolContact(db, ctx.config.SCHOOL_NAME),
+      schoolLogo(ctx),
+    ]);
     const month = monthOf(r.month);
     return renderPayslips(
       lines.map((l): Payslip => ({
         school: { name: school.name, address: school.address, phone: school.phone },
+        logo,
         monthLabel: label(month),
         staff: { name: l.staffName, designation: l.designation, employeeCode: l.employeeCode },
         daysInMonth: l.daysInMonth,

@@ -22,6 +22,13 @@ export const settingsRepo = {
     });
   },
 
+  setLogo(tx: Tx, logoFileId: string | null, updatedBy: string | null) {
+    return tx.schoolProfile.update({
+      where: { schoolId: tenant.requireSchoolId() },
+      data: { logoFileId, updatedBy },
+    });
+  },
+
   setupState(db: Q) {
     return db.schoolProfile.findFirst({ select: { setupHiddenAt: true, setupMarked: true } });
   },

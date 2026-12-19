@@ -2,6 +2,7 @@ import { useParams } from '@tanstack/react-router';
 import { Printer } from 'lucide-react';
 import { Button, Card, ErrorState, Skeleton } from '@usms/ui';
 import { formatIst } from '../../../lib/format';
+import { PrintLetterhead } from '../../../lib/SchoolLogo';
 import { useDataCopy } from '../api';
 
 /** A child's data in plain tables, to print for the parent who asked. Opening it is logged. */
@@ -18,6 +19,7 @@ export default function CopyPage() {
   const d = q.data;
   return (
     <div className="flex flex-col gap-6">
+      <PrintLetterhead />
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-[2rem] font-semibold leading-tight">{d.studentName}</h1>

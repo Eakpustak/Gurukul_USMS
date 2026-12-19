@@ -116,7 +116,7 @@ function Settings({ s }: { s: ReportCardSettings }) {
         <ImageSlot
           image="logo"
           label="School logo"
-          hint="Top left of the card"
+          hint="On every document the school prints"
           url={s.logoUrl}
           canManage={s.canManage}
         />
