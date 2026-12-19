@@ -1,3 +1,4 @@
+import { t } from '../../lib/i18n';
 import type { PrivacyPurpose } from '@usms/shared';
 
 /** Yes / No for each purpose. Nothing is chosen for the parent: silence isn't consent. */
@@ -29,7 +30,7 @@ export function ConsentAnswers({
                   checked={value[p.key] === given}
                   onChange={() => onChange(p.key, given)}
                 />
-                {given ? 'Yes, I agree' : 'No'}
+                {given ? t('Yes, I agree') : t('No')}
               </label>
             ))}
           </div>

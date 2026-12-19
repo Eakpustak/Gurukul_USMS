@@ -17,6 +17,8 @@ With **Privacy** switched on, the principal writes the school's privacy notice a
 - **Consents** shows each section: who said yes, who said no, and who hasn't answered. No answer is not a yes.
 - Publishing a new version asks every parent again.
 
+![Who has answered, section by section](../images/privacy-consents.png)
+
 ## When a parent asks for their child's data
 
 1. Check that the person is the child's parent or guardian.

@@ -1,7 +1,7 @@
 import { Link, Outlet } from '@tanstack/react-router';
 import { Menu } from 'lucide-react';
 import { Dialog as RDialog } from 'radix-ui';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
 import { cn, Dialog, DialogContent, ErrorState, Kbd } from '@usms/ui';
 import { TWO_STEP_SKIP, useAuth } from '../../lib/auth';
 import { useBootstrap, hasPermission } from '../../lib/bootstrap';
@@ -10,6 +10,8 @@ import { useLiveUpdates } from '../../lib/stream';
 import { ApiError } from '../../lib/api';
 import { clientModules } from '../../modules/_registry.gen';
 import { adminNav, coreNav, moduleNav, type NavEntry } from './nav';
+import { useLanguage } from '../../lib/i18n';
+import { languageOf } from './LanguagePicker';
 import { BillingBanner } from './BillingBanner';
 import { Sidebar } from './Sidebar';
 import { TopBar } from './TopBar';
@@ -25,6 +27,7 @@ export function AppShell() {
   const { user, signOut } = useAuth();
   const boot = useBootstrap();
   const live = useLiveUpdates();
+  const lang = useLanguage(languageOf(boot.data));
   const [collapsed, setCollapsed] = useState(() => localStorage.getItem(COLLAPSE_KEY) === '1');
   const [drawer, setDrawer] = useState(false);
   const [palette, setPalette] = useState(false);
@@ -124,6 +127,7 @@ export function AppShell() {
       <div className="flex min-w-0 flex-1 flex-col">
         {shownUser ? (
           <TopBar
+            key={lang}
             user={shownUser}
             live={live}
             onMenu={() => setDrawer(true)}
@@ -147,7 +151,9 @@ export function AppShell() {
           ) : (
             <>
               <BillingBanner />
-              <Outlet />
+              <Fragment key={lang}>
+                <Outlet />
+              </Fragment>
             </>
           )}
         </main>

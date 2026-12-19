@@ -1,3 +1,4 @@
+import { t } from '../../lib/i18n';
 import { HeartPulse, Pencil } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import {
@@ -82,13 +83,15 @@ function HealthCard({ studentId, firstName }: ChildCardProps) {
       <div className="flex items-start justify-between gap-3">
         <div>
           <h2 id={`health-${studentId}`} className="flex items-center gap-2 text-lg font-semibold">
-            <HeartPulse aria-hidden className="size-5 text-danger" /> Health
+            <HeartPulse aria-hidden className="size-5 text-danger" /> {t('Health')}
           </h2>
-          <p className="text-sm text-muted">What the school knows about {firstName}’s health</p>
+          <p className="text-sm text-muted">
+            {t('What the school knows about {name}’s health', { name: firstName })}
+          </p>
         </div>
         {s?.status !== 'pending' ? (
           <Button size="sm" variant="outline" onClick={() => setEditing(true)}>
-            <Pencil aria-hidden /> Suggest a change
+            <Pencil aria-hidden /> {t('Suggest a change')}
           </Button>
         ) : null}
       </div>
@@ -97,14 +100,16 @@ function HealthCard({ studentId, firstName }: ChildCardProps) {
 
       {!p || !shown.length ? (
         <p className="text-sm text-muted">
-          The school has no health details for {firstName} yet. Tell the nurse about any allergy,
-          condition or medicine with “Suggest a change”.
+          {t(
+            'The school has no health details for {name} yet. Tell the nurse about any allergy, condition or medicine with “Suggest a change”.',
+            { name: firstName },
+          )}
         </p>
       ) : (
         <dl className="flex flex-col gap-3 text-sm">
           {shown.map((k) => (
             <div key={k}>
-              <dt className="text-xs text-muted">{HEALTH_FIELD_LABEL[k]}</dt>
+              <dt className="text-xs text-muted">{t(HEALTH_FIELD_LABEL[k])}</dt>
               <dd className={k === 'alert' ? 'font-medium text-danger' : 'whitespace-pre-line'}>
                 {p[k]}
                 {k === 'doctorName' && p.doctorPhone ? ` · ${p.doctorPhone}` : ''}
@@ -115,7 +120,7 @@ function HealthCard({ studentId, firstName }: ChildCardProps) {
       )}
       {d.vaccinations.length ? (
         <div className="text-sm">
-          <p className="text-xs text-muted">Vaccinations</p>
+          <p className="text-xs text-muted">{t('Vaccinations')}</p>
           <ul className="flex flex-col gap-0.5">
             {d.vaccinations.map((v) => (
               <li key={v.id}>
@@ -127,17 +132,22 @@ function HealthCard({ studentId, firstName }: ChildCardProps) {
       ) : null}
       {d.checkup ? (
         <div className="text-sm">
-          <p className="text-xs text-muted">Last check-up, {formatDate(d.checkup.checkedOn)}</p>
+          <p className="text-xs text-muted">
+            {t('Last check-up, {date}', { date: formatDate(d.checkup.checkedOn) })}
+          </p>
           <p>
             {[
               d.checkup.heightCm !== null ? `${d.checkup.heightCm} cm` : null,
               d.checkup.weightKg !== null ? `${d.checkup.weightKg} kg` : null,
               d.checkup.bmi !== null ? `BMI ${d.checkup.bmi}` : null,
               d.checkup.visionLeft || d.checkup.visionRight
-                ? `Eyes L ${d.checkup.visionLeft ?? '—'} · R ${d.checkup.visionRight ?? '—'}`
+                ? t('Eyes: left {left}, right {right}', {
+                    left: d.checkup.visionLeft ?? '—',
+                    right: d.checkup.visionRight ?? '—',
+                  })
                 : null,
-              d.checkup.teeth ? `Teeth: ${d.checkup.teeth}` : null,
-              d.checkup.hearing ? `Hearing: ${d.checkup.hearing}` : null,
+              d.checkup.teeth ? t('Teeth: {note}', { note: d.checkup.teeth }) : null,
+              d.checkup.hearing ? t('Hearing: {note}', { note: d.checkup.hearing }) : null,
             ]
               .filter(Boolean)
               .join(' · ')}
@@ -153,16 +163,17 @@ function HealthCard({ studentId, firstName }: ChildCardProps) {
 
 function SuggestionStatus({ d, onWithdraw }: { d: HealthChild; onWithdraw: () => void }) {
   const s = d.suggestion!;
-  const what = s.fields.map((f) => HEALTH_FIELD_LABEL[f].toLowerCase()).join(', ');
+  const what = s.fields.map((f) => t(HEALTH_FIELD_LABEL[f]).toLowerCase()).join(', ');
   if (s.status === 'pending')
     return (
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-warning/30 bg-warning/10 px-3 py-2 text-sm">
         <span>
-          <Badge tone="warning">Waiting for the nurse</Badge> You suggested changes to {what}.
+          <Badge tone="warning">{t('Waiting for the nurse')}</Badge>{' '}
+          {t('You suggested changes to: {what}.', { what })}
         </span>
         {s.mine ? (
           <Button size="sm" variant="ghost" onClick={onWithdraw}>
-            Withdraw
+            {t('Withdraw')}
           </Button>
         ) : null}
       </div>
@@ -170,14 +181,16 @@ function SuggestionStatus({ d, onWithdraw }: { d: HealthChild; onWithdraw: () =>
   if (s.status === 'declined')
     return (
       <p className="rounded-lg border border-border px-3 py-2 text-sm">
-        <Badge tone="danger">Not changed</Badge> The nurse replied
-        {s.decidedAt ? ` on ${formatIst(s.decidedAt)}` : ''}: {s.declineReason}
+        <Badge tone="danger">{t('Not changed')}</Badge>{' '}
+        {t('The nurse replied: {reason}', { reason: s.declineReason ?? '' })}
+        {s.decidedAt ? <span className="text-muted"> · {formatIst(s.decidedAt)}</span> : null}
       </p>
     );
   if (s.status === 'accepted')
     return (
       <p className="text-sm text-muted">
-        <Badge tone="success">Updated</Badge> The nurse accepted your changes to {what}.
+        <Badge tone="success">{t('Updated')}</Badge>{' '}
+        {t('The nurse accepted your changes to: {what}.', { what })}
       </p>
     );
   return null;
@@ -208,7 +221,7 @@ function Suggest({
       { ...f, note },
       {
         onSuccess: () => {
-          toast.success('Sent to the school nurse');
+          toast.success(t('Sent to the school nurse'));
           onClose();
         },
         onError: (er) => {
@@ -223,8 +236,10 @@ function Suggest({
     <Dialog open onOpenChange={(o) => (o ? undefined : onClose())}>
       <DialogContent
         className="sm:max-w-lg"
-        title={`${data.student.firstName}’s health details`}
-        description="Change what is wrong or missing. The school nurse checks your changes before they go on the record."
+        title={t('{name}’s health details', { name: data.student.firstName })}
+        description={t(
+          'Change what is wrong or missing. The school nurse checks your changes before they go on the record.',
+        )}
       >
         <form
           onSubmit={submit}
@@ -232,7 +247,7 @@ function Suggest({
           className="flex max-h-[70vh] flex-col gap-4 overflow-y-auto pr-1"
         >
           {HEALTH_PARENT_FIELDS.map((k) => (
-            <Field key={k} label={HEALTH_FIELD_LABEL[k]} error={errors[k]}>
+            <Field key={k} label={t(HEALTH_FIELD_LABEL[k])} error={errors[k]}>
               {(p) =>
                 LONG.has(k) ? (
                   <textarea
@@ -255,13 +270,13 @@ function Suggest({
               }
             </Field>
           ))}
-          <Field label="Note for the nurse (optional)" error={errors.note}>
+          <Field label={t('Note for the nurse (optional)')} error={errors.note}>
             {(p) => (
               <Input
                 {...p}
                 maxLength={300}
                 value={note}
-                placeholder="For example: allergy test done last month"
+                placeholder={t('For example: allergy test done last month')}
                 onChange={(e) => setNote(e.target.value)}
               />
             )}
@@ -273,10 +288,10 @@ function Suggest({
           ) : null}
           <div className="flex justify-end gap-2">
             <Button type="button" variant="outline" onClick={onClose}>
-              Cancel
+              {t('Cancel')}
             </Button>
             <Button type="submit" variant="primary" loading={acts.suggest.isPending}>
-              Send to the nurse
+              {t('Send to the nurse')}
             </Button>
           </div>
         </form>

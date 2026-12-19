@@ -16,8 +16,15 @@ import {
   Pause,
   Play,
   Trash2,
+  Languages,
 } from 'lucide-react';
-import { formatPaise, type PlatformSchool } from '@usms/shared';
+import {
+  PARENT_LANGUAGES,
+  PARENT_LANGUAGE_LABEL,
+  formatPaise,
+  type ParentLanguage,
+  type PlatformSchool,
+} from '@usms/shared';
 import {
   Badge,
   Button,
@@ -441,6 +448,7 @@ function Schools() {
   const [servicesOf, setServicesOf] = useState<PlatformSchool | null>(null);
   const [deleting, setDeleting] = useState<PlatformSchool | null>(null);
   const [resetting, setResetting] = useState<PlatformSchool | null>(null);
+  const [languagesOf, setLanguagesOf] = useState<PlatformSchool | null>(null);
   const [planOf, setPlanOf] = useState<PlatformSchool | null>(null);
   const restore = useRestoreSchool();
   const update = useUpdateSchool();
@@ -563,6 +571,9 @@ function Schools() {
                         <MenuItem icon={<Plug />} onSelect={() => setServicesOf(s)}>
                           Services
                         </MenuItem>
+                        <MenuItem icon={<Languages />} onSelect={() => setLanguagesOf(s)}>
+                          Parent app languages
+                        </MenuItem>
                         <MenuItem icon={<IndianRupee />} onSelect={() => setPlanOf(s)}>
                           Billing plan
                         </MenuItem>
@@ -613,6 +624,9 @@ function Schools() {
 
       <AddSchool open={adding} onOpenChange={setAdding} address={address} />
       <RenameSchool school={renaming} onClose={() => setRenaming(null)} />
+      {languagesOf ? (
+        <SchoolLanguages school={languagesOf} onClose={() => setLanguagesOf(null)} />
+      ) : null}
       <Dialog open={!!servicesOf} onOpenChange={(o) => !o && setServicesOf(null)}>
         {servicesOf ? (
           <DialogContent
@@ -826,6 +840,73 @@ function AddSchool({
           </form>
         </DialogContent>
       )}
+    </Dialog>
+  );
+}
+
+/** Which languages parents of this school can choose. English is always there. */
+function SchoolLanguages({ school, onClose }: { school: PlatformSchool; onClose: () => void }) {
+  const update = useUpdateSchool();
+  const [on, setOn] = useState<ParentLanguage[]>(school.parentLanguages);
+  return (
+    <Dialog open onOpenChange={(o) => !o && onClose()}>
+      <DialogContent
+        title="Parent app languages"
+        description={`What parents at ${school.name} can choose. Staff screens stay in English.`}
+        footer={
+          <>
+            <Button variant="ghost" onClick={onClose}>
+              Cancel
+            </Button>
+            <Button
+              variant="primary"
+              loading={update.isPending}
+              onClick={() =>
+                update.mutate(
+                  { id: school.id, parentLanguages: on },
+                  {
+                    onSuccess: () => {
+                      toast.success('Languages saved');
+                      onClose();
+                    },
+                  },
+                )
+              }
+            >
+              Save
+            </Button>
+          </>
+        }
+      >
+        <fieldset className="flex flex-col gap-3 text-sm">
+          <legend className="sr-only">Languages</legend>
+          <label className="flex items-center gap-2 text-muted">
+            <input type="checkbox" checked disabled className="size-4" /> English (always on)
+          </label>
+          {PARENT_LANGUAGES.map((l) => (
+            <label key={l} className="flex items-center gap-2">
+              <input
+                type="checkbox"
+                className="size-4 accent-[var(--brand)]"
+                checked={on.includes(l)}
+                onChange={(e) =>
+                  setOn((x) => (e.target.checked ? [...x, l] : x.filter((y) => y !== l)))
+                }
+              />
+              {PARENT_LANGUAGE_LABEL[l]}
+            </label>
+          ))}
+          <p className="text-muted">
+            The translations are a draft. Have a native speaker check them before you switch one on
+            for a real school.
+          </p>
+          {update.error ? (
+            <p role="alert" className="text-danger">
+              {problem(update.error).message}
+            </p>
+          ) : null}
+        </fieldset>
+      </DialogContent>
     </Dialog>
   );
 }
@@ -1046,6 +1127,7 @@ const ACTION: Record<string, string> = {
   'platform.school.create': 'Added a school',
   'platform.school.rename': 'Renamed a school',
   'platform.school.suspend': 'Suspended a school',
+  'platform.school.languages': 'Changed a school’s parent app languages',
   'platform.school.reactivate': 'Reactivated a school',
   'platform.billing.product.create': 'Added a package or add-on',
   'platform.billing.product.update': 'Changed a package or add-on',

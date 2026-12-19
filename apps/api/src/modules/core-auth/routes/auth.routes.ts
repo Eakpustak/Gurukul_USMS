@@ -26,7 +26,13 @@ import type { PlatformContext } from '../../../platform/context.js';
 import { createJwt } from '../../../platform/auth/jwt.js';
 import { AppError } from '../../../platform/errors/index.js';
 import { auditMeta } from '../../../platform/http/meta.js';
-import { createAuthService, REFRESH_COOKIE, type Issued } from '../services/auth.service.js';
+import {
+  createAuthService,
+  DEVICE_COOKIE,
+  DEVICE_DAYS,
+  REFRESH_COOKIE,
+  type Issued,
+} from '../services/auth.service.js';
 import { createSenders } from '../services/senders/index.js';
 
 const COOKIE_PATH = '/api/v1/auth';
@@ -63,6 +69,24 @@ export async function authRoutes(app: FastifyInstance, ctx: PlatformContext) {
       expires: issued.refreshExpiresAt,
     });
 
+  /** A finished sign-in: the session cookie, and a note to the person if the browser is new. */
+  const signedIn = async (req: FastifyRequest, reply: FastifyReply, issued: Issued) => {
+    const device = await auth.rememberDevice(
+      issued.user.id,
+      req.cookies[DEVICE_COOKIE],
+      auditMeta(req),
+    );
+    reply.setCookie(DEVICE_COOKIE, device, {
+      httpOnly: true,
+      secure: ctx.config.COOKIE_SECURE,
+      sameSite: 'lax',
+      path: COOKIE_PATH,
+      maxAge: DEVICE_DAYS * 86_400,
+    });
+    setCookie(reply, issued);
+    return body(issued);
+  };
+
   const body = (issued: Issued) => ({
     accessToken: issued.accessToken,
     expiresIn: jwt.ttlSec,
@@ -85,8 +109,7 @@ export async function authRoutes(app: FastifyInstance, ctx: PlatformContext) {
       const issued = await auth.login(id, password, auditMeta(req));
       if ('challenge' in issued)
         return { twoStepNeeded: true as const, challenge: issued.challenge };
-      setCookie(reply, issued);
-      return body(issued);
+      return signedIn(req, reply, issued);
     },
   );
 
@@ -105,8 +128,7 @@ export async function authRoutes(app: FastifyInstance, ctx: PlatformContext) {
       const issued = await auth.googleLogin(req.body.credential, auditMeta(req));
       if ('challenge' in issued)
         return { twoStepNeeded: true as const, challenge: issued.challenge };
-      setCookie(reply, issued);
-      return body(issued);
+      return signedIn(req, reply, issued);
     },
   );
 
@@ -123,8 +145,7 @@ export async function authRoutes(app: FastifyInstance, ctx: PlatformContext) {
     },
     async (req, reply) => {
       const issued = await auth.loginTwoStep(req.body.challenge, req.body.code, auditMeta(req));
-      setCookie(reply, issued);
-      return body(issued);
+      return signedIn(req, reply, issued);
     },
   );
 
@@ -230,8 +251,7 @@ export async function authRoutes(app: FastifyInstance, ctx: PlatformContext) {
       const issued = await auth.verifyOtp(target, code, auditMeta(req));
       if ('challenge' in issued)
         return { twoStepNeeded: true as const, challenge: issued.challenge };
-      setCookie(reply, issued);
-      return body(issued);
+      return signedIn(req, reply, issued);
     },
   );
 

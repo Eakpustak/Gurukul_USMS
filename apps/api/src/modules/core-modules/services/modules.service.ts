@@ -1,5 +1,11 @@
 import { blockingDependents, planEnable } from '@usms/module-kit';
-import { CORE_PERMISSIONS, type Bootstrap, type ModuleSummary } from '@usms/shared';
+import {
+  CORE_PERMISSIONS,
+  type Bootstrap,
+  type ModuleSummary,
+  type ParentLanguage,
+} from '@usms/shared';
+import { tenant } from '../../../platform/tenant.js';
 import type { AuditRequestMeta, PlatformContext, Principal } from '../../../platform/context.js';
 import { AppError, errors } from '../../../platform/errors/index.js';
 import { MODULES_CHANNEL } from '../../../platform/registry/notify.js';
@@ -17,6 +23,7 @@ export function createModulesService(ctx: PlatformContext, instanceId: string) {
 
   return {
     async bootstrap(p: Principal): Promise<Bootstrap> {
+      const school = await ctx.schools.byId(tenant.requireSchoolId());
       return {
         user: {
           id: p.userId,
@@ -40,7 +47,10 @@ export function createModulesService(ctx: PlatformContext, instanceId: string) {
         flags: registry.flags(),
         permissions: permissionList(p),
         billing: p.permissions.has(CORE_PERMISSIONS.moduleManage) ? ctx.billing.notice() : null,
-        settings: await getBootstrapSettings(ctx.db, ctx.config.SCHOOL_NAME),
+        settings: {
+          ...(await getBootstrapSettings(ctx.db, ctx.config.SCHOOL_NAME)),
+          parentLanguages: (school?.parentLanguages ?? []) as ParentLanguage[],
+        },
       };
     },
 

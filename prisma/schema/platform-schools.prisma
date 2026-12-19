@@ -14,6 +14,8 @@ model School {
   /// Deletion asked for in the platform console: closed now, erased for good after this time.
   deleteAfter       DateTime?    @map("delete_after") @db.Timestamptz
   deleteRequestedBy String?      @map("delete_requested_by") @db.Uuid
+  /// Parent app languages besides English (hi, or). Set in the platform console.
+  parentLanguages   String[]     @default([]) @map("parent_languages")
   createdAt         DateTime     @default(now()) @map("created_at") @db.Timestamptz
   updatedAt         DateTime     @updatedAt @map("updated_at") @db.Timestamptz
 
@@ -184,6 +186,7 @@ model School {
   serviceBookEntries    ServiceBookEntry[]
   savedReports          SavedReport[]
   recoveryCodeRows      RecoveryCode[]
+  authDevices           AuthDevice[]
   privacyNotices        PrivacyNotice[]
   privacyConsents       PrivacyConsent[]
   privacyRequests       PrivacyRequest[]

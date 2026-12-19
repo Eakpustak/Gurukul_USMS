@@ -1,3 +1,4 @@
+import { t } from '../../lib/i18n';
 import { BookCopy } from 'lucide-react';
 import { formatPaise } from '@usms/shared';
 import { Badge, Card, ErrorState, Skeleton } from '@usms/ui';
@@ -20,7 +21,7 @@ export default function ChildBooksCard({ studentId, firstName }: ChildCardProps)
   return (
     <Card className="flex flex-col gap-3 p-5">
       <h2 className="flex items-center gap-2 text-sm font-medium text-muted">
-        <BookCopy className="size-4" aria-hidden /> Library books
+        <BookCopy className="size-4" aria-hidden /> {t('Library books')}
       </h2>
       {out.length ? (
         <ul className="flex flex-col divide-y divide-border">
@@ -29,34 +30,44 @@ export default function ChildBooksCard({ studentId, firstName }: ChildCardProps)
               <span className="min-w-0">
                 <span className="block truncate">{b.title}</span>
                 <span className="text-xs text-muted">
-                  Return by {formatDate(b.dueOn)}
-                  {b.finePaise ? ` · late fine so far ${formatPaise(b.finePaise)}` : ''}
+                  {t('Return by {date}', { date: formatDate(b.dueOn) })}
+                  {b.finePaise
+                    ? ` · ${t('late fine so far {amount}', { amount: formatPaise(b.finePaise) })}`
+                    : ''}
                 </span>
               </span>
               {b.daysLate ? (
                 <Badge tone="danger">
-                  {b.daysLate} {b.daysLate === 1 ? 'day' : 'days'} late
+                  {b.daysLate === 1 ? t('1 day late') : t('{n} days late', { n: b.daysLate })}
                 </Badge>
               ) : (
-                <Badge tone="outline">Out</Badge>
+                <Badge tone="outline">{t('Borrowed')}</Badge>
               )}
             </li>
           ))}
         </ul>
       ) : (
-        <p className="text-sm text-muted">{firstName} has no library books out.</p>
+        <p className="text-sm text-muted">
+          {t('{name} has no library books out.', { name: firstName })}
+        </p>
       )}
       {recent.length ? (
         <details className="text-sm">
-          <summary className="cursor-pointer text-muted">Returned recently</summary>
+          <summary className="cursor-pointer text-muted">{t('Returned recently')}</summary>
           <ul className="mt-2 flex flex-col gap-1">
             {recent.map((b) => (
               <li key={b.id} className="flex justify-between gap-3">
                 <span className="truncate">{b.title}</span>
                 <span className="shrink-0 text-xs text-muted">
-                  {b.outcome === 'lost' ? 'Lost' : b.outcome === 'damaged' ? 'Damaged' : 'Back'}{' '}
+                  {b.outcome === 'lost'
+                    ? t('Lost')
+                    : b.outcome === 'damaged'
+                      ? t('Damaged')
+                      : t('Back')}{' '}
                   {formatDate(b.returnedOn!)}
-                  {b.finePaise ? ` · fine ${formatPaise(b.finePaise)}` : ''}
+                  {b.finePaise
+                    ? ` · ${t('fine {amount}', { amount: formatPaise(b.finePaise) })}`
+                    : ''}
                 </span>
               </li>
             ))}

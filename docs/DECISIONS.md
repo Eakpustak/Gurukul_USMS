@@ -210,8 +210,8 @@ Consequences:
 
 **Consequences:**
 
-- Operators can't help with data problems inside a school. That goes through the school's Super Admin, or a later consent-based support session, which would need its own decision.
-- Operators can't be added from the console yet; that is the CLI's job. Making the authenticator compulsory is a later setting.
+- Operators can't help with data problems inside a school. That goes through the school's Super Admin, since support sessions were decided against for now (2026-12-19).
+- Operators can't be added from the console yet; that is the CLI's job. The authenticator stays optional (decided 2026-12-19).
 - The console can move to `admin.<domain>` behind the proxy without code changes, since the cookie is path-scoped and same-origin.
 
 **Addendum (2026-12-06): services and deleting a school.**

@@ -1,3 +1,4 @@
+import { t } from '../../lib/i18n';
 import { Download, LibraryBig } from 'lucide-react';
 import { useState } from 'react';
 import { LIBRARY_CATEGORY_LABEL } from '@usms/shared';
@@ -26,7 +27,7 @@ export default function ChildLibraryCard({ studentId, firstName }: ChildCardProp
   return (
     <Card className="flex flex-col gap-3 p-5">
       <h2 className="flex items-center gap-2 text-sm font-medium text-muted">
-        <LibraryBig className="size-4" aria-hidden /> Library
+        <LibraryBig className="size-4" aria-hidden /> {t('Library')}
       </h2>
       {items.length ? (
         <ul className="flex flex-col divide-y divide-border">
@@ -41,11 +42,18 @@ export default function ChildLibraryCard({ studentId, firstName }: ChildCardProp
               >
                 <span className="block truncate hover:underline">{r.title}</span>
                 <span className="text-xs text-muted">
-                  {[LIBRARY_CATEGORY_LABEL[r.category], r.subjectName].filter(Boolean).join(' · ')}
+                  {[t(LIBRARY_CATEGORY_LABEL[r.category]), r.subjectName]
+                    .filter(Boolean)
+                    .join(' · ')}
                 </span>
               </a>
               {r.file?.downloadUrl ? (
-                <Button asChild variant="ghost" size="icon" aria-label={`Download ${r.title}`}>
+                <Button
+                  asChild
+                  variant="ghost"
+                  size="icon"
+                  aria-label={t('Download {title}', { title: r.title })}
+                >
                   <a href={r.file.downloadUrl}>
                     <Download />
                   </a>
@@ -55,7 +63,9 @@ export default function ChildLibraryCard({ studentId, firstName }: ChildCardProp
           ))}
         </ul>
       ) : (
-        <p className="text-sm text-muted">Nothing in the library for {firstName}’s class yet.</p>
+        <p className="text-sm text-muted">
+          {t('Nothing in the library for {name}’s class yet.', { name: firstName })}
+        </p>
       )}
       {data.length > SHOWN ? (
         <button
@@ -63,7 +73,7 @@ export default function ChildLibraryCard({ studentId, firstName }: ChildCardProp
           className="self-start text-[0.929rem] text-brand-text hover:underline"
           onClick={() => setAll((x) => !x)}
         >
-          {all ? 'Show less' : `Show all ${data.length}`}
+          {all ? t('Show less') : t('Show all {n}', { n: data.length })}
         </button>
       ) : null}
     </Card>

@@ -164,6 +164,7 @@ describe('platform console — schools', () => {
         'logins',
         'modulesOn',
         'name',
+        'parentLanguages',
         'plan',
         'setup',
         'slug',
@@ -223,6 +224,29 @@ describe('platform console — schools', () => {
     expect((await me()).statusCode).toBe(200);
     await ok(call('PATCH', `/schools/${schoolId}`, {}), 400);
     await ok(call('PATCH', '/schools/00000000-0000-7000-8000-000000000000', { name: 'Nope' }), 404);
+  });
+
+  it('switches on parent app languages for a school, which its people then see', async () => {
+    const { token } = await login(t.app, adminEmail, adminPassword, slug);
+    const languages = async () =>
+      (
+        await t.app.inject({
+          method: 'GET',
+          url: '/api/v1/system/bootstrap',
+          headers: bearer(token),
+        })
+      ).json().settings.parentLanguages;
+    expect(await languages()).toEqual([]);
+    const set = (parentLanguages: string[]) =>
+      call('PATCH', `/schools/${schoolId}`, { parentLanguages });
+    expect((await ok(set(['or', 'hi']))).parentLanguages).toEqual(['hi', 'or']);
+    expect(await languages()).toEqual(['hi', 'or']);
+    await ok(set(['fr']), 400);
+    await ok(set(['hi', 'hi']), 400);
+    expect((await ok(set([]))).parentLanguages).toEqual([]);
+    expect(
+      await t.db.platformAuditLog.count({ where: { action: 'platform.school.languages' } }),
+    ).toBe(2);
   });
 
   it('gives a Super Admin a new temporary password after the operator re-enters theirs', async () => {

@@ -1,3 +1,4 @@
+import { t } from '../../lib/i18n';
 import { ChevronDown, FileText } from 'lucide-react';
 import {
   EXAMS_FLAGS,
@@ -41,13 +42,14 @@ function ResultsCard({ studentId, firstName }: ChildCardProps) {
     <Card className="flex flex-col gap-3 p-5" aria-labelledby={`results-${studentId}`}>
       <div>
         <h2 id={`results-${studentId}`} className="text-lg font-semibold">
-          Results{d.year ? ` · ${d.year.label}` : ''}
+          {t('Results')}
+          {d.year ? ` · ${d.year.label}` : ''}
         </h2>
-        <p className="text-sm text-muted">{firstName}&apos;s exam results</p>
+        <p className="text-sm text-muted">{t('{name}’s exam results', { name: firstName })}</p>
       </div>
       {!d.results.length ? (
         <p className="text-sm text-muted">
-          No results yet. You&apos;ll be told here when the school publishes them.
+          {t('No results yet. You’ll be told here when the school publishes them.')}
         </p>
       ) : (
         <ul className="flex flex-col gap-2">
@@ -75,7 +77,7 @@ function ResultItem({
         <span className="flex min-w-0 flex-col">
           <span className="font-medium">{r.name}</span>
           <span className="text-xs text-muted">
-            {r.classLabel} · out on {formatDate(r.publishedAt.slice(0, 10))}
+            {r.classLabel} · {t('out on {date}', { date: formatDate(r.publishedAt.slice(0, 10)) })}
           </span>
         </span>
         <span className="flex items-center gap-2">
@@ -86,7 +88,7 @@ function ResultItem({
             </span>
           ) : null}
           {r.outcome ? (
-            <Badge tone={OUTCOME_TONE[r.outcome]}>{RESULT_OUTCOME_LABEL[r.outcome]}</Badge>
+            <Badge tone={OUTCOME_TONE[r.outcome]}>{t(RESULT_OUTCOME_LABEL[r.outcome])}</Badge>
           ) : null}
           <ChevronDown
             className="size-4 text-muted transition-transform group-open:rotate-180 motion-reduce:transition-none"
@@ -95,7 +97,7 @@ function ResultItem({
         </span>
       </summary>
       <table className="w-full border-t border-border text-sm">
-        <caption className="sr-only">{r.name}: subjects</caption>
+        <caption className="sr-only">{t('{name}: subjects', { name: r.name })}</caption>
         <tbody>
           {r.subjects.map((s, i) => {
             const c = r.cells[i]!;
@@ -116,7 +118,7 @@ function ResultItem({
                   className={`px-3 py-2 text-right tabular-nums ${c.failed ? 'font-medium text-danger' : ''}`}
                 >
                   {shown}
-                  {c.failed ? <span className="sr-only"> (below pass)</span> : null}
+                  {c.failed ? <span className="sr-only"> {t('(below pass)')}</span> : null}
                 </td>
                 <td className="w-12 px-3 py-2 text-right text-muted">{c.grade ?? ''}</td>
               </tr>
@@ -126,8 +128,11 @@ function ResultItem({
       </table>
       {r.outcome === 'compartment' ? (
         <p className="border-t border-border p-3 text-sm text-muted">
-          Compartment in {r.failedSubjects} {r.failedSubjects === 1 ? 'subject' : 'subjects'}: the
-          school will share the next steps.
+          {r.failedSubjects === 1
+            ? t('Compartment in 1 subject: the school will share the next steps.')
+            : t('Compartment in {n} subjects: the school will share the next steps.', {
+                n: r.failedSubjects,
+              })}
         </p>
       ) : null}
       <div className="border-t border-border p-3">
@@ -137,11 +142,11 @@ function ResultItem({
           className="w-full sm:w-auto"
           onClick={() =>
             void openPdf(`/exams/children/${studentId}/results/${r.id}/report-card.pdf`).catch(
-              (e: Error) => toast.error('Report card not opened', { description: e.message }),
+              (e: Error) => toast.error(t('Report card not opened'), { description: e.message }),
             )
           }
         >
-          <FileText aria-hidden /> Report card (PDF)
+          <FileText aria-hidden /> {t('Report card (PDF)')}
         </Button>
       </div>
     </details>

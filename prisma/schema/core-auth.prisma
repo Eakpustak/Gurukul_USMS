@@ -50,6 +50,7 @@ model User {
   noticeReads   NoticeRead[]
   otpChallenges OtpChallenge[]
   recoveryCodes RecoveryCode[]
+  devices       AuthDevice[]
 
   @@unique([schoolId, email])
   @@unique([schoolId, phone])
@@ -94,6 +95,24 @@ model RecoveryCode {
   @@unique([userId, codeHash])
   @@index([schoolId])
   @@map("recovery_codes")
+}
+
+/// Browsers a person has signed in from, so a new one can be told to them. Only a hash of the
+/// browser's random cookie is kept.
+model AuthDevice {
+  id         String   @id @default(uuid(7)) @db.Uuid
+  /// Owning school (ADR-020). Filled from the tenant context; RLS enforces it.
+  schoolId   String   @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school     School   @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  userId     String   @map("user_id") @db.Uuid
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash  String   @map("token_hash")
+  lastUsedAt DateTime @default(now()) @map("last_used_at") @db.Timestamptz
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  @@unique([userId, tokenHash])
+  @@index([schoolId])
+  @@map("auth_devices")
 }
 
 /// Parent phone sign-in code (SECURITY.md §2): 6 digits, 5-minute TTL, 3 tries. Only the

@@ -42,6 +42,11 @@ If your role needs it, you are asked at every sign-in and can choose **Not now**
 
 **Lost your phone?** Use a recovery code. If those are gone too, the school's Super Admin opens your staff profile and chooses **Lost phone**. A Super Admin who is locked out contacts EakPustak.
 
+### Security alerts
+
+- **New sign-in to your account** in the bell means your account was used on a device or browser we haven't seen. If it wasn't you, change your password and tell the school office.
+- The Super Admin and principal are also told when a staff login is locked after five wrong tries, when one person opens very many health records or other sensitive records in a day, and when someone's role or two-step sign-in changes.
+
 ## Finding your way
 
 - **The menu** on the left lists what you can use. On a phone, open it with the menu button at the top.

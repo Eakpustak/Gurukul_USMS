@@ -1,3 +1,4 @@
+import { t } from '../../lib/i18n';
 import { ChevronRight, NotebookPen } from 'lucide-react';
 import { useState } from 'react';
 import { HOMEWORK_MARK_LABEL, type ChildHomework } from '@usms/shared';
@@ -10,23 +11,34 @@ import { MARK_TONE } from './HandInsDialog';
 
 const SHOWN = 5;
 
+const tomorrow = (today: string) =>
+  new Date(Date.parse(`${today}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
+
 type Item = ChildHomework['data'][number];
 
 function Status({ h, today }: { h: Item; today: string }) {
   if (h.handIn?.status === 'reviewed' && h.handIn.mark)
-    return <Badge tone={MARK_TONE[h.handIn.mark]}>{HOMEWORK_MARK_LABEL[h.handIn.mark]}</Badge>;
-  if (h.handIn?.returned) return <Badge tone="warning">Redo</Badge>;
+    return <Badge tone={MARK_TONE[h.handIn.mark]}>{t(HOMEWORK_MARK_LABEL[h.handIn.mark])}</Badge>;
+  if (h.handIn?.returned) return <Badge tone="warning">{t('Redo')}</Badge>;
   if (h.handIn?.status === 'handed_in')
     return (
       <Badge tone={h.handIn.late ? 'warning' : 'success'}>
-        {h.handIn.late ? 'Late' : 'Handed in'}
+        {h.handIn.late ? t('Late') : t('Handed in')}
       </Badge>
     );
   if (h.dueOn < today)
-    return <span className="shrink-0 text-xs text-muted">Was due {dueLabel(h.dueOn, today)}</span>;
+    return (
+      <span className="shrink-0 text-xs text-muted">
+        {t('Was due {date}', { date: dueLabel(h.dueOn, today) })}
+      </span>
+    );
   return (
     <Badge tone={h.dueOn === today ? 'warning' : 'neutral'}>
-      Due {h.dueOn === today ? 'today' : dueLabel(h.dueOn, today).replace('Tomorrow', 'tomorrow')}
+      {h.dueOn === today
+        ? t('Due today')
+        : h.dueOn === tomorrow(today)
+          ? t('Due tomorrow')
+          : t('Due {date}', { date: dueLabel(h.dueOn, today) })}
     </Badge>
   );
 }
@@ -54,7 +66,7 @@ export default function ChildHomeworkCard({ studentId, firstName }: ChildCardPro
   return (
     <Card className="flex flex-col gap-3 p-5">
       <h2 className="flex items-center gap-2 text-sm font-medium text-muted">
-        <NotebookPen className="size-4" aria-hidden /> Homework
+        <NotebookPen className="size-4" aria-hidden /> {t('Homework')}
       </h2>
       {items.length ? (
         <ul className="flex flex-col divide-y divide-border">
@@ -72,11 +84,11 @@ export default function ChildHomeworkCard({ studentId, firstName }: ChildCardPro
                   <span className="text-xs text-muted">
                     {h.subjectName}
                     {h.handIn?.returned
-                      ? ' · sent back to redo'
+                      ? ` · ${t('sent back to redo')}`
                       : h.handIn?.status === 'draft'
-                        ? ' · not handed in yet'
+                        ? ` · ${t('not handed in yet')}`
                         : h.closed && !h.handIn
-                          ? ' · closed'
+                          ? ` · ${t('closed')}`
                           : ''}
                   </span>
                 </span>
@@ -87,7 +99,9 @@ export default function ChildHomeworkCard({ studentId, firstName }: ChildCardPro
           ))}
         </ul>
       ) : (
-        <p className="text-sm text-muted">No homework for {firstName} in the last two weeks.</p>
+        <p className="text-sm text-muted">
+          {t('No homework for {name} in the last two weeks.', { name: firstName })}
+        </p>
       )}
       {data.length > SHOWN ? (
         <button
@@ -95,7 +109,7 @@ export default function ChildHomeworkCard({ studentId, firstName }: ChildCardPro
           className="self-start text-[0.929rem] text-brand-text hover:underline"
           onClick={() => setAll((x) => !x)}
         >
-          {all ? 'Show less' : `Show all ${data.length}`}
+          {all ? t('Show less') : t('Show all {n}', { n: data.length })}
         </button>
       ) : null}
       <HandInDialog

@@ -12,6 +12,7 @@ import {
   cn,
   useTheme,
 } from '@usms/ui';
+import { t } from '../../lib/i18n';
 import { TwoStepPanel } from './TwoStepSetup';
 import { PasswordForm } from './PasswordForm';
 import { NotificationCenter } from './NotificationCenter';
@@ -129,7 +130,7 @@ export function TopBar({ user, live, onMenu, onPalette, onSignOut }: Props) {
               </div>
               <div className="my-1 h-px bg-border" />
               <div className="flex items-center justify-between px-3 py-1.5">
-                <span className="text-muted">Theme</span>
+                <span className="text-muted">{t('Theme')}</span>
                 <ThemeSwitch />
               </div>
               <div className="my-1 h-px bg-border" />
@@ -138,7 +139,7 @@ export function TopBar({ user, live, onMenu, onPalette, onSignOut }: Props) {
                 onClick={() => setPwOpen(true)}
                 className="flex h-9 items-center gap-2 rounded-[var(--radius-input)] px-3 text-muted hover:bg-surface-2 hover:text-text"
               >
-                <KeyRound className="size-4" /> Change password
+                <KeyRound className="size-4" /> {t('Change password')}
               </button>
               {isStaff ? (
                 <button
@@ -154,7 +155,7 @@ export function TopBar({ user, live, onMenu, onPalette, onSignOut }: Props) {
                 onClick={onSignOut}
                 className="flex h-9 items-center gap-2 rounded-[var(--radius-input)] px-3 text-muted hover:bg-surface-2 hover:text-text"
               >
-                <LogOut className="size-4" /> Sign out
+                <LogOut className="size-4" /> {t('Sign out')}
               </button>
             </Popover.Content>
           </Popover.Portal>
@@ -169,7 +170,7 @@ export function TopBar({ user, live, onMenu, onPalette, onSignOut }: Props) {
         </Dialog>
         <Dialog open={pwOpen} onOpenChange={setPwOpen}>
           <DialogContent
-            title="Change password"
+            title={t('Change password')}
             description="Your other devices will be signed out."
           >
             <PasswordForm onDone={() => setPwOpen(false)} onCancel={() => setPwOpen(false)} />

@@ -12,6 +12,7 @@ export default defineModule<PlatformContext>({
   icon: 'scroll-text',
   locked: true,
   prefix: '/api/v1',
+  dependsOn: ['core.notifications'],
   pages: 1,
   permissions: [{ key: CORE_PERMISSIONS.auditRead, description: 'View the audit log' }],
   routes: auditRoutes,

@@ -1,3 +1,4 @@
+import { t } from '../../lib/i18n';
 import { Bus, Phone } from 'lucide-react';
 import { VEHICLE_KIND_LABEL, type ChildRide } from '@usms/shared';
 import { Card, ErrorState, Skeleton } from '@usms/ui';
@@ -22,24 +23,34 @@ export default function ChildTransportCard({ studentId, firstName }: ChildCardPr
   return (
     <Card className="flex flex-col gap-3 p-5">
       <h2 className="flex items-center gap-2 text-sm font-medium text-muted">
-        <Bus className="size-4" aria-hidden /> <span>School bus</span>
+        <Bus className="size-4" aria-hidden /> <span>{t('School bus')}</span>
       </h2>
       {now ? (
         <Ride r={now} />
       ) : (
         <p className="text-sm">
-          {firstName} starts on the school bus on {formatDate(next!.startsOn)}.
+          {t('{name} starts on the school bus on {date}.', {
+            name: firstName,
+            date: formatDate(next!.startsOn),
+          })}
         </p>
       )}
       {now && next ? (
         <p className="rounded-[var(--radius-input)] border border-border p-3 text-sm">
-          From {formatDate(next.startsOn)}: {next.routeName} · {next.stopName} (pickup{' '}
-          {next.pickupTime}, drop {next.dropTime}).
+          {t('From {date}: {route} · {stop} (pickup {pickup}, drop {drop}).', {
+            date: formatDate(next.startsOn),
+            route: next.routeName,
+            stop: next.stopName,
+            pickup: next.pickupTime,
+            drop: next.dropTime,
+          })}
         </p>
       ) : null}
       {!now && next ? <Ride r={next} /> : null}
       {now?.endsOn && !next ? (
-        <p className="text-sm text-muted">Last day on the bus: {formatDate(now.endsOn)}.</p>
+        <p className="text-sm text-muted">
+          {t('Last day on the bus: {date}.', { date: formatDate(now.endsOn) })}
+        </p>
       ) : null}
     </Card>
   );
@@ -54,17 +65,17 @@ function Ride({ r }: { r: ChildRide }) {
       </div>
       <dl className="grid grid-cols-2 gap-3 text-sm">
         <div>
-          <dt className="text-xs text-muted">Pickup</dt>
+          <dt className="text-xs text-muted">{t('Pickup')}</dt>
           <dd className="text-lg font-semibold tabular-nums">{r.pickupTime}</dd>
         </div>
         <div>
-          <dt className="text-xs text-muted">Drop</dt>
+          <dt className="text-xs text-muted">{t('Drop')}</dt>
           <dd className="text-lg font-semibold tabular-nums">{r.dropTime}</dd>
         </div>
       </dl>
       {r.vehicleNumber ? (
         <p className="text-sm">
-          {r.vehicleKind ? `${VEHICLE_KIND_LABEL[r.vehicleKind]} ` : ''}
+          {r.vehicleKind ? `${t(VEHICLE_KIND_LABEL[r.vehicleKind])} ` : ''}
           <span className="font-medium tabular-nums">{r.vehicleNumber}</span>
         </p>
       ) : null}
@@ -74,7 +85,9 @@ function Ride({ r }: { r: ChildRide }) {
           className="flex items-center gap-2 self-start text-sm text-brand-text hover:underline"
         >
           <Phone className="size-4" aria-hidden />
-          {r.attendantName ? `${r.attendantName} (attendant)` : 'Attendant'} · {r.attendantPhone}
+          {r.attendantName
+            ? t('{name} (attendant)', { name: r.attendantName })
+            : t('Attendant')} · {r.attendantPhone}
         </a>
       ) : null}
     </div>

@@ -66,6 +66,21 @@ See `RBAC.md`. Deny by default. Every route declares permission or is explicitly
 - Retention schedule documented and enforced by jobs.
 - ⚠️ _This is an engineering checklist, not legal advice — get a lawyer's review before go-live._
 
+## 7a. Alerts on unusual activity
+
+Decided 2026-12-19. In-app notifications, raised inside the audited change (`core-audit/services/alerts.ts`):
+
+| What                                                                                                            | Told                   | When                                                                                                            |
+| --------------------------------------------------------------------------------------------------------------- | ---------------------- | --------------------------------------------------------------------------------------------------------------- |
+| A staff login locks after 5 wrong passwords or codes                                                            | Super Admin, Principal | Once a day per login. Parent locks are only in the audit log                                                    |
+| One person opens many sensitive records                                                                         | Super Admin, Principal | Once a day, at the 50th opening (`SENSITIVE_VIEWS_PER_DAY`) of health records, data copies or salary bank files |
+| Someone is given Super Admin, Principal or Accountant; what a role can do is changed; two-step sign-in is reset | Super Admin, Principal | Each time                                                                                                       |
+| Sign-in from a new device                                                                                       | Only the person        | Each time, except their first ever                                                                              |
+
+A device is a browser with our random `usms_dv` cookie (only its hash is kept, `auth_devices`; forgotten after 400 unused days). Clearing cookies or a private window counts as new. The cookie signs nobody in. The limit of 50 is our starting point; tune it after the pilot.
+
+Also decided 2026-12-19: the authenticator app stays optional for EakPustak operators, and operators get no access to a school's data (no support sessions).
+
 ## 8. Secure SDLC
 
 - PR checklist includes security items; CODEOWNERS on `core-auth`, `core-rbac`, `fees`.

@@ -1,3 +1,4 @@
+import { t } from '../../lib/i18n';
 import { Link } from '@tanstack/react-router';
 import { ArrowLeft, CalendarOff } from 'lucide-react';
 import { useState } from 'react';
@@ -9,7 +10,7 @@ import { useDecideLeave, useLeaveReview } from './api';
 const TABS: LeaveStatus[] = ['pending', 'approved', 'rejected'];
 
 export const leaveDates = (r: Pick<LeaveRequest, 'fromDate' | 'toDate' | 'schoolDays'>) =>
-  `${formatDate(r.fromDate)}${r.toDate !== r.fromDate ? ` – ${formatDate(r.toDate)}` : ''} · ${r.schoolDays} school day${r.schoolDays === 1 ? '' : 's'}`;
+  `${formatDate(r.fromDate)}${r.toDate !== r.fromDate ? ` – ${formatDate(r.toDate)}` : ''} · ${r.schoolDays === 1 ? t('1 school day') : t('{n} school days', { n: r.schoolDays })}`;
 
 export const LEAVE_TONE: Record<LeaveStatus, 'warning' | 'success' | 'danger' | 'neutral'> = {
   pending: 'warning',

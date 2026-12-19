@@ -20,8 +20,12 @@ import type { Channel, Sender } from './senders/index.js';
 import { maskEmail, maskPhone } from './senders/mask.js';
 import { verifyGoogleCredential } from './google.js';
 import { createTwoStep } from './two-step.js';
+import { deviceName } from './device-name.js';
 
 export const REFRESH_COOKIE = 'usms_rt';
+/** A random value per browser, only to notice a new one. It signs nobody in. */
+export const DEVICE_COOKIE = 'usms_dv';
+export const DEVICE_DAYS = 400;
 const MAX_FAILED = 5;
 const LOCK_MINUTES = 15;
 /** Two tabs refreshing at once: the loser gets a 401 but the family isn't burned. */
@@ -166,11 +170,20 @@ export function createAuthService(
       }
     });
 
-  /** One more miss; the fifth locks the account for a while. */
-  async function missed(user: { id: string; failedLogins: number }) {
+  /** One more miss; the fifth locks the account for a while and is put on record. */
+  async function missed(user: UserWithRoles, meta: AuditRequestMeta) {
     const failed = user.failedLogins + 1;
     const lock = failed >= MAX_FAILED ? new Date(Date.now() + LOCK_MINUTES * 60_000) : null;
-    await authRepo.recordFailure(ctx.db, user.id, lock ? 0 : failed, lock);
+    await ctx.db.$transaction(async (tx) => {
+      await authRepo.recordFailure(tx, user.id, lock ? 0 : failed, lock);
+      if (lock)
+        await ctx.audit.record(tx, meta, {
+          action: 'auth.locked',
+          entity: 'user',
+          entityId: user.id,
+          after: { staff: user.status === 'active' && !portalOnly(user) },
+        });
+    });
   }
 
   /** Super Admin view of the school's sign-in choices. */
@@ -277,7 +290,7 @@ export function createAuthService(
       }
       const ok = await verifyPassword(user.passwordHash, password);
       if (!ok || user.status !== 'active') {
-        await missed(user);
+        await missed(user, meta);
         throw errors.unauthenticated(BAD_CREDENTIALS);
       }
       return firstStepDone(user, id.phone ? 'phone_password' : null, meta);
@@ -298,7 +311,7 @@ export function createAuthService(
         throw errors.unauthenticated('Sign in again from the start.');
       const how = await ctx.db.$transaction((tx) => twoStep.use(tx, user, code));
       if (!how) {
-        await missed(user);
+        await missed(user, meta);
         throw errors.unauthenticated('That code isn’t right. Check the app and try again.');
       }
       return finish(user, c.method ?? (how === 'recovery' ? 'recovery_code' : null), meta);
@@ -461,6 +474,38 @@ export function createAuthService(
         if (res.count !== 1) throw errors.unauthenticated('Session was refreshed elsewhere.');
         return issue(tx, user, session.familyId, meta);
       });
+    },
+
+    /**
+     * Remembers the browser someone signed in from and tells them when it's a new one. Their very
+     * first is only remembered. Returns the browser's token for its cookie.
+     */
+    async rememberDevice(
+      userId: string,
+      token: string | undefined,
+      meta: AuditRequestMeta,
+    ): Promise<string> {
+      const value = token && token.length <= 100 ? token : newRefreshToken().token;
+      const hash = hashRefreshToken(value);
+      const now = Date.now();
+      await ctx.db.$transaction(async (tx) => {
+        const known = await authRepo.findDevice(tx, userId, hash);
+        const others = known ? 0 : await authRepo.countDevices(tx, userId);
+        await authRepo.saveDevice(tx, userId, hash, new Date(now - DEVICE_DAYS * 86_400_000));
+        if (known || !others) return;
+        // core.audit tells the person (alerts.ts).
+        await ctx.audit.record(
+          tx,
+          { ...meta, actorId: userId },
+          {
+            action: 'auth.new-device',
+            entity: 'user',
+            entityId: userId,
+            after: { device: deviceName(meta.ua) },
+          },
+        );
+      });
+      return value;
     },
 
     async logout(token: string | undefined, meta: AuditRequestMeta): Promise<void> {

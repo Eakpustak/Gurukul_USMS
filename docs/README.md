@@ -19,6 +19,7 @@ Read in this order:
 | 11a | [DEPLOY-OCI.md](./DEPLOY-OCI.md)                                   | Deploy to the OCI server (4 steps)                                                                           |
 | 12  | [CONTRIBUTING.md](./CONTRIBUTING.md)                               | Daily workflow, conventions, new-module checklist                                                            |
 | 13  | [DECISIONS.md](./DECISIONS.md)                                     | ADR log — why we chose what we chose                                                                         |
+| 14  | [I18N.md](./I18N.md)                                               | Parent app languages: how they work, how to add texts, who checked them                                      |
 | —   | [modules/_TEMPLATE.md](./modules/_TEMPLATE.md)                     | Copy for each new module's mini-PRD                                                                          |
 
 **Status:** Phase 0 (Foundation) built — see `PHASES.md`. Module docs live in `modules/` (`core-auth`, `core-rbac`, `core-audit`, `core-modules`, `demo`).

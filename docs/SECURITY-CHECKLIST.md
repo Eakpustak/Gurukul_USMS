@@ -8,7 +8,7 @@ Reviewed by reading the code on 2026-12-19. This is our own review, not a penetr
 | Passwords: checked against leaked lists              | Open  | Needs an outside service or a large list; decide before launch    |
 | Lockout and sign-in rate limits                      | Met   | 5 misses lock for 15 min, codes included; 10/min per address      |
 | Second factor for powerful roles                     | Met   | ADR-027; needs `SECRETS_KEY` on the server                        |
-| Second factor for EakPustak operators                | Open  | Optional today (ADR-025); whether to require it is undecided      |
+| Second factor for EakPustak operators                | Open  | Optional by decision, 2026-12-19 (ADR-025)                        |
 | Sessions: short, rotating, revocable                 | Met   | 15-min token, rotating httpOnly cookie, reuse ends the session    |
 | Forgot password by email                             | Open  | The office or Super Admin resets it by hand                       |
 | Every route needs sign-in and a permission           | Met   | `guards`, module toggle contract test                             |
@@ -27,6 +27,6 @@ Reviewed by reading the code on 2026-12-19. This is our own review, not a penetr
 | Payment webhooks signed, orders confirmed            | Met   | Each `PaymentGateway` adapter                                     |
 | Dependencies and secrets scanned                     | Met   | `pnpm audit` and gitleaks in CI                                   |
 | Static analysis and image scan                       | Open  | CodeQL / Semgrep and Trivy named in `SECURITY.md §8` aren't in CI |
-| Alerts on unusual activity                           | Open  | Named in `SECURITY.md §6`, not built                              |
+| Alerts on unusual activity                           | Met   | In-app alerts, `SECURITY.md §7a`                                  |
 | Encrypted backups, restore proven                    | Open  | Scripts are ready; the drill hasn't been run on the server        |
 | Penetration test                                     | Open  | Needs an outside tester                                           |

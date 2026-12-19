@@ -1,3 +1,4 @@
+import { t } from '../lib/i18n';
 import { lazy, Suspense, useMemo, type ComponentType, type LazyExoticComponent } from 'react';
 import { Skeleton } from '@usms/ui';
 import { hasPermission, useBootstrap } from '../lib/bootstrap';
@@ -28,7 +29,7 @@ export function ChildCards(props: ChildCardProps) {
   if (!cards.length) {
     return (
       <p className="text-center text-[0.929rem] text-muted">
-        Attendance, notices and fees will show here as your school turns them on.
+        {t('Attendance, notices and fees will show here as your school turns them on.')}
       </p>
     );
   }

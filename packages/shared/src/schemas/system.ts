@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { AuthUserSchema } from './auth.js';
 import { BillingNoticeSchema } from './billing.js';
+import { ParentLanguageSchema } from '../languages.js';
 import { MODULE_GROUPS } from './modules.js';
 
 export const BootstrapSchema = z.object({
@@ -23,6 +24,8 @@ export const BootstrapSchema = z.object({
   billing: BillingNoticeSchema.nullable(),
   settings: z.object({
     school: z.object({ name: z.string() }),
+    /** Languages parents can choose besides English. */
+    parentLanguages: z.array(ParentLanguageSchema),
     /** The current academic year, or null until an admin sets one. */
     academicYear: z.object({ id: z.uuid(), label: z.string() }).nullable(),
   }),
