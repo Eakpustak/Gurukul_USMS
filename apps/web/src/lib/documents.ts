@@ -12,6 +12,11 @@ export interface Device {
   print: () => void;
   /** Another page of ours, beside this one if there is room. */
   page: (path: string) => void;
+  /**
+   * Only the app has it: an address in the phone's own browser, over the app. Payments need it,
+   * because bank windows and UPI apps don't work inside an app (ADR-031).
+   */
+  browser?: (url: string) => Promise<void>;
 }
 
 const browser: Device = {
@@ -87,3 +92,5 @@ export const openFile = (url: string, name: string) =>
 export const saveBlob = (file: Blob, name: string) => device.save(file, name);
 export const printPage = () => device.print();
 export const openPage = (path: string) => device.page(path);
+/** The phone's browser in the app; undefined on the website, which is in one already. */
+export const phoneBrowser = () => device.browser;

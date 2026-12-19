@@ -92,6 +92,11 @@ import {
   OnlineOrderParamsSchema,
   OnlineOrderQuerySchema,
   OnlineOrderResultSchema,
+  PayLinkCheckoutSchema,
+  PayLinkConfirmSchema,
+  PayLinkOpenSchema,
+  PayLinkParamsSchema,
+  PayLinkStatusSchema,
   OnlineSettingsPutSchema,
   OnlineSettingsSchema,
 } from '@usms/shared';
@@ -1304,6 +1309,49 @@ export async function feesRoutes(app: FastifyInstance, ctx: PlatformContext) {
       },
     },
     (req) => online.status(req.principal!, req.params.studentId, req.params.orderId),
+  );
+
+  // The page where app parents pay in their browser (ADR-031). No session: the school comes from
+  // the URL and the one-time secret from the body.
+  const schoolFromUrl = async (req: FastifyRequest) => {
+    const s = await ctx.schools.bySlug((req.params as { school: string }).school.toLowerCase());
+    if (s?.status !== 'active') throw errors.notFound('School');
+    tenant.store()!.schoolId = s.id;
+  };
+  const payLimit = { max: ctx.config.AUTH_RATE_LIMIT_PER_MIN, timeWindow: '1 minute' };
+
+  r.post(
+    '/online/pay/:school/open',
+    {
+      config: { rateLimit: payLimit },
+      onRequest: [schoolFromUrl],
+      schema: {
+        tags,
+        summary: 'Public: open the app’s payment link (once, within 10 minutes)',
+        security: [],
+        params: PayLinkParamsSchema,
+        body: PayLinkOpenSchema,
+        response: { 200: PayLinkCheckoutSchema },
+      },
+    },
+    (req) => online.openLink(req.body.token),
+  );
+
+  r.post(
+    '/online/pay/:school/confirm',
+    {
+      config: { rateLimit: payLimit, worksReadOnly: true }, // the parent has already paid
+      onRequest: [schoolFromUrl],
+      schema: {
+        tags,
+        summary: 'Public: the checkout on the payment link’s page ended; verify with the gateway',
+        security: [],
+        params: PayLinkParamsSchema,
+        body: PayLinkConfirmSchema,
+        response: { 200: PayLinkStatusSchema },
+      },
+    },
+    (req) => online.confirmLink(req.body, auditMeta(req)),
   );
 
   // Gateway webhooks: no session; the school comes from the URL and the body must be signed

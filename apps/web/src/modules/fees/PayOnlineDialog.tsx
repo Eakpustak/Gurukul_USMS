@@ -1,17 +1,21 @@
-import { t } from '../../lib/i18n';
+import { language, t } from '../../lib/i18n';
 import { Link } from '@tanstack/react-router';
 import { CheckCircle2, CircleAlert } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { formatPaise, type ChildOnline, type OnlineCheckout } from '@usms/shared';
 import { Button, cn, Dialog, DialogContent, Spinner } from '@usms/ui';
 import { useConfirmOnlinePayment, useOnlineOrderStatus, useStartOnlinePayment } from './api';
+import { publicUrl } from '../../lib/address';
 import { openCheckout, type RzpSuccess } from '../../lib/checkout';
+import { phoneBrowser } from '../../lib/documents';
 
 const RECEIPT: string = '/family/receipts/$studentId/$id';
 
 type Step =
   | { kind: 'choose' }
   | { kind: 'paying' }
+  /** The app: the parent is paying in the phone's browser. */
+  | { kind: 'away'; orderId: string }
   | { kind: 'checking'; orderId: string }
   | { kind: 'done'; paymentId: string; receiptNo: string }
   | { kind: 'failed'; message: string };
@@ -46,14 +50,12 @@ export default function PayOnlineDialog({
   const [attempt, setAttempt] = useState(() => crypto.randomUUID());
   const start = useStartOnlinePayment();
   const confirm = useConfirmOnlinePayment();
-  const status = useOnlineOrderStatus(
-    studentId,
-    step.kind === 'checking' ? step.orderId : null,
-    step.kind === 'checking',
-  );
+  const watched = step.kind === 'checking' || step.kind === 'away' ? step.orderId : null;
+  const status = useOnlineOrderStatus(studentId, watched, watched !== null);
 
   useEffect(() => {
-    if (!open) return;
+    // Still paying in the browser: the same payment, so nobody pays twice.
+    if (!open || step.kind === 'away') return;
     setPick(defaultPick());
     setStep({ kind: 'choose' });
     setAttempt(crypto.randomUUID());
@@ -63,10 +65,11 @@ export default function PayOnlineDialog({
   // While the gateway finishes (webhook), the status is polled.
   useEffect(() => {
     const o = status.data;
-    if (step.kind !== 'checking' || !o) return;
+    if ((step.kind !== 'checking' && step.kind !== 'away') || !o) return;
     if (o.status === 'paid' && o.receipt)
       setStep({ kind: 'done', paymentId: o.receipt.paymentId, receiptNo: o.receipt.receiptNo });
-    else if (o.status === 'failed' || o.status === 'mismatch')
+    // In the browser they can try again after a failure, so that isn't the end.
+    else if ((o.status === 'failed' && step.kind === 'checking') || o.status === 'mismatch')
       setStep({ kind: 'failed', message: o.failureReason ?? t('The payment did not go through.') });
   }, [status.data, step.kind]);
 
@@ -74,13 +77,25 @@ export default function PayOnlineDialog({
 
   // Cashfree / PhonePe: no webhook yet → ask the server to look again now and then.
   useEffect(() => {
-    if (step.kind !== 'checking' || online.provider === 'razorpay') return;
+    if (!watched || online.provider === 'razorpay') return;
     let n = 0;
+    const look = () => confirm.mutate({ studentId, orderId: watched, body: {} });
     const id = window.setInterval(() => {
+      if (document.hidden) return;
       if (++n > 12) return window.clearInterval(id);
-      confirm.mutate({ studentId, orderId: step.orderId, body: {} });
+      look();
     }, 5000);
-    return () => window.clearInterval(id);
+    // Back from the browser: look at once.
+    const back = () => {
+      if (document.hidden) return;
+      n = 0;
+      look();
+    };
+    document.addEventListener('visibilitychange', back);
+    return () => {
+      window.clearInterval(id);
+      document.removeEventListener('visibilitychange', back);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [step.kind, online.provider]);
 
@@ -118,11 +133,22 @@ export default function PayOnlineDialog({
   const pay = async () => {
     if (!chosen) return;
     setStep({ kind: 'paying' });
+    const browser = phoneBrowser();
     try {
       const c = await start.mutateAsync({
         studentId,
-        body: { yearId, upToDueId: chosen.dueId, idempotencyKey: attempt },
+        body: {
+          yearId,
+          upToDueId: chosen.dueId,
+          idempotencyKey: attempt,
+          ...(browser ? { browser: true } : {}),
+        },
       });
+      if (browser) {
+        await browser(publicUrl(c.payPath!.replace('#', `?lang=${language()}#`)));
+        setStep({ kind: 'away', orderId: c.orderId });
+        return;
+      }
       await openCheckout(online.provider, studentId, c, {
         onSigned: (r) => verify(c, r),
         onConcluded: () => verify(c, null),
@@ -163,6 +189,13 @@ export default function PayOnlineDialog({
                 {chosen ? t('Pay {amount}', { amount: formatPaise(chosen.totalPaise) }) : t('Pay')}
               </Button>
             </>
+          ) : step.kind === 'away' ? (
+            <>
+              <Button variant="ghost" onClick={() => setStep({ kind: 'choose' })}>
+                {t('I didn’t pay')}
+              </Button>
+              <Button onClick={() => void pay()}>{t('Open the payment page again')}</Button>
+            </>
           ) : step.kind === 'done' || step.kind === 'failed' ? (
             <>
               {step.kind === 'failed' ? (
@@ -190,7 +223,11 @@ export default function PayOnlineDialog({
                   type="button"
                   role="radio"
                   aria-checked={pick === o.dueId}
-                  onClick={() => setPick(o.dueId)}
+                  onClick={() => {
+                    // Another amount is another payment: the old key would bring back the old one.
+                    if (o.dueId !== pick) setAttempt(crypto.randomUUID());
+                    setPick(o.dueId);
+                  }}
                   className={cn(
                     'flex items-center justify-between gap-3 rounded-[var(--radius-input)] border p-3 text-left',
                     pick === o.dueId ? 'border-accent bg-accent/10' : 'border-border',
@@ -226,6 +263,15 @@ export default function PayOnlineDialog({
               {t(
                 'You’ll pay on a secure page (UPI, card or net banking). Card details never reach the school.',
               )}
+            </p>
+          </div>
+        ) : step.kind === 'away' ? (
+          <div className="flex flex-col gap-2 py-4 text-sm" role="status" aria-live="polite">
+            <p className="flex items-center gap-3 font-medium">
+              <Spinner /> {t('Pay in the browser, then come back here.')}
+            </p>
+            <p className="text-muted">
+              {t('If you’ve paid, don’t pay again: the receipt appears by itself.')}
             </p>
           </div>
         ) : step.kind === 'paying' || step.kind === 'checking' ? (

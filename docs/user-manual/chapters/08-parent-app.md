@@ -25,7 +25,7 @@ The home screen has a card for each part of school life:
 - **Diary and Homework**: one card with two tabs. **Diary** shows notes about your child, then what each subject covered and the reminders for the latest day; **Show the last n days** opens the week. When the class teacher asks, tap **Seen** to confirm you've read it. **Homework** shows what's due, soonest first, and the last two weeks' homework; tap one to see its details and hand it in.
 - **Coming up**: events, exams and holidays in the next 30 days. **Calendar** shows the exam's papers for your child's class.
 - **Study material**: notes, worksheets and links for the child's class (see _Study material_).
-- **Fees**: what to pay today, each installment, late fines and receipts. Parents can **pay online** when the school has set up online payments.
+- **Fees**: what to pay today, each installment, late fines and receipts. Parents can **pay online** when the school has set up online payments. In the Android app, the payment page opens in the phone's browser; closing it returns to the app, where the receipt appears.
 - **Results**: published results and the **report card** to download.
 - **Hall tickets**: to download before an exam.
 

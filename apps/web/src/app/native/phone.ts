@@ -1,3 +1,4 @@
+import { Browser } from '@capacitor/browser';
 import { registerPlugin } from '@capacitor/core';
 import type { SecureStore } from '../../lib/app-session';
 import type { Device } from '../../lib/documents';
@@ -72,6 +73,7 @@ export const phoneDevice = (go: (path: string) => void): Device => ({
   },
   print: () => void Phone.print({ name: document.title }),
   page: go,
+  browser: (url) => Browser.open({ url }),
 });
 
 /** What the camera read, or null when the person closed it. */

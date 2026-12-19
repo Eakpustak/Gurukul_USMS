@@ -50,7 +50,7 @@ Our own review, not a penetration test: the code, Capacitor's code under it, and
 | On Android 8 to 10 another app could put a false page into our task                                          | Low     | Empty `taskAffinity`                                                 |
 | The list of recent apps showed the last page                                                                 | Low     | Hidden on Android 13 and newer                                       |
 
-**Looked at, nothing to fix:** no keys, tokens, demo logins or source maps in the app; no other app can start anything but the app itself; no unencrypted addresses; payment pages inside the app can't reach the phone's functions (Capacitor's bridge answers our own page only, and the app refuses WebViews too old for that); camera refused to other sites; web debugging only in the test app.
+**Looked at, nothing to fix:** no keys, tokens, demo logins or source maps in the app; no other app can start anything but the app itself; no unencrypted addresses; no other site runs inside the app, as payments open in the phone's browser with a link that works once (ADR-031); camera refused to other sites; web debugging only in the test app.
 
 **Accepted**
 
@@ -71,5 +71,6 @@ Use the test app with a test school, never a real one.
 6. **Lock screen:** a push shows the school's name and a fixed line only.
 7. **Recent apps:** blank preview on Android 13 and newer.
 8. **An old phone (Android 8 or 9):** take a homework photo, hand it in, sign out; `Android/data/com.eakpustak.gurukul.test/files/Pictures` is empty.
+9. **Payment page:** opens over the app without the link's secret in the address bar; the same link opened a second time says it can't be used; closing it returns to the app, also after a UPI app.
 
 Signing keys stay only in GitHub Secrets, with two backups (`android-release.md`).

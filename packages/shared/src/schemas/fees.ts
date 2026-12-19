@@ -1512,6 +1512,8 @@ export const OnlineOrderInputSchema = z.object({
   upToDueId: z.uuid(),
   /** Per attempt: a retry with the same key returns the same order. */
   idempotencyKey: z.uuid(),
+  /** The Android app: also give a one-time link, to pay in the phone's browser (ADR-031). */
+  browser: z.boolean().optional(),
 });
 export type OnlineOrderInput = z.input<typeof OnlineOrderInputSchema>;
 
@@ -1539,6 +1541,8 @@ export const OnlineCheckoutSchema = z.object({
     name: z.string(),
     description: z.string(),
   }),
+  /** Asked for with `browser`: our page for this payment, e.g. `/pay/green-valley#…`. */
+  payPath: z.string().nullable(),
 });
 export type OnlineCheckout = z.infer<typeof OnlineCheckoutSchema>;
 
@@ -1551,6 +1555,20 @@ export const OnlineConfirmSchema = z.object({
   signature: z.string().trim().min(1).max(256).optional(),
 });
 export type OnlineConfirm = z.input<typeof OnlineConfirmSchema>;
+
+/** The page behind the app's link. It has no sign-in, so it names the school and the amount only. */
+export const PayLinkParamsSchema = z.object({ school: z.string().max(40) });
+export const PayLinkOpenSchema = z.object({
+  token: z.string().regex(/^[\w-]{43}$/, 'This link is not complete'),
+});
+export const PayLinkConfirmSchema = PayLinkOpenSchema.extend(OnlineConfirmSchema.shape);
+export const PayLinkCheckoutSchema = OnlineCheckoutSchema.pick({
+  provider: true,
+  totalPaise: true,
+  checkout: true,
+});
+export type PayLinkCheckout = z.infer<typeof PayLinkCheckoutSchema>;
+export const PayLinkStatusSchema = z.object({ status: z.enum(ONLINE_ORDER_STATUSES) });
 
 export const OnlineOrderParamsSchema = z.object({ studentId: z.uuid(), orderId: z.uuid() });
 

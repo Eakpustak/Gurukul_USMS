@@ -168,6 +168,14 @@ afterAll(async () => {
   await t.close();
 });
 
+/** The page the Android app opens in the phone's browser (ADR-031): no sign-in at all. */
+const link = (what: 'open' | 'confirm', token: string, school = TEST_SCHOOL) =>
+  t.app.inject({
+    method: 'POST',
+    url: `/api/v1/fees/online/pay/${school}/${what}`,
+    payload: { token },
+  });
+
 describe('fees online: Cashfree', () => {
   it('settings: app id + secret, sandbox; no webhook secret needed; keys checked', async () => {
     const bad = await api('PUT', '/fees/online/settings', principal, {
@@ -226,6 +234,59 @@ describe('fees online: Cashfree', () => {
     expect((await start(dues.t1, key)).json().checkout.token).toBe(c.checkout.token);
     expect(cf.orders.size).toBe(1);
     expect((await start(dues.t1, randomUUID(), otherParent)).statusCode).toBe(404);
+  });
+
+  it('the app’s link opens one payment, once, in time, without the child’s name', async () => {
+    const before = (await t.db.feeOnlineOrder.findMany()).map((o) => o.id);
+    const key = randomUUID();
+    const fromApp = (k = key, token = parent) =>
+      t.app.inject({
+        method: 'POST',
+        url: `/api/v1/fees/children/${studentId}/online-orders`,
+        // The app's own address: it exists only inside the app, so no bank may be sent there.
+        headers: { ...bearer(token), origin: 'https://localhost', host: 'school.test' },
+        payload: { upToDueId: dues.t2, idempotencyKey: k, browser: true },
+      });
+    const res = await fromApp();
+    expect(res.statusCode, res.body).toBe(201);
+    const path = res.json().payPath as string;
+    expect(path).toMatch(new RegExp(`^/pay/${TEST_SCHOOL}#[\\w-]{43}$`));
+    const ref = res.json().checkout.providerOrderId as string;
+    const back = (cf.orders.get(ref)!.body as { order_meta: { return_url: string } }).order_meta;
+    expect(back.return_url).toBe(`http://school.test/pay/${TEST_SCHOOL}?back=1`);
+    // Only a hash is stored, and the website never gets a link.
+    const token = path.split('#')[1]!;
+    const row = await t.db.feeOnlineOrder.findFirstOrThrow({ where: { idempotencyKey: key } });
+    expect(JSON.stringify(row)).not.toContain(token);
+    expect((await start(dues.t1, randomUUID())).json().payPath).toBeNull();
+
+    // A new link for the same order ends the old one; not before it is opened can it confirm.
+    const again = (await fromApp()).json();
+    expect(again.orderId).toBe(res.json().orderId);
+    const now = again.payPath.split('#')[1] as string;
+    expect((await link('open', token)).statusCode).toBe(404);
+    expect((await link('confirm', now)).statusCode).toBe(404);
+    expect((await link('open', now, 'another-school')).statusCode).toBe(404);
+
+    const both = await Promise.all([link('open', now), link('open', now)]);
+    expect(both.map((r) => r.statusCode).sort()).toEqual([200, 404]);
+    const open = both.find((r) => r.statusCode === 200)!;
+    expect(open.json()).toMatchObject({
+      provider: 'cashfree',
+      checkout: { providerOrderId: ref, description: 'School fees' },
+    });
+    expect(open.body).not.toMatch(/Ira|Q1|Q2/);
+    expect((await link('open', now)).statusCode).toBe(404);
+    expect((await link('confirm', now)).json()).toEqual({ status: 'created' });
+
+    // Too late to open.
+    const late = (await fromApp(randomUUID())).json();
+    await t.db.feeOnlineOrder.update({
+      where: { id: late.orderId },
+      data: { payLinkUntil: new Date(Date.now() - 1000) },
+    });
+    expect((await link('open', late.payPath.split('#')[1])).statusCode).toBe(404);
+    await t.db.feeOnlineOrder.deleteMany({ where: { id: { notIn: before } } });
   });
 
   it('confirm asks Cashfree: nothing yet → still open; a dropped try then a success → one receipt', async () => {
@@ -381,7 +442,19 @@ describe('fees online: PhonePe PG', () => {
     );
     expect(pp.orders.get(c.checkout.providerOrderId)?.amount).toBe(600_000);
     expect((await confirm(c.orderId)).json().status).toBe('created');
+    // The same payment through the app's link: paid on the page, no receipt shown there.
+    const key = (await t.db.feeOnlineOrder.findUniqueOrThrow({ where: { id: c.orderId } }))
+      .idempotencyKey;
+    const app = await api('POST', `/fees/children/${studentId}/online-orders`, parent, {
+      upToDueId: dues.t2,
+      idempotencyKey: key,
+      browser: true,
+    });
+    const secret = app.json().payPath.split('#')[1] as string;
+    expect((await link('open', secret)).statusCode).toBe(200);
     const paid = pp.pay(c.checkout.providerOrderId);
+    expect((await link('confirm', secret)).json()).toEqual({ status: 'paid' });
+    expect((await link('confirm', secret)).json()).toEqual({ status: 'paid' });
     const ok = await confirm(c.orderId);
     expect(ok.json().status, ok.body).toBe('paid');
     const p = await t.db.feePayment.findFirstOrThrow({

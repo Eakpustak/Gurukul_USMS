@@ -529,6 +529,10 @@ model FeeOnlineOrder {
   createdAt         DateTime     @default(now()) @map("created_at") @db.Timestamptz
   paidAt            DateTime?    @map("paid_at") @db.Timestamptz
   updatedAt         DateTime     @updatedAt @map("updated_at") @db.Timestamptz
+  /// The app's one-time link to pay in the phone's browser (ADR-031): SHA-256 of its secret.
+  payLinkHash       String?      @unique @map("pay_link_hash")
+  payLinkUntil      DateTime?    @map("pay_link_until") @db.Timestamptz
+  payLinkOpenedAt   DateTime?    @map("pay_link_opened_at") @db.Timestamptz
 
   @@unique([schoolId, idempotencyKey])
   @@unique([provider, providerOrderId])

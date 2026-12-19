@@ -55164,6 +55164,9 @@
                     "type": "string",
                     "format": "uuid",
                     "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                  },
+                  "browser": {
+                    "type": "boolean"
                   }
                 },
                 "required": [
@@ -55275,6 +55278,12 @@
                         "description"
                       ],
                       "additionalProperties": false
+                    },
+                    "payPath": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     }
                   },
                   "required": [
@@ -55284,7 +55293,8 @@
                     "feePaise",
                     "totalPaise",
                     "installments",
-                    "checkout"
+                    "checkout",
+                    "payPath"
                   ],
                   "additionalProperties": false
                 }
@@ -55499,6 +55509,202 @@
                     "status",
                     "receipt",
                     "failureReason"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/fees/online/pay/{school}/open": {
+      "post": {
+        "summary": "Public: open the app’s payment link (once, within 10 minutes)",
+        "tags": [
+          "fees"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "token": {
+                    "type": "string",
+                    "pattern": "^[\\w-]{43}$"
+                  }
+                },
+                "required": [
+                  "token"
+                ]
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 40
+            },
+            "in": "path",
+            "name": "school",
+            "required": true
+          }
+        ],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "provider": {
+                      "type": "string",
+                      "enum": [
+                        "razorpay",
+                        "cashfree",
+                        "phonepe"
+                      ]
+                    },
+                    "totalPaise": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "checkout": {
+                      "type": "object",
+                      "properties": {
+                        "keyId": {
+                          "type": "string"
+                        },
+                        "token": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "sandbox": {
+                          "type": "boolean"
+                        },
+                        "providerOrderId": {
+                          "type": "string"
+                        },
+                        "amountPaise": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "currency": {
+                          "type": "string",
+                          "enum": [
+                            "INR"
+                          ]
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "description": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "keyId",
+                        "token",
+                        "sandbox",
+                        "providerOrderId",
+                        "amountPaise",
+                        "currency",
+                        "name",
+                        "description"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "provider",
+                    "totalPaise",
+                    "checkout"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/fees/online/pay/{school}/confirm": {
+      "post": {
+        "summary": "Public: the checkout on the payment link’s page ended; verify with the gateway",
+        "tags": [
+          "fees"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "token": {
+                    "type": "string",
+                    "pattern": "^[\\w-]{43}$"
+                  },
+                  "providerPaymentId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  },
+                  "signature": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 256
+                  }
+                },
+                "required": [
+                  "token"
+                ]
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 40
+            },
+            "in": "path",
+            "name": "school",
+            "required": true
+          }
+        ],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "created",
+                        "paid",
+                        "failed",
+                        "mismatch"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "status"
                   ],
                   "additionalProperties": false
                 }
@@ -83095,6 +83301,12 @@
                                 "description"
                               ],
                               "additionalProperties": false
+                            },
+                            "payPath": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
                             }
                           },
                           "required": [
@@ -83104,7 +83316,8 @@
                             "feePaise",
                             "totalPaise",
                             "installments",
-                            "checkout"
+                            "checkout",
+                            "payPath"
                           ],
                           "additionalProperties": false
                         }
@@ -83288,6 +83501,12 @@
                                 "description"
                               ],
                               "additionalProperties": false
+                            },
+                            "payPath": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
                             }
                           },
                           "required": [
@@ -83297,7 +83516,8 @@
                             "feePaise",
                             "totalPaise",
                             "installments",
-                            "checkout"
+                            "checkout",
+                            "payPath"
                           ],
                           "additionalProperties": false
                         }

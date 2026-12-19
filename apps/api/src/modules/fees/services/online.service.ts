@@ -14,7 +14,10 @@ import {
   type OnlineOrderResult,
   type OnlineOrderStatus,
   type OnlinePayOption,
+  type PayLinkCheckout,
+  type PayLinkConfirmSchema,
 } from '@usms/shared';
+import { createHash, randomBytes } from 'node:crypto';
 import type { z } from 'zod';
 import type { AuditRequestMeta, PlatformContext, Principal } from '../../../platform/context.js';
 import { AppError, errors } from '../../../platform/errors/index.js';
@@ -40,6 +43,16 @@ export interface Origins {
 }
 
 const LIST_LIMIT = 200;
+/** The app's link to pay in the browser (ADR-031): opened once within minutes, then confirmed. */
+const LINK_OPENS_MS = 10 * 60_000;
+const LINK_CONFIRMS_MS = 2 * 60 * 60_000;
+const linkHash = (token: string) => createHash('sha256').update(token).digest('hex');
+const linkGone = () =>
+  new AppError(
+    'NOT_FOUND',
+    404,
+    'This payment link was already used or is too old. Go back to the app and tap Pay again.',
+  );
 /** Published when an admission form fee is paid online: `{ applicationId, paymentId }`. */
 export const FORM_FEE_PAID = 'fees.form_fee.paid';
 const ymd = (d: Date) => d.toISOString().slice(0, 10);
@@ -148,7 +161,17 @@ export function onlineService(ctx: PlatformContext) {
         name: school.name,
         description: o.forText ?? `Fees for ${firstName}: ${installments.join(', ')}`,
       },
+      payPath: null,
     };
+  }
+
+  /** A fresh link for an order. Its secret sits after the `#`, which browsers never send or log. */
+  async function payPath(o: OrderRow, slug: string) {
+    if (o.status === 'paid') throw errors.conflict('This payment is already done.');
+    const token = randomBytes(32).toString('base64url');
+    const until = new Date(Date.now() + LINK_OPENS_MS);
+    await onlineRepo.setPayLink(ctx.db, o.id, linkHash(token), until);
+    return `/pay/${slug}#${token}`;
   }
 
   /**
@@ -318,11 +341,17 @@ export function onlineService(ctx: PlatformContext) {
       const { gateway, onlineFee } = await gw.gateway();
       const keyId = (await gw.account())!.keyId;
 
+      const slug = (await ctx.schools.byId(tenant.requireSchoolId()))?.slug ?? '';
+      const answer = async (o: OrderRow): Promise<OnlineCheckout> => ({
+        ...(await checkout(o, firstName, keyId, gateway.sandbox)),
+        payPath: body.browser ? await payPath(o, slug) : null,
+      });
+
       const replay = await onlineRepo.orderByKey(ctx.db, body.idempotencyKey);
       if (replay) {
         if (replay.studentId !== studentId || replay.userId !== who.userId)
           throw errors.conflict('This payment key was already used.');
-        return checkout(replay, firstName, keyId, gateway.sandbox);
+        return answer(replay);
       }
       const pick = (await options(studentId, year.id, onlineFee)).find(
         (o) => o.dueId === body.upToDueId,
@@ -335,7 +364,6 @@ export function onlineService(ctx: PlatformContext) {
       // Ours and unique per attempt; Cashfree and PhonePe use it as the order id.
       const ref = `fee_${body.idempotencyKey.replace(/-/g, '')}`;
       const contact = await guardianContact(ctx.db, who.userId, studentId);
-      const slug = (await ctx.schools.byId(tenant.requireSchoolId()))?.slug ?? '';
       try {
         const made = await gateway.createOrder({
           amountPaise: pick.totalPaise,
@@ -346,7 +374,9 @@ export function onlineService(ctx: PlatformContext) {
             phone: contact?.phone ?? null,
             name: contact?.name ?? null,
           },
-          returnUrl: `${origins.web}/family?paid=${encodeURIComponent(ref)}`,
+          returnUrl: body.browser
+            ? `${origins.web}/pay/${slug}?back=1`
+            : `${origins.web}/family?paid=${encodeURIComponent(ref)}`,
           notifyUrl: `${origins.api}/api/v1/fees/online/webhooks/${gateway.provider}/${slug}`,
         });
         providerOrderId = made.orderId;
@@ -379,7 +409,7 @@ export function onlineService(ctx: PlatformContext) {
         order = won;
       }
       changed();
-      return checkout(order, firstName, keyId, gateway.sandbox);
+      return answer(order);
     },
 
     /**
@@ -397,6 +427,35 @@ export function onlineService(ctx: PlatformContext) {
       const o = await onlineRepo.order(ctx.db, orderId);
       if (!o || o.studentId !== studentId) throw errors.notFound('Payment');
       return confirmOrder(o, body, meta);
+    },
+
+    /** The page behind the app's link (no sign-in): what to pay, without the child's name. */
+    async openLink(token: string): Promise<PayLinkCheckout> {
+      if (!ctx.registry.flag(FEES_FLAGS.onlinePayments)) throw linkGone();
+      const hash = linkHash(token);
+      if (!(await onlineRepo.openPayLink(ctx.db, hash, new Date()))) throw linkGone();
+      const o = (await onlineRepo.orderByPayLink(ctx.db, hash))!;
+      if (o.status === 'paid') throw errors.conflict('This payment is already done.');
+      const { gateway } = await gw.gateway();
+      if (gateway.provider !== o.provider)
+        throw errors.conflict('The school changed its payment gateway. Start the payment again.');
+      const keyId = (await gw.account())!.keyId;
+      const c = await checkout(o, '', keyId, gateway.sandbox);
+      return {
+        provider: c.provider,
+        totalPaise: c.totalPaise,
+        checkout: { ...c.checkout, description: 'School fees' },
+      };
+    },
+
+    /** The checkout on that page ended. The receipt itself is only for the signed-in parent. */
+    async confirmLink(
+      { token, ...body }: z.output<typeof PayLinkConfirmSchema>,
+      meta: AuditRequestMeta,
+    ): Promise<{ status: OnlineOrderStatus }> {
+      const o = await onlineRepo.orderByPayLink(ctx.db, linkHash(token));
+      if (!o || o.payLinkOpenedAt!.getTime() < Date.now() - LINK_CONFIRMS_MS) throw linkGone();
+      return { status: (await confirmOrder(o, body, meta)).status };
     },
 
     /** Whether the school takes admission form fees online now (flag + a ready gateway). */

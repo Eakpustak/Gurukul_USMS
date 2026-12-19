@@ -323,3 +323,19 @@ Consequences:
 9. **Deleting an account** means the parent's login, at any time. A child's record keeps the rules in `privacy.md §13`. Built 2026-12-19: `/delete-account`, from the account menu and open on the web without the app, after a sign-in from the last 15 minutes (`modules/core-auth.md §6`). The website's parents get it too.
 
 **Consequences:** Codes such as `api` and `www` can't be given to schools. Signed file links may be shown from other origins; the signature and 5-minute life are the check, as before. The Capacitor 9 command line needs Node 24, so Android workflows use it while the rest stays on Node 22.
+
+### ADR-031 — App parents pay in the phone's browser (Accepted, 2026-12-19)
+
+**Context:** The gateways' web checkouts open bank windows and UPI apps. Inside an app's web view a bank window has nowhere to open or replaces the app's page, UPI apps need extra work per gateway, and Cashfree and PhonePe send the parent back to a web address. Razorpay calls its web checkout inside an app a fallback. Found by reading the code and the gateways' guides.
+
+**Decision:**
+
+1. **The app opens a page of ours in the phone's browser** (Chrome Custom Tab, `@capacitor/browser`). The same checkouts as on the website run there.
+2. **The link is the permission,** as the browser isn't signed in: 256 random bits after the `#`, so neither servers nor gateways see it in an address. Only its SHA-256 is stored, on the order. It opens once, within 10 minutes; a new link ends the old one. Its page may ask for the result for 2 hours.
+3. **The page names the school and the amount,** never the child, the installments or the receipt.
+4. **Nothing about money changes.** The order is made by the signed-in parent as before, and the receipt is issued only after the gateway confirms it. The app polls and shows it.
+5. **No gateway runs inside the app.** Its page rules (CSP) let none of them in.
+
+**Alternatives:** the gateways' own Android SDKs (three to keep up to date, all inside the app), or repairing the web view for each gateway (breaks when they change something).
+
+**Consequences:** Parents close the browser page themselves to return. The website still pays on its own page. Each gateway still needs a test payment on a real phone.

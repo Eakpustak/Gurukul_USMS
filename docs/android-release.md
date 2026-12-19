@@ -67,7 +67,7 @@ The workflow tags the commit `android-v<name>+<code>` and refuses a `VERSION_COD
 - [ ] A notification arrives with the app closed, shows no name, and opens the right page
 - [ ] No connection, then back
 - [ ] Change school; sign out; delete account
-- [ ] An online payment from start to receipt, with each gateway schools use
+- [ ] An online payment from start to receipt, with each gateway schools use: a UPI app, a card with the bank's check, net banking; also closing the page without paying, and opening the app from its icon half-way
 - [ ] The checks in `mobile-security.md`, when native code changed
 
 ## When something is wrong

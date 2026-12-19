@@ -83,3 +83,7 @@ The app runs the same screens as the website, so what differs sits in `apps/web/
 ## Tests
 
 `apps/api/test/mobile.test.ts`, with two schools. In `apps/web/src`: `lib/session.test.ts`, `lib/documents.test.ts`, `lib/offline.test.tsx` and `app/native/native.test.tsx` and `app/native/push.test.tsx`; the server's side of notifications is `apps/api/test/push.test.ts`. On an emulator: `PhoneTest.java`.
+
+## Paying online
+
+`POST /fees/children/:studentId/online-orders` with `browser: true` also answers `payPath` (`/pay/<school>#<secret>`). The app opens it in the phone's browser and asks `GET …/online-orders/:orderId` until it's paid. The page itself calls `POST /fees/online/pay/:school/open` and `/confirm` without a sign-in. Rules: ADR-031.

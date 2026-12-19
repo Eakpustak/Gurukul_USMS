@@ -10,16 +10,16 @@ const api = process.env.VITE_API_PROXY ?? 'http://localhost:4000';
  * apps/web/security-headers.conf sets for the website are in the page, with the API's address.
  */
 const isApp = process.env.VITE_APP === 'android';
-const pay = 'https://*.cashfree.com https://*.phonepe.com';
 const appPolicy = (address: string) =>
   [
     "default-src 'self'",
-    "script-src 'self' https://checkout.razorpay.com https://sdk.cashfree.com https://mercury.phonepe.com",
+    "script-src 'self'",
     "style-src 'self' 'unsafe-inline'",
-    `frame-src https://api.razorpay.com https://checkout.razorpay.com ${pay}`,
+    // Payments open in the phone's browser (ADR-031), so no gateway is let in here.
+    "frame-src 'none'",
     `img-src 'self' data: blob: ${address}`,
     "font-src 'self'",
-    `connect-src 'self' ${address} https://api.razorpay.com https://lumberjack.razorpay.com ${pay}`,
+    `connect-src 'self' ${address}`,
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",

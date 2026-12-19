@@ -88,6 +88,30 @@ export const onlineRepo = {
     return db.feeOnlineOrder.create({ data: { ...rest, academicYearId: yearId } });
   },
 
+  /** A new link replaces the last one, which stops working. */
+  setPayLink(db: Q, id: string, hash: string, until: Date) {
+    return db.feeOnlineOrder.update({
+      where: { id },
+      data: { payLinkHash: hash, payLinkUntil: until, payLinkOpenedAt: null },
+    });
+  },
+
+  /** Opens a link: true for the first caller only, and only in time. */
+  async openPayLink(db: Q, hash: string, now: Date) {
+    const r = await db.feeOnlineOrder.updateMany({
+      where: { payLinkHash: hash, payLinkOpenedAt: null, payLinkUntil: { gt: now } },
+      data: { payLinkOpenedAt: now },
+    });
+    return r.count === 1;
+  },
+
+  orderByPayLink(db: Q, hash: string) {
+    return db.feeOnlineOrder.findFirst({
+      where: { payLinkHash: hash, payLinkOpenedAt: { not: null } },
+      include: { payment: { select: { receiptNo: true } } },
+    });
+  },
+
   /** Moves an order on only if it is still in one of `from`. */
   async moveOrder(db: Q, id: string, from: string[], data: Record<string, unknown>) {
     const r = await db.feeOnlineOrder.updateMany({ where: { id, status: { in: from } }, data });

@@ -113,7 +113,7 @@ export interface CheckoutHandlers {
 export async function openCheckout(
   provider: GatewayProvider,
   studentId: string,
-  c: OnlineCheckout,
+  c: Pick<OnlineCheckout, 'orderId' | 'checkout'>,
   h: CheckoutHandlers,
 ): Promise<void> {
   const redirect = () => {
