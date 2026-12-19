@@ -35775,6 +35775,53 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/library-books/copies/labels": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Copies in stock to print barcode labels for (by number, book, or no ISBN) */
+        get: {
+            parameters: {
+                query?: {
+                    from?: number;
+                    to?: number;
+                    titleId?: string;
+                    noIsbn?: "1";
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                accessionNo: number;
+                                title: string;
+                            }[];
+                            more: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/library-books/copies/{id}": {
         parameters: {
             query?: never;
@@ -36421,6 +36468,117 @@ export interface paths {
                                 chargeWaivedReason: string | null;
                                 chargeCharged: boolean;
                             } | null;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/library-books/copies/by-isbn/{isbn}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Every copy in stock of a book, by its own barcode (ISBN), with who has each */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    isbn: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                copy: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    /** Format: uuid */
+                                    titleId: string;
+                                    accessionNo: number;
+                                    shelf: string | null;
+                                    pricePaise: number | null;
+                                    acquiredOn: string | null;
+                                    /** @enum {string} */
+                                    source: "purchase" | "donation" | "other";
+                                    sourceName: string | null;
+                                    billNo: string | null;
+                                    /** @enum {string} */
+                                    status: "available" | "issued" | "lost" | "withdrawn";
+                                    withdrawnOn: string | null;
+                                    withdrawnReason: string | null;
+                                    loan: {
+                                        /** Format: uuid */
+                                        id: string;
+                                        borrower: string;
+                                        /** Format: date */
+                                        dueOn: string;
+                                        overdue: boolean;
+                                    } | null;
+                                };
+                                book: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    title: string;
+                                    authors: string | null;
+                                };
+                                loan: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    copy: {
+                                        /** Format: uuid */
+                                        id: string;
+                                        accessionNo: number;
+                                    };
+                                    book: {
+                                        /** Format: uuid */
+                                        id: string;
+                                        title: string;
+                                        authors: string | null;
+                                    };
+                                    borrower: {
+                                        /** @enum {string} */
+                                        kind: "student" | "staff";
+                                        /** Format: uuid */
+                                        id: string;
+                                        name: string;
+                                        detail: string | null;
+                                    };
+                                    /** Format: date */
+                                    issuedOn: string;
+                                    /** Format: date */
+                                    dueOn: string;
+                                    returnedOn: string | null;
+                                    renewals: number;
+                                    daysLate: number;
+                                    canRenew: boolean;
+                                    outcome: ("returned" | "lost" | "damaged") | null;
+                                    finePaise: number;
+                                    fineWaivedReason: string | null;
+                                    fineCharged: boolean;
+                                    chargePaise: number;
+                                    chargeWaivedReason: string | null;
+                                    chargeCharged: boolean;
+                                } | null;
+                            }[];
                         };
                     };
                 };

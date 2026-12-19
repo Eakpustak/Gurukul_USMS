@@ -26,6 +26,12 @@ export default defineClientModule({
       component: () => import('./routes/LoansPage'),
     },
     {
+      path: '/library-books/labels',
+      title: 'Barcode labels',
+      permission: P.catalogManage,
+      component: () => import('./routes/LabelsPage'),
+    },
+    {
       path: '/library-books/$titleId',
       title: 'Book',
       permission: P.catalogRead,
@@ -58,6 +64,12 @@ export default defineClientModule({
       label: 'Library books',
       to: '/library-books',
       permission: P.catalogRead,
+    },
+    {
+      id: 'library-books.labels',
+      label: 'Barcode labels for library books',
+      to: '/library-books/labels',
+      permission: P.catalogManage,
     },
     {
       id: 'library-books.add',

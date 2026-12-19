@@ -95,6 +95,8 @@ function TextField(p: {
   type?: string;
   autoFocus?: boolean;
   inputMode?: 'numeric' | 'decimal';
+  /** A scanner ends with Enter; the rest of the form isn't filled in yet. */
+  scanned?: boolean;
 }) {
   return (
     <Field label={p.label} hint={p.hint} error={p.errors[p.k]}>
@@ -107,6 +109,7 @@ function TextField(p: {
           maxLength={p.max}
           value={p.v[p.k] ?? ''}
           onChange={(e) => p.set(p.k)(e.target.value)}
+          onKeyDown={(e) => p.scanned && e.key === 'Enter' && e.preventDefault()}
         />
       )}
     </Field>
@@ -154,7 +157,14 @@ function BookFields({
       <div className="grid gap-4 sm:grid-cols-2">
         <TextField k="authors" label="Author(s)" max={200} {...f} />
         <TextField k="publisher" label="Publisher" max={120} {...f} />
-        <TextField k="isbn" label="ISBN" max={20} hint="10 or 13 digits; optional" {...f} />
+        <TextField
+          k="isbn"
+          label="ISBN"
+          max={20}
+          hint="Type it, or scan the barcode on the back; optional"
+          scanned
+          {...f}
+        />
         <div className="grid grid-cols-2 gap-4">
           <TextField k="year" label="Year" max={4} inputMode="numeric" {...f} />
           <TextField k="edition" label="Edition" max={40} {...f} />

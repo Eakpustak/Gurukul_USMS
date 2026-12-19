@@ -362,6 +362,12 @@ const SHOTS: Shot[] = [
     who: 'librarian',
     path: (c) => `/library-books/desk?kind=student&id=${c.ids.aarav}`,
   },
+  {
+    name: 'library-labels',
+    who: 'librarian',
+    path: () => '/library-books/labels',
+    height: 900,
+  },
   { name: 'library-overdue', who: 'librarian', path: () => '/library-books/loans?view=overdue' },
   {
     name: 'library-fine',

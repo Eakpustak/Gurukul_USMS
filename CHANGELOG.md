@@ -33,6 +33,7 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 
 ### Added
 
+- **Library barcodes** (issue #52). Scan a book at the issue desk with a USB or Bluetooth scanner, or the camera in the Android app. The book's own barcode works; when the school has several copies, the desk asks which one. **Labels** prints barcodes for books without one, on sticker sheets.
 - **QR poster for the Android app** (Settings → Android app → Poster): one A4 page with the school's logo, QR code, code and the steps, in English and the languages the school offers parents. It says so when the app isn't on Google Play yet, and adds a code for the download once it is.
 - **Android app versions in the console** (Services): the newest version, which older apps offer as an update, and the oldest allowed one, which stops older apps. Raising that asks once more.
 - **Release workflow for the Android app** (ADR-030), not run yet. GitHub builds the signed bundle for Google Play by hand, from `main`, after all tests and a person's approval; nothing is sent to Google. With guides for releasing, Google Play's checklist and the server side.
@@ -242,6 +243,7 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 
 ### Changed
 
+- **The school logo is on the left** of receipts and certificates, as on report cards, hall tickets and payslips (issue #59).
 - **Brand:** company name is now **EakPustak** (app shown as _EakPustak Gurukul_) across UI, API title, docs and deploy defaults. New monochrome book mark and favicon.
 - **Design language (ADR-019):** monochrome surfaces, hairline borders, one blue accent, Geist + Geist Mono; light and dark tuned for AA. Removed the diya gradient, aurora, glow and accent picker.
 - **Login:** split layout with what the product does over a fading hairline grid, plain form, theme switch.

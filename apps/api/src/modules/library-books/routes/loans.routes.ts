@@ -9,6 +9,7 @@ import {
   LibraryBorrowerSearchQuerySchema,
   LibraryBorrowerSearchSchema,
   LibraryCopyLookupSchema,
+  LibraryIsbnLookupSchema,
   LibraryIssueSchema,
   LibraryLoanSchema,
   LibraryLoansQuerySchema,
@@ -127,6 +128,20 @@ export async function loansRoutes(app: FastifyInstance, ctx: PlatformContext) {
       },
     },
     (req) => svc.lookup(req.params.accessionNo),
+  );
+
+  r.get(
+    '/copies/by-isbn/:isbn',
+    {
+      ...guard(P.loanRead),
+      schema: {
+        tags,
+        summary: 'Every copy in stock of a book, by its own barcode (ISBN), with who has each',
+        params: z.object({ isbn: z.string().max(20) }),
+        response: { 200: LibraryIsbnLookupSchema },
+      },
+    },
+    (req) => svc.lookupIsbn(req.params.isbn),
   );
 
   r.get(

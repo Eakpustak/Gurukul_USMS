@@ -184,6 +184,53 @@ describe('library books — issue desk (slice 2)', () => {
     expect(twice.detail).toContain('Asha Kumari');
   });
 
+  it('a scan of the book’s own barcode finds every copy, with who has each', async () => {
+    const book = await ok(
+      api('POST', '/library-books/titles', librarian, {
+        title: 'The Psychology of Money',
+        // From an older title page: the barcode on the back has the 13-digit form of it.
+        isbn: '93-90166-26-8',
+        copies: { count: 2, firstAccessionNo: 5001 },
+      }),
+      201,
+    );
+    const { data } = await ok(api('GET', '/library-books/copies/by-isbn/9789390166268', librarian));
+    expect(data.map((c: { copy: { accessionNo: number } }) => c.copy.accessionNo)).toEqual([
+      5001, 5002,
+    ]);
+    expect(data[0]).toMatchObject({ book: { id: book.id }, loan: null });
+    const l = await ok(issue(student(bilal), 5002), 201);
+    expect(
+      (await ok(api('GET', '/library-books/copies/by-isbn/9390166268', librarian))).data,
+    ).toHaveLength(2);
+    const none = await ok(
+      api('GET', '/library-books/copies/by-isbn/9780140328721', librarian),
+      404,
+    );
+    expect(none.detail).toContain('ISBN');
+    const out = await ok(api('GET', '/library-books/copies/by-isbn/9789390166268', librarian));
+    expect(out.data[0].loan).toBeNull();
+    expect(out.data[1].loan).toMatchObject({ id: l.id, borrower: { name: 'Bilal Kumari' } });
+    // The catalogue search finds it by either form too.
+    const found = await ok(api('GET', '/library-books/titles?q=9789390166268', librarian));
+    expect(found.data[0].id).toBe(book.id);
+    await ok(api('POST', `/library-books/loans/${l.id}/return`, librarian, {}));
+    await ok(api('GET', '/library-books/copies/by-isbn/9789390166268', teacher), 403);
+  });
+
+  it('labels: copies in stock by number, book, or without a barcode of their own', async () => {
+    const nos = async (q: string, token = librarian) =>
+      (await ok(api('GET', `/library-books/copies/labels${q}`, token))).data.map(
+        (c: { accessionNo: number }) => c.accessionNo,
+      );
+    expect(await nos('')).toEqual([...acc, 5001, 5002]);
+    expect(await nos('?noIsbn=1')).toEqual(acc);
+    expect(await nos(`?from=${acc[1]}&to=${acc[2]}`)).toEqual([acc[1], acc[2]]);
+    const title = (await ok(api('GET', '/library-books/titles?q=psychology', librarian))).data[0];
+    expect(await nos(`?titleId=${title.id}`)).toEqual([5001, 5002]);
+    await ok(api('GET', '/library-books/copies/labels', teacher), 403);
+  });
+
   it('stops at the limit, for children who left, and for withdrawn copies', async () => {
     await ok(issue(student(asha), acc[1]!), 201);
     const full = await ok(issue(student(asha), acc[2]!), 409);

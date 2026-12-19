@@ -45,15 +45,28 @@ If a due date falls on a holiday or a day the school is closed, it moves to the 
 1. Open **Library books → Issue desk** (or press ⌘K or Ctrl+K and type _issue desk_).
 2. Find who is borrowing: type a student's name or admission number, or a staff member's name or employee code, and click them.
 3. Their card shows the books they have out, the ones they returned lately, and how many more they may take.
-4. Type the **accession number** written in the book and click **Issue**. The app shows the due date.
+4. **Scan the book**, or type the **accession number** written in it and click **Issue**. The app shows the due date.
 
 ![The issue desk with a student's books](../images/library-desk.png)
+
+### Scanning books
+
+Any USB or Bluetooth barcode scanner works: plug it in, click into the box and scan. In the Android app, the button beside the box uses the phone's camera.
+
+- **A label from your school** (see below) says exactly which copy it is, so the book is issued at once.
+- **The barcode printed on the book** (its ISBN) is the same on every copy. With one copy in your library it's issued at once. With more, the app asks for the number written in the book. The book must have its ISBN in the catalogue: when you add a book, click into **ISBN** and scan it.
+
+### Barcode labels
+
+**Library books → Labels** prints a barcode for each copy on A4 sticker sheets, 65 or 24 to a sheet. Tick **Only books without an ISBN barcode of their own**, or choose the numbers to print. On a half-used sheet, set **Start at sticker** to the first free one. Print at 100 %, not "Fit to page", and try one sheet on plain paper first. To label one book only, open it and click **Labels**.
+
+![Barcode labels ready to print](../images/library-labels.png)
 
 A book can't be issued when the borrower already has as many books as the rules allow, has a book that is **overdue** (they return it first), or has left the school. If the copy is already out, the app tells you who has it.
 
 ## Returns and renewals
 
-When a book comes back, click **Return** beside it on the borrower's card, or type its accession number under **Book returned?** on the issue desk: the app finds who has it. The book goes back on the shelf, and the app says how many days late it was.
+When a book comes back, click **Return** beside it on the borrower's card, or scan it or type its accession number under **Book returned?** on the issue desk: the app finds who has it. The book goes back on the shelf, and the app says how many days late it was.
 
 When a student's book is late, **Return** first shows the fine. Click **Return and charge**: the fine goes on the student's fees as **Library late fine**, and the family pays it at the fee counter with their other fees. If there is a good reason (the child was ill, say), tick **Waive the fine** and write why; nothing is charged and the reason is kept.
 

@@ -5,6 +5,8 @@ import {
   LIBRARY_BOOKS_PERMISSIONS as P,
   LibraryCopiesInputSchema,
   LibraryCopyUpdateSchema,
+  LibraryLabelsQuerySchema,
+  LibraryLabelsSchema,
   LibraryReasonSchema,
   LibraryTitleCreateSchema,
   LibraryTitleDetailSchema,
@@ -103,6 +105,20 @@ export async function libraryBooksRoutes(app: FastifyInstance, ctx: PlatformCont
       reply
         .code(201)
         .send(await svc.addMore(req.principal!, req.params.id, req.body, auditMeta(req))),
+  );
+
+  r.get(
+    '/copies/labels',
+    {
+      ...guard(P.catalogManage),
+      schema: {
+        tags,
+        summary: 'Copies in stock to print barcode labels for (by number, book, or no ISBN)',
+        querystring: LibraryLabelsQuerySchema,
+        response: { 200: LibraryLabelsSchema },
+      },
+    },
+    (req) => svc.labels(req.query),
   );
 
   r.put(

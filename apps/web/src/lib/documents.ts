@@ -17,6 +17,8 @@ export interface Device {
    * because bank windows and UPI apps don't work inside an app (ADR-031).
    */
   browser?: (url: string) => Promise<void>;
+  /** Only the app has it: the camera reads a book's barcode; null when closed. */
+  barcode?: () => Promise<string | null>;
 }
 
 const browser: Device = {
@@ -94,3 +96,4 @@ export const printPage = () => device.print();
 export const openPage = (path: string) => device.page(path);
 /** The phone's browser in the app; undefined on the website, which is in one already. */
 export const phoneBrowser = () => device.browser;
+export const barcodeCamera = () => device.barcode;

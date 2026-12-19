@@ -139,17 +139,48 @@ export function useBorrower(ref: LibraryBorrowerRef | null) {
   });
 }
 
-export function useCopyLookup(accessionNo: number | null) {
+/** A scan of the book's own barcode: every copy of it, with who has each. */
+export const isbnCopies = (isbn: string) =>
+  unwrap(
+    api.GET('/api/v1/library-books/copies/by-isbn/{isbn}', { params: { path: { isbn } } }),
+  ).then((r) => r.data);
+
+/** What a typed or scanned code stands for: one copy, or every copy of a book. */
+export function useCodeLookup(code: { accessionNo: number } | { isbn: string } | null) {
   return useQuery({
-    queryKey: [...booksKey, 'lookup', accessionNo],
+    queryKey: [...booksKey, 'lookup', code],
+    queryFn: async () =>
+      'isbn' in code!
+        ? isbnCopies(code.isbn)
+        : [
+            await unwrap(
+              api.GET('/api/v1/library-books/copies/by-accession/{accessionNo}', {
+                params: { path: { accessionNo: code!.accessionNo } },
+              }),
+            ),
+          ],
+    enabled: code !== null,
+    retry: false,
+  });
+}
+
+export function useLabels(f: { from?: number; to?: number; titleId?: string; noIsbn: boolean }) {
+  return useQuery({
+    queryKey: [...booksKey, 'labels', f],
     queryFn: () =>
       unwrap(
-        api.GET('/api/v1/library-books/copies/by-accession/{accessionNo}', {
-          params: { path: { accessionNo: accessionNo! } },
+        api.GET('/api/v1/library-books/copies/labels', {
+          params: {
+            query: {
+              from: f.from,
+              to: f.to,
+              titleId: f.titleId,
+              ...(f.noIsbn ? { noIsbn: '1' as const } : {}),
+            },
+          },
         }),
       ),
-    enabled: accessionNo !== null,
-    retry: false,
+    placeholderData: (prev) => prev,
   });
 }
 

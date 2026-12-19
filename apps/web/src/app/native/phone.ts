@@ -74,14 +74,17 @@ export const phoneDevice = (go: (path: string) => void): Device => ({
   print: () => void Phone.print({ name: document.title }),
   page: go,
   browser: (url) => Browser.open({ url }),
+  barcode: () => scan(17, 'Point the camera at the barcode on the book'), // 17: every kind of code
 });
 
 /** What the camera read, or null when the person closed it. */
-export async function scanQr(): Promise<string | null> {
+export const scanQr = () => scan(0, 'Point the camera at your school’s QR code'); // QR codes only
+
+async function scan(hint: number, scanInstructions: string): Promise<string | null> {
   try {
     const r = await Scanner.scanBarcode({
-      hint: 0, // QR codes only
-      scanInstructions: 'Point the camera at your school’s QR code',
+      hint,
+      scanInstructions,
       scanButton: false,
       scanText: ' ',
       cameraDirection: 1,

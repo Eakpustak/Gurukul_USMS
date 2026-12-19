@@ -4,8 +4,10 @@ import { useState, type FormEvent } from 'react';
 import {
   LIBRARY_BOOKS_PERMISSIONS as P,
   formatPaise,
+  readBookCode,
   type LibraryBorrowerKind,
   type LibraryBorrowerRef,
+  type LibraryCopyLookup,
   type LibraryLoan,
 } from '@usms/shared';
 import {
@@ -24,7 +26,8 @@ import {
 import { useCan } from '../../../lib/bootstrap';
 import { ApiError } from '../../../lib/api';
 import { formatDate } from '../../../lib/format';
-import { useBorrower, useCopyLookup, useFindBorrowers, useLoanActions } from '../api';
+import { isbnCopies, useBorrower, useCodeLookup, useFindBorrowers, useLoanActions } from '../api';
+import { ScanBox } from '../ScanBox';
 import { LibraryTabs } from './LibraryTabs';
 
 export const lateText = (l: LibraryLoan) =>
@@ -48,7 +51,7 @@ export default function DeskPage() {
       <header>
         <h1 className="text-[2rem] font-semibold leading-tight">Library books</h1>
         <p className="text-sm text-muted">
-          Choose who is borrowing, then type the accession number written in the book.
+          Choose who is borrowing, then scan the book or type its accession number.
         </p>
       </header>
       <LibraryTabs />
@@ -116,6 +119,8 @@ function BorrowerCard({ who, onClear }: { who: LibraryBorrowerRef; onClear: () =
   const acts = useLoanActions();
   const [no, setNo] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [choices, setChoices] = useState<LibraryCopyLookup[] | null>(null);
+  const [looking, setLooking] = useState(false);
 
   if (q.isError)
     return (
@@ -132,21 +137,39 @@ function BorrowerCard({ who, onClear }: { who: LibraryBorrowerRef; onClear: () =
   const out = b.loans.filter((l) => !l.returnedOn);
   const past = b.loans.filter((l) => l.returnedOn);
 
-  const submit = (e: FormEvent) => {
-    e.preventDefault();
-    const n = Number(no.trim());
-    if (!Number.isInteger(n) || n < 1) return setError('Type the accession number');
+  const issue = (accessionNo: number) => {
+    setChoices(null);
     setError(null);
     acts.issue.mutate(
-      { borrower: who, accessionNo: n },
+      { borrower: who, accessionNo },
       {
         onSuccess: (l) => {
           toast.success(`${l.book.title} issued until ${formatDate(l.dueOn)}`);
           setNo('');
+          document.getElementById('issue-no')?.focus();
         },
         onError: (er) => setError(er.message),
       },
     );
+  };
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    const code = readBookCode(no);
+    setChoices(null);
+    if (!code) return setError('Scan the book, or type its accession number');
+    if ('accessionNo' in code) return issue(code.accessionNo);
+    setError(null);
+    setLooking(true);
+    try {
+      const copies = await isbnCopies(code.isbn);
+      // The book's own barcode is the same on every copy: only a single one can be meant.
+      if (copies.length === 1) issue(copies[0]!.copy.accessionNo);
+      else setChoices(copies);
+    } catch (er) {
+      setError((er as Error).message);
+    } finally {
+      setLooking(false);
+    }
   };
 
   return (
@@ -170,7 +193,7 @@ function BorrowerCard({ who, onClear }: { who: LibraryBorrowerRef; onClear: () =
       </div>
 
       <form
-        onSubmit={submit}
+        onSubmit={(e) => void submit(e)}
         noValidate
         className="flex flex-col gap-2 border-b border-border px-5 py-4"
       >
@@ -178,22 +201,24 @@ function BorrowerCard({ who, onClear }: { who: LibraryBorrowerRef; onClear: () =
           Issue a book
         </label>
         <div className="flex gap-2">
-          <Input
+          <ScanBox
             id="issue-no"
             autoFocus
-            inputMode="numeric"
-            placeholder="Accession no."
-            className="max-w-48 tabular-nums"
+            placeholder="Scan, or type the accession no."
+            className="tabular-nums"
             value={no}
             disabled={!!b.blocked}
             aria-describedby="issue-help"
-            onChange={(e) => setNo(e.target.value.replace(/\D/g, ''))}
+            onValue={(v) => {
+              setNo(v);
+              setChoices(null);
+            }}
           />
           <Button
             type="submit"
             variant="primary"
             disabled={!!b.blocked}
-            loading={acts.issue.isPending}
+            loading={acts.issue.isPending || looking}
           >
             <BookUp aria-hidden /> Issue
           </Button>
@@ -205,6 +230,7 @@ function BorrowerCard({ who, onClear }: { who: LibraryBorrowerRef; onClear: () =
         >
           {error ?? b.blocked ?? `${out.length} of ${b.limit} books out.`}
         </p>
+        {choices ? <WhichCopy copies={choices} onPick={issue} /> : null}
       </form>
 
       <div className="px-5 py-4">
@@ -241,6 +267,45 @@ function BorrowerCard({ who, onClear }: { who: LibraryBorrowerRef; onClear: () =
         ) : null}
       </div>
     </Card>
+  );
+}
+
+/** The book's own barcode was scanned and the school has several copies. */
+function WhichCopy({
+  copies,
+  onPick,
+}: {
+  copies: LibraryCopyLookup[];
+  onPick: (accessionNo: number) => void;
+}) {
+  const free = copies.filter((c) => c.copy.status === 'available');
+  return (
+    <div role="status" className="rounded-[var(--radius-input)] border border-border p-3 text-sm">
+      <p className="font-medium">{copies[0]!.book.title}</p>
+      {free.length ? (
+        <>
+          <p className="text-muted">Which copy is it? The number is written in the book.</p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {free.map((c) => (
+              <Button
+                key={c.copy.id}
+                type="button"
+                size="sm"
+                variant="outline"
+                className="tabular-nums"
+                onClick={() => onPick(c.copy.accessionNo)}
+              >
+                {c.copy.accessionNo}
+              </Button>
+            ))}
+          </div>
+        </>
+      ) : (
+        <p className="text-muted">
+          All {copies.length} copies are out. Take this one back first, under “Book returned?”.
+        </p>
+      )}
+    </div>
   );
 }
 
@@ -483,29 +548,30 @@ function LostDialog({ l, onClose }: { l: LibraryLoan; onClose: () => void }) {
   );
 }
 
-/** Take a book back by its accession number without looking up the borrower. */
+/** Take a book back by a scan or its accession number, without looking up the borrower. */
 function QuickReturn() {
   const [no, setNo] = useState('');
-  const [asked, setAsked] = useState<number | null>(null);
-  const look = useCopyLookup(asked);
+  const [asked, setAsked] = useState<ReturnType<typeof readBookCode>>(null);
+  const look = useCodeLookup(asked);
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    const n = Number(no);
-    if (Number.isInteger(n) && n > 0) setAsked(n);
+    const code = readBookCode(no);
+    if (!code) toast.error('Scan the book, or type its accession number');
+    setAsked(code);
   };
-  const d = look.data;
+  const out = look.data?.flatMap((c) => (c.loan ? [c.loan] : []));
+  const d = look.data?.[0];
   return (
     <Card className="flex flex-col gap-3 p-5">
       <h2 className="font-medium">Book returned?</h2>
       <form onSubmit={submit} noValidate className="flex gap-2">
-        <Input
-          aria-label="Accession number of the returned book"
-          inputMode="numeric"
-          placeholder="Accession no."
+        <ScanBox
+          aria-label="Barcode or accession number of the returned book"
+          placeholder="Scan or type"
           className="tabular-nums"
           value={no}
-          onChange={(e) => {
-            setNo(e.target.value.replace(/\D/g, ''));
+          onValue={(v) => {
+            setNo(v);
             setAsked(null);
           }}
         />
@@ -514,21 +580,33 @@ function QuickReturn() {
         </Button>
       </form>
       {asked === null ? (
-        <p className="text-xs text-muted">Type the number in the book to see who has it.</p>
+        <p className="text-xs text-muted">Scan the book or type its number to see who has it.</p>
       ) : look.isError ? (
         <p role="alert" className="text-sm text-danger">
           {look.error.message}
         </p>
       ) : !d ? (
         <Skeleton className="h-16" />
-      ) : d.loan ? (
-        <ul>
-          <LoanRow l={d.loan} showBorrower />
-        </ul>
+      ) : out?.length ? (
+        <>
+          {look.data!.length > 1 ? (
+            <p className="text-xs text-muted">
+              This barcode is on every copy. Return the one with the number written in the book.
+            </p>
+          ) : null}
+          <ul className="divide-y divide-border">
+            {out.map((l) => (
+              <LoanRow key={l.id} l={l} showBorrower />
+            ))}
+          </ul>
+        </>
       ) : (
         <EmptyState icon={<BookCheck />} title={d.book.title}>
-          Copy {d.copy.accessionNo} isn’t out: it is{' '}
-          {d.copy.status === 'available' ? 'on the shelf' : d.copy.status}.
+          {look.data!.length > 1
+            ? 'No copy of it is out.'
+            : `Copy ${d.copy.accessionNo} isn’t out: it is ${
+                d.copy.status === 'available' ? 'on the shelf' : d.copy.status
+              }.`}
         </EmptyState>
       )}
     </Card>
