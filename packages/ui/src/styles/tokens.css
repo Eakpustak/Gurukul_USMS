@@ -31,25 +31,26 @@
   --card-icon: var(--text-muted);
 }
 
+/* Soft grey, no plain white: white glares on a bright screen (ADR-029). */
 [data-theme='light'] {
   color-scheme: light;
-  --bg: #fafafa;
-  --surface-1: #ffffff;
-  --surface-2: #f4f4f4;
-  --surface-3: #ebebeb;
-  --border: #e6e6e6;
-  --border-strong: #cfcfcf;
-  --text: #171717;
-  --text-muted: #636363;
+  --bg: #eceef1;
+  --surface-1: #f6f7f9;
+  --surface-2: #e5e8ec;
+  --surface-3: #dbdfe4;
+  --border: #d5dade;
+  --border-strong: #b9c0c8;
+  --text: #1c2127;
+  --text-muted: #4f565f;
   --brand: #0068d6;
   --brand-hover: #0059b8;
-  --brand-text: #005bc0;
+  --brand-text: #0058b4;
   --on-brand: #ffffff;
-  --success: #107d32;
-  --info: #005bc0;
-  --warning: #a35200;
-  --danger: #c81e2b;
-  --glass: rgb(250 250 250 / 0.8);
+  --success: #0a6426;
+  --info: #0050a8;
+  --warning: #804000;
+  --danger: #b01420;
+  --glass: rgb(236 238 241 / 0.82);
   --shadow-card: 0 1px 2px rgb(0 0 0 / 0.04);
   --shadow-pop: 0 0 0 1px var(--border), 0 8px 30px rgb(0 0 0 / 0.08);
   --grid-line: rgb(0 0 0 / 0.05);
@@ -59,6 +60,56 @@
   --card-accent: var(--border);
   --card-accent-width: 1px;
   --card-icon: var(--text-muted);
+}
+
+/* The Light theme's background at a school, set in the console. Nothing set: the soft one above. */
+[data-light='dim'] {
+  --bg: #dde1e5;
+  --surface-1: #eaecef;
+  --surface-2: #d5dade;
+  --surface-3: #cacfd5;
+  --border: #c3c9d0;
+  --border-strong: #a5adb7;
+  --text: #191d22;
+  --text-muted: #42484f;
+  --brand-text: #004a98;
+  --success: #07561f;
+  --info: #004690;
+  --warning: #6c3600;
+  --danger: #9a0f1a;
+  --glass: rgb(221 225 229 / 0.82);
+}
+[data-light='warm'] {
+  --bg: #eee8dc;
+  --surface-1: #f7f2e7;
+  --surface-2: #e6dfd0;
+  --surface-3: #dbd3c1;
+  --border: #d5ccb9;
+  --border-strong: #b9ae97;
+  --text: #2a251b;
+  --text-muted: #574f40;
+  --brand-text: #004f9e;
+  --success: #0a5f25;
+  --info: #004c98;
+  --warning: #793c00;
+  --danger: #a8121d;
+  --glass: rgb(238 232 220 / 0.82);
+}
+[data-light='white'] {
+  --bg: #fafafa;
+  --surface-1: #ffffff;
+  --surface-2: #f4f4f4;
+  --surface-3: #ebebeb;
+  --border: #e6e6e6;
+  --border-strong: #cfcfcf;
+  --text: #171717;
+  --text-muted: #636363;
+  --brand-text: #005bc0;
+  --success: #107d32;
+  --info: #005bc0;
+  --warning: #a35200;
+  --danger: #c81e2b;
+  --glass: rgb(250 250 250 / 0.82);
 }
 
 /* Other backgrounds a person can choose. Each sits on top of the dark or light theme above. */
@@ -100,36 +151,36 @@
   --glass: rgb(28 32 39 / 0.8);
 }
 [data-palette='sand'] {
-  --bg: #f7f3ea;
-  --surface-1: #fffdf8;
-  --surface-2: #f0ebdf;
-  --surface-3: #e2ddd0;
-  --border: #ded7c6;
-  --border-strong: #c4bba5;
+  --bg: #f3eee2;
+  --surface-1: #faf6ec;
+  --surface-2: #ebe5d7;
+  --surface-3: #e0d9ca;
+  --border: #dad2c0;
+  --border-strong: #c0b69f;
   --text: #2a251b;
-  --text-muted: #5f5747;
+  --text-muted: #5a5242;
   --brand-text: #00509e;
-  --info: #00509e;
   --success: #0a6426;
-  --warning: #864300;
-  --danger: #b3131f;
-  --glass: rgb(247 243 234 / 0.82);
+  --info: #00509e;
+  --warning: #804000;
+  --danger: #b01420;
+  --glass: rgb(243 238 226 / 0.82);
 }
 [data-palette='mist'] {
-  --bg: #f1f5fa;
-  --surface-1: #ffffff;
-  --surface-2: #e8eef6;
-  --surface-3: #dbe4ef;
-  --border: #d3dde9;
-  --border-strong: #b3c2d4;
+  --bg: #ebf0f6;
+  --surface-1: #f6f9fc;
+  --surface-2: #e3eaf3;
+  --surface-3: #d7e0eb;
+  --border: #cfd9e5;
+  --border-strong: #afbdcf;
   --text: #16202e;
-  --text-muted: #4d5b6e;
+  --text-muted: #4a5769;
   --brand-text: #0050a8;
-  --info: #0050a8;
   --success: #0a6426;
-  --warning: #864300;
-  --danger: #b3131f;
-  --glass: rgb(241 245 250 / 0.82);
+  --info: #0050a8;
+  --warning: #804000;
+  --danger: #b01420;
+  --glass: rgb(235 240 246 / 0.82);
 }
 
 @theme inline {

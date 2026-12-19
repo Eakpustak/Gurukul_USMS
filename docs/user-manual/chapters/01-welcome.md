@@ -54,6 +54,7 @@ If your role needs it, you are asked at every sign-in and can choose **Not now**
 - **The bell** at the top shows what needs your attention: a mark sheet to check, a leave request, a notice.
 - **Themes**: choose how the app looks from your account menu: Light, Sand or Mist for bright rooms; Dark, Dim, Midnight or Forest for easier evenings; or System to follow your device. Your choice is remembered on that device.
 - **Your school's colours**: buttons, the menu and the cards can be in your school's own colours. Ask EakPustak to set them.
+- **Light too bright?** The Light theme is a soft grey. EakPustak can make it dimmer, cream or bright white for your whole school.
 - **Your account menu** also has **Change password**, **Two-step sign-in** (staff) and **Sign out**.
 
 ![Search finds students, staff and pages from anywhere](../images/search.png)

@@ -18,6 +18,8 @@ model School {
   parentLanguages   String[]     @default([]) @map("parent_languages")
   /// Own primary, secondary and tertiary colour (#rrggbb), or empty. Set in the platform console.
   colours           String[]     @default([])
+  /// Background of the Light theme: soft, dim, warm or white. Set in the platform console.
+  lightShade        String       @default("soft") @map("light_shade")
   createdAt         DateTime     @default(now()) @map("created_at") @db.Timestamptz
   updatedAt         DateTime     @updatedAt @map("updated_at") @db.Timestamptz
 

@@ -19,6 +19,14 @@ export const SchoolColoursSchema = z.object({
 });
 export type SchoolColours = z.infer<typeof SchoolColoursSchema>;
 
+/**
+ * The background of the Light theme at a school (ADR-029). `soft` is the default: plain white is
+ * too bright for many people. The shades are in packages/ui tokens.css (`data-light`).
+ */
+export const LIGHT_SHADES = ['soft', 'dim', 'warm', 'white'] as const;
+export const LightShadeSchema = z.enum(LIGHT_SHADES);
+export type LightShade = z.infer<typeof LightShadeSchema>;
+
 export const SCHOOL_COLOUR_PRESETS: ReadonlyArray<{ name: string; colours: SchoolColours }> = [
   {
     name: 'Royal blue',
@@ -62,7 +70,7 @@ const WHITE = '#ffffff';
 const INK = '#0a0a0a';
 /** The least helpful card and page shades of every theme in tokens.css (checked by a test). */
 export const HARDEST_SURFACES: Record<ThemeMode, readonly string[]> = {
-  light: ['#ffffff', '#e2ddd0'],
+  light: ['#ffffff', '#cacfd5'],
   dark: ['#000000', '#343a44'],
 };
 

@@ -1,4 +1,4 @@
-import type { SchoolColours } from '@usms/shared';
+import type { LightShade, SchoolColours } from '@usms/shared';
 import type { FastifyRequest } from 'fastify';
 import type { Config } from './config/index.js';
 import type { Db } from './db/index.js';
@@ -13,11 +13,15 @@ export interface SchoolRef {
   parentLanguages: string[];
   /** Primary, secondary, tertiary; empty = EakPustak's. */
   colours: string[];
+  /** Background of the Light theme (DB check: LIGHT_SHADES). */
+  lightShade: string;
 }
 
 /** The stored list as named colours, or null when the school has none of its own. */
 export const coloursOf = ([primary, secondary, tertiary]: string[]): SchoolColours | null =>
   primary && secondary && tertiary ? { primary, secondary, tertiary } : null;
+
+export const lightShadeOf = (shade: string | undefined) => (shade ?? 'soft') as LightShade;
 
 /** A slug: lower-case letters, digits and inner hyphens, 1–40 chars (matches the DB check). */
 export const SLUG_RE = /^[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])?$/;
@@ -66,6 +70,7 @@ const SELECT = {
   status: true,
   parentLanguages: true,
   colours: true,
+  lightShade: true,
 } as const;
 
 export interface SchoolHint {

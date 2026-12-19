@@ -575,6 +575,8 @@ export interface paths {
                                     secondary: string;
                                     tertiary: string;
                                 } | null;
+                                /** @enum {string} */
+                                lightShade: "soft" | "dim" | "warm" | "white";
                                 plan: {
                                     packageName: string;
                                     perStudentPaise: number;
@@ -638,6 +640,8 @@ export interface paths {
                                     secondary: string;
                                     tertiary: string;
                                 } | null;
+                                /** @enum {string} */
+                                lightShade: "soft" | "dim" | "warm" | "white";
                                 plan: {
                                     packageName: string;
                                     perStudentPaise: number;
@@ -693,6 +697,8 @@ export interface paths {
                             secondary: string;
                             tertiary: string;
                         } | null;
+                        /** @enum {string} */
+                        lightShade?: "soft" | "dim" | "warm" | "white";
                     };
                 };
             };
@@ -727,6 +733,8 @@ export interface paths {
                                 secondary: string;
                                 tertiary: string;
                             } | null;
+                            /** @enum {string} */
+                            lightShade: "soft" | "dim" | "warm" | "white";
                             plan: {
                                 packageName: string;
                                 perStudentPaise: number;
@@ -974,6 +982,8 @@ export interface paths {
                                 secondary: string;
                                 tertiary: string;
                             } | null;
+                            /** @enum {string} */
+                            lightShade: "soft" | "dim" | "warm" | "white";
                             plan: {
                                 packageName: string;
                                 perStudentPaise: number;
@@ -1137,6 +1147,8 @@ export interface paths {
                                 secondary: string;
                                 tertiary: string;
                             } | null;
+                            /** @enum {string} */
+                            lightShade: "soft" | "dim" | "warm" | "white";
                             plan: {
                                 packageName: string;
                                 perStudentPaise: number;
@@ -5017,6 +5029,8 @@ export interface paths {
                                     secondary: string;
                                     tertiary: string;
                                 } | null;
+                                /** @enum {string} */
+                                lightShade: "soft" | "dim" | "warm" | "white";
                                 academicYear: {
                                     /** Format: uuid */
                                     id: string;

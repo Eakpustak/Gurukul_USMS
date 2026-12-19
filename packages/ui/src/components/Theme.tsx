@@ -13,15 +13,23 @@ import { cn } from '../lib/cn.js';
 /** Every theme a person can choose. `swatch`: page, card and text colours from tokens.css. */
 export const THEMES = [
   { key: 'system', label: 'System', mode: null, swatch: null },
-  { key: 'light', label: 'Light', mode: 'light', swatch: ['#fafafa', '#ffffff', '#171717'] },
-  { key: 'sand', label: 'Sand', mode: 'light', swatch: ['#f7f3ea', '#fffdf8', '#2a251b'] },
-  { key: 'mist', label: 'Mist', mode: 'light', swatch: ['#f1f5fa', '#ffffff', '#16202e'] },
+  { key: 'light', label: 'Light', mode: 'light', swatch: ['#eceef1', '#f6f7f9', '#1c2127'] },
+  { key: 'sand', label: 'Sand', mode: 'light', swatch: ['#f3eee2', '#faf6ec', '#2a251b'] },
+  { key: 'mist', label: 'Mist', mode: 'light', swatch: ['#ebf0f6', '#f6f9fc', '#16202e'] },
   { key: 'dark', label: 'Dark', mode: 'dark', swatch: ['#000000', '#0a0a0a', '#ededed'] },
   { key: 'dim', label: 'Dim', mode: 'dark', swatch: ['#1c2027', '#232830', '#eceff4'] },
   { key: 'midnight', label: 'Midnight', mode: 'dark', swatch: ['#0b1020', '#111830', '#e8ecf7'] },
   { key: 'forest', label: 'Forest', mode: 'dark', swatch: ['#0a1410', '#101d17', '#e6f0ea'] },
 ] as const;
 export type ThemePref = (typeof THEMES)[number]['key'];
+/** The backgrounds EakPustak can give a school's Light theme (ADR-029), softest choice first. */
+export const LIGHT_SWATCHES = {
+  soft: ['#eceef1', '#f6f7f9', '#1c2127'],
+  dim: ['#dde1e5', '#eaecef', '#191d22'],
+  warm: ['#eee8dc', '#f7f2e7', '#2a251b'],
+  white: ['#fafafa', '#ffffff', '#171717'],
+} as const;
+export type LightBackground = keyof typeof LIGHT_SWATCHES;
 /** A school's own colours as CSS variables, for dark and light themes. */
 export type ThemeColours = Record<'dark' | 'light', Record<string, string>>;
 
@@ -31,6 +39,9 @@ interface ThemeCtx {
   setPref: (p: ThemePref) => void;
   /** null: EakPustak's own colours. */
   setColours: (c: ThemeColours | null) => void;
+  /** Background of the Light theme. */
+  light: LightBackground;
+  setLight: (l: LightBackground) => void;
 }
 const Ctx = createContext<ThemeCtx | null>(null);
 const KEY = 'usms.theme';
@@ -51,9 +62,11 @@ export function ThemeProvider({
   children,
   onChange,
   initialColours = null,
+  initialLight = 'soft',
 }: {
   children: ReactNode;
   initialColours?: ThemeColours | null;
+  initialLight?: LightBackground;
   onChange?: (p: ThemePref) => void;
 }) {
   const [pref, setPrefState] = useState<ThemePref>(() =>
@@ -64,6 +77,7 @@ export function ThemeProvider({
     ),
   );
   const [colours, setColours] = useState(initialColours);
+  const [light, setLight] = useState(initialLight);
   const [sysDark, setSysDark] = useState(systemDark);
 
   useEffect(() => {
@@ -80,6 +94,13 @@ export function ThemeProvider({
     document.documentElement.dataset.theme = resolved;
     document.documentElement.dataset.palette = pref;
   }, [resolved, pref]);
+
+  // Only the plain Light theme: Sand and Mist are a person's own choice of background.
+  const plainLight = resolved === 'light' && (pref === 'light' || pref === 'system');
+  useEffect(() => {
+    if (plainLight) document.documentElement.dataset.light = light;
+    else delete document.documentElement.dataset.light;
+  }, [plainLight, light]);
 
   useEffect(() => {
     const { style } = document.documentElement;
@@ -101,7 +122,10 @@ export function ThemeProvider({
     [onChange],
   );
 
-  const value = useMemo(() => ({ pref, resolved, setPref, setColours }), [pref, resolved, setPref]);
+  const value = useMemo(
+    () => ({ pref, resolved, setPref, setColours, light, setLight }),
+    [pref, resolved, setPref, light],
+  );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 
@@ -157,14 +181,17 @@ export function ThemePicker({
   label?: string;
   text?: (s: string) => string;
 }) {
-  const { pref, setPref } = useTheme();
+  const { pref, setPref, light } = useTheme();
   return (
     <div
       role="radiogroup"
       aria-label={label}
       className={cn('grid grid-cols-4 gap-x-1 gap-y-2', className)}
     >
-      {THEMES.map(({ key, label: name, swatch }) => (
+      {THEMES.map((t) => ({
+        ...t,
+        swatch: t.key === 'light' ? LIGHT_SWATCHES[light] : t.swatch,
+      })).map(({ key, label: name, swatch }) => (
         <button
           key={key}
           type="button"

@@ -292,3 +292,16 @@ Consequences:
 4. **Each person picks their background:** System, Light, Sand, Mist, Dark, Dim, Midnight or Forest. The choice stays on the device. School colours work on all of them.
 
 **Consequences:** `schools.colours` holds three `#rrggbb` values or nothing (DB check), so nothing else can reach a style. The colours are kept on the device too, so the sign-in page shows them after the first visit; the first visit shows EakPustak's. The console itself always uses EakPustak's. A new theme has to pass `apps/web/src/lib/themes.test.ts`. Printed papers keep their own colours.
+
+### ADR-029 — A softer Light theme, its background chosen per school (Accepted, 2026-12-19)
+
+**Context:** The product owner found the Light theme's white too bright to look at, and wants it controlled from the console for each school.
+
+**Decision:**
+
+1. **The Light theme is soft grey, without plain white,** for every school, on the sign-in page and in the console. Sand and Mist lose their near-white cards too.
+2. **EakPustak operators choose the Light background per school** in the console, with the school's colours: Soft grey (default), Low glare (dimmer), Warm paper (cream) or Bright white (as before).
+3. **A person's own choice wins:** Sand, Mist and the dark themes look the same in every school. The school's background applies to Light, and to System when the device is light.
+4. **Ready-made backgrounds only,** not any colour, so text always passes WCAG AA; `themes.test.ts` checks each one.
+
+**Consequences:** `schools.light_shade` (DB check), in bootstrap as `lightShade`, on `<html>` as `data-light`. Kept on the device like the colours. Changes are in the operators' activity as `platform.school.light`. Paper stays white.

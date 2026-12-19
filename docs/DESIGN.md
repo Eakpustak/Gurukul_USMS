@@ -21,20 +21,20 @@ Company: **EakPustak** · Product: **Gurukul** (USMS) · Shown as **EakPustak Gu
 
 | Token             | Dark      | Light     | Use                                |
 | ----------------- | --------- | --------- | ---------------------------------- |
-| `--bg`            | `#000000` | `#FAFAFA` | App background                     |
-| `--surface-1`     | `#0A0A0A` | `#FFFFFF` | Cards, sidebar, inputs             |
-| `--surface-2`     | `#161616` | `#F4F4F4` | Hover                              |
-| `--surface-3`     | `#1F1F1F` | `#EBEBEB` | Selected / chips                   |
-| `--border`        | `#262626` | `#E6E6E6` | Hairlines                          |
-| `--border-strong` | `#3A3A3A` | `#CFCFCF` | Hover / emphasised borders         |
-| `--text`          | `#EDEDED` | `#171717` | Primary text                       |
-| `--text-muted`    | `#A1A1A1` | `#636363` | Secondary                          |
+| `--bg`            | `#000000` | `#ECEEF1` | App background                     |
+| `--surface-1`     | `#0A0A0A` | `#F6F7F9` | Cards, sidebar, inputs             |
+| `--surface-2`     | `#161616` | `#E5E8EC` | Hover                              |
+| `--surface-3`     | `#1F1F1F` | `#DBDFE4` | Selected / chips                   |
+| `--border`        | `#262626` | `#D5DADE` | Hairlines                          |
+| `--border-strong` | `#3A3A3A` | `#B9C0C8` | Hover / emphasised borders         |
+| `--text`          | `#EDEDED` | `#1C2127` | Primary text                       |
+| `--text-muted`    | `#A1A1A1` | `#4F565F` | Secondary                          |
 | `--brand`         | `#0A72EF` | `#0068D6` | Primary buttons, switches, focus   |
-| `--brand-text`    | `#52A8FF` | `#005BC0` | Blue text / links (AA on surfaces) |
-| `--success`       | `#3FB950` | `#107D32` | Present, paid, healthy             |
-| `--warning`       | `#F5A524` | `#A35200` | Late, due soon                     |
-| `--danger`        | `#FF5C5C` | `#C81E2B` | Absent, overdue, destructive       |
-| `--info`          | `#52A8FF` | `#005BC0` | Informational chips                |
+| `--brand-text`    | `#52A8FF` | `#0058B4` | Blue text / links (AA on surfaces) |
+| `--success`       | `#3FB950` | `#0A6426` | Present, paid, healthy             |
+| `--warning`       | `#F5A524` | `#804000` | Late, due soon                     |
+| `--danger`        | `#FF5C5C` | `#B01420` | Absent, overdue, destructive       |
+| `--info`          | `#52A8FF` | `#0050A8` | Informational chips                |
 
 No gradients and no glow. Elevation is a hairline plus a soft shadow: `--shadow-card` for cards, `--shadow-pop` for popovers, dialogs and the palette. Focus is a 2 px blue outline; inputs use the `--shadow-focus` halo.
 
@@ -50,6 +50,8 @@ Besides Dark and Light a person can choose **Dim**, **Midnight** and **Forest** 
 | `--nav-active`, `--nav-active-text`    | `--surface-3`, `--text` | Secondary: the selected page in the menu |
 | `--card-accent`, `--card-accent-width` | `--border`, 1 px        | Tertiary, 3 px: top of home cards        |
 | `--card-icon`                          | `--text-muted`          | Tertiary: icons in card titles           |
+
+The **Light** theme has no plain white, which glares (ADR-029). A school can have another Light background, set in the console: `data-light` on `<html>` is `soft` (the palette above), `dim` (low glare), `warm` (cream) or `white`. Sand, Mist and the dark themes don't change with it.
 
 Cards get the top edge inside `data-accent-cards` (dashboard, parent home) only. Every theme must pass `apps/web/src/lib/themes.test.ts`.
 

@@ -162,6 +162,7 @@ describe('platform console — schools', () => {
         'deleteAfter',
         'id',
         'lastSignInAt',
+        'lightShade',
         'logins',
         'modulesOn',
         'name',
@@ -285,6 +286,28 @@ describe('platform console — schools', () => {
     expect(
       await t.db.platformAuditLog.count({ where: { action: 'platform.school.colours' } }),
     ).toBe(2);
+  });
+
+  it('sets how bright the Light theme is for a school, without touching its colours', async () => {
+    const { token } = await login(t.app, adminEmail, adminPassword, slug);
+    const seen = async () =>
+      (
+        await t.app.inject({
+          method: 'GET',
+          url: '/api/v1/system/bootstrap',
+          headers: bearer(token),
+        })
+      ).json().settings;
+    expect(await seen()).toMatchObject({ lightShade: 'soft', colours: null });
+    const set = (lightShade: string) => call('PATCH', `/schools/${schoolId}`, { lightShade });
+    expect(await ok(set('dim'))).toMatchObject({ lightShade: 'dim', colours: null });
+    expect((await seen()).lightShade).toBe('dim');
+    await ok(set('neon'), 400);
+    await ok(set('dim')); // nothing changed, nothing logged
+    await ok(set('soft'));
+    expect(await t.db.platformAuditLog.count({ where: { action: 'platform.school.light' } })).toBe(
+      2,
+    );
   });
 
   it('gives a Super Admin a new temporary password after the operator re-enters theirs', async () => {

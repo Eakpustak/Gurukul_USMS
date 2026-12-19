@@ -18,6 +18,7 @@ export {
   useTheme,
   ThemeSwitch,
   ThemePicker,
+  LIGHT_SWATCHES,
   THEMES,
   type ThemePref,
   type ThemeColours,
