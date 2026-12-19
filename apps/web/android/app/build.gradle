@@ -25,6 +25,18 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    signingConfigs {
+        // Only the release workflow has these (docs/android-release.md). Without them the release
+        // build stays unsigned, and Google Play refuses it.
+        if (System.getenv('GURUKUL_KEYSTORE')) {
+            upload {
+                storeFile file(System.getenv('GURUKUL_KEYSTORE'))
+                storePassword System.getenv('GURUKUL_KEYSTORE_PASSWORD')
+                keyAlias System.getenv('GURUKUL_KEY_ALIAS')
+                keyPassword System.getenv('GURUKUL_KEY_PASSWORD')
+            }
+        }
+    }
     buildTypes {
         debug {
             // Beside the one from Google Play, not instead of it.
@@ -33,6 +45,7 @@ android {
         release {
             minifyEnabled true
             shrinkResources true
+            signingConfig signingConfigs.findByName('upload')
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
     }
