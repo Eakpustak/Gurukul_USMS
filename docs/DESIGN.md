@@ -15,7 +15,7 @@
 
 ## 2. Brand & colour
 
-Company: **EakPustak** · Product: **Gurukul** (USMS) · Shown as **EakPustak Gurukul**. Mark: an open book ("pustak") drawn in `currentColor` on a rounded square (`packages/ui` `Logo`).
+Company: **EakPustak** · Product: **Gurukul** · Shown as **EakPustak Gurukul**. Mark: the round EakPustak Gurukul emblem (`packages/ui` `Logo`; tab and phone icons in `apps/web/public`). Show it at 36 px or larger, never recoloured. In code and on the server the name stays `usms`.
 
 ### 2.1 Core palette
 

@@ -126,7 +126,7 @@ function ErrorBox({ error }: { error: Failure | null }) {
 function Brand() {
   return (
     <span className="flex items-center gap-2.5">
-      <Logo className="size-6" />
+      <Logo className="size-9" />
       <span className="font-semibold tracking-[-0.01em]">EakPustak</span>
       <Badge tone="warning">Platform</Badge>
     </span>
