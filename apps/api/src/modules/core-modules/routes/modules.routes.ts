@@ -1,3 +1,4 @@
+import type { OutgoingHttpHeaders } from 'node:http';
 import type { FastifyInstance } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
@@ -110,6 +111,8 @@ export async function modulesRoutes(app: FastifyInstance, ctx: PlatformContext) 
       reply.hijack();
       const res = reply.raw;
       res.writeHead(200, {
+        // Written by hand, so the CORS and security headers set so far have to be passed on.
+        ...(reply.getHeaders() as OutgoingHttpHeaders),
         'Content-Type': 'text/event-stream',
         'Cache-Control': 'no-cache, no-transform',
         Connection: 'keep-alive',

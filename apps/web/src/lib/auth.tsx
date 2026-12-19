@@ -12,7 +12,8 @@ import {
 import { onTokenChange, refreshSession, setAccessToken, shareToken } from './api';
 import { session } from './session';
 
-type Status = 'loading' | 'signed-in' | 'signed-out';
+/** `unreachable` only in the phone app: signed in, but the server can't be asked yet. */
+type Status = 'loading' | 'signed-in' | 'signed-out' | 'unreachable';
 
 /** Null: not in yet, a code from the authenticator app comes next (`needsCode`). */
 export type SignedIn = AuthUser | null;
@@ -34,6 +35,8 @@ export interface AuthState {
   finishSignIn: (code: string) => Promise<void>;
   cancelSignIn: () => void;
   signOut: () => Promise<void>;
+  /** After `unreachable`: asks the server again. */
+  retry: () => void;
   /** Replace the signed-in user (e.g. after changing password). */
   updateUser: (u: AuthUser) => void;
   /** Resolves once the initial silent refresh has finished. Router guards await it. */
@@ -65,19 +68,30 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(u);
   }, []);
 
+  const [attempt, setAttempt] = useState(0);
+  const retry = useCallback(() => {
+    apply('loading', null);
+    setAttempt((n) => n + 1);
+  }, [apply]);
   useEffect(() => {
     let alive = true;
     refreshSession()
       .then((res) => {
         if (!alive) return;
         apply(res ? 'signed-in' : 'signed-out', res?.user ?? null);
+        resolveReady();
       })
-      .catch(() => alive && apply('signed-out', null))
-      .finally(resolveReady);
+      .catch(() => {
+        if (!alive) return;
+        // Router guards keep waiting; the phone app shows "No connection" meanwhile.
+        if (session().certain) return apply('unreachable', null);
+        apply('signed-out', null);
+        resolveReady();
+      });
     return () => {
       alive = false;
     };
-  }, [apply]);
+  }, [apply, attempt]);
 
   // Another tab signed out → follow it.
   useEffect(
@@ -158,6 +172,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       finishSignIn,
       cancelSignIn,
       signOut,
+      retry,
       updateUser,
       ready,
     }),
@@ -171,6 +186,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       finishSignIn,
       cancelSignIn,
       signOut,
+      retry,
       updateUser,
     ],
   );

@@ -330,6 +330,23 @@ describe('the app’s origin', () => {
   });
 });
 
+it('live updates reach the app from its own address', async () => {
+  const { accessToken } = (await signIn((await createUser(t.db, 'teacher')).email)).json() as {
+    accessToken: string;
+  };
+  const address = await t.app.listen({ port: 0, host: '127.0.0.1' });
+  const stop = new AbortController();
+  const res = await fetch(`${address}/api/v1/stream`, {
+    headers: { origin: APP, 'x-school': TEST_SCHOOL, ...bearer(accessToken) },
+    signal: stop.signal,
+  });
+  stop.abort();
+  expect(res.status).toBe(200);
+  expect(res.headers.get('content-type')).toContain('text/event-stream');
+  expect(res.headers.get('access-control-allow-origin')).toBe(APP);
+  expect(res.headers.get('access-control-allow-credentials')).toBeNull();
+});
+
 describe('app versions', () => {
   it('can’t be read or changed from inside a school', async () => {
     await expect(

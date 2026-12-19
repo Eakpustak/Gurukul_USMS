@@ -16,6 +16,11 @@ export interface SignInBodies {
  * (`app-session.ts`, ADR-030).
  */
 export interface SessionTransport {
+  /**
+   * `refresh` answers null only when the session has really ended and throws when the server can't
+   * be reached. The website's cookie can't tell the two apart.
+   */
+  certain?: boolean;
   /** Every API request passes through, before the access token is added. */
   prepare: (req: Request) => Request;
   signIn: <K extends keyof SignInBodies>(kind: K, body: SignInBodies[K]) => Promise<SignInResult>;

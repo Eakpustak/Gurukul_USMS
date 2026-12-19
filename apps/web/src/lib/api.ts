@@ -41,7 +41,11 @@ let inflight: Promise<TokenResponse | null> | null = null;
 
 async function doRefresh(): Promise<TokenResponse | null> {
   const body = await session().refresh();
-  if (!body) return null;
+  if (!body) {
+    // In the phone app this is certain (a failure throws), so the app goes to the sign-in page.
+    if (session().certain) setAccessToken(null);
+    return null;
+  }
   setAccessToken(body.accessToken);
   shareToken(body.accessToken);
   return body;
@@ -83,6 +87,9 @@ async function authFetch(input: Request): Promise<Response> {
 
 /** For files and streams, which the typed client can't read. `path` is under `/api/v1`. */
 export const apiFetch = (path: string) => authFetch(new Request(apiUrl(`/api/v1${path}`)));
+
+/** For the API's signed file links, which need no token. */
+export const urlFetch = (url: string) => fetch(url, { credentials: 'omit' });
 
 export const api = createApiClient({
   baseUrl: apiBase,

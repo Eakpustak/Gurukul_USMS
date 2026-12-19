@@ -6,6 +6,7 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 
 ### Fixed
 
+- **Live updates didn't reach the Android app.** The `/stream` answer left out the headers that let the app's address read it. The website was never affected.
 - **Signing out showed “The app couldn't start”** until the page was reloaded. It now goes to the sign-in page, also when you sign out in another tab.
 - **Small drop-downs stretched across the whole row** on Study material and other pages; they now sit side by side. The weekly timetable fits eight periods on a laptop, and staff phone numbers stay on one line.
 - **Red badge text in the Light theme was slightly too pale to read easily** (4.28:1). It's darker now, and a test checks every theme.
@@ -29,6 +30,7 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 
 ### Added
 
+- **The Android app's project** (ADR-030), not released yet: the website in a Capacitor 9 shell with a school screen (code or QR), the sign-in token sealed in the phone's Keystore, files and printing through Android, the Back button, a page for no connection, and update notices. GitHub builds an installable test app (`android-build.yml`, `docs/android-build.md`).
 - **The web code is ready for the Android app** (ADR-030); the website works as before. The API's address, how a device stays signed in, and saving, opening and printing files each have one place (`apps/web/src/lib/{address,session,documents}.ts`) instead of a copy per module.
 - **Groundwork for the Android app** (ADR-030), nothing to see in the website yet. The API can tell which school a code belongs to (`POST /mobile/schools/resolve`), sign people in without cookies (`/auth/mobile/*`, same lockout, two-step and session rules; migration `mobile_sessions`) and say when an app is too old (`GET /app-version`, set with `PUT /platform/app-version`). New schools can't take reserved addresses such as `api` or `www`.
 - **New app logo and name.** The round EakPustak Gurukul emblem replaces the book mark in the app, the browser tab, the phone icon and the user manual. The menu says Gurukul instead of Gurukul USMS.

@@ -1,4 +1,4 @@
-import { apiFetch } from './api';
+import { apiFetch, urlFetch } from './api';
 
 /**
  * Saving, opening and printing. A browser has downloads, tabs and a print window; the phone app
@@ -48,7 +48,9 @@ export function setDevice(d: Device) {
 
 /** A file from the API, with the in-memory token (a plain link can't send it). */
 async function load(path: string, failed: string): Promise<Response> {
-  const res = await apiFetch(path);
+  return checked(await apiFetch(path), failed);
+}
+async function checked(res: Response, failed: string) {
   if (!res.ok) {
     const problem = (await res.json().catch(() => null)) as { detail?: string } | null;
     throw new Error(problem?.detail ?? `${failed} (${res.status}).`);
@@ -73,6 +75,13 @@ export const openPdf = (path: string) =>
   device.open(
     async () => (await load(path, "The file didn't open")).blob(),
     path.split('?')[0]!.split('/').pop()!,
+  );
+
+/** A file link from the API, in the phone's viewer. The link itself is the permission. */
+export const openFile = (url: string, name: string) =>
+  device.open(
+    async () => (await checked(await urlFetch(url), "The file didn't open")).blob(),
+    name,
   );
 
 export const saveBlob = (file: Blob, name: string) => device.save(file, name);
