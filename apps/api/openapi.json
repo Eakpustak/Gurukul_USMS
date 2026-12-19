@@ -1642,7 +1642,8 @@
                             "enum": [
                               "email",
                               "sms",
-                              "google"
+                              "google",
+                              "push"
                             ]
                           },
                           "platform": {
@@ -1765,7 +1766,7 @@
                   },
                   "secret": {
                     "type": "string",
-                    "maxLength": 500
+                    "maxLength": 8000
                   }
                 },
                 "required": [
@@ -1782,7 +1783,8 @@
               "enum": [
                 "email",
                 "sms",
-                "google"
+                "google",
+                "push"
               ]
             },
             "in": "path",
@@ -1818,7 +1820,8 @@
               "enum": [
                 "email",
                 "sms",
-                "google"
+                "google",
+                "push"
               ]
             },
             "in": "path",
@@ -1835,7 +1838,7 @@
     },
     "/api/v1/platform/services/{kind}/test": {
       "post": {
-        "summary": "Send one test email / SMS with what a school (or the platform) would use",
+        "summary": "Send one test email / SMS with what a school (or the platform) would use; for phone notifications, check the key with Firebase",
         "tags": [
           "platform"
         ],
@@ -1856,10 +1859,7 @@
                     "minLength": 5,
                     "maxLength": 200
                   }
-                },
-                "required": [
-                  "to"
-                ]
+                }
               }
             }
           }
@@ -1870,7 +1870,8 @@
               "type": "string",
               "enum": [
                 "email",
-                "sms"
+                "sms",
+                "push"
               ]
             },
             "in": "path",
@@ -9452,6 +9453,135 @@
                     "data",
                     "page",
                     "unread"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/notifications/{id}": {
+      "get": {
+        "summary": "One of my notifications (the app asks after a push was tapped)",
+        "tags": [
+          "notifications"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "body": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "link": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "readAt": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "createdAt": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "type",
+                    "title",
+                    "body",
+                    "link",
+                    "readAt",
+                    "createdAt"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/notifications/phone": {
+      "put": {
+        "summary": "Phone app: send this sign-in’s notifications to this phone",
+        "tags": [
+          "notifications"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "token": {
+                    "type": "string",
+                    "minLength": 20,
+                    "maxLength": 4096,
+                    "pattern": "^\\S+$"
+                  }
+                },
+                "required": [
+                  "token"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    }
+                  },
+                  "required": [
+                    "ok"
                   ],
                   "additionalProperties": false
                 }

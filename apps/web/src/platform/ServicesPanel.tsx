@@ -1,7 +1,18 @@
 import { useState, type FormEvent } from 'react';
-import { Mail, MessageSquare, KeyRound, Send } from 'lucide-react';
+import { BellRing, Mail, MessageSquare, KeyRound, Send } from 'lucide-react';
 import { SERVICE_LABEL, type PlatformService, type ServiceKind } from '@usms/shared';
-import { Badge, Button, Card, ErrorState, Field, Input, Skeleton, Switch, toast } from '@usms/ui';
+import {
+  Badge,
+  Button,
+  Card,
+  ErrorState,
+  Field,
+  Input,
+  inputClass,
+  Skeleton,
+  Switch,
+  toast,
+} from '@usms/ui';
 import { ApiError } from '../lib/api';
 import { useRemoveService, useSaveService, useServices, useTestService } from './api';
 
@@ -9,6 +20,7 @@ const ICON: Record<ServiceKind, typeof Mail> = {
   email: Mail,
   sms: MessageSquare,
   google: KeyRound,
+  push: BellRing,
 };
 
 const IN_USE: Record<
@@ -70,7 +82,9 @@ function ServiceCard({ service, schoolId }: { service: PlatformService; schoolId
               ? summary(service.kind, own.settings)
               : schoolId
                 ? 'Uses the platform default.'
-                : 'Not set here; the server’s .env settings apply if any.'}
+                : service.kind === 'push'
+                  ? 'Phones with the Gurukul app get no notifications yet.'
+                  : 'Not set here; the server’s .env settings apply if any.'}
           </p>
           <div className="flex gap-1">
             {own ? (
@@ -103,8 +117,12 @@ function ServiceCard({ service, schoolId }: { service: PlatformService; schoolId
           onDone={() => setEditing(false)}
         />
       )}
-      {service.kind !== 'google' && service.inUse !== 'off' && !editing ? (
-        <TestSend kind={service.kind} schoolId={schoolId} />
+      {service.inUse !== 'off' && !editing ? (
+        service.kind === 'push' ? (
+          <CheckKey />
+        ) : service.kind !== 'google' ? (
+          <TestSend kind={service.kind} schoolId={schoolId} />
+        ) : null
       ) : null}
     </Card>
   );
@@ -113,6 +131,7 @@ function ServiceCard({ service, schoolId }: { service: PlatformService; schoolId
 function summary(kind: ServiceKind, s: Record<string, unknown>) {
   if (kind === 'email') return `${String(s.from)} via ${String(s.host)}:${String(s.port)}`;
   if (kind === 'sms') return String(s.url);
+  if (kind === 'push') return `Firebase project ${String(s.projectId)}`;
   return String(s.clientId);
 }
 
@@ -152,7 +171,9 @@ function ServiceForm({
           }
         : kind === 'sms'
           ? { url: v.url ?? '' }
-          : { clientId: v.clientId ?? '' };
+          : kind === 'push'
+            ? {}
+            : { clientId: v.clientId ?? '' };
     save.mutate(
       { kind, settings, ...(secret ? { secret } : {}) },
       {
@@ -165,6 +186,10 @@ function ServiceForm({
   };
 
   const secretLabel = kind === 'email' ? 'SMTP password' : 'Token (optional)';
+  const onSecret = (e: { target: { value: string } }) => setSecret(e.target.value);
+  const secretHint = hasSecret
+    ? 'Stored. Leave blank to keep it.'
+    : 'Stored encrypted; never shown again.';
   return (
     <form className="grid gap-4 sm:grid-cols-2" onSubmit={submit}>
       {kind === 'email' ? (
@@ -207,26 +232,40 @@ function ServiceForm({
         <Field label="Gateway URL" hint="We POST { to, text } as JSON here" error={err('url')}>
           {(p) => <Input {...p} value={v.url ?? ''} onChange={set('url')} />}
         </Field>
+      ) : kind === 'push' ? (
+        <div className="sm:col-span-2">
+          <Field
+            label="Key file (JSON)"
+            hint={`Firebase → Project settings → Service accounts → Generate new private key. Paste the whole file. ${secretHint}`}
+            error={fieldError(save.error, 'secret')}
+          >
+            {(p) => (
+              <textarea
+                {...p}
+                className={inputClass}
+                rows={6}
+                autoComplete="off"
+                spellCheck={false}
+                value={secret}
+                onChange={onSecret}
+              />
+            )}
+          </Field>
+        </div>
       ) : (
         <Field label="Google client ID" hint="…apps.googleusercontent.com" error={err('clientId')}>
           {(p) => <Input {...p} value={v.clientId ?? ''} onChange={set('clientId')} />}
         </Field>
       )}
-      {kind !== 'google' ? (
-        <Field
-          label={secretLabel}
-          hint={
-            hasSecret ? 'Stored. Leave blank to keep it.' : 'Stored encrypted; never shown again.'
-          }
-          error={fieldError(save.error, 'secret')}
-        >
+      {kind === 'email' || kind === 'sms' ? (
+        <Field label={secretLabel} hint={secretHint} error={fieldError(save.error, 'secret')}>
           {(p) => (
             <Input
               {...p}
               type="password"
               autoComplete="new-password"
               value={secret}
-              onChange={(e) => setSecret(e.target.value)}
+              onChange={onSecret}
             />
           )}
         </Field>
@@ -245,6 +284,30 @@ function ServiceForm({
         </Button>
       </div>
     </form>
+  );
+}
+
+/** Asks Firebase whether the key works; no phone is told anything. */
+function CheckKey() {
+  const test = useTestService();
+  return (
+    <div className="border-t border-border pt-4">
+      <Button
+        variant="outline"
+        loading={test.isPending}
+        onClick={() =>
+          test.mutate(
+            { kind: 'push' },
+            {
+              onSuccess: () => toast.success('Firebase accepts the key'),
+              onError: (e) => toast.error(message(e)),
+            },
+          )
+        }
+      >
+        Check the key
+      </Button>
+    </div>
   );
 }
 

@@ -364,5 +364,9 @@ const hi: Record<string, string> = {
   Dim: 'मद्धम',
   Midnight: 'आधी रात',
   Forest: 'जंगल',
+  'Turn on notifications?': 'सूचनाएँ चालू करें?',
+  'Hear about school updates when the app is closed. Your phone shows only that something is new, never names or details.':
+    'ऐप बंद होने पर भी स्कूल की नई बातों का पता चले। फ़ोन पर सिर्फ़ इतना दिखता है कि कुछ नया है, नाम या जानकारी कभी नहीं।',
+  'Turn on': 'चालू करें',
 };
 export default hi;

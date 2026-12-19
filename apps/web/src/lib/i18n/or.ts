@@ -364,5 +364,9 @@ const odia: Record<string, string> = {
   Dim: 'ମୃଦୁ',
   Midnight: 'ମଧ୍ୟରାତ୍ରି',
   Forest: 'ଜଙ୍ଗଲ',
+  'Turn on notifications?': 'ସୂଚନା ଚାଲୁ କରିବେ?',
+  'Hear about school updates when the app is closed. Your phone shows only that something is new, never names or details.':
+    'ଆପ୍ ବନ୍ଦ ଥିଲେ ମଧ୍ୟ ସ୍କୁଲର ନୂଆ କଥା ଜାଣନ୍ତୁ। ଫୋନରେ କେବଳ କିଛି ନୂଆ ଅଛି ବୋଲି ଦେଖାଯାଏ, ନାମ କିମ୍ବା ବିବରଣୀ କେବେ ନୁହେଁ।',
+  'Turn on': 'ଚାଲୁ କରନ୍ତୁ',
 };
 export default odia;

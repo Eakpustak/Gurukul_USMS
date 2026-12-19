@@ -1,7 +1,7 @@
 # Module: `core.notifications` — Notifications
 
 - **Status:** In progress
-- **Phase:** 2 · **Owner:** EakPustak · **Version:** 0.1.0
+- **Phase:** 2 · **Owner:** EakPustak · **Version:** 0.2.0
 - **Group:** core (locked: always on)
 - **Depends on:** `core.auth`, `core.rbac` · **Used by:** `students` (correction requests); later attendance, communication, fees
 
@@ -27,11 +27,12 @@ One inbox per person for things that need their attention ("a correction request
 - Bell UI: "For you" for everyone, plus "Activity" (audit feed) for people with `audit:log:read`.
 - First producer: correction requests.
 
+**In (slice 2, Android app, ADR-030 (8)):** the same notifications on the phone, with a neutral text (§10).
+
 **Out (for now):**
 
-- Email, SMS, WhatsApp and web push channels (adapter interface only, §10); preferences and quiet hours.
-- Templates and languages, delivery log and retries.
-- Parent recipients (no parent logins yet); purge job (§13).
+- WhatsApp and web push; preferences and quiet hours. SMS and email to parents are `communication`.
+- Languages for notification texts; purge job (§13).
 
 ## 4. Screens
 
@@ -48,6 +49,10 @@ One inbox per person for things that need their attention ("a correction request
 - RLS (ADR-020). The service also filters by `user_id`, so nobody reads another person's inbox.
 - Titles may name a student. Only people who can already see that student are notified.
 
+**`push_devices`**: `id`, `school_id`, `user_id` → users (cascade), `family_id` (the app sign-in, unique), `token` (Firebase's address of the phone, unique across schools, never logged or returned), `created_at`, `updated_at`.
+
+**`push_messages`**: what is still to be sent: `notification_id`, `device_id` (both cascade), `attempts`, `next_at`, `created_at`. Written in `notify()`'s transaction, deleted once sent or given up. No history is kept.
+
 ## 6. API
 
 Sign-in only. Every route works on the caller's own inbox (`own-record` by construction).
@@ -57,6 +62,8 @@ Sign-in only. Every route works on the caller's own inbox (`own-record` by const
 | `GET /api/v1/notifications?cursor&limit` | Newest first; `{ data, page: { nextCursor, hasMore }, unread }` |
 | `POST /api/v1/notifications/:id/read`    | Idempotent; 404 if not yours                                    |
 | `POST /api/v1/notifications/read-all`    | Returns `{ updated }`                                           |
+| `GET /api/v1/notifications/:id`          | One of mine; the app asks after a tap. 404 if not yours         |
+| `PUT /api/v1/notifications/phone`        | `{ token }`; app sign-ins only, else 409                        |
 
 SSE event `notification` `{ unread }` goes to the recipients' own connections only.
 
@@ -76,7 +83,13 @@ None. A notification belongs to its recipient. Who gets notified is decided by t
 
 ## 10. Jobs / integrations
 
-None in slice 1. Channels (P1) will plug in behind a `ChannelAdapter { send(recipient, message) }` interface: email (SMTP / provider), SMS (DLT-registered templates), WhatsApp (BSP). The provider choice is PRD §12 Q6.
+**Phone notifications (Firebase Cloud Messaging, HTTP v1).** The service account's key is sealed in the platform console (Services → Phone notifications; one for every school). Without it, queued pushes are dropped.
+
+- **Text:** title = the school's name; body = one fixed line per area (`push-text.ts`). Health, privacy, hostel and any type not listed get "There's something new for you." No names, marks, amounts or links. The payload has the notification's id and the school code.
+- **Sending:** after commit, the listener behind live updates wakes the queue; the scheduler picks up what a restart left. Rows are claimed with `SKIP LOCKED`, so each goes out from one instance. A push can repeat only if Firebase's answer was lost, and then replaces itself on the phone (same tag).
+- **Skipped:** already read, older than a day, the school isn't active.
+- **Failures:** Firebase busy or unreachable: five more tries, 30 s to about 2 h apart. A phone without the app is forgotten at once.
+- **Whose phone:** the sign-in must still work when the push goes out (core.auth `liveSignIns`), so signing out, a reset password, a disabled login and an expired session all stop it. A phone that signs in as someone else, at any school, leaves the first person.
 
 ## 11. Dashboard widgets & ⌘K commands
 
@@ -89,6 +102,9 @@ Bell in the top bar. No widget yet.
 - [ ] A notification exists only if the producing change committed. Repeats with the same dedupe key are dropped.
 - [ ] Users only ever see and mark their own notifications; schools never see each other's (ADR-020).
 - [ ] Unread count is correct after mark-read and mark-all-read.
+
+- [x] A push never carries a name or detail, and stops with the sign-in (`push.test.ts`).
+- [ ] Seen on a real phone with a real Firebase project.
 
 ## 13. Risks / open questions
 

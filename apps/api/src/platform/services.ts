@@ -3,14 +3,14 @@ import type { Secrets } from './secrets.js';
 import { tenant } from './tenant.js';
 
 /** Outside services the console configures (ADR-025). */
-export const SERVICE_KINDS = ['email', 'sms', 'google'] as const;
+export const SERVICE_KINDS = ['email', 'sms', 'google', 'push'] as const;
 export type ServiceKind = (typeof SERVICE_KINDS)[number];
 
 export interface ServiceConfig {
   /** Where it came from: the school's own, the platform default (null = use `.env`). */
   source: 'school' | 'platform';
   settings: Record<string, unknown>;
-  /** Opened secret (SMTP password, SMS token), if any. Never logged or returned by the API. */
+  /** Opened secret (SMTP password, SMS token, Firebase private key), if any. Never logged or returned by the API. */
   secret: string | null;
   /** Changes whenever the row changes: lets callers reuse a built client (e.g. SMTP pool). */
   version: string;

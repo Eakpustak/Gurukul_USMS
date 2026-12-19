@@ -5,6 +5,7 @@ import type { Db } from '../../../platform/db/index.js';
 import type { Tx } from '../../../platform/context.js';
 import { errors } from '../../../platform/errors/index.js';
 import { tenant } from '../../../platform/tenant.js';
+import { pushRepo } from '../repo/push.repo.js';
 import { notificationsRepo } from '../repo/notifications.repo.js';
 
 /** Postgres channel; NOTIFY is delivered only when the sending transaction commits. */
@@ -54,6 +55,7 @@ export async function notify(db: Db | Tx, input: NotifyInput): Promise<number> {
       dedupeKey: input.dedupeKey ?? null,
     })),
   );
+  if (stored.length) await pushRepo.queue(db, stored);
   for (let i = 0; i < userIds.length; i += IDS_PER_NOTIFY) {
     const chunk = userIds.slice(i, i + IDS_PER_NOTIFY);
     await notificationsRepo.notify(
@@ -62,7 +64,7 @@ export async function notify(db: Db | Tx, input: NotifyInput): Promise<number> {
       JSON.stringify({ schoolId, userIds: chunk }),
     );
   }
-  return stored;
+  return stored.length;
 }
 
 /**
@@ -76,6 +78,12 @@ export const markReadByKey = (db: Db | Tx, userId: string, dedupeKey: string) =>
 export const recipientsOf = (db: Db | Tx, dedupeKey: string) =>
   notificationsRepo.recipientsOf(db, dedupeKey);
 
+const view = <T extends { readAt: Date | null; createdAt: Date }>(n: T) => ({
+  ...n,
+  readAt: n.readAt?.toISOString() ?? null,
+  createdAt: n.createdAt.toISOString(),
+});
+
 /** The signed-in user's own inbox. */
 export function inbox(db: Db) {
   return {
@@ -87,14 +95,16 @@ export function inbox(db: Db) {
       const hasMore = rows.length > limit;
       const page = rows.slice(0, limit);
       return {
-        data: page.map((n) => ({
-          ...n,
-          readAt: n.readAt?.toISOString() ?? null,
-          createdAt: n.createdAt.toISOString(),
-        })),
+        data: page.map(view),
         page: { nextCursor: hasMore ? page[page.length - 1]!.id : null, hasMore },
         unread,
       };
+    },
+    /** One of mine: what the app opens after a push was tapped. */
+    async get(userId: string, id: string) {
+      const n = await notificationsRepo.find(db, userId, id);
+      if (!n) throw errors.notFound('Notification');
+      return view(n);
     },
     async markRead(userId: string, id: string) {
       if (!(await notificationsRepo.exists(db, userId, id))) throw errors.notFound('Notification');

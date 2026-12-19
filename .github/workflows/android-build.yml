@@ -36,6 +36,17 @@ jobs:
       - name: The Android project is up to date with the packages
         run: git diff --exit-code apps/web/android
 
+      # Firebase's public settings for the app; without the secret the app builds without push.
+      - name: Firebase settings
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          if [ -n "$GOOGLE_SERVICES_JSON" ]; then
+            printf '%s' "$GOOGLE_SERVICES_JSON" > apps/web/android/app/google-services.json
+          else
+            echo "::notice::GOOGLE_SERVICES_JSON isn't set: this app is built without notifications."
+          fi
+
       - name: Test app
         id: app
         working-directory: apps/web/android

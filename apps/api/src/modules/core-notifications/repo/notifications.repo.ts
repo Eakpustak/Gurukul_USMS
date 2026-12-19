@@ -5,10 +5,28 @@ import type { Tx } from '../../../platform/context.js';
 type Q = Db | Tx;
 
 export const notificationsRepo = {
-  /** Returns how many were stored; repeats of (user, dedupe key) are skipped. */
-  async insertMany(db: Q, rows: Prisma.NotificationCreateManyInput[]) {
-    const r = await db.notification.createMany({ data: rows, skipDuplicates: true });
-    return r.count;
+  /** Returns the ones stored; repeats of (user, dedupe key) are skipped. */
+  insertMany(db: Q, rows: Prisma.NotificationCreateManyInput[]) {
+    return db.notification.createManyAndReturn({
+      data: rows,
+      skipDuplicates: true,
+      select: { id: true, userId: true },
+    });
+  },
+
+  find(db: Q, userId: string, id: string) {
+    return db.notification.findFirst({
+      where: { id, userId },
+      select: {
+        id: true,
+        type: true,
+        title: true,
+        body: true,
+        link: true,
+        readAt: true,
+        createdAt: true,
+      },
+    });
   },
 
   /** Newest first. Ids are UUIDv7 (time-ordered), so the cursor is simply "older than id". */

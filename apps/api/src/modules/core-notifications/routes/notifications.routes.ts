@@ -5,10 +5,13 @@ import {
   NotificationListQuerySchema,
   NotificationListSchema,
   NotificationReadAllSchema,
+  NotificationSchema,
   OkSchema,
+  PushDeviceSchema,
 } from '@usms/shared';
 import type { PlatformContext } from '../../../platform/context.js';
 import { inbox } from '../services/notifications.service.js';
+import { createPushQueue, registerPhone } from '../services/push.service.js';
 
 /**
  * The caller's own inbox. No permission: every query is filtered to the signed-in user
@@ -17,6 +20,9 @@ import { inbox } from '../services/notifications.service.js';
 export async function notificationsRoutes(app: FastifyInstance, ctx: PlatformContext) {
   const r = app.withTypeProvider<ZodTypeProvider>();
   const box = inbox(ctx.db);
+  // Pushes left behind by a restart or waiting for another try.
+  const queue = createPushQueue(ctx);
+  ctx.scheduler.everyTick('core.notifications.push', (now) => queue.drain(now));
 
   r.get(
     '/notifications',
@@ -30,6 +36,34 @@ export async function notificationsRoutes(app: FastifyInstance, ctx: PlatformCon
       },
     },
     (req) => box.list(req.principal!.userId, req.query.limit, req.query.cursor),
+  );
+
+  r.get(
+    '/notifications/:id',
+    {
+      onRequest: [ctx.guards.authenticate],
+      schema: {
+        tags: ['notifications'],
+        summary: 'One of my notifications (the app asks after a push was tapped)',
+        params: z.object({ id: z.uuid() }),
+        response: { 200: NotificationSchema },
+      },
+    },
+    (req) => box.get(req.principal!.userId, req.params.id),
+  );
+
+  r.put(
+    '/notifications/phone',
+    {
+      onRequest: [ctx.guards.authenticate],
+      schema: {
+        tags: ['notifications'],
+        summary: 'Phone app: send this sign-in’s notifications to this phone',
+        body: PushDeviceSchema,
+        response: { 200: OkSchema },
+      },
+    },
+    (req) => registerPhone(ctx, req.principal!, req.body.token),
   );
 
   r.post(

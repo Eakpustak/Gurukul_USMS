@@ -363,8 +363,9 @@ export function platformAdminRoutes(ctx: PlatformContext) {
             config: { rateLimit },
             schema: {
               tags,
-              summary: 'Send one test email / SMS with what a school (or the platform) would use',
-              params: z.object({ kind: z.enum(['email', 'sms']) }),
+              summary:
+                'Send one test email / SMS with what a school (or the platform) would use; for phone notifications, check the key with Firebase',
+              params: z.object({ kind: z.enum(['email', 'sms', 'push']) }),
               body: PlatformServiceTestSchema,
               response: { 200: z.object({ sent: z.literal(true) }) },
             },

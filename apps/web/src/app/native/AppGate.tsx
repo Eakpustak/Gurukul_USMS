@@ -5,6 +5,7 @@ import { Button, EmptyState, Logo, useTheme } from '@usms/ui';
 import { useAuth } from '../../lib/auth';
 import { rememberColours, rememberLight } from '../../lib/school-colours';
 import { Phone } from './phone';
+import { stopPush } from './push';
 import { checkVersion, forgetSchool, rememberSchool } from './school';
 import { SchoolPage } from './SchoolPage';
 import { setChangeSchool } from './change';
@@ -27,6 +28,7 @@ export function AppGate({ phone, children }: { phone: Phoned; children: ReactNod
   useEffect(
     () =>
       setChangeSchool(async () => {
+        await stopPush().catch(() => undefined);
         await phone.chooseSchool(null);
         forgetSchool();
         restart();

@@ -24,6 +24,9 @@ export const NotificationListSchema = z.object({
 });
 export type NotificationList = z.infer<typeof NotificationListSchema>;
 
+/** Firebase's address of this phone, sent by the app after sign-in (ADR-030 (8)). */
+export const PushDeviceSchema = z.object({ token: z.string().min(20).max(4096).regex(/^\S+$/) });
+
 export const NotificationReadAllSchema = z.object({ updated: z.number().int() });
 
 /** In-app links only: a path on this site, never an external URL. */
