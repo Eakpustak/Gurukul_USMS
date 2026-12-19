@@ -23,7 +23,7 @@ Decisions are in ADR-030 (`DECISIONS.md`). The exact shapes are in `packages/sha
 - `logoUrl` is a path on the same address and works for a few minutes.
 - A QR code holds a school code. The app must check it is a code and never use it as an address.
 - `update` is `none`, `optional` or `required`. Until an operator sets the versions it is always `none`. If the request fails, the app carries on.
-- Operators set the versions with `PUT /api/v1/platform/app-version`. The console has no screen for it yet.
+- Operators set the versions with `PUT /api/v1/platform/app-version`. In the console: Services → Android app versions.
 
 ## Signing in
 

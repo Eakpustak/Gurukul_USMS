@@ -11,6 +11,8 @@ interface PhonePlugin {
   open(o: { name: string; mime: string }): Promise<{ opened: boolean }>;
   save(o: { name: string; mime: string }): Promise<{ saved: boolean }>;
   print(o: { name: string }): Promise<void>;
+  /** Deletes opened documents, photos taken here and the page cache. */
+  forget(): Promise<void>;
   /** This build has Firebase's settings; without them asking for an address would crash. */
   canPush(): Promise<{ ready: boolean }>;
   bars(o: { color: string; dark: boolean }): Promise<void>;

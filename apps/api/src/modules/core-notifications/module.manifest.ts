@@ -6,7 +6,7 @@ export default defineModule<PlatformContext>({
   key: 'core.notifications',
   name: 'Notifications',
   description: 'Personal inbox with live updates. Modules notify people about things to act on.',
-  version: '0.2.0',
+  version: '0.3.0',
   group: 'core',
   icon: 'bell',
   locked: true,
@@ -14,5 +14,6 @@ export default defineModule<PlatformContext>({
   dependsOn: ['core.auth'],
   pages: 0,
   permissions: [],
+  events: { publishes: [], subscribes: ['auth.account.deleted'] },
   routes: notificationsRoutes,
 });

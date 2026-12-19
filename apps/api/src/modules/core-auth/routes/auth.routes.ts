@@ -2,6 +2,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import {
+  AccountDeletionSchema,
   AuthUserSchema,
   ChangePasswordSchema,
   GoogleSignInSchema,
@@ -33,6 +34,7 @@ import {
   REFRESH_COOKIE,
   type Issued,
 } from '../services/auth.service.js';
+import { accountDeletion } from '../services/delete-account.js';
 import { createSenders } from '../services/senders/index.js';
 import { mobileAuthRoutes } from './mobile-auth.routes.js';
 
@@ -356,6 +358,34 @@ export async function authRoutes(app: FastifyInstance, ctx: PlatformContext) {
       },
     },
     async (req) => auth.updatePrefs(req.principal!.userId, req.body, auditMeta(req)),
+  );
+
+  const deletion = accountDeletion(ctx);
+  r.get(
+    '/me/account',
+    {
+      onRequest: [ctx.guards.authenticate],
+      schema: {
+        tags: ['auth'],
+        summary: 'Whether I can delete my account here, and whether I must sign in again first',
+        response: { 200: AccountDeletionSchema },
+      },
+    },
+    (req) => deletion.look(req.principal!.userId, req.principal!.sessionId),
+  );
+
+  r.delete(
+    '/me/account',
+    {
+      onRequest: [ctx.guards.authenticate],
+      config: { rateLimit },
+      schema: {
+        tags: ['auth'],
+        summary: 'Parent: delete my account (the child’s record stays with the school)',
+        response: { 200: OkSchema },
+      },
+    },
+    (req) => deletion.remove(req.principal!.userId, req.principal!.sessionId, auditMeta(req)),
   );
 
   r.post(

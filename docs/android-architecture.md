@@ -49,4 +49,4 @@ A build without `google-services.json` works without notifications (`PhonePlugin
 
 ## Not built yet
 
-Account deletion, a QR code for schools to print, the console's screen for app versions, the signed release. Online payments haven't been tried in the app, and notifications not yet with a real Firebase project.
+A QR code for schools to print, and the first signed release. Online payments haven't been tried in the app, and notifications not yet with a real Firebase project.

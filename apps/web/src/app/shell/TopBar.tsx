@@ -1,5 +1,6 @@
 import { Popover } from 'radix-ui';
-import { KeyRound, LogOut, Menu, Moon, Search, ShieldCheck, Sun } from 'lucide-react';
+import { KeyRound, LogOut, Menu, Moon, Search, ShieldCheck, Sun, UserX } from 'lucide-react';
+import { Link } from '@tanstack/react-router';
 import { useState } from 'react';
 import {
   Avatar,
@@ -151,7 +152,14 @@ export function TopBar({ user, live, onMenu, onPalette, onSignOut }: Props) {
                 >
                   <ShieldCheck className="size-4" /> Two-step sign-in
                 </button>
-              ) : null}
+              ) : (
+                <Link
+                  to="/delete-account"
+                  className="flex h-9 items-center gap-2 rounded-[var(--radius-input)] px-3 text-muted hover:bg-surface-2 hover:text-text"
+                >
+                  <UserX className="size-4" /> {t('Delete account')}
+                </Link>
+              )}
               <button
                 type="button"
                 onClick={onSignOut}

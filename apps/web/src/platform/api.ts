@@ -193,6 +193,21 @@ export function useRemoveService(schoolId?: string) {
   });
 }
 
+const APP_VERSION = ['platform', 'app-version'] as const;
+export const useAppVersion = () =>
+  useQuery({
+    queryKey: APP_VERSION,
+    queryFn: () => unwrap(client.GET('/api/v1/platform/app-version')),
+  });
+export function useSaveAppVersion() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: { latest: string; minimum: string; storeUrl: string }) =>
+      unwrap(client.PUT('/api/v1/platform/app-version', { body })),
+    onSuccess: (data) => qc.setQueryData(APP_VERSION, data),
+  });
+}
+
 export function useTestService(schoolId?: string) {
   return useMutation({
     mutationFn: ({ kind, to }: { kind: 'email' | 'sms' | 'push'; to?: string }) =>

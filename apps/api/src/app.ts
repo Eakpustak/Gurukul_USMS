@@ -68,7 +68,9 @@ export async function buildApp({
       const incoming = req.headers['x-request-id'];
       return typeof incoming === 'string' && /^[\w-]{8,64}$/.test(incoming) ? incoming : uuidv7();
     },
-    trustProxy: true,
+    // Our own proxies (nginx, Docker) sit on private addresses. What else X-Forwarded-For says was
+    // typed by the caller, and believing it would let them dodge the sign-in limits.
+    trustProxy: ['loopback', 'linklocal', 'uniquelocal'],
     bodyLimit: 1_048_576,
   });
   app.setValidatorCompiler(validatorCompiler);
@@ -101,6 +103,8 @@ export async function buildApp({
   });
   app.addHook('onSend', async (req, reply) => {
     reply.header('x-request-id', req.id);
+    // Personal data isn't kept in a browser's or phone's cache; files and streams say their own.
+    if (!reply.hasHeader('cache-control')) reply.header('cache-control', 'no-store');
   });
 
   // Tenant scope (ADR-020): every request runs in a school context that starts empty (sees no

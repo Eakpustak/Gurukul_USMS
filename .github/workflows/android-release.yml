@@ -1,0 +1,125 @@
+name: Android release
+# Builds the signed bundle for Google Play. By hand, from main, and only after someone approves.
+# It uploads nothing to Google: a person does that in Play Console (docs/android-release.md).
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'The version to release, exactly as in version.properties, e.g. 1.0.0'
+        required: true
+        type: string
+      without_notifications:
+        description: "Build it even though Firebase isn't set up"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-release
+  cancel-in-progress: false
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      tag: ${{ steps.read.outputs.tag }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with: { fetch-depth: 0, persist-credentials: false }
+      - id: read
+        env:
+          WANTED: ${{ inputs.version }}
+        run: |
+          [ "$GITHUB_REF" = refs/heads/main ] || { echo "::error::Releases are built from main only."; exit 1; }
+          name=$(sed -n 's/^VERSION_NAME=//p' apps/web/android/version.properties)
+          code=$(sed -n 's/^VERSION_CODE=//p' apps/web/android/version.properties)
+          [[ $name =~ ^[0-9]+\.[0-9]+\.[0-9]+$ && $code =~ ^[1-9][0-9]*$ ]] || { echo "::error::version.properties isn't right."; exit 1; }
+          [ "$name" = "$WANTED" ] || { echo "::error::main has version $name, not the one typed."; exit 1; }
+          last=$(git tag -l 'android-v*' | sed -n 's/.*+//p' | sort -n | tail -1)
+          [ "$code" -gt "${last:-0}" ] || { echo "::error::VERSION_CODE must be higher than ${last}, the last one released."; exit 1; }
+          echo "tag=android-v$name+$code" >> "$GITHUB_OUTPUT"
+
+  tests:
+    needs: version
+    uses: ./.github/workflows/ci.yml
+
+  bundle:
+    needs: [version, tests]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # Holds the signing key, and waits here until a reviewer approves.
+    environment: android-release
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with: { persist-credentials: false }
+      - name: Everything needed is there
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          ANDROID_UPLOAD_CERT_SHA256: ${{ vars.ANDROID_UPLOAD_CERT_SHA256 }}
+          FIREBASE: ${{ secrets.GOOGLE_SERVICES_JSON }}
+          WITHOUT: ${{ inputs.without_notifications }}
+        run: |
+          ok=1
+          for n in ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD ANDROID_UPLOAD_CERT_SHA256; do
+            [ -n "${!n}" ] || { echo "::error::$n isn't set (docs/android-release.md)."; ok=0; }
+          done
+          if [ -n "$FIREBASE" ]; then
+            printf '%s' "$FIREBASE" > apps/web/android/app/google-services.json
+          elif [ "$WITHOUT" != true ]; then
+            echo "::error::GOOGLE_SERVICES_JSON isn't set: the app would have no notifications."; ok=0
+          fi
+          [ $ok = 1 ]
+      # No caches: what is signed is built from this commit and the locked packages only.
+      - uses: pnpm/action-setup@f40ffcd9367d9f12939873eb1018b921a783ffaa # v4
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with: { node-version: 24, package-manager-cache: false }
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with: { distribution: temurin, java-version: 21 }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @usms/web build:app
+      - name: The Android project is up to date with the packages
+        run: git diff --exit-code apps/web/android
+      - name: Signed bundle
+        working-directory: apps/web/android
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          GURUKUL_KEYSTORE: ${{ runner.temp }}/upload.jks
+          GURUKUL_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          GURUKUL_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          GURUKUL_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          trap 'rm -f "$GURUKUL_KEYSTORE"' EXIT
+          (umask 077; base64 -d <<<"$KEYSTORE" > "$GURUKUL_KEYSTORE")
+          ./gradlew --no-daemon :app:bundleRelease
+      - name: Signed with our key
+        working-directory: apps/web/android
+        env:
+          CERT: ${{ vars.ANDROID_UPLOAD_CERT_SHA256 }}
+        run: ./check-bundle.sh app/build/outputs/bundle/release/app-release.aab "$CERT"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ needs.version.outputs.tag }}
+          path: |
+            apps/web/android/app/build/outputs/bundle/release/app-release.aab
+            apps/web/android/app/build/outputs/mapping/release/mapping.txt
+          if-no-files-found: error
+          retention-days: 90
+
+  # Remembers which commit each version was built from, and keeps a VERSION_CODE from being reused.
+  tag:
+    needs: [version, bundle]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.version.outputs.tag }}
+        run: gh api "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/$TAG" -f sha="$GITHUB_SHA" --silent

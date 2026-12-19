@@ -14,6 +14,10 @@ export const notificationsRepo = {
     });
   },
 
+  async eraseInbox(db: Q, userId: string) {
+    await db.notification.deleteMany({ where: { userId } });
+  },
+
   find(db: Q, userId: string, id: string) {
     return db.notification.findFirst({
       where: { id, userId },

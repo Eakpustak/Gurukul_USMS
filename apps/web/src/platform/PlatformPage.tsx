@@ -48,6 +48,7 @@ import {
   toast,
 } from '@usms/ui';
 import { ApiError } from '../lib/api';
+import { AppVersionCard } from './AppVersionCard';
 import { BillingCatalogue, SchoolPlanDialog } from './BillingPanel';
 import { SchoolColoursDialog } from './SchoolColoursDialog';
 import { ServicesPanel } from './ServicesPanel';
@@ -430,6 +431,7 @@ function Console() {
             </p>
           </div>
           <ServicesPanel />
+          <AppVersionCard />
         </section>
       ) : tab === 'billing' ? (
         <BillingCatalogue />
@@ -1147,6 +1149,7 @@ const ACTION: Record<string, string> = {
   'platform.school.light': 'Changed a school’s light background',
   'platform.school.languages': 'Changed a school’s parent app languages',
   'platform.school.reactivate': 'Reactivated a school',
+  'platform.app-version': 'Changed the Android app versions',
   'platform.billing.product.create': 'Added a package or add-on',
   'platform.billing.product.update': 'Changed a package or add-on',
   'platform.billing.plan.save': 'Saved a billing plan',

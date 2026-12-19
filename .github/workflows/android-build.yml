@@ -68,6 +68,21 @@ jobs:
         if: ${{ !cancelled() && steps.app.outcome == 'success' }}
         working-directory: apps/web/android
         run: ./gradlew --no-daemon :app:assembleRelease
+      # The way android-release.yml signs, tried with a key that is made here and thrown away.
+      - name: Signing for Google Play works
+        if: ${{ !cancelled() && steps.app.outcome == 'success' }}
+        working-directory: apps/web/android
+        env:
+          GURUKUL_KEYSTORE: ${{ runner.temp }}/throwaway.jks
+          GURUKUL_KEYSTORE_PASSWORD: throwaway
+          GURUKUL_KEY_ALIAS: upload
+          GURUKUL_KEY_PASSWORD: throwaway
+        run: |
+          keytool -genkeypair -keystore "$GURUKUL_KEYSTORE" -alias upload -keyalg RSA -keysize 2048 \
+            -validity 1 -storepass throwaway -keypass throwaway -dname "CN=Throwaway" 2>/dev/null
+          cert=$(keytool -list -v -keystore "$GURUKUL_KEYSTORE" -storepass throwaway | sed -n 's/.*SHA256: //p' | head -1)
+          ./gradlew --no-daemon :app:bundleRelease
+          ./check-bundle.sh app/build/outputs/bundle/release/app-release.aab "$cert"
 
       - name: Let the emulator use the machine's speed-up
         if: ${{ !cancelled() && steps.app.outcome == 'success' }}
