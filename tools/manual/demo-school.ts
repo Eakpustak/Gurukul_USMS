@@ -2444,12 +2444,12 @@ export async function seedDemoSchool(databaseUrl: string, filesDir: string) {
         body: 'We keep your child’s details to teach them, keep them safe and reach you about school. Only staff who need them can see them. We never sell them or use them for advertising.',
         purposes: [
           {
-            key: '0b9a6f0e-6f0c-4c52-9f39-0a8a5d1c0001',
+            key: randomUUID(),
             title: 'Photos on the school website',
             detail: 'Photos of school events in which your child can be seen.',
           },
           {
-            key: '0b9a6f0e-6f0c-4c52-9f39-0a8a5d1c0002',
+            key: randomUUID(),
             title: 'Photos in the school magazine',
             detail: 'Printed photos of class work, sports and annual day.',
           },

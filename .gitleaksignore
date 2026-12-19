@@ -3,3 +3,6 @@
 49cd44136cd518bc160010b33ece7c20cd5c2c88:apps/api/test/fees-online.test.ts:generic-api-key:30
 2c9a6e7a65ecfa799c9d6992459b8348f4b0ad79:apps/api/test/fees-online-gateways.test.ts:generic-api-key:28
 e9c5b2ffee733d2164644edabfe4f0f398d835f0:apps/api/test/admissions.test.ts:generic-api-key:1033
+# Made-up IDs of demo privacy purposes for the user manual, not keys.
+8b15a078180a97373d811fe84792b113fa96ee74:tools/manual/demo-school.ts:generic-api-key:2447
+8b15a078180a97373d811fe84792b113fa96ee74:tools/manual/demo-school.ts:generic-api-key:2452
