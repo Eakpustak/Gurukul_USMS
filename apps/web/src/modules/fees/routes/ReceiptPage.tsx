@@ -4,7 +4,7 @@ import type { UseQueryResult } from '@tanstack/react-query';
 import { GATEWAY_LABEL, PAYMENT_MODE_LABEL, formatPaise, type FeeReceipt } from '@usms/shared';
 import { Button, ErrorState, Skeleton } from '@usms/ui';
 import { ApiError } from '../../../lib/api';
-import { SchoolLogo } from '../../../lib/SchoolLogo';
+import { Letterhead } from '../../../lib/SchoolLogo';
 import { formatDate, formatIst } from '../../../lib/format';
 import { useReceipt } from '../api';
 import { printPage } from '../../../lib/documents';
@@ -68,13 +68,12 @@ export function ReceiptView({
           </span>
         ) : null}
 
-        <header className="flex flex-col items-center gap-0.5 border-b border-border pb-4 text-center">
-          <SchoolLogo className="mb-1" />
+        <Letterhead className="border-b border-border">
           <h1 className="text-xl font-semibold">{r.school.name}</h1>
           {r.school.address ? <p className="text-sm text-muted">{r.school.address}</p> : null}
           {r.school.phone ? <p className="text-sm text-muted">Phone {r.school.phone}</p> : null}
           <p className="mt-2 text-sm font-medium uppercase tracking-wider">Fee receipt</p>
-        </header>
+        </Letterhead>
 
         <dl className="grid grid-cols-2 gap-x-6 gap-y-2 py-4 text-sm sm:grid-cols-[auto_1fr_auto_1fr]">
           <dt className="text-muted">Receipt no.</dt>

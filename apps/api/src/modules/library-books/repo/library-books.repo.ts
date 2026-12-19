@@ -1,4 +1,5 @@
 import type { Db, Prisma } from '../../../platform/db/index.js';
+import { isbnForms, normaliseIsbn } from '@usms/shared';
 import { tenant } from '../../../platform/tenant.js';
 
 type Q = Db | Prisma.TransactionClient;
@@ -17,6 +18,8 @@ export const libraryBooksRepo = {
     ];
     const isbn = q.replace(/[\s-]/g, '').toUpperCase();
     if (/^\d{5,12}[\dX]?$/.test(isbn)) or.push({ isbn: { contains: isbn } });
+    const full = normaliseIsbn(q);
+    if (full) or.push({ isbn: { in: isbnForms(full) } });
     const n = Number(q.replace(/^#/, ''));
     if (Number.isInteger(n) && n > 0 && n <= 9_999_999)
       or.push({ copies: { some: { accessionNo: n } } });
@@ -122,6 +125,31 @@ export const libraryBooksRepo = {
   },
   copyByAccession(db: Q, accessionNo: number) {
     return db.libraryBookCopy.findFirst({ where: { accessionNo }, include: { title: true } });
+  },
+  /** Copies in stock of the book with this ISBN, in either of its lengths. */
+  copiesByIsbn(db: Q, isbn: string) {
+    return db.libraryBookCopy.findMany({
+      where: { status: { in: IN_STOCK }, title: { isbn: { in: isbnForms(isbn) } } },
+      include: { title: true },
+      orderBy: { accessionNo: 'asc' },
+    });
+  },
+  labels(
+    db: Q,
+    f: { from?: number; to?: number; titleId?: string; noIsbn: boolean },
+    take: number,
+  ) {
+    return db.libraryBookCopy.findMany({
+      where: {
+        status: { in: IN_STOCK },
+        accessionNo: { gte: f.from, lte: f.to },
+        titleId: f.titleId,
+        ...(f.noIsbn ? { title: { isbn: null } } : {}),
+      },
+      select: { accessionNo: true, title: { select: { title: true } } },
+      orderBy: { accessionNo: 'asc' },
+      take,
+    });
   },
   loan(db: Q, id: string) {
     return db.libraryLoan.findUnique({ where: { id }, include: loanInclude });

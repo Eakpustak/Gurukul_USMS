@@ -1,6 +1,7 @@
 import {
   LIBRARY_BOOKS_PERMISSIONS as P,
   LIBRARY_DEFAULT_SETTINGS,
+  normaliseIsbn,
   todayIst,
   type LibraryBorrower,
   type LibraryBorrowerCard,
@@ -138,6 +139,34 @@ export function loansService(ctx: PlatformContext) {
   }
 
   const feesOn = () => ctx.registry.isEnabled('fees');
+
+  type FoundCopy = NonNullable<Awaited<ReturnType<typeof repo.copyByAccession>>>;
+  /** Copies as the desk shows them, each with its open loan. */
+  async function found(copies: FoundCopy[]): Promise<LibraryCopyLookup[]> {
+    const open = await repo.openLoansOfCopies(
+      ctx.db,
+      copies.map((c) => c.id),
+    );
+    const loans = new Map((await views(open)).map((l) => [l.copy.id, l]));
+    return copies.map((c) => {
+      const loan = loans.get(c.id) ?? null;
+      return {
+        copy: copyView(
+          c,
+          loan
+            ? {
+                id: loan.id,
+                borrower: loan.borrower.name,
+                dueOn: loan.dueOn,
+                overdue: loan.daysLate > 0,
+              }
+            : null,
+        ),
+        book: { id: c.title.id, title: c.title.title, authors: c.title.authors },
+        loan,
+      };
+    });
+  }
 
   const svc = {
     /** The loan rules as they stand (defaults until the principal saves them). */
@@ -462,23 +491,15 @@ export function loansService(ctx: PlatformContext) {
     async lookup(accessionNo: number): Promise<LibraryCopyLookup> {
       const c = await repo.copyByAccession(ctx.db, accessionNo);
       if (!c) throw errors.notFound(`Copy ${accessionNo}`);
-      const open = await repo.openLoanOfCopy(ctx.db, c.id);
-      const loan = open ? (await views([open]))[0]! : null;
-      return {
-        copy: copyView(
-          c,
-          loan
-            ? {
-                id: loan.id,
-                borrower: loan.borrower.name,
-                dueOn: loan.dueOn,
-                overdue: loan.daysLate > 0,
-              }
-            : null,
-        ),
-        book: { id: c.title.id, title: c.title.title, authors: c.title.authors },
-        loan,
-      };
+      return (await found([c]))[0]!;
+    },
+
+    /** The desk: the book's own barcode names the book, so every copy in stock comes back. */
+    async lookupIsbn(raw: string): Promise<{ data: LibraryCopyLookup[] }> {
+      const isbn = normaliseIsbn(raw);
+      const copies = isbn ? await repo.copiesByIsbn(ctx.db, isbn) : [];
+      if (!copies.length) throw errors.notFound(`A book with ISBN ${raw}`);
+      return { data: await found(copies) };
     },
 
     /** Who has each of these copies (for the book page), keyed by copy id. */

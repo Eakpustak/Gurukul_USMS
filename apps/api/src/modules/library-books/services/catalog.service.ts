@@ -1,7 +1,9 @@
 import {
   LIBRARY_BOOKS_PERMISSIONS as P,
+  LIBRARY_LABELS_MAX,
   type LibraryCopiesInputSchema,
   type LibraryCopyUpdateSchema,
+  type LibraryLabelsQuerySchema,
   type LibraryReasonSchema,
   type LibraryTitle,
   type LibraryTitleCreateSchema,
@@ -220,6 +222,21 @@ export function catalogService(ctx: PlatformContext) {
         });
       });
       return svc.get(who, titleId);
+    },
+
+    /** Copies to print barcode labels for, in the order of their numbers. */
+    async labels(q: z.output<typeof LibraryLabelsQuerySchema>) {
+      const rows = await repo.labels(
+        ctx.db,
+        { from: q.from, to: q.to, titleId: q.titleId, noIsbn: q.noIsbn === '1' },
+        LIBRARY_LABELS_MAX + 1,
+      );
+      return {
+        data: rows
+          .slice(0, LIBRARY_LABELS_MAX)
+          .map((c) => ({ accessionNo: c.accessionNo, title: c.title.title })),
+        more: rows.length > LIBRARY_LABELS_MAX,
+      };
     },
 
     async updateCopy(

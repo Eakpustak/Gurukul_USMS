@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react';
 import { CERTIFICATE_TYPE_LABEL, formatPaise, todayIst } from '@usms/shared';
 import { Button, ErrorState, Skeleton } from '@usms/ui';
 import { ApiError } from '../../../lib/api';
-import { SchoolLogo } from '../../../lib/SchoolLogo';
+import { Letterhead } from '../../../lib/SchoolLogo';
 import { formatDate } from '../../../lib/format';
 import { useCertificate } from '../api';
 import { certificateText, tcRows } from '../wording';
@@ -101,8 +101,7 @@ export default function CertificatePrintPage() {
             DUPLICATE
           </span>
         ) : null}
-        <header className="flex flex-col items-center gap-0.5 border-b-2 border-neutral-800 pb-4 text-center">
-          <SchoolLogo className={tc ? 'mb-1 size-16' : 'mb-1 size-20'} />
+        <Letterhead logo={tc ? 'size-16' : 'size-20'} className="border-b-2 border-neutral-800">
           <h1 className="text-2xl font-semibold">{s.name}</h1>
           {s.address ? <p className="text-sm">{s.address}</p> : null}
           <p className="text-xs text-neutral-600">
@@ -114,7 +113,7 @@ export default function CertificatePrintPage() {
               .filter(Boolean)
               .join(' · ')}
           </p>
-        </header>
+        </Letterhead>
 
         <div className="mt-4 flex justify-between text-sm">
           <span>

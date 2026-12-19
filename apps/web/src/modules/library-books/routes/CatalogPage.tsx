@@ -1,5 +1,5 @@
 import { Link, useNavigate, useSearch } from '@tanstack/react-router';
-import { BookCopy, Plus, Search, Settings2, Upload } from 'lucide-react';
+import { BookCopy, Plus, Search, Settings2, Upload, Tags } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Button, Card, EmptyState, ErrorState, Input, Skeleton } from '@usms/ui';
 import { ApiError } from '../../../lib/api';
@@ -7,6 +7,8 @@ import { useCan } from '../../../lib/bootstrap';
 import { useBookTitles } from '../api';
 import { AddBookDialog, LoanRulesDialog } from '../BookDialogs';
 import { LibraryTabs } from './LibraryTabs';
+
+const LABELS: string = '/library-books/labels';
 
 /** The catalogue: search books, see copies on the shelf, add a book (slice 1). */
 const IMPORT: string = '/library-books/import';
@@ -46,10 +48,17 @@ export default function CatalogPage() {
               : 'The school library’s books and copies.'}
           </p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <Button variant="outline" onClick={() => setRules(true)}>
             <Settings2 aria-hidden /> Loan rules
           </Button>
+          {d?.canManage ? (
+            <Button asChild variant="outline">
+              <Link to={LABELS}>
+                <Tags aria-hidden /> Labels
+              </Link>
+            </Button>
+          ) : null}
           {d?.canManage && canImport ? (
             <Button asChild variant="outline">
               <Link to={IMPORT}>

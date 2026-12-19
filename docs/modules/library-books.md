@@ -96,6 +96,8 @@ All: school_id + RLS, `DELETE` revoked. Accession numbers are given out under a 
 | `GET /api/v1/library-books/borrowers?q=`                 | `library-books:loan:read`                                      | Students (up to 8) then staff (up to 5) by name, admission no. or employee code                                                                                                                        |
 | `GET /api/v1/library-books/borrowers/:kind/:id`          | `library-books:loan:read`                                      | `{ name, detail, active, limit, days, loans[] (out, then last 10 returned), blocked }`                                                                                                                 |
 | `GET /api/v1/library-books/copies/by-accession/:no`      | `library-books:loan:read`                                      | `{ copy, book, loan }`                                                                                                                                                                                 |
+| `GET /api/v1/library-books/copies/by-isbn/:isbn`         | `library-books:loan:read`                                      | `{ data: [{ copy, book, loan }] }`, every copy in stock; 404 when there is none                                                                                                                        |
+| `GET /api/v1/library-books/copies/labels`                | `library-books:catalog:manage`                                 | `?from&to&titleId&noIsbn=1` → `{ data: [{ accessionNo, title }], more }`, 500 at most                                                                                                                  |
 | `GET /api/v1/library-books/loans?view=`                  | `library-books:loan:read`                                      | `out` (due first) · `overdue` · `returned` (latest first); paged; `counts: { out, overdue }`                                                                                                           |
 | `POST /api/v1/library-books/loans`                       | `library-books:loan:manage`                                    | `{ borrower: { kind, id }, accessionNo }` → 201; 409 `blocked` (limit, overdue, left), `issued` (names the borrower), `lost` / `withdrawn`; 404 unknown number                                         |
 | `POST /api/v1/library-books/loans/:id/return` · `/renew` | `library-books:loan:manage`                                    | Return today, body `{ waiveFine? }` (needs `fine:waive`; the fine goes on the ledger otherwise; 409 `returned`); renew from today (409 `overdue`, `renewals`)                                          |
@@ -183,8 +185,16 @@ Decided 2026-12-14 for slices 3–5 (within (2)–(3)):
 17. Parents see books out and those back in the last 60 days, with fines; reminders go in the app on the first day late and weekly after (SMS later with communication).
 18. The import makes books from rows by ISBN, else title + author, and adds to existing books the same way; old copies come in with source _other_.
 
+**Barcodes (issue #52), choices made while building 2026-12-19:**
+
+19. A scan goes into the same box as a typed number: up to 7 digits is our accession number, 10 or 13 an ISBN. USB and Bluetooth scanners work as keyboards; the Android app can also use the camera.
+20. **The book's own barcode names the book, not the copy.** With one copy in stock it is issued straight away. With more, the desk asks for the number written in the book, and never guesses. On return it lists who has each copy.
+21. **Our labels** are Code 128 with the accession number, for any copy in stock, on A4 sticker sheets of 65 or 24. Printing can be limited to books without an ISBN, to a range of numbers or to one book.
+22. An ISBN matches in both its lengths, because older title pages have 10 digits and barcodes 13.
+
 ## 14. Changelog
 
+- 0.6.0 — barcodes: scanning at the issue desk, labels to print (issue #52).
 - 0.5.0 — slices 3–5: late fines on the fee ledger with waivers, lost / damaged copies charged at their price, parent card, overdue reminders, register import through Data tools.
 - 0.2.0 — slice 2: loan rules, issue desk, returns, renewals, books out and overdue lists.
 - 0.1.0 — slice 1: catalogue of books and copies with accession numbers, withdraw / put back, search, Librarian role.

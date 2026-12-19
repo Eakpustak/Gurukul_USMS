@@ -1,5 +1,5 @@
 import { Link, useParams } from '@tanstack/react-router';
-import { ArrowLeft, Pencil, Plus, RotateCcw, Trash2 } from 'lucide-react';
+import { ArrowLeft, Pencil, Plus, RotateCcw, Trash2, Tags } from 'lucide-react';
 import { useState } from 'react';
 import {
   LIBRARY_COPY_SOURCE_LABEL,
@@ -13,6 +13,8 @@ import { ApiError } from '../../../lib/api';
 import { formatDate } from '../../../lib/format';
 import { useBookActions, useBookTitle, useBookTitles } from '../api';
 import { AddCopiesDialog, EditBookDialog, EditCopyDialog, WithdrawDialog } from '../BookDialogs';
+
+const LABELS: string = '/library-books/labels';
 
 const TONE: Record<LibraryCopyStatus, 'success' | 'outline' | 'warning' | 'danger'> = {
   available: 'success',
@@ -74,7 +76,12 @@ export default function BookPage() {
           </p>
         </div>
         {b.canManage ? (
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
+            <Button asChild variant="outline">
+              <Link to={LABELS} search={{ title: b.id } as never}>
+                <Tags aria-hidden /> Labels
+              </Link>
+            </Button>
             <Button variant="outline" onClick={() => setDialog({ kind: 'edit' })}>
               <Pencil aria-hidden /> Change details
             </Button>

@@ -67,6 +67,30 @@ export function normaliseIsbn(raw: string): string | null {
   return null;
 }
 
+/**
+ * The same book's ISBN in both lengths: the barcode always has 13 digits, the catalogue may have
+ * the 10 from an older title page. Only 978 numbers have a short form.
+ */
+export function isbnForms(isbn: string): string[] {
+  if (isbn.length === 10) {
+    const body = `978${isbn.slice(0, 9)}`;
+    const sum = [...body].reduce((a, c, i) => a + Number(c) * (i % 2 ? 3 : 1), 0);
+    return [isbn, `${body}${(10 - (sum % 10)) % 10}`];
+  }
+  if (!isbn.startsWith('978')) return [isbn];
+  const body = isbn.slice(3, 12);
+  const check = (11 - ([...body].reduce((a, c, i) => a + Number(c) * (10 - i), 0) % 11)) % 11;
+  return [isbn, `${body}${check === 10 ? 'X' : check}`];
+}
+
+/** What a scanner or a person put in the desk's box: our copy's number, or the book's own ISBN. */
+export function readBookCode(raw: string): { accessionNo: number } | { isbn: string } | null {
+  const s = raw.replace(/[\s-]/g, '');
+  if (/^\d{1,7}$/.test(s)) return Number(s) ? { accessionNo: Number(s) } : null;
+  const isbn = normaliseIsbn(s);
+  return isbn ? { isbn } : null;
+}
+
 const Isbn = z
   .string()
   .trim()
@@ -339,6 +363,25 @@ export const LibraryCopyLookupSchema = z.object({
   loan: LibraryLoanSchema.nullable(),
 });
 export type LibraryCopyLookup = z.infer<typeof LibraryCopyLookupSchema>;
+
+/** Every copy in stock of the book with this ISBN (a scan of its own barcode). */
+export const LibraryIsbnLookupSchema = z.object({ data: z.array(LibraryCopyLookupSchema) });
+
+/** Barcode labels to stick on copies: the accession number, so a scan types it. */
+export const LIBRARY_LABELS_MAX = 500;
+const LabelNo = z.coerce.number().int().min(1).max(ACCESSION_MAX).optional();
+export const LibraryLabelsQuerySchema = z.object({
+  from: LabelNo,
+  to: LabelNo,
+  titleId: z.uuid().optional(),
+  /** Only books without an ISBN, which have no barcode of their own. */
+  noIsbn: z.enum(['1']).optional(),
+});
+export const LibraryLabelsSchema = z.object({
+  data: z.array(z.object({ accessionNo: z.number().int(), title: z.string() })),
+  /** More copies match than fit in one go. */
+  more: z.boolean(),
+});
 
 // ---------- Slices 3–4: fines, lost and damaged copies ----------
 
