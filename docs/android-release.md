@@ -80,7 +80,7 @@ The workflow tags the commit `android-v<name>+<code>` and refuses a `VERSION_COD
 
 ## Update notices
 
-The app asks the server for the newest and the oldest allowed version. Set them only **after** the release is at 100 %, or people are told to get an update they can't find. `PUT /platform/app-version` (operator sign-in) sets them; the console has no screen for it yet. Raise the oldest allowed version only when an old app would do harm, because it locks people out until they update.
+The app asks the server for the newest and the oldest allowed version. Set them only **after** the release is at 100 %, or people are told to get an update they can't find. In EakPustak's console: Services → Android app versions. Raise the oldest allowed version only when an old app would do harm, because it locks people out until they update.
 
 ## No updates past Google
 

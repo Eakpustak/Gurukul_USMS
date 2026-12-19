@@ -31,6 +31,7 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 
 ### Added
 
+- **Android app versions in the console** (Services): the newest version, which older apps offer as an update, and the oldest allowed one, which stops older apps. Raising that asks once more.
 - **Release workflow for the Android app** (ADR-030), not run yet. GitHub builds the signed bundle for Google Play by hand, from `main`, after all tests and a person's approval; nothing is sent to Google. With guides for releasing, Google Play's checklist and the server side.
 - **Parents can delete their own account** (ADR-030), from the account menu or at `/delete-account`, on the website and in the app. They sign in again first. Their sign-in, notifications and devices go; the child's school record stays. Staff ask the school.
 - **Notifications on the phone** for the Android app (ADR-030), not released yet. The phone shows the school's name and that something is new, never a name or detail; a tap opens it. They stop when the person signs out, at once. EakPustak sets up Firebase once in the console (Services → Phone notifications); until then nothing is sent. Migration `push_notifications` adds two tables and lets the console keep Firebase's key.
