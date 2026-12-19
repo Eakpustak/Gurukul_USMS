@@ -47,8 +47,10 @@ describe('core.rbac', () => {
       (await t.app.inject({ method: 'GET', url: '/api/v1/roles', headers: bearer(teacher) }))
         .statusCode,
     ).toBe(200);
+    // The newest: other test files change this role's permissions too.
     const audit = await t.db.auditLog.findFirst({
       where: { action: 'rbac.role.permissions.update', entityId: id },
+      orderBy: [{ at: 'desc' }, { id: 'desc' }],
     });
     expect(audit?.after).toEqual([{ permission: 'rbac:role:read', scope: 'all' }]);
     // reset
