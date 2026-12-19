@@ -4,6 +4,7 @@ import { Dialog as RDialog } from 'radix-ui';
 import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
 import { cn, Dialog, DialogContent, ErrorState, Kbd, useTheme } from '@usms/ui';
 import { TWO_STEP_SKIP, useAuth } from '../../lib/auth';
+import { useLeaveWhenSignedOut } from './leave';
 import { useBootstrap, hasPermission } from '../../lib/bootstrap';
 import { iconFor } from '../../lib/icons';
 import { rememberColours, rememberLight, themeColours } from '../../lib/school-colours';
@@ -26,6 +27,7 @@ const COLLAPSE_KEY = 'usms.sidebar.collapsed';
 
 export function AppShell() {
   const { user, signOut } = useAuth();
+  useLeaveWhenSignedOut();
   const boot = useBootstrap();
   const live = useLiveUpdates();
   const lang = useLanguage(languageOf(boot.data));
