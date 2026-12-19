@@ -6,6 +6,7 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 
 ### Fixed
 
+- **The payroll run test failed on some CI runs.** It compared the two `payroll.run.pay` audit entries in order but read them without a sort, so Postgres could return them either way round. It now sorts by time; payroll itself was never affected.
 - **The Phase 4 exit test failed on some days.** Its PDF text reader (`apps/api/test/pdf-text.ts`) found the end of each compressed stream by searching for `endstream`, and swallowed the stream's last byte when that byte was a line break. Whether that happens depends on the PDF's bytes, which include the date, so the report-card check failed on some days without any code change. The reader now takes each stream's `/Length`; test `pdf-text.test.ts`. The app's PDFs were never affected.
 - **The Homework page failed when no academic year was set up** (`GET /homework/options` answered 409; caught by the module toggle contract test). It now returns no sections, and the page shows its empty state.
 - **Saving the SMTP password in the console failed on a new server** ("SECRETS_KEY isn't set on the server"). `deploy/.env.production.example` didn't list `SECRETS_KEY`, which production needs to store passwords and keys; it does now. Existing servers: add it to `/opt/usms/.env` and recreate the api container (`docs/DEPLOY-OCI.md`).

@@ -418,6 +418,7 @@ describe('payroll — paying (slice 4)', () => {
     expect(p.run.status).toBe('paid');
     const audit = await t.db.auditLog.findMany({
       where: { action: 'payroll.run.pay', entityId: v.run.id, at: { gte: SINCE } },
+      orderBy: { at: 'asc' },
     });
     expect(audit.map((a) => (a.after as { monthPaid: boolean }).monthPaid)).toEqual([false, true]);
   });
