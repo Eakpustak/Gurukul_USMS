@@ -58,7 +58,7 @@ export function TopBar({ user, live, onMenu, onPalette, onSignOut }: Props) {
         size="icon"
         className="lg:hidden"
         onClick={onMenu}
-        aria-label="Open navigation"
+        aria-label={t('Open navigation')}
       >
         <Menu />
       </Button>
@@ -69,7 +69,7 @@ export function TopBar({ user, live, onMenu, onPalette, onSignOut }: Props) {
         className="flex h-9 min-w-0 flex-1 items-center gap-2.5 rounded-[var(--radius-input)] border border-border bg-surface-1 px-3 text-sm text-muted transition-colors hover:border-border-strong hover:text-text sm:max-w-sm"
       >
         <Search className="size-4 shrink-0" aria-hidden />
-        <span className="truncate">Search or jump to…</span>
+        <span className="truncate">{t('Search or jump to…')}</span>
         <span className="ml-auto hidden items-center gap-1 sm:flex">
           <Kbd>⌘</Kbd>
           <Kbd>K</Kbd>
@@ -98,7 +98,9 @@ export function TopBar({ user, live, onMenu, onPalette, onSignOut }: Props) {
             variant="ghost"
             size="icon"
             onClick={() => setPref(resolved === 'dark' ? 'light' : 'dark')}
-            aria-label={resolved === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
+            aria-label={
+              resolved === 'dark' ? t('Switch to light theme') : t('Switch to dark theme')
+            }
           >
             {resolved === 'dark' ? <Sun /> : <Moon />}
           </Button>
@@ -111,7 +113,7 @@ export function TopBar({ user, live, onMenu, onPalette, onSignOut }: Props) {
             <button
               type="button"
               className="ml-1 grid size-9 place-items-center rounded-full transition-opacity hover:opacity-80"
-              aria-label="Account"
+              aria-label={t('Account')}
             >
               <Avatar name={user.name} />
             </button>

@@ -1,3 +1,4 @@
+import { t } from '../../lib/i18n';
 import { Link } from '@tanstack/react-router';
 import { PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 import { cn, Kbd, Logo, Tooltip } from '@usms/ui';
@@ -38,9 +39,9 @@ function Item({
     >
       <Icon className="size-4 shrink-0" strokeWidth={1.75} />
       {collapsed ? (
-        <span className="sr-only">{item.label}</span>
+        <span className="sr-only">{t(item.label)}</span>
       ) : (
-        <span className="truncate">{item.label}</span>
+        <span className="truncate">{t(item.label)}</span>
       )}
     </Link>
   );
@@ -49,7 +50,7 @@ function Item({
       side="right"
       content={
         <>
-          {item.label}
+          {t(item.label)}
           {item.shortcut ? <Kbd>{item.shortcut}</Kbd> : null}
         </>
       }
@@ -112,7 +113,7 @@ export function Sidebar({
       </div>
       <div className="flex flex-1 flex-col overflow-y-auto">
         <Group items={core} collapsed={collapsed} onNavigate={onNavigate} />
-        <Group label="Modules" items={modules} collapsed={collapsed} onNavigate={onNavigate} />
+        <Group label={t('Modules')} items={modules} collapsed={collapsed} onNavigate={onNavigate} />
         <Group label="Admin" items={admin} collapsed={collapsed} onNavigate={onNavigate} />
       </div>
       {onToggleCollapsed ? (

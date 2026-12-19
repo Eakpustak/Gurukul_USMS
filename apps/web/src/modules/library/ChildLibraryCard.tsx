@@ -27,7 +27,7 @@ export default function ChildLibraryCard({ studentId, firstName }: ChildCardProp
   return (
     <Card className="flex flex-col gap-3 p-5">
       <h2 className="flex items-center gap-2 text-sm font-medium text-muted">
-        <LibraryBig className="size-4" aria-hidden /> {t('Library')}
+        <LibraryBig className="size-4" aria-hidden /> {t('Study material')}
       </h2>
       {items.length ? (
         <ul className="flex flex-col divide-y divide-border">
@@ -64,7 +64,7 @@ export default function ChildLibraryCard({ studentId, firstName }: ChildCardProp
         </ul>
       ) : (
         <p className="text-sm text-muted">
-          {t('Nothing in the library for {name}’s class yet.', { name: firstName })}
+          {t('No study material for {name}’s class yet.', { name: firstName })}
         </p>
       )}
       {data.length > SHOWN ? (

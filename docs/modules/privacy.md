@@ -61,13 +61,15 @@ Choices made while building:
 8. Diary pages name no child, so what is erased is the parents' "Seen".
 9. The principal types the admission number to confirm. Erasing can't be undone.
 10. Privacy never becomes view only for an unpaid invoice.
+11. The copy names the people who may collect the child, or did, with their relation, but not their phone, ID or photo: those are the collector's own data.
 
 Open, to decide with the lawyer:
 
 - Records the decision doesn't name are **kept** for now: date of birth, category, last 4 of Aadhaar, APAAR and PEN, attendance and leave notes, homework hand-ins, pickup people and gate passes, transport, hostel, library, messages sent, and a converted admission application (it has the parent's contacts).
 - The audit log can't be edited, so old values in it stay. So do nightly backups until they expire (30 nights, 12 months).
-- The data copy covers the register, attendance, fees, marks, diary, health and consents. Other modules still have to register theirs.
+- The data copy covers the register, attendance, fees, marks, homework, diary, health, library books, bus, hostel, gate records and consents. Certificates, RTE and scholarships, messages sent and the admission application still have to register theirs.
 
 ## 14. Changelog
 
 - 0.1.0 — notice, consents, requests for a copy or erasure
+- 0.2.0 — the data copy includes homework, library books, bus, hostel and gate records

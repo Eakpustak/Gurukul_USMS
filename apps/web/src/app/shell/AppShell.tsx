@@ -10,7 +10,7 @@ import { useLiveUpdates } from '../../lib/stream';
 import { ApiError } from '../../lib/api';
 import { clientModules } from '../../modules/_registry.gen';
 import { adminNav, coreNav, moduleNav, type NavEntry } from './nav';
-import { useLanguage } from '../../lib/i18n';
+import { t, useLanguage } from '../../lib/i18n';
 import { languageOf } from './LanguagePicker';
 import { BillingBanner } from './BillingBanner';
 import { Sidebar } from './Sidebar';
@@ -87,7 +87,7 @@ export function AppShell() {
         href="#main"
         className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:rounded-lg focus:bg-surface-1 focus:px-4 focus:py-2"
       >
-        Skip to content
+        {t('Skip to content')}
       </a>
       <aside
         className={cn(
@@ -222,13 +222,13 @@ function BottomNav({ items, onMore }: { items: NavEntry[]; onMore: () => void })
         return (
           <Link key={p.to} to={p.to} activeOptions={{ exact: p.to === '/' }} className={tab}>
             <Icon className="size-5" strokeWidth={1.75} aria-hidden />
-            <span className="max-w-full truncate px-1">{p.label}</span>
+            <span className="max-w-full truncate px-1">{t(p.label)}</span>
           </Link>
         );
       })}
       <button type="button" onClick={onMore} className={tab}>
         <Menu className="size-5" strokeWidth={1.75} aria-hidden />
-        More
+        {t('More')}
       </button>
     </nav>
   );

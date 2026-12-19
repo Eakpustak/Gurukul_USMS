@@ -1,3 +1,4 @@
+import { t } from '../../lib/i18n';
 import { Download, FileText, ImageIcon, LibraryBig, Link2, Plus, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import {
@@ -27,7 +28,7 @@ export function ResourceList({
   if (!resources.length) return null;
   return (
     <ul
-      aria-label="From the library"
+      aria-label={t('Study material')}
       className="flex flex-col divide-y divide-border rounded-[10px] border border-border"
     >
       {resources.map((r) => {
@@ -50,12 +51,17 @@ export function ResourceList({
                 <span className="block truncate text-muted">{r.title}</span>
               )}
               <span className="flex flex-wrap items-center gap-1.5 text-xs text-muted">
-                {LIBRARY_CATEGORY_LABEL[r.category]}
+                {t(LIBRARY_CATEGORY_LABEL[r.category])}
                 {!r.available ? <Badge tone="warning">Archived in the library</Badge> : null}
               </span>
             </span>
             {r.downloadUrl && r.available ? (
-              <Button asChild variant="ghost" size="icon" aria-label={`Download ${r.title}`}>
+              <Button
+                asChild
+                variant="ghost"
+                size="icon"
+                aria-label={t('Download {name}', { name: r.title })}
+              >
                 <a href={r.downloadUrl}>
                   <Download />
                 </a>

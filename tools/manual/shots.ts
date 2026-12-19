@@ -503,9 +503,10 @@ class Page {
     });
   }
   static async open(): Promise<Page> {
-    const t = (await (
-      await fetch(`http://127.0.0.1:${CDP_PORT}/json/new?about:blank`, { method: 'PUT' })
-    ).json()) as {
+    const url = `http://127.0.0.1:${CDP_PORT}/json/new?about:blank`; // Chrome on this computer
+    // nosemgrep: typescript.react.security.react-insecure-request.react-insecure-request
+    const res = await fetch(url, { method: 'PUT' });
+    const t = (await res.json()) as {
       webSocketDebuggerUrl: string;
     };
     const ws = new WebSocket(t.webSocketDebuggerUrl);

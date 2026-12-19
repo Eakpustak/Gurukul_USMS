@@ -1,3 +1,4 @@
+import { t } from '../../lib/i18n';
 import { FileText, ImageIcon, Paperclip, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import {
@@ -42,7 +43,7 @@ export function HandInDialog({
   onClose: () => void;
 }) {
   const q = useChildHandIn(studentId, homeworkId);
-  const title = q.data?.homework.title ?? 'Homework';
+  const title = q.data?.homework.title ?? t('Homework');
 
   return (
     <Dialog open={!!homeworkId} onOpenChange={(o) => (o ? undefined : onClose())}>
@@ -52,7 +53,7 @@ export function HandInDialog({
         title={title}
         description={
           q.data
-            ? `${q.data.homework.subjectName} · due ${dueLabel(q.data.homework.dueOn, q.data.today).toLowerCase()}`
+            ? `${q.data.homework.subjectName} · ${t('due: {day}', { day: dueLabel(q.data.homework.dueOn, q.data.today) })}`
             : undefined
         }
       >
@@ -71,7 +72,7 @@ export function HandInDialog({
               <HandedIn handIn={q.data.handIn} />
             ) : q.data.homework.closed ? (
               <p className="rounded-[10px] bg-surface-2 p-3 text-sm text-muted">
-                The teacher has closed this homework to hand-ins.
+                {t('The teacher has closed this homework to hand-ins.')}
               </p>
             ) : (
               <Draft
@@ -120,7 +121,7 @@ function FileList({
               type="button"
               variant="ghost"
               size="icon"
-              aria-label={`Remove ${f.fileName}`}
+              aria-label={t('Remove {name}', { name: f.fileName })}
               onClick={() => onRemove(f.id)}
             >
               <X />
@@ -137,16 +138,16 @@ function HandedIn({ handIn }: { handIn: HandIn }) {
     <div className="flex flex-col gap-3">
       <p className="flex flex-wrap items-center gap-2 text-sm">
         <Badge tone={handIn.late ? 'warning' : 'success'}>
-          {handIn.late ? 'Handed in late' : 'Handed in'}
+          {handIn.late ? t('Handed in late') : t('Handed in')}
         </Badge>
-        <span className="text-muted">on {formatDate(handIn.handedInAt!.slice(0, 10))}</span>
+        <span className="text-muted">{formatDate(handIn.handedInAt!.slice(0, 10))}</span>
       </p>
       {handIn.review ? (
         <div className="flex flex-col gap-1 rounded-[10px] border border-border p-3">
           <p className="flex items-center gap-2 text-sm">
-            <span className="text-muted">Teacher:</span>
+            <span className="text-muted">{t('Teacher:')}</span>
             <Badge tone={MARK_TONE[handIn.review.mark]}>
-              {HOMEWORK_MARK_LABEL[handIn.review.mark]}
+              {t(HOMEWORK_MARK_LABEL[handIn.review.mark])}
             </Badge>
           </p>
           {handIn.review.remark ? (
@@ -200,7 +201,7 @@ function Draft({
         const isPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
         const blob = isPdf ? file : await resizePhoto(file, PHOTO_PX, 0.85);
         if (blob.size > HOMEWORK_HAND_IN_MAX_BYTES)
-          throw new Error(`${file.name} is larger than 10 MB.`);
+          throw new Error(t('{name} is larger than 10 MB.', { name: file.name }));
         const name = isPdf ? file.name : file.name.replace(/\.[^.]+$/, '') + '.jpg';
         await act.mutateAsync({ kind: 'add', fileName: name, file: await toBase64(blob) });
       }
@@ -217,7 +218,9 @@ function Draft({
     try {
       await saveText();
       await act.mutateAsync({ kind: 'submit' });
-      toast.success('Handed in', { description: `${firstName}'s homework is with the teacher.` });
+      toast.success(t('Handed in'), {
+        description: t('{name}’s homework is with the teacher.', { name: firstName }),
+      });
     } catch (e) {
       fail(e as Error);
     }
@@ -230,10 +233,13 @@ function Draft({
           role="status"
           className="rounded-[10px] border border-warning/30 bg-warning/10 p-3 text-sm"
         >
-          <span className="font-medium">Sent back to redo:</span> {handIn.returned.note}
+          <span className="font-medium">{t('Sent back to redo:')}</span> {handIn.returned.note}
         </div>
       ) : null}
-      <Field label={`${firstName}'s answer`} hint="Optional if you add photos or a PDF.">
+      <Field
+        label={t('{name}’s answer', { name: firstName })}
+        hint={t('Optional if you add photos or a PDF.')}
+      >
         {(p) => (
           <textarea
             {...p}
@@ -270,11 +276,13 @@ function Draft({
           loading={adding}
           onClick={() => picker.current?.click()}
         >
-          <Paperclip /> Add photos or a PDF
+          <Paperclip /> {t('Add photos or a PDF')}
         </Button>
       ) : (
         <p className="text-xs text-muted">
-          {HOMEWORK_HAND_IN_MAX_FILES} files is the most. Remove one to add another.
+          {t('{n} files is the most. Remove one to add another.', {
+            n: HOMEWORK_HAND_IN_MAX_FILES,
+          })}
         </p>
       )}
       {error ? (
@@ -284,8 +292,8 @@ function Draft({
       ) : null}
       <div className="flex flex-col gap-2 border-t border-border pt-3">
         <p className="text-xs text-muted">
-          {late ? 'The due date has passed; it will show as Late. ' : ''}
-          You can’t change it after handing in.
+          {late ? `${t('The due date has passed; it will show as Late.')} ` : ''}
+          {t('You can’t change it after handing in.')}
         </p>
         <Button
           type="button"
@@ -294,7 +302,7 @@ function Draft({
           disabled={adding || (!text.trim() && !files)}
           onClick={() => void handInNow()}
         >
-          Hand in
+          {t('Hand in')}
         </Button>
       </div>
     </div>

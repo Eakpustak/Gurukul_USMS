@@ -1,3 +1,4 @@
+import { t } from '../../lib/i18n';
 import { Link } from '@tanstack/react-router';
 import { CheckCircle2, CircleAlert } from 'lucide-react';
 import { useEffect, useState } from 'react';
@@ -66,7 +67,7 @@ export default function PayOnlineDialog({
     if (o.status === 'paid' && o.receipt)
       setStep({ kind: 'done', paymentId: o.receipt.paymentId, receiptNo: o.receipt.receiptNo });
     else if (o.status === 'failed' || o.status === 'mismatch')
-      setStep({ kind: 'failed', message: o.failureReason ?? 'The payment did not go through.' });
+      setStep({ kind: 'failed', message: o.failureReason ?? t('The payment did not go through.') });
   }, [status.data, step.kind]);
 
   const chosen = options.find((o) => o.dueId === pick) ?? null;
@@ -104,7 +105,7 @@ export default function PayOnlineDialog({
           else if (o.status === 'failed')
             setStep({
               kind: 'failed',
-              message: o.failureReason ?? 'The payment did not go through.',
+              message: o.failureReason ?? t('The payment did not go through.'),
             });
           // created: keep polling until the gateway confirms.
         },
@@ -133,10 +134,10 @@ export default function PayOnlineDialog({
         kind: 'failed',
         message:
           e instanceof Error && e.message.includes('checkout')
-            ? "The payment page didn't load. Check your connection and try again."
+            ? t('The payment page didn’t load. Check your connection and try again.')
             : e instanceof Error
               ? e.message
-              : 'Something went wrong.',
+              : t('Something went wrong.'),
       });
     }
   };
@@ -146,20 +147,20 @@ export default function PayOnlineDialog({
   return (
     <Dialog open={open} onOpenChange={(o) => (o || busy ? undefined : onClose())}>
       <DialogContent
-        title={`Pay ${firstName}'s fees online`}
+        title={t('Pay {name}’s fees online', { name: firstName })}
         description={
           step.kind === 'choose'
-            ? 'Choose what to pay. Installments are paid oldest first.'
+            ? t('Choose what to pay. Installments are paid oldest first.')
             : undefined
         }
         footer={
           step.kind === 'choose' ? (
             <>
               <Button variant="ghost" onClick={onClose}>
-                Not now
+                {t('Not now')}
               </Button>
               <Button disabled={!chosen} onClick={() => void pay()}>
-                Pay {chosen ? formatPaise(chosen.totalPaise) : ''}
+                {chosen ? t('Pay {amount}', { amount: formatPaise(chosen.totalPaise) }) : t('Pay')}
               </Button>
             </>
           ) : step.kind === 'done' || step.kind === 'failed' ? (
@@ -172,17 +173,17 @@ export default function PayOnlineDialog({
                     setStep({ kind: 'choose' });
                   }}
                 >
-                  Try again
+                  {t('Try again')}
                 </Button>
               ) : null}
-              <Button onClick={onClose}>Close</Button>
+              <Button onClick={onClose}>{t('Close')}</Button>
             </>
           ) : null
         }
       >
         {step.kind === 'choose' ? (
           <div className="flex flex-col gap-3">
-            <div role="radiogroup" aria-label="What to pay" className="flex flex-col gap-2">
+            <div role="radiogroup" aria-label={t('What to pay')} className="flex flex-col gap-2">
               {options.map((o) => (
                 <button
                   key={o.dueId}
@@ -198,7 +199,7 @@ export default function PayOnlineDialog({
                   <span className="flex min-w-0 flex-col">
                     <span className="font-medium">{o.installments.join(', ')}</span>
                     <span className="text-xs text-muted">
-                      {o.dueNow ? 'Due now' : 'Includes fees not due yet'}
+                      {o.dueNow ? t('Due now') : t('Includes fees not due yet')}
                     </span>
                   </span>
                   <span className="font-medium tabular">{formatPaise(o.duesPaise)}</span>
@@ -207,41 +208,44 @@ export default function PayOnlineDialog({
             </div>
             {chosen ? (
               <dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 rounded-[var(--radius-input)] bg-surface-2 p-3 text-sm">
-                <dt className="text-muted">Fees (with any late fine)</dt>
+                <dt className="text-muted">{t('Fees (with any late fine)')}</dt>
                 <dd className="text-right tabular">{formatPaise(chosen.duesPaise)}</dd>
                 {chosen.feePaise ? (
                   <>
-                    <dt className="text-muted">Online convenience fee</dt>
+                    <dt className="text-muted">{t('Online convenience fee')}</dt>
                     <dd className="text-right tabular">{formatPaise(chosen.feePaise)}</dd>
                   </>
                 ) : null}
-                <dt className="font-medium">You pay</dt>
+                <dt className="font-medium">{t('You pay')}</dt>
                 <dd className="text-right font-semibold tabular">
                   {formatPaise(chosen.totalPaise)}
                 </dd>
               </dl>
             ) : null}
             <p className="text-xs text-muted">
-              You'll pay on a secure page (UPI, card or net banking). Card details never reach the
-              school.
+              {t(
+                'You’ll pay on a secure page (UPI, card or net banking). Card details never reach the school.',
+              )}
             </p>
           </div>
         ) : step.kind === 'paying' || step.kind === 'checking' ? (
           <p className="flex items-center gap-3 py-4 text-sm" role="status" aria-live="polite">
             <Spinner />
             {step.kind === 'paying'
-              ? 'Opening the payment page…'
-              : 'Checking the payment with the bank. Please keep this open.'}
+              ? t('Opening the payment page…')
+              : t('Checking the payment with the bank. Please keep this open.')}
           </p>
         ) : step.kind === 'done' ? (
           <div className="flex flex-col items-start gap-2 py-2" role="status" aria-live="polite">
             <p className="flex items-center gap-2 font-medium">
-              <CheckCircle2 className="size-5 text-success" aria-hidden /> Paid. Thank you!
+              <CheckCircle2 className="size-5 text-success" aria-hidden /> {t('Paid. Thank you!')}
             </p>
-            <p className="text-sm text-muted">Receipt {step.receiptNo} is ready.</p>
+            <p className="text-sm text-muted">
+              {t('Receipt {no} is ready.', { no: step.receiptNo })}
+            </p>
             <Button asChild size="sm" variant="outline">
               <Link to={RECEIPT} params={{ studentId, id: step.paymentId } as never}>
-                See receipt
+                {t('See receipt')}
               </Link>
             </Button>
           </div>
@@ -249,8 +253,10 @@ export default function PayOnlineDialog({
           <p className="flex items-start gap-2 py-2 text-sm" role="alert">
             <CircleAlert className="mt-0.5 size-4 shrink-0 text-danger" aria-hidden />
             <span>
-              {step.message} If money left your account, it will be either receipted here or
-              returned by the bank.
+              {step.message}{' '}
+              {t(
+                'If money left your account, it will be either receipted here or returned by the bank.',
+              )}
             </span>
           </p>
         )}

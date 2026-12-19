@@ -34,7 +34,9 @@ export function createSecrets(config: Config): Secrets {
     open(sealed, schoolId) {
       const [v, iv, tag, body] = sealed.split('.');
       if (v !== 'v1' || !iv || !tag || body === undefined) throw new Error('not a sealed secret');
-      const d = createDecipheriv('aes-256-gcm', need(), Buffer.from(iv, 'base64url'));
+      const d = createDecipheriv('aes-256-gcm', need(), Buffer.from(iv, 'base64url'), {
+        authTagLength: 16, // a shortened tag would be easier to forge
+      });
       d.setAAD(Buffer.from(schoolId));
       d.setAuthTag(Buffer.from(tag, 'base64url'));
       return Buffer.concat([d.update(Buffer.from(body, 'base64url')), d.final()]).toString('utf8');

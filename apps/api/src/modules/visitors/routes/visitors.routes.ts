@@ -12,12 +12,14 @@ import {
 import type { PlatformContext } from '../../../platform/context.js';
 import { auditMeta } from '../../../platform/http/meta.js';
 import { ERASE_JOB, erasureService } from '../services/erasure.service.js';
+import { visitorsPersonalData } from '../repo/personal-data.js';
 import { visitorsService } from '../services/visitors.service.js';
 import { passesRoutes } from './passes.routes.js';
 import { pickupRoutes } from './pickup.routes.js';
 
 export async function visitorsRoutes(app: FastifyInstance, ctx: PlatformContext) {
   const r = app.withTypeProvider<ZodTypeProvider>();
+  ctx.personalData.register(visitorsPersonalData);
   const svc = visitorsService(ctx);
   const tags = ['visitors'];
   const guard = (perm: string) => ({

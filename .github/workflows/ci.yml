@@ -41,3 +41,32 @@ jobs:
         with: { fetch-depth: 0 }
       # CLI image instead of gitleaks-action: the action needs a paid licence on organisation repos.
       - run: docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:v8.30.1 git /repo --redact --verbose
+
+  # Looks for risky code patterns. Run it yourself: `semgrep scan` with the same --config list.
+  static-analysis:
+    runs-on: ubuntu-latest
+    permissions: { contents: read }
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - run: pipx install semgrep==1.190.0
+      - run: >-
+          semgrep scan --error --metrics=off --disable-version-check
+          --config p/typescript --config p/react --config p/nodejs --config p/jwt
+          --config p/dockerfile --config p/github-actions
+
+  # Known holes with a fix available, in the images we ship. Report only, and only on pull
+  # requests, until its first findings have been read: then set --exit-code 1 (SECURITY-CHECKLIST.md).
+  image-scan:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions: { contents: read }
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [api, web]
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - run: docker build -f apps/${{ matrix.app }}/Dockerfile -t usms-${{ matrix.app }}:ci .
+      - run: >-
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock ghcr.io/aquasecurity/trivy:0.77.0
+          image --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 0 usms-${{ matrix.app }}:ci
