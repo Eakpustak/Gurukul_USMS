@@ -10,6 +10,7 @@ import { Badge, Button, Card, EmptyState, ErrorState, Skeleton, cn, inputClass }
 import { ApiError } from '../../lib/api';
 import { useAttendanceDay, useAttendanceRegister } from './api';
 import { STATUS_TONE } from './tone';
+import { saveBlob } from '../../lib/documents';
 
 const PAGE: string = '/attendance';
 
@@ -348,14 +349,9 @@ function downloadCsv(r: AttendanceRegister) {
   ]);
   const csv = [head, ...rows].map((row) => row.map(cell).join(',')).join('\r\n');
   // BOM so Excel opens it as UTF-8 (names in Hindi/Odia).
-  const url = URL.createObjectURL(new Blob(['﻿', csv], { type: 'text/csv;charset=utf-8' }));
   const name = `attendance-${r.classLabel}-${r.sectionName}-${r.month}.csv`.replace(
     /[^\w.-]+/g,
     '-',
   );
-  const a = Object.assign(document.createElement('a'), { href: url, download: name });
-  document.body.append(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  void saveBlob(new Blob(['\uFEFF', csv], { type: 'text/csv;charset=utf-8' }), name);
 }

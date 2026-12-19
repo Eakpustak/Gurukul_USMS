@@ -8,6 +8,7 @@ import { ApiError } from '../../../lib/api';
 import { SchoolLogo } from '../../../lib/SchoolLogo';
 import { formatDate } from '../../../lib/format';
 import { useClassOptions, useIdCards } from '../api';
+import { printPage } from '../../../lib/documents';
 
 const LIST: string = '/students';
 const initials = (name: string) =>
@@ -106,11 +107,7 @@ export default function IdCardsPage() {
                 </option>
               ))}
             </select>
-            <Button
-              variant="primary"
-              disabled={!q.data?.cards.length}
-              onClick={() => window.print()}
-            >
+            <Button variant="primary" disabled={!q.data?.cards.length} onClick={printPage}>
               <Printer /> Print
             </Button>
           </div>

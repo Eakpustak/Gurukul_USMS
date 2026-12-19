@@ -1,7 +1,8 @@
 import { FileDown, ReceiptText } from 'lucide-react';
 import { formatPaise } from '@usms/shared';
 import { Button, Card, EmptyState, ErrorState, Skeleton, toast } from '@usms/ui';
-import { openPdf, useMyPayslips } from '../api';
+import { openPdf } from '../../../lib/documents';
+import { useMyPayslips } from '../api';
 
 const monthLong = (m: string) =>
   new Date(`${m}-01T00:00:00Z`).toLocaleDateString('en-IN', {

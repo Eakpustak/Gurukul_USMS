@@ -7,6 +7,7 @@ import { Badge, Button, Card, Field, Input, Logo, Skeleton, toast } from '@usms/
 import { api, unwrap } from '../../lib/api';
 import { bootstrapKey } from '../../lib/bootstrap';
 import { formatDate } from '../../lib/format';
+import { saveBlob } from '../../lib/documents';
 
 const KEY = ['me', 'two-step'] as const;
 const useTwoStep = () =>
@@ -54,14 +55,8 @@ function CodeField({
 /** The recovery codes, shown once. */
 function RecoveryCodes({ codes, onDone }: { codes: string[]; onDone: () => void }) {
   const text = codes.join('\n');
-  const download = () => {
-    const url = URL.createObjectURL(new Blob([`${text}\n`], { type: 'text/plain' }));
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'gurukul-recovery-codes.txt';
-    a.click();
-    URL.revokeObjectURL(url);
-  };
+  const download = () =>
+    void saveBlob(new Blob([`${text}\n`], { type: 'text/plain' }), 'gurukul-recovery-codes.txt');
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-1.5">

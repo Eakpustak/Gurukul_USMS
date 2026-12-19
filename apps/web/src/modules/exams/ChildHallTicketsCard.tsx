@@ -5,7 +5,8 @@ import { Button, Card, ErrorState, Skeleton, toast } from '@usms/ui';
 import type { ChildCardProps } from '../../app/module-kit';
 import { useFlag } from '../../lib/bootstrap';
 import { formatDate } from '../../lib/format';
-import { childTicketUrl, openPdf, useChildHallTickets } from './api';
+import { openPdf } from '../../lib/documents';
+import { childTicketUrl, useChildHallTickets } from './api';
 
 /** Parent home card (exams slice 9): hall tickets for the child's exams not over yet. */
 export default function ChildHallTicketsCard({ studentId, firstName }: ChildCardProps) {

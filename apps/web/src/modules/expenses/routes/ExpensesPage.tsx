@@ -22,7 +22,8 @@ import {
   toast,
 } from '@usms/ui';
 import { resizePhoto, toBase64 } from '../../../lib/files';
-import { downloadFile, useExpenseActions, useExpenseSetup, useExpenses } from '../api';
+import { downloadFile } from '../../../lib/documents';
+import { useExpenseActions, useExpenseSetup, useExpenses } from '../api';
 import { fieldErrors } from '../errors';
 import { ExpensesTabs } from './ExpensesTabs';
 import { Shell } from './Shell';

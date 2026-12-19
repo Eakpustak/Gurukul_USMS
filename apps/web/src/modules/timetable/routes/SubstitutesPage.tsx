@@ -35,6 +35,7 @@ import {
 import { ApiError } from '../../../lib/api';
 import { PrintLetterhead } from '../../../lib/SchoolLogo';
 import { useAway, useCoverAction, useCoverDay, useCoverFree, useCoverReport } from '../api';
+import { printPage } from '../../../lib/documents';
 
 // Module routes are registered at runtime, so their paths aren't in the router's literal types.
 const HERE: string = '/timetable/substitutes';
@@ -215,7 +216,7 @@ function DayBoard({ date, onDate }: { date: string; onDate: (d: string) => void 
                 )}
               </Field>
             </div>
-            <Button variant="outline" onClick={() => window.print()}>
+            <Button variant="outline" onClick={printPage}>
               <Printer /> Print the list
             </Button>
           </>
@@ -534,12 +535,7 @@ function MonthReport({ month, onMonth }: { month: string; onMonth: (m: string) =
         >
           <ChevronRight />
         </Button>
-        <Button
-          variant="outline"
-          size="sm"
-          className="ml-auto print:hidden"
-          onClick={() => window.print()}
-        >
+        <Button variant="outline" size="sm" className="ml-auto print:hidden" onClick={printPage}>
           <Printer /> Print
         </Button>
       </div>

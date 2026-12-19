@@ -29,7 +29,8 @@ import {
   Skeleton,
   toast,
 } from '@usms/ui';
-import { downloadFile, openPdf, usePayrollActions, useRun } from '../api';
+import { downloadFile, openPdf } from '../../../lib/documents';
+import { usePayrollActions, useRun } from '../api';
 import { fieldErrors } from '../errors';
 import { PayrollTabs } from './PayrollTabs';
 import { Shell } from './Shell';

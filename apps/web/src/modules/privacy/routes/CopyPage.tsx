@@ -4,6 +4,7 @@ import { Button, Card, ErrorState, Skeleton } from '@usms/ui';
 import { formatIst } from '../../../lib/format';
 import { PrintLetterhead } from '../../../lib/SchoolLogo';
 import { useDataCopy } from '../api';
+import { printPage } from '../../../lib/documents';
 
 /** A child's data in plain tables, to print for the parent who asked. Opening it is logged. */
 export default function CopyPage() {
@@ -27,7 +28,7 @@ export default function CopyPage() {
             Admission no. {d.admissionNo} · Information held by the school on {formatIst(d.madeAt)}
           </p>
         </div>
-        <Button variant="primary" className="print:hidden" onClick={() => window.print()}>
+        <Button variant="primary" className="print:hidden" onClick={printPage}>
           <Printer aria-hidden /> Print
         </Button>
       </header>

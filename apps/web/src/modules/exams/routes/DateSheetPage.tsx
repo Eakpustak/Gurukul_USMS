@@ -39,7 +39,8 @@ import {
 } from '@usms/ui';
 import { ApiError } from '../../../lib/api';
 import { useCan } from '../../../lib/bootstrap';
-import { openPdf, ticketsUrl, useExam, usePublishDateSheet, useSavePapers } from '../api';
+import { openPdf } from '../../../lib/documents';
+import { ticketsUrl, useExam, usePublishDateSheet, useSavePapers } from '../api';
 import { fieldErrors } from '../errors';
 import { examDays } from './ExamsPage';
 

@@ -1,3 +1,5 @@
+import { saveBlob } from '../../lib/documents';
+
 /** A cell for CSV: quoted, and never read as a formula by spreadsheet apps. */
 const cell = (v: string | number | null) => {
   const s = v === null ? '' : String(v);
@@ -18,13 +20,8 @@ export function downloadCsv(
   rows: Array<Array<string | number | null>>,
 ) {
   const csv = [head, ...rows].map((row) => row.map(cell).join(',')).join('\r\n');
-  const url = URL.createObjectURL(new Blob(['﻿', csv], { type: 'text/csv;charset=utf-8' }));
-  const a = Object.assign(document.createElement('a'), {
-    href: url,
-    download: name.replace(/[^\w.-]+/g, '-'),
-  });
-  document.body.append(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  void saveBlob(
+    new Blob(['\uFEFF', csv], { type: 'text/csv;charset=utf-8' }),
+    name.replace(/[^\w.-]+/g, '-'),
+  );
 }

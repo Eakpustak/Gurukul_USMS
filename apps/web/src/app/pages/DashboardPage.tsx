@@ -15,6 +15,7 @@ import { roleLabel } from '../shell/TopBar';
 import { SetupGuideCard } from '../SetupGuide';
 import { adminNav } from '../shell/nav';
 import { iconFor } from '../../lib/icons';
+import { apiUrl } from '../../lib/address';
 
 const SIZE: Record<ClientWidget['size'], string> = {
   '1x1': 'lg:col-span-1',
@@ -69,7 +70,7 @@ function ReadyTile() {
   const q = useQuery({
     queryKey: ['ready'],
     queryFn: async () => {
-      const res = await fetch('/ready');
+      const res = await fetch(apiUrl('/ready'));
       return { ok: res.ok, at: new Date().toISOString() };
     },
     refetchInterval: 60_000,

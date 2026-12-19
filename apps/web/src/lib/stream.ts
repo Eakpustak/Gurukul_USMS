@@ -1,6 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
-import { getAccessToken, refreshSession } from './api';
+import { apiUrl } from './address';
+import { getAccessToken, refreshSession, withAuth } from './api';
 import { bootstrapKey } from './bootstrap';
 
 export type LiveStatus = 'connecting' | 'live' | 'offline';
@@ -75,13 +76,14 @@ export function useLiveUpdates(): LiveStatus {
       while (!stopped) {
         ctrl = new AbortController();
         try {
-          const res = await fetch('/api/v1/stream', {
-            headers: {
-              Authorization: `Bearer ${getAccessToken() ?? ''}`,
-              Accept: 'text/event-stream',
-            },
-            signal: ctrl.signal,
-          });
+          const res = await fetch(
+            withAuth(
+              new Request(apiUrl('/api/v1/stream'), {
+                headers: { Accept: 'text/event-stream' },
+                signal: ctrl.signal,
+              }),
+            ),
+          );
           if (res.status === 401) {
             await refreshSession();
             if (!getAccessToken()) return;

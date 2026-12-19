@@ -44,6 +44,7 @@ import {
 } from '../api';
 import FineCell from '../FineCell';
 import StudentPicker, { type PickedStudent } from '../StudentPicker';
+import { openPage } from '../../../lib/documents';
 
 // Module routes are registered at runtime, so they aren't in the router's typed path union.
 const PAGE: string = '/fees/collect';
@@ -227,7 +228,7 @@ function CollectForm({ student, onDone }: { student: PickedStudent; onDone: () =
               description: `${payer(p)}, ${PAYMENT_MODE_LABEL[p.mode]}`,
               action: {
                 label: 'Print',
-                onClick: () => window.open(RECEIPT.replace('$id', p.id), '_blank'),
+                onClick: () => openPage(RECEIPT.replace('$id', p.id)),
               },
             });
           else

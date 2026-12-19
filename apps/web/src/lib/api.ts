@@ -1,9 +1,14 @@
 import { createApiClient } from '@usms/api-client';
-import type { Problem, TokenResponse } from '@usms/shared';
+import type { TokenResponse } from '@usms/shared';
+import { apiBase, apiUrl, withFileLinks } from './address';
+import { ApiError } from './api-error';
+import { session } from './session';
+
+export { ApiError };
 
 /**
- * Access token lives in memory only (never localStorage). The refresh token is an
- * httpOnly cookie the browser sends to /api/v1/auth/* — JS never sees it.
+ * Access token lives in memory only (never localStorage). The refresh token is kept by the
+ * session transport (`session.ts`): an httpOnly cookie on the website — JS never sees it.
  */
 let accessToken: string | null = null;
 const listeners = new Set<(t: string | null) => void>();
@@ -17,22 +22,6 @@ export function onTokenChange(fn: (t: string | null) => void) {
   return () => {
     listeners.delete(fn);
   };
-}
-
-export class ApiError extends Error {
-  constructor(
-    readonly status: number,
-    readonly problem: Partial<Problem> & Record<string, unknown>,
-  ) {
-    super(problem.detail ?? problem.title ?? `Request failed (${status})`);
-    this.name = 'ApiError';
-  }
-  get code() {
-    return this.problem.code;
-  }
-  get requestId() {
-    return this.problem.requestId;
-  }
 }
 
 // Cross-tab: share fresh tokens so two tabs don't race the rotating refresh cookie.
@@ -51,9 +40,8 @@ export function shareToken(token: string | null) {
 let inflight: Promise<TokenResponse | null> | null = null;
 
 async function doRefresh(): Promise<TokenResponse | null> {
-  const res = await fetch('/api/v1/auth/refresh', { method: 'POST', credentials: 'include' });
-  if (!res.ok) return null;
-  const body = (await res.json()) as TokenResponse;
+  const body = await session().refresh();
+  if (!body) return null;
   setAccessToken(body.accessToken);
   shareToken(body.accessToken);
   return body;
@@ -77,12 +65,15 @@ export function refreshSession(): Promise<TokenResponse | null> {
   return inflight;
 }
 
+/** A request as this device sends it, with the access token. */
+export function withAuth(input: Request): Request {
+  const req = session().prepare(input);
+  if (accessToken) req.headers.set('Authorization', `Bearer ${accessToken}`);
+  return req;
+}
+
 async function authFetch(input: Request): Promise<Response> {
   const retry = input.clone();
-  const withAuth = (req: Request) => {
-    if (accessToken) req.headers.set('Authorization', `Bearer ${accessToken}`);
-    return req;
-  };
   const res = await fetch(withAuth(input));
   if (res.status !== 401 || new URL(input.url).pathname.startsWith('/api/v1/auth/')) return res;
   await refreshSession();
@@ -90,8 +81,11 @@ async function authFetch(input: Request): Promise<Response> {
   return fetch(withAuth(retry));
 }
 
+/** For files and streams, which the typed client can't read. `path` is under `/api/v1`. */
+export const apiFetch = (path: string) => authFetch(new Request(apiUrl(`/api/v1${path}`)));
+
 export const api = createApiClient({
-  baseUrl: import.meta.env.VITE_API_URL ?? '',
+  baseUrl: apiBase,
   fetch: authFetch,
 });
 
@@ -106,5 +100,5 @@ export async function unwrap<T>(
     ) as ApiError['problem'];
     throw new ApiError(response.status, problem);
   }
-  return data as T;
+  return withFileLinks(data as T);
 }
