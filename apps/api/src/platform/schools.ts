@@ -1,3 +1,4 @@
+import type { SchoolColours } from '@usms/shared';
 import type { FastifyRequest } from 'fastify';
 import type { Config } from './config/index.js';
 import type { Db } from './db/index.js';
@@ -10,7 +11,13 @@ export interface SchoolRef {
   status: 'active' | 'suspended';
   /** Parent app languages besides English. */
   parentLanguages: string[];
+  /** Primary, secondary, tertiary; empty = EakPustak's. */
+  colours: string[];
 }
+
+/** The stored list as named colours, or null when the school has none of its own. */
+export const coloursOf = ([primary, secondary, tertiary]: string[]): SchoolColours | null =>
+  primary && secondary && tertiary ? { primary, secondary, tertiary } : null;
 
 /** A slug: lower-case letters, digits and inner hyphens, 1–40 chars (matches the DB check). */
 export const SLUG_RE = /^[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])?$/;
@@ -52,7 +59,14 @@ export class Schools {
   }
 }
 
-const SELECT = { id: true, slug: true, name: true, status: true, parentLanguages: true } as const;
+const SELECT = {
+  id: true,
+  slug: true,
+  name: true,
+  status: true,
+  parentLanguages: true,
+  colours: true,
+} as const;
 
 export interface SchoolHint {
   slug: string | null;

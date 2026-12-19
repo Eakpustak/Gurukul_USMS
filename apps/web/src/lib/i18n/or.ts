@@ -356,5 +356,13 @@ const odia: Record<string, string> = {
   Trip: 'ଭ୍ରମଣ',
   'Staff meeting': 'କର୍ମଚାରୀ ବୈଠକ',
   Celebration: 'ଉତ୍ସବ',
+  System: 'ସିଷ୍ଟମ୍',
+  Light: 'ଉଜ୍ଜ୍ୱଳ',
+  Sand: 'ବାଲି',
+  Mist: 'କୁହୁଡ଼ି',
+  Dark: 'ଗାଢ଼',
+  Dim: 'ମୃଦୁ',
+  Midnight: 'ମଧ୍ୟରାତ୍ରି',
+  Forest: 'ଜଙ୍ଗଲ',
 };
 export default odia;

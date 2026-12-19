@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { ParentLanguageSchema } from '../languages.js';
+import { SchoolColoursSchema } from '../school-colours.js';
 import { isWeakPassword, WEAK_PASSWORD_MESSAGE } from '../weak-password.js';
 
 /** Platform console (ADR-025): EakPustak operators manage schools, never the data inside them. */
@@ -93,6 +94,8 @@ export const PlatformSchoolSchema = z.object({
   /** Billing plan (ADR-026): package name and price per student per year before GST. */
   /** Parent app languages besides English. */
   parentLanguages: z.array(ParentLanguageSchema),
+  /** The school's own colours, or null for EakPustak's. */
+  colours: SchoolColoursSchema.nullable(),
   plan: z.object({ packageName: z.string(), perStudentPaise: z.number().int() }).nullable(),
 });
 export type PlatformSchool = z.infer<typeof PlatformSchoolSchema>;
@@ -125,6 +128,8 @@ export const PlatformSchoolUpdateSchema = z
       .array(ParentLanguageSchema)
       .refine((v) => new Set(v).size === v.length, 'Each language once')
       .optional(),
+    /** null goes back to EakPustak's colours. */
+    colours: SchoolColoursSchema.nullable().optional(),
   })
   .refine((v) => Object.values(v).some((x) => x !== undefined), 'Nothing to change');
 

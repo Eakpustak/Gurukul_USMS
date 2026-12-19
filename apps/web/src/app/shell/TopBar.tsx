@@ -7,7 +7,7 @@ import {
   Dialog,
   DialogContent,
   Kbd,
-  ThemeSwitch,
+  ThemePicker,
   Tooltip,
   cn,
   useTheme,
@@ -122,7 +122,7 @@ export function TopBar({ user, live, onMenu, onPalette, onSignOut }: Props) {
             <Popover.Content
               align="end"
               sideOffset={8}
-              className="z-50 flex w-64 flex-col rounded-[var(--radius-card)] bg-surface-1 p-1 text-sm shadow-pop animate-rise"
+              className="z-50 flex w-72 flex-col rounded-[var(--radius-card)] bg-surface-1 p-1 text-sm shadow-pop animate-rise"
             >
               <div className="flex flex-col px-3 py-2.5">
                 <p className="truncate font-medium">{user.name}</p>
@@ -131,9 +131,9 @@ export function TopBar({ user, live, onMenu, onPalette, onSignOut }: Props) {
                 </p>
               </div>
               <div className="my-1 h-px bg-border" />
-              <div className="flex items-center justify-between px-3 py-1.5">
+              <div className="flex flex-col gap-2 px-3 py-1.5">
                 <span className="text-muted">{t('Theme')}</span>
-                <ThemeSwitch />
+                <ThemePicker label={t('Theme')} text={t} />
               </div>
               <div className="my-1 h-px bg-border" />
               <button

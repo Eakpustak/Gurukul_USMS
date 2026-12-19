@@ -2,10 +2,11 @@ import { Link, Outlet } from '@tanstack/react-router';
 import { Menu } from 'lucide-react';
 import { Dialog as RDialog } from 'radix-ui';
 import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
-import { cn, Dialog, DialogContent, ErrorState, Kbd } from '@usms/ui';
+import { cn, Dialog, DialogContent, ErrorState, Kbd, useTheme } from '@usms/ui';
 import { TWO_STEP_SKIP, useAuth } from '../../lib/auth';
 import { useBootstrap, hasPermission } from '../../lib/bootstrap';
 import { iconFor } from '../../lib/icons';
+import { rememberColours, themeColours } from '../../lib/school-colours';
 import { useLiveUpdates } from '../../lib/stream';
 import { ApiError } from '../../lib/api';
 import { clientModules } from '../../modules/_registry.gen';
@@ -28,6 +29,13 @@ export function AppShell() {
   const boot = useBootstrap();
   const live = useLiveUpdates();
   const lang = useLanguage(languageOf(boot.data));
+  const { setColours } = useTheme();
+  const colours = boot.data?.settings.colours;
+  useEffect(() => {
+    if (colours === undefined) return;
+    setColours(themeColours(colours));
+    rememberColours(colours);
+  }, [colours, setColours]);
   const [collapsed, setCollapsed] = useState(() => localStorage.getItem(COLLAPSE_KEY) === '1');
   const [drawer, setDrawer] = useState(false);
   const [palette, setPalette] = useState(false);
@@ -211,7 +219,7 @@ export function AppShell() {
 /** Phone navigation: the first four pages as tabs, the rest behind "More" (DESIGN §4). */
 function BottomNav({ items, onMore }: { items: NavEntry[]; onMore: () => void }) {
   const tab =
-    'flex min-h-14 flex-1 flex-col items-center justify-center gap-1 text-[0.786rem] text-muted transition-colors data-[status=active]:text-text';
+    'flex min-h-14 flex-1 flex-col items-center justify-center gap-1 text-[0.786rem] text-muted transition-colors data-[status=active]:text-nav-active-text';
   return (
     <nav
       aria-label="Quick"

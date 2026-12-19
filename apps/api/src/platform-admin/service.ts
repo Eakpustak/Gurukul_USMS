@@ -18,6 +18,7 @@ import type { PlatformContext } from '../platform/context.js';
 import type { Db, Prisma } from '../platform/db/index.js';
 import { Services } from '../platform/services.js';
 import { AppError, errors } from '../platform/errors/index.js';
+import { coloursOf } from '../platform/schools.js';
 import { tenant } from '../platform/tenant.js';
 import { provisionSchool } from '../provision.js';
 import {
@@ -182,6 +183,7 @@ export function platformService(ctx: PlatformContext) {
         setup: setup.get(s.id) ?? { done: 0, total: 0 },
         deleteAfter: s.deleteAfter?.toISOString() ?? null,
         parentLanguages: s.parentLanguages as ParentLanguage[],
+        colours: coloursOf(s.colours),
         plan: plans.get(s.id) ?? null,
       };
     });
@@ -442,6 +444,18 @@ export function platformService(ctx: PlatformContext) {
             await audit(who.operatorId, 'platform.school.languages', w, {
               schoolId: id,
               detail: { before: was, after },
+            });
+            ctx.schools.invalidate();
+          }
+        }
+        if (body.colours !== undefined) {
+          const c = body.colours;
+          const after = c ? [c.primary, c.secondary, c.tertiary] : [];
+          if (after.join() !== before.colours.join()) {
+            await platformRepo.updateSchool(db, id, { colours: after });
+            await audit(who.operatorId, 'platform.school.colours', w, {
+              schoolId: id,
+              detail: { before: before.colours, after },
             });
             ctx.schools.invalidate();
           }

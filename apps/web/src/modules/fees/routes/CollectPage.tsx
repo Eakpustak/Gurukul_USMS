@@ -771,7 +771,7 @@ function CancelDialog({
               maxLength={200}
               value={reason}
               onChange={(e) => setReason(e.target.value)}
-              className={`${inputClass} min-h-16 py-2`}
+              className={cn(inputClass, 'min-h-16 py-2')}
             />
           )}
         </Field>

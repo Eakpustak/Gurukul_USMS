@@ -33,7 +33,7 @@ function Item({
       className={cn(
         'group relative flex h-9 items-center gap-2.5 rounded-[var(--radius-input)] px-2.5 text-sm text-muted transition-colors',
         'hover:bg-surface-2 hover:text-text',
-        'data-[status=active]:bg-surface-3 data-[status=active]:font-medium data-[status=active]:text-text',
+        'data-[status=active]:bg-nav-active data-[status=active]:font-medium data-[status=active]:text-nav-active-text',
         collapsed && 'justify-center px-0',
       )}
     >

@@ -43,7 +43,7 @@ export function ChildCards(props: ChildCardProps) {
   }
   const seen = new Set<string>();
   return (
-    <>
+    <div data-accent-cards className="contents">
       {cards.map(([id, c]) => {
         const group = c.tab ? cards.filter(([, x]) => x.tab?.group === c.tab!.group) : [];
         if (group.length > 1) {
@@ -59,7 +59,7 @@ export function ChildCards(props: ChildCardProps) {
           </Suspense>
         );
       })}
-    </>
+    </div>
   );
 }
 

@@ -16,6 +16,7 @@ import {
   RESULT_OUTCOME_LABEL,
   VEHICLE_KIND_LABEL,
 } from '@usms/shared';
+import { THEMES } from '@usms/ui';
 import { formatDate, formatToday, timeAgo } from './format';
 import { choicesOf, languageOf } from '../app/shell/LanguagePicker';
 import { setLanguage, t } from './i18n';
@@ -35,6 +36,7 @@ for (const [file, code] of Object.entries(sources)) {
   if (file.endsWith('/lib/i18n.ts')) continue;
   for (const m of code.matchAll(/\bt\(\s*'((?:[^'\\]|\\.)*)'/g)) used.add(m[1]!);
 }
+for (const theme of THEMES) used.add(theme.label);
 for (const page of ['Dashboard', 'Notices', 'Events']) used.add(page);
 for (const labels of [
   ATTENDANCE_STATUS_LABEL,

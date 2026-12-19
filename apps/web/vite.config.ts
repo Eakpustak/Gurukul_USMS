@@ -12,5 +12,10 @@ export default defineConfig({
     proxy: { '/api': { target: api, changeOrigin: false }, '/ready': api, '/health': api },
   },
   build: { target: 'es2022', sourcemap: true, chunkSizeWarningLimit: 600 },
-  test: { environment: 'jsdom', include: ['src/**/*.test.{ts,tsx}'] },
+  test: {
+    // themes.test.ts reads the design tokens; vitest leaves stylesheets empty otherwise.
+    css: { include: [/tokens\.css/] },
+    environment: 'jsdom',
+    include: ['src/**/*.test.{ts,tsx}'],
+  },
 });

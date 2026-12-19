@@ -52,10 +52,13 @@ If your role needs it, you are asked at every sign-in and can choose **Not now**
 - **The menu** on the left lists what you can use. On a phone, open it with the menu button at the top.
 - **Search** with **Ctrl K** (or **⌘ K** on a Mac) jumps to any student, staff member or page. Type a name, an admission number or "8-B".
 - **The bell** at the top shows what needs your attention: a mark sheet to check, a leave request, a notice.
-- **Dark or light**: switch the theme from your account menu. Your choice is remembered.
+- **Themes**: choose how the app looks from your account menu: Light, Sand or Mist for bright rooms; Dark, Dim, Midnight or Forest for easier evenings; or System to follow your device. Your choice is remembered on that device.
+- **Your school's colours**: buttons, the menu and the cards can be in your school's own colours. Ask EakPustak to set them.
 - **Your account menu** also has **Change password**, **Two-step sign-in** (staff) and **Sign out**.
 
 ![Search finds students, staff and pages from anywhere](../images/search.png)
+
+![Choosing a theme in the account menu](../images/themes.png)
 
 ## Changes show up straight away
 

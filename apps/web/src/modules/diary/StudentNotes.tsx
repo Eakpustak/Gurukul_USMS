@@ -1,7 +1,7 @@
 import { Send, Trash2, UserRound } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import type { DiaryOptions } from '@usms/shared';
-import { Button, Card, ErrorState, Field, Input, Skeleton, inputClass, toast } from '@usms/ui';
+import { cn, Button, Card, ErrorState, Field, Input, Skeleton, inputClass, toast } from '@usms/ui';
 import { useDiaryNotes, useNoteAction } from './api';
 
 /** Notes about chosen students (issue #41): each child's parents see only their own, at once. */
@@ -166,7 +166,7 @@ export function StudentNotes({
                 {...p}
                 rows={3}
                 maxLength={1000}
-                className={`${inputClass} h-auto py-2`}
+                className={cn(inputClass, 'h-auto py-2')}
                 value={text}
                 onChange={(e) => setText(e.target.value)}
               />

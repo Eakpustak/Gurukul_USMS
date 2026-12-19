@@ -17,6 +17,7 @@ import {
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { GENDER_LABEL, STAFF_PERMISSIONS, type StaffDetail, DESIGNATIONS } from '@usms/shared';
 import {
+  cn,
   Avatar,
   Badge,
   Button,
@@ -848,7 +849,7 @@ function TeachingCard({ s, canManage }: { s: StaffDetail; canManage: boolean }) 
                 setSectionId('');
                 setSubjectId('');
               }}
-              className={`${inputClass} h-9 w-40`}
+              className={cn(inputClass, 'h-9 w-40')}
             >
               <option value="">Class…</option>
               {all.map((c) => (
@@ -862,7 +863,7 @@ function TeachingCard({ s, canManage }: { s: StaffDetail; canManage: boolean }) 
               value={sectionId}
               disabled={!cls}
               onChange={(e) => setSectionId(e.target.value)}
-              className={`${inputClass} h-9 w-24`}
+              className={cn(inputClass, 'h-9 w-24')}
             >
               <option value="">Sec…</option>
               {cls?.sections.map((x) => (
@@ -876,7 +877,7 @@ function TeachingCard({ s, canManage }: { s: StaffDetail; canManage: boolean }) 
               value={subjectId}
               disabled={!cls}
               onChange={(e) => setSubjectId(e.target.value)}
-              className={`${inputClass} h-9 w-48`}
+              className={cn(inputClass, 'h-9 w-48')}
             >
               <option value="">
                 {cls && !cls.subjects.length ? 'No subjects in this class' : 'Subject…'}

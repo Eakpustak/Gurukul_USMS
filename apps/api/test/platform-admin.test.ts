@@ -157,6 +157,7 @@ describe('platform console — schools', () => {
     expect(mine).toMatchObject({ status: 'active' });
     expect(Object.keys(mine).sort()).toEqual(
       [
+        'colours',
         'createdAt',
         'deleteAfter',
         'id',
@@ -246,6 +247,43 @@ describe('platform console — schools', () => {
     expect((await ok(set([]))).parentLanguages).toEqual([]);
     expect(
       await t.db.platformAuditLog.count({ where: { action: 'platform.school.languages' } }),
+    ).toBe(2);
+  });
+
+  it('gives a school its own colours, which its people then see', async () => {
+    const { token } = await login(t.app, adminEmail, adminPassword, slug);
+    const seen = async () =>
+      (
+        await t.app.inject({
+          method: 'GET',
+          url: '/api/v1/system/bootstrap',
+          headers: bearer(token),
+        })
+      ).json().settings.colours;
+    expect(await seen()).toBeNull();
+    const set = (colours: unknown) => call('PATCH', `/schools/${schoolId}`, { colours });
+    const maroon = { primary: '#9F1239', secondary: '#7c2d12', tertiary: '#ca8a04' };
+    const stored = { ...maroon, primary: '#9f1239' };
+    expect((await ok(set(maroon))).colours).toEqual(stored);
+    expect(await seen()).toEqual(stored);
+    // All three or none, and nothing but colours.
+    await ok(set({ primary: '#9f1239' }), 400);
+    await ok(set({ ...maroon, tertiary: 'red;background:url(x)' }), 400);
+    await expect(
+      t.db.school.update({ where: { id: schoolId }, data: { colours: ['#9f1239'] } }),
+    ).rejects.toThrow();
+    // A school's own Super Admin can't: only the console has this route.
+    const own = await t.app.inject({
+      method: 'PATCH',
+      url: `/api/v1/platform/schools/${schoolId}`,
+      headers: bearer(token),
+      payload: { colours: null },
+    });
+    expect(own.statusCode).toBe(403);
+    expect((await ok(set(null))).colours).toBeNull();
+    expect(await seen()).toBeNull();
+    expect(
+      await t.db.platformAuditLog.count({ where: { action: 'platform.school.colours' } }),
     ).toBe(2);
   });
 

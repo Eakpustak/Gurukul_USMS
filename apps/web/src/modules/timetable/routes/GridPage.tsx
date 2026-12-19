@@ -291,10 +291,10 @@ function PlanTable({
                 key={p.id}
                 scope="col"
                 className={cn(
-                  'border-l border-border px-3 py-2 font-medium print:px-1.5',
+                  'border-l border-border px-2 py-2 font-medium print:px-1.5',
                   p.kind === 'break'
-                    ? 'w-16 px-2 text-center font-normal'
-                    : 'min-w-28 print:min-w-0',
+                    ? 'w-14 px-1 text-center text-xs font-normal'
+                    : 'min-w-24 print:min-w-0',
                 )}
               >
                 <span className={cn('block', p.kind !== 'break' && 'text-text')}>{p.name}</span>
@@ -331,12 +331,12 @@ function PlanTable({
                         aria-label={`${DAY_NAMES[d - 1]} ${p.name}: ${
                           ls.map((l) => l.subject.code).join(', ') || 'empty'
                         }. Change`}
-                        className="min-h-11 w-full rounded-[8px] px-2 py-1.5 text-left hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-brand print:min-h-0 print:px-1 print:py-0.5"
+                        className="min-h-11 w-full rounded-[8px] px-1 py-1.5 text-left hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-brand print:min-h-0 print:px-1 print:py-0.5"
                       >
                         <LessonChips grid={grid} lessons={ls} />
                       </button>
                     ) : (
-                      <div className="px-2 py-1.5 print:px-1 print:py-0.5">
+                      <div className="px-1 py-1.5 print:px-1 print:py-0.5">
                         <LessonChips grid={grid} lessons={ls} />
                       </div>
                     )}

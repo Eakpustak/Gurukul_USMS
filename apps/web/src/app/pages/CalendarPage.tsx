@@ -17,6 +17,7 @@ import {
   type WorkingWeek,
 } from '@usms/shared';
 import {
+  cn,
   Badge,
   Button,
   Card,
@@ -136,7 +137,7 @@ export function CalendarPage() {
               onChange={(e) =>
                 void navigate({ to: CAL, search: { year: e.target.value } as never, replace: true })
               }
-              className={`${inputClass} h-9`}
+              className={cn(inputClass, 'h-9')}
             >
               {yearList.map((y) => (
                 <option key={y.id} value={y.id}>
@@ -762,7 +763,7 @@ function HolidayDialog({
                 {...p}
                 value={f.type}
                 onChange={(e) => setF({ ...f, type: e.target.value as HolidayType })}
-                className={`${inputClass} h-9`}
+                className={cn(inputClass, 'h-9')}
               >
                 {HOLIDAY_TYPES.map((t) => (
                   <option key={t} value={t}>

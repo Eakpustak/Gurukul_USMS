@@ -7,7 +7,7 @@ import {
   type EventCategory,
   type SchoolEvent,
 } from '@usms/shared';
-import { Button, Dialog, DialogContent, Field, Input, inputClass, toast } from '@usms/ui';
+import { cn, Button, Dialog, DialogContent, Field, Input, inputClass, toast } from '@usms/ui';
 import { ApiError } from '../../lib/api';
 import { useDeleteEvent, useEventAudiences, useSaveEvent } from './api';
 import { SectionPicker } from './SectionPicker';
@@ -247,7 +247,7 @@ export function EventEditor({
                 {...p}
                 rows={3}
                 maxLength={1000}
-                className={`${inputClass} h-auto py-2`}
+                className={cn(inputClass, 'h-auto py-2')}
                 value={f.description}
                 onChange={(e) => set('description')(e.target.value)}
               />

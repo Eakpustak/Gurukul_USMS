@@ -573,7 +573,7 @@ function FlowBar({ sheet, dirty }: { sheet: MarkSheet; dirty: boolean }) {
                   maxLength={300}
                   value={reason}
                   onChange={(e) => setReason(e.target.value)}
-                  className={`${inputClass} min-h-20 py-2`}
+                  className={cn(inputClass, 'min-h-20 py-2')}
                 />
               )}
             </Field>
