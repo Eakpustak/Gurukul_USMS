@@ -69,6 +69,12 @@ const Slug = z
     /^[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])?$/,
     'Lower-case letters, digits and hyphens (not at the ends), up to 40',
   );
+/** Names that belong to the installation: a school's code is also its subdomain. */
+const RESERVED_SLUGS = new Set(
+  'admin api app apps assets auth blog cdn console dev docs download eakpustak files ftp gurukul help localhost login mail mobile ns1 ns2 platform play root smtp staging static status support www'.split(
+    ' ',
+  ),
+);
 const SchoolName = z
   .string()
   .trim()
@@ -109,7 +115,7 @@ export const PlatformSchoolsSchema = z.object({
 });
 
 export const PlatformSchoolCreateSchema = z.object({
-  slug: Slug,
+  slug: Slug.refine((s) => !RESERVED_SLUGS.has(s), 'This address is reserved. Choose another'),
   name: SchoolName,
   adminName: z.string().trim().min(2, 'At least 2 characters').max(80),
   adminEmail: z.email('Enter an email').transform((v) => v.toLowerCase()),

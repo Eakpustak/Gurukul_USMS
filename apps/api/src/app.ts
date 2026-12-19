@@ -1,6 +1,6 @@
-import Fastify, { type FastifyInstance } from 'fastify';
+import Fastify, { type FastifyInstance, type FastifyRequest } from 'fastify';
 import cookie from '@fastify/cookie';
-import cors from '@fastify/cors';
+import cors, { type FastifyCorsOptions } from '@fastify/cors';
 import helmet from '@fastify/helmet';
 import rateLimit from '@fastify/rate-limit';
 import swagger from '@fastify/swagger';
@@ -39,9 +39,13 @@ import { SetupGuide } from './platform/setup.js';
 import { Services } from './platform/services.js';
 import { BillingAccess } from './platform/billing-access.js';
 import { Messaging } from './platform/messaging.js';
+import { mobileRoutes } from './mobile/routes.js';
+import { schoolLogoUrl } from './modules/core-settings/index.js';
 import { platformAdminRoutes } from './platform-admin/routes.js';
 import { raiseDueInvoices, raiseUsageInvoices } from './platform-admin/invoices.js';
 import { purgeDeletedSchools } from './platform-admin/service.js';
+
+type CorsDone = (err: Error | null, options?: FastifyCorsOptions) => void;
 
 export interface BuildOptions {
   config: Config;
@@ -72,10 +76,20 @@ export async function buildApp({
 
   await app.register(helmet, { contentSecurityPolicy: config.apiDocs ? false : undefined });
   // @fastify/cors defaults to GET,HEAD,POST; the API also saves with PUT/PATCH/DELETE.
-  await app.register(cors, {
-    origin: config.CORS_ORIGINS,
-    credentials: true,
-    methods: ['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE'],
+  const methods = ['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE'];
+  const webOrigins = { origin: config.CORS_ORIGINS, credentials: true, methods };
+  // The phone app signs in with tokens: allowed to call, never with cookies (ADR-030).
+  const appOrigins = {
+    origin: config.APP_ORIGINS,
+    credentials: false,
+    methods,
+    exposedHeaders: ['content-disposition', 'retry-after', 'x-request-id'],
+  };
+  await app.register(cors, () => (req: FastifyRequest, done: CorsDone) => {
+    const { origin } = req.headers;
+    const isApp =
+      !!origin && config.APP_ORIGINS.includes(origin) && !config.CORS_ORIGINS.includes(origin);
+    done(null, isApp ? appOrigins : webOrigins);
   });
   await app.register(cookie);
   await app.register(rateLimit, {
@@ -159,6 +173,7 @@ export async function buildApp({
   await app.register(searchRoutes(ctx.search, guards));
   // Platform console (ADR-025): operators manage schools, never a school's data.
   await app.register(platformAdminRoutes(ctx));
+  await app.register(mobileRoutes(ctx, () => schoolLogoUrl(ctx)));
   ctx.scheduler.everyTick('platform.purge-deleted-schools', (now) => purgeDeletedSchools(ctx, now));
   ctx.scheduler.everyTick('platform.billing.raise-invoices', (now) => raiseDueInvoices(ctx, now));
   ctx.scheduler.everyTick('platform.billing.raise-usage-invoices', (now) =>

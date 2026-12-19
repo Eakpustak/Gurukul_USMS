@@ -21,6 +21,20 @@ const EnvSchema = z.object({
         .map((s) => s.trim())
         .filter(Boolean),
     ),
+  /**
+   * The phone app's own origins (ADR-030; Capacitor on Android serves the app at https://localhost).
+   * They may call the API with a bearer token but never with cookies, and the cookie endpoints
+   * refuse them. Empty = no app.
+   */
+  APP_ORIGINS: z
+    .string()
+    .default('https://localhost')
+    .transform((v) =>
+      v
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean),
+    ),
   COOKIE_SECURE: bool.default(false),
   AUTH_RATE_LIMIT_PER_MIN: z.coerce.number().int().min(1).default(10),
   /**

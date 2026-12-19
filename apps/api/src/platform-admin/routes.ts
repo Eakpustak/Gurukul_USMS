@@ -50,6 +50,8 @@ import {
   PlatformServicesQuerySchema,
   PlatformServicesSchema,
   PlatformServiceTestSchema,
+  PlatformAppVersionOutSchema,
+  PlatformAppVersionPutSchema,
 } from '@usms/shared';
 import type { PlatformContext } from '../platform/context.js';
 import { AppError, errors } from '../platform/errors/index.js';
@@ -280,6 +282,33 @@ export function platformAdminRoutes(ctx: PlatformContext) {
             },
           },
           (req) => svc.updateSchool(req.operator!, req.params.id, req.body, where(req)),
+        );
+
+        r.get(
+          '/app-version',
+          {
+            ...signedIn,
+            schema: {
+              tags,
+              summary: 'Phone app: newest and oldest supported version',
+              response: { 200: PlatformAppVersionOutSchema },
+            },
+          },
+          () => svc.appVersion(),
+        );
+
+        r.put(
+          '/app-version',
+          {
+            ...signedIn,
+            schema: {
+              tags,
+              summary: 'Phone app: set the versions (older than the minimum must update)',
+              body: PlatformAppVersionPutSchema,
+              response: { 200: PlatformAppVersionOutSchema },
+            },
+          },
+          (req) => svc.setAppVersion(req.operator!, req.body, where(req)),
         );
 
         r.get(

@@ -305,3 +305,21 @@ Consequences:
 4. **Ready-made backgrounds only,** not any colour, so text always passes WCAG AA; `themes.test.ts` checks each one.
 
 **Consequences:** `schools.light_shade` (DB check), in bootstrap as `lightShade`, on `<html>` as `data-light`. Kept on the device like the colours. Changes are in the operators' activity as `platform.school.light`. Paper stays white.
+
+### ADR-030 — Android app on the existing web app and API (Accepted, 2026-12-19)
+
+**Context:** The product owner wants one Android app, Gurukul, for every school. The stack had no native part. The audit of 2026-12-19 found that the web app relies on one address and a cookie, which an app can't share.
+
+**Decision:**
+
+1. **One app, the same code.** Capacitor wraps the existing React app. There is no second backend, database or front end. App id `com.eakpustak.gurukul`.
+2. **The same address.** The app calls `https://gurukul.eakpustak.com/api`. There is no `api.` host: it would need its own certificate, and with `BASE_DOMAIN` set it would read as a school called "api".
+3. **The school comes first.** People type or scan a school code (the slug). There is no public search by name, because it would list EakPustak's customers. The app sends `X-School` on every request.
+4. **Own sign-in endpoints, same service.** `/auth/mobile/*` runs the same checks, lockout, two-step and session tables as the website. The refresh token is in the body for the phone's Keystore-backed storage. `sessions.client` keeps web and app sessions apart.
+5. **A lost answer doesn't sign people out.** The app makes its next refresh token and stores it before asking. Repeating the same pair returns the same session. Any other reuse of an old token still ends the whole sign-in.
+6. **The app's origin never gets cookies.** `APP_ORIGINS` (default `https://localhost`) may call the API with a token only, and the cookie endpoints refuse it.
+7. **Parents and staff.** Students have no logins yet. Google sign-in is hidden in the first version, because Google blocks its page inside apps; the endpoint is ready for the phone's own Google sign-in.
+8. **Push through Firebase,** with its credentials sealed in the platform console like the SMTP password, and neutral texts without names or health details (a later step).
+9. **Deleting an account** means the parent's login, at any time. A child's record keeps the rules in `privacy.md §13` (a later step).
+
+**Consequences:** Codes such as `api` and `www` can't be given to schools. Signed file links may be shown from other origins; the signature and 5-minute life are the check, as before. The Capacitor 9 command line needs Node 24, so Android workflows use it while the rest stays on Node 22.

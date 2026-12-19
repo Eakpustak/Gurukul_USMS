@@ -44,6 +44,21 @@ export const platformRepo = {
     });
   },
 
+  appVersion(db: Db, platform: string) {
+    return db.platformAppVersion.findUnique({ where: { platform } });
+  },
+  saveAppVersion(
+    db: Db,
+    platform: string,
+    data: { latest: string; minimum: string; storeUrl: string; updatedBy: string },
+  ) {
+    return db.platformAppVersion.upsert({
+      where: { platform },
+      create: { platform, ...data },
+      update: data,
+    });
+  },
+
   audit(
     db: Db,
     e: {

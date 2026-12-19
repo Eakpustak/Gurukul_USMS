@@ -72,3 +72,16 @@ model PlatformService {
 
   @@map("platform_services")
 }
+
+/// Versions of the phone app (ADR-030): below `minimum` it must update, below `latest` it may.
+model PlatformAppVersion {
+  /// android (DB check).
+  platform  String   @id
+  latest    String
+  minimum   String
+  storeUrl  String   @map("store_url")
+  updatedBy String?  @map("updated_by") @db.Uuid
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@map("platform_app_versions")
+}
