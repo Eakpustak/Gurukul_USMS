@@ -74,6 +74,11 @@ beforeAll(async () => {
   });
   expect(res.statusCode, res.body).toBe(201);
   yearId = res.json().id;
+  // Papers are dated from today: no closed days, whatever the weekday.
+  await api('PUT', `/academic-years/${yearId}/week`, admin, {
+    weeklyOff: [],
+    offSaturdays: [],
+  });
   await api('POST', '/academics/classes/quick-setup', admin, {
     classes: [
       { name: '6', sections: ['A'] },

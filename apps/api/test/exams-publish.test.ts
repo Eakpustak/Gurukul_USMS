@@ -78,6 +78,11 @@ beforeAll(async () => {
     makeCurrent: true,
   });
   expect(year.statusCode, year.body).toBe(201);
+  // Papers are dated from today: no closed days, whatever the weekday.
+  await api('PUT', `/academic-years/${year.json().id}/week`, admin, {
+    weeklyOff: [],
+    offSaturdays: [],
+  });
   // Section B has no students: it has no mark sheets to lock.
   await api('POST', '/academics/classes/quick-setup', admin, {
     classes: [{ name: '6', sections: ['A', 'B'] }],

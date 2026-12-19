@@ -10,6 +10,9 @@ import {
   DiaryLineIdParamsSchema,
   DiaryLineInputSchema,
   DiaryLineUpdateSchema,
+  DiaryNoteIdParamsSchema,
+  DiaryNoteInputSchema,
+  DiaryNotesSchema,
   DiaryOptionsSchema,
   DiaryPageIdParamsSchema,
   DiaryPageQuerySchema,
@@ -19,6 +22,7 @@ import { z } from 'zod';
 import type { PlatformContext } from '../../../platform/context.js';
 import { auditMeta } from '../../../platform/http/meta.js';
 import { diaryService } from '../services/diary.service.js';
+import { diaryNotesService } from '../services/notes.service.js';
 import { diaryPersonalData } from '../repo/personal-data.js';
 
 const P = DIARY_PERMISSIONS;
@@ -28,6 +32,7 @@ export async function diaryRoutes(app: FastifyInstance, ctx: PlatformContext) {
   const r = app.withTypeProvider<ZodTypeProvider>();
   ctx.personalData.register(diaryPersonalData);
   const svc = diaryService(ctx);
+  const notes = diaryNotesService(ctx);
   const guard = (permission: string) => ({
     onRequest: [ctx.guards.authenticate],
     preValidation: [ctx.guards.requirePermission(permission)],
@@ -130,6 +135,52 @@ export async function diaryRoutes(app: FastifyInstance, ctx: PlatformContext) {
       },
     },
     (req) => svc.child(req.principal!, req.params.studentId),
+  );
+
+  // ---------- Notes about chosen children ----------
+
+  r.get(
+    '/notes',
+    {
+      ...guard(P.write),
+      schema: {
+        tags,
+        summary:
+          'A section’s notes about single children for a day (others’ notes: class teacher, office)',
+        querystring: DiaryPageQuerySchema,
+        response: { 200: DiaryNotesSchema },
+      },
+    },
+    (req) => notes.list(req.principal!, req.query),
+  );
+
+  r.post(
+    '/notes',
+    {
+      ...guard(P.write),
+      schema: {
+        tags,
+        summary: 'Send a note about chosen children; each child’s parents are told at once',
+        body: DiaryNoteInputSchema,
+        response: { 201: DiaryNotesSchema },
+      },
+    },
+    async (req, reply) =>
+      reply.code(201).send(await notes.send(req.principal!, req.body, auditMeta(req))),
+  );
+
+  r.delete(
+    '/notes/:id',
+    {
+      ...guard(P.write),
+      schema: {
+        tags,
+        summary: 'Take a note back; parents no longer see it',
+        params: DiaryNoteIdParamsSchema,
+        response: { 200: DiaryNotesSchema },
+      },
+    },
+    (req) => notes.remove(req.principal!, req.params.id, auditMeta(req)),
   );
 
   // ---------- Slice 2: parents confirm "Seen" ----------

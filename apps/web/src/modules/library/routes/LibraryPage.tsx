@@ -82,14 +82,14 @@ export default function LibraryPage() {
     <div className="flex flex-col gap-5">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div className="flex flex-col gap-1">
-          <h1 className="text-[2rem] font-semibold">Library</h1>
+          <h1 className="text-[2rem] font-semibold">Study material</h1>
           <p className="text-sm text-muted">
             Notes, worksheets, question papers and links. Parents see what’s published for their
             child’s class.
           </p>
         </div>
         {canAdd && opts.data ? (
-          <Button variant="primary" onClick={() => setEditing({ resource: null })}>
+          <Button variant="primary" size="sm" onClick={() => setEditing({ resource: null })}>
             <Plus /> Add material
           </Button>
         ) : null}
@@ -108,9 +108,9 @@ export default function LibraryPage() {
             aria-hidden
           />
           <Input
-            aria-label="Search the library"
+            aria-label="Search study material"
             placeholder="Search titles and descriptions"
-            className="pl-9"
+            className="h-8 pl-9"
             value={q}
             onChange={(e) => setQ(e.target.value)}
             onBlur={() => go({ q: q.trim() || undefined })}
@@ -118,7 +118,7 @@ export default function LibraryPage() {
         </form>
         <select
           aria-label="Class"
-          className={`${inputClass} w-auto`}
+          className={`${inputClass} h-8 w-auto py-0 text-sm`}
           value={filters.classId ?? ''}
           onChange={(e) => go({ classId: e.target.value || undefined })}
         >
@@ -131,7 +131,7 @@ export default function LibraryPage() {
         </select>
         <select
           aria-label="Subject"
-          className={`${inputClass} w-auto`}
+          className={`${inputClass} h-8 w-auto py-0 text-sm`}
           value={filters.subjectId ?? ''}
           onChange={(e) => go({ subjectId: e.target.value || undefined })}
         >
@@ -144,7 +144,7 @@ export default function LibraryPage() {
         </select>
         <select
           aria-label="Kind"
-          className={`${inputClass} w-auto`}
+          className={`${inputClass} h-8 w-auto py-0 text-sm`}
           value={filters.category ?? ''}
           onChange={(e) => go({ category: (e.target.value || undefined) as LibraryCategory })}
         >
@@ -158,7 +158,7 @@ export default function LibraryPage() {
         {canAdd ? (
           <select
             aria-label="Status"
-            className={`${inputClass} w-auto`}
+            className={`${inputClass} h-8 w-auto py-0 text-sm`}
             value={filters.status ?? ''}
             onChange={(e) => go({ status: (e.target.value || undefined) as LibraryStatus })}
           >
@@ -187,7 +187,7 @@ export default function LibraryPage() {
       ) : !rows.length ? (
         <EmptyState
           icon={<LibraryBig />}
-          title={Object.keys(filters).length ? 'Nothing matches' : 'The library is empty'}
+          title={Object.keys(filters).length ? 'Nothing matches' : 'No study material yet'}
         >
           {Object.keys(filters).length
             ? 'Try another class, subject or search.'
@@ -225,8 +225,8 @@ export function ResourceIcon({ r }: { r: LibraryResource }) {
   const Icon =
     r.kind === 'link' ? Link2 : r.file?.mime === 'application/pdf' ? FileText : ImageIcon;
   return (
-    <span className="grid size-10 shrink-0 place-items-center rounded-[10px] bg-surface-2 text-muted">
-      <Icon className="size-5" aria-hidden />
+    <span className="grid size-8 shrink-0 place-items-center rounded-[10px] bg-surface-2 text-muted">
+      <Icon className="size-4" aria-hidden />
     </span>
   );
 }
@@ -234,7 +234,7 @@ export function ResourceIcon({ r }: { r: LibraryResource }) {
 function ResourceRow({ r, onEdit }: { r: LibraryResource; onEdit: () => void }) {
   const open = r.kind === 'link' ? r.url! : r.file!.viewUrl;
   return (
-    <Card className="flex items-start gap-4 p-4">
+    <Card className="flex items-start gap-3 px-4 py-3">
       <ResourceIcon r={r} />
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-2">
@@ -270,20 +270,20 @@ function ResourceRow({ r, onEdit }: { r: LibraryResource; onEdit: () => void }) 
       </div>
       <div className="flex shrink-0 items-center gap-1">
         {r.kind === 'link' ? (
-          <Button asChild variant="ghost" size="icon" aria-label={`Open ${r.title}`}>
+          <Button asChild variant="ghost" size="icon-sm" aria-label={`Open ${r.title}`}>
             <a href={r.url!} target="_blank" rel="noopener noreferrer">
               <ExternalLink />
             </a>
           </Button>
         ) : r.file?.downloadUrl ? (
-          <Button asChild variant="ghost" size="icon" aria-label={`Download ${r.title}`}>
+          <Button asChild variant="ghost" size="icon-sm" aria-label={`Download ${r.title}`}>
             <a href={r.file.downloadUrl}>
               <Download />
             </a>
           </Button>
         ) : null}
         {r.canManage ? (
-          <Button variant="ghost" size="icon" aria-label={`Change ${r.title}`} onClick={onEdit}>
+          <Button variant="ghost" size="icon-sm" aria-label={`Change ${r.title}`} onClick={onEdit}>
             <Pencil />
           </Button>
         ) : null}

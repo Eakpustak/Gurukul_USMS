@@ -1,9 +1,10 @@
 import { Link, useNavigate, useSearch } from '@tanstack/react-router';
 import { ArrowLeft, CalendarRange, UserRound } from 'lucide-react';
-import { WEEKDAY_SHORT, type TeacherLesson, type TeacherWeek } from '@usms/shared';
+import { type TeacherLesson, type TeacherWeek } from '@usms/shared';
 import { Button, Card, EmptyState, ErrorState, Skeleton, cn, inputClass } from '@usms/ui';
 import { ApiError } from '../../../lib/api';
 import { useMyCovers, usePickedVersion, useTeacherWeek, useVersions } from '../api';
+import { ExportButtons } from '../components/ExportButtons';
 import { VersionBar } from '../components/VersionBar';
 
 // Module routes are registered at runtime, so their paths aren't in the router's literal types.
@@ -26,7 +27,7 @@ export default function TeachersPage() {
 
   return (
     <div className="flex flex-col gap-5">
-      <div>
+      <div className="print:hidden">
         <Button asChild variant="ghost" size="sm">
           <Link to={GRID}>
             <ArrowLeft /> Weekly timetable
@@ -42,12 +43,12 @@ export default function TeachersPage() {
                 ? `${w.teacher.name}'s timetable`
                 : 'Teacher timetable'}
           </h1>
-          <p className="text-muted">
+          <p className="text-muted print:hidden">
             Every class a teacher has in the week, across sections and bells, in time order.
           </p>
         </div>
         {w?.teachers.length ? (
-          <div className="flex flex-wrap items-end gap-2">
+          <div className="flex flex-wrap items-end gap-2 print:hidden">
             {w.meId && !mine ? (
               <Button
                 variant="outline"
@@ -76,13 +77,36 @@ export default function TeachersPage() {
                 ))}
               </select>
             </label>
+            {w.teacher && w.lessons.length ? (
+              <ExportButtons
+                fileName={`timetable-${w.teacher.name}`}
+                rows={() => [
+                  ['Day', 'Period', 'From', 'To', 'Subject', 'Classes', 'Group'],
+                  ...w.lessons.map((l) => [
+                    DAY_NAMES[l.weekday - 1]!,
+                    l.periodName,
+                    l.start,
+                    l.end,
+                    l.subject.name,
+                    l.sections.map((x) => x.label).join(' + '),
+                    l.group ?? '',
+                  ]),
+                ]}
+              />
+            ) : null}
           </div>
         ) : null}
       </header>
-      {mine ? <MyCovers /> : null}
+      {mine ? (
+        <div className="print:hidden">
+          <MyCovers />
+        </div>
+      ) : null}
 
       {versions.data ? (
-        <VersionBar versions={versions.data} versionId={versionId} onPick={pick} />
+        <div className="print:hidden">
+          <VersionBar versions={versions.data} versionId={versionId} onPick={pick} />
+        </div>
       ) : null}
 
       {q.isPending ? (
@@ -123,24 +147,29 @@ function Week({ w }: { w: TeacherWeek }) {
         {w.periodsPerWeek} {w.periodsPerWeek === 1 ? 'period' : 'periods'} a week
         {w.version ? ` in ${w.version.name}` : ''}.
       </p>
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+      {/* A day per row, in time order (issue #39). */}
+      <Card className="divide-y divide-border p-0 print:shadow-none">
         {w.days.map((d) => (
-          <Card key={d} className="flex flex-col gap-2 p-3">
-            <h2 className="flex items-baseline justify-between text-sm font-semibold">
-              <span>
-                <span className="xl:hidden">{DAY_NAMES[d - 1]}</span>
-                <span className="hidden xl:inline">{WEEKDAY_SHORT[d - 1]}</span>
+          <section
+            key={d}
+            className="flex flex-col gap-2 p-3 sm:flex-row sm:gap-4 print:flex-row print:break-inside-avoid"
+          >
+            <h2 className="flex w-28 shrink-0 items-baseline justify-between text-sm font-semibold sm:flex-col sm:justify-start">
+              {DAY_NAMES[d - 1]}
+              <span className="font-normal text-muted">
+                {byDay(d).length
+                  ? `${byDay(d).length} periods`.replace(/^1 periods$/, '1 period')
+                  : 'Free'}
               </span>
-              <span className="font-normal text-muted">{byDay(d).length || 'Free'}</span>
             </h2>
-            <ol className="flex flex-col gap-1.5">
+            <ol className="grid flex-1 gap-1.5 sm:grid-cols-[repeat(auto-fill,minmax(9.5rem,1fr))] print:grid-cols-7">
               {byDay(d).map((l) => (
                 <LessonRow key={l.id} l={l} />
               ))}
             </ol>
-          </Card>
+          </section>
         ))}
-      </div>
+      </Card>
     </div>
   );
 }

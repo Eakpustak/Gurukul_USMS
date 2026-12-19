@@ -1,3 +1,4 @@
+import { DEPARTMENTS } from '../suggestions';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { ChevronLeft, ChevronRight, IdCard, KeyRound, Plus, Search, Upload, X } from 'lucide-react';
 import { useEffect, useState, type FormEvent } from 'react';
@@ -16,6 +17,7 @@ import {
   inputClass,
   Skeleton,
   toast,
+  SuggestInput,
 } from '@usms/ui';
 import { ApiError } from '../../../lib/api';
 import { useCan } from '../../../lib/bootstrap';
@@ -384,32 +386,23 @@ function AddStaffDialog({
             </Field>
             <Field label="Designation" error={errors.designation}>
               {(p) => (
-                <>
-                  <Input
-                    {...p}
-                    list="designations"
-                    value={f.designation}
-                    placeholder="e.g. TGT"
-                    onChange={(e) => set('designation')(e.target.value)}
-                  />
-                  <datalist id="designations">
-                    {DESIGNATIONS.map((x) => (
-                      <option key={x} value={x} />
-                    ))}
-                  </datalist>
-                </>
+                <SuggestInput
+                  {...p}
+                  options={DESIGNATIONS}
+                  placeholder="Choose or type"
+                  value={f.designation}
+                  onChange={set('designation')}
+                />
               )}
             </Field>
-            <Field
-              label="Department or subject"
-              hint="Optional, e.g. Mathematics"
-              error={errors.department}
-            >
+            <Field label="Department or subject" hint="Optional" error={errors.department}>
               {(p) => (
-                <Input
+                <SuggestInput
                   {...p}
+                  options={DEPARTMENTS}
+                  placeholder="Choose or type"
                   value={f.department}
-                  onChange={(e) => set('department')(e.target.value)}
+                  onChange={set('department')}
                 />
               )}
             </Field>

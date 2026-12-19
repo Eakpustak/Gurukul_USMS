@@ -7,6 +7,7 @@ import {
   BellScheduleSchema,
   BellSchedulesSchema,
   CellPutSchema,
+  CoverAwaySchema,
   CoverDayQuerySchema,
   CoverDaySchema,
   CoverFreeQuerySchema,
@@ -281,7 +282,7 @@ export async function timetableRoutes(app: FastifyInstance, ctx: PlatformContext
         response: { 200: CoverDaySchema },
       },
     },
-    (req) => cover.day(req.query.date, req.query.staffIds),
+    (req) => cover.day(req.query.date),
   );
 
   r.get(
@@ -309,6 +310,37 @@ export async function timetableRoutes(app: FastifyInstance, ctx: PlatformContext
       },
     },
     (req) => cover.free(req.query.date, req.query.lessonId),
+  );
+
+  r.post(
+    '/cover/away',
+    {
+      ...manageCover,
+      schema: {
+        tags,
+        summary: 'Mark a teacher away for a day; periods they were to take are open again',
+        body: CoverAwaySchema,
+        response: { 200: z.object({ freed: z.number().int() }) },
+      },
+    },
+    (req) => cover.markAway(req.body, auditMeta(req)),
+  );
+
+  r.delete(
+    '/cover/away/:date/:staffId',
+    {
+      ...manageCover,
+      schema: {
+        tags,
+        summary: 'Take a teacher marked away by hand off the day',
+        params: CoverAwaySchema,
+        response: { 200: z.object({ ok: z.literal(true) }) },
+      },
+    },
+    async (req) => {
+      await cover.unmarkAway(req.params, auditMeta(req));
+      return { ok: true as const };
+    },
   );
 
   r.put(

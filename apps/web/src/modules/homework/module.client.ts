@@ -23,6 +23,7 @@ export default defineClientModule({
   childCards: {
     'homework.child': {
       order: 25,
+      tab: { group: 'classwork', label: 'Homework' },
       permission: HOMEWORK_PERMISSIONS.childRead,
       component: () => import('./ChildHomeworkCard'),
     },

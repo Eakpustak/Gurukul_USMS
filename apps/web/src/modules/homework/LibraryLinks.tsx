@@ -52,7 +52,7 @@ export function ResourceList({
               )}
               <span className="flex flex-wrap items-center gap-1.5 text-xs text-muted">
                 {t(LIBRARY_CATEGORY_LABEL[r.category])}
-                {!r.available ? <Badge tone="warning">Archived in the library</Badge> : null}
+                {!r.available ? <Badge tone="warning">Archived</Badge> : null}
               </span>
             </span>
             {r.downloadUrl && r.available ? (
@@ -98,7 +98,7 @@ export function LibraryLinks({ homework }: { homework: Homework }) {
   return (
     <div className="flex flex-col gap-2">
       <span className="flex items-center gap-2 text-sm font-medium">
-        <LibraryBig className="size-4 text-muted" aria-hidden /> From the library
+        <LibraryBig className="size-4 text-muted" aria-hidden /> Study material
       </span>
       {homework.resources.length ? (
         <ResourceList
@@ -112,7 +112,7 @@ export function LibraryLinks({ homework }: { homework: Homework }) {
         />
       ) : (
         <p className="text-xs text-muted">
-          Notes, worksheets or a video already in the library. Parents can open them here.
+          Notes, worksheets or a video already under Study material. Parents can open them here.
         </p>
       )}
       {enabled && picking && !full ? (
@@ -138,7 +138,7 @@ export function LibraryLinks({ homework }: { homework: Homework }) {
           className="self-start"
           onClick={() => setPicking(true)}
         >
-          <Plus /> Link from the library
+          <Plus /> Link study material
         </Button>
       ) : null}
       {error ? (
@@ -184,7 +184,7 @@ function Picker({
     : q
       ? 'Nothing published matches.'
       : allSubjects
-        ? 'Nothing is published in the library yet.'
+        ? 'No study material is published yet.'
         : `Nothing published${where} yet.${hint}`;
 
   return (
@@ -194,7 +194,7 @@ function Picker({
           type="search"
           className={inputClass}
           placeholder="Search published material"
-          aria-label="Search the library"
+          aria-label="Search study material"
           value={text}
           onChange={(e) => setText(e.target.value)}
           autoFocus

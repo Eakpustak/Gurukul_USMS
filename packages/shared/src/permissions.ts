@@ -128,6 +128,7 @@ export const SYSTEM_ROLES: readonly SystemRoleSeed[] = [
       all(EVENTS_PERMISSIONS.manage),
       all(EXAMS_PERMISSIONS.examRead),
       all(EXAMS_PERMISSIONS.examManage),
+      all(EXAMS_PERMISSIONS.closedDayOverride),
       all(TIMETABLE_PERMISSIONS.bellRead),
       all(TIMETABLE_PERMISSIONS.gridRead),
       all(TIMETABLE_PERMISSIONS.bellManage),

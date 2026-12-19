@@ -7,6 +7,8 @@ export const EXAMS_PERMISSIONS = {
   examRead: 'exams:exam:read',
   /** Add, change and remove exams and date sheets. */
   examManage: 'exams:exam:manage',
+  /** Put a paper on a day the school is closed, with a reason (principal). */
+  closedDayOverride: 'exams:datesheet:override',
   /** Enter marks: own-class = the subjects and sections the teacher teaches (exams.md §13). */
   marksEnter: 'exams:marks:enter',
   /** Check submitted marks: own-class = sections the user is class teacher of. */
@@ -102,6 +104,8 @@ export const ExamSchema = z.object({
   /** Classes with at least one paper. */
   classes: z.number().int(),
   papers: z.number().int(),
+  /** When the date sheet was published to staff and parents; null = only the office sees it. */
+  publishedAt: z.string().nullable(),
   updatedAt: z.string(),
 });
 export type Exam = z.infer<typeof ExamSchema>;
@@ -181,6 +185,8 @@ export type ExamPaperInput = z.input<typeof ExamPaperInputSchema>;
 
 export const ExamPapersPutSchema = z.object({
   papers: z.array(ExamPaperInputSchema).max(40),
+  /** Needed when a paper is put on a closed day (principal only). */
+  closedDayReason: z.string().trim().min(3, 'At least 3 characters').max(200).optional(),
 });
 export type ExamPapersPut = z.input<typeof ExamPapersPutSchema>;
 
@@ -194,6 +200,8 @@ export const ExamPaperSchema = z.object({
   passMarks: z.number().int().nullable(),
   /** Empty = marks entered for the whole paper. */
   parts: z.array(z.object({ name: z.string(), maxMarks: z.number().int() })),
+  /** Why the principal put it on a closed day. */
+  closedDayReason: z.string().nullable(),
 });
 export type ExamPaper = z.infer<typeof ExamPaperSchema>;
 
@@ -216,7 +224,11 @@ export const ExamDetailSchema = z.object({
   year: YearRef,
   /** Every class of the exam's year in ladder order. */
   classes: z.array(ExamClassSheetSchema),
+  /** Days of the exam the school calendar closes, with why. */
+  closedDays: z.array(z.object({ date: IsoDateSchema, why: z.string() })),
   canManage: z.boolean(),
+  /** May put a paper on a closed day, with a reason. */
+  canOverrideClosed: z.boolean(),
 });
 export type ExamDetail = z.infer<typeof ExamDetailSchema>;
 

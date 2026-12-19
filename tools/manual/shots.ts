@@ -184,7 +184,7 @@ const SHOTS: Shot[] = [
     path: (c) => `/homework?section=${c.ids.s8A}`,
     height: 1200,
     act: () =>
-      `await clickFirst('[aria-label="Change Exercise 4.2, questions 1–10"]'); await wait(700); await click('Link from the library'); await wait(900);`,
+      `await clickFirst('[aria-label="Change Exercise 4.2, questions 1–10"]'); await wait(700); await click('Link study material'); await wait(900);`,
   },
   {
     name: 'parent-hand-in',

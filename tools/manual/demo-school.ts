@@ -840,14 +840,25 @@ export async function seedDemoSchool(databaseUrl: string, filesDir: string) {
             name,
             kind,
             startsOn: addDays(today, from),
-            endsOn: addDays(today, from + 6),
+            endsOn: addDays(today, from + 9),
           })
         ).id;
+        // Papers go on the exam's first school days.
+        const closed = new Set(
+          (
+            (await api('office', 'GET', `/exams/${exams[key]}`)).closedDays as Array<{
+              date: string;
+            }>
+          ).map((d) => d.date),
+        );
+        const openDays = Array.from({ length: 10 }, (_, i) => addDays(today, from + i)).filter(
+          (d) => !closed.has(d),
+        );
         for (const c of [cls('8'), cls('6')]) {
           const ds = await api('office', 'PUT', `/exams/${exams[key]}/classes/${c.id}/papers`, {
             papers: SUBS.map((s, i) => ({
               subjectId: sub[s],
-              date: addDays(today, from + (i < 2 ? i : i + 1)),
+              date: openDays[i]!,
               startTime: '09:30',
               durationMinutes: key === 'HY' ? 180 : 60,
               maxMarks: max,
@@ -866,6 +877,7 @@ export async function seedDemoSchool(databaseUrl: string, filesDir: string) {
             for (const pp of ds.papers as Array<{ id: string; subjectId: string }>)
               papers[`${key}:${SUBS.find((s) => sub[s] === pp.subjectId)}`] = pp.id;
         }
+        await api('office', 'POST', `/exams/${exams[key]}/publish`);
       }
       // Marks: steady, a few weak, one absent; each teacher enters and submits, Kavya checks, the principal locks.
       for (const sec of [s8A, s8B]) {
@@ -1266,6 +1278,12 @@ export async function seedDemoSchool(databaseUrl: string, filesDir: string) {
         null,
         'A lively day: the class asked good questions in Science.',
       );
+      await api('kavya', 'POST', '/diary/notes', {
+        sectionId: s8A,
+        date: today,
+        studentIds: [aarav],
+        text: 'Aarav read the poem beautifully in assembly today.',
+      });
       await api('kavya', 'POST', `/diary/pages/${t.id}/ack`, { ask: true });
       await api('kavya', 'POST', `/diary/pages/${t.id}/publish`);
       // Aarav's parent has confirmed today's page.

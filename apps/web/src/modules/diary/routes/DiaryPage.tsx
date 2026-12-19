@@ -38,6 +38,7 @@ import {
 import { ApiError } from '../../../lib/api';
 import { useDiaryAction, useDiaryAcks, useDiaryOptions, useDiaryPage } from '../api';
 import { dayLabel, shiftDay } from '../dates';
+import { StudentNotes } from '../StudentNotes';
 
 // Module routes are registered at runtime, so their paths aren't in the router's literal types.
 const PAGE: string = '/diary';
@@ -268,6 +269,14 @@ function PageView({ page, section, today }: { page: Page; section: Section; toda
 
       <div className="flex flex-col gap-4">
         {page.canWrite ? <AddLine key={section.id} page={page} section={section} /> : null}
+        {section.canWriteGeneral || section.subjects.some((s) => s.canWrite) ? (
+          <StudentNotes
+            key={`${section.id}:${page.date}`}
+            section={section}
+            date={page.date}
+            canWrite={page.canWrite}
+          />
+        ) : null}
         <HomeworkSet page={page} />
       </div>
     </div>

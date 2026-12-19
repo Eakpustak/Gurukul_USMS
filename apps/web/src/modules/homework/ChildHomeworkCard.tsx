@@ -47,7 +47,7 @@ function Status({ h, today }: { h: Item; today: string }) {
  * Parent home card: the child's homework, due soonest first, then the last 14 days. Tapping one
  * opens it to read the details and hand it in (slice 2).
  */
-export default function ChildHomeworkCard({ studentId, firstName }: ChildCardProps) {
+export default function ChildHomeworkCard({ studentId, firstName, embedded }: ChildCardProps) {
   const q = useChildHomework(studentId);
   const [all, setAll] = useState(false);
   const [open, setOpen] = useState<string | null>(null);
@@ -63,11 +63,14 @@ export default function ChildHomeworkCard({ studentId, firstName }: ChildCardPro
   const { today, data } = q.data;
   const items = all ? data : data.slice(0, SHOWN);
 
+  const Shell = embedded ? 'div' : Card;
   return (
-    <Card className="flex flex-col gap-3 p-5">
-      <h2 className="flex items-center gap-2 text-sm font-medium text-muted">
-        <NotebookPen className="size-4" aria-hidden /> {t('Homework')}
-      </h2>
+    <Shell className={cn('flex flex-col gap-3', !embedded && 'p-5')}>
+      {embedded ? null : (
+        <h2 className="flex items-center gap-2 text-sm font-medium text-muted">
+          <NotebookPen className="size-4" aria-hidden /> {t('Homework')}
+        </h2>
+      )}
       {items.length ? (
         <ul className="flex flex-col divide-y divide-border">
           {items.map((h) => (
@@ -118,6 +121,6 @@ export default function ChildHomeworkCard({ studentId, firstName }: ChildCardPro
         homeworkId={open}
         onClose={() => setOpen(null)}
       />
-    </Card>
+    </Shell>
   );
 }

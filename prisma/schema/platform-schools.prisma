@@ -75,6 +75,7 @@ model School {
   ttPeriods            TtPeriod[]
   ttLessons            TtLesson[]
   ttCovers             TtCover[]
+  ttAway TtAway[]
   ttLessonSections     TtLessonSection[]
   examResultRows       ExamResult[]
   examResultPartRows   ExamResultPart[]
@@ -205,6 +206,7 @@ model School {
   staffLeaveTypes StaffLeaveType[]
   staffLeaves     StaffLeave[]
   messagingPlan   MessagingPlan?
+  diaryNotes DiaryNote[]
 
   @@map("schools")
 }

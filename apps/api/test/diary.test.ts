@@ -542,3 +542,69 @@ describe('diary — parents confirm "Seen" (slice 2)', () => {
     expect((await api('POST', url, parentB.token)).statusCode).toBe(409);
   });
 });
+
+describe('diary: notes about chosen children (issue #41)', () => {
+  const send = (token: string, over: object = {}) =>
+    api('POST', '/diary/notes', token, {
+      sectionId: secA,
+      date: TODAY,
+      studentIds: [kids.Asha],
+      text: 'Please send the reading book tomorrow.',
+      ...over,
+    });
+  const child = async (token: string, id: string) =>
+    (await api('GET', `/diary/children/${id}`, token)).json();
+  const notesBell = (userId: string) =>
+    t.db.notification.findMany({ where: { userId, type: 'diary.note.sent' } });
+  let noteId: string;
+
+  it('the class teacher sends one; only that child’s parents see it and are told', async () => {
+    const res = await send(classTeacherA);
+    expect(res.statusCode, res.body).toBe(201);
+    expect(res.json().data).toEqual([
+      expect.objectContaining({ studentId: kids.Asha, subjectName: null, canRemove: true }),
+    ]);
+    noteId = res.json().data[0].id;
+    expect((await child(parentA.token, kids.Asha!)).notes).toEqual([
+      {
+        id: noteId,
+        date: TODAY,
+        subjectName: null,
+        text: 'Please send the reading book tomorrow.',
+      },
+    ]);
+    expect((await child(parentB.token, kids.Dev!)).notes).toEqual([]);
+    const told = await notesBell(parentA.id);
+    expect(told).toHaveLength(1);
+    // The text stays out of the notification and the audit log.
+    expect(JSON.stringify(told)).not.toContain('reading book');
+    expect(await notesBell(parentB.id)).toHaveLength(0);
+    const audit = await t.db.auditLog.findFirstOrThrow({ where: { action: 'diary.note.send' } });
+    expect(JSON.stringify(audit)).not.toContain('reading book');
+  });
+
+  it('a subject teacher only for their subject, and sees only their own notes', async () => {
+    expect((await send(mathsTeacher)).statusCode).toBe(403);
+    expect((await send(mathsTeacher, { subjectId: sub.ENG })).statusCode).toBe(403);
+    const res = await send(mathsTeacher, { subjectId: sub.MATH, text: 'Practise tables.' });
+    expect(res.statusCode, res.body).toBe(201);
+    expect(res.json().data.map((n: { text: string }) => n.text)).toEqual(['Practise tables.']);
+    expect((await api('DELETE', `/diary/notes/${noteId}`, mathsTeacher)).statusCode).toBe(404);
+    expect((await send(otherTeacher, { subjectId: sub.MATH })).statusCode).toBe(403);
+    expect((await send(parentA.token)).statusCode).toBe(403);
+  });
+
+  it('students of another section and days ahead are refused', async () => {
+    const other = await send(office, { studentIds: [kids.Asha, kids.Dev] });
+    expect(other.statusCode).toBe(400);
+    expect(other.json().errors[0].path).toBe('studentIds');
+    expect((await send(office, { date: addDays(TODAY, 1) })).statusCode).toBe(400);
+  });
+
+  it('a note taken back disappears for the parents', async () => {
+    expect((await api('DELETE', `/diary/notes/${noteId}`, classTeacherA)).statusCode).toBe(200);
+    const left = (await child(parentA.token, kids.Asha!)).notes as Array<{ id: string }>;
+    expect(left.map((n) => n.id)).not.toContain(noteId);
+    expect((await api('DELETE', `/diary/notes/${noteId}`, classTeacherA)).statusCode).toBe(404);
+  });
+});

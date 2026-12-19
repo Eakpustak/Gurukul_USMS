@@ -22,7 +22,6 @@ const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? o
 /** Dashboard tile: today's register for the caller's sections (all sections for the office). */
 export default function TodayWidget() {
   const day = useAttendanceDay(undefined);
-  const canMark = useCan(ATTENDANCE_PERMISSIONS.mark);
   const canReview = useCan(ATTENDANCE_PERMISSIONS.leaveReview);
   const canAmend = useCan(ATTENDANCE_PERMISSIONS.amend);
   const leave = useLeaveReview('pending', canReview);
@@ -86,7 +85,7 @@ export default function TodayWidget() {
                 <span className="text-[0.929rem] text-muted tabular">
                   {plural(p.students, 'student')}
                 </span>
-                <Badge tone="warning">{canMark ? 'Take now' : 'Not marked'}</Badge>
+                <Badge tone="warning">{p.canMark ? 'Take now' : 'Not marked'}</Badge>
                 <ChevronRight className="size-4 shrink-0 text-muted" aria-hidden />
               </Link>
             </li>

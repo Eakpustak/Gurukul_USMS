@@ -14,10 +14,9 @@ The home screen has a card for each part of school life:
 - **School bus**: for a child who takes the school bus: their stop and route, pickup and drop times, the bus number and the attendant's phone (tap to call). A coming change of stop shows too.
 - **Leave**: ask for leave for a day or a few days, and see the teacher's answer.
 - **Notices**: the latest notices for them.
-- **Homework**: what's due, soonest first, and the last two weeks' homework. Tap one to see its details and hand it in.
-- **Class diary**: the class's diary for the latest day, with what each subject covered, reminders and the homework set that day; **Show the last n days** opens the week. When the class teacher asks, tap **Seen** to confirm you've read it.
-- **Coming up**: events and holidays in the next 30 days.
-- **Library**: notes, worksheets and links for the child's class (see _Library_).
+- **Diary and Homework**: one card with two tabs. **Diary** shows notes about your child, then what each subject covered and the reminders for the latest day; **Show the last n days** opens the week. When the class teacher asks, tap **Seen** to confirm you've read it. **Homework** shows what's due, soonest first, and the last two weeks' homework; tap one to see its details and hand it in.
+- **Coming up**: events, exams and holidays in the next 30 days. **Calendar** shows the exam's papers for your child's class.
+- **Study material**: notes, worksheets and links for the child's class (see _Study material_).
 - **Fees**: what to pay today, each installment, late fines and receipts. Parents can **pay online** when the school has set up online payments.
 - **Results**: published results and the **report card** to download.
 - **Hall tickets**: to download before an exam.
@@ -38,7 +37,7 @@ If EakPustak has switched on **Hindi** or **Odia** for your school, parents see 
 
 ## Handing in homework
 
-Children don't have their own logins, so a parent hands in homework for them. On the **Homework** card, tap the homework, then:
+Children don't have their own logins, so a parent hands in homework for them. On the **Homework** tab, tap the homework, then:
 
 1. Type the answer in the box, if there is one to write.
 2. Tap **Add photos or a PDF** to add pictures of the notebook pages or a PDF: up to 5 files, 10 MB each. Photos are made smaller on the phone before sending.

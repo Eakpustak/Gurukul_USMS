@@ -328,5 +328,33 @@ const hi: Record<string, string> = {
   Events: 'कार्यक्रम',
   'Study material': 'अध्ययन सामग्री',
   'No study material for {name}’s class yet.': '{name} की कक्षा के लिए अभी कोई अध्ययन सामग्री नहीं है।',
+  Diary: 'डायरी',
+  'Notes about {name}': '{name} के बारे में नोट',
+  'School events and holidays.': 'स्कूल के कार्यक्रम और छुट्टियाँ।',
+  'This month': 'यह महीना',
+  'Nothing this month': 'इस महीने कुछ नहीं है',
+  'Check back later.': 'बाद में फिर देखें।',
+  'Chosen classes': 'चुनी हुई कक्षाएँ',
+  'till {date}': '{date} तक',
+  Holiday: 'छुट्टी',
+  'Notices from the school office, newest and pinned first.':
+    'स्कूल कार्यालय की सूचनाएँ; नई और पिन की हुई सबसे ऊपर।',
+  'No notices for you': 'आपके लिए कोई सूचना नहीं है',
+  'When the office publishes a notice for you, it shows up here and in the bell.':
+    'कार्यालय जब आपके लिए सूचना जारी करेगा, वह यहाँ और घंटी में दिखेगी।',
+  '(unread)': '(नहीं पढ़ा)',
+  'Notice not found': 'सूचना नहीं मिली',
+  'It may have been archived, or it isn’t addressed to you.':
+    'हो सकता है कि यह हटा दी गई हो, या यह आपके लिए न हो।',
+  Archived: 'पुरानी सूचना',
+  Expired: 'समय समाप्त',
+  'Shown until {date}': '{date} तक दिखेगी',
+  'Parent–teacher meeting': 'अभिभावक-शिक्षक बैठक',
+  Exam: 'परीक्षा',
+  Sports: 'खेल-कूद',
+  Cultural: 'सांस्कृतिक',
+  Trip: 'यात्रा',
+  'Staff meeting': 'कर्मचारी बैठक',
+  Celebration: 'उत्सव',
 };
 export default hi;

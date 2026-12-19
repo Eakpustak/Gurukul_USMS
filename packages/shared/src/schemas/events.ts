@@ -108,6 +108,11 @@ export const EventIdParamsSchema = z.object({ id: z.uuid() });
 
 export const EventSchema = z.object({
   id: z.uuid(),
+  /**
+   * `exam` = a published date sheet, changed on the Exams page; `substitution` = a period the
+   * signed-in teacher takes for someone away (only they see it). Both show here by themselves.
+   */
+  source: z.enum(['event', 'exam', 'substitution']),
   title: z.string(),
   description: z.string().nullable(),
   location: z.string().nullable(),

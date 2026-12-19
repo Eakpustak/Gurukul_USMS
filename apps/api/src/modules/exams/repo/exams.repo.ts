@@ -32,6 +32,24 @@ export const examsRepo = {
     });
   },
 
+  /** Published exams whose days touch a window, with their papers. */
+  publishedBetween(db: Q, from: string, to: string) {
+    return db.exam.findMany({
+      where: {
+        publishedAt: { not: null },
+        startsOn: { lte: toDbDate(to) },
+        endsOn: { gte: toDbDate(from) },
+      },
+      include: {
+        papers: {
+          include: { subject: { select: { name: true } } },
+          orderBy: [{ date: 'asc' }, { startTime: { sort: 'asc', nulls: 'last' } }],
+        },
+      },
+      orderBy: [{ startsOn: 'asc' }, { name: 'asc' }],
+    });
+  },
+
   /** Papers dated outside a window. */
   countOutside(db: Q, examId: string, startsOn: string, endsOn: string) {
     return db.examPaper.count({

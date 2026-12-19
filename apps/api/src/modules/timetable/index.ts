@@ -3,8 +3,44 @@ import { fromMinutes } from '@usms/shared';
 import type { Db } from '../../platform/db/index.js';
 import { listYearClasses } from '../academics/index.js';
 import { academicYearOn } from '../core-settings/index.js';
+import { staffOfUser } from '../staff/index.js';
+import { coverRepo, fromDbDate } from './repo/cover.repo.js';
 import { gridRepo } from './repo/grid.repo.js';
 import { versionOn } from './services/versions.service.js';
+
+export interface CoverTaken {
+  id: string;
+  date: string;
+  periodName: string;
+  start: string;
+  end: string;
+  subjectName: string;
+  sections: string[];
+  updatedAt: string;
+}
+
+/** Periods a signed-in teacher takes as a substitute, for their own events calendar. */
+export async function coversTakenBy(
+  db: Db,
+  userId: string,
+  from: string,
+  to: string,
+): Promise<CoverTaken[]> {
+  const me = await staffOfUser(db, userId);
+  if (!me) return [];
+  return (await coverRepo.between(db, from, to))
+    .filter((c) => c.substituteId === me.id)
+    .map((c) => ({
+      id: c.id,
+      date: fromDbDate(c.date),
+      periodName: c.periodName,
+      start: fromMinutes(c.startMin),
+      end: fromMinutes(c.endMin),
+      subjectName: c.subjectName,
+      sections: c.sections,
+      updatedAt: c.updatedAt.toISOString(),
+    }));
+}
 
 export interface TeacherPeriod {
   periodName: string;

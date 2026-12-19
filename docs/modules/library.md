@@ -96,6 +96,9 @@ None. Files go through core.files (type sniffed from the bytes, size cap raised 
 
 Slice 1 choices: resources belong to the academic year they were added in (their classes and sections are that year's); one subject at most per resource; no notification on publish (open question for the product owner).
 
+Shown as **Study material** since 2026-12-19 (issue #42): "Library" was confused with Library books. The module key, API and tables keep the name `library`.
+
 ## 14. Changelog
 
+- 0.1.1 — renamed on screen to Study material, smaller buttons and rows.
 - 0.1.0 — slice 1: files and links for school-wide, whole classes or sections; draft / published / archived; staff library page and parent Library card.

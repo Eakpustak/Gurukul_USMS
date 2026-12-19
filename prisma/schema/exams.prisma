@@ -16,6 +16,9 @@ model Exam {
   kind           String
   startsOn       DateTime     @map("starts_on") @db.Date
   endsOn         DateTime     @map("ends_on") @db.Date
+  /// Date sheet published to staff and parents (it can still change; people are told).
+  publishedAt    DateTime?    @map("published_at") @db.Timestamptz
+  publishedBy    String?      @map("published_by") @db.Uuid
   createdBy      String?      @map("created_by") @db.Uuid
   updatedBy      String?      @map("updated_by") @db.Uuid
   createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz
@@ -40,6 +43,8 @@ model ExamPaper {
   subjectId   String         @map("subject_id") @db.Uuid
   subject     Subject        @relation(fields: [subjectId], references: [id], onDelete: Restrict)
   date        DateTime       @db.Date
+  /// Why the principal put it on a closed day; null on school days.
+  closedDayReason String?    @map("closed_day_reason")
   /// HH:MM, school local time; null = time not set.
   startTime   String?        @map("start_time")
   /// 15–480 (DB check).

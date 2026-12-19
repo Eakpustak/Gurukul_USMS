@@ -33,7 +33,7 @@ import {
   toast,
 } from '@usms/ui';
 import { ApiError } from '../../../lib/api';
-import { useCoverAction, useCoverDay, useCoverFree, useCoverReport } from '../api';
+import { useAway, useCoverAction, useCoverDay, useCoverFree, useCoverReport } from '../api';
 
 // Module routes are registered at runtime, so their paths aren't in the router's literal types.
 const HERE: string = '/timetable/substitutes';
@@ -98,7 +98,8 @@ export default function SubstitutesPage() {
           <h1 className="text-[2rem] font-semibold">Substitutes</h1>
           <p className="text-muted print:hidden">
             Cover an away teacher’s periods with a teacher who is free then. Teachers on approved
-            leave show here by themselves; add anyone away for training or other duty.
+            leave show here by themselves; add anyone away for training or other duty. Nobody away
+            that day can be a substitute.
           </p>
         </div>
         <div role="tablist" aria-label="Show" className="flex gap-1.5 print:hidden">
@@ -134,9 +135,21 @@ export default function SubstitutesPage() {
 }
 
 function DayBoard({ date, onDate }: { date: string; onDate: (d: string) => void }) {
-  const [extra, setExtra] = useState<string[]>([]);
-  useEffect(() => setExtra([]), [date]);
-  const q = useCoverDay(date, extra);
+  const q = useCoverDay(date);
+  const away = useAway(date);
+  const setAway = (staffId: string, on: boolean) =>
+    away.mutate(
+      { staffId, away: on },
+      {
+        onSuccess: (freed) => {
+          if (freed)
+            toast.warning(`${freed} ${freed === 1 ? 'period' : 'periods'} to cover again`, {
+              description: 'They were down as a substitute that day. They are told.',
+            });
+        },
+        onError: (e) => toast.error('Couldn’t save', { description: e.message }),
+      },
+    );
   const [picking, setPicking] = useState<{ away: Away; period: CoverPeriod } | null>(null);
   const [adding, setAdding] = useState('');
   const d = q.data;
@@ -184,7 +197,7 @@ function DayBoard({ date, onDate }: { date: string; onDate: (d: string) => void 
                     value={adding}
                     onChange={(e) => {
                       const id = e.target.value;
-                      if (id) setExtra((x) => [...x, id]);
+                      if (id) setAway(id, true);
                       setAdding('');
                     }}
                   >
@@ -247,13 +260,13 @@ function DayBoard({ date, onDate }: { date: string; onDate: (d: string) => void 
                     ) : (
                       <Badge tone="neutral">Away</Badge>
                     )}
-                    {!a.leave && extra.includes(a.staff.id) ? (
+                    {a.marked ? (
                       <Button
                         variant="ghost"
                         size="sm"
                         className="print:hidden"
                         aria-label={`Take ${a.staff.name} off the list`}
-                        onClick={() => setExtra((x) => x.filter((id) => id !== a.staff.id))}
+                        onClick={() => setAway(a.staff.id, false)}
                       >
                         <X />
                       </Button>

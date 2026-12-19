@@ -9931,6 +9931,7 @@ export interface paths {
                                 sectionName: string;
                                 sortOrder: number;
                                 students: number;
+                                canMark: boolean;
                                 marked: {
                                     submittedAt: string;
                                     counts: {
@@ -12524,6 +12525,8 @@ export interface paths {
                             events: {
                                 /** Format: uuid */
                                 id: string;
+                                /** @enum {string} */
+                                source: "event" | "exam" | "substitution";
                                 title: string;
                                 description: string | null;
                                 location: string | null;
@@ -12608,6 +12611,8 @@ export interface paths {
                         "application/json": {
                             /** Format: uuid */
                             id: string;
+                            /** @enum {string} */
+                            source: "event" | "exam" | "substitution";
                             title: string;
                             description: string | null;
                             location: string | null;
@@ -12712,6 +12717,8 @@ export interface paths {
                         "application/json": {
                             /** Format: uuid */
                             id: string;
+                            /** @enum {string} */
+                            source: "event" | "exam" | "substitution";
                             title: string;
                             description: string | null;
                             location: string | null;
@@ -12784,6 +12791,8 @@ export interface paths {
                         "application/json": {
                             /** Format: uuid */
                             id: string;
+                            /** @enum {string} */
+                            source: "event" | "exam" | "substitution";
                             title: string;
                             description: string | null;
                             location: string | null;
@@ -19337,6 +19346,7 @@ export interface paths {
                                 endsOn: string;
                                 classes: number;
                                 papers: number;
+                                publishedAt: string | null;
                                 updatedAt: string;
                             };
                             data: {
@@ -19416,6 +19426,7 @@ export interface paths {
                                 endsOn: string;
                                 classes: number;
                                 papers: number;
+                                publishedAt: string | null;
                                 updatedAt: string;
                             };
                             sheet: {
@@ -19532,6 +19543,7 @@ export interface paths {
                                 endsOn: string;
                                 classes: number;
                                 papers: number;
+                                publishedAt: string | null;
                                 updatedAt: string;
                             };
                             sheet: {
@@ -19656,6 +19668,7 @@ export interface paths {
                                 endsOn: string;
                                 classes: number;
                                 papers: number;
+                                publishedAt: string | null;
                                 updatedAt: string;
                             };
                             sheet: {
@@ -19779,6 +19792,7 @@ export interface paths {
                                 endsOn: string;
                                 classes: number;
                                 papers: number;
+                                publishedAt: string | null;
                                 updatedAt: string;
                             }[];
                             canManage: boolean;
@@ -19832,6 +19846,7 @@ export interface paths {
                             endsOn: string;
                             classes: number;
                             papers: number;
+                            publishedAt: string | null;
                             updatedAt: string;
                         };
                     };
@@ -19884,6 +19899,7 @@ export interface paths {
                                 endsOn: string;
                                 classes: number;
                                 papers: number;
+                                publishedAt: string | null;
                                 updatedAt: string;
                             };
                             year: {
@@ -19922,9 +19938,16 @@ export interface paths {
                                         name: string;
                                         maxMarks: number;
                                     }[];
+                                    closedDayReason: string | null;
                                 }[];
                             }[];
+                            closedDays: {
+                                /** Format: date */
+                                date: string;
+                                why: string;
+                            }[];
                             canManage: boolean;
+                            canOverrideClosed: boolean;
                         };
                     };
                 };
@@ -20004,6 +20027,7 @@ export interface paths {
                             endsOn: string;
                             classes: number;
                             papers: number;
+                            publishedAt: string | null;
                             updatedAt: string;
                         };
                     };
@@ -20049,6 +20073,7 @@ export interface paths {
                                 maxMarks: number;
                             }[];
                         }[];
+                        closedDayReason?: string;
                     };
                 };
             };
@@ -20090,6 +20115,7 @@ export interface paths {
                                     name: string;
                                     maxMarks: number;
                                 }[];
+                                closedDayReason: string | null;
                             }[];
                         };
                     };
@@ -20097,6 +20123,60 @@ export interface paths {
             };
         };
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/exams/{id}/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Publish the date sheet: class teachers and parents are told, Events shows it */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            /** Format: uuid */
+                            yearId: string;
+                            name: string;
+                            /** @enum {string} */
+                            kind: "unit_test" | "term" | "final" | "other";
+                            /** Format: date */
+                            startsOn: string;
+                            /** Format: date */
+                            endsOn: string;
+                            classes: number;
+                            papers: number;
+                            publishedAt: string | null;
+                            updatedAt: string;
+                        };
+                    };
+                };
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;
@@ -22014,7 +22094,6 @@ export interface paths {
             parameters: {
                 query: {
                     date: string;
-                    staffIds?: string | string[];
                 };
                 header?: never;
                 path?: never;
@@ -22059,6 +22138,7 @@ export interface paths {
                                     typeName: string;
                                     halfDay: ("first" | "second") | null;
                                 } | null;
+                                marked: boolean;
                                 periods: {
                                     /** Format: uuid */
                                     lessonId: string;
@@ -22239,6 +22319,95 @@ export interface paths {
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/timetable/cover/away": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mark a teacher away for a day; periods they were to take are open again */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: date */
+                        date: string;
+                        /** Format: uuid */
+                        staffId: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            freed: number;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/timetable/cover/away/{date}/{staffId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Take a teacher marked away by hand off the day */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    date: string;
+                    staffId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            ok: true;
+                        };
+                    };
+                };
+            };
+        };
         options?: never;
         head?: never;
         patch?: never;
@@ -25351,6 +25520,13 @@ export interface paths {
                     content: {
                         "application/json": {
                             today: string;
+                            notes: {
+                                /** Format: uuid */
+                                id: string;
+                                date: string;
+                                subjectName: string | null;
+                                text: string;
+                            }[];
                             data: {
                                 /** Format: uuid */
                                 id: string;
@@ -25383,6 +25559,169 @@ export interface paths {
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/diary/notes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A section’s notes about single children for a day (others’ notes: class teacher, office) */
+        get: {
+            parameters: {
+                query: {
+                    sectionId: string;
+                    date: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            students: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                rollNo: number | null;
+                            }[];
+                            data: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                studentId: string;
+                                studentName: string;
+                                subjectName: string | null;
+                                text: string;
+                                createdAt: string;
+                                canRemove: boolean;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Send a note about chosen children; each child’s parents are told at once */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        sectionId: string;
+                        /** Format: date */
+                        date: string;
+                        studentIds: string[];
+                        subjectId?: string | null;
+                        text: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            students: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                rollNo: number | null;
+                            }[];
+                            data: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                studentId: string;
+                                studentName: string;
+                                subjectName: string | null;
+                                text: string;
+                                createdAt: string;
+                                canRemove: boolean;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/diary/notes/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Take a note back; parents no longer see it */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            students: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                rollNo: number | null;
+                            }[];
+                            data: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                studentId: string;
+                                studentName: string;
+                                subjectName: string | null;
+                                text: string;
+                                createdAt: string;
+                                canRemove: boolean;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
         options?: never;
         head?: never;
         patch?: never;

@@ -478,14 +478,10 @@ export const COVER_REASON_LABEL: Record<CoverReason, string> = {
   other: 'Other',
 };
 
-export const CoverDayQuerySchema = z.object({
-  date: IsoDateSchema,
-  /** Extra teachers to show as away (training, duty…) besides those on leave or already covered. */
-  staffIds: z
-    .union([z.uuid(), z.array(z.uuid())])
-    .optional()
-    .transform((v) => (v === undefined ? [] : Array.isArray(v) ? v : [v])),
-});
+export const CoverDayQuerySchema = z.object({ date: IsoDateSchema });
+/** A teacher marked away by hand for a day (training, duty…). */
+export const CoverAwaySchema = z.object({ date: IsoDateSchema, staffId: z.uuid() });
+export type CoverAway = z.infer<typeof CoverAwaySchema>;
 
 const CoverStaffSchema = z.object({ id: z.uuid(), name: z.string() });
 
@@ -522,6 +518,8 @@ export const CoverDaySchema = z.object({
       leave: z
         .object({ typeName: z.string(), halfDay: z.enum(['first', 'second']).nullable() })
         .nullable(),
+      /** Marked away by hand: can be taken off the list. */
+      marked: z.boolean(),
       periods: z.array(CoverPeriodSchema),
     }),
   ),

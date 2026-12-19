@@ -1,6 +1,7 @@
 import {
   fromMinutes,
   fullName,
+  type CoverAway,
   type CoverDay,
   type CoverFree,
   type CoverPeriod,
@@ -82,6 +83,7 @@ export function coverService(ctx: PlatformContext) {
     lesson: LessonRow,
     lessons: LessonRow[],
     covers: CoverRow[],
+    away: string[],
   ): Promise<CoverFree['data']> {
     const busy = new Set<string>();
     if (lesson.staffId) busy.add(lesson.staffId);
@@ -93,6 +95,7 @@ export function coverService(ctx: PlatformContext) {
       if (c.lessonId !== lesson.id && overlaps(c, lesson.period)) busy.add(c.substituteId);
     }
     for (const l of await leaveOn(date)) busy.add(l.staffId);
+    for (const id of away) busy.add(id);
 
     const monday = addDays(date, 1 - weekdayOf(date));
     const [staff, taken, knows] = await Promise.all([
@@ -173,12 +176,16 @@ export function coverService(ctx: PlatformContext) {
 
   return {
     /** The board for a day: every away teacher's periods with their substitutes. */
-    async day(date: string, extraIds: string[]): Promise<CoverDay> {
+    async day(date: string): Promise<CoverDay> {
       const teachers = (await listActiveStaff(db)).map((s) => ({ id: s.id, name: s.name }));
       const d = await dayOf(date);
       const empty = { date, version: null, away: [], teachers, covered: 0, open: 0 };
       if (d.closed) return { ...empty, closed: d.closed };
-      const [covers, leave] = await Promise.all([coverRepo.onDate(db, date), leaveOn(date)]);
+      const [covers, leave, marked] = await Promise.all([
+        coverRepo.onDate(db, date),
+        leaveOn(date),
+        coverRepo.awayOn(db, date),
+      ]);
       const byLesson = new Map(covers.filter((c) => c.lessonId).map((c) => [c.lessonId!, c]));
 
       const names = new Map(teachers.map((t) => [t.id, t.name]));
@@ -187,7 +194,7 @@ export function coverService(ctx: PlatformContext) {
       const add = (id: string) => (ids.includes(id) ? null : ids.push(id));
       for (const l of leave) add(l.staffId);
       for (const c of covers) add(c.absentId);
-      for (const id of extraIds) if (names.has(id)) add(id);
+      for (const id of marked) add(id);
       for (const id of ids)
         if (!names.has(id)) names.set(id, (await getStaffCard(db, id))?.name ?? 'Former staff');
 
@@ -212,6 +219,7 @@ export function coverService(ctx: PlatformContext) {
         return {
           staff: { id, name: names.get(id)! },
           leave: lv ? { typeName: lv.typeName, halfDay: lv.halfDay } : null,
+          marked: marked.includes(id),
           periods,
         };
       });
@@ -233,7 +241,11 @@ export function coverService(ctx: PlatformContext) {
       if (d.closed) throw invalid('date', 'Not a school day with a timetable');
       const lesson = d.lessons.find((l) => l.id === lessonId);
       if (!lesson) throw errors.notFound('Lesson on that day');
-      return { data: await freeFor(date, lesson, d.lessons, await coverRepo.onDate(db, date)) };
+      const [covers, away] = await Promise.all([
+        coverRepo.onDate(db, date),
+        coverRepo.awayOn(db, date),
+      ]);
+      return { data: await freeFor(date, lesson, d.lessons, covers, away) };
     },
 
     async assign(body: CoverPut, meta: AuditRequestMeta) {
@@ -247,7 +259,8 @@ export function coverService(ctx: PlatformContext) {
         if (body.substituteId === lesson.staffId)
           throw invalid('substituteId', 'That is the away teacher');
         const covers = await coverRepo.onDate(tx, body.date);
-        const free = await freeFor(body.date, lesson, d.lessons, covers);
+        const away = await coverRepo.awayOn(tx, body.date);
+        const free = await freeFor(body.date, lesson, d.lessons, covers, away);
         if (!free.some((s) => s.id === body.substituteId)) {
           const card = await getStaffCard(tx, body.substituteId);
           if (!card) throw errors.notFound('Staff member');
@@ -284,6 +297,56 @@ export function coverService(ctx: PlatformContext) {
       });
       const row = (await coverRepo.find(db, id))!;
       return coverView(row);
+    },
+
+    /**
+     * Marks a teacher away for a day. They can't substitute then, so periods they were going to
+     * take are open again and they are told.
+     */
+    async markAway(body: CoverAway, meta: AuditRequestMeta) {
+      const card = await getStaffCard(db, body.staffId);
+      if (!card) throw errors.notFound('Staff member');
+      const d = await dayOf(body.date);
+      if (d.closed) throw invalid('date', 'Not a school day with a timetable');
+      return db.$transaction(async (tx) => {
+        await coverRepo.lockDate(tx, body.date);
+        if ((await coverRepo.awayOn(tx, body.date)).includes(body.staffId)) return { freed: 0 };
+        await coverRepo.markAway(tx, body.date, body.staffId, meta.actorId);
+        const taking = (await coverRepo.onDate(tx, body.date)).filter(
+          (c) => c.substituteId === body.staffId,
+        );
+        for (const c of taking) {
+          await coverRepo.remove(tx, c.id);
+          const told = await tellSubstitute(tx, c, 'removed');
+          await ctx.audit.record(tx, meta, {
+            action: 'timetable.cover.remove',
+            entity: 'timetable_cover',
+            entityId: c.id,
+            before: { ...audited(c), notified: told },
+          });
+        }
+        await ctx.audit.record(tx, meta, {
+          action: 'timetable.away.mark',
+          entity: 'staff',
+          entityId: body.staffId,
+          after: { date: body.date, freed: taking.length },
+        });
+        return { freed: taking.length };
+      });
+    },
+
+    async unmarkAway(body: CoverAway, meta: AuditRequestMeta) {
+      await db.$transaction(async (tx) => {
+        await coverRepo.lockDate(tx, body.date);
+        const { count } = await coverRepo.unmarkAway(tx, body.date, body.staffId);
+        if (!count) throw errors.notFound('Away teacher');
+        await ctx.audit.record(tx, meta, {
+          action: 'timetable.away.unmark',
+          entity: 'staff',
+          entityId: body.staffId,
+          before: { date: body.date },
+        });
+      });
     },
 
     async remove(id: string, meta: AuditRequestMeta) {

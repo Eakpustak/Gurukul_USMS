@@ -8,7 +8,7 @@ export default defineModule<PlatformContext>({
   name: 'Class diary',
   description:
     'A page a day per section: classwork, reminders and remarks; parents see it once published.',
-  version: '0.2.0',
+  version: '0.3.0',
   group: 'academics',
   icon: 'book-open-text',
   defaultEnabled: false,

@@ -197,11 +197,10 @@ export function useTodayClasses() {
 
 /* ---------- Slice 5: substitutes ---------- */
 
-export function useCoverDay(date: string, staffIds: string[]) {
+export function useCoverDay(date: string) {
   return useQuery({
-    queryKey: [...timetableKey, 'cover', date, staffIds],
-    queryFn: () =>
-      unwrap(api.GET('/api/v1/timetable/cover', { params: { query: { date, staffIds } } })),
+    queryKey: [...timetableKey, 'cover', date],
+    queryFn: () => unwrap(api.GET('/api/v1/timetable/cover', { params: { query: { date } } })),
     placeholderData: (prev) => prev,
   });
 }
@@ -233,6 +232,24 @@ export function useMyCovers() {
   return useQuery({
     queryKey: [...timetableKey, 'cover-mine'],
     queryFn: () => unwrap(api.GET('/api/v1/timetable/cover/mine')),
+  });
+}
+
+/** Mark a teacher away for a day, or take the mark off. */
+export function useAway(date: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (a: { staffId: string; away: boolean }) =>
+      a.away
+        ? unwrap(
+            api.POST('/api/v1/timetable/cover/away', { body: { date, staffId: a.staffId } }),
+          ).then((r) => r.freed)
+        : unwrap(
+            api.DELETE('/api/v1/timetable/cover/away/{date}/{staffId}', {
+              params: { path: { date, staffId: a.staffId } },
+            }),
+          ).then(() => 0),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: timetableKey }),
   });
 }
 

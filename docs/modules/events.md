@@ -95,3 +95,4 @@ Sidebar **Events** (`g e`); ⌘K "School events". Parent home card `events.upcom
 
 - 0.1.0 — slice 1: events CRUD, month agenda with holidays, parent Coming up card.
 - 0.2.0 — slice 2: chosen-class audiences, tell the audience in the app on save.
+- 0.3.0 — published exams and the signed-in teacher's own substitutions show by themselves (`source`: event / exam / substitution); changed in their own pages.

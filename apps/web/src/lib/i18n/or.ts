@@ -328,5 +328,33 @@ const odia: Record<string, string> = {
   Events: 'କାର୍ଯ୍ୟକ୍ରମ',
   'Study material': 'ପାଠ୍ୟ ସାମଗ୍ରୀ',
   'No study material for {name}’s class yet.': '{name}ଙ୍କ ଶ୍ରେଣୀ ପାଇଁ ଏପର୍ଯ୍ୟନ୍ତ କୌଣସି ପାଠ୍ୟ ସାମଗ୍ରୀ ନାହିଁ।',
+  Diary: 'ଡାଏରୀ',
+  'Notes about {name}': '{name}ଙ୍କ ବିଷୟରେ ଟିପ୍ପଣୀ',
+  'School events and holidays.': 'ବିଦ୍ୟାଳୟର କାର୍ଯ୍ୟକ୍ରମ ଓ ଛୁଟି।',
+  'This month': 'ଏହି ମାସ',
+  'Nothing this month': 'ଏହି ମାସରେ କିଛି ନାହିଁ',
+  'Check back later.': 'ପରେ ପୁଣି ଦେଖନ୍ତୁ।',
+  'Chosen classes': 'ବଛା ଶ୍ରେଣୀ',
+  'till {date}': '{date} ପର୍ଯ୍ୟନ୍ତ',
+  Holiday: 'ଛୁଟି',
+  'Notices from the school office, newest and pinned first.':
+    'ବିଦ୍ୟାଳୟ କାର୍ଯ୍ୟାଳୟର ସୂଚନା; ନୂଆ ଓ ପିନ୍ ହୋଇଥିବା ସୂଚନା ଉପରେ।',
+  'No notices for you': 'ଆପଣଙ୍କ ପାଇଁ କୌଣସି ସୂଚନା ନାହିଁ',
+  'When the office publishes a notice for you, it shows up here and in the bell.':
+    'କାର୍ଯ୍ୟାଳୟ ଆପଣଙ୍କ ପାଇଁ ସୂଚନା ଜାରି କଲେ ତାହା ଏଠାରେ ଓ ଘଣ୍ଟିରେ ଦେଖାଯିବ।',
+  '(unread)': '(ପଢ଼ାଯାଇନାହିଁ)',
+  'Notice not found': 'ସୂଚନା ମିଳିଲା ନାହିଁ',
+  'It may have been archived, or it isn’t addressed to you.':
+    'ଏହା ହଟାଯାଇଥାଇପାରେ, କିମ୍ବା ଏହା ଆପଣଙ୍କ ପାଇଁ ନୁହେଁ।',
+  Archived: 'ପୁରୁଣା ସୂଚନା',
+  Expired: 'ସମୟ ସରିଛି',
+  'Shown until {date}': '{date} ପର୍ଯ୍ୟନ୍ତ ଦେଖାଯିବ',
+  'Parent–teacher meeting': 'ଅଭିଭାବକ-ଶିକ୍ଷକ ବୈଠକ',
+  Exam: 'ପରୀକ୍ଷା',
+  Sports: 'କ୍ରୀଡ଼ା',
+  Cultural: 'ସାଂସ୍କୃତିକ',
+  Trip: 'ଭ୍ରମଣ',
+  'Staff meeting': 'କର୍ମଚାରୀ ବୈଠକ',
+  Celebration: 'ଉତ୍ସବ',
 };
 export default odia;

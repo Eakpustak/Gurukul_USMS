@@ -214,8 +214,10 @@ export async function resetSchoolData(db: Db) {
   await db.message.deleteMany();
   await db.smsTemplate.deleteMany();
   await db.ttCover.deleteMany();
+  await db.ttAway.deleteMany();
   await db.staffLeave.deleteMany();
   await db.staffLeaveType.deleteMany();
+  await db.diaryNote.deleteMany();
   await db.diaryAck.deleteMany();
   await db.diaryLineRevision.deleteMany();
   await db.diaryLine.deleteMany();

@@ -181,3 +181,19 @@ model TtCover {
   @@index([absentId, date])
   @@map("tt_covers")
 }
+
+/// A teacher marked away by hand for a day (training, duty…); leave comes from the leave module.
+model TtAway {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  schoolId  String   @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school    School   @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  date      DateTime @db.Date
+  staffId   String   @map("staff_id") @db.Uuid
+  staff     Staff    @relation(fields: [staffId], references: [id], onDelete: Cascade)
+  createdBy String?  @map("created_by") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  @@unique([schoolId, date, staffId])
+  @@index([staffId])
+  @@map("tt_away")
+}

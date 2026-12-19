@@ -84,3 +84,4 @@ Core: `POST /api/v1/me/password {currentPassword, newPassword}` (rate-limited; s
 - 0.1.0 — staff register, class teachers, app access, first-sign-in password change.
 - 0.3.0 — subject teachers (Teaches card, Teaching column); own-class covers them.
 - 0.4.0 — staff import, global search provider.
+- 0.4.1 — designation and department or subject are searchable lists that also take typed text (issue #35).

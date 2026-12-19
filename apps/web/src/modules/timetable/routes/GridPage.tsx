@@ -23,6 +23,7 @@ import {
 } from '@usms/ui';
 import { ApiError } from '../../../lib/api';
 import { useClassOptions, useGrid, usePickedVersion, useSaveCell, useVersions } from '../api';
+import { ExportButtons } from '../components/ExportButtons';
 import { VersionBar } from '../components/VersionBar';
 import { fieldErrors } from '../errors';
 
@@ -67,7 +68,7 @@ export default function GridPage() {
 
   return (
     <div className="flex flex-col gap-5">
-      <div className="flex flex-wrap justify-between gap-2">
+      <div className="flex flex-wrap justify-between gap-2 print:hidden">
         <Button asChild variant="ghost" size="sm">
           <Link to={BELLS}>
             <ArrowLeft /> Bell schedules
@@ -81,34 +82,47 @@ export default function GridPage() {
       </div>
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div className="flex max-w-2xl flex-col gap-1">
-          <h1 className="text-[2rem] font-semibold">Weekly timetable</h1>
-          <p className="text-muted">
+          <h1 className="text-[2rem] font-semibold print:text-xl">
+            <span className="print:hidden">Weekly timetable</span>
+            <span className="hidden print:inline">{q.data?.section.label} · Weekly timetable</span>
+          </h1>
+          <p className="text-muted print:hidden">
             Each period&apos;s subject and teacher. A teacher can&apos;t be in two places at once;
             combine sections or split a period into groups when they really share it.
           </p>
         </div>
         {options.length ? (
-          <label className="flex flex-col gap-1 text-sm">
-            <span className="text-muted">Section</span>
-            <select
-              value={sectionId ?? ''}
-              onChange={(e) =>
-                void navigate({ to: HERE, search: { section: e.target.value } as never })
-              }
-              className={cn(inputClass, 'h-9 min-w-40')}
-            >
-              {options.map((o) => (
-                <option key={o.id} value={o.id}>
-                  {o.label}
-                </option>
-              ))}
-            </select>
-          </label>
+          <div className="flex flex-wrap items-end gap-2 print:hidden">
+            <label className="flex flex-col gap-1 text-sm">
+              <span className="text-muted">Section</span>
+              <select
+                value={sectionId ?? ''}
+                onChange={(e) =>
+                  void navigate({ to: HERE, search: { section: e.target.value } as never })
+                }
+                className={cn(inputClass, 'h-9 min-w-40')}
+              >
+                {options.map((o) => (
+                  <option key={o.id} value={o.id}>
+                    {o.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            {q.data?.schedule ? (
+              <ExportButtons
+                fileName={`timetable-${q.data.section.label}`}
+                rows={() => csvRows(q.data!)}
+              />
+            ) : null}
+          </div>
         ) : null}
       </header>
 
       {versions.data ? (
-        <VersionBar versions={versions.data} versionId={versionId} onPick={pick} />
+        <div className="print:hidden">
+          <VersionBar versions={versions.data} versionId={versionId} onPick={pick} />
+        </div>
       ) : null}
 
       {classes.isPending || (sectionId && q.isPending) ? (
@@ -135,7 +149,7 @@ export default function GridPage() {
       ) : (
         <>
           {/* Phones: one day at a time. */}
-          <div className="flex flex-col gap-3 sm:hidden">
+          <div className="flex flex-col gap-3 sm:hidden print:hidden">
             <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Day">
               {q.data.schedule.days.map((d) => {
                 const on = (day ?? q.data!.schedule!.days[0]) === d;
@@ -164,7 +178,7 @@ export default function GridPage() {
             />
           </div>
           {/* Wider screens: a table per day plan. */}
-          <div className="hidden flex-col gap-4 sm:flex">
+          <div className="hidden flex-col gap-4 sm:flex print:flex">
             {q.data.schedule.plans.map((plan) => (
               <PlanTable
                 key={plan.id}
@@ -191,6 +205,34 @@ export default function GridPage() {
 
 const lessonsAt = (g: Grid, weekday: number, periodId: string) =>
   g.lessons.filter((l) => l.weekday === weekday && l.periodId === periodId);
+
+/** Day, period, time, subject, teacher, group: one line per lesson. */
+const csvRows = (g: Grid) => [
+  ['Day', 'Period', 'From', 'To', 'Subject', 'Teacher', 'Group', 'With'],
+  ...g
+    .schedule!.plans.flatMap((plan) => plan.weekdays.map((d) => ({ d, plan })))
+    .sort((a, b) => a.d - b.d)
+    .flatMap(({ d, plan }) =>
+      plan.periods
+        .filter((p) => p.kind !== 'break')
+        .flatMap((p) => {
+          const ls = lessonsAt(g, d, p.id);
+          const at = [DAY_NAMES[d - 1]!, p.name, p.start, p.end];
+          return ls.length
+            ? ls.map((l) => [
+                ...at,
+                l.subject.name,
+                l.teacher?.name ?? '',
+                l.group ?? '',
+                l.sections
+                  .filter((x) => x.id !== g.section.id)
+                  .map((x) => x.label)
+                  .join(' + '),
+              ])
+            : [[...at, '', '', '', '']];
+        }),
+    ),
+];
 
 function LessonChips({ grid, lessons }: { grid: Grid; lessons: Lesson[] }) {
   if (!lessons.length) return <span className="text-muted">—</span>;
@@ -219,6 +261,7 @@ function LessonChips({ grid, lessons }: { grid: Grid; lessons: Lesson[] }) {
   );
 }
 
+/** A day per row, its periods across (issue #39); one table per bell plan, as the times differ. */
 function PlanTable({
   grid,
   plan,
@@ -230,73 +273,78 @@ function PlanTable({
 }) {
   const days = [...plan.weekdays].sort((a, b) => a - b);
   return (
-    <Card className="overflow-x-auto p-0">
-      <table className="w-full min-w-[36rem] border-collapse text-sm">
+    <Card className="overflow-x-auto p-0 print:break-inside-avoid print:overflow-visible print:shadow-none">
+      <table className="w-full border-collapse text-sm print:text-[0.786rem]">
         <caption className="sr-only">
           {grid.section.label}: {days.map((d) => DAY_NAMES[d - 1]).join(', ')}
         </caption>
         <thead>
-          <tr className="border-b border-border text-left text-muted">
-            <th scope="col" className="w-28 px-3 py-2 font-medium">
-              Period
+          <tr className="border-b border-border bg-surface-2 text-left text-muted">
+            <th
+              scope="col"
+              className="sticky left-0 z-10 w-24 bg-surface-2 px-3 py-2 font-medium print:static print:w-auto print:px-1.5"
+            >
+              Day
             </th>
-            {days.map((d) => (
-              <th key={d} scope="col" className="px-3 py-2 font-medium">
-                <abbr title={DAY_NAMES[d - 1]} className="no-underline">
-                  {WEEKDAY_SHORT[d - 1]}
-                </abbr>
+            {plan.periods.map((p) => (
+              <th
+                key={p.id}
+                scope="col"
+                className={cn(
+                  'border-l border-border px-3 py-2 font-medium print:px-1.5',
+                  p.kind === 'break'
+                    ? 'w-16 px-2 text-center font-normal'
+                    : 'min-w-28 print:min-w-0',
+                )}
+              >
+                <span className={cn('block', p.kind !== 'break' && 'text-text')}>{p.name}</span>
+                <span className="block text-[0.786rem] font-normal tabular-nums">
+                  {p.start}–{p.end}
+                </span>
               </th>
             ))}
           </tr>
         </thead>
         <tbody>
-          {plan.periods.map((p) =>
-            p.kind === 'break' ? (
-              <tr key={p.id} className="border-b border-border bg-surface-2/50 text-muted">
-                <th scope="row" className="px-3 py-1.5 text-left font-normal">
-                  <span className="flex items-center gap-1.5">
-                    <Coffee className="size-3.5" aria-hidden /> {p.name}
-                  </span>
-                  <span className="tabular-nums text-[0.857rem]">
-                    {p.start}–{p.end}
-                  </span>
-                </th>
-                <td colSpan={days.length} />
-              </tr>
-            ) : (
-              <tr key={p.id} className="border-b border-border align-top">
-                <th scope="row" className="px-3 py-2 text-left font-medium">
-                  {p.name}
-                  <span className="block tabular-nums text-[0.857rem] font-normal text-muted">
-                    {p.start}–{p.end}
-                  </span>
-                </th>
-                {days.map((d) => {
-                  const ls = lessonsAt(grid, d, p.id);
+          {days.map((d) => (
+            <tr key={d} className="border-b border-border align-top last:border-b-0">
+              <th
+                scope="row"
+                className="sticky left-0 z-10 bg-surface-1 px-3 py-3 text-left font-medium print:static print:px-1.5 print:py-1.5"
+              >
+                {DAY_NAMES[d - 1]}
+              </th>
+              {plan.periods.map((p) => {
+                if (p.kind === 'break')
                   return (
-                    <td key={d} className="p-1">
-                      {grid.canManage ? (
-                        <button
-                          type="button"
-                          onClick={() => onEdit(d, p)}
-                          aria-label={`${DAY_NAMES[d - 1]} ${p.name}: ${
-                            ls.map((l) => l.subject.code).join(', ') || 'empty'
-                          }. Change`}
-                          className="w-full rounded-[8px] px-2 py-1.5 text-left hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-brand"
-                        >
-                          <LessonChips grid={grid} lessons={ls} />
-                        </button>
-                      ) : (
-                        <div className="px-2 py-1.5">
-                          <LessonChips grid={grid} lessons={ls} />
-                        </div>
-                      )}
+                    <td key={p.id} className="border-l border-border bg-surface-2/60 align-middle">
+                      <Coffee className="mx-auto size-3.5 text-muted" aria-label="Break" />
                     </td>
                   );
-                })}
-              </tr>
-            ),
-          )}
+                const ls = lessonsAt(grid, d, p.id);
+                return (
+                  <td key={p.id} className="border-l border-border p-1">
+                    {grid.canManage ? (
+                      <button
+                        type="button"
+                        onClick={() => onEdit(d, p)}
+                        aria-label={`${DAY_NAMES[d - 1]} ${p.name}: ${
+                          ls.map((l) => l.subject.code).join(', ') || 'empty'
+                        }. Change`}
+                        className="min-h-11 w-full rounded-[8px] px-2 py-1.5 text-left hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-brand print:min-h-0 print:px-1 print:py-0.5"
+                      >
+                        <LessonChips grid={grid} lessons={ls} />
+                      </button>
+                    ) : (
+                      <div className="px-2 py-1.5 print:px-1 print:py-0.5">
+                        <LessonChips grid={grid} lessons={ls} />
+                      </div>
+                    )}
+                  </td>
+                );
+              })}
+            </tr>
+          ))}
         </tbody>
       </table>
     </Card>

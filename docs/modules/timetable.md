@@ -153,8 +153,15 @@ Substitute rules (product owner, 2026-12-09; slice 5):
 10. **Telling:** the substitute gets an in-app notice when assigned or removed. The period shows on their Today's classes and in "my substitutions" for the next two weeks.
 11. **Scope:** cover any absence (leave, training, duty, other), not only staff leave. Printable daily list and a monthly count per teacher (taken / covered for).
 
+Changed 2026-12-19 (issues #39 and #40):
+
+12. **Away is remembered.** A teacher added to Also away is stored for that day (`tt_away`) and can't be a substitute then. Periods they were already down to take open again and they are told. Taking them off the list doesn't bring those back.
+13. **On their calendar.** Periods a teacher takes as a substitute show in their own Events page, nobody else's (events `optionalWith: ['timetable']`, public API `coversTakenBy`).
+14. **Layout.** The weekly timetable has a day per row and its periods across; a section's and a teacher's timetable print on a landscape page or download as CSV.
+
 ## 14. Changelog
 
+- 0.6.0 — away teachers stored per day, substitutions in the teacher's Events, days as rows, print and CSV.
 - 0.5.0 — slice 5: substitutes for away teachers (free-teacher suggestions, notices, printable day list, month report, Today's classes and My substitutions).
 - 0.1.0 — slice 1: bell schedules (class groups, day plans with periods and breaks, default schedule).
 - 0.4.0 — slice 4: teacher timetable page and Today's classes dashboard tile.

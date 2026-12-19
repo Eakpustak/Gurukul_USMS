@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { DiaryLineInput, DiaryPage } from '@usms/shared';
+import type { DiaryLineInput, DiaryNoteInput, DiaryPage } from '@usms/shared';
 import { api, unwrap } from '../../lib/api';
 
 export const diaryKey = ['diary'] as const;
@@ -71,6 +71,26 @@ export function useDiaryAction() {
       qc.setQueryData([...diaryKey, 'page', page.sectionId, page.date], page);
       if (page.id) void qc.invalidateQueries({ queryKey: [...diaryKey, 'acks', page.id] });
     },
+  });
+}
+
+/** Notes about single children of a section on a day. */
+export function useDiaryNotes(sectionId: string, date: string) {
+  return useQuery({
+    queryKey: [...diaryKey, 'notes', sectionId, date],
+    queryFn: () =>
+      unwrap(api.GET('/api/v1/diary/notes', { params: { query: { sectionId, date } } })),
+  });
+}
+
+export function useNoteAction(sectionId: string, date: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (a: { send: DiaryNoteInput } | { remove: string }) =>
+      'send' in a
+        ? unwrap(api.POST('/api/v1/diary/notes', { body: a.send as never }))
+        : unwrap(api.DELETE('/api/v1/diary/notes/{id}', { params: { path: { id: a.remove } } })),
+    onSuccess: (notes) => qc.setQueryData([...diaryKey, 'notes', sectionId, date], notes),
   });
 }
 

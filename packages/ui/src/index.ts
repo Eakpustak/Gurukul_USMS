@@ -2,6 +2,7 @@ export { cn } from './lib/cn.js';
 export { Button, buttonVariants, type ButtonProps } from './components/Button.js';
 export { Spinner } from './components/Spinner.js';
 export { Input, Field, inputClass } from './components/Input.js';
+export * from './components/Pickers.js';
 export { Card, CardHeader, CardTitle, CardBody, SpotlightCard } from './components/Card.js';
 export { Badge, type BadgeProps } from './components/Badge.js';
 export { Switch } from './components/Switch.js';

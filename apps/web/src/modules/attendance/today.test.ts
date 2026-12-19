@@ -12,6 +12,7 @@ const sec = (
   sectionName: 'A',
   sortOrder: n,
   students,
+  canMark: true,
   marked: counts
     ? { submittedAt: '2026-11-29T03:00:00Z', counts: { ...emptyCounts(), ...counts } }
     : null,
@@ -39,7 +40,7 @@ describe('todayTile', () => {
     expect(t.counts).toEqual({ present: 52, absent: 2, late: 0, half_day: 0, leave: 1 });
     expect(t.markedStudents).toBe(55);
     expect(t.pending).toEqual([
-      { sectionId: sec(3, 20).sectionId, label: 'Class 3 · A', students: 20 },
+      { sectionId: sec(3, 20).sectionId, label: 'Class 3 · A', students: 20, canMark: true },
     ]);
   });
 

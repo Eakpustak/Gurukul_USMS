@@ -5,7 +5,7 @@ export interface TodayTile {
   total: number;
   marked: number;
   /** Not yet marked, in register order. */
-  pending: { sectionId: string; label: string; students: number }[];
+  pending: { sectionId: string; label: string; students: number; canMark: boolean }[];
   /** Summed over marked sections. */
   counts: AttendanceCounts;
   /** Students in marked sections. */
@@ -28,6 +28,7 @@ export function todayTile(d: AttendanceDay): TodayTile {
         sectionId: s.sectionId,
         label: `${s.classLabel} · ${s.sectionName}`,
         students: s.students,
+        canMark: s.canMark,
       });
     }
   }

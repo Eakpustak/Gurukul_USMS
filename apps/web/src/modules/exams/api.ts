@@ -64,6 +64,14 @@ export function useDeleteExam() {
   });
 }
 
+export function usePublishDateSheet(id: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () => unwrap(api.POST('/api/v1/exams/{id}/publish', { params: { path: { id } } })),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: examsKey }),
+  });
+}
+
 export function useSavePapers(examId: string) {
   const qc = useQueryClient();
   return useMutation({

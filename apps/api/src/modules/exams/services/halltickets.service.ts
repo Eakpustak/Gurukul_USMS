@@ -167,7 +167,9 @@ export function hallTicketsService(ctx: PlatformContext) {
       const place = await parentGuard(who, studentId);
       const sec = await getSectionPlacement(ctx.db, place.sectionId);
       if (!sec) return { data: [] };
-      const exams = await examsRepo.listForYear(ctx.db, place.yearId);
+      const exams = (await examsRepo.listForYear(ctx.db, place.yearId)).filter(
+        (e) => e.publishedAt,
+      );
       if (!exams.length) return { data: [] };
       const papers = await examsRepo.papers(
         ctx.db,

@@ -41,6 +41,8 @@ export function useLiveUpdates(): LiveStatus {
       }
       if (event === 'exams.changed') {
         void qc.invalidateQueries({ queryKey: ['exams'] });
+        // Published date sheets show among the events.
+        void qc.invalidateQueries({ queryKey: ['events'] });
         void qc.invalidateQueries({ queryKey: ['audit'] });
       }
       if (event === 'timetable.changed') {

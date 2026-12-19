@@ -6,6 +6,10 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 
 ### Fixed
 
+- **A teacher marked away could still be given substitutions** (issue #40). "Also away" was only remembered on the open page. It's now stored for the day: nobody away can be a substitute, and periods they were down to take open again. A teacher's substitutions also show in their Events.
+- **Exams could be put on closed days** (issue #37). The date sheet now follows the school calendar; only the principal can use a closed day, with a reason.
+- **Subject teachers could mark attendance** (issue #34). Only the class teacher and the office can now; subject teachers view the register.
+
 - **The payroll run test failed on some CI runs.** It compared the two `payroll.run.pay` audit entries in order but read them without a sort, so Postgres could return them either way round. It now sorts by time; payroll itself was never affected.
 - **The Phase 4 exit test failed on some days.** Its PDF text reader (`apps/api/test/pdf-text.ts`) found the end of each compressed stream by searching for `endstream`, and swallowed the stream's last byte when that byte was a line break. Whether that happens depends on the PDF's bytes, which include the date, so the report-card check failed on some days without any code change. The reader now takes each stream's `/Length`; test `pdf-text.test.ts`. The app's PDFs were never affected.
 - **The Homework page failed when no academic year was set up** (`GET /homework/options` answered 409; caught by the module toggle contract test). It now returns no sections, and the page shows its empty state.
@@ -22,6 +26,12 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 
 ### Added
 
+- **Publishing the date sheet** (issues #36 and #37). Parents and class teachers are told when it's published and when days or times change later, and the exam shows in Events by itself. Exams that already had papers count as published.
+- **Faster date sheets** (issue #38): set the start time, minutes and marks for every subject at once, then change the exceptions. Dates are dd/mm/yyyy and times come from a list.
+- **Diary notes about chosen students** (issue #41): only each child's own parents see them. In the parent app, Diary and Homework are now two tabs of one card, so homework isn't shown twice.
+- **Timetable by day** (issue #39): a row per day with periods across, with print / PDF and an Excel (CSV) download for sections and teachers.
+- **Designation and department lists** (issue #35): search and choose, or type your own.
+- **Library is now called Study material** on screen (issue #42), with smaller buttons, so it isn't confused with Library books.
 - **CI security scans**: Semgrep looks for risky code and blocks on findings; Trivy reports known holes in the two images on pull requests. The first scan found that a sealed secret with a shortened check tag would still open; it is refused now.
 - **A child's data copy now includes** homework handed in, library books, the school bus, hostel stays and outings, the pickup list and gate passes.
 - **Parent app in Hindi and Odia** (decided 2026-12-19, `docs/I18N.md`). EakPustak switches languages on per school in the console; parents then pick theirs on the home page. The home page, paying online, handing in homework, outings and the menus are translated so far. The translations are a draft until a native speaker checks them.

@@ -48,6 +48,8 @@ If your SMS provider sends delivery reports, an SMS then shows **Delivered** onc
 
 When adding an event, choose who sees it: **staff and parents**, **staff only**, or **chosen classes or sections**. Turn on **Tell them now** to send everyone concerned a message, or **Tell them about the change** when you change it later.
 
+Two things appear here by themselves: **exams**, once the date sheet is published, and for a teacher, the periods they take as a **substitute** (only they see those).
+
 ![The school's events for the month](../images/events.png)
 
 Parents see what's coming up in the next 30 days on their home screen.
@@ -88,9 +90,9 @@ If the work needs redoing, click **Send back**, say what to redo, and click **Se
 
 Click the pencil on a homework to change it. There you can **Attach a file**: up to 5 worksheets or photos (PDF, JPG or PNG, 10 MB each) that parents can open.
 
-If your school uses the **Library**, you can also add material that is already there: under **From the library**, click **Link from the library**, search, and click **Link** (up to 5 items of this year). It shows material for this homework's subject first; tick **Show every subject** to see the rest. Parents of the section can open linked material from the homework, even if it was made for another class. Material marked view only stays view only. If material is archived in the library, parents stop seeing it on the homework and it shows as archived for you: click the **×** to unlink it. Unlinking doesn't remove anything from the library.
+If your school uses **Study material**, you can also add what is already there: under **Study material**, click **Link study material**, search, and click **Link** (up to 5 items of this year). It shows material for this homework's subject first; tick **Show every subject** to see the rest. Parents of the section can open linked material from the homework, even if it was made for another class. Material marked view only stays view only. If material is archived in the library, parents stop seeing it on the homework and it shows as archived for you: click the **×** to unlink it. Unlinking doesn't remove anything from the library.
 
-![Library material on a homework](../images/homework-library.png)
+![Study material on a homework](../images/homework-library.png)
 
 **Close to hand-ins** stops parents handing in or redoing that homework, for example once you've collected the notebooks. You can **Reopen** it later.
 
@@ -116,7 +118,11 @@ Who writes what:
 
 The page is a **Draft** until the class teacher clicks **Publish**. Parents don't see drafts. Publishing tells the section's parents once, in the app. Lines added after that show to parents straight away, without another message.
 
-> **Note:** Every parent in the section reads the diary. Don't write about one child in it.
+> **Note:** Every parent in the section reads the diary. Don't write about one child on the page; send a note instead.
+
+### A note about one child
+
+To write to the parents of one or a few students, use **Notes to chosen students** on the same page: tick the students, write the note and click **Send note**. It goes out at once, and each child's parents see only the note about their own child. Class teachers can write about any student of their section; subject teachers write for their own subject. The bin icon takes a note back.
 
 ### Correcting a published page
 

@@ -452,7 +452,22 @@ export async function examsRoutes(app: FastifyInstance, ctx: PlatformContext) {
         response: { 200: ExamClassSheetSchema },
       },
     },
-    (req) => svc.putPapers(req.params.id, req.params.classId, req.body, auditMeta(req)),
+    (req) =>
+      svc.putPapers(req.principal!, req.params.id, req.params.classId, req.body, auditMeta(req)),
+  );
+
+  r.post(
+    '/:id/publish',
+    {
+      ...manage,
+      schema: {
+        tags,
+        summary: 'Publish the date sheet: class teachers and parents are told, Events shows it',
+        params: ExamIdParamsSchema,
+        response: { 200: ExamSchema },
+      },
+    },
+    (req) => svc.publish(req.params.id, auditMeta(req)),
   );
 
   /* ---------- Report cards (slice 7) ---------- */

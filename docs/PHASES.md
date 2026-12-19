@@ -139,6 +139,7 @@ Each is independent — build in the order the school needs.
 - Privacy notice, consent register, data copies and erasure done 2026-12-19 (`modules/privacy.md`; what else to erase is open for the lawyer).
 - Parent app languages slice 1 done 2026-12-19 (`I18N.md`: console switch per school, language picker, parent home in Hindi and Odia as drafts). Slice 2 done the same day (paying online, handing in homework, outing form, menus). Next: sign-in page, notice and receipt pages, the texts of notifications.
 - Alerts on unusual activity done 2026-12-19 (`SECURITY.md §7a`). Decided the same day: operators' authenticator stays optional, no support access to school data, parent app in English, Hindi and Odia with languages switched on per school in the console.
+- Issues #34–#42 from the first users done 2026-12-19 (attendance rights, substitutes, date sheet publishing and closed days, exams in Events, diary notes, timetable layout, Study material; `CHANGELOG.md`).
 - Two-step sign-in for school staff done 2026-12-19 (ADR-027: needed for Super Admin, Principal, Accountant after 14 days; recovery codes; lost-phone resets).
 - Security review (ASVS L2 checklist), pen-test, rate limits; consent register, privacy request handling and sensitive-access logs
 - Backup, restore-drill and load-test scripts, default API rate limit and easy-password check done 2026-12-19; launch checklist in `GO-LIVE.md`. Still to run on the server: the drill and the load test.

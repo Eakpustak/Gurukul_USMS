@@ -23,6 +23,7 @@ export default defineClientModule({
   childCards: {
     'diary.child': {
       order: 22,
+      tab: { group: 'classwork', label: 'Diary' },
       permission: DIARY_PERMISSIONS.childRead,
       component: () => import('./ChildDiaryCard'),
     },

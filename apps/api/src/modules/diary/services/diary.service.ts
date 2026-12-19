@@ -552,12 +552,15 @@ export function diaryService(ctx: PlatformContext) {
       if (!(await isGuardianOf(db, who.userId, studentId))) throw errors.notFound('Student');
       const today = todayIst();
       const sectionId = (await placements(db, [studentId])).get(studentId)?.sectionId;
-      if (!sectionId) return { today, data: [] };
-      const rows = await diaryRepo.published(
-        db,
-        sectionId,
-        addDays(today, -(DIARY_PARENT_DAYS - 1)),
-      );
+      const from = addDays(today, -(DIARY_PARENT_DAYS - 1));
+      const notes = (await diaryRepo.childNotes(db, studentId, from)).map((n) => ({
+        id: n.id,
+        date: fromDbDate(n.date),
+        subjectName: n.subject?.name ?? null,
+        text: n.text,
+      }));
+      if (!sectionId) return { today, notes, data: [] };
+      const rows = await diaryRepo.published(db, sectionId, from);
       const [hw, acks] = await Promise.all([
         homeworkOn(
           sectionId,
@@ -573,6 +576,7 @@ export function diaryService(ctx: PlatformContext) {
       const ackOf = new Map(acks.map((a) => [a.pageId, a]));
       return {
         today,
+        notes,
         data: rows.map((p) => {
           const date = fromDbDate(p.date);
           return {

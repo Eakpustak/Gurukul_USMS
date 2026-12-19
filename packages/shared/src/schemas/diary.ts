@@ -128,6 +128,44 @@ export type DiaryOptions = z.infer<typeof DiaryOptionsSchema>;
 
 export const DiaryAckRequestSchema = z.object({ ask: z.boolean() });
 
+/** Most children one note can go to at once. */
+export const DIARY_NOTE_MAX_STUDENTS = 80;
+
+/** A note about chosen children: each child's parents see only their own (issue #41). */
+export const DiaryNoteInputSchema = z.object({
+  sectionId: z.uuid(),
+  date: IsoDateSchema,
+  studentIds: z
+    .array(z.uuid())
+    .min(1, 'Choose at least one student')
+    .max(DIARY_NOTE_MAX_STUDENTS)
+    .transform((ids) => [...new Set(ids)]),
+  /** A subject teacher writes for their own subject; without one it's from the class teacher. */
+  subjectId: z.uuid().nullish(),
+  text: Text,
+});
+export type DiaryNoteInput = z.input<typeof DiaryNoteInputSchema>;
+export const DiaryNoteIdParamsSchema = z.object({ id: z.uuid() });
+
+/** A section's notes for a day. Class teacher and office see all, others the ones they wrote. */
+export const DiaryNotesSchema = z.object({
+  students: z.array(
+    z.object({ id: z.uuid(), name: z.string(), rollNo: z.number().int().nullable() }),
+  ),
+  data: z.array(
+    z.object({
+      id: z.uuid(),
+      studentId: z.uuid(),
+      studentName: z.string(),
+      subjectName: z.string().nullable(),
+      text: z.string(),
+      createdAt: z.string(),
+      canRemove: z.boolean(),
+    }),
+  ),
+});
+export type DiaryNotes = z.infer<typeof DiaryNotesSchema>;
+
 /** Who in the section has confirmed a page, in roll order (slice 2). */
 export const DiaryAcksSchema = z.object({
   version: z.number().int(),
@@ -148,6 +186,15 @@ export const ChildDiaryPageParamsSchema = z.object({ studentId: z.uuid(), pageId
 export const ChildDiaryParamsSchema = z.object({ studentId: z.uuid() });
 export const ChildDiarySchema = z.object({
   today: z.string(),
+  /** Notes about this child only, newest first (last 7 days). */
+  notes: z.array(
+    z.object({
+      id: z.uuid(),
+      date: z.string(),
+      subjectName: z.string().nullable(),
+      text: z.string(),
+    }),
+  ),
   /** Published pages of the child's current section, newest first. */
   data: z.array(
     z.object({

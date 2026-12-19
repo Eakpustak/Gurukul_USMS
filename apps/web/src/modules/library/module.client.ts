@@ -5,7 +5,7 @@ export default defineClientModule({
   key: 'library',
   nav: [
     {
-      label: 'Library',
+      label: 'Study material',
       icon: 'library-big',
       to: '/library',
       permission: LIBRARY_PERMISSIONS.read,
@@ -14,7 +14,7 @@ export default defineClientModule({
   routes: [
     {
       path: '/library',
-      title: 'Library',
+      title: 'Study material',
       permission: LIBRARY_PERMISSIONS.read,
       component: () => import('./routes/LibraryPage'),
     },
@@ -28,6 +28,11 @@ export default defineClientModule({
     },
   },
   commands: [
-    { id: 'library.list', label: 'Library', to: '/library', permission: LIBRARY_PERMISSIONS.read },
+    {
+      id: 'library.list',
+      label: 'Study material',
+      to: '/library',
+      permission: LIBRARY_PERMISSIONS.read,
+    },
   ],
 });
