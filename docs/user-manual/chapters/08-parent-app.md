@@ -6,6 +6,14 @@ Parents use the same address on their phone. It shows only their own children, a
 
 On the student's profile, the office turns on the **parent app** for a guardian. This is where the school vouches for who the parent is. The parent then signs in with their mobile or email, the way your school chose in Settings.
 
+## The Android app
+
+Gurukul is also being prepared as an Android app for parents and staff. The first time it opens, it asks for your **school code**. You find the code in **Settings → Android app**, and **Poster** gives you a page to print: people scan the QR code once instead of typing.
+
+![The poster with your school's QR code](../images/app-poster.png)
+
+> **Note:** Wait with printing until the app is on Google Play. The page tells you when it isn't yet.
+
 ## What parents see
 
 The home screen has a card for each part of school life:

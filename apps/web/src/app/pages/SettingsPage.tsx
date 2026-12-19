@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { CalendarDays, CalendarRange, ImagePlus, Pencil, Plus } from 'lucide-react';
+import { CalendarDays, CalendarRange, ImagePlus, Pencil, Plus, QrCode } from 'lucide-react';
 import { Link } from '@tanstack/react-router';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import {
@@ -34,7 +34,7 @@ import {
   toast,
 } from '@usms/ui';
 import { api, ApiError, unwrap } from '../../lib/api';
-import { bootstrapKey, useCan, useModuleEnabled } from '../../lib/bootstrap';
+import { bootstrapKey, useBootstrap, useCan, useModuleEnabled } from '../../lib/bootstrap';
 import { toBase64 } from '../../lib/files';
 import { formatDate } from '../../lib/format';
 import { schoolLogoKey, useSchoolLogo } from '../../lib/SchoolLogo';
@@ -88,7 +88,35 @@ export function SettingsPage() {
       {canProfile && feesOn ? <NumberingSection seriesKey="receipt" /> : null}
       {canProfile ? <ProfileSection /> : null}
       {canSignIn ? <SignInSection /> : null}
+      {canProfile ? <PhoneAppSection /> : null}
     </div>
+  );
+}
+
+/* -------------------------------------------------------------- phone app */
+
+function PhoneAppSection() {
+  const code = useBootstrap().data?.settings.school.code;
+  return (
+    <section
+      aria-labelledby="phone-app-h"
+      className="flex max-w-2xl flex-col gap-3 rounded-[var(--radius-card)] border border-border bg-surface-1 p-4 sm:flex-row sm:items-center sm:justify-between"
+    >
+      <div>
+        <h2 id="phone-app-h" className="font-medium">
+          Android app
+        </h2>
+        <p className="text-sm text-muted">
+          Your school code is <span className="font-mono text-text">{code}</span>. Parents and staff
+          type it, or scan it from a poster.
+        </p>
+      </div>
+      <Button asChild variant="outline" size="sm" className="self-start sm:self-auto">
+        <Link to="/settings/app-poster">
+          <QrCode /> Poster
+        </Link>
+      </Button>
+    </section>
   );
 }
 

@@ -2,7 +2,15 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { defineModule } from '@usms/module-kit';
 import { manifests } from '../src/modules/_registry.gen.js';
 import type { Manifest } from '../src/platform/context.js';
-import { bearer, createTestApp, createUser, login, setModule, type TestApp } from './helpers.js';
+import {
+  bearer,
+  createTestApp,
+  createUser,
+  login,
+  setModule,
+  TEST_SCHOOL,
+  type TestApp,
+} from './helpers.js';
 import { tenant } from '../src/platform/tenant.js';
 
 const probe =
@@ -61,6 +69,8 @@ describe('core.modules', () => {
     const before = (
       await t.app.inject({ method: 'GET', url: '/api/v1/system/bootstrap', headers: bearer(admin) })
     ).json();
+    // What people type or scan in the phone app.
+    expect(before.settings.school.code).toBe(TEST_SCHOOL);
     expect(before.modules.find((m: { key: string }) => m.key === 'demo').enabled).toBe(false);
     expect(before.permissions).not.toContain('demo:thought:read');
     expect(before.flags['demo.show_translation']).toBe(false);

@@ -29,7 +29,7 @@ const boot = (enabled: boolean, permissions: string[]): Bootstrap => ({
   permissions,
   billing: null,
   settings: {
-    school: { name: 'S' },
+    school: { name: 'S', code: 's' },
     parentLanguages: [],
     colours: null,
     lightShade: 'soft',

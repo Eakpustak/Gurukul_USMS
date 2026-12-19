@@ -97,6 +97,11 @@ const settingsRoute = createRoute({
   path: '/settings',
   component: lazyRouteComponent(() => import('./pages/SettingsPage'), 'SettingsPage'),
 });
+const appPosterRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/settings/app-poster',
+  component: lazyRouteComponent(() => import('./pages/AppPosterPage'), 'AppPosterPage'),
+});
 
 // Module routes are always registered so deep links resolve; ModuleGate shows "module is off"
 // and only downloads the chunk when the module is enabled (MODULES.md §3).
@@ -133,6 +138,7 @@ const routeTree = rootRoute.addChildren([
     auditRoute,
     calendarRoute,
     settingsRoute,
+    appPosterRoute,
     ...moduleRoutes,
   ]),
 ]);

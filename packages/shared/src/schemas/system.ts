@@ -24,7 +24,8 @@ export const BootstrapSchema = z.object({
   /** Unpaid EakPustak invoices, for whoever manages modules; null for everyone else. */
   billing: BillingNoticeSchema.nullable(),
   settings: z.object({
-    school: z.object({ name: z.string() }),
+    /** `code` is what people type or scan in the phone app (ADR-030 (3)). */
+    school: z.object({ name: z.string(), code: z.string() }),
     /** Languages parents can choose besides English. */
     parentLanguages: z.array(ParentLanguageSchema),
     /** The school's own colours, or null for EakPustak's. */
