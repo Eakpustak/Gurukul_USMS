@@ -5743,6 +5743,7 @@ export interface paths {
                             settings: {
                                 school: {
                                     name: string;
+                                    code: string;
                                 };
                                 parentLanguages: ("hi" | "or")[];
                                 colours: {

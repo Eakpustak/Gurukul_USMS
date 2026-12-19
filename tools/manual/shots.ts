@@ -97,6 +97,20 @@ const SHOTS: Shot[] = [
   },
   { name: 'calendar', who: 'office', path: () => '/calendar' },
   { name: 'modules', who: 'admin', path: () => '/modules' },
+  {
+    name: 'app-poster',
+    who: 'office',
+    path: () => '/settings/app-poster',
+    height: 1500,
+    // As it looks once the app is on Google Play.
+    respond: {
+      path: '/api/v1/app-version',
+      edit: (b) => ({
+        ...b,
+        storeUrl: 'https://play.google.com/store/apps/details?id=com.eakpustak.gurukul',
+      }),
+    },
+  },
   { name: 'classes', who: 'admin', path: () => '/classes' },
   { name: 'subjects', who: 'admin', path: () => '/subjects' },
   { name: 'students-list', who: 'office', path: () => '/students' },

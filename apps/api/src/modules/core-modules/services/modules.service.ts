@@ -25,6 +25,7 @@ export function createModulesService(ctx: PlatformContext, instanceId: string) {
   return {
     async bootstrap(p: Principal): Promise<Bootstrap> {
       const school = await ctx.schools.byId(tenant.requireSchoolId());
+      const own = await getBootstrapSettings(ctx.db, ctx.config.SCHOOL_NAME);
       return {
         user: {
           id: p.userId,
@@ -49,7 +50,8 @@ export function createModulesService(ctx: PlatformContext, instanceId: string) {
         permissions: permissionList(p),
         billing: p.permissions.has(CORE_PERMISSIONS.moduleManage) ? ctx.billing.notice() : null,
         settings: {
-          ...(await getBootstrapSettings(ctx.db, ctx.config.SCHOOL_NAME)),
+          ...own,
+          school: { ...own.school, code: school!.slug },
           colours: coloursOf(school?.colours ?? []),
           lightShade: lightShadeOf(school?.lightShade),
           parentLanguages: (school?.parentLanguages ?? []) as ParentLanguage[],
