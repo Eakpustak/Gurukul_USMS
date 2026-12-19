@@ -368,5 +368,41 @@ const odia: Record<string, string> = {
   'Hear about school updates when the app is closed. Your phone shows only that something is new, never names or details.':
     'ଆପ୍ ବନ୍ଦ ଥିଲେ ମଧ୍ୟ ସ୍କୁଲର ନୂଆ କଥା ଜାଣନ୍ତୁ। ଫୋନରେ କେବଳ କିଛି ନୂଆ ଅଛି ବୋଲି ଦେଖାଯାଏ, ନାମ କିମ୍ବା ବିବରଣୀ କେବେ ନୁହେଁ।',
   'Turn on': 'ଚାଲୁ କରନ୍ତୁ',
+  'Delete account': 'ଖାତା ହଟାନ୍ତୁ',
+  'Delete your account': 'ନିଜ ଖାତା ହଟାନ୍ତୁ',
+  'Delete your account?': 'ନିଜ ଖାତା ହଟାଇବେ?',
+  'Delete my account': 'ମୋ ଖାତା ହଟାନ୍ତୁ',
+  'Keep my account': 'ମୋ ଖାତା ରଖନ୍ତୁ',
+  Delete: 'ହଟାନ୍ତୁ',
+  'Your account is deleted': 'ଆପଣଙ୍କ ଖାତା ହଟାଯାଇଛି',
+  'You are signed out everywhere. If you need the app again, ask the school office to turn it on for you.':
+    'ଆପଣ ସବୁଠାରୁ ସାଇନ୍ ଆଉଟ୍ ହୋଇଛନ୍ତି। ଆପ୍ ପୁଣି ଦରକାର ହେଲେ ସ୍କୁଲ ଅଫିସକୁ ଚାଲୁ କରିବାକୁ କୁହନ୍ତୁ।',
+  'To the sign-in page': 'ସାଇନ୍-ଇନ୍ ପୃଷ୍ଠାକୁ ଯାଆନ୍ତୁ',
+  'For parents who use EakPustak Gurukul, on the website or in the app.':
+    'ୱେବସାଇଟ୍ କିମ୍ବା ଆପ୍ ରେ EakPustak Gurukul ବ୍ୟବହାର କରୁଥିବା ଅଭିଭାବକଙ୍କ ପାଇଁ।',
+  'What is deleted': 'କ’ଣ ହଟିବ',
+  'Your sign-in: name, mobile number, email and password':
+    'ଆପଣଙ୍କ ସାଇନ୍-ଇନ୍: ନାମ, ମୋବାଇଲ୍ ନମ୍ବର, ଇମେଲ୍ ଓ ପାସୱାର୍ଡ',
+  'Your notifications, and the phones and browsers you signed in on':
+    'ଆପଣଙ୍କ ସୂଚନା, ଏବଂ ଯେଉଁ ଫୋନ୍ ଓ ବ୍ରାଉଜରରେ ସାଇନ୍ ଇନ୍ କରିଥିଲେ',
+  'What stays with the school': 'ସ୍କୁଲ ପାଖରେ କ’ଣ ରହିବ',
+  'Your child’s school record, with the contact details the school keeps for you':
+    'ଆପଣଙ୍କ ପିଲାର ସ୍କୁଲ ରେକର୍ଡ, ଏବଂ ସ୍କୁଲ ପାଖରେ ଥିବା ଆପଣଙ୍କ ଯୋଗାଯୋଗ ବିବରଣୀ',
+  'Fee receipts, and the answers you gave the school, such as consents':
+    'ଫି ରସିଦ, ଏବଂ ସ୍କୁଲକୁ ଦେଇଥିବା ଆପଣଙ୍କ ଉତ୍ତର, ଯେପରି ସମ୍ମତି',
+  'To have your child’s data erased as well, ask the school office.':
+    'ପିଲାର ତଥ୍ୟ ମଧ୍ୟ ହଟାଇବାକୁ ହେଲେ ସ୍କୁଲ ଅଫିସକୁ କୁହନ୍ତୁ।',
+  'Sign in first, so that nobody else can delete your account.':
+    'ପ୍ରଥମେ ସାଇନ୍ ଇନ୍ କରନ୍ତୁ, ଯେପରି ଅନ୍ୟ କେହି ଆପଣଙ୍କ ଖାତା ହଟାଇ ନ ପାରେ।',
+  'Sign in to delete': 'ହଟାଇବାକୁ ସାଇନ୍ ଇନ୍ କରନ୍ତୁ',
+  'Can’t load this right now': 'ଏହା ଏବେ ଖୋଲୁନାହିଁ',
+  'This login is part of your work at the school. Ask the school to end it.':
+    'ଏହି ଲଗଇନ୍ ସ୍କୁଲରେ ଆପଣଙ୍କ କାମର। ଏହାକୁ ବନ୍ଦ କରିବାକୁ ସ୍କୁଲକୁ କୁହନ୍ତୁ।',
+  'To be sure it’s you, sign in again and then delete your account.':
+    'ଏହା ଆପଣ ବୋଲି ନିଶ୍ଚିତ କରିବାକୁ ପୁଣି ସାଇନ୍ ଇନ୍ କରନ୍ତୁ, ତା’ପରେ ଖାତା ହଟାନ୍ତୁ।',
+  'Sign in again': 'ପୁଣି ସାଇନ୍ ଇନ୍ କରନ୍ତୁ',
+  'This can’t be undone. You will be signed out on every device.':
+    'ଏହା ଫେରାଯାଇପାରିବ ନାହିଁ। ଆପଣ ସବୁ ଡିଭାଇସରୁ ସାଇନ୍ ଆଉଟ୍ ହୋଇଯିବେ।',
+  'Your account was not deleted. Try again.': 'ଆପଣଙ୍କ ଖାତା ହଟିଲା ନାହିଁ। ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ।',
 };
 export default odia;

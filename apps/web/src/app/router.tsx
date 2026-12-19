@@ -37,6 +37,13 @@ const loginRoute = createRoute({
   component: LoginPage,
 });
 
+// Outside the shell and open to everyone: Google Play links here (ADR-030 (9)).
+const deleteAccountRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/delete-account',
+  component: lazyRouteComponent(() => import('./pages/DeleteAccountPage'), 'DeleteAccountPage'),
+});
+
 // Platform console (ADR-025): its own sign-in and session, outside the school app and its shell.
 const platformRoute = createRoute({
   getParentRoute: () => rootRoute,
@@ -117,6 +124,7 @@ const publicModuleRoutes = clientModules.flatMap((m) =>
 const routeTree = rootRoute.addChildren([
   loginRoute,
   platformRoute,
+  deleteAccountRoute,
   ...publicModuleRoutes,
   appRoute.addChildren([
     dashboardRoute,

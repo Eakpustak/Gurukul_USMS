@@ -565,6 +565,10 @@ export const studentsRepo = {
   updateGuardian(tx: Tx, id: string, data: Prisma.GuardianUncheckedUpdateInput) {
     return tx.guardian.update({ where: { id }, data });
   },
+  /** Their login was deleted; the office can turn the parent app on again as new. */
+  async unlinkLogin(db: Q, userId: string) {
+    await db.guardian.updateMany({ where: { userId }, data: { userId: null } });
+  },
   studentGuardians(db: Q, studentId: string) {
     return db.studentGuardian.findMany({ where: { studentId } });
   },

@@ -285,6 +285,27 @@ export const authRepo = {
       data: { revokedAt: new Date() },
     });
   },
+  /** When the person last proved who they are for this session (refreshing doesn't count). */
+  async signedInAt(db: Db | Tx, sessionId: string): Promise<Date | null> {
+    const s = await db.session.findUnique({
+      where: { id: sessionId },
+      select: { familyId: true },
+    });
+    if (!s) return null;
+    const first = await db.session.aggregate({
+      where: { familyId: s.familyId },
+      _min: { createdAt: true },
+    });
+    return first._min.createdAt;
+  },
+  /** A deleted account: where and on what it signed in, its codes and its choices. */
+  async eraseTraces(tx: Tx, userId: string) {
+    await tx.session.deleteMany({ where: { userId } });
+    await tx.authDevice.deleteMany({ where: { userId } });
+    await tx.otpChallenge.deleteMany({ where: { userId } });
+    await tx.recoveryCode.deleteMany({ where: { userId } });
+    await tx.user.update({ where: { id: userId }, data: { lastLoginAt: null } });
+  },
   /** Which sign-in a session belongs to, and from what (website or app). */
   signInOf(db: Db | Tx, sessionId: string) {
     return db.session.findUnique({

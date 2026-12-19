@@ -24,6 +24,7 @@ export interface Guards {
 
 const ALLOWED_BEFORE_PASSWORD = new Set([
   '/api/v1/me',
+  '/api/v1/me/account',
   '/api/v1/me/password',
   '/api/v1/system/bootstrap',
   '/api/v1/stream',

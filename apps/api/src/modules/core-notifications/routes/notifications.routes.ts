@@ -11,7 +11,8 @@ import {
 } from '@usms/shared';
 import type { PlatformContext } from '../../../platform/context.js';
 import { inbox } from '../services/notifications.service.js';
-import { createPushQueue, registerPhone } from '../services/push.service.js';
+import { ACCOUNT_DELETED } from '../../core-auth/index.js';
+import { createPushQueue, forgetAccount, registerPhone } from '../services/push.service.js';
 
 /**
  * The caller's own inbox. No permission: every query is filtered to the signed-in user
@@ -22,6 +23,7 @@ export async function notificationsRoutes(app: FastifyInstance, ctx: PlatformCon
   const box = inbox(ctx.db);
   // Pushes left behind by a restart or waiting for another try.
   const queue = createPushQueue(ctx);
+  ctx.events.subscribe('core.notifications', ACCOUNT_DELETED, forgetAccount(ctx));
   ctx.scheduler.everyTick('core.notifications.push', (now) => queue.drain(now));
 
   r.get(

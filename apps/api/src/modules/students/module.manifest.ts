@@ -46,7 +46,7 @@ export default defineModule<PlatformContext>({
   ],
   flags: [],
   widgets: [],
-  events: { publishes: ['students.student.admitted'], subscribes: [] },
+  events: { publishes: ['students.student.admitted'], subscribes: ['auth.account.deleted'] },
   contract: { probe: { method: 'GET', url: '/api/v1/students' } },
   routes: studentsRoutes,
 });

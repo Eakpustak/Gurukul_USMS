@@ -48,3 +48,9 @@ Until you tap **Hand in**, the work is saved but the teacher doesn't see it, so 
 When the teacher has checked it, you're told and the homework shows the teacher's mark (**Well done**, **Good** or **Needs work**) and remark. If the teacher sends it back to redo, it shows **Redo** with the teacher's note: change the work and tap **Hand in** again. Worksheets the teacher attached are at the top of the homework, followed by any **library** material the teacher linked: tap one to open it, or the download button to keep a copy (not shown for view-only material).
 
 ![Handing in homework](../images/parent-hand-in.png)
+
+## Deleting a parent account
+
+A parent can delete their own account at any time: account menu → **Delete account**, or the page `/delete-account` at your school's address. They sign in again first, so nobody else can do it.
+
+Their sign-in, notifications and devices are removed. The child's school record stays with you, with the parent's contact details, the fee receipts and the consents. On the student's profile the parent app shows as off, and the office can turn it on again.

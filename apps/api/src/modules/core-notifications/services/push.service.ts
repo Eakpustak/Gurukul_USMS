@@ -4,6 +4,7 @@ import type { ServiceConfig } from '../../../platform/services.js';
 import { errors } from '../../../platform/errors/index.js';
 import { tenant } from '../../../platform/tenant.js';
 import { liveSignIns, signInOf } from '../../core-auth/index.js';
+import { notificationsRepo } from '../repo/notifications.repo.js';
 import { pushRepo, type DuePush } from '../repo/push.repo.js';
 import { sendPush, type FirebaseAccount } from './fcm.js';
 import { pushLine } from './push-text.js';
@@ -36,6 +37,13 @@ export async function registerPhone(
   await pushRepo.saveDevice(ctx.db, who.userId, signIn.familyId, token);
   return { ok: true as const };
 }
+
+/** The login is gone: so are its phones and its inbox, which names children. */
+export const forgetAccount = (ctx: PlatformContext) => async (payload: unknown) => {
+  const { userId } = payload as { userId: string };
+  await pushRepo.removePhonesOf(ctx.db, userId);
+  await notificationsRepo.eraseInbox(ctx.db, userId);
+};
 
 export interface PushQueue {
   /** Sends what is due, until nothing is left. Returns how many went out. */

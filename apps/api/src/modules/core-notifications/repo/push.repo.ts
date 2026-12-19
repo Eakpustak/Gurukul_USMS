@@ -23,6 +23,9 @@ export const pushRepo = {
   async freeToken(db: Db, token: string, familyId: string) {
     await db.pushDevice.deleteMany({ where: { token, familyId: { not: familyId } } });
   },
+  async removePhonesOf(db: Db, userId: string) {
+    await db.pushDevice.deleteMany({ where: { userId } });
+  },
   async removeDevices(db: Db, ids: string[]) {
     await db.pushDevice.deleteMany({ where: { id: { in: ids } } });
   },

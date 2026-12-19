@@ -102,7 +102,9 @@ export function LoginPage() {
           ? search.redirect
           : '/',
     });
-  const [mode, setMode] = useState<'staff' | 'parent'>('staff');
+  const [mode, setMode] = useState<'staff' | 'parent'>(
+    search.redirect === '/delete-account' ? 'parent' : 'staff', // only parents delete their own
+  );
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [show, setShow] = useState(false);

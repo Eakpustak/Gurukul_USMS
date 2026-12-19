@@ -368,5 +368,41 @@ const hi: Record<string, string> = {
   'Hear about school updates when the app is closed. Your phone shows only that something is new, never names or details.':
     'ऐप बंद होने पर भी स्कूल की नई बातों का पता चले। फ़ोन पर सिर्फ़ इतना दिखता है कि कुछ नया है, नाम या जानकारी कभी नहीं।',
   'Turn on': 'चालू करें',
+  'Delete account': 'खाता हटाएँ',
+  'Delete your account': 'अपना खाता हटाएँ',
+  'Delete your account?': 'अपना खाता हटाएँ?',
+  'Delete my account': 'मेरा खाता हटाएँ',
+  'Keep my account': 'मेरा खाता रहने दें',
+  Delete: 'हटाएँ',
+  'Your account is deleted': 'आपका खाता हटा दिया गया है',
+  'You are signed out everywhere. If you need the app again, ask the school office to turn it on for you.':
+    'आप हर जगह से साइन आउट हो गए हैं। ऐप फिर चाहिए तो स्कूल कार्यालय से इसे चालू करने को कहें।',
+  'To the sign-in page': 'साइन-इन पेज पर जाएँ',
+  'For parents who use EakPustak Gurukul, on the website or in the app.':
+    'उन अभिभावकों के लिए जो EakPustak Gurukul वेबसाइट या ऐप पर चलाते हैं।',
+  'What is deleted': 'क्या हटेगा',
+  'Your sign-in: name, mobile number, email and password':
+    'आपका साइन-इन: नाम, मोबाइल नंबर, ईमेल और पासवर्ड',
+  'Your notifications, and the phones and browsers you signed in on':
+    'आपकी सूचनाएँ, और वे फ़ोन व ब्राउज़र जिन पर आपने साइन इन किया',
+  'What stays with the school': 'स्कूल के पास क्या रहेगा',
+  'Your child’s school record, with the contact details the school keeps for you':
+    'आपके बच्चे का स्कूल रिकॉर्ड, और स्कूल के पास रखी आपकी संपर्क जानकारी',
+  'Fee receipts, and the answers you gave the school, such as consents':
+    'फ़ीस की रसीदें, और स्कूल को दिए आपके जवाब, जैसे सहमतियाँ',
+  'To have your child’s data erased as well, ask the school office.':
+    'बच्चे की जानकारी भी हटवानी हो तो स्कूल कार्यालय से कहें।',
+  'Sign in first, so that nobody else can delete your account.':
+    'पहले साइन इन करें, ताकि कोई और आपका खाता न हटा सके।',
+  'Sign in to delete': 'हटाने के लिए साइन इन करें',
+  'Can’t load this right now': 'यह अभी नहीं खुल रहा',
+  'This login is part of your work at the school. Ask the school to end it.':
+    'यह लॉगिन स्कूल में आपके काम का है। इसे बंद करने के लिए स्कूल से कहें।',
+  'To be sure it’s you, sign in again and then delete your account.':
+    'यह आप ही हैं, यह पक्का करने के लिए फिर साइन इन करें और तब खाता हटाएँ।',
+  'Sign in again': 'फिर साइन इन करें',
+  'This can’t be undone. You will be signed out on every device.':
+    'यह वापस नहीं हो सकता। आप हर फ़ोन और कंप्यूटर से साइन आउट हो जाएँगे।',
+  'Your account was not deleted. Try again.': 'आपका खाता नहीं हटा। फिर कोशिश करें।',
 };
 export default hi;

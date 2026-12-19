@@ -30,6 +30,7 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 
 ### Added
 
+- **Parents can delete their own account** (ADR-030), from the account menu or at `/delete-account`, on the website and in the app. They sign in again first. Their sign-in, notifications and devices go; the child's school record stays. Staff ask the school.
 - **Notifications on the phone** for the Android app (ADR-030), not released yet. The phone shows the school's name and that something is new, never a name or detail; a tap opens it. They stop when the person signs out, at once. EakPustak sets up Firebase once in the console (Services → Phone notifications); until then nothing is sent. Migration `push_notifications` adds two tables and lets the console keep Firebase's key.
 - **The Android app's project** (ADR-030), not released yet: the website in a Capacitor 9 shell with a school screen (code or QR), the sign-in token sealed in the phone's Keystore, files and printing through Android, the Back button, a page for no connection, and update notices. GitHub builds an installable test app (`android-build.yml`, `docs/android-build.md`).
 - **The web code is ready for the Android app** (ADR-030); the website works as before. The API's address, how a device stays signed in, and saving, opening and printing files each have one place (`apps/web/src/lib/{address,session,documents}.ts`) instead of a copy per module.
