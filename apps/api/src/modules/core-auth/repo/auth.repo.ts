@@ -11,7 +11,7 @@ export const authRepo = {
   findUserById(db: Db | Tx, id: string) {
     return db.user.findUnique({ where: { id }, include: { roles: { include: { role: true } } } });
   },
-  recordFailure(db: Db, id: string, failedLogins: number, lockedUntil: Date | null) {
+  recordFailure(db: Db | Tx, id: string, failedLogins: number, lockedUntil: Date | null) {
     return db.user.update({ where: { id }, data: { failedLogins, lockedUntil } });
   },
   recordSuccess(tx: Tx, id: string) {
@@ -47,6 +47,21 @@ export const authRepo = {
       where: { familyId, revokedAt: null },
       data: { revokedAt: new Date() },
     });
+  },
+  findDevice(tx: Tx, userId: string, tokenHash: string) {
+    return tx.authDevice.findUnique({ where: { userId_tokenHash: { userId, tokenHash } } });
+  },
+  countDevices(tx: Tx, userId: string) {
+    return tx.authDevice.count({ where: { userId } });
+  },
+  /** Remembers the browser and forgets ones not used since `before`. */
+  async saveDevice(tx: Tx, userId: string, tokenHash: string, before: Date) {
+    await tx.authDevice.upsert({
+      where: { userId_tokenHash: { userId, tokenHash } },
+      create: { userId, tokenHash },
+      update: { lastUsedAt: new Date() },
+    });
+    await tx.authDevice.deleteMany({ where: { userId, lastUsedAt: { lt: before } } });
   },
   findPrefs(tx: Tx, id: string) {
     return tx.user.findUnique({ where: { id }, select: { theme: true, locale: true } });

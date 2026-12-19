@@ -184,6 +184,7 @@ model School {
   serviceBookEntries    ServiceBookEntry[]
   savedReports          SavedReport[]
   recoveryCodeRows      RecoveryCode[]
+  authDevices           AuthDevice[]
   privacyNotices        PrivacyNotice[]
   privacyConsents       PrivacyConsent[]
   privacyRequests       PrivacyRequest[]

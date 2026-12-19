@@ -326,7 +326,7 @@ export function staffService(ctx: PlatformContext) {
           entity: 'staff',
           entityId: id,
           before: { roles: before?.roles.map((x) => x.role.key) ?? [] },
-          after: { roles: after },
+          after: { userId: s.userId, roles: after },
         });
       });
       changed();
@@ -373,6 +373,7 @@ export function staffService(ctx: PlatformContext) {
           action: 'staff.access.two-step-reset',
           entity: 'staff',
           entityId: id,
+          after: { userId: s.userId },
         });
       });
       changed();

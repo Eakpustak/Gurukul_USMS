@@ -2,6 +2,7 @@ import type { AuditEntry, AuditQuery } from '@usms/shared';
 import type { AuditWriter } from '../../../platform/context.js';
 import type { Db, Prisma } from '../../../platform/db/index.js';
 import { auditRepo } from '../repo/audit.repo.js';
+import { raiseAlerts } from './alerts.js';
 
 const json = (v: unknown) =>
   v === undefined || v === null
@@ -23,6 +24,7 @@ export function createAuditWriter(): AuditWriter {
         before: json(input.before),
         after: json(input.after),
       });
+      await raiseAlerts(tx, meta, input);
     },
   };
 }

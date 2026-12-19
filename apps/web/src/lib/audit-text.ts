@@ -41,6 +41,10 @@ export function describeAudit(
       return 'Opened a copy of a child’s data';
     case 'payroll.run.bank_file':
       return 'Downloaded the salary bank file';
+    case 'auth.locked':
+      return 'Sign-in locked after too many wrong tries';
+    case 'auth.new-device':
+      return 'Signed in from a new device';
     case 'auth.logout':
       return 'signed out';
     case 'rbac.role.permissions.update':
