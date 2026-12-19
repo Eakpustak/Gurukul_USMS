@@ -197,7 +197,7 @@ export function TwoStepScreen({
       <main className="flex w-full max-w-[440px] flex-col gap-6">
         <div className="flex items-center justify-between">
           <span className="flex items-center gap-2.5">
-            <Logo className="size-7" />
+            <Logo />
             <span className="text-[1.071rem] font-semibold">EakPustak Gurukul</span>
           </span>
           <Button variant="ghost" size="sm" onClick={onSignOut}>

@@ -28,6 +28,9 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 
 ### Added
 
+- **New app logo and name.** The round EakPustak Gurukul emblem replaces the book mark in the app, the browser tab, the phone icon and the user manual. The menu says Gurukul instead of Gurukul USMS.
+- **A softer Light theme** (ADR-029). Light no longer uses plain white, which was too bright for many people; Sand and Mist are softer too. EakPustak can set the Light background for each school in the console: Soft grey, Low glare, Warm paper or Bright white. `schools.light_shade` (migration `light_shade`), `lightShade` in bootstrap and in `PATCH /platform/schools/:id`.
+- **The school's logo on every document.** One logo, uploaded under Settings → School profile, now prints on fee receipts, certificates, ID cards, payslips, timetables, the substitutes list, the privacy notice and the data copy, as well as report cards and hall tickets. Logos already uploaded for report cards are kept. `GET|PUT|DELETE /settings/logo`, `school_profile.logo_file_id` (migration `school_logo`).
 - **School colours** (ADR-028). In the console, EakPustak gives each school a primary, secondary and tertiary colour from ready-made schemes or any colour, with a preview in light and dark. Shades adjust so text always stays readable; green, amber and red keep their meaning.
 - **More themes.** Everyone can choose Sand, Mist, Dim, Midnight or Forest besides Light, Dark and System, in the account menu.
 - **Publishing the date sheet** (issues #36 and #37). Parents and class teachers are told when it's published and when days or times change later, and the exam shows in Events by itself. Exams that already had papers count as published.

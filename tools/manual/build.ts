@@ -173,7 +173,7 @@ const font = [fontFile, pnpmFont].find((p) => p && existsSync(p));
 const fontFace = font
   ? `@font-face{font-family:Geist;src:url(data:font/woff2;base64,${readFileSync(font).toString('base64')}) format('woff2');font-weight:100 900;}`
   : '';
-const logo = readFileSync(join(root, 'apps/web/public/favicon.svg'), 'utf8');
+const logo = `<img alt="" src="data:image/png;base64,${readFileSync(join(root, 'apps/web/public/icon-512.png')).toString('base64')}">`;
 const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')) as { version?: string };
 const edition = new Date().toLocaleDateString('en-IN', { month: 'long', year: 'numeric' });
 
@@ -209,7 +209,7 @@ th, td { border-bottom: 1px solid var(--rule); padding: 6px 8px; vertical-align:
 .chapter-head h1 { font-size: 2.2rem; margin: 0.2rem 0 0; letter-spacing: -0.03em; }
 .cover { height: 297mm; padding: 34mm 22mm 24mm; display: flex; flex-direction: column; justify-content: space-between;
   background: radial-gradient(120% 70% at 100% 0%, #e7f0fd 0%, #fff 60%); }
-.cover .mark { width: 22mm; height: 22mm; }
+.cover .mark img { display: block; width: 42mm; height: 42mm; }
 .cover h1 { font-size: 3.1rem; margin: 10mm 0 4mm; letter-spacing: -0.04em; }
 .cover .sub { font-size: 1.35rem; color: var(--muted); max-width: 140mm; }
 .cover .meta { color: var(--muted); font-size: 0.95rem; border-top: 1px solid var(--rule); padding-top: 5mm; }

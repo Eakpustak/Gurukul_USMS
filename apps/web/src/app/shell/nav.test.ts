@@ -28,7 +28,13 @@ const boot = (enabled: boolean, permissions: string[]): Bootstrap => ({
   flags: {},
   permissions,
   billing: null,
-  settings: { school: { name: 'S' }, parentLanguages: [], colours: null, academicYear: null },
+  settings: {
+    school: { name: 'S' },
+    parentLanguages: [],
+    colours: null,
+    lightShade: 'soft',
+    academicYear: null,
+  },
 });
 const demo = defineClientModule({
   key: 'demo',

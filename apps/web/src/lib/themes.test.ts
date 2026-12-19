@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { contrast, HARDEST_SURFACES, mixColours, type ThemeMode } from '@usms/shared';
-import { THEMES } from '@usms/ui';
+import { contrast, HARDEST_SURFACES, LIGHT_SHADES, mixColours, type ThemeMode } from '@usms/shared';
+import { LIGHT_SWATCHES, THEMES } from '@usms/ui';
 import css from '../../../../packages/ui/src/styles/tokens.css?raw';
 
 /** The hex tokens of the block that starts with this selector. */
@@ -11,16 +11,29 @@ const block = (selector: string): Record<string, string> => {
     [...body.matchAll(/(--[\w-]+): (#[0-9a-f]{6});/g)].map((m) => [m[1]!, m[2]!]),
   );
 };
-const themes = THEMES.filter((t) => t.mode).map((t) => ({
-  ...t,
-  mode: t.mode as ThemeMode,
-  tokens: { ...block(`[data-theme='${t.mode}']`), ...block(`[data-palette='${t.key}']`) },
-}));
+const themes = [
+  ...THEMES.filter((t) => t.mode).map((t) => ({
+    ...t,
+    mode: t.mode as ThemeMode,
+    tokens: { ...block(`[data-theme='${t.mode}']`), ...block(`[data-palette='${t.key}']`) },
+  })),
+  // The other backgrounds a school's Light theme can have.
+  ...LIGHT_SHADES.filter((l) => l !== 'soft').map((l) => ({
+    key: l,
+    label: `Light (${l})`,
+    mode: 'light' as ThemeMode,
+    swatch: LIGHT_SWATCHES[l],
+    tokens: { ...block("[data-theme='light']"), ...block(`[data-light='${l}']`) },
+  })),
+];
 
 describe('themes', () => {
   it.each(themes)('$label keeps text readable on every surface', ({ key, swatch, tokens }) => {
     if (key !== 'light' && key !== 'dark')
-      expect(Object.keys(block(`[data-palette='${key}']`)).length).toBeGreaterThan(5);
+      expect(
+        Object.keys({ ...block(`[data-palette='${key}']`), ...block(`[data-light='${key}']`) })
+          .length,
+      ).toBeGreaterThan(5);
     const c = (name: string) => tokens[name]!;
     const surfaces = ['--bg', '--surface-1', '--surface-2'].map(c);
     for (const s of [...surfaces, c('--surface-3')]) {
@@ -38,6 +51,12 @@ describe('themes', () => {
       ).toBeGreaterThanOrEqual(4.5);
     expect(contrast(c('--brand'), c('--on-brand'))).toBeGreaterThanOrEqual(4.5);
     expect(swatch).toEqual([c('--bg'), c('--surface-1'), c('--text')]);
+  });
+
+  it('no light theme uses plain white unless the school asks for it', () => {
+    for (const { key, mode, swatch } of themes)
+      if (mode === 'light' && key !== 'white') expect(swatch).not.toContain('#ffffff');
+    expect(THEMES.find((t) => t.key === 'light')!.swatch).toEqual(LIGHT_SWATCHES.soft);
   });
 
   it('school colours are checked against the hardest surfaces any theme has', () => {

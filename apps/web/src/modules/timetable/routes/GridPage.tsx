@@ -22,6 +22,7 @@ import {
   toast,
 } from '@usms/ui';
 import { ApiError } from '../../../lib/api';
+import { PrintLetterhead } from '../../../lib/SchoolLogo';
 import { useClassOptions, useGrid, usePickedVersion, useSaveCell, useVersions } from '../api';
 import { ExportButtons } from '../components/ExportButtons';
 import { VersionBar } from '../components/VersionBar';
@@ -68,6 +69,7 @@ export default function GridPage() {
 
   return (
     <div className="flex flex-col gap-5">
+      <PrintLetterhead />
       <div className="flex flex-wrap justify-between gap-2 print:hidden">
         <Button asChild variant="ghost" size="sm">
           <Link to={BELLS}>

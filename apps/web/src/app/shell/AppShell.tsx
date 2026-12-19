@@ -6,7 +6,7 @@ import { cn, Dialog, DialogContent, ErrorState, Kbd, useTheme } from '@usms/ui';
 import { TWO_STEP_SKIP, useAuth } from '../../lib/auth';
 import { useBootstrap, hasPermission } from '../../lib/bootstrap';
 import { iconFor } from '../../lib/icons';
-import { rememberColours, themeColours } from '../../lib/school-colours';
+import { rememberColours, rememberLight, themeColours } from '../../lib/school-colours';
 import { useLiveUpdates } from '../../lib/stream';
 import { ApiError } from '../../lib/api';
 import { clientModules } from '../../modules/_registry.gen';
@@ -29,13 +29,19 @@ export function AppShell() {
   const boot = useBootstrap();
   const live = useLiveUpdates();
   const lang = useLanguage(languageOf(boot.data));
-  const { setColours } = useTheme();
+  const { setColours, setLight } = useTheme();
   const colours = boot.data?.settings.colours;
   useEffect(() => {
     if (colours === undefined) return;
     setColours(themeColours(colours));
     rememberColours(colours);
   }, [colours, setColours]);
+  const lightShade = boot.data?.settings.lightShade;
+  useEffect(() => {
+    if (!lightShade) return;
+    setLight(lightShade);
+    rememberLight(lightShade);
+  }, [lightShade, setLight]);
   const [collapsed, setCollapsed] = useState(() => localStorage.getItem(COLLAPSE_KEY) === '1');
   const [drawer, setDrawer] = useState(false);
   const [palette, setPalette] = useState(false);

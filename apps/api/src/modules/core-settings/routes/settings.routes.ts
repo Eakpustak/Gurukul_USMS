@@ -7,6 +7,8 @@ import {
   AcademicYearPatchSchema,
   AcademicYearSchema,
   CORE_PERMISSIONS,
+  PhotoUploadSchema,
+  SchoolLogoSchema,
   SchoolProfilePatchSchema,
   SchoolProfileSchema,
   NumberingSchema,
@@ -22,6 +24,7 @@ import {
 import type { PlatformContext } from '../../../platform/context.js';
 import { auditMeta } from '../../../platform/http/meta.js';
 import { createSettingsService } from '../services/settings.service.js';
+import { schoolLogoUrl, setSchoolLogo } from '../services/logo.service.js';
 import { calendarService } from '../services/calendar.service.js';
 import { setupService } from '../services/setup.service.js';
 import { settingsRepo } from '../repo/settings.repo.js';
@@ -39,7 +42,7 @@ export async function settingsRoutes(app: FastifyInstance, ctx: PlatformContext)
     moduleKey: 'core.settings',
     order: 10,
     title: 'Fill in the school profile',
-    body: 'Address and phone number, board and logo. They appear on receipts, report cards and ID cards.',
+    body: 'Address and phone number, board and logo. They print on receipts, certificates, report cards, ID cards and every other document.',
     path: '/settings',
     hash: 'profile-h',
     permission: P.profileManage,
@@ -109,6 +112,56 @@ export async function settingsRoutes(app: FastifyInstance, ctx: PlatformContext)
       },
     },
     (req) => svc.updateProfile(req.body, auditMeta(req)),
+  );
+
+  // Anyone signed in prints documents with it (a parent's receipt too), so no permission.
+  r.get(
+    '/settings/logo',
+    {
+      onRequest: [authenticate],
+      schema: {
+        tags,
+        summary: 'The school logo as a short-lived link',
+        response: { 200: SchoolLogoSchema },
+      },
+    },
+    async () => ({ url: await schoolLogoUrl(ctx) }),
+  );
+
+  r.put(
+    '/settings/logo',
+    {
+      onRequest: [authenticate],
+      preValidation: [requirePermission(P.profileManage)],
+      bodyLimit: Math.ceil(2 * 1024 * 1024 * 1.4) + 16 * 1024,
+      schema: {
+        tags,
+        summary: 'Set the logo printed on every document (PNG / JPG ≤ 2 MB)',
+        body: PhotoUploadSchema,
+        response: { 200: SchoolLogoSchema },
+      },
+    },
+    async (req) => {
+      await setSchoolLogo(ctx, req.body, auditMeta(req));
+      return { url: await schoolLogoUrl(ctx) };
+    },
+  );
+
+  r.delete(
+    '/settings/logo',
+    {
+      onRequest: [authenticate],
+      preValidation: [requirePermission(P.profileManage)],
+      schema: {
+        tags,
+        summary: 'Remove the school logo',
+        response: { 200: SchoolLogoSchema },
+      },
+    },
+    async (req) => {
+      await setSchoolLogo(ctx, null, auditMeta(req));
+      return { url: null };
+    },
   );
 
   r.get(

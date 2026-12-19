@@ -101,13 +101,13 @@ export function Sidebar({
   return (
     <nav aria-label="Main" className="flex h-full flex-col gap-2 p-3">
       <div
-        className={cn('flex h-10 items-center gap-2.5 px-1.5', collapsed && 'justify-center px-0')}
+        className={cn('flex h-10 items-center gap-2 px-0.5', collapsed && 'justify-center px-0')}
       >
-        <Logo className="size-7 shrink-0" />
+        <Logo className="size-9" />
         {!collapsed ? (
           <div className="min-w-0 leading-tight">
             <p className="truncate text-sm font-semibold tracking-[-0.01em]">{schoolName}</p>
-            <p className="text-xs text-muted">Gurukul USMS</p>
+            <p className="text-xs text-muted">Gurukul</p>
           </div>
         ) : null}
       </div>

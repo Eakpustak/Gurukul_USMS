@@ -35,6 +35,9 @@ export const SchoolProfileSchema = z.object({
 });
 export type SchoolProfile = z.infer<typeof SchoolProfileSchema>;
 
+/** The school's logo: a short-lived link, or null when none is uploaded. */
+export const SchoolLogoSchema = z.object({ url: z.string().nullable() });
+
 export const SchoolProfilePatchSchema = z
   .object({
     name: z.string().trim().min(2, 'Enter the school name').max(120),

@@ -11,6 +11,9 @@ export {
   resolveAcademicYear,
 } from './services/settings.service.js';
 
+/** The school's logo, for every document a module prints. */
+export { embeddable, schoolLogo, schoolLogoUrl, setSchoolLogo } from './services/logo.service.js';
+
 /** School calendar: is the school open on a date / which days in a range (for attendance). */
 export {
   academicYearOn,

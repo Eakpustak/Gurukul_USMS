@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { AuthUserSchema } from './auth.js';
 import { BillingNoticeSchema } from './billing.js';
 import { ParentLanguageSchema } from '../languages.js';
-import { SchoolColoursSchema } from '../school-colours.js';
+import { LightShadeSchema, SchoolColoursSchema } from '../school-colours.js';
 import { MODULE_GROUPS } from './modules.js';
 
 export const BootstrapSchema = z.object({
@@ -29,6 +29,8 @@ export const BootstrapSchema = z.object({
     parentLanguages: z.array(ParentLanguageSchema),
     /** The school's own colours, or null for EakPustak's. */
     colours: SchoolColoursSchema.nullable(),
+    /** Background of the Light theme at this school. */
+    lightShade: LightShadeSchema,
     /** The current academic year, or null until an admin sets one. */
     academicYear: z.object({ id: z.uuid(), label: z.string() }).nullable(),
   }),

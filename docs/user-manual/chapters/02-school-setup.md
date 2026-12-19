@@ -25,6 +25,12 @@ The guide disappears when every step is done. **Hide** takes it off the home scr
 
 **Settings → School profile** holds the school's name, address, phone, board and affiliation number. They appear on receipts, ID cards, report cards and hall tickets, so check them before printing anything.
 
+**School logo:** press **Upload** and choose a PNG or JPG picture of up to 2 MB. It is saved straight away and prints on every document the school gives out: fee receipts, certificates, report cards, hall tickets, ID cards, payslips, timetables and the privacy papers. **Replace** changes it everywhere at once, also when an old receipt or certificate is printed again.
+
+![The school logo in Settings](../images/school-logo.png)
+
+> **Tip:** A square logo on a white or clear background prints best.
+
 ![Settings: the school profile and academic years](../images/settings.png)
 
 ## Academic year

@@ -3,12 +3,14 @@ import { Bell, CalendarDays } from 'lucide-react';
 import {
   HexColourSchema,
   SCHOOL_COLOUR_PRESETS,
+  LIGHT_SHADES,
   schoolColourTokens,
+  type LightShade,
   type PlatformSchool,
   type SchoolColours,
   type ThemeMode,
 } from '@usms/shared';
-import { Badge, Button, Dialog, DialogContent, Input, cn, toast } from '@usms/ui';
+import { Badge, Button, Dialog, DialogContent, Input, LIGHT_SWATCHES, cn, toast } from '@usms/ui';
 import { useUpdateSchool } from './api';
 
 const ROLES: ReadonlyArray<{ key: keyof SchoolColours; label: string; use: string }> = [
@@ -16,9 +18,18 @@ const ROLES: ReadonlyArray<{ key: keyof SchoolColours; label: string; use: strin
   { key: 'secondary', label: 'Secondary', use: 'The page you are on, in the menu' },
   { key: 'tertiary', label: 'Tertiary', use: 'Cards on the dashboard and parent home' },
 ];
+const LIGHTS: Record<LightShade, { label: string; use: string }> = {
+  soft: { label: 'Soft grey', use: 'Easy on the eyes' },
+  dim: { label: 'Low glare', use: 'For bright screens' },
+  warm: { label: 'Warm paper', use: 'Cream, less blue' },
+  white: { label: 'Bright white', use: 'Plain white cards' },
+};
 const same = (a: SchoolColours, b: SchoolColours) => ROLES.every(({ key }) => a[key] === b[key]);
 
-/** A school's primary, secondary and tertiary colours (ADR-028), with a preview in both themes. */
+/**
+ * A school's light background (ADR-029) and its primary, secondary and tertiary colours
+ * (ADR-028), with a preview in both themes.
+ */
 export function SchoolColoursDialog({
   school,
   onClose,
@@ -31,14 +42,23 @@ export function SchoolColoursDialog({
   const [typed, setTyped] = useState<SchoolColours>(
     school.colours ?? SCHOOL_COLOUR_PRESETS[0]!.colours,
   );
+  const [light, setLight] = useState<LightShade>(school.lightShade);
+  // A school without its own colours keeps EakPustak's unless a colour is picked here.
+  const [picked, setPicked] = useState(school.colours !== null);
+  const pick = (c: SchoolColours) => {
+    setTyped(c);
+    setPicked(true);
+  };
   const ok = (v: string) => HexColourSchema.safeParse(v).success;
   const valid = ROLES.every(({ key }) => ok(typed[key]));
   const save = (colours: SchoolColours | null) =>
     update.mutate(
-      { id: school.id, colours },
+      { id: school.id, colours, lightShade: light },
       {
         onSuccess: () => {
-          toast.success(colours ? 'Colours saved' : 'Back to EakPustak’s colours');
+          toast.success(
+            school.colours && !colours ? 'Back to EakPustak’s colours' : 'Colours saved',
+          );
           onClose();
         },
       },
@@ -47,7 +67,7 @@ export function SchoolColoursDialog({
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent
-        title="School colours"
+        title="Colours and light mode"
         description={`What everyone at ${school.name} sees, staff and parents. They pick up a change the next time they open the app.`}
         footer={
           <>
@@ -68,7 +88,7 @@ export function SchoolColoursDialog({
               variant="primary"
               disabled={!valid}
               loading={update.isPending}
-              onClick={() => save(typed)}
+              onClick={() => save(picked ? typed : null)}
             >
               Save
             </Button>
@@ -76,6 +96,40 @@ export function SchoolColoursDialog({
         }
       >
         <div className="flex flex-col gap-5 text-sm">
+          <fieldset className="flex flex-col gap-2">
+            <legend className="mb-2 font-medium">Light mode background</legend>
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+              {LIGHT_SHADES.map((l) => (
+                <button
+                  key={l}
+                  type="button"
+                  aria-pressed={light === l}
+                  onClick={() => setLight(l)}
+                  className={cn(
+                    'flex flex-col gap-1.5 rounded-[var(--radius-input)] border p-2 text-left hover:bg-surface-2',
+                    light === l ? 'border-brand ring-1 ring-brand' : 'border-border-strong',
+                  )}
+                >
+                  <span
+                    aria-hidden
+                    className="grid h-10 place-items-center rounded-[var(--radius-input)] border border-border"
+                    style={{
+                      background: `linear-gradient(90deg, ${LIGHT_SWATCHES[l][0]} 50%, ${LIGHT_SWATCHES[l][1]} 50%)`,
+                      color: LIGHT_SWATCHES[l][2],
+                    }}
+                  >
+                    Aa
+                  </span>
+                  <span>
+                    <span className="block font-medium">{LIGHTS[l].label}</span>
+                    <span className="text-xs text-muted">{LIGHTS[l].use}</span>
+                  </span>
+                </button>
+              ))}
+            </div>
+            <p className="text-muted">For everyone at the school who uses the Light theme.</p>
+          </fieldset>
+
           <div
             role="group"
             aria-label="Ready-made schemes"
@@ -85,11 +139,11 @@ export function SchoolColoursDialog({
               <button
                 key={p.name}
                 type="button"
-                aria-pressed={same(p.colours, typed)}
-                onClick={() => setTyped(p.colours)}
+                aria-pressed={picked && same(p.colours, typed)}
+                onClick={() => pick(p.colours)}
                 className={cn(
                   'flex min-h-10 items-center gap-2 rounded-[var(--radius-input)] border px-2.5 text-left hover:bg-surface-2',
-                  same(p.colours, typed)
+                  picked && same(p.colours, typed)
                     ? 'border-brand ring-1 ring-brand'
                     : 'border-border-strong',
                 )}
@@ -115,7 +169,7 @@ export function SchoolColoursDialog({
                   type="color"
                   aria-label={`Pick the ${label.toLowerCase()} colour`}
                   value={ok(typed[key]) ? typed[key] : '#000000'}
-                  onChange={(e) => setTyped((c) => ({ ...c, [key]: e.target.value }))}
+                  onChange={(e) => pick({ ...typed, [key]: e.target.value })}
                   className="h-10 w-12 shrink-0 cursor-pointer rounded-[var(--radius-input)] border border-border-strong bg-surface-1 p-1"
                 />
                 <span className="min-w-40 flex-1">
@@ -128,7 +182,7 @@ export function SchoolColoursDialog({
                   value={typed[key]}
                   maxLength={7}
                   spellCheck={false}
-                  onChange={(e) => setTyped((c) => ({ ...c, [key]: e.target.value.trim() }))}
+                  onChange={(e) => pick({ ...typed, [key]: e.target.value.trim() })}
                   className="w-28 font-mono"
                 />
               </div>
@@ -142,8 +196,8 @@ export function SchoolColoursDialog({
 
           {valid ? (
             <div className="grid gap-3">
-              <Preview mode="light" colours={typed} />
-              <Preview mode="dark" colours={typed} />
+              <Preview mode="light" light={light} colours={picked ? typed : null} />
+              <Preview mode="dark" colours={picked ? typed : null} />
             </div>
           ) : null}
           <p className="text-muted">
@@ -161,13 +215,22 @@ export function SchoolColoursDialog({
   );
 }
 
-function Preview({ mode, colours }: { mode: ThemeMode; colours: SchoolColours }) {
+function Preview({
+  mode,
+  light,
+  colours,
+}: {
+  mode: ThemeMode;
+  light?: LightShade;
+  colours: SchoolColours | null;
+}) {
   return (
     <div
       data-theme={mode}
+      data-light={light}
       aria-label={`Preview, ${mode} theme`}
       role="img"
-      style={schoolColourTokens(colours, mode) as CSSProperties}
+      style={colours ? (schoolColourTokens(colours, mode) as CSSProperties) : undefined}
       className="flex gap-3 rounded-[var(--radius-card)] border border-border bg-bg p-3 text-xs text-text"
     >
       <span className="flex w-20 shrink-0 flex-col gap-1">

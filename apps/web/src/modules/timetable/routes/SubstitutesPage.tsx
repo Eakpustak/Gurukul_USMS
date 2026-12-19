@@ -33,6 +33,7 @@ import {
   toast,
 } from '@usms/ui';
 import { ApiError } from '../../../lib/api';
+import { PrintLetterhead } from '../../../lib/SchoolLogo';
 import { useAway, useCoverAction, useCoverDay, useCoverFree, useCoverReport } from '../api';
 
 // Module routes are registered at runtime, so their paths aren't in the router's literal types.
@@ -86,6 +87,7 @@ export default function SubstitutesPage() {
 
   return (
     <div className="flex flex-col gap-5">
+      <PrintLetterhead />
       <div className="print:hidden">
         <Button asChild variant="ghost" size="sm">
           <Link to={BELLS}>

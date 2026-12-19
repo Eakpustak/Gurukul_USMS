@@ -126,7 +126,7 @@ function ErrorBox({ error }: { error: Failure | null }) {
 function Brand() {
   return (
     <span className="flex items-center gap-2.5">
-      <Logo className="size-6" />
+      <Logo className="size-9" />
       <span className="font-semibold tracking-[-0.01em]">EakPustak</span>
       <Badge tone="warning">Platform</Badge>
     </span>
@@ -135,8 +135,11 @@ function Brand() {
 
 function Frame({ children, top }: { children: ReactNode; top?: ReactNode }) {
   // The console is always in EakPustak's colours, whatever school this browser last opened.
-  const { setColours } = useTheme();
-  useEffect(() => setColours(null), [setColours]);
+  const { setColours, setLight } = useTheme();
+  useEffect(() => {
+    setColours(null);
+    setLight('soft');
+  }, [setColours, setLight]);
   return (
     <div className="min-h-dvh bg-bg">
       <header className="sticky top-0 z-20 border-b border-border bg-bg/85 backdrop-blur print:hidden">
@@ -582,7 +585,7 @@ function Schools() {
                           Parent app languages
                         </MenuItem>
                         <MenuItem icon={<Palette />} onSelect={() => setColoursFor(s)}>
-                          Colours
+                          Colours and light mode
                         </MenuItem>
                         <MenuItem icon={<IndianRupee />} onSelect={() => setPlanOf(s)}>
                           Billing plan
@@ -1141,6 +1144,7 @@ const ACTION: Record<string, string> = {
   'platform.school.rename': 'Renamed a school',
   'platform.school.suspend': 'Suspended a school',
   'platform.school.colours': 'Changed a school’s colours',
+  'platform.school.light': 'Changed a school’s light background',
   'platform.school.languages': 'Changed a school’s parent app languages',
   'platform.school.reactivate': 'Reactivated a school',
   'platform.billing.product.create': 'Added a package or add-on',

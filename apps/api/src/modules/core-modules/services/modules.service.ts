@@ -5,7 +5,7 @@ import {
   type ModuleSummary,
   type ParentLanguage,
 } from '@usms/shared';
-import { coloursOf } from '../../../platform/schools.js';
+import { coloursOf, lightShadeOf } from '../../../platform/schools.js';
 import { tenant } from '../../../platform/tenant.js';
 import type { AuditRequestMeta, PlatformContext, Principal } from '../../../platform/context.js';
 import { AppError, errors } from '../../../platform/errors/index.js';
@@ -51,6 +51,7 @@ export function createModulesService(ctx: PlatformContext, instanceId: string) {
         settings: {
           ...(await getBootstrapSettings(ctx.db, ctx.config.SCHOOL_NAME)),
           colours: coloursOf(school?.colours ?? []),
+          lightShade: lightShadeOf(school?.lightShade),
           parentLanguages: (school?.parentLanguages ?? []) as ParentLanguage[],
         },
       };

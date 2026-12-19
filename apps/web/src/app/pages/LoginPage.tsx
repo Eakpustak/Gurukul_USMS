@@ -636,7 +636,7 @@ function AuthenticatorCode({ onDone }: { onDone: () => void }) {
 function Brand() {
   return (
     <span className="flex items-center gap-2.5">
-      <Logo className="size-7" />
+      <Logo />
       <span className="text-[1.071rem] font-semibold tracking-[-0.01em]">EakPustak Gurukul</span>
     </span>
   );

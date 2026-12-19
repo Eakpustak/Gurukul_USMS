@@ -121,7 +121,6 @@ model ExamSettings {
   /// Hall tickets (slice 9): school-written instructions, ≤ 1500 characters (DB check).
   ticketInstructions   String?  @map("ticket_instructions")
   /// core.files: the school logo (PNG / JPG) printed on the card.
-  logoFileId           String?  @map("logo_file_id") @db.Uuid
   /// core.files: the principal's signature (PNG / JPG) for `image`.
   signatureFileId      String?  @map("signature_file_id") @db.Uuid
   updatedBy            String?  @map("updated_by") @db.Uuid

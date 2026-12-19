@@ -16,8 +16,8 @@ import {
   toast,
 } from '@usms/ui';
 import { formatDate } from '../../../lib/format';
+import { toBase64 } from '../../../lib/files';
 import {
-  fileBase64,
   useExplainItem,
   useExplainLine,
   useMatchLine,
@@ -62,7 +62,7 @@ export default function ReconciliationPage() {
     if (!/\.(xlsx|csv)$/i.test(f.name)) return toast.error('Choose the .csv or .xlsx export');
     if (f.size > 2 * 1024 * 1024) return toast.error('The file is larger than 2 MB');
     upload.mutate(
-      { fileName: f.name, file: await fileBase64(f) },
+      { fileName: f.name, file: await toBase64(f) },
       {
         onSuccess: (r) =>
           toast.success(`${r.added} credit${r.added === 1 ? '' : 's'} added`, {

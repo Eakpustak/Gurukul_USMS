@@ -8,6 +8,7 @@ import {
 } from '@usms/shared';
 import { cn, Button, Card, ErrorState, Field, Input, Skeleton, inputClass, toast } from '@usms/ui';
 import { useBootstrap, useCan } from '../../../lib/bootstrap';
+import { PrintLetterhead } from '../../../lib/SchoolLogo';
 import { formatIst } from '../../../lib/format';
 import { useNotices, usePublishNotice } from '../api';
 import { PrivacyTabs } from './PrivacyTabs';
@@ -47,6 +48,7 @@ export default function NoticePage() {
   const [editing, setEditing] = useState(false);
   return (
     <div className="flex flex-col gap-6">
+      <PrintLetterhead />
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-[2rem] font-semibold leading-tight">Privacy notice</h1>

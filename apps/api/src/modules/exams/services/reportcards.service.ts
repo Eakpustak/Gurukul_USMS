@@ -14,7 +14,14 @@ import { scopeFor } from '../../../platform/auth/scopes.js';
 import { AppError, errors } from '../../../platform/errors/index.js';
 import { tenant } from '../../../platform/tenant.js';
 import { attendanceTotals } from '../../attendance/index.js';
-import { getAcademicYear, getSchoolContact } from '../../core-settings/index.js';
+import {
+  embeddable,
+  getAcademicYear,
+  getSchoolContact,
+  schoolLogo,
+  schoolLogoUrl,
+  setSchoolLogo,
+} from '../../core-settings/index.js';
 import { isGuardianOf, placements } from '../../students/index.js';
 import { renderReportCards, type ReportCard } from '../pdf/report-card.js';
 import { reportCardsRepo } from '../repo/reportcards.repo.js';
@@ -26,10 +33,6 @@ type RemarksPut = z.output<typeof ResultRemarksPutSchema>;
 type Image = 'logo' | 'signature';
 
 const P = EXAMS_PERMISSIONS;
-const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
-/** PDFs embed PNG and JPG only. */
-export const embeddable = (b: Buffer) =>
-  (b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) || b.subarray(0, 8).equals(PNG);
 
 /**
  * Report cards (exams slice 7, exams.md §13 (14)–(17), ADR-024): the school chooses what its
@@ -59,7 +62,6 @@ export function reportCardsService(ctx: PlatformContext) {
       showRemarks: s?.cardRemarks ?? true,
       showRank: s?.cardRank ?? false,
       signature: (s?.cardSignature ?? 'lines') as 'lines' | 'image',
-      logoFileId: s?.logoFileId ?? null,
       signatureFileId: s?.signatureFileId ?? null,
     };
   }
@@ -83,7 +85,7 @@ export function reportCardsService(ctx: PlatformContext) {
     const [school, year, logo, signature, remarks, coschOf] = await Promise.all([
       getSchoolContact(ctx.db, ctx.config.SCHOOL_NAME),
       getAcademicYear(ctx.db, s.yearId),
-      imageBytes(cfg.logoFileId),
+      schoolLogo(ctx),
       cfg.signature === 'image' ? imageBytes(cfg.signatureFileId) : Promise.resolve(null),
       cfg.showRemarks
         ? reportCardsRepo.remarks(
@@ -154,7 +156,7 @@ export function reportCardsService(ctx: PlatformContext) {
         showRemarks: c.showRemarks,
         showRank: c.showRank,
         signature: c.signature,
-        logoUrl: c.logoFileId ? ctx.files.link(c.logoFileId) : null,
+        logoUrl: await schoolLogoUrl(ctx),
         signatureUrl: c.signatureFileId ? ctx.files.link(c.signatureFileId) : null,
         canManage: scopeFor(who, P.reportCardManage) !== null,
       };
@@ -189,13 +191,18 @@ export function reportCardsService(ctx: PlatformContext) {
       return this.settings(who);
     },
 
-    /** The school logo or the principal's signature (PNG / JPG). */
+    /** The principal's signature (PNG / JPG), or the school logo, which every document shares. */
     async setImage(
       who: Principal,
       image: Image,
       body: { fileName: string; file: string },
       meta: AuditRequestMeta,
     ) {
+      if (image === 'logo') {
+        await setSchoolLogo(ctx, body, meta);
+        changed();
+        return this.settings(who);
+      }
       const data = Buffer.from(body.file, 'base64');
       if (data.length && !embeddable(data))
         throw new AppError('VALIDATION_ERROR', 400, 'Use a PNG or JPG image.', {
@@ -213,11 +220,10 @@ export function reportCardsService(ctx: PlatformContext) {
           ownerId: row.id,
           actorId: meta.actorId,
         });
-        const old = image === 'logo' ? before.logoFileId : before.signatureFileId;
-        if (old) await ctx.files.remove(tx, old);
-        await reportCardsRepo.setImage(tx, schoolId, image, file.id, meta.actorId);
+        if (before.signatureFileId) await ctx.files.remove(tx, before.signatureFileId);
+        await reportCardsRepo.setSignature(tx, schoolId, file.id, meta.actorId);
         await ctx.audit.record(tx, meta, {
-          action: `exams.reportcard.${image}.set`,
+          action: 'exams.reportcard.signature.set',
           entity: 'exam_settings',
           entityId: row.id,
           after: { fileId: file.id, size: file.size },
@@ -228,17 +234,22 @@ export function reportCardsService(ctx: PlatformContext) {
     },
 
     async removeImage(who: Principal, image: Image, meta: AuditRequestMeta) {
+      if (image === 'logo') {
+        await setSchoolLogo(ctx, null, meta);
+        changed();
+        return this.settings(who);
+      }
       const c = await config();
-      const id = image === 'logo' ? c.logoFileId : c.signatureFileId;
-      if (image === 'signature' && c.signature === 'image')
+      const id = c.signatureFileId;
+      if (c.signature === 'image')
         throw errors.conflict('Cards print this signature. Switch to signature lines first.');
       if (id) {
         const schoolId = tenant.requireSchoolId();
         await ctx.db.$transaction(async (tx) => {
           await ctx.files.remove(tx, id);
-          await reportCardsRepo.setImage(tx, schoolId, image, null, meta.actorId);
+          await reportCardsRepo.setSignature(tx, schoolId, null, meta.actorId);
           await ctx.audit.record(tx, meta, {
-            action: `exams.reportcard.${image}.remove`,
+            action: 'exams.reportcard.signature.remove',
             entity: 'exam_settings',
             entityId: null,
           });

@@ -89,6 +89,12 @@ const SHOTS: Shot[] = [
     act: () => `await clickFirst('[aria-label="Account"]'); await wait(400);`,
   },
   { name: 'settings', who: 'admin', path: () => '/settings' },
+  {
+    name: 'school-logo',
+    who: 'admin',
+    path: () => '/settings',
+    act: () => `document.querySelector('#profile-h').scrollIntoView(); await wait(400);`,
+  },
   { name: 'calendar', who: 'office', path: () => '/calendar' },
   { name: 'modules', who: 'admin', path: () => '/modules' },
   { name: 'classes', who: 'admin', path: () => '/classes' },

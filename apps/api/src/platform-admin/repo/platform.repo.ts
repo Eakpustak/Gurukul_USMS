@@ -116,6 +116,7 @@ export const platformRepo = {
       status?: 'active' | 'suspended';
       parentLanguages?: string[];
       colours?: string[];
+      lightShade?: string;
     },
   ) {
     return db.school.update({ where: { id }, data });

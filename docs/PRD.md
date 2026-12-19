@@ -1,4 +1,4 @@
-# PRD — EakPustak Gurukul USMS
+# PRD — EakPustak Gurukul
 
 > **USMS** = Unified School Management System. Product Requirements Document.
 > Status: **Draft v0.1** · Owner: EakPustak · Last updated: 2026-11-19

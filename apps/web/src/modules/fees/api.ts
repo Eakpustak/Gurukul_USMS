@@ -569,15 +569,6 @@ export function useReconciliation(status: BankLineStatus | 'all') {
   });
 }
 
-/** A picked file as base64 (no data: prefix). */
-export const fileBase64 = (file: File) =>
-  new Promise<string>((resolve, reject) => {
-    const r = new FileReader();
-    r.onload = () => resolve(String(r.result).split(',')[1] ?? '');
-    r.onerror = () => reject(new Error("The file couldn't be read."));
-    r.readAsDataURL(file);
-  });
-
 export const useUploadStatement = () =>
   useWrite((body: { fileName: string; file: string }) =>
     unwrap(api.POST('/api/v1/fees/reconciliation/statements', { body })),
