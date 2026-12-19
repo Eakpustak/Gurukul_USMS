@@ -6,6 +6,7 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 
 ### Fixed
 
+- **Found in the security review** (`docs/mobile-security.md`), on the server: a caller could have dodged the sign-in limits with a made-up address if nginx had ever been set up differently, and answers with personal data may no longer be kept in a browser's cache. In the Android app, not released yet: signing out deletes opened documents and photos, the list of recent apps hides the page, and other apps can't join the app's task.
 - **Live updates didn't reach the Android app.** The `/stream` answer left out the headers that let the app's address read it. The website was never affected.
 - **Signing out showed “The app couldn't start”** until the page was reloaded. It now goes to the sign-in page, also when you sign out in another tab.
 - **Small drop-downs stretched across the whole row** on Study material and other pages; they now sit side by side. The weekly timetable fits eight periods on a laptop, and staff phone numbers stay on one line.

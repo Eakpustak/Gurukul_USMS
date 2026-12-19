@@ -6,6 +6,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.graphics.Color;
 import android.net.Uri;
+import android.os.Environment;
 import android.print.PrintAttributes;
 import android.print.PrintManager;
 import android.util.Base64;
@@ -41,9 +42,28 @@ public class PhonePlugin extends Plugin {
     @Override
     public void load() {
         store = new SecureStore(getContext());
-        // Report cards and receipts opened last time don't stay on the phone.
-        File[] old = folder().listFiles();
-        if (old != null) for (File f : old) f.delete();
+        deleteFiles();
+    }
+
+    /** Signed out: the next person with this phone finds no documents, photos or kept answers. */
+    @PluginMethod
+    public void forget(PluginCall call) {
+        deleteFiles();
+        getActivity().runOnUiThread(() -> {
+            getBridge().getWebView().clearCache(true);
+            call.resolve();
+        });
+    }
+
+    /** Documents that were opened, and photos taken to hand in (Capacitor leaves those behind). */
+    private void deleteFiles() {
+        empty(folder());
+        empty(getContext().getExternalFilesDir(Environment.DIRECTORY_PICTURES));
+    }
+
+    static void empty(File dir) {
+        File[] files = dir == null ? null : dir.listFiles();
+        if (files != null) for (File f : files) f.delete();
     }
 
     /* ------------------------------------------------------------- secure storage */

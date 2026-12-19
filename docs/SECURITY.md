@@ -47,6 +47,8 @@ See `RBAC.md`. Deny by default. Every route declares permission or is explicitly
 - Helmet headers; strict **CSP** (no inline scripts), `Referrer-Policy`, `Permissions-Policy`. Web headers live in `apps/web/security-headers.conf` and are included in every nginx `location` that adds headers (nginx drops server-level `add_header` there). The only third-party origin is `accounts.google.com/gsi/*` for Google sign-in.
 - CORS allow-list only (`CORS_ORIGINS` with cookies; `APP_ORIGINS`, the phone app, with tokens only); CSRF protection for cookie-auth routes (double-submit/Origin check).
 - Rate limits: auth 10/min per address (`AUTH_RATE_LIMIT_PER_MIN`), OTP also per phone, everything else 3,000/min per address (`API_RATE_LIMIT_PER_MIN`; high because a school often shares one address). Counts are per API instance. The outer nginx overwrites `X-Forwarded-For`, so an address can't be faked: keep that line.
+- The caller's address comes from our own proxies only (`trustProxy` takes private addresses); nginx on the server also replaces `X-Forwarded-For`.
+- Answers carry `Cache-Control: no-store` unless a route sets its own.
 - Input limits: body size, array sizes, pagination caps, regex-safe validators.
 - Output: HTML notices sanitised server-side **and** client-side; PDFs generated from trusted templates only.
 - File downloads: `Content-Disposition`, `X-Content-Type-Options: nosniff`, signed URL TTL ≤ 5 min.
