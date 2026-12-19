@@ -6,12 +6,16 @@ import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
+import android.content.ComponentName;
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.content.pm.ActivityInfo;
 import android.content.pm.ApplicationInfo;
+import android.os.Environment;
 import androidx.test.core.app.ActivityScenario;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
+import java.io.File;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
@@ -56,6 +60,21 @@ public class PhoneTest {
         assertFalse(PhonePlugin.safeName("..\\x").startsWith("."));
         assertEquals("report-cards.pdf", PhonePlugin.safeName("report-cards.pdf"));
         assertEquals("document", PhonePlugin.safeName(".."));
+    }
+
+    @Test
+    public void leavesNoFilesBehind() throws Exception {
+        File photos = app.getExternalFilesDir(Environment.DIRECTORY_PICTURES);
+        File photo = new File(photos, "JPEG_test.jpg");
+        assertTrue(photo.createNewFile());
+        PhonePlugin.empty(photos);
+        assertFalse(photo.exists());
+    }
+
+    @Test
+    public void noOtherAppCanJoinItsTask() throws Exception {
+        ActivityInfo main = app.getPackageManager().getActivityInfo(new ComponentName(app, MainActivity.class), 0);
+        assertNull(main.taskAffinity);
     }
 
     @Test

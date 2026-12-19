@@ -8,6 +8,7 @@ import { onBack, onLink } from './hardware';
 import { fileName } from './phone';
 import { checkVersion, forgetSchool, rememberSchool, savedSchool, schoolCode } from './school';
 import { SchoolPage } from './SchoolPage';
+import { forgetful } from './start';
 
 const SCHOOL = {
   slug: 'green-valley',
@@ -172,4 +173,15 @@ it('opens our own new-tab links in the app and leaves other sites alone', () => 
     vi.fn(() => null),
   );
   expect(click('<a target="_blank" href="/api/v1/files/abc?sig=1">r</a>')).toBe(true);
+});
+
+it('signing out clears what was opened, after the session has ended', async () => {
+  const done: string[] = [];
+  const session = {
+    signOut: async () => void done.push('signed out'),
+  } as unknown as Parameters<typeof forgetful>[0];
+  await forgetful(session, async () => void done.push('cleared')).signOut();
+  expect(done).toEqual(['signed out', 'cleared']);
+  // An older app without this still signs out.
+  await forgetful(session, () => Promise.reject(new Error('not implemented'))).signOut();
 });
