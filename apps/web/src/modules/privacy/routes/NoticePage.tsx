@@ -12,6 +12,7 @@ import { PrintLetterhead } from '../../../lib/SchoolLogo';
 import { formatIst } from '../../../lib/format';
 import { useNotices, usePublishNotice } from '../api';
 import { PrivacyTabs } from './PrivacyTabs';
+import { printPage } from '../../../lib/documents';
 
 /** A start to edit, not legal advice: a lawyer reviews the school's own wording. */
 const starterBody = (school: string) =>
@@ -60,7 +61,7 @@ export default function NoticePage() {
         {q.data && !editing ? (
           <div className="flex gap-2 print:hidden">
             {q.data.current ? (
-              <Button variant="outline" onClick={() => window.print()}>
+              <Button variant="outline" onClick={printPage}>
                 <Printer aria-hidden /> Print as a form
               </Button>
             ) : null}

@@ -2,7 +2,8 @@ import { CalendarCheck, CheckCheck, FileDown } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { todayIst, type StaffMark, type StaffRegister } from '@usms/shared';
 import { Badge, Button, Card, EmptyState, ErrorState, Input, Skeleton, cn, toast } from '@usms/ui';
-import { downloadFile, useSaveStaffDay, useStaffDay, useStaffMonth } from '../api';
+import { downloadFile } from '../../../lib/documents';
+import { useSaveStaffDay, useStaffDay, useStaffMonth } from '../api';
 
 const MARKS: { key: StaffMark; label: string; short: string }[] = [
   { key: 'present', label: 'Present', short: 'P' },

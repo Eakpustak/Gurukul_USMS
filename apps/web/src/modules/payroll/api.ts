@@ -9,7 +9,7 @@ import type {
   PayStatutoryInput,
   PayTemplateInput,
 } from '@usms/shared';
-import { api, getAccessToken, refreshSession, unwrap } from '../../lib/api';
+import { api, unwrap } from '../../lib/api';
 
 export const payrollKey = ['payroll'] as const;
 
@@ -60,60 +60,11 @@ export function useBankAccounts() {
   });
 }
 
-/** Downloads a file the API sends (e.g. the bank transfer CSV), with the in-memory token. */
-export async function downloadFile(path: string, fileName: string) {
-  const get = () =>
-    fetch(`/api/v1${path}`, { headers: { Authorization: `Bearer ${getAccessToken() ?? ''}` } });
-  let res = await get();
-  if (res.status === 401) {
-    await refreshSession();
-    res = await get();
-  }
-  if (!res.ok) {
-    const problem = (await res.json().catch(() => null)) as { detail?: string } | null;
-    throw new Error(problem?.detail ?? `The file didn't download (${res.status}).`);
-  }
-  const url = URL.createObjectURL(await res.blob());
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = fileName;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 60_000);
-}
-
 export function useMyPayslips() {
   return useQuery({
     queryKey: [...payrollKey, 'mine'],
     queryFn: () => unwrap(api.GET('/api/v1/payroll/my/payslips')),
   });
-}
-
-/**
- * Opens a payslip PDF in a new tab (the token lives in memory, so a plain link can't send it).
- * The tab is opened inside the click, so pop-up blockers allow it.
- */
-export async function openPdf(path: string) {
-  const tab = window.open('', '_blank');
-  const get = () =>
-    fetch(`/api/v1${path}`, { headers: { Authorization: `Bearer ${getAccessToken() ?? ''}` } });
-  try {
-    let res = await get();
-    if (res.status === 401) {
-      await refreshSession();
-      res = await get();
-    }
-    if (!res.ok) {
-      const problem = (await res.json().catch(() => null)) as { detail?: string } | null;
-      throw new Error(problem?.detail ?? `The payslip didn't open (${res.status}).`);
-    }
-    const url = URL.createObjectURL(await res.blob());
-    if (tab) tab.location.href = url;
-    else window.location.assign(url);
-    setTimeout(() => URL.revokeObjectURL(url), 60_000);
-  } catch (e) {
-    tab?.close();
-    throw e;
-  }
 }
 
 /** A payroll change: refresh all payroll data after it. */

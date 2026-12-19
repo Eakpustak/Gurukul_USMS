@@ -17,7 +17,7 @@ import type {
   ResultPut,
   SheetActionInput,
 } from '@usms/shared';
-import { api, getAccessToken, refreshSession, unwrap } from '../../lib/api';
+import { api, unwrap } from '../../lib/api';
 import { toBase64 } from '../../lib/files';
 
 export const examsKey = ['exams'] as const;
@@ -346,34 +346,6 @@ export function useSaveRemarks(resultId: string, sectionId: string) {
       ),
     onSuccess: (d) => qc.setQueryData([...examsKey, 'remarks', resultId, sectionId], d),
   });
-}
-
-/**
- * Opens a report card PDF in a new tab (the token lives in memory, so a plain link can't send
- * it). The tab is opened first, inside the click, so pop-up blockers allow it.
- */
-export async function openPdf(path: string) {
-  const tab = window.open('', '_blank');
-  const get = () =>
-    fetch(`/api/v1${path}`, { headers: { Authorization: `Bearer ${getAccessToken() ?? ''}` } });
-  try {
-    let res = await get();
-    if (res.status === 401) {
-      await refreshSession();
-      res = await get();
-    }
-    if (!res.ok) {
-      const problem = (await res.json().catch(() => null)) as { detail?: string } | null;
-      throw new Error(problem?.detail ?? `The report card didn't open (${res.status}).`);
-    }
-    const url = URL.createObjectURL(await res.blob());
-    if (tab) tab.location.href = url;
-    else window.location.assign(url);
-    setTimeout(() => URL.revokeObjectURL(url), 60_000);
-  } catch (e) {
-    tab?.close();
-    throw e;
-  }
 }
 
 /* ---------- Co-scholastic (slice 8) ---------- */

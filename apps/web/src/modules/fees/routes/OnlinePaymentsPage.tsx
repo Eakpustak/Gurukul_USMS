@@ -39,6 +39,7 @@ import {
   useOnlineSettings,
   useSaveOnlineSettings,
 } from '../api';
+import { publicUrl } from '../../../lib/address';
 
 const RECEIPT: string = '/fees/receipts/$id';
 const MODULES_PAGE: string = '/modules';
@@ -124,7 +125,7 @@ function GatewayCard() {
     );
   if (!s) return <Skeleton className="h-40" />;
 
-  const webhookUrl = s.webhookPath ? `${window.location.origin}${s.webhookPath}` : null;
+  const webhookUrl = s.webhookPath ? publicUrl(s.webhookPath) : null;
   // Changing gateway: the saved secrets belong to the old one.
   const sameGateway = provider === s.provider;
   const hasKeySecret = sameGateway && s.hasKeySecret;

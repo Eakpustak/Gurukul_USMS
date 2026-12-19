@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { SavedReportInput } from '@usms/shared';
-import { api, getAccessToken, refreshSession, unwrap } from '../../lib/api';
+import { api, unwrap } from '../../lib/api';
 
 const key = ['reports'] as const;
 
@@ -33,22 +33,4 @@ export function useSavedActions() {
       onSuccess,
     }),
   };
-}
-
-/** Downloads a file the API sends (CSV), with the in-memory token. */
-export async function downloadFile(path: string, fileName: string) {
-  const get = () =>
-    fetch(`/api/v1${path}`, { headers: { Authorization: `Bearer ${getAccessToken() ?? ''}` } });
-  let res = await get();
-  if (res.status === 401) {
-    await refreshSession();
-    res = await get();
-  }
-  if (!res.ok) throw new Error(`The file didn't download (${res.status}).`);
-  const url = URL.createObjectURL(await res.blob());
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = fileName;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }

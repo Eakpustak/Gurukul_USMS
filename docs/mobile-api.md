@@ -2,7 +2,7 @@
 
 Decisions are in ADR-030 (`DECISIONS.md`). The exact shapes are in `packages/shared/src/schemas/mobile.ts` and the OpenAPI file. Everything else the app uses is the same API as the website.
 
-**Status:** this is the server side only. The app itself isn't built yet.
+**Status:** the server side and the web code's side are built. The app itself isn't built yet.
 
 ## On every request
 
@@ -55,6 +55,20 @@ Never send an old token with a different `nextToken`. The server takes that as a
 
 `POST /auth/mobile/logout` with `{ refreshToken }` signs out this phone only.
 
+## In the web code
+
+The app runs the same screens as the website, so what differs sits in `apps/web/src/lib`:
+
+| File           | Website                             | Phone app                                                               |
+| -------------- | ----------------------------------- | ----------------------------------------------------------------------- |
+| `address.ts`   | Same address (`VITE_API_URL` empty) | Built with `VITE_API_URL=https://gurukul.eakpustak.com`                 |
+| `session.ts`   | `cookieSession`                     | `createAppSession(store)` in `app-session.ts`, put in with `setSession` |
+| `documents.ts` | Downloads, tabs, print window       | The phone's own save, open and print, put in with `setDevice`           |
+
+- Links to photos and files come from the API without an address. `unwrap` adds it to every answer, so screens use them as they are.
+- ESLint stops `window.print()`, `window.open()`, `location.origin` and fixed `/api/…` addresses in screens. The console is website only and is left out.
+- `createAppSession` needs storage backed by the Android Keystore. That comes with the Capacitor project, and so do links that open in a new tab, and payments.
+
 ## Tests
 
-`apps/api/test/mobile.test.ts`, with two schools.
+`apps/api/test/mobile.test.ts`, with two schools. `apps/web/src/lib/session.test.ts` and `documents.test.ts`.

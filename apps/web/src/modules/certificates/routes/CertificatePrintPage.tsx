@@ -9,6 +9,8 @@ import { SchoolLogo } from '../../../lib/SchoolLogo';
 import { formatDate } from '../../../lib/format';
 import { useCertificate } from '../api';
 import { certificateText, tcRows } from '../wording';
+import { printPage } from '../../../lib/documents';
+import { publicUrl } from '../../../lib/address';
 
 // Module routes are registered at runtime, so they aren't in the router's typed path union.
 const REGISTER: string = '/certificates';
@@ -19,7 +21,7 @@ function useQr(path: string | null) {
   useEffect(() => {
     if (!path) return;
     let alive = true;
-    void QRCode.toDataURL(`${window.location.origin}${path}`, {
+    void QRCode.toDataURL(publicUrl(path), {
       margin: 0,
       width: 200,
       errorCorrectionLevel: 'M',
@@ -75,7 +77,7 @@ export default function CertificatePrintPage() {
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
         {back}
-        <Button variant="primary" onClick={() => window.print()}>
+        <Button variant="primary" onClick={printPage}>
           <Printer /> Print
         </Button>
       </div>

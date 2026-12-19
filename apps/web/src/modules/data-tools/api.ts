@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { ImportCreate } from '@usms/shared';
-import { api, getAccessToken, refreshSession, unwrap } from '../../lib/api';
+import { api, unwrap } from '../../lib/api';
 
 export const importsKey = ['data', 'imports'] as const;
 
@@ -48,25 +48,6 @@ export const useCancel = () =>
   useWrite((id: string) =>
     unwrap(api.POST('/api/v1/data/imports/{id}/cancel', { params: { path: { id } } })),
   );
-
-/** Authenticated file download (the token lives in memory, so a plain <a href> can't send it). */
-export async function download(path: string, fallbackName: string) {
-  const get = () => fetch(path, { headers: { Authorization: `Bearer ${getAccessToken() ?? ''}` } });
-  let res = await get();
-  if (res.status === 401) {
-    await refreshSession();
-    res = await get();
-  }
-  if (!res.ok) throw new Error(`Download failed (${res.status})`);
-  const name =
-    /filename="([^"]+)"/.exec(res.headers.get('content-disposition') ?? '')?.[1] ?? fallbackName;
-  const url = URL.createObjectURL(await res.blob());
-  const a = Object.assign(document.createElement('a'), { href: url, download: name });
-  document.body.append(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
 
 /** File → base64 (without the data: prefix). */
 export const toBase64 = (file: File) =>

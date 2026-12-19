@@ -31,7 +31,8 @@ import {
 import { ApiError } from '../../../lib/api';
 import { useCan } from '../../../lib/bootstrap';
 import { formatIst, timeAgo } from '../../../lib/format';
-import { download, toBase64, useCancel, useCommit, useImport, useImports, useUpload } from '../api';
+import { downloadFile } from '../../../lib/documents';
+import { toBase64, useCancel, useCommit, useImport, useImports, useUpload } from '../api';
 
 /** Everything that differs between importing students and staff. */
 const COPY: Record<
@@ -229,9 +230,10 @@ function Start({ onChecked }: { onChecked: (id: string) => void }) {
   const template = async (format: 'xlsx' | 'csv') => {
     setBusyTemplate(format);
     try {
-      await download(
-        `/api/v1/data/imports/templates/${c.entity}?format=${format}`,
+      await downloadFile(
+        `/data/imports/templates/${c.entity}?format=${format}`,
         `${c.entity}-template.${format}`,
+        { serverName: true },
       );
     } catch (err) {
       toast.error("The template didn't download", { description: (err as Error).message });
@@ -553,8 +555,10 @@ function JobView({ id, onDone }: { id: string; onDone: () => void }) {
             variant="ghost"
             className="sm:mr-auto"
             onClick={() =>
-              void download(`/api/v1/data/imports/${id}/errors.csv`, 'import-errors.csv').catch(
-                (e: Error) => toast.error("The report didn't download", { description: e.message }),
+              void downloadFile(`/data/imports/${id}/errors.csv`, 'import-errors.csv', {
+                serverName: true,
+              }).catch((e: Error) =>
+                toast.error("The report didn't download", { description: e.message }),
               )
             }
           >

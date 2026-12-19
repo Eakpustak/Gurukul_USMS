@@ -13,7 +13,8 @@ import {
   toast,
 } from '@usms/ui';
 import { useCan } from '../../lib/bootstrap';
-import { openPdf, useCoschSheet, useRemarks, useSaveCoschSheet, useSaveRemarks } from './api';
+import { openPdf } from '../../lib/documents';
+import { useCoschSheet, useRemarks, useSaveCoschSheet, useSaveRemarks } from './api';
 import { fieldErrors } from './errors';
 
 export const cardUrl = (resultId: string, sectionId: string, studentId?: string) =>

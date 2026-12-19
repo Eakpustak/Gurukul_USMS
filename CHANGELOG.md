@@ -6,6 +6,7 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 
 ### Fixed
 
+- **Signing out showed “The app couldn't start”** until the page was reloaded. It now goes to the sign-in page, also when you sign out in another tab.
 - **Small drop-downs stretched across the whole row** on Study material and other pages; they now sit side by side. The weekly timetable fits eight periods on a laptop, and staff phone numbers stay on one line.
 - **Red badge text in the Light theme was slightly too pale to read easily** (4.28:1). It's darker now, and a test checks every theme.
 - **A teacher marked away could still be given substitutions** (issue #40). "Also away" was only remembered on the open page. It's now stored for the day: nobody away can be a substitute, and periods they were down to take open again. A teacher's substitutions also show in their Events.
@@ -28,6 +29,7 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 
 ### Added
 
+- **The web code is ready for the Android app** (ADR-030); the website works as before. The API's address, how a device stays signed in, and saving, opening and printing files each have one place (`apps/web/src/lib/{address,session,documents}.ts`) instead of a copy per module.
 - **Groundwork for the Android app** (ADR-030), nothing to see in the website yet. The API can tell which school a code belongs to (`POST /mobile/schools/resolve`), sign people in without cookies (`/auth/mobile/*`, same lockout, two-step and session rules; migration `mobile_sessions`) and say when an app is too old (`GET /app-version`, set with `PUT /platform/app-version`). New schools can't take reserved addresses such as `api` or `www`.
 - **New app logo and name.** The round EakPustak Gurukul emblem replaces the book mark in the app, the browser tab, the phone icon and the user manual. The menu says Gurukul instead of Gurukul USMS.
 - **A softer Light theme** (ADR-029). Light no longer uses plain white, which was too bright for many people; Sand and Mist are softer too. EakPustak can set the Light background for each school in the console: Soft grey, Low glare, Warm paper or Bright white. `schools.light_shade` (migration `light_shade`), `lightShade` in bootstrap and in `PATCH /platform/schools/:id`.

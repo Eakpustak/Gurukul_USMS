@@ -7,6 +7,7 @@ import { ApiError } from '../../../lib/api';
 import { SchoolLogo } from '../../../lib/SchoolLogo';
 import { formatDate, formatIst } from '../../../lib/format';
 import { useReceipt } from '../api';
+import { printPage } from '../../../lib/documents';
 
 // Module routes are registered at runtime, so they aren't in the router's typed path union.
 const COUNTER: string = '/fees/collect';
@@ -49,7 +50,7 @@ export function ReceiptView({
         >
           <ArrowLeft className="size-4" /> {backLabel}
         </Link>
-        <Button variant="primary" onClick={() => window.print()}>
+        <Button variant="primary" onClick={printPage}>
           <Printer /> Print
         </Button>
       </div>

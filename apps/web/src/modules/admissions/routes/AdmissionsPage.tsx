@@ -52,6 +52,8 @@ import {
   useSaveSeats,
   useSeats,
 } from '../api';
+import { openPage } from '../../../lib/documents';
+import { publicUrl } from '../../../lib/address';
 
 /**
  * Admissions register (admissions.md §4): enquiries and applications of a year by stage, with
@@ -920,7 +922,7 @@ function FormFeeSection({
               description: `Form fee for ${x.number}`,
               action: {
                 label: 'Print',
-                onClick: () => window.open(RECEIPT_PAGE(r.paymentId), '_blank'),
+                onClick: () => openPage(RECEIPT_PAGE(r.paymentId)),
               },
             });
         },
@@ -1395,7 +1397,7 @@ function OnlineFormCard({ years }: { years: AdmissionOptions['years'] }) {
   const [editing, setEditing] = useState(false);
   if (!q.data) return null;
   const s = q.data;
-  const url = `${window.location.origin}${s.path}`;
+  const url = publicUrl(s.path);
   const year = years.find((y) => y.id === s.yearId);
   return (
     <Card className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">

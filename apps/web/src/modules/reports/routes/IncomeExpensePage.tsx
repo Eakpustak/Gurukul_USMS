@@ -12,7 +12,8 @@ import {
   inputClass,
   toast,
 } from '@usms/ui';
-import { downloadFile, useIncomeExpense, useSavedActions, useSavedReports } from '../api';
+import { downloadFile } from '../../../lib/documents';
+import { useIncomeExpense, useSavedActions, useSavedReports } from '../api';
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const monthName = (m: string) => `${MONTHS[Number(m.slice(5, 7)) - 1]} ${m.slice(0, 4)}`;

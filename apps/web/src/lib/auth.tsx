@@ -9,7 +9,8 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { api, onTokenChange, refreshSession, setAccessToken, shareToken, unwrap } from './api';
+import { onTokenChange, refreshSession, setAccessToken, shareToken } from './api';
+import { session } from './session';
 
 type Status = 'loading' | 'signed-in' | 'signed-out';
 
@@ -109,34 +110,35 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const signIn = useCallback(
     async (id: string | { email?: string; phone?: string }, password: string) => {
       const who = typeof id === 'string' ? { email: id } : id;
-      return accept(await unwrap(api.POST('/api/v1/auth/login', { body: { ...who, password } })));
+      return accept(await session().signIn('login', { ...who, password }));
     },
     [accept],
   );
 
   const signInWithGoogle = useCallback(
-    async (credential: string) =>
-      accept(await unwrap(api.POST('/api/v1/auth/google', { body: { credential } }))),
+    async (credential: string) => accept(await session().signIn('google', { credential })),
     [accept],
   );
 
   const signInWithCode = useCallback(
     async (target: { phone?: string; email?: string }, code: string) =>
-      accept(await unwrap(api.POST('/api/v1/auth/otp/verify', { body: { ...target, code } }))),
+      accept(await session().signIn('otp/verify', { ...target, code })),
     [accept],
   );
 
   const finishSignIn = useCallback(
     async (code: string) => {
       if (!challenge) return;
-      accept(await unwrap(api.POST('/api/v1/auth/two-step', { body: { challenge, code } })));
+      accept(await session().signIn('two-step', { challenge, code }));
     },
     [accept, challenge],
   );
   const cancelSignIn = useCallback(() => setChallenge(null), []);
 
   const signOut = useCallback(async () => {
-    await api.POST('/api/v1/auth/logout').catch(() => undefined);
+    await session()
+      .signOut()
+      .catch(() => undefined);
     setAccessToken(null);
     shareToken(null);
     qc.clear();
