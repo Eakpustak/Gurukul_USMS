@@ -275,6 +275,22 @@ export const staffRepo = {
   },
 
   /** Name cards of these staff members, current or former (public API). */
+  /** Everyone on the register, current first (public API: service book). */
+  allCards(db: Q) {
+    return db.staff.findMany({
+      select: cardSelect,
+      orderBy: [{ status: 'asc' }, { firstName: 'asc' }, { lastName: 'asc' }],
+    });
+  },
+
+  /** What the staff record says for a service book. */
+  serviceFacts(db: Q, where: { id: string } | { userId: string }) {
+    return db.staff.findFirst({
+      where,
+      select: { ...cardSelect, joinedOn: true, leftOn: true, qualification: true },
+    });
+  },
+
   cards(db: Q, ids: string[]) {
     return db.staff.findMany({ where: { id: { in: ids } }, select: cardSelect });
   },

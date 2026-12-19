@@ -463,3 +463,46 @@ export async function markStudentLeft(
 export function studentsLeftOnOrBefore(db: Db, date: string): Promise<string[]> {
   return studentsRepo.leftOnOrBefore(db, new Date(`${date}T00:00:00Z`));
 }
+
+/** A parent's own guardian record for an active child (who answered a consent, privacy.md). */
+export async function guardianOfUser(
+  db: Db,
+  userId: string,
+  studentId: string,
+): Promise<{ id: string; name: string; relation: string } | null> {
+  const r = await studentsRepo.guardianOfUser(db, userId, studentId);
+  return r && { id: r.guardian.id, name: r.guardian.name, relation: r.relation };
+}
+
+export interface PrivacyStudent {
+  id: string;
+  name: string;
+  admissionNo: string;
+  status: string;
+  leftOn: string | null;
+  erasedAt: Date | null;
+  /** The last year they were enrolled in. */
+  lastYearId: string | null;
+}
+
+/** Students of any status with what a privacy request needs to know, by id (privacy.md). */
+export async function studentsForPrivacy(
+  db: Db,
+  ids: string[],
+): Promise<Map<string, PrivacyStudent>> {
+  const rows = await studentsRepo.forPrivacy(db, ids);
+  return new Map(
+    rows.map((s) => [
+      s.id,
+      {
+        id: s.id,
+        name: fullName(s),
+        admissionNo: s.admissionNo,
+        status: s.status,
+        leftOn: s.leftOn?.toISOString().slice(0, 10) ?? null,
+        erasedAt: s.erasedAt,
+        lastYearId: s.enrollments[0]?.academicYearId ?? null,
+      },
+    ]),
+  );
+}

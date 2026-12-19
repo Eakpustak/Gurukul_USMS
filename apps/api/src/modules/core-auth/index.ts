@@ -1,6 +1,7 @@
 // Public API of core.auth.
 export { burnVerify, hashPassword, verifyPassword } from './services/password.js';
 export { REFRESH_COOKIE } from './services/auth.service.js';
+export { createTwoStep } from './services/two-step.js';
 export { accounts, temporaryPassword } from './services/accounts.js';
 export {
   createSenders,

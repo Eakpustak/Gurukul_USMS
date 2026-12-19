@@ -9,6 +9,7 @@ import {
   type BillingPayment,
   type BillingPaymentClearSchema,
   type BillingPaymentCreateSchema,
+  type InvoiceExtendSchema,
   type Invoice,
   type InvoiceBalance,
   type InvoiceLineInput,
@@ -16,10 +17,11 @@ import {
 } from '@usms/shared';
 import type { z } from 'zod';
 import type { PlatformContext } from '../platform/context.js';
-import type { Db } from '../platform/db/index.js';
+import type { Db, Prisma } from '../platform/db/index.js';
 import { AppError, errors } from '../platform/errors/index.js';
 import type { OperatorPrincipal } from './service.js';
 import { tenant } from '../platform/tenant.js';
+import { billingChanged } from './billing-changed.js';
 import { platformRepo } from './repo/platform.repo.js';
 
 /** Days a school has to pay from the invoice date (ADR-026 (8)). */
@@ -82,7 +84,21 @@ const invalid = (path: string, message: string) =>
 const isUniqueViolation = (e: unknown) =>
   typeof e === 'object' && e !== null && 'code' in e && e.code === 'P2002';
 
-export function invoiceView(r: InvoiceRow, payments: readonly PaymentRow[] = []): Invoice {
+type ExtensionRow = Awaited<ReturnType<Db['billingExtension']['findMany']>>[number];
+
+/** Extensions newest first, as every read includes them. */
+const WITH_STATE = {
+  payments: true,
+  extensions: { orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], take: 1 },
+} satisfies Prisma.BillingInvoiceInclude;
+
+export function invoiceView(
+  r: InvoiceRow & { payments?: PaymentRow[]; extensions?: ExtensionRow[] },
+  now = new Date(),
+): Invoice {
+  const balance = balanceOf(r.totalPaise, r.payments ?? []);
+  const extension = r.extensions?.[0];
+  const payBy = iso(extension?.payBy ?? r.dueOn);
   return {
     id: r.id,
     number: r.number,
@@ -92,6 +108,11 @@ export function invoiceView(r: InvoiceRow, payments: readonly PaymentRow[] = [])
     issuedOn: iso(r.issuedOn),
     countDate: iso(r.countDate),
     dueOn: iso(r.dueOn),
+    payBy,
+    overdue: balance.balancePaise > 0 && istDay(now) > payBy,
+    extension: extension
+      ? { reason: extension.reason, createdAt: extension.createdAt.toISOString() }
+      : null,
     students: r.students,
     supplier: r.supplier as Invoice['supplier'],
     billTo: r.billTo as Invoice['billTo'],
@@ -104,7 +125,7 @@ export function invoiceView(r: InvoiceRow, payments: readonly PaymentRow[] = [])
     igstPaise: r.igstPaise,
     roundOffPaise: r.roundOffPaise,
     totalPaise: r.totalPaise,
-    balance: balanceOf(r.totalPaise, payments),
+    balance,
     createdAt: r.createdAt.toISOString(),
   };
 }
@@ -452,7 +473,7 @@ export function invoiceService(ctx: PlatformContext) {
         const [rows, { plans }, usage] = await Promise.all([
           db.billingInvoice.findMany({
             where: schoolId ? { schoolId } : {},
-            include: { payments: true },
+            include: WITH_STATE,
             orderBy: [{ issuedOn: 'desc' }, { seq: 'desc' }],
             take: 500,
           }),
@@ -466,7 +487,7 @@ export function invoiceService(ctx: PlatformContext) {
               ? [{ schoolId: x.school.id, schoolName: x.school.name, kind, reason: x.reason }]
               : [];
         return {
-          data: rows.map((r) => invoiceView(r, r.payments)),
+          data: rows.map((r) => invoiceView(r)),
           blocked: [
             ...plans.flatMap(blocked('yearly')),
             ...usage.schools.flatMap(blocked('messaging')),
@@ -477,10 +498,54 @@ export function invoiceService(ctx: PlatformContext) {
       tenant.platform(async () => {
         const r = await db.billingInvoice.findUnique({
           where: { id },
-          include: { payments: true },
+          include: WITH_STATE,
         });
         if (!r) throw errors.notFound('Invoice');
-        return invoiceView(r, r.payments);
+        return invoiceView(r);
+      }),
+
+    /**
+     * Gives an invoice a later last day to pay (ADR-026 (16)), or its due date back. Every date
+     * is kept with its reason; the newest is in force and opens or closes the modules at once.
+     */
+    extend: (
+      who: OperatorPrincipal,
+      id: string,
+      body: z.output<typeof InvoiceExtendSchema>,
+      w: Where,
+    ) =>
+      tenant.platform(async () => {
+        const r = await db.billingInvoice.findUnique({ where: { id }, include: WITH_STATE });
+        if (!r) throw errors.notFound('Invoice');
+        const before = invoiceView(r);
+        if (before.balance.balancePaise <= 0) throw errors.conflict('This invoice is paid.');
+        if (body.payBy < before.dueOn || body.payBy > addDays(before.dueOn, 365))
+          throw invalid('payBy', 'From the due date up to a year after it');
+        if (body.payBy === before.payBy) throw invalid('payBy', 'That is already the last day');
+        await db.billingExtension.create({
+          data: {
+            invoiceId: id,
+            payBy: asDate(body.payBy),
+            reason: body.reason,
+            createdBy: who.operatorId,
+          },
+        });
+        await platformRepo.audit(db, {
+          operatorId: who.operatorId,
+          action: 'platform.billing.invoice.extend',
+          schoolId: r.schoolId,
+          detail: {
+            invoice: r.number,
+            from: before.payBy,
+            to: body.payBy,
+            reason: body.reason,
+          },
+          ip: w.ip,
+        });
+        await billingChanged(ctx, r.schoolId);
+        return invoiceView(
+          await db.billingInvoice.findUniqueOrThrow({ where: { id }, include: WITH_STATE }),
+        );
       }),
 
     payments: (invoiceId: string) => tenant.platform(() => paymentsOf(invoiceId)),
@@ -622,5 +687,6 @@ export function invoiceService(ctx: PlatformContext) {
       } as never,
       ip: w.ip,
     });
+    await billingChanged(ctx, inv.schoolId);
   }
 }

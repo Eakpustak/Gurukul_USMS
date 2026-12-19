@@ -20,6 +20,7 @@ Rules:
 3. **Dependencies are enforced.** You can't enable `fees` before `students`; you can't disable `students` while `fees` is on (UI shows the blocking list).
 4. Every toggle is **audited** (who, when, before/after) and **instant** (cached registry invalidated via in-process event + DB `LISTEN/NOTIFY` for multi-instance).
 5. Re-enabling restores everything exactly as it was.
+6. **View only is separate from on/off.** While a school's EakPustak invoice is overdue, writes to the modules it pays for answer `403 MODULE_READ_ONLY` (ADR-026 (13)–(17)). A safety module sets `staysWritable: true` in its manifest; a single write that must keep working (a gateway webhook) sets `config: { worksReadOnly: true }` on its route.
 
 ## 2. Module manifest
 

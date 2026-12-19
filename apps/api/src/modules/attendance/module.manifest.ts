@@ -11,6 +11,7 @@ export default defineModule<PlatformContext>({
   group: 'academics',
   icon: 'calendar-check',
   defaultEnabled: false,
+  staysWritable: true,
   dependsOn: ['academics', 'students', 'core.settings', 'core.notifications', 'core.rbac'],
   optionalWith: ['visitors'],
   pages: 1,

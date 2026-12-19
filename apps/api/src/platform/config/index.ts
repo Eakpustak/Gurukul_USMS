@@ -23,6 +23,11 @@ const EnvSchema = z.object({
     ),
   COOKIE_SECURE: bool.default(false),
   AUTH_RATE_LIMIT_PER_MIN: z.coerce.number().int().min(1).default(10),
+  /**
+   * Requests a minute from one address, for everything without a stricter limit of its own. High on
+   * purpose: a whole school often shares one internet address.
+   */
+  API_RATE_LIMIT_PER_MIN: z.coerce.number().int().min(1).default(3000),
   ENABLE_API_DOCS: bool.optional(),
   /** Name given to the DEFAULT_SCHOOL when it is first created. */
   SCHOOL_NAME: z.string().default('EakPustak Gurukul'),

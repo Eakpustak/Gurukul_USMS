@@ -1031,6 +1031,7 @@ export interface paths {
                     "application/json": {
                         password: string;
                         code?: string;
+                        twoStep?: boolean;
                     };
                 };
             };
@@ -1314,6 +1315,12 @@ export interface paths {
                                 issuedOn: string;
                                 countDate: string;
                                 dueOn: string;
+                                payBy: string;
+                                overdue: boolean;
+                                extension: {
+                                    reason: string;
+                                    createdAt: string;
+                                } | null;
                                 students: number;
                                 supplier: {
                                     legalName: string;
@@ -1412,6 +1419,12 @@ export interface paths {
                             issuedOn: string;
                             countDate: string;
                             dueOn: string;
+                            payBy: string;
+                            overdue: boolean;
+                            extension: {
+                                reason: string;
+                                createdAt: string;
+                            } | null;
                             students: number;
                             supplier: {
                                 legalName: string;
@@ -1458,6 +1471,109 @@ export interface paths {
         };
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/billing/invoices/{id}/extend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Give a school a later last day to pay an invoice, with a reason */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: date */
+                        payBy: string;
+                        reason: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            number: string;
+                            /** Format: uuid */
+                            schoolId: string;
+                            schoolName: string;
+                            /** @enum {string} */
+                            kind: "yearly" | "messaging";
+                            issuedOn: string;
+                            countDate: string;
+                            dueOn: string;
+                            payBy: string;
+                            overdue: boolean;
+                            extension: {
+                                reason: string;
+                                createdAt: string;
+                            } | null;
+                            students: number;
+                            supplier: {
+                                legalName: string;
+                                gstin: string;
+                                stateCode: string;
+                                address: string;
+                                email: string | null;
+                            };
+                            billTo: {
+                                name: string;
+                                address: string;
+                                stateCode: string;
+                                gstin: string | null;
+                            };
+                            sac: string;
+                            gstRateBp: number;
+                            lines: {
+                                name: string;
+                                /** @enum {string} */
+                                kind: "package" | "addon" | "sms" | "email";
+                                quantity?: number;
+                                unitPaise: number;
+                                amountPaise: number;
+                            }[];
+                            taxablePaise: number;
+                            cgstPaise: number;
+                            sgstPaise: number;
+                            igstPaise: number;
+                            roundOffPaise: number;
+                            totalPaise: number;
+                            balance: {
+                                /** @enum {string} */
+                                status: "unpaid" | "part" | "paid";
+                                paidPaise: number;
+                                tdsPaise: number;
+                                pendingPaise: number;
+                                balancePaise: number;
+                            };
+                            createdAt: string;
+                        };
+                    };
+                };
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;
@@ -2385,6 +2501,7 @@ export interface paths {
                     actorId?: string;
                     entity?: string;
                     action?: string;
+                    opened?: "true";
                     from?: string;
                     to?: string;
                 };
@@ -2478,7 +2595,16 @@ export interface paths {
                                 theme: "dark" | "light" | "system";
                                 locale: string;
                                 mustChangePassword: boolean;
+                                twoStep: {
+                                    enabled: boolean;
+                                    required: boolean;
+                                    dueAt: string | null;
+                                };
                             };
+                        } | {
+                            /** @enum {boolean} */
+                            twoStepNeeded: true;
+                            challenge: string;
                         };
                     };
                 };
@@ -2534,7 +2660,295 @@ export interface paths {
                                 theme: "dark" | "light" | "system";
                                 locale: string;
                                 mustChangePassword: boolean;
+                                twoStep: {
+                                    enabled: boolean;
+                                    required: boolean;
+                                    dueAt: string | null;
+                                };
                             };
+                        } | {
+                            /** @enum {boolean} */
+                            twoStepNeeded: true;
+                            challenge: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/two-step": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Finish signing in with a code from the authenticator app, or a recovery code */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        code: string;
+                        challenge: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            accessToken: string;
+                            expiresIn: number;
+                            user: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                email: string | null;
+                                roles: string[];
+                                /** @enum {string} */
+                                theme: "dark" | "light" | "system";
+                                locale: string;
+                                mustChangePassword: boolean;
+                                twoStep: {
+                                    enabled: boolean;
+                                    required: boolean;
+                                    dueAt: string | null;
+                                };
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/two-step": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My two-step sign-in: on or off, needed or not, recovery codes left */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            enabled: boolean;
+                            required: boolean;
+                            dueAt: string | null;
+                            recoveryCodesLeft: number;
+                            available: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/two-step/setup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** A new key for my authenticator app (in force once a code confirms it) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            secret: string;
+                            uri: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/two-step/enable": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Turn it on with the first code; returns my recovery codes, shown once */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        code: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            recoveryCodes: string[];
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/two-step/recovery-codes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** New recovery codes; the old ones stop working */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        code: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            recoveryCodes: string[];
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/two-step/disable": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Turn it off (not for roles that need it) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        code: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            enabled: boolean;
+                            required: boolean;
+                            dueAt: string | null;
+                            recoveryCodesLeft: number;
+                            available: boolean;
                         };
                     };
                 };
@@ -2641,7 +3055,16 @@ export interface paths {
                                 theme: "dark" | "light" | "system";
                                 locale: string;
                                 mustChangePassword: boolean;
+                                twoStep: {
+                                    enabled: boolean;
+                                    required: boolean;
+                                    dueAt: string | null;
+                                };
                             };
+                        } | {
+                            /** @enum {boolean} */
+                            twoStepNeeded: true;
+                            challenge: string;
                         };
                     };
                 };
@@ -2803,6 +3226,11 @@ export interface paths {
                                 theme: "dark" | "light" | "system";
                                 locale: string;
                                 mustChangePassword: boolean;
+                                twoStep: {
+                                    enabled: boolean;
+                                    required: boolean;
+                                    dueAt: string | null;
+                                };
                             };
                         };
                     };
@@ -2886,6 +3314,11 @@ export interface paths {
                             theme: "dark" | "light" | "system";
                             locale: string;
                             mustChangePassword: boolean;
+                            twoStep: {
+                                enabled: boolean;
+                                required: boolean;
+                                dueAt: string | null;
+                            };
                         };
                     };
                 };
@@ -2930,6 +3363,11 @@ export interface paths {
                             theme: "dark" | "light" | "system";
                             locale: string;
                             mustChangePassword: boolean;
+                            twoStep: {
+                                enabled: boolean;
+                                required: boolean;
+                                dueAt: string | null;
+                            };
                         };
                     };
                 };
@@ -2979,6 +3417,11 @@ export interface paths {
                             theme: "dark" | "light" | "system";
                             locale: string;
                             mustChangePassword: boolean;
+                            twoStep: {
+                                enabled: boolean;
+                                required: boolean;
+                                dueAt: string | null;
+                            };
                         };
                     };
                 };
@@ -4408,6 +4851,11 @@ export interface paths {
                                 theme: "dark" | "light" | "system";
                                 locale: string;
                                 mustChangePassword: boolean;
+                                twoStep: {
+                                    enabled: boolean;
+                                    required: boolean;
+                                    dueAt: string | null;
+                                };
                             };
                             modules: {
                                 key: string;
@@ -4417,11 +4865,22 @@ export interface paths {
                                 icon: string;
                                 version: string;
                                 enabled: boolean;
+                                readOnly: boolean;
                             }[];
                             flags: {
                                 [key: string]: boolean;
                             };
                             permissions: string[];
+                            billing: {
+                                invoices: {
+                                    number: string;
+                                    /** @enum {string} */
+                                    kind: "yearly" | "messaging";
+                                    payBy: string;
+                                    balancePaise: number;
+                                    overdue: boolean;
+                                }[];
+                            } | null;
                             settings: {
                                 school: {
                                     name: string;
@@ -8391,6 +8850,7 @@ export interface paths {
                                 status: "active" | "disabled";
                                 lastLoginAt: string | null;
                                 mustChangePassword: boolean;
+                                twoStep: boolean;
                                 roles: {
                                     key: string;
                                     name: string;
@@ -8555,6 +9015,7 @@ export interface paths {
                                 status: "active" | "disabled";
                                 lastLoginAt: string | null;
                                 mustChangePassword: boolean;
+                                twoStep: boolean;
                                 roles: {
                                     key: string;
                                     name: string;
@@ -8653,6 +9114,7 @@ export interface paths {
                                 status: "active" | "disabled";
                                 lastLoginAt: string | null;
                                 mustChangePassword: boolean;
+                                twoStep: boolean;
                                 roles: {
                                     key: string;
                                     name: string;
@@ -8740,6 +9202,7 @@ export interface paths {
                                 status: "active" | "disabled";
                                 lastLoginAt: string | null;
                                 mustChangePassword: boolean;
+                                twoStep: boolean;
                                 roles: {
                                     key: string;
                                     name: string;
@@ -8837,6 +9300,7 @@ export interface paths {
                                 status: "active" | "disabled";
                                 lastLoginAt: string | null;
                                 mustChangePassword: boolean;
+                                twoStep: boolean;
                                 roles: {
                                     key: string;
                                     name: string;
@@ -8934,6 +9398,7 @@ export interface paths {
                                     status: "active" | "disabled";
                                     lastLoginAt: string | null;
                                     mustChangePassword: boolean;
+                                    twoStep: boolean;
                                     roles: {
                                         key: string;
                                         name: string;
@@ -9026,6 +9491,7 @@ export interface paths {
                                 status: "active" | "disabled";
                                 lastLoginAt: string | null;
                                 mustChangePassword: boolean;
+                                twoStep: boolean;
                                 roles: {
                                     key: string;
                                     name: string;
@@ -9115,6 +9581,7 @@ export interface paths {
                                     status: "active" | "disabled";
                                     lastLoginAt: string | null;
                                     mustChangePassword: boolean;
+                                    twoStep: boolean;
                                     roles: {
                                         key: string;
                                         name: string;
@@ -9137,6 +9604,100 @@ export interface paths {
                                     yearLabel: string;
                                 }[];
                             };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/staff/{id}/access/two-step-reset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Lost phone: take off their authenticator app (Super Admin, re-enters password) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        password?: string;
+                        code?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            employeeCode: string;
+                            firstName: string;
+                            middleName: string | null;
+                            lastName: string | null;
+                            name: string;
+                            /** @enum {string} */
+                            gender: "male" | "female" | "other";
+                            dob: string | null;
+                            phone: string | null;
+                            email: string | null;
+                            designation: string;
+                            department: string | null;
+                            qualification: string | null;
+                            address: string | null;
+                            /** Format: date */
+                            joinedOn: string;
+                            /** @enum {string} */
+                            status: "active" | "left";
+                            login: {
+                                email: string | null;
+                                /** @enum {string} */
+                                status: "active" | "disabled";
+                                lastLoginAt: string | null;
+                                mustChangePassword: boolean;
+                                twoStep: boolean;
+                                roles: {
+                                    key: string;
+                                    name: string;
+                                }[];
+                            } | null;
+                            classTeacherOf: {
+                                /** Format: uuid */
+                                sectionId: string;
+                                label: string;
+                                yearLabel: string;
+                            }[];
+                            teaches: {
+                                /** Format: uuid */
+                                sectionId: string;
+                                /** Format: uuid */
+                                subjectId: string;
+                                sectionLabel: string;
+                                subjectName: string;
+                                subjectCode: string;
+                                yearLabel: string;
+                            }[];
                         };
                     };
                 };
@@ -9202,6 +9763,7 @@ export interface paths {
                                 status: "active" | "disabled";
                                 lastLoginAt: string | null;
                                 mustChangePassword: boolean;
+                                twoStep: boolean;
                                 roles: {
                                     key: string;
                                     name: string;
@@ -37981,6 +38543,3307 @@ export interface paths {
         };
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payroll/runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Payroll months, newest first */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                /** Format: uuid */
+                                id: string;
+                                month: string;
+                                /** @enum {string} */
+                                status: "draft" | "approved" | "paid";
+                                totals: {
+                                    staff: number;
+                                    grossPaise: number;
+                                    lwpPaise: number;
+                                    earnedPaise: number;
+                                    deductionsPaise: number;
+                                    netPaise: number;
+                                    pfPaise: number;
+                                    esiPaise: number;
+                                    ptPaise: number;
+                                    tdsPaise: number;
+                                    employerPaise: number;
+                                };
+                                approvedAt: string | null;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Prepare a month, or work a draft out again */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        month: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            month: string;
+                            run: {
+                                /** Format: uuid */
+                                id: string;
+                                month: string;
+                                /** @enum {string} */
+                                status: "draft" | "approved" | "paid";
+                                totals: {
+                                    staff: number;
+                                    grossPaise: number;
+                                    lwpPaise: number;
+                                    earnedPaise: number;
+                                    deductionsPaise: number;
+                                    netPaise: number;
+                                    pfPaise: number;
+                                    esiPaise: number;
+                                    ptPaise: number;
+                                    tdsPaise: number;
+                                    employerPaise: number;
+                                };
+                                preparedBy: string | null;
+                                preparedAt: string;
+                                approvedBy: string | null;
+                                approvedAt: string | null;
+                                reopenReason: string | null;
+                                missing: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                }[];
+                                noSalary: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                }[];
+                            } | null;
+                            lines: {
+                                /** Format: uuid */
+                                id: string;
+                                staff: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                    designation: string;
+                                    employeeCode: string;
+                                };
+                                daysInMonth: number;
+                                unpaidHalves: number;
+                                items: {
+                                    /** Format: uuid */
+                                    headId: string;
+                                    name: string;
+                                    /** @enum {string} */
+                                    kind: "earning" | "deduction";
+                                    fullPaise: number;
+                                    paidPaise: number;
+                                }[];
+                                grossPaise: number;
+                                lwpPaise: number;
+                                earnedPaise: number;
+                                pfWagesPaise: number;
+                                pfPaise: number;
+                                pfEmployerPaise: number;
+                                esiPaise: number;
+                                esiEmployerPaise: number;
+                                ptPaise: number;
+                                ptTyped: boolean;
+                                tdsPaise: number;
+                                deductionsPaise: number;
+                                netPaise: number;
+                                note: string | null;
+                                paid: {
+                                    /** @enum {string} */
+                                    mode: "bank" | "cash" | "cheque";
+                                    ref: string | null;
+                                    paidOn: string;
+                                    by: string | null;
+                                } | null;
+                                bankLast4: string | null;
+                            }[];
+                            canPrepare: boolean;
+                            canApprove: boolean;
+                            canPay: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payroll/runs/month/{month}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A month’s run and its lines (run null = not prepared) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    month: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            month: string;
+                            run: {
+                                /** Format: uuid */
+                                id: string;
+                                month: string;
+                                /** @enum {string} */
+                                status: "draft" | "approved" | "paid";
+                                totals: {
+                                    staff: number;
+                                    grossPaise: number;
+                                    lwpPaise: number;
+                                    earnedPaise: number;
+                                    deductionsPaise: number;
+                                    netPaise: number;
+                                    pfPaise: number;
+                                    esiPaise: number;
+                                    ptPaise: number;
+                                    tdsPaise: number;
+                                    employerPaise: number;
+                                };
+                                preparedBy: string | null;
+                                preparedAt: string;
+                                approvedBy: string | null;
+                                approvedAt: string | null;
+                                reopenReason: string | null;
+                                missing: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                }[];
+                                noSalary: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                }[];
+                            } | null;
+                            lines: {
+                                /** Format: uuid */
+                                id: string;
+                                staff: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                    designation: string;
+                                    employeeCode: string;
+                                };
+                                daysInMonth: number;
+                                unpaidHalves: number;
+                                items: {
+                                    /** Format: uuid */
+                                    headId: string;
+                                    name: string;
+                                    /** @enum {string} */
+                                    kind: "earning" | "deduction";
+                                    fullPaise: number;
+                                    paidPaise: number;
+                                }[];
+                                grossPaise: number;
+                                lwpPaise: number;
+                                earnedPaise: number;
+                                pfWagesPaise: number;
+                                pfPaise: number;
+                                pfEmployerPaise: number;
+                                esiPaise: number;
+                                esiEmployerPaise: number;
+                                ptPaise: number;
+                                ptTyped: boolean;
+                                tdsPaise: number;
+                                deductionsPaise: number;
+                                netPaise: number;
+                                note: string | null;
+                                paid: {
+                                    /** @enum {string} */
+                                    mode: "bank" | "cash" | "cheque";
+                                    ref: string | null;
+                                    paidOn: string;
+                                    by: string | null;
+                                } | null;
+                                bankLast4: string | null;
+                            }[];
+                            canPrepare: boolean;
+                            canApprove: boolean;
+                            canPay: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payroll/runs/lines/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** TDS, this month’s PT and a note for one person (draft) */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        tdsPaise: number;
+                        ptPaise: number | null;
+                        note?: string | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            month: string;
+                            run: {
+                                /** Format: uuid */
+                                id: string;
+                                month: string;
+                                /** @enum {string} */
+                                status: "draft" | "approved" | "paid";
+                                totals: {
+                                    staff: number;
+                                    grossPaise: number;
+                                    lwpPaise: number;
+                                    earnedPaise: number;
+                                    deductionsPaise: number;
+                                    netPaise: number;
+                                    pfPaise: number;
+                                    esiPaise: number;
+                                    ptPaise: number;
+                                    tdsPaise: number;
+                                    employerPaise: number;
+                                };
+                                preparedBy: string | null;
+                                preparedAt: string;
+                                approvedBy: string | null;
+                                approvedAt: string | null;
+                                reopenReason: string | null;
+                                missing: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                }[];
+                                noSalary: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                }[];
+                            } | null;
+                            lines: {
+                                /** Format: uuid */
+                                id: string;
+                                staff: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                    designation: string;
+                                    employeeCode: string;
+                                };
+                                daysInMonth: number;
+                                unpaidHalves: number;
+                                items: {
+                                    /** Format: uuid */
+                                    headId: string;
+                                    name: string;
+                                    /** @enum {string} */
+                                    kind: "earning" | "deduction";
+                                    fullPaise: number;
+                                    paidPaise: number;
+                                }[];
+                                grossPaise: number;
+                                lwpPaise: number;
+                                earnedPaise: number;
+                                pfWagesPaise: number;
+                                pfPaise: number;
+                                pfEmployerPaise: number;
+                                esiPaise: number;
+                                esiEmployerPaise: number;
+                                ptPaise: number;
+                                ptTyped: boolean;
+                                tdsPaise: number;
+                                deductionsPaise: number;
+                                netPaise: number;
+                                note: string | null;
+                                paid: {
+                                    /** @enum {string} */
+                                    mode: "bank" | "cash" | "cheque";
+                                    ref: string | null;
+                                    paidOn: string;
+                                    by: string | null;
+                                } | null;
+                                bankLast4: string | null;
+                            }[];
+                            canPrepare: boolean;
+                            canApprove: boolean;
+                            canPay: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payroll/runs/{id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Approve and lock the month; staff are told */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            month: string;
+                            run: {
+                                /** Format: uuid */
+                                id: string;
+                                month: string;
+                                /** @enum {string} */
+                                status: "draft" | "approved" | "paid";
+                                totals: {
+                                    staff: number;
+                                    grossPaise: number;
+                                    lwpPaise: number;
+                                    earnedPaise: number;
+                                    deductionsPaise: number;
+                                    netPaise: number;
+                                    pfPaise: number;
+                                    esiPaise: number;
+                                    ptPaise: number;
+                                    tdsPaise: number;
+                                    employerPaise: number;
+                                };
+                                preparedBy: string | null;
+                                preparedAt: string;
+                                approvedBy: string | null;
+                                approvedAt: string | null;
+                                reopenReason: string | null;
+                                missing: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                }[];
+                                noSalary: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                }[];
+                            } | null;
+                            lines: {
+                                /** Format: uuid */
+                                id: string;
+                                staff: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                    designation: string;
+                                    employeeCode: string;
+                                };
+                                daysInMonth: number;
+                                unpaidHalves: number;
+                                items: {
+                                    /** Format: uuid */
+                                    headId: string;
+                                    name: string;
+                                    /** @enum {string} */
+                                    kind: "earning" | "deduction";
+                                    fullPaise: number;
+                                    paidPaise: number;
+                                }[];
+                                grossPaise: number;
+                                lwpPaise: number;
+                                earnedPaise: number;
+                                pfWagesPaise: number;
+                                pfPaise: number;
+                                pfEmployerPaise: number;
+                                esiPaise: number;
+                                esiEmployerPaise: number;
+                                ptPaise: number;
+                                ptTyped: boolean;
+                                tdsPaise: number;
+                                deductionsPaise: number;
+                                netPaise: number;
+                                note: string | null;
+                                paid: {
+                                    /** @enum {string} */
+                                    mode: "bank" | "cash" | "cheque";
+                                    ref: string | null;
+                                    paidOn: string;
+                                    by: string | null;
+                                } | null;
+                                bankLast4: string | null;
+                            }[];
+                            canPrepare: boolean;
+                            canApprove: boolean;
+                            canPay: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payroll/runs/{id}/reopen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reopen an approved month (not paid) with a reason */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        reason: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            month: string;
+                            run: {
+                                /** Format: uuid */
+                                id: string;
+                                month: string;
+                                /** @enum {string} */
+                                status: "draft" | "approved" | "paid";
+                                totals: {
+                                    staff: number;
+                                    grossPaise: number;
+                                    lwpPaise: number;
+                                    earnedPaise: number;
+                                    deductionsPaise: number;
+                                    netPaise: number;
+                                    pfPaise: number;
+                                    esiPaise: number;
+                                    ptPaise: number;
+                                    tdsPaise: number;
+                                    employerPaise: number;
+                                };
+                                preparedBy: string | null;
+                                preparedAt: string;
+                                approvedBy: string | null;
+                                approvedAt: string | null;
+                                reopenReason: string | null;
+                                missing: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                }[];
+                                noSalary: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                }[];
+                            } | null;
+                            lines: {
+                                /** Format: uuid */
+                                id: string;
+                                staff: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                    designation: string;
+                                    employeeCode: string;
+                                };
+                                daysInMonth: number;
+                                unpaidHalves: number;
+                                items: {
+                                    /** Format: uuid */
+                                    headId: string;
+                                    name: string;
+                                    /** @enum {string} */
+                                    kind: "earning" | "deduction";
+                                    fullPaise: number;
+                                    paidPaise: number;
+                                }[];
+                                grossPaise: number;
+                                lwpPaise: number;
+                                earnedPaise: number;
+                                pfWagesPaise: number;
+                                pfPaise: number;
+                                pfEmployerPaise: number;
+                                esiPaise: number;
+                                esiEmployerPaise: number;
+                                ptPaise: number;
+                                ptTyped: boolean;
+                                tdsPaise: number;
+                                deductionsPaise: number;
+                                netPaise: number;
+                                note: string | null;
+                                paid: {
+                                    /** @enum {string} */
+                                    mode: "bank" | "cash" | "cheque";
+                                    ref: string | null;
+                                    paidOn: string;
+                                    by: string | null;
+                                } | null;
+                                bankLast4: string | null;
+                            }[];
+                            canPrepare: boolean;
+                            canApprove: boolean;
+                            canPay: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payroll/runs/{id}/payslips.pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Payslips of an approved month (all, or ?staffId=) */
+        get: {
+            parameters: {
+                query?: {
+                    staffId?: string;
+                };
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payroll/my/payslips": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My payslips */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            staff: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                            } | null;
+                            data: {
+                                /** Format: uuid */
+                                runId: string;
+                                month: string;
+                                earnedPaise: number;
+                                deductionsPaise: number;
+                                netPaise: number;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payroll/my/payslips/{id}.pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One of my payslips */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payroll/bank-accounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Staff bank accounts (last 4 digits only) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                staff: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                    designation: string;
+                                    employeeCode: string;
+                                };
+                                account: {
+                                    holderName: string;
+                                    ifsc: string;
+                                    bankName: string | null;
+                                    last4: string;
+                                    updatedAt: string;
+                                } | null;
+                            }[];
+                            canManage: boolean;
+                            canSeal: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payroll/bank-accounts/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set a staff member’s bank account (sealed) */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        holderName: string;
+                        accountNo: string;
+                        ifsc: string;
+                        bankName?: string | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            ok: true;
+                        };
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payroll/runs/{id}/bank.csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Bank transfer file of an approved month (unpaid people) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payroll/runs/{id}/pay": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mark people of an approved month paid */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        paidOn: string;
+                        lines: {
+                            /** Format: uuid */
+                            lineId: string;
+                            /** @enum {string} */
+                            mode: "bank" | "cash" | "cheque";
+                            ref?: string | null;
+                        }[];
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            month: string;
+                            run: {
+                                /** Format: uuid */
+                                id: string;
+                                month: string;
+                                /** @enum {string} */
+                                status: "draft" | "approved" | "paid";
+                                totals: {
+                                    staff: number;
+                                    grossPaise: number;
+                                    lwpPaise: number;
+                                    earnedPaise: number;
+                                    deductionsPaise: number;
+                                    netPaise: number;
+                                    pfPaise: number;
+                                    esiPaise: number;
+                                    ptPaise: number;
+                                    tdsPaise: number;
+                                    employerPaise: number;
+                                };
+                                preparedBy: string | null;
+                                preparedAt: string;
+                                approvedBy: string | null;
+                                approvedAt: string | null;
+                                reopenReason: string | null;
+                                missing: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                }[];
+                                noSalary: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                }[];
+                            } | null;
+                            lines: {
+                                /** Format: uuid */
+                                id: string;
+                                staff: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                    designation: string;
+                                    employeeCode: string;
+                                };
+                                daysInMonth: number;
+                                unpaidHalves: number;
+                                items: {
+                                    /** Format: uuid */
+                                    headId: string;
+                                    name: string;
+                                    /** @enum {string} */
+                                    kind: "earning" | "deduction";
+                                    fullPaise: number;
+                                    paidPaise: number;
+                                }[];
+                                grossPaise: number;
+                                lwpPaise: number;
+                                earnedPaise: number;
+                                pfWagesPaise: number;
+                                pfPaise: number;
+                                pfEmployerPaise: number;
+                                esiPaise: number;
+                                esiEmployerPaise: number;
+                                ptPaise: number;
+                                ptTyped: boolean;
+                                tdsPaise: number;
+                                deductionsPaise: number;
+                                netPaise: number;
+                                note: string | null;
+                                paid: {
+                                    /** @enum {string} */
+                                    mode: "bank" | "cash" | "cheque";
+                                    ref: string | null;
+                                    paidOn: string;
+                                    by: string | null;
+                                } | null;
+                                bankLast4: string | null;
+                            }[];
+                            canPrepare: boolean;
+                            canApprove: boolean;
+                            canPay: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/expenses/setup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Categories and the approval limit */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            categories: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                active: boolean;
+                                used: boolean;
+                            }[];
+                            settings: {
+                                approvalLimitPaise: number;
+                            };
+                            canManageCategories: boolean;
+                            canManageSettings: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/expenses/categories/starters": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add the starter categories */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            categories: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                active: boolean;
+                                used: boolean;
+                            }[];
+                            settings: {
+                                approvalLimitPaise: number;
+                            };
+                            canManageCategories: boolean;
+                            canManageSettings: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/expenses/categories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add a category */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        name: string;
+                        active?: boolean;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/expenses/categories/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Rename or stop using a category */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        name: string;
+                        active?: boolean;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                        };
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/expenses/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** The approval limit */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        approvalLimitPaise: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            approvalLimitPaise: number;
+                        };
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/expenses/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A month’s expenses with totals */
+        get: {
+            parameters: {
+                query?: {
+                    month?: string;
+                    categoryId?: string;
+                    status?: "pending" | "counted" | "declined" | "cancelled";
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            month: string;
+                            data: {
+                                /** Format: uuid */
+                                id: string;
+                                voucherNo: number;
+                                spentOn: string;
+                                category: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                };
+                                payee: string;
+                                description: string | null;
+                                amountPaise: number;
+                                /** @enum {string} */
+                                mode: "cash" | "bank" | "upi" | "cheque";
+                                ref: string | null;
+                                billUrl: string | null;
+                                /** @enum {string} */
+                                status: "pending" | "counted" | "declined" | "cancelled";
+                                recordedBy: string | null;
+                                recordedAt: string;
+                                decidedBy: string | null;
+                                decisionNote: string | null;
+                                cancelReason: string | null;
+                            }[];
+                            totals: {
+                                countedPaise: number;
+                                pendingPaise: number;
+                                pending: number;
+                                byCategory: {
+                                    name: string;
+                                    countedPaise: number;
+                                }[];
+                            };
+                            approvalLimitPaise: number;
+                            canRecord: boolean;
+                            canApprove: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Record an expense */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        spentOn: string;
+                        /** Format: uuid */
+                        categoryId: string;
+                        payee: string;
+                        description?: string | null;
+                        amountPaise: number;
+                        /** @enum {string} */
+                        mode: "cash" | "bank" | "upi" | "cheque";
+                        ref?: string | null;
+                        bill?: {
+                            fileName: string;
+                            /** Format: byte */
+                            file: string;
+                        } | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            voucherNo: number;
+                            spentOn: string;
+                            category: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                            };
+                            payee: string;
+                            description: string | null;
+                            amountPaise: number;
+                            /** @enum {string} */
+                            mode: "cash" | "bank" | "upi" | "cheque";
+                            ref: string | null;
+                            billUrl: string | null;
+                            /** @enum {string} */
+                            status: "pending" | "counted" | "declined" | "cancelled";
+                            recordedBy: string | null;
+                            recordedAt: string;
+                            decidedBy: string | null;
+                            decisionNote: string | null;
+                            cancelReason: string | null;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/expenses/export.csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A month’s expenses as CSV */
+        get: {
+            parameters: {
+                query: {
+                    month: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/expenses/{id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Approve a pending expense */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        note?: string | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            voucherNo: number;
+                            spentOn: string;
+                            category: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                            };
+                            payee: string;
+                            description: string | null;
+                            amountPaise: number;
+                            /** @enum {string} */
+                            mode: "cash" | "bank" | "upi" | "cheque";
+                            ref: string | null;
+                            billUrl: string | null;
+                            /** @enum {string} */
+                            status: "pending" | "counted" | "declined" | "cancelled";
+                            recordedBy: string | null;
+                            recordedAt: string;
+                            decidedBy: string | null;
+                            decisionNote: string | null;
+                            cancelReason: string | null;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/expenses/{id}/decline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Decline a pending expense */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        note: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            voucherNo: number;
+                            spentOn: string;
+                            category: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                            };
+                            payee: string;
+                            description: string | null;
+                            amountPaise: number;
+                            /** @enum {string} */
+                            mode: "cash" | "bank" | "upi" | "cheque";
+                            ref: string | null;
+                            billUrl: string | null;
+                            /** @enum {string} */
+                            status: "pending" | "counted" | "declined" | "cancelled";
+                            recordedBy: string | null;
+                            recordedAt: string;
+                            decidedBy: string | null;
+                            decisionNote: string | null;
+                            cancelReason: string | null;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/expenses/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel an expense with a reason */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        reason: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            voucherNo: number;
+                            spentOn: string;
+                            category: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                            };
+                            payee: string;
+                            description: string | null;
+                            amountPaise: number;
+                            /** @enum {string} */
+                            mode: "cash" | "bank" | "upi" | "cheque";
+                            ref: string | null;
+                            billUrl: string | null;
+                            /** @enum {string} */
+                            status: "pending" | "counted" | "declined" | "cancelled";
+                            recordedBy: string | null;
+                            recordedAt: string;
+                            decidedBy: string | null;
+                            decisionNote: string | null;
+                            cancelReason: string | null;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/privacy/notice": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The privacy notice in force and earlier versions */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            current: {
+                                /** Format: uuid */
+                                id: string;
+                                version: number;
+                                body: string;
+                                purposes: {
+                                    /** Format: uuid */
+                                    key: string;
+                                    title: string;
+                                    detail: string;
+                                }[];
+                                publishedAt: string;
+                                publishedByName: string | null;
+                            } | null;
+                            earlier: {
+                                /** Format: uuid */
+                                id: string;
+                                version: number;
+                                body: string;
+                                purposes: {
+                                    /** Format: uuid */
+                                    key: string;
+                                    title: string;
+                                    detail: string;
+                                }[];
+                                publishedAt: string;
+                                publishedByName: string | null;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Publish a new version of the notice */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        body: string;
+                        purposes: {
+                            /** Format: uuid */
+                            key: string;
+                            title: string;
+                            detail: string;
+                        }[];
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            current: {
+                                /** Format: uuid */
+                                id: string;
+                                version: number;
+                                body: string;
+                                purposes: {
+                                    /** Format: uuid */
+                                    key: string;
+                                    title: string;
+                                    detail: string;
+                                }[];
+                                publishedAt: string;
+                                publishedByName: string | null;
+                            } | null;
+                            earlier: {
+                                /** Format: uuid */
+                                id: string;
+                                version: number;
+                                body: string;
+                                purposes: {
+                                    /** Format: uuid */
+                                    key: string;
+                                    title: string;
+                                    detail: string;
+                                }[];
+                                publishedAt: string;
+                                publishedByName: string | null;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/privacy/consents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A section’s consents, one column per purpose */
+        get: {
+            parameters: {
+                query?: {
+                    sectionId?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            notice: {
+                                /** Format: uuid */
+                                id: string;
+                                version: number;
+                            } | null;
+                            purposes: {
+                                /** Format: uuid */
+                                key: string;
+                                title: string;
+                            }[];
+                            sections: {
+                                /** Format: uuid */
+                                id: string;
+                                label: string;
+                            }[];
+                            sectionId: string | null;
+                            students: {
+                                /** Format: uuid */
+                                studentId: string;
+                                name: string;
+                                admissionNo: string;
+                                rollNo: number | null;
+                                states: ("given" | "refused" | "withdrawn" | "none")[];
+                                needsAnswer: boolean;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/privacy/students/{studentId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A child’s consents with their history */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    studentId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            studentId: string;
+                            firstName: string;
+                            notice: {
+                                /** Format: uuid */
+                                id: string;
+                                version: number;
+                                body: string;
+                                purposes: {
+                                    /** Format: uuid */
+                                    key: string;
+                                    title: string;
+                                    detail: string;
+                                }[];
+                                publishedAt: string;
+                                publishedByName: string | null;
+                            } | null;
+                            lines: {
+                                /** Format: uuid */
+                                key: string;
+                                title: string;
+                                detail: string;
+                                /** @enum {string} */
+                                state: "given" | "refused" | "withdrawn" | "none";
+                                current: boolean;
+                                by: string | null;
+                                at: string | null;
+                            }[];
+                            needsAnswer: boolean;
+                            guardians: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                relation: string;
+                            }[];
+                            history: {
+                                /** Format: uuid */
+                                id: string;
+                                purpose: string;
+                                given: boolean;
+                                noticeVersion: number;
+                                /** @enum {string} */
+                                channel: "app" | "paper";
+                                guardianName: string;
+                                relation: string;
+                                signedOn: string | null;
+                                recordedByName: string | null;
+                                at: string;
+                            }[];
+                            canRecord: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/privacy/students/{studentId}/paper": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Record a signed paper form */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    studentId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        noticeId: string;
+                        answers: {
+                            /** Format: uuid */
+                            key: string;
+                            given: boolean;
+                        }[];
+                        /** Format: uuid */
+                        guardianId: string;
+                        /** Format: date */
+                        signedOn: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            studentId: string;
+                            firstName: string;
+                            notice: {
+                                /** Format: uuid */
+                                id: string;
+                                version: number;
+                                body: string;
+                                purposes: {
+                                    /** Format: uuid */
+                                    key: string;
+                                    title: string;
+                                    detail: string;
+                                }[];
+                                publishedAt: string;
+                                publishedByName: string | null;
+                            } | null;
+                            lines: {
+                                /** Format: uuid */
+                                key: string;
+                                title: string;
+                                detail: string;
+                                /** @enum {string} */
+                                state: "given" | "refused" | "withdrawn" | "none";
+                                current: boolean;
+                                by: string | null;
+                                at: string | null;
+                            }[];
+                            needsAnswer: boolean;
+                            guardians: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                relation: string;
+                            }[];
+                            history: {
+                                /** Format: uuid */
+                                id: string;
+                                purpose: string;
+                                given: boolean;
+                                noticeVersion: number;
+                                /** @enum {string} */
+                                channel: "app" | "paper";
+                                guardianName: string;
+                                relation: string;
+                                signedOn: string | null;
+                                recordedByName: string | null;
+                                at: string;
+                            }[];
+                            canRecord: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/privacy/children/{studentId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A parent reads the notice and their answers for their child */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    studentId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            studentId: string;
+                            firstName: string;
+                            notice: {
+                                /** Format: uuid */
+                                id: string;
+                                version: number;
+                                body: string;
+                                purposes: {
+                                    /** Format: uuid */
+                                    key: string;
+                                    title: string;
+                                    detail: string;
+                                }[];
+                                publishedAt: string;
+                                publishedByName: string | null;
+                            } | null;
+                            lines: {
+                                /** Format: uuid */
+                                key: string;
+                                title: string;
+                                detail: string;
+                                /** @enum {string} */
+                                state: "given" | "refused" | "withdrawn" | "none";
+                                current: boolean;
+                                by: string | null;
+                                at: string | null;
+                            }[];
+                            needsAnswer: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** A parent answers, or changes an answer, for their child */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    studentId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        noticeId: string;
+                        answers: {
+                            /** Format: uuid */
+                            key: string;
+                            given: boolean;
+                        }[];
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            studentId: string;
+                            firstName: string;
+                            notice: {
+                                /** Format: uuid */
+                                id: string;
+                                version: number;
+                                body: string;
+                                purposes: {
+                                    /** Format: uuid */
+                                    key: string;
+                                    title: string;
+                                    detail: string;
+                                }[];
+                                publishedAt: string;
+                                publishedByName: string | null;
+                            } | null;
+                            lines: {
+                                /** Format: uuid */
+                                key: string;
+                                title: string;
+                                detail: string;
+                                /** @enum {string} */
+                                state: "given" | "refused" | "withdrawn" | "none";
+                                current: boolean;
+                                by: string | null;
+                                at: string | null;
+                            }[];
+                            needsAnswer: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/privacy/requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Requests for a copy or erasure, newest first */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                /** Format: uuid */
+                                id: string;
+                                number: number;
+                                /** Format: uuid */
+                                studentId: string;
+                                studentName: string;
+                                admissionNo: string;
+                                studentStatus: string;
+                                /** @enum {string} */
+                                kind: "access" | "erasure";
+                                /** @enum {string} */
+                                status: "pending" | "approved" | "declined" | "done";
+                                askedBy: string;
+                                identityCheck: string;
+                                note: string | null;
+                                createdAt: string;
+                                createdByName: string | null;
+                                decidedAt: string | null;
+                                decidedByName: string | null;
+                                decisionNote: string | null;
+                                doneAt: string | null;
+                            }[];
+                            canDecide: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Write down a parent’s request */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        studentId: string;
+                        /** @enum {string} */
+                        kind: "access" | "erasure";
+                        askedBy: string;
+                        identityCheck: string;
+                        note?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            number: number;
+                            /** Format: uuid */
+                            studentId: string;
+                            studentName: string;
+                            admissionNo: string;
+                            studentStatus: string;
+                            /** @enum {string} */
+                            kind: "access" | "erasure";
+                            /** @enum {string} */
+                            status: "pending" | "approved" | "declined" | "done";
+                            askedBy: string;
+                            identityCheck: string;
+                            note: string | null;
+                            createdAt: string;
+                            createdByName: string | null;
+                            decidedAt: string | null;
+                            decidedByName: string | null;
+                            decisionNote: string | null;
+                            doneAt: string | null;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/privacy/requests/{id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Approve: opens the copy, or erases the data now */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        confirm?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            number: number;
+                            /** Format: uuid */
+                            studentId: string;
+                            studentName: string;
+                            admissionNo: string;
+                            studentStatus: string;
+                            /** @enum {string} */
+                            kind: "access" | "erasure";
+                            /** @enum {string} */
+                            status: "pending" | "approved" | "declined" | "done";
+                            askedBy: string;
+                            identityCheck: string;
+                            note: string | null;
+                            createdAt: string;
+                            createdByName: string | null;
+                            decidedAt: string | null;
+                            decidedByName: string | null;
+                            decisionNote: string | null;
+                            doneAt: string | null;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/privacy/requests/{id}/decline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Decline with a reason */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        reason: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            number: number;
+                            /** Format: uuid */
+                            studentId: string;
+                            studentName: string;
+                            admissionNo: string;
+                            studentStatus: string;
+                            /** @enum {string} */
+                            kind: "access" | "erasure";
+                            /** @enum {string} */
+                            status: "pending" | "approved" | "declined" | "done";
+                            askedBy: string;
+                            identityCheck: string;
+                            note: string | null;
+                            createdAt: string;
+                            createdByName: string | null;
+                            decidedAt: string | null;
+                            decidedByName: string | null;
+                            decisionNote: string | null;
+                            doneAt: string | null;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/privacy/requests/{id}/copy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The child’s data in plain tables (each view is logged) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            studentName: string;
+                            admissionNo: string;
+                            madeAt: string;
+                            sections: {
+                                title: string;
+                                columns: string[];
+                                rows: string[][];
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/privacy/requests/{id}/done": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** The copy was handed over */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            number: number;
+                            /** Format: uuid */
+                            studentId: string;
+                            studentName: string;
+                            admissionNo: string;
+                            studentStatus: string;
+                            /** @enum {string} */
+                            kind: "access" | "erasure";
+                            /** @enum {string} */
+                            status: "pending" | "approved" | "declined" | "done";
+                            askedBy: string;
+                            identityCheck: string;
+                            note: string | null;
+                            createdAt: string;
+                            createdByName: string | null;
+                            decidedAt: string | null;
+                            decidedByName: string | null;
+                            decisionNote: string | null;
+                            doneAt: string | null;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/staff-attendance/day": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The staff register for a day */
+        get: {
+            parameters: {
+                query?: {
+                    date?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            date: string;
+                            closed: {
+                                /** @enum {string} */
+                                kind: "weekly" | "holiday" | "no-year";
+                                title: string | null;
+                            } | null;
+                            rows: {
+                                staff: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                    designation: string;
+                                    employeeCode: string;
+                                };
+                                mark: ("present" | "absent" | "half_day" | "late") | null;
+                                note: string | null;
+                                leave: {
+                                    type: string;
+                                    halfDay: ("first" | "second") | null;
+                                } | null;
+                            }[];
+                            markedBy: string | null;
+                            markedAt: string | null;
+                            canMark: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        /** Mark staff for a school day */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        date: string;
+                        marks: {
+                            /** Format: uuid */
+                            staffId: string;
+                            /** @enum {string} */
+                            mark: "present" | "absent" | "half_day" | "late";
+                            note?: string | null;
+                        }[];
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            date: string;
+                            closed: {
+                                /** @enum {string} */
+                                kind: "weekly" | "holiday" | "no-year";
+                                title: string | null;
+                            } | null;
+                            rows: {
+                                staff: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                    designation: string;
+                                    employeeCode: string;
+                                };
+                                mark: ("present" | "absent" | "half_day" | "late") | null;
+                                note: string | null;
+                                leave: {
+                                    type: string;
+                                    halfDay: ("first" | "second") | null;
+                                } | null;
+                            }[];
+                            markedBy: string | null;
+                            markedAt: string | null;
+                            canMark: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/staff-attendance/month": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A month per person */
+        get: {
+            parameters: {
+                query?: {
+                    month?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            month: string;
+                            schoolDays: number;
+                            rows: {
+                                staff: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                    designation: string;
+                                };
+                                present: number;
+                                late: number;
+                                halfDay: number;
+                                absent: number;
+                                leave: number;
+                                notMarked: number;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/staff-attendance/month.csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A month per person as CSV */
+        get: {
+            parameters: {
+                query: {
+                    month: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/service-book/staff": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Staff with their entry counts */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                designation: string;
+                                employeeCode: string;
+                                active: boolean;
+                                entries: number;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/service-book/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My service book (read only) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            staff: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                designation: string;
+                                employeeCode: string;
+                                active: boolean;
+                                joinedOn: string;
+                                leftOn: string | null;
+                                qualification: string | null;
+                            };
+                            lines: {
+                                id: string | null;
+                                /** @enum {string} */
+                                kind: "post" | "qualification" | "training" | "award" | "disciplinary" | "other" | "joined" | "left" | "salary";
+                                onDate: string;
+                                title: string;
+                                details: string | null;
+                                orderRef: string | null;
+                                /** @enum {string} */
+                                source: "entry" | "staff" | "payroll";
+                                writtenBy: string | null;
+                                writtenAt: string | null;
+                                struck: {
+                                    by: string | null;
+                                    at: string;
+                                    reason: string;
+                                } | null;
+                            }[];
+                            canWrite: boolean;
+                            canWriteDisciplinary: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/service-book/staff/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A staff member’s service book */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            staff: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                designation: string;
+                                employeeCode: string;
+                                active: boolean;
+                                joinedOn: string;
+                                leftOn: string | null;
+                                qualification: string | null;
+                            };
+                            lines: {
+                                id: string | null;
+                                /** @enum {string} */
+                                kind: "post" | "qualification" | "training" | "award" | "disciplinary" | "other" | "joined" | "left" | "salary";
+                                onDate: string;
+                                title: string;
+                                details: string | null;
+                                orderRef: string | null;
+                                /** @enum {string} */
+                                source: "entry" | "staff" | "payroll";
+                                writtenBy: string | null;
+                                writtenAt: string | null;
+                                struck: {
+                                    by: string | null;
+                                    at: string;
+                                    reason: string;
+                                } | null;
+                            }[];
+                            canWrite: boolean;
+                            canWriteDisciplinary: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/service-book/staff/{id}/entries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Write a line in the book */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        kind: "post" | "qualification" | "training" | "award" | "disciplinary" | "other";
+                        onDate: string;
+                        title: string;
+                        details?: string | null;
+                        orderRef?: string | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/service-book/entries/{id}/strike": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Strike out a wrong line with a reason */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        reason: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            ok: true;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/income-expense": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Income vs expense by month, cash basis */
+        get: {
+            parameters: {
+                query: {
+                    from: string;
+                    to: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            from: string;
+                            to: string;
+                            sources: {
+                                fees: boolean;
+                                expenses: boolean;
+                                payroll: boolean;
+                            };
+                            months: {
+                                month: string;
+                                income: {
+                                    feesPaise: number;
+                                    cancelledPaise: number;
+                                    netPaise: number;
+                                };
+                                expense: {
+                                    byCategory: {
+                                        name: string;
+                                        paise: number;
+                                    }[];
+                                    expensesPaise: number;
+                                    salariesPaise: number;
+                                    employerPaise: number;
+                                    feeRefundsPaise: number;
+                                    totalPaise: number;
+                                };
+                                netPaise: number;
+                            }[];
+                            totals: {
+                                income: {
+                                    feesPaise: number;
+                                    cancelledPaise: number;
+                                    netPaise: number;
+                                };
+                                expense: {
+                                    byCategory: {
+                                        name: string;
+                                        paise: number;
+                                    }[];
+                                    expensesPaise: number;
+                                    salariesPaise: number;
+                                    employerPaise: number;
+                                    feeRefundsPaise: number;
+                                    totalPaise: number;
+                                };
+                                netPaise: number;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/income-expense.csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Income vs expense as CSV */
+        get: {
+            parameters: {
+                query: {
+                    from: string;
+                    to: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/saved": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My saved reports */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                /** @enum {string} */
+                                kind: "income-expense";
+                                filters: {
+                                    from: string;
+                                    to: string;
+                                };
+                                createdAt: string;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Save a report with its filters */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        name: string;
+                        /** @enum {string} */
+                        kind: "income-expense";
+                        filters: {
+                            from: string;
+                            to: string;
+                        };
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/saved/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove one of my saved reports */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            ok: true;
+                        };
+                    };
+                };
+            };
+        };
         options?: never;
         head?: never;
         patch?: never;

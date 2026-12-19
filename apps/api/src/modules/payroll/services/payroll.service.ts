@@ -37,7 +37,7 @@ const taken = (e: unknown) =>
 const plain = (ls: LineRow[]) =>
   ls.map(({ headId, amountPaise, percentBp }) => ({ headId, amountPaise, percentBp }));
 
-function lineViews(rows: LineRow[]) {
+export function lineViews(rows: LineRow[]) {
   return payTotals(
     rows.map((l): Omit<PayLine, 'valuePaise'> => ({
       headId: l.headId,
@@ -168,6 +168,22 @@ export function payrollService(ctx: PlatformContext) {
   ) => lineViews(lines.map((l) => ({ ...l, head: heads.get(l.headId)! })));
 
   return {
+    /** For the monthly run: active staff, each one's salary in effect, the school's PF / ESI / PT. */
+    async forMonth(month: string) {
+      const staff = await listActiveStaff(db);
+      const cards = await staffCards(
+        db,
+        staff.map((x) => x.id),
+      );
+      const rows = await repo.inEffect(
+        db,
+        staff.map((x) => x.id),
+        monthDate(month),
+      );
+      const views = new Map((await salaryViews(rows)).map((v) => [v.staffId, v]));
+      return { staff, cards, views, statutory: await statutory() };
+    },
+
     // ---------- setup ----------
     async setup(who: Principal): Promise<PaySetup> {
       await ensureBasic();

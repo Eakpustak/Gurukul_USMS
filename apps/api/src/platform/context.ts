@@ -1,5 +1,5 @@
 import type { ModuleManifest } from '@usms/module-kit';
-import type { Scope } from '@usms/shared';
+import type { Scope, TwoStepState } from '@usms/shared';
 import type { Config } from './config/index.js';
 import type { Db, Prisma } from './db/index.js';
 import type { ModuleRegistry } from './registry/registry.js';
@@ -12,9 +12,11 @@ import type { Search } from './search.js';
 import type { Imports } from './imports.js';
 import type { Files } from '../modules/core-files/index.js';
 import type { SchoolHint, Schools } from './schools.js';
+import type { PersonalData } from './personal-data.js';
 import type { SetupGuide } from './setup.js';
 import type { Services } from './services.js';
 import type { Secrets } from './secrets.js';
+import type { BillingAccess } from './billing-access.js';
 import type { Messaging } from './messaging.js';
 
 export type Tx = Prisma.TransactionClient;
@@ -33,6 +35,7 @@ export interface Principal {
   theme: 'dark' | 'light' | 'system';
   locale: string;
   mustChangePassword: boolean;
+  twoStep: TwoStepState;
 }
 
 export interface AuditInput {
@@ -82,10 +85,14 @@ export interface PlatformContext {
   secrets: Secrets;
   /** Setup guide steps for new schools; modules register in their routes. */
   setup: SetupGuide;
+  /** What each module holds about a child: data copies and erasure (privacy.md). */
+  personalData: PersonalData;
   /** Email / SMS / Google settings from the platform console, per school (ADR-025). */
   services: Services;
   /** Messages on EakPustak's account: plans, credits, usage (platform tables). */
   messaging: Messaging;
+  /** What unpaid EakPustak invoices stop in a school (ADR-026 (13)–(17)). */
+  billing: BillingAccess;
 }
 
 export type Manifest = ModuleManifest<PlatformContext>;
@@ -95,5 +102,12 @@ declare module 'fastify' {
     principal?: Principal;
     /** Set by the tenant hook in app.ts. */
     schoolHint?: SchoolHint;
+  }
+  interface FastifyContextConfig {
+    /**
+     * A write that still works while its module is view only (ADR-026 (13)): money already on its
+     * way, a gateway's report, a read receipt. Nothing else.
+     */
+    worksReadOnly?: boolean;
   }
 }

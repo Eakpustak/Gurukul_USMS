@@ -12,6 +12,7 @@ export default defineModule<PlatformContext>({
   group: 'campus',
   icon: 'heart-pulse',
   defaultEnabled: false,
+  staysWritable: true,
   dependsOn: ['students', 'academics', 'core.settings', 'core.rbac', 'core.notifications'],
   pages: 3,
   permissions: [

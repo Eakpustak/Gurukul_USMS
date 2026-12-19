@@ -2,6 +2,9 @@ import type { AuditQuery } from '@usms/shared';
 import type { Db, Prisma } from '../../../platform/db/index.js';
 import type { Tx } from '../../../platform/context.js';
 
+/** Downloads that show sealed details in full, logged like a view. */
+const SENSITIVE_DOWNLOADS = ['payroll.run.bank_file'];
+
 export const auditRepo = {
   insert(tx: Tx, data: Prisma.AuditLogUncheckedCreateInput) {
     return tx.auditLog.create({ data });
@@ -13,6 +16,9 @@ export const auditRepo = {
       ...(q.actorId ? { actorId: q.actorId } : {}),
       ...(q.entity ? { entity: q.entity } : {}),
       ...(q.action ? { action: { startsWith: q.action } } : {}),
+      ...(q.opened
+        ? { OR: [{ action: { endsWith: '.view' } }, { action: { in: SENSITIVE_DOWNLOADS } }] }
+        : {}),
       ...(q.from || q.to
         ? {
             at: {

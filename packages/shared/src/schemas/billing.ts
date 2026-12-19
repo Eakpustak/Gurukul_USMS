@@ -421,7 +421,14 @@ export const InvoiceSchema = z.object({
   issuedOn: z.string(),
   /** yearly: the count date; messaging: the first day of the month billed. */
   countDate: z.string(),
+  /** 30 days from the invoice date; printed on the invoice. */
   dueOn: z.string(),
+  /** The last day to pay: dueOn, or the later day an operator gave. */
+  payBy: z.string(),
+  /** Money is owed and payBy has passed. */
+  overdue: z.boolean(),
+  /** The extension in force, if any. */
+  extension: z.object({ reason: z.string(), createdAt: z.string() }).nullable(),
   students: z.number().int(),
   supplier: z.object({
     legalName: z.string(),
@@ -480,6 +487,29 @@ export const InvoiceListSchema = z.object({
 });
 export const InvoiceListQuerySchema = z.object({ schoolId: z.uuid().optional() });
 export const InvoiceParamsSchema = z.object({ id: z.uuid() });
+
+/* ── Grace (ADR-026 (8), (13)–(17)) ── */
+
+/** An operator gives one invoice a later last day to pay; the due date gives it back. */
+export const InvoiceExtendSchema = z.object({
+  payBy: IsoDateSchema,
+  reason: z.string().trim().min(5, 'Say why, in a few words').max(300),
+});
+export type InvoiceExtend = z.input<typeof InvoiceExtendSchema>;
+
+/** What a school's admins see when an EakPustak invoice is nearly due or overdue. */
+export const BillingNoticeSchema = z.object({
+  invoices: z.array(
+    z.object({
+      number: z.string(),
+      kind: z.enum(INVOICE_KINDS),
+      payBy: z.string(),
+      balancePaise: z.number().int(),
+      overdue: z.boolean(),
+    }),
+  ),
+});
+export type BillingNotice = z.infer<typeof BillingNoticeSchema>;
 
 /* ── Payments recorded by hand (ADR-026 (9)–(12)) ── */
 

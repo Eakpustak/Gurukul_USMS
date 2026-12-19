@@ -65,6 +65,14 @@ Push to `main` → `ci.yml` → build multi-arch images to `ghcr.io/<owner>/usms
 | Config/secrets                                                                                                                  | Secret manager + offline copy                                                 | On change                              | —                     |
 | **Restore drill every term** (restore to scratch DB, run smoke test, record time). RPO ≤ 24 h (target 1 h with WAL), RTO ≤ 4 h. |
 
+**Set up (`deploy/backup.sh`, once per server).** Install `gpg` and `rclone`, configure an rclone remote, then create `/opt/usms/backup.env` (`chmod 600`) with `BACKUP_PASSPHRASE_FILE`, `BACKUP_REMOTE` and optionally `BACKUP_HEARTBEAT_URL`. Keep the passphrase in a second place: without it no backup opens. Add the cron line from the top of the script. Each night it pipes the database dump and the uploaded files straight into AES-256 encryption (nothing readable touches the disk), checks them, keeps 30 nights and 12 months, and copies them off the server. Without `BACKUP_REMOTE` it warns, because a backup on the same server doesn't survive losing the server.
+
+**Restore drill (`deploy/restore-drill.sh`, every term).** Opens the newest backup in a throwaway Postgres with no network, checks the checksum, schools, logins, migrations and row-level security, and that the files archive holds every file the database lists. The live system isn't touched.
+
+| Drill date                  | Backup | Time taken | Result | By  |
+| --------------------------- | ------ | ---------- | ------ | --- |
+| _not run on the server yet_ |        |            |        |     |
+
 ## 7. Monitoring & alerts
 
 - Uptime ping on `/ready` (+ status page), CPU/RAM/disk alerts, Postgres connections/slow queries, queue depth, 5xx rate, payment webhook failures, backup success heartbeat.
@@ -83,6 +91,8 @@ Push to `main` → `ci.yml` → build multi-arch images to `ghcr.io/<owner>/usms
 ## 9. Capacity (v1 estimate)
 
 1 VM: 4 vCPU / 8 GB RAM / 100 GB SSD handles ~5k students comfortably. Postgres tuned (`shared_buffers` 2 GB, `pg_stat_statements` on). Scale path: separate worker container → managed Postgres → read replica for reports.
+
+**Load test:** `LOAD_EMAIL=… LOAD_PASSWORD=… pnpm load:test --url <staging> --school <slug> --users 500 --seconds 60`. It only reads, and passes when p95 ≤ 300 ms and under 1 % of requests fail. Use staging with made-up data, from another machine, with `API_RATE_LIMIT_PER_MIN` raised there (every virtual user shares one address). Not run on staging yet.
 
 ## 10. Cost levers
 

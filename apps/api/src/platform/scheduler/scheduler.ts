@@ -1,6 +1,7 @@
 import type { FastifyBaseLogger } from 'fastify';
 import type { Db } from '../db/index.js';
 import type { ModuleRegistry } from '../registry/registry.js';
+import type { BillingAccess } from '../billing-access.js';
 import { allSchools } from '../schools.js';
 import { tenant } from '../tenant.js';
 
@@ -10,6 +11,8 @@ interface DailyJob {
   /** Not before this hour of the IST day. */
   hourIst: number;
   run: (log?: FastifyBaseLogger) => Promise<void>;
+  /** Runs even while the module is view only: erasure the law requires. */
+  evenReadOnly: boolean;
 }
 
 const istParts = (d: Date) => {
@@ -39,12 +42,19 @@ export class Scheduler {
   constructor(
     private db: Db,
     private registry: ModuleRegistry,
+    private billing: BillingAccess,
   ) {}
 
   /** Register a job that runs once a day per school, after `hourIst` (default 09:00 IST). */
-  daily(name: string, moduleKey: string, run: DailyJob['run'], hourIst = 9) {
+  daily(
+    name: string,
+    moduleKey: string,
+    run: DailyJob['run'],
+    hourIst = 9,
+    { evenReadOnly = false } = {},
+  ) {
     if (this.jobs.some((j) => j.name === name)) return;
-    this.jobs.push({ name, moduleKey, hourIst, run });
+    this.jobs.push({ name, moduleKey, hourIst, run, evenReadOnly });
   }
 
   private platformJobs: Array<{ name: string; run: (now: Date) => Promise<unknown> }> = [];
@@ -70,6 +80,8 @@ export class Scheduler {
       for (const job of due) {
         await tenant.run(school.id, async () => {
           if (!this.registry.isEnabled(job.moduleKey)) return;
+          // Not claimed, so it runs the same day if the school pays.
+          if (!job.evenReadOnly && this.billing.isReadOnly(job.moduleKey, now)) return;
           let runId: string;
           try {
             runId = (

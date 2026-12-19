@@ -123,6 +123,8 @@ export const LoginSchema = z.object({
   status: z.enum(['active', 'disabled']),
   lastLoginAt: z.string().nullable(),
   mustChangePassword: z.boolean(),
+  /** Their authenticator app is set up (ADR-027). */
+  twoStep: z.boolean(),
   roles: z.array(z.object({ key: z.string(), name: z.string() })),
 });
 

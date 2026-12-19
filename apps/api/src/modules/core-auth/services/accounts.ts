@@ -126,6 +126,18 @@ export const accounts = {
     await authRepo.revokeUserSessions(tx, userId);
   },
 
+  /**
+   * A parent's data is being erased: name, mobile, email and password go and the login closes.
+   * Someone with any other role at the school (a teacher who is a parent) keeps their login.
+   */
+  async eraseParentLogin(tx: Tx, userId: string) {
+    const info = await authRepo.loginInfo(tx, userId);
+    if (!info || info.roles.some((r) => r.role.key !== 'parent')) return false;
+    await authRepo.eraseUser(tx, userId);
+    await authRepo.revokeUserSessions(tx, userId);
+    return true;
+  },
+
   /** Login status per user id (missing ids are left out). */
   statuses(db: Db | Tx, userIds: string[]) {
     return authRepo.statuses(db, userIds);

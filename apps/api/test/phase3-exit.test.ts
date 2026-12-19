@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { todayIst } from '@usms/shared';
+import { totpCode } from '../src/platform/auth/totp.js';
 import { smsOutbox } from '../src/modules/core-auth/index.js';
 import { fakeRazorpay } from './fakes/razorpay.js';
 import {
@@ -8,6 +9,7 @@ import {
   createTestApp,
   createUser,
   login,
+  PASSWORD,
   resetSchoolData,
   setModule,
   TEST_SCHOOL,
@@ -25,6 +27,8 @@ import {
 let t: TestApp;
 const users = {} as Record<'admin' | 'principal' | 'acc' | 'office', { email: string }>;
 const tok = {} as Record<'admin' | 'principal' | 'acc' | 'office', string>;
+/** Authenticator secrets of the roles that need two-step sign-in. */
+const secrets: Partial<Record<keyof typeof users, string>> = {};
 let yearId: string;
 const kids: string[] = [];
 const PHONES = (i: number) => `98700${String(10000 + i)}`;
@@ -68,13 +72,27 @@ const T1 = TUITION + LAB;
 const api = (method: 'GET' | 'POST' | 'PUT', url: string, token?: string, payload?: object) =>
   t.app.inject({ method, url: `/api/v1${url}`, headers: token ? bearer(token) : {}, payload });
 
+async function signIn(k: keyof typeof users): Promise<string> {
+  const secret = secrets[k];
+  if (!secret) return (await login(t.app, users[k].email)).token;
+  const first = await api('POST', '/auth/login', undefined, {
+    email: users[k].email,
+    password: PASSWORD,
+  });
+  const second = await api('POST', '/auth/two-step', undefined, {
+    challenge: first.json().challenge,
+    code: totpCode(secret, Math.floor(Date.now() / 30_000)),
+  });
+  expect(second.statusCode, second.body).toBe(200);
+  return second.json().accessToken;
+}
+
 /** Morning of a school day (IST); the last day runs on the real clock. */
 async function goTo(i: number) {
   if (i === DAYS - 1) vi.useRealTimers();
   else vi.setSystemTime(new Date(`${day(i)}T10:00:00+05:30`));
   // Access tokens last 15 minutes: everyone signs in again each day.
-  for (const k of Object.keys(users) as Array<keyof typeof users>)
-    tok[k] = (await login(t.app, users[k].email)).token;
+  for (const k of Object.keys(users) as Array<keyof typeof users>) tok[k] = await signIn(k);
 }
 
 async function parentLogin(phone: string) {
@@ -183,6 +201,14 @@ beforeAll(async () => {
   ] as const) {
     users[k] = await createUser(t.db, role);
     tok[k] = (await login(t.app, users[k].email)).token;
+    // The month outlasts the 14 days these roles have to set up two-step sign-in (ADR-027).
+    if (role === 'admin_staff') continue;
+    const { secret } = (await api('POST', '/me/two-step/setup', tok[k])).json();
+    secrets[k] = secret;
+    const on = await api('POST', '/me/two-step/enable', tok[k], {
+      code: totpCode(secret, Math.floor(Date.now() / 30_000)),
+    });
+    expect(on.statusCode, on.body).toBe(200);
   }
 
   const start = addDays(TODAY, -120);

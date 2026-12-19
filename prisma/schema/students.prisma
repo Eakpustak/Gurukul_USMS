@@ -34,6 +34,8 @@ model Student {
   status         String    @default("active")
   admittedOn     DateTime  @map("admitted_on") @db.Date
   leftOn         DateTime? @map("left_on") @db.Date
+  /// Photo, documents and contacts erased at a parent's request (privacy.md).
+  erasedAt       DateTime? @map("erased_at") @db.Timestamptz
   /// Current photo (core.files).
   photoFileId    String?   @unique @map("photo_file_id") @db.Uuid
   createdBy      String?   @map("created_by") @db.Uuid

@@ -34,8 +34,10 @@ import { createPrincipalLoader } from './modules/core-rbac/index.js';
 import { schoolHint, Schools } from './platform/schools.js';
 import { tenant } from './platform/tenant.js';
 import { createSecrets } from './platform/secrets.js';
+import { PersonalData } from './platform/personal-data.js';
 import { SetupGuide } from './platform/setup.js';
 import { Services } from './platform/services.js';
+import { BillingAccess } from './platform/billing-access.js';
 import { Messaging } from './platform/messaging.js';
 import { platformAdminRoutes } from './platform-admin/routes.js';
 import { raiseDueInvoices, raiseUsageInvoices } from './platform-admin/invoices.js';
@@ -76,7 +78,13 @@ export async function buildApp({
     methods: ['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE'],
   });
   await app.register(cookie);
-  await app.register(rateLimit, { global: false });
+  await app.register(rateLimit, {
+    global: true,
+    max: config.API_RATE_LIMIT_PER_MIN,
+    timeWindow: '1 minute',
+    // Health checks must answer even when an address is over its limit.
+    allowList: (req) => req.url === '/health' || req.url === '/ready',
+  });
   app.addHook('onSend', async (req, reply) => {
     reply.header('x-request-id', req.id);
   });
@@ -112,14 +120,17 @@ export async function buildApp({
   registerErrorHandling(app);
 
   const registry = new ModuleRegistry(manifests, db);
+  const secrets = createSecrets(config);
+  const billing = new BillingAccess(db, registry);
   const jwt = createJwt(config.JWT_SECRET, config.ACCESS_TOKEN_TTL_SEC);
   const guards = createGuards({
     jwt,
     registry,
     schools,
+    billing,
+    secrets,
     loadPrincipal: createPrincipalLoader(db, registry),
   });
-  const secrets = createSecrets(config);
   const ctx: PlatformContext = {
     instanceId: randomUUID(),
     config,
@@ -127,7 +138,7 @@ export async function buildApp({
     registry,
     audit: createAuditWriter(),
     events: new EventBus(db, registry),
-    scheduler: new Scheduler(db, registry),
+    scheduler: new Scheduler(db, registry, billing),
     sse: new SseHub(),
     guards,
     scopes: new Scopes(),
@@ -137,8 +148,10 @@ export async function buildApp({
     schools,
     secrets,
     setup: new SetupGuide(registry),
+    personalData: new PersonalData(),
     services: new Services(db, secrets),
     messaging: new Messaging(db),
+    billing,
   };
   ctx.files = createFiles(ctx);
 
@@ -151,6 +164,7 @@ export async function buildApp({
   ctx.scheduler.everyTick('platform.billing.raise-usage-invoices', (now) =>
     raiseUsageInvoices(ctx, now),
   );
+  ctx.scheduler.everyTick('platform.billing.access', () => billing.reload());
 
   // Every module's routes are always mounted; non-core ones are wrapped with requireModule
   // so a disabled module answers 403 MODULE_DISABLED (MODULES.md §3, defence in depth).
@@ -160,7 +174,10 @@ export async function buildApp({
     const routes = m.routes;
     await app.register(
       async (scope) => {
-        if (!m.locked) scope.addHook('preValidation', guards.requireModule(m.key));
+        if (!m.locked) {
+          scope.addHook('preValidation', guards.requireModule(m.key));
+          scope.addHook('preValidation', guards.requireWritable(m.key));
+        }
         await routes(scope, ctx);
       },
       { prefix: m.prefix ?? `/api/v1/${m.key}` },

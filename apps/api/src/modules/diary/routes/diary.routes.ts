@@ -19,12 +19,14 @@ import { z } from 'zod';
 import type { PlatformContext } from '../../../platform/context.js';
 import { auditMeta } from '../../../platform/http/meta.js';
 import { diaryService } from '../services/diary.service.js';
+import { diaryPersonalData } from '../repo/personal-data.js';
 
 const P = DIARY_PERMISSIONS;
 const tags = ['diary'];
 
 export async function diaryRoutes(app: FastifyInstance, ctx: PlatformContext) {
   const r = app.withTypeProvider<ZodTypeProvider>();
+  ctx.personalData.register(diaryPersonalData);
   const svc = diaryService(ctx);
   const guard = (permission: string) => ({
     onRequest: [ctx.guards.authenticate],

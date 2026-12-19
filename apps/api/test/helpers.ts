@@ -39,6 +39,7 @@ export async function createTestApp(manifests?: Manifest[]): Promise<TestApp> {
     DATABASE_URL: process.env.TEST_DATABASE_URL,
     CORS_ORIGINS: ORIGIN,
     AUTH_RATE_LIMIT_PER_MIN: '10000',
+    API_RATE_LIMIT_PER_MIN: '1000000',
     // Uploads go to a throwaway folder per test run.
     FILES_DIR: join(tmpdir(), `usms-test-files-${process.pid}`),
     // Sign-in codes are kept in memory for tests to read (smsOutbox).
@@ -149,6 +150,19 @@ export async function resetSchoolData(db: Db) {
   // school allowing parent passwords (then parent access hands out a temporary password).
   await db.notification.deleteMany();
   await db.authSettings.deleteMany();
+  await db.savedReport.deleteMany();
+  await db.privacyRequest.deleteMany();
+  await db.privacyConsent.deleteMany();
+  await db.privacyNotice.deleteMany();
+  await db.serviceBookEntry.deleteMany();
+  await db.staffAttendanceMark.deleteMany();
+  await db.expense.deleteMany();
+  await db.expenseCategory.deleteMany();
+  await db.expenseSettings.deleteMany();
+  await db.payRunLine.deleteMany();
+  await db.payBankAccount.deleteMany();
+  await db.payRun.deleteMany();
+  await db.paySettings.deleteMany();
   await db.paySalaryLine.deleteMany();
   await db.paySalary.deleteMany();
   await db.payTemplateLine.deleteMany();

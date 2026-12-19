@@ -84,7 +84,7 @@ jobs:
 
           # Ship the compose file and scripts so the server always matches this commit.
           ssh "${ssh_opts[@]}" "$OCI_USER@$OCI_HOST" "mkdir -p '$OCI_APP_DIR'"
-          scp "${ssh_opts[@]}" docker-compose.prod.yml deploy/deploy.sh deploy/rollback.sh "$OCI_USER@$OCI_HOST:$OCI_APP_DIR/"
+          scp "${ssh_opts[@]}" docker-compose.prod.yml deploy/deploy.sh deploy/rollback.sh deploy/backup.sh deploy/restore-drill.sh "$OCI_USER@$OCI_HOST:$OCI_APP_DIR/"
 
           # The pull token travels over stdin, never on a command line.
           printf '%s\n' "$GHCR_TOKEN" | ssh "${ssh_opts[@]}" "$OCI_USER@$OCI_HOST" \

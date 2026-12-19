@@ -11,12 +11,13 @@ import {
   type StaffDetail,
   type StaffListQuerySchema,
   type StaffPatchSchema,
+  type ConfirmSelf,
 } from '@usms/shared';
 import type { z } from 'zod';
-import type { AuditRequestMeta, PlatformContext } from '../../../platform/context.js';
-import { errors } from '../../../platform/errors/index.js';
+import type { AuditRequestMeta, PlatformContext, Principal } from '../../../platform/context.js';
+import { AppError, errors } from '../../../platform/errors/index.js';
 import { getSectionPlacement, sectionSubjects } from '../../academics/index.js';
-import { accounts } from '../../core-auth/index.js';
+import { accounts, createTwoStep } from '../../core-auth/index.js';
 import { assignableRoles, setUserRoles } from '../../core-rbac/index.js';
 import { resolveAcademicYear } from '../../core-settings/index.js';
 import { staffRepo } from '../repo/staff.repo.js';
@@ -58,6 +59,7 @@ export function nextCode(latest: string | null, count: number): string {
 }
 
 export function staffService(ctx: PlatformContext) {
+  const twoStep = createTwoStep(ctx);
   const changed = () => ctx.sse.broadcast('staff.changed', {});
 
   const toDetail = async (r: DetailRow): Promise<StaffDetail> => {
@@ -85,6 +87,7 @@ export function staffService(ctx: PlatformContext) {
             status: login.status,
             lastLoginAt: login.lastLoginAt?.toISOString() ?? null,
             mustChangePassword: login.mustChangePassword,
+            twoStep: login.totpEnabled,
             roles: login.roles.map((x) => x.role),
           }
         : null,
@@ -346,6 +349,34 @@ export function staffService(ctx: PlatformContext) {
       });
       changed();
       return { temporaryPassword: issued, staff: await detailOrFail(id) };
+    },
+
+    /**
+     * Lost phone (ADR-027): a Super Admin confirms who they are and takes the person's
+     * authenticator off. A Super Admin's own is reset by EakPustak, never by a colleague.
+     */
+    async resetTwoStep(id: string, who: Principal, proof: ConfirmSelf, meta: AuditRequestMeta) {
+      if (!who.roles.includes('super_admin'))
+        throw new AppError('FORBIDDEN', 403, 'Only a Super Admin can do this.', {
+          required: 'super_admin',
+        });
+      const s = await staffOrFail(id);
+      if (!s.userId) throw errors.conflict('They have no login.');
+      const login = await ctx.db.$transaction((tx) => accounts.loginInfo(tx, s.userId!));
+      if (login?.roles.some((r) => r.role.key === 'super_admin'))
+        throw errors.conflict('EakPustak resets two-step sign-in for a Super Admin. Contact them.');
+      if (!login?.totpEnabled) throw errors.conflict('Their two-step sign-in isn’t on.');
+      await twoStep.confirm(who.userId, proof);
+      await ctx.db.$transaction(async (tx) => {
+        await twoStep.reset(tx, s.userId!);
+        await ctx.audit.record(tx, meta, {
+          action: 'staff.access.two-step-reset',
+          entity: 'staff',
+          entityId: id,
+        });
+      });
+      changed();
+      return detailOrFail(id);
     },
 
     async revokeAccess(id: string, meta: AuditRequestMeta) {

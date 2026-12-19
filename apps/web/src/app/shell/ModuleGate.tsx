@@ -1,4 +1,5 @@
 import { lazy, Suspense, useMemo } from 'react';
+import { Eye } from 'lucide-react';
 import { Skeleton } from '@usms/ui';
 import { useBootstrap, useCan } from '../../lib/bootstrap';
 import type { ClientRoute } from '../module-kit';
@@ -24,9 +25,21 @@ export function ModuleGate({ moduleKey, route }: { moduleKey: string; route: Cli
   if (!mod?.enabled) return <ModuleOffPage name={mod?.name ?? moduleKey} />;
   if (!can) return <NoAccessPage />;
   return (
-    <Suspense fallback={<PageSkeleton />}>
-      <Comp />
-    </Suspense>
+    <>
+      {mod.readOnly ? (
+        <p
+          role="status"
+          className="mb-4 flex items-center gap-2 rounded-[var(--radius-input)] border border-border bg-surface-2 px-3 py-2 text-sm text-muted print:hidden"
+        >
+          <Eye className="size-4 shrink-0" aria-hidden />
+          {mod.name} is view only right now. You can look, print and download, but changes aren't
+          saved.
+        </p>
+      ) : null}
+      <Suspense fallback={<PageSkeleton />}>
+        <Comp />
+      </Suspense>
+    </>
   );
 }
 

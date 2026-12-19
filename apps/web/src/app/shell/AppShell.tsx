@@ -3,18 +3,20 @@ import { Menu } from 'lucide-react';
 import { Dialog as RDialog } from 'radix-ui';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { cn, Dialog, DialogContent, ErrorState, Kbd } from '@usms/ui';
-import { useAuth } from '../../lib/auth';
+import { TWO_STEP_SKIP, useAuth } from '../../lib/auth';
 import { useBootstrap, hasPermission } from '../../lib/bootstrap';
 import { iconFor } from '../../lib/icons';
 import { useLiveUpdates } from '../../lib/stream';
 import { ApiError } from '../../lib/api';
 import { clientModules } from '../../modules/_registry.gen';
 import { adminNav, coreNav, moduleNav, type NavEntry } from './nav';
+import { BillingBanner } from './BillingBanner';
 import { Sidebar } from './Sidebar';
 import { TopBar } from './TopBar';
 import { CommandPalette } from './CommandPalette';
 import { useShortcuts } from './useShortcuts';
 import { PageSkeleton } from './ModuleGate';
+import { TwoStepScreen } from './TwoStepSetup';
 import { SetPasswordScreen } from './SetPasswordScreen';
 
 const COLLAPSE_KEY = 'usms.sidebar.collapsed';
@@ -50,8 +52,30 @@ export function AppShell() {
   const schoolName = boot.data?.settings.school.name ?? 'EakPustak Gurukul';
   const shownUser = boot.data?.user ?? user;
 
+  // Kept in state, not read from the user, so a refetch can't close it over unsaved codes.
+  const [askTwoStep, setAskTwoStep] = useState<string | null>(null);
+  const dueAt = shownUser?.mustChangePassword ? null : (shownUser?.twoStep.dueAt ?? null);
+  useEffect(() => {
+    if (dueAt && sessionStorage.getItem(TWO_STEP_SKIP) !== 'yes') setAskTwoStep(dueAt);
+  }, [dueAt]);
+  const skipTwoStep = useCallback(() => {
+    sessionStorage.setItem(TWO_STEP_SKIP, 'yes');
+    setAskTwoStep(null);
+  }, []);
+
   if (shownUser?.mustChangePassword) {
     return <SetPasswordScreen name={shownUser.name} onSignOut={() => void signOut()} />;
+  }
+
+  if (shownUser && askTwoStep) {
+    return (
+      <TwoStepScreen
+        dueAt={askTwoStep}
+        onDone={() => setAskTwoStep(null)}
+        onSkip={skipTwoStep}
+        onSignOut={() => void signOut()}
+      />
+    );
   }
 
   return (
@@ -121,7 +145,10 @@ export function AppShell() {
               onRetry={() => void boot.refetch()}
             />
           ) : (
-            <Outlet />
+            <>
+              <BillingBanner />
+              <Outlet />
+            </>
           )}
         </main>
       </div>

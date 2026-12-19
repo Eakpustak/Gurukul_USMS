@@ -252,6 +252,30 @@ Consequences:
 
 **Messaging usage invoices (communication slice 5, 2026-12-11):** a second kind of invoice in the same series and payments flow: `kind` = messaging, one per school per month billed, raised from the 2nd for the month before with its own SAC (`messaging_sac`); see `docs/modules/communication.md §13` (26)–(30). The unique key is now (school, kind, count date).
 
-**Slices:** 1 catalogue and plans (done). 2 invoice details: supplier settings and bill-to (done). 3 count and invoice on the count date (done). 4 payments recorded by hand (done: `platform_billing_payments`, kept after purge; a trigger refuses deletes and changes to amount, mode, date or invoice, and a void payment can't change; recording locks the invoice row, so pending cheques count against what can still be paid). 5 grace and read-only.
+**Grace rules (product owner, 2026-12-19):**
 
-**Consequences:** Plans change nothing for a school yet. Module on/off stays with the school (`core.modules`) until the read-only rule arrives.
+13. **View only means nothing changes.** Once a yearly invoice is past its last day, everyone in the school can still view, print and download in the modules it pays for, but nobody can add or change anything, staff or parents. Money already on its way still lands: gateway webhooks and the confirmation of a checkout the parent has finished. Erasure required by law still runs; other daily jobs of those modules (fee reminders, overdue books) wait.
+14. **Child safety never stops.** Attendance, health, visitors and hostel are never view only, whatever is owed. Core modules aren't either.
+15. **Paid means in full and cleared.** The modules open when the balance is zero, counting TDS. A cheque counts once it clears. For part payments or a cheque on its way, the operator gives the school more time.
+16. **More time, with a reason.** An operator can set a later last day on one invoice (up to a year after the due date), or put the due date back. The invoice itself never changes; each date is kept with its reason (`platform_billing_extensions`, append-only), and the newest is in force.
+17. **A messaging invoice stops messages, not modules.** While a monthly messaging invoice is past its last day, the school can't send new SMS or email billed on EakPustak's account. Messages already queued go out, credits already bought still work, and so do the school's own accounts and in-app notices.
+
+**How it works (slice 5, 2026-12-19):** `platform/billing-access.ts` keeps each school's unpaid invoices and paid modules in memory. It reloads at boot, on every scheduler tick, and as soon as a payment, extension or plan is saved in the console (other instances by NOTIFY). Which modules a school pays for comes from its **current plan**: the package and add-ons priced above ₹0, minus free modules. So taking a school off billing also opens its modules. One guard (`requireWritable`, mounted beside `requireModule`) refuses every write with `403 MODULE_READ_ONLY`; a route that must keep working says so with `config.worksReadOnly`, and a safety module with `staysWritable` in its manifest. The guard covers the module the person is working in: a module that isn't view only can still record its own side effects in one that is, such as a late book's fine in fees. Data tools checks the module it imports into. The message to the person says only that the module is view only; whoever manages modules sees the invoice, the amount and the date in a banner, from a week before the last day.
+
+**Slices:** 1 catalogue and plans (done). 2 invoice details: supplier settings and bill-to (done). 3 count and invoice on the count date (done). 4 payments recorded by hand (done: `platform_billing_payments`, kept after purge; a trigger refuses deletes and changes to amount, mode, date or invoice, and a void payment can't change; recording locks the invoice row, so pending cheques count against what can still be paid). 5 grace and view only (done).
+
+**Consequences:** A plan never switches a module on or off: that stays with the school (`core.modules`). An unpaid invoice only makes paid modules view only.
+
+### ADR-027 — Two-step sign-in for school staff (Accepted, 2026-12-19)
+
+**Context:** ADR-012 asked for TOTP on privileged roles. These roles can change a school's money and records, and schools share passwords more than they should.
+
+**Rules (product owner, 2026-12-19):**
+
+1. **Who.** Super Admin, Principal and Accountant need it. Any other staff member may turn it on. Parents aren't offered it.
+2. **14 days, then required.** People in those roles are asked at every sign-in and can put it off for 14 days. After that nothing else works until it is set up. Someone new to one of these roles gets the same 14 days.
+3. **Lost phone.** A Super Admin resets a staff member's after re-entering their own password. A Super Admin's own is reset by an EakPustak operator in the console, never by a colleague. Both are audited.
+
+**How it works:** the 14 days start with the person's first session after this shipped, or after they get the role (`users.two_step_due_at`, never moved by signing in again). After the password, Google or a texted code, `/auth/login`, `/auth/google` and `/auth/otp/verify` answer with a 5-minute challenge instead of a session when the person uses an app; `POST /auth/two-step` takes the challenge and a code. The challenge has its own JWT audience, so it opens nothing by itself. Each app code works once (`totp_last_step`, updated only forwards) and so does each of ten recovery codes. Turning it on signs out other devices. Once the date is past, `guards.authenticate` answers `403 TWO_STEP_REQUIRED` for everything except `/me`, the password and the set-up routes. After a reset there is no second 14 days for roles that need it: they set it up at the next sign-in. A Super Admin who signs in with Google and has no password confirms with their own authenticator code.
+
+**Consequences:** Production needs `SECRETS_KEY`; without it a secret can't be stored, so the rule waits instead of locking a school out. The console's reset has a "They lost their phone" tick, so a forgotten password alone doesn't take the authenticator off.

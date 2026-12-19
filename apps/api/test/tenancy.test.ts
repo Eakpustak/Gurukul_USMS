@@ -260,6 +260,7 @@ describe('tenancy — schema contract', () => {
     'platform_billing_settings',
     'platform_billing_invoices',
     'platform_billing_payments',
+    'platform_billing_extensions',
     'platform_messaging_plans',
     'platform_messaging_credits',
     'platform_messaging_usage',

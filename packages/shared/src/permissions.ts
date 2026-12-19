@@ -81,6 +81,11 @@ import { HEALTH_PERMISSIONS } from './schemas/health.js';
 import { HOSTEL_PERMISSIONS } from './schemas/hostel.js';
 import { INVENTORY_PERMISSIONS } from './schemas/inventory.js';
 import { PAYROLL_PERMISSIONS } from './schemas/payroll.js';
+import { PRIVACY_PERMISSIONS } from './schemas/privacy.js';
+import { EXPENSES_PERMISSIONS } from './schemas/expenses.js';
+import { STAFF_ATTENDANCE_PERMISSIONS } from './schemas/staff-attendance.js';
+import { SERVICE_BOOK_PERMISSIONS } from './schemas/service-book.js';
+import { REPORTS_PERMISSIONS } from './schemas/reports.js';
 
 const all = (permission: string) => ({ permission, scope: 'all' as const });
 const ownRecord = (permission: string) => ({ permission, scope: 'own-record' as const });
@@ -169,6 +174,21 @@ export const SYSTEM_ROLES: readonly SystemRoleSeed[] = [
       all(INVENTORY_PERMISSIONS.stockRead),
       all(INVENTORY_PERMISSIONS.writeOffApprove),
       all(PAYROLL_PERMISSIONS.salaryRead),
+      all(PAYROLL_PERMISSIONS.runApprove),
+      all(PRIVACY_PERMISSIONS.read),
+      all(PRIVACY_PERMISSIONS.record),
+      all(PRIVACY_PERMISSIONS.notice),
+      all(PRIVACY_PERMISSIONS.request),
+      all(PRIVACY_PERMISSIONS.decide),
+      all(EXPENSES_PERMISSIONS.read),
+      all(EXPENSES_PERMISSIONS.approve),
+      all(EXPENSES_PERMISSIONS.settingsManage),
+      all(STAFF_ATTENDANCE_PERMISSIONS.read),
+      all(STAFF_ATTENDANCE_PERMISSIONS.mark),
+      all(SERVICE_BOOK_PERMISSIONS.read),
+      all(SERVICE_BOOK_PERMISSIONS.write),
+      all(SERVICE_BOOK_PERMISSIONS.disciplinary),
+      all(REPORTS_PERMISSIONS.finance),
       all(INVENTORY_PERMISSIONS.assetRead),
       all(HOSTEL_PERMISSIONS.outingRead),
       all(HOSTEL_PERMISSIONS.outingApprove),
@@ -211,6 +231,8 @@ export const SYSTEM_ROLES: readonly SystemRoleSeed[] = [
       all(HEALTH_PERMISSIONS.visitRecord),
       all(STAFF_LEAVE_PERMISSIONS.read),
       all(STAFF_LEAVE_PERMISSIONS.apply),
+      ownRecord(PAYROLL_PERMISSIONS.payslipOwn),
+      ownRecord(SERVICE_BOOK_PERMISSIONS.own),
       all(STAFF_LEAVE_PERMISSIONS.approve),
       all(STAFF_LEAVE_PERMISSIONS.typeManage),
     ],
@@ -220,6 +242,13 @@ export const SYSTEM_ROLES: readonly SystemRoleSeed[] = [
     name: 'Admin Staff',
     description: 'Students, admissions, certificates, notices, events.',
     grants: [
+      all(PRIVACY_PERMISSIONS.read),
+      all(PRIVACY_PERMISSIONS.record),
+      all(PRIVACY_PERMISSIONS.request),
+      all(STAFF_ATTENDANCE_PERMISSIONS.read),
+      all(STAFF_ATTENDANCE_PERMISSIONS.mark),
+      all(SERVICE_BOOK_PERMISSIONS.read),
+      all(SERVICE_BOOK_PERMISSIONS.write),
       all(CORE_PERMISSIONS.moduleRead),
       all(CORE_PERMISSIONS.profileRead),
       all(CORE_PERMISSIONS.yearRead),
@@ -297,6 +326,8 @@ export const SYSTEM_ROLES: readonly SystemRoleSeed[] = [
       all(HEALTH_PERMISSIONS.alertRead),
       all(STAFF_LEAVE_PERMISSIONS.read),
       all(STAFF_LEAVE_PERMISSIONS.apply),
+      ownRecord(PAYROLL_PERMISSIONS.payslipOwn),
+      ownRecord(SERVICE_BOOK_PERMISSIONS.own),
       all(STAFF_LEAVE_PERMISSIONS.typeManage),
     ],
   },
@@ -310,6 +341,12 @@ export const SYSTEM_ROLES: readonly SystemRoleSeed[] = [
       all(PAYROLL_PERMISSIONS.salaryRead),
       all(PAYROLL_PERMISSIONS.setupManage),
       all(PAYROLL_PERMISSIONS.salaryManage),
+      all(PAYROLL_PERMISSIONS.runPrepare),
+      all(PAYROLL_PERMISSIONS.runPay),
+      all(EXPENSES_PERMISSIONS.read),
+      all(EXPENSES_PERMISSIONS.record),
+      all(EXPENSES_PERMISSIONS.categoryManage),
+      all(REPORTS_PERMISSIONS.finance),
       all(HOSTEL_PERMISSIONS.setupRead),
       all(HOSTEL_PERMISSIONS.feeManage),
       all(HOSTEL_PERMISSIONS.stayRead),
@@ -345,6 +382,8 @@ export const SYSTEM_ROLES: readonly SystemRoleSeed[] = [
       all(FEES_PERMISSIONS.cashbookClose),
       ownRecord(STAFF_LEAVE_PERMISSIONS.read),
       ownRecord(STAFF_LEAVE_PERMISSIONS.apply),
+      ownRecord(PAYROLL_PERMISSIONS.payslipOwn),
+      ownRecord(SERVICE_BOOK_PERMISSIONS.own),
     ],
   },
   {
@@ -395,6 +434,8 @@ export const SYSTEM_ROLES: readonly SystemRoleSeed[] = [
       all(HEALTH_PERMISSIONS.visitRecord),
       ownRecord(STAFF_LEAVE_PERMISSIONS.read),
       ownRecord(STAFF_LEAVE_PERMISSIONS.apply),
+      ownRecord(PAYROLL_PERMISSIONS.payslipOwn),
+      ownRecord(SERVICE_BOOK_PERMISSIONS.own),
     ],
   },
   {
@@ -418,6 +459,8 @@ export const SYSTEM_ROLES: readonly SystemRoleSeed[] = [
       all(DATA_TOOLS_PERMISSIONS.jobRead),
       ownRecord(STAFF_LEAVE_PERMISSIONS.read),
       ownRecord(STAFF_LEAVE_PERMISSIONS.apply),
+      ownRecord(PAYROLL_PERMISSIONS.payslipOwn),
+      ownRecord(SERVICE_BOOK_PERMISSIONS.own),
     ],
   },
   {
@@ -434,6 +477,8 @@ export const SYSTEM_ROLES: readonly SystemRoleSeed[] = [
       all(INVENTORY_PERMISSIONS.assetManage),
       ownRecord(STAFF_LEAVE_PERMISSIONS.read),
       ownRecord(STAFF_LEAVE_PERMISSIONS.apply),
+      ownRecord(PAYROLL_PERMISSIONS.payslipOwn),
+      ownRecord(SERVICE_BOOK_PERMISSIONS.own),
     ],
   },
   {
@@ -457,6 +502,8 @@ export const SYSTEM_ROLES: readonly SystemRoleSeed[] = [
       all(HOSTEL_PERMISSIONS.outingGate),
       ownRecord(STAFF_LEAVE_PERMISSIONS.read),
       ownRecord(STAFF_LEAVE_PERMISSIONS.apply),
+      ownRecord(PAYROLL_PERMISSIONS.payslipOwn),
+      ownRecord(SERVICE_BOOK_PERMISSIONS.own),
     ],
   },
   {
@@ -493,6 +540,8 @@ export const SYSTEM_ROLES: readonly SystemRoleSeed[] = [
       ownClass(HEALTH_PERMISSIONS.alertRead),
       ownRecord(STAFF_LEAVE_PERMISSIONS.read),
       ownRecord(STAFF_LEAVE_PERMISSIONS.apply),
+      ownRecord(PAYROLL_PERMISSIONS.payslipOwn),
+      ownRecord(SERVICE_BOOK_PERMISSIONS.own),
     ],
   },
   {
@@ -530,6 +579,8 @@ export const SYSTEM_ROLES: readonly SystemRoleSeed[] = [
       ownClass(HEALTH_PERMISSIONS.alertRead),
       ownRecord(STAFF_LEAVE_PERMISSIONS.read),
       ownRecord(STAFF_LEAVE_PERMISSIONS.apply),
+      ownRecord(PAYROLL_PERMISSIONS.payslipOwn),
+      ownRecord(SERVICE_BOOK_PERMISSIONS.own),
     ],
   },
   {
@@ -556,6 +607,7 @@ export const SYSTEM_ROLES: readonly SystemRoleSeed[] = [
       { permission: HEALTH_PERMISSIONS.suggestionCreate, scope: 'own-children' },
       { permission: HOSTEL_PERMISSIONS.childRead, scope: 'own-children' },
       { permission: HOSTEL_PERMISSIONS.outingRequest, scope: 'own-children' },
+      { permission: PRIVACY_PERMISSIONS.childConsent, scope: 'own-children' },
     ],
   },
   {

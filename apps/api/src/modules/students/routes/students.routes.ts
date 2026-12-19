@@ -40,6 +40,7 @@ import { correctionsService } from '../services/corrections.service.js';
 import { listYearClasses } from '../../academics/index.js';
 import { resolveAcademicYear } from '../../core-settings/index.js';
 import { studentsRepo } from '../repo/students.repo.js';
+import { studentsPersonalData } from '../repo/personal-data.js';
 
 const Id = z.object({ id: z.uuid() });
 const StudentGuardianParams = z.object({ id: z.uuid(), guardianId: z.uuid() });
@@ -47,6 +48,7 @@ const StudentGuardianParams = z.object({ id: z.uuid(), guardianId: z.uuid() });
 /** Mounted at /api/v1/students (module prefix). */
 export async function studentsRoutes(app: FastifyInstance, ctx: PlatformContext) {
   const r = app.withTypeProvider<ZodTypeProvider>();
+  ctx.personalData.register(studentsPersonalData);
 
   ctx.setup.step({
     key: 'students',

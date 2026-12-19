@@ -17,8 +17,11 @@ import { useBootstrap } from '../../lib/bootstrap';
 import { formatIst, timeAgo } from '../../lib/format';
 import { useAudit } from '../../lib/queries';
 
+/** Not a record type: who opened health records and copies of a child's data. */
+const OPENED = 'opened';
 const ENTITIES = [
   { value: '', label: 'Everything' },
+  { value: OPENED, label: 'Opened sensitive records' },
   { value: 'module', label: 'Modules' },
   { value: 'feature_flag', label: 'Feature flags' },
   { value: 'role', label: 'Roles' },
@@ -49,7 +52,11 @@ export function AuditPage() {
   const [entity, setEntity] = useState('');
   const [action, setAction] = useState('');
   const [expanded, setExpanded] = useState<string | null>(null);
-  const q = useAudit({ entity, action: action.trim() });
+  const q = useAudit({
+    entity: entity === OPENED ? '' : entity,
+    action: action.trim(),
+    opened: entity === OPENED,
+  });
   const rows = useMemo(() => q.data?.pages.flatMap((p) => p.data) ?? [], [q.data]);
   const moduleName = (k: string) => boot?.modules.find((m) => m.key === k)?.name ?? k;
 

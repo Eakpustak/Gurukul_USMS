@@ -1,0 +1,35 @@
+// service-book — tables owned by this module. Prefix: ser_*
+// FKs only to shared-kernel tables (MODULES.md §5). Run `pnpm db:migrate:dev` after adding models.
+//
+// Every table belongs to a school (ADR-020). Add to each model:
+//   schoolId String @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+//   school   School @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+// (+ the back-relation on School), make unique keys per school (@@unique([schoolId, …])), and
+// append to the migration:
+//   ALTER TABLE "<t>" ENABLE ROW LEVEL SECURITY;
+//   CREATE POLICY "school_isolation" ON "<t>" USING ("school_id" = app_school_id())
+//     WITH CHECK ("school_id" = app_school_id());
+// test/tenancy.test.ts fails for any table without them.
+
+/// A line written in a staff member's service book (service-book.md §13). Never deleted or edited:
+/// a wrong line is struck out with a reason.
+model ServiceBookEntry {
+  id           String    @id @default(uuid(7)) @db.Uuid
+  schoolId     String    @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school       School    @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  staffId      String    @map("staff_id") @db.Uuid
+  /// post | qualification | training | award | disciplinary | other
+  kind         String
+  onDate       DateTime  @map("on_date") @db.Date
+  title        String
+  details      String?
+  orderRef     String?   @map("order_ref")
+  createdBy    String?   @map("created_by") @db.Uuid
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  struckBy     String?   @map("struck_by") @db.Uuid
+  struckAt     DateTime? @map("struck_at") @db.Timestamptz
+  struckReason String?   @map("struck_reason")
+
+  @@index([schoolId, staffId, onDate])
+  @@map("sb_entries")
+}

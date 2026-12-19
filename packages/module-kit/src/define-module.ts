@@ -28,6 +28,8 @@ export interface ModuleManifest<TCtx = unknown> {
   /** Core modules are locked: always on, no toggle. */
   locked?: boolean;
   defaultEnabled?: boolean;
+  /** Child safety: never made view only over an unpaid EakPustak invoice (ADR-026 (14)). */
+  staysWritable?: boolean;
   dependsOn?: string[];
   optionalWith?: string[];
   permissions?: PermissionDef[];

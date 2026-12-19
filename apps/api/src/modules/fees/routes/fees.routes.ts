@@ -115,12 +115,14 @@ import { creditRefundsService } from '../services/refunds-credit.service.js';
 import { openingService } from '../services/opening.service.js';
 import { bankService } from '../services/bank.service.js';
 import { tenant } from '../../../platform/tenant.js';
+import { feesPersonalData } from '../repo/personal-data.js';
 
 const P = FEES_PERMISSIONS;
 const tags = ['fees'];
 
 export async function feesRoutes(app: FastifyInstance, ctx: PlatformContext) {
   const r = app.withTypeProvider<ZodTypeProvider>();
+  ctx.personalData.register(feesPersonalData);
   const svc = feesService(ctx);
   const plan = planService(ctx);
   const conc = concessionService(ctx);
@@ -1269,6 +1271,7 @@ export async function feesRoutes(app: FastifyInstance, ctx: PlatformContext) {
   r.post(
     '/children/:studentId/online-orders/:orderId/confirm',
     {
+      config: { worksReadOnly: true }, // the parent has already paid
       ...guard(P.childPay),
       schema: {
         tags,
@@ -1313,6 +1316,7 @@ export async function feesRoutes(app: FastifyInstance, ctx: PlatformContext) {
     hooks.withTypeProvider<ZodTypeProvider>().post(
       '/online/webhooks/:provider/:school',
       {
+        config: { worksReadOnly: true }, // money already on its way
         onRequest: [
           async (req: FastifyRequest) => {
             const { school } = req.params as { school: string };

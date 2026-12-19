@@ -353,6 +353,8 @@ export async function seedDemoSchool(databaseUrl: string, filesDir: string) {
         gender,
         designation,
         phone: `98610${String(10000 + Object.keys(staffIds).length * 37)}`,
+        // Joined over the past years, so service books start well before today.
+        joinedOn: `${2012 + ((Object.keys(staffIds).length * 3) % 12)}-06-${10 + Object.keys(staffIds).length}`,
       });
       staffIds[first] = s.id;
       if (login) await db.staff.update({ where: { id: s.id }, data: { userId: userIds[login] } });
@@ -2277,6 +2279,181 @@ export async function seedDemoSchool(databaseUrl: string, filesDir: string) {
             { fromPaise: 2_500_100, amountPaise: 20_000 },
           ],
         },
+      });
+      // Last month approved (payslips out); this month prepared with one TDS, waiting for the
+      // principal.
+      const last = await api('accountant', 'POST', '/payroll/runs', { month: month(-1) });
+      await api('principal', 'POST', `/payroll/runs/${last.run.id}/approve`);
+      // Bank details for most staff; last month paid by bank file, Priya by cheque.
+      const accounts: Array<[string, string, string]> = [
+        ['Ananya', '30219876541', 'SBIN0001234'],
+        ['Amit', '30219876552', 'SBIN0001234'],
+        ['Kavya', '50100234567812', 'HDFC0000456'],
+        ['Meena', '50100234567823', 'HDFC0000456'],
+        ['Ravi', '30219876563', 'SBIN0001234'],
+        ['Sunil', '30219876574', 'SBIN0001234'],
+        ['Rekha', '30219876585', 'SBIN0001234'],
+        ['Suresh', '30219876596', 'SBIN0001234'],
+      ];
+      for (const [k, accountNo, ifsc] of accounts)
+        if (staffIds[k])
+          await api('accountant', 'PUT', `/payroll/bank-accounts/${staffIds[k]}`, {
+            holderName: k,
+            accountNo,
+            ifsc,
+            bankName: ifsc.startsWith('SBIN') ? 'SBI, Saheed Nagar' : 'HDFC Bank, Patia',
+          });
+      const lastLines = (await api('accountant', 'GET', `/payroll/runs/month/${month(-1)}`))
+        .lines as Array<{ id: string; staff: { id: string } }>;
+      await api('accountant', 'POST', `/payroll/runs/${last.run.id}/pay`, {
+        paidOn: todayIst().slice(0, 8) + '01',
+        lines: lastLines.map((l, i) =>
+          l.staff.id === staffIds.Priya
+            ? { lineId: l.id, mode: 'cheque', ref: '204518' }
+            : { lineId: l.id, mode: 'bank', ref: `SBINR5202612${String(i).padStart(4, '0')}` },
+        ),
+      });
+      const now = await api('accountant', 'POST', '/payroll/runs', { month: month(0) });
+      const ananya = now.lines.find(
+        (l: { staff: { id: string } }) => l.staff.id === staffIds.Ananya,
+      );
+      if (ananya)
+        await api('accountant', 'PUT', `/payroll/runs/lines/${ananya.id}`, {
+          tdsPaise: 350_000,
+          ptPaise: null,
+        });
+    });
+
+    // Reports: the principal saved this financial year's income vs expense.
+    await soft('reports', async () => {
+      const m = todayIst().slice(0, 7);
+      const fy = Number(m.slice(0, 4)) - (Number(m.slice(5, 7)) < 4 ? 1 : 0);
+      await api('principal', 'POST', '/reports/saved', {
+        name: `FY ${fy}-${String((fy + 1) % 100).padStart(2, '0')}`,
+        kind: 'income-expense',
+        filters: { from: `${fy}-04`, to: `${fy + 1}-03` },
+      });
+    });
+
+    // Service book: a promotion, a training and an award for Kavya; a qualification for Meena.
+    await soft('service-book', async () => {
+      const staff = (await api('office', 'GET', '/service-book/staff')).data as {
+        id: string;
+        name: string;
+      }[];
+      const id = (n: string) => staff.find((x) => x.name.startsWith(n))!.id;
+      const write = (who: 'office' | 'principal', name: string, body: object) =>
+        api(who, 'POST', `/service-book/staff/${id(name)}/entries`, body);
+      await write('office', 'Kavya', {
+        kind: 'qualification',
+        onDate: '2022-05-30',
+        title: 'B.Ed., Utkal University',
+      });
+      await write('office', 'Kavya', {
+        kind: 'post',
+        onDate: '2023-04-01',
+        title: 'Made TGT English (was PRT)',
+        orderRef: 'GV/ADM/2023/18',
+      });
+      await write('office', 'Kavya', {
+        kind: 'training',
+        onDate: '2024-05-21',
+        title: 'CBSE capacity building: competency-based assessment',
+        details: 'Two days, CoE Bhubaneswar',
+      });
+      await write('principal', 'Kavya', {
+        kind: 'award',
+        onDate: '2025-09-05',
+        title: 'Best Teacher award, Teachers’ Day',
+      });
+      await write('office', 'Meena', {
+        kind: 'qualification',
+        onDate: '2024-03-15',
+        title: 'M.Sc. Mathematics (distance), IGNOU',
+      });
+    });
+
+    // Staff attendance: the office has marked the last school days (one late, one absent).
+    await soft('staff-attendance', async () => {
+      let marked = 0;
+      for (let n = 0; marked < 6 && n < 20; n++) {
+        const d = new Date(`${todayIst()}T00:00:00Z`);
+        d.setUTCDate(d.getUTCDate() - n);
+        const date = d.toISOString().slice(0, 10);
+        const day = await api('office', 'GET', `/staff-attendance/day?date=${date}`);
+        if (day.closed) continue;
+        const marks = (
+          day.rows as { staff: { id: string }; leave: { halfDay: string | null } | null }[]
+        )
+          .filter((r) => !r.leave || r.leave.halfDay)
+          .map((r, i) => ({
+            staffId: r.staff.id,
+            mark: r.leave
+              ? 'half_day'
+              : marked === 1 && i === 2
+                ? 'absent'
+                : i === 4
+                  ? 'late'
+                  : 'present',
+            note: i === 4 ? 'Bus late' : null,
+          }));
+        // Today: leave the last two for the office to finish.
+        await api('office', 'PUT', '/staff-attendance/day', {
+          date,
+          marks: n === 0 ? marks.slice(0, -2) : marks,
+        });
+        marked++;
+      }
+    });
+
+    // Expenses: starter categories, a month of spending with bills, one waiting for the principal.
+    await soft('expenses', async () => {
+      const setup = await api('accountant', 'POST', '/expenses/categories/starters');
+      const cat = (n: string) =>
+        setup.categories.find((c: { name: string }) => c.name.startsWith(n)).id as string;
+      const day = (n: number) => {
+        const d = new Date(`${todayIst()}T00:00:00Z`);
+        d.setUTCDate(Math.max(1, d.getUTCDate() - n));
+        return d.toISOString().slice(0, 10);
+      };
+      const PNG =
+        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+      for (const [n, c, payee, rupees, mode, ref, what] of [
+        [12, 'Electricity', 'TPCODL', 18_640, 'bank', 'UTR6612094', 'November bill'],
+        [10, 'Stationery', 'Kalinga Stationers', 2_350, 'upi', 'UPI4471203', 'Chalk, registers'],
+        [8, 'Repairs', 'Sahoo Electricals', 4_200, 'cash', null, 'Two ceiling fans in 6-A'],
+        [6, 'Cleaning', 'Clean Odisha Services', 3_800, 'upi', 'UPI4472910', 'Phenyl, brooms'],
+        [3, 'Telephone', 'BSNL', 1_180, 'bank', 'UTR6618822', 'Office broadband'],
+        [1, 'Events', 'Utkal Decorators', 12_500, 'cheque', '004517', 'Annual day stage'],
+      ] as const)
+        await api('accountant', 'POST', '/expenses', {
+          spentOn: day(n),
+          categoryId: cat(c),
+          payee,
+          amountPaise: rupees * 100,
+          mode,
+          ref,
+          description: what,
+          bill: { fileName: 'bill.png', file: PNG },
+        });
+    });
+
+    // Privacy: the notice, so the register and the parent card have something to show.
+    await soft('privacy', async () => {
+      await api('principal', 'POST', '/privacy/notice', {
+        body: 'We keep your child’s details to teach them, keep them safe and reach you about school. Only staff who need them can see them. We never sell them or use them for advertising.',
+        purposes: [
+          {
+            key: randomUUID(),
+            title: 'Photos on the school website',
+            detail: 'Photos of school events in which your child can be seen.',
+          },
+          {
+            key: randomUUID(),
+            title: 'Photos in the school magazine',
+            detail: 'Printed photos of class work, sports and annual day.',
+          },
+        ],
       });
     });
 

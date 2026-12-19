@@ -19,6 +19,8 @@ export const AuditQuerySchema = CursorQuerySchema.extend({
   actorId: z.uuid().optional(),
   entity: z.string().max(100).optional(),
   action: z.string().max(100).optional(),
+  /** Only who opened sensitive records (`.view` actions and the payroll bank file). */
+  opened: z.literal('true').optional(),
   from: z.iso.datetime({ offset: true }).optional(),
   to: z.iso.datetime({ offset: true }).optional(),
 });

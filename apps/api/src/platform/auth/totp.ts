@@ -75,5 +75,5 @@ export function verifyTotp(
 }
 
 /** otpauth:// link that authenticator apps read (also shown as a QR code by apps that scan). */
-export const totpUri = (secret: string, email: string) =>
-  `otpauth://totp/${encodeURIComponent(`EakPustak Platform:${email}`)}?secret=${secret}&issuer=${encodeURIComponent('EakPustak Platform')}&algorithm=SHA1&digits=6&period=30`;
+export const totpUri = (secret: string, account: string, issuer: string) =>
+  `otpauth://totp/${encodeURIComponent(`${issuer}:${account}`)}?secret=${secret}&issuer=${encodeURIComponent(issuer)}&algorithm=SHA1&digits=6&period=30`;

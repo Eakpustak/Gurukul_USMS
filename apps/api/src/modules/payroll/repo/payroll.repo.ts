@@ -52,6 +52,77 @@ export const payrollRepo = {
     return (await db.payHead.aggregate({ _max: { sort: true } }))._max.sort ?? 0;
   },
 
+  // ---------- monthly runs (slice 3) ----------
+  runs(db: Q) {
+    return db.payRun.findMany({ orderBy: { month: 'desc' }, include: { lines: true } });
+  },
+  runOf(db: Q, month: Date) {
+    return db.payRun.findFirst({
+      where: { month },
+      include: { lines: { orderBy: { staffName: 'asc' } } },
+    });
+  },
+  runById(db: Q, id: string) {
+    return db.payRun.findFirst({
+      where: { id },
+      include: { lines: { orderBy: { staffName: 'asc' } } },
+    });
+  },
+  createRun(tx: Q, data: Omit<Prisma.PayRunUncheckedCreateInput, 'schoolId'>) {
+    return tx.payRun.create({ data });
+  },
+  updateRun(tx: Q, id: string, data: Prisma.PayRunUncheckedUpdateInput) {
+    return tx.payRun.update({ where: { id }, data });
+  },
+  async replaceRunLines(
+    tx: Q,
+    runId: string,
+    lines: Omit<Prisma.PayRunLineUncheckedCreateInput, 'schoolId' | 'runId'>[],
+  ) {
+    await tx.payRunLine.deleteMany({ where: { runId } });
+    if (lines.length) await tx.payRunLine.createMany({ data: lines.map((l) => ({ ...l, runId })) });
+  },
+  runLine(db: Q, id: string) {
+    return db.payRunLine.findFirst({ where: { id }, include: { run: true } });
+  },
+  updateRunLine(tx: Q, id: string, data: Prisma.PayRunLineUncheckedUpdateInput) {
+    return tx.payRunLine.update({ where: { id }, data });
+  },
+  unpaidCount(tx: Q, runId: string) {
+    return tx.payRunLine.count({ where: { runId, paidMode: null } });
+  },
+  /** One person's lines in approved / paid runs, newest first (own payslips). */
+  myLines(db: Q, staffId: string) {
+    return db.payRunLine.findMany({
+      where: { staffId, run: { status: { in: ['approved', 'paid'] } } },
+      include: { run: true },
+      orderBy: { run: { month: 'desc' } },
+    });
+  },
+
+  // ---------- bank accounts (slice 4) ----------
+  bankAccounts(db: Q, staffIds: string[]) {
+    return staffIds.length
+      ? db.payBankAccount.findMany({ where: { staffId: { in: staffIds } } })
+      : Promise.resolve([]);
+  },
+  bankAccount(db: Q, staffId: string) {
+    return db.payBankAccount.findFirst({ where: { staffId } });
+  },
+  saveBankAccount(
+    tx: Q,
+    staffId: string,
+    data: Omit<Prisma.PayBankAccountUncheckedCreateInput, 'schoolId' | 'staffId'>,
+  ) {
+    return tx.payBankAccount
+      .findFirst({ where: { staffId }, select: { id: true } })
+      .then((row) =>
+        row
+          ? tx.payBankAccount.update({ where: { id: row.id }, data })
+          : tx.payBankAccount.create({ data: { ...data, staffId } }),
+      );
+  },
+
   // ---------- statutory settings ----------
   settings(db: Q) {
     return db.paySettings.findFirst();
@@ -99,6 +170,19 @@ export const payrollRepo = {
     return db.paySalary.findMany({
       where: { id: { in: ids.map((r) => r.id) } },
       include: lineInclude,
+    });
+  },
+  /** Approved or paid runs between two months (1st of each), with their money lines. */
+  approvedRunsBetween(db: Q, from: Date, to: Date) {
+    return db.payRun.findMany({
+      where: { month: { gte: from, lte: to }, status: { in: ['approved', 'paid'] } },
+      select: {
+        month: true,
+        lines: {
+          select: { netPaise: true, pfEmployerPaise: true, esiEmployerPaise: true },
+        },
+      },
+      orderBy: { month: 'asc' },
     });
   },
   history(db: Q, staffId: string) {

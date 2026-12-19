@@ -31,6 +31,13 @@ model User {
   lastLoginAt        DateTime?  @map("last_login_at") @db.Timestamptz
   failedLogins       Int        @default(0) @map("failed_logins")
   lockedUntil        DateTime?  @map("locked_until") @db.Timestamptz
+  /// Two-step sign-in (ADR-027): the authenticator secret, sealed with SECRETS_KEY.
+  totpSecret         String?    @map("totp_secret")
+  totpEnabled        Boolean    @default(false) @map("totp_enabled")
+  /// The last code used, so none works twice.
+  totpLastStep       Int?       @map("totp_last_step")
+  /// Roles that need two-step must have it on from this time. Null until their first session.
+  twoStepDueAt       DateTime?  @map("two_step_due_at") @db.Timestamptz
   createdAt          DateTime   @default(now()) @map("created_at") @db.Timestamptz
   updatedAt          DateTime   @updatedAt @map("updated_at") @db.Timestamptz
 
@@ -42,6 +49,7 @@ model User {
   notifications Notification[]
   noticeReads   NoticeRead[]
   otpChallenges OtpChallenge[]
+  recoveryCodes RecoveryCode[]
 
   @@unique([schoolId, email])
   @@unique([schoolId, phone])
@@ -69,6 +77,23 @@ model Session {
   @@index([userId])
   @@index([familyId])
   @@map("sessions")
+}
+
+/// One-time codes for someone without their authenticator app (ADR-027). Only an HMAC is kept.
+model RecoveryCode {
+  id        String    @id @default(uuid(7)) @db.Uuid
+  /// Owning school (ADR-020). Filled from the tenant context; RLS enforces it.
+  schoolId  String    @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school    School    @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  userId    String    @map("user_id") @db.Uuid
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  codeHash  String    @map("code_hash")
+  usedAt    DateTime? @map("used_at") @db.Timestamptz
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz
+
+  @@unique([userId, codeHash])
+  @@index([schoolId])
+  @@map("recovery_codes")
 }
 
 /// Parent phone sign-in code (SECURITY.md §2): 6 digits, 5-minute TTL, 3 tries. Only the

@@ -5,11 +5,12 @@ import {
   OTP_LENGTH,
   OTP_TTL_MIN,
   PARENT_LOGIN_METHODS,
+  needsTwoStep,
   type AuthUser,
   type ParentLoginMethod,
 } from '@usms/shared';
 import { AppError, errors } from '../../../platform/errors/index.js';
-import type { AuditRequestMeta, PlatformContext } from '../../../platform/context.js';
+import type { AuditRequestMeta, PlatformContext, Tx } from '../../../platform/context.js';
 import type { Jwt } from '../../../platform/auth/jwt.js';
 import { authRepo } from '../repo/auth.repo.js';
 import { tenant } from '../../../platform/tenant.js';
@@ -18,6 +19,7 @@ import { hashRefreshToken, newRefreshToken } from './tokens.js';
 import type { Channel, Sender } from './senders/index.js';
 import { maskEmail, maskPhone } from './senders/mask.js';
 import { verifyGoogleCredential } from './google.js';
+import { createTwoStep } from './two-step.js';
 
 export const REFRESH_COOKIE = 'usms_rt';
 const MAX_FAILED = 5;
@@ -47,6 +49,7 @@ const methodOf = (c: Channel): ParentLoginMethod => (c === 'sms' ? 'phone_otp' :
 type UserWithRoles = NonNullable<Awaited<ReturnType<typeof authRepo.findUserById>>>;
 
 export function toAuthUser(u: UserWithRoles): AuthUser {
+  const required = needsTwoStep(u.roles.map((r) => r.role.key));
   return {
     id: u.id,
     name: u.name,
@@ -55,6 +58,11 @@ export function toAuthUser(u: UserWithRoles): AuthUser {
     theme: u.theme,
     locale: u.locale,
     mustChangePassword: u.mustChangePassword,
+    twoStep: {
+      enabled: u.totpEnabled,
+      required,
+      dueAt: required && !u.totpEnabled ? (u.twoStepDueAt?.toISOString() ?? null) : null,
+    },
   };
 }
 
@@ -63,6 +71,11 @@ export interface Issued {
   refreshToken: string;
   refreshExpiresAt: Date;
   user: AuthUser;
+}
+
+/** The password or Google was right; a code from the authenticator app is still needed. */
+export interface NeedsCode {
+  challenge: string;
 }
 
 /** Password sign-in: an email, or (parents) the mobile number on their login. */
@@ -81,6 +94,7 @@ export function createAuthService(
     (typeof opts.googleClientId === 'function' ? opts.googleClientId() : opts.googleClientId) ||
     null;
   const log = opts.log ?? { error: () => undefined };
+  const twoStep = createTwoStep(ctx);
   const refreshTtlMs = ctx.config.REFRESH_TOKEN_TTL_DAYS * 86_400_000;
   /** Keyed by the challenge id, so equal codes never share a hash. */
   const codeHash = (challengeId: string, code: string) =>
@@ -128,6 +142,35 @@ export function createAuthService(
       );
       return issued;
     });
+  }
+
+  /** Password or Google was right: asks for a code if they use one, else signs them in. */
+  async function firstStepDone(
+    user: UserWithRoles,
+    method: string | null,
+    meta: AuditRequestMeta,
+  ): Promise<Issued | NeedsCode> {
+    if (user.totpEnabled)
+      return {
+        challenge: await jwt.signChallenge({ sub: user.id, sch: user.schoolId, method }),
+      };
+    return finish(user, method, meta);
+  }
+
+  /** A temporary password that was never used is retired once they sign in with Google. */
+  const finish = (user: UserWithRoles, method: string | null, meta: AuditRequestMeta) =>
+    startSession(user, method, meta, async (tx) => {
+      if (method === 'google' && user.mustChangePassword) {
+        await authRepo.dropTemporaryPassword(tx, user.id);
+        user.mustChangePassword = false;
+      }
+    });
+
+  /** One more miss; the fifth locks the account for a while. */
+  async function missed(user: { id: string; failedLogins: number }) {
+    const failed = user.failedLogins + 1;
+    const lock = failed >= MAX_FAILED ? new Date(Date.now() + LOCK_MINUTES * 60_000) : null;
+    await authRepo.recordFailure(ctx.db, user.id, lock ? 0 : failed, lock);
   }
 
   /** Super Admin view of the school's sign-in choices. */
@@ -180,6 +223,11 @@ export function createAuthService(
     familyId: string,
     meta: AuditRequestMeta,
   ): Promise<Issued> {
+    await twoStep.startGrace(
+      tx,
+      user,
+      user.roles.map((r) => r.role.key),
+    );
     const { token, hash } = newRefreshToken();
     const expiresAt = new Date(Date.now() + refreshTtlMs);
     const session = await authRepo.createSession(tx, {
@@ -200,7 +248,11 @@ export function createAuthService(
   }
 
   return {
-    async login(id: LoginId, password: string, meta: AuditRequestMeta): Promise<Issued> {
+    async login(
+      id: LoginId,
+      password: string,
+      meta: AuditRequestMeta,
+    ): Promise<Issued | NeedsCode> {
       // Unknown school → same answer as a wrong password (no school enumeration).
       const found = !tenant.schoolId()
         ? null
@@ -225,20 +277,41 @@ export function createAuthService(
       }
       const ok = await verifyPassword(user.passwordHash, password);
       if (!ok || user.status !== 'active') {
-        const failed = user.failedLogins + 1;
-        const lock = failed >= MAX_FAILED ? new Date(Date.now() + LOCK_MINUTES * 60_000) : null;
-        await authRepo.recordFailure(ctx.db, user.id, lock ? 0 : failed, lock);
+        await missed(user);
         throw errors.unauthenticated(BAD_CREDENTIALS);
       }
-      return startSession(user, id.phone ? 'phone_password' : null, meta);
+      return firstStepDone(user, id.phone ? 'phone_password' : null, meta);
     },
+
+    /** The second step: a code from the app or a recovery code (ADR-027). Misses lock too. */
+    async loginTwoStep(challenge: string, code: string, meta: AuditRequestMeta): Promise<Issued> {
+      const c = await jwt.verifyChallenge(challenge);
+      if (!c || c.sch !== tenant.schoolId())
+        throw errors.unauthenticated('That sign-in took too long. Start again.');
+      const user = await authRepo.findUserById(ctx.db, c.sub);
+      if (
+        !user ||
+        user.status !== 'active' ||
+        !user.totpEnabled ||
+        (user.lockedUntil && user.lockedUntil > new Date())
+      )
+        throw errors.unauthenticated('Sign in again from the start.');
+      const how = await ctx.db.$transaction((tx) => twoStep.use(tx, user, code));
+      if (!how) {
+        await missed(user);
+        throw errors.unauthenticated('That code isn’t right. Check the app and try again.');
+      }
+      return finish(user, c.method ?? (how === 'recovery' ? 'recovery_code' : null), meta);
+    },
+
+    twoStep,
 
     /**
      * "Sign in with Google": the token's verified email must be an active login in this school
      * (staff or parent). Google never creates logins; the office still does. A temporary password
      * that was never used is retired, since the person now signs in with Google.
      */
-    async googleLogin(credential: string, meta: AuditRequestMeta): Promise<Issued> {
+    async googleLogin(credential: string, meta: AuditRequestMeta): Promise<Issued | NeedsCode> {
       if (!(await googleOn())) {
         throw new AppError('SERVICE_UNAVAILABLE', 503, 'Google sign-in is off for this school.');
       }
@@ -246,12 +319,7 @@ export function createAuthService(
       if (!identity) throw errors.unauthenticated('Google sign-in didn’t go through. Try again.');
       const user = await authRepo.findUserByEmail(ctx.db, identity.email);
       if (!user || user.status !== 'active') throw errors.unauthenticated(BAD_GOOGLE);
-      return startSession(user, 'google', meta, async (tx) => {
-        if (user.mustChangePassword) {
-          await authRepo.dropTemporaryPassword(tx, user.id);
-          user.mustChangePassword = false;
-        }
-      });
+      return firstStepDone(user, 'google', meta);
     },
 
     parentMethods,
@@ -310,7 +378,11 @@ export function createAuthService(
       return { ok: true as const, expiresIn: OTP_TTL_MIN * 60 };
     },
 
-    async verifyOtp(target: OtpTarget, code: string, meta: AuditRequestMeta): Promise<Issued> {
+    async verifyOtp(
+      target: OtpTarget,
+      code: string,
+      meta: AuditRequestMeta,
+    ): Promise<Issued | NeedsCode> {
       const channel = channelOf(target);
       await assertChannel(channel);
       const user = await codeUser(target);
@@ -323,10 +395,16 @@ export function createAuthService(
         await authRepo.failChallenge(ctx.db, challenge.id, attempts, attempts >= OTP_TRIES);
         throw errors.unauthenticated(BAD_CODE);
       }
-      return startSession(user, methodOf(channel), meta, async (tx) => {
+      const consume = async (tx: Tx) => {
         const used = await authRepo.consumeChallenge(tx, challenge.id);
         if (used.count !== 1) throw errors.unauthenticated(BAD_CODE);
-      });
+      };
+      // Someone who is staff too may use an authenticator app: a texted code never skips it.
+      if (user.totpEnabled) {
+        await ctx.db.$transaction(consume);
+        return firstStepDone(user, methodOf(channel), meta);
+      }
+      return startSession(user, methodOf(channel), meta, consume);
     },
 
     signInSettings,

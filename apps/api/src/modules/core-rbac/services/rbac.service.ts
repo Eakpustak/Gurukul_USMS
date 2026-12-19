@@ -1,5 +1,5 @@
 import type { Role, RoleGrant, Scope } from '@usms/shared';
-import { SCOPES, SYSTEM_ROLES } from '@usms/shared';
+import { SCOPES, SYSTEM_ROLES, needsTwoStep } from '@usms/shared';
 import type {
   AuditRequestMeta,
   AuditWriter,
@@ -44,17 +44,25 @@ export function createPrincipalLoader(db: Db, registry: ModuleRegistry) {
         if (!prev || BREADTH[scope] < BREADTH[prev]) permissions.set(g.permissionKey, scope);
       }
     }
+    const roles = row.user.roles.map((r) => r.role.key);
+    const required = needsTwoStep(roles);
     return {
       userId: row.user.id,
       schoolId: row.user.schoolId,
       sessionId,
       name: row.user.name,
       email: row.user.email,
-      roles: row.user.roles.map((r) => r.role.key),
+      roles,
       permissions,
       theme: row.user.theme,
       locale: row.user.locale,
       mustChangePassword: row.user.mustChangePassword,
+      twoStep: {
+        enabled: row.user.totpEnabled,
+        required,
+        dueAt:
+          required && !row.user.totpEnabled ? (row.user.twoStepDueAt?.toISOString() ?? null) : null,
+      },
     };
   };
 }

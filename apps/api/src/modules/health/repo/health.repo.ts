@@ -101,6 +101,20 @@ export const healthRepo = {
     return r.count === 1;
   },
 
+  /** A child's live vaccinations and check-ups, and sick-room visits, for their data copy. */
+  liveRecords(db: Q, studentId: string) {
+    return db.healthRecord.findMany({
+      where: { studentId, removedAt: null, erasedAt: null },
+      orderBy: { onDate: 'asc' },
+    });
+  },
+  allVisitsOf(db: Q, studentId: string) {
+    return db.healthVisit.findMany({
+      where: { studentId, erasedAt: null },
+      orderBy: { seenAt: 'asc' },
+    });
+  },
+
   // ---------- Slice 4: erasure ----------
   /** Erases every piece of health content of these students; counts per table. */
   async eraseStudents(tx: Q, studentIds: string[], at: Date) {

@@ -87,6 +87,8 @@ export function messagesService(ctx: PlatformContext, log: FastifyBaseLogger) {
   function channelState(
     channel: MessageChannel,
     plan: MessagingPlanView | null,
+    /** Messages already queued when the invoice went overdue still go out. */
+    { alreadyQueued = false } = {},
   ): MessageChannels['sms'] {
     const label = MESSAGE_CHANNEL_LABEL[channel];
     const cfg = ctx.services.get(channel);
@@ -97,6 +99,11 @@ export function messagesService(ctx: PlatformContext, log: FastifyBaseLogger) {
       if (!plan) {
         return no(
           `Your school has no ${label} account of its own yet. Ask EakPustak to add your school's ${label} account, or a messaging plan on EakPustak's.`,
+        );
+      }
+      if (!alreadyQueued && plan.mode === 'billed' && ctx.billing.billedMessagesStopped()) {
+        return no(
+          `${label} on EakPustak's account is paused for your school. Your school's admin can see why on their home page. In-app notices still work.`,
         );
       }
       account = 'eakpustak';
@@ -290,7 +297,7 @@ export function messagesService(ctx: PlatformContext, log: FastifyBaseLogger) {
         const m = d.message;
         // The account is checked again at sending time: if it changed meanwhile (the school's
         // own account removed, the plan taken away), nothing goes out on another (§13 (13)).
-        const state = channelState(m.channel, plan);
+        const state = channelState(m.channel, plan, { alreadyQueued: true });
         if (!state.available || state.account !== m.account) {
           await messagesRepo.settle(ctx.db, d.id, {
             status: 'failed',

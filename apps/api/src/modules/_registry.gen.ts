@@ -32,6 +32,11 @@ import libraryBooks from './library-books/module.manifest.js';
 import hostel from './hostel/module.manifest.js';
 import inventory from './inventory/module.manifest.js';
 import payroll from './payroll/module.manifest.js';
+import expenses from './expenses/module.manifest.js';
+import privacy from './privacy/module.manifest.js';
+import staffAttendance from './staff-attendance/module.manifest.js';
+import serviceBook from './service-book/module.manifest.js';
+import reports from './reports/module.manifest.js';
 
 export const manifests: Manifest[] = [
   coreAudit,
@@ -66,5 +71,10 @@ export const manifests: Manifest[] = [
   hostel,
   inventory,
   payroll,
+  expenses,
+  privacy,
+  staffAttendance,
+  serviceBook,
+  reports,
   // @gen:module-insert
 ];

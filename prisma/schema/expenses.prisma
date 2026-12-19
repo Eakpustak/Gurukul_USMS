@@ -1,0 +1,68 @@
+// expenses — tables owned by this module. Prefix: exp_*
+// FKs only to shared-kernel tables (MODULES.md §5). Run `pnpm db:migrate:dev` after adding models.
+//
+// Every table belongs to a school (ADR-020). Add to each model:
+//   schoolId String @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+//   school   School @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+// (+ the back-relation on School), make unique keys per school (@@unique([schoolId, …])), and
+// append to the migration:
+//   ALTER TABLE "<t>" ENABLE ROW LEVEL SECURITY;
+//   CREATE POLICY "school_isolation" ON "<t>" USING ("school_id" = app_school_id())
+//     WITH CHECK ("school_id" = app_school_id());
+// test/tenancy.test.ts fails for any table without them.
+
+/// The school's expense settings (expenses.md §13 (1)); one per school.
+model ExpenseSettings {
+  id                 String   @id @default(uuid(7)) @db.Uuid
+  schoolId           String   @unique(map: "exp_settings_school_key") @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school             School   @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  /// Above this an expense waits for the principal.
+  approvalLimitPaise Int      @default(500000) @map("approval_limit_paise")
+  updatedBy          String?  @map("updated_by") @db.Uuid
+  updatedAt          DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@map("exp_settings")
+}
+
+model ExpenseCategory {
+  id        String    @id @default(uuid(7)) @db.Uuid
+  schoolId  String    @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school    School    @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  name      String
+  active    Boolean   @default(true)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  expenses  Expense[]
+
+  @@map("exp_categories")
+}
+
+/// One expense (voucher), never deleted: cancelled with a reason instead.
+model Expense {
+  id           String          @id @default(uuid(7)) @db.Uuid
+  schoolId     String          @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school       School          @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  voucherNo    Int             @map("voucher_no")
+  spentOn      DateTime        @map("spent_on") @db.Date
+  categoryId   String          @map("category_id") @db.Uuid
+  category     ExpenseCategory @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  payee        String
+  description  String?
+  amountPaise  Int             @map("amount_paise")
+  mode         String
+  ref          String?
+  billFileId   String?         @map("bill_file_id") @db.Uuid
+  status       String
+  recordedBy   String?         @map("recorded_by") @db.Uuid
+  recordedAt   DateTime        @default(now()) @map("recorded_at") @db.Timestamptz
+  decidedBy    String?         @map("decided_by") @db.Uuid
+  decidedAt    DateTime?       @map("decided_at") @db.Timestamptz
+  decisionNote String?         @map("decision_note")
+  cancelledBy  String?         @map("cancelled_by") @db.Uuid
+  cancelledAt  DateTime?       @map("cancelled_at") @db.Timestamptz
+  cancelReason String?         @map("cancel_reason")
+  updatedAt    DateTime        @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@unique([schoolId, voucherNo], map: "exp_expenses_voucher_key")
+  @@index([schoolId, spentOn])
+  @@map("exp_expenses")
+}

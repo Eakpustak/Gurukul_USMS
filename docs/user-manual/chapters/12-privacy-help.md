@@ -8,6 +8,25 @@
 - Aadhaar: only the last 4 digits are kept, never the full number or a copy.
 - Student photos and documents open through links that expire after a few minutes.
 
+## Privacy notice and consent
+
+With **Privacy** switched on, the principal writes the school's privacy notice and lists the extra uses parents can refuse, such as photos on the school website. Have a lawyer check the wording before you publish it.
+
+- **Parents** see a **Privacy** card in the parent app, read the notice and answer **Yes** or **No** to each use. They can change an answer at any time.
+- **On paper:** choose **Print as a form** on the notice, then enter what the parent ticked with **Record a signed form** on the child's profile. Keep the paper.
+- **Consents** shows each section: who said yes, who said no, and who hasn't answered. No answer is not a yes.
+- Publishing a new version asks every parent again.
+
+## When a parent asks for their child's data
+
+1. Check that the person is the child's parent or guardian.
+2. Under **Privacy → Requests**, choose **Write down a request**.
+3. The principal approves or declines it.
+
+For a **copy**, the principal opens it, prints it, hands it over and chooses **Handed over**. For **erasing**, the child must have left and owe nothing. The principal types the admission number to confirm, and it can't be undone. The photo, documents, address, parents' contacts and logins, and health record are erased. The name, admission number, receipts, marks, attendance and certificates are kept.
+
+To **correct** a detail, use **Corrections** under Students.
+
 ## Printing
 
 Receipts, ID cards, report cards and hall tickets are made for A4 paper. Use your browser's print dialog, and choose "Save as PDF" to keep a file.

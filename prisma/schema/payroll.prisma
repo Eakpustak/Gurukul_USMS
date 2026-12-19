@@ -123,3 +123,85 @@ model PaySettings {
 
   @@map("pay_settings")
 }
+
+/// One month's payroll (payroll.md §13 (4), (11)–(15)): draft → approved (locked) → paid (slice 4).
+model PayRun {
+  id           String       @id @default(uuid(7)) @db.Uuid
+  schoolId     String       @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school       School       @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  /// 1st of the month.
+  month        DateTime     @db.Date
+  status       String       @default("draft")
+  preparedBy   String?      @map("prepared_by") @db.Uuid
+  preparedAt   DateTime     @default(now()) @map("prepared_at") @db.Timestamptz
+  approvedBy   String?      @map("approved_by") @db.Uuid
+  approvedAt   DateTime?    @map("approved_at") @db.Timestamptz
+  reopenReason String?      @map("reopen_reason")
+  updatedAt    DateTime     @updatedAt @map("updated_at") @db.Timestamptz
+  lines        PayRunLine[]
+
+  @@unique([schoolId, month], map: "pay_runs_month_key")
+  @@map("pay_runs")
+}
+
+/// One person's pay in a run, frozen when worked out (names and amounts copied).
+model PayRunLine {
+  id               String    @id @default(uuid(7)) @db.Uuid
+  schoolId         String    @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school           School    @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  runId            String    @map("run_id") @db.Uuid
+  run              PayRun    @relation(fields: [runId], references: [id], onDelete: Restrict)
+  staffId          String    @map("staff_id") @db.Uuid
+  salaryId         String    @map("salary_id") @db.Uuid
+  staffName        String    @map("staff_name")
+  designation      String
+  employeeCode     String    @map("employee_code")
+  daysInMonth      Int       @map("days_in_month")
+  unpaidHalves     Int       @default(0) @map("unpaid_halves")
+  /// [{ headId, name, kind, fullPaise, paidPaise }]
+  items            Json
+  grossPaise       Int       @map("gross_paise")
+  lwpPaise         Int       @map("lwp_paise")
+  earnedPaise      Int       @map("earned_paise")
+  pfWagesPaise     Int       @map("pf_wages_paise")
+  pfPaise          Int       @map("pf_paise")
+  pfEmployerPaise  Int       @map("pf_employer_paise")
+  esiPaise         Int       @map("esi_paise")
+  esiEmployerPaise Int       @map("esi_employer_paise")
+  ptPaise          Int       @map("pt_paise")
+  ptTyped          Boolean   @default(false) @map("pt_typed")
+  tdsPaise         Int       @default(0) @map("tds_paise")
+  deductionsPaise  Int       @map("deductions_paise")
+  netPaise         Int       @map("net_paise")
+  note             String?
+  /// How it was paid (slice 4): bank | cash | cheque; null = not yet.
+  paidMode         String?   @map("paid_mode")
+  /// UTR for bank, cheque number for cheque.
+  paidRef          String?   @map("paid_ref")
+  paidOn           DateTime? @map("paid_on") @db.Date
+  paidBy           String?   @map("paid_by") @db.Uuid
+  updatedAt        DateTime  @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@unique([runId, staffId], map: "pay_run_lines_staff_key")
+  @@index([schoolId, staffId])
+  @@map("pay_run_lines")
+}
+
+/// A staff member's bank account for salary (payroll slice 4): the number is sealed (ADR-023).
+model PayBankAccount {
+  id            String   @id @default(uuid(7)) @db.Uuid
+  schoolId      String   @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school        School   @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  staffId       String   @map("staff_id") @db.Uuid
+  holderName    String   @map("holder_name")
+  /// Sealed account number (secrets.seal, bound to the school).
+  accountSealed String   @map("account_sealed")
+  accountLast4  String   @map("account_last4")
+  ifsc          String
+  bankName      String?  @map("bank_name")
+  updatedBy     String?  @map("updated_by") @db.Uuid
+  updatedAt     DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@unique([schoolId, staffId], map: "pay_bank_accounts_staff_key")
+  @@map("pay_bank_accounts")
+}

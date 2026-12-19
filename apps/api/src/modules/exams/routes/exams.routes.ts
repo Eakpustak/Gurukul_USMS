@@ -67,12 +67,14 @@ import { gradingService } from '../services/grading.service.js';
 import { marksService } from '../services/marks.service.js';
 import { reportCardsService } from '../services/reportcards.service.js';
 import { resultsService } from '../services/results.service.js';
+import { examsPersonalData } from '../repo/personal-data.js';
 
 const P = EXAMS_PERMISSIONS;
 const tags = ['exams'];
 
 export async function examsRoutes(app: FastifyInstance, ctx: PlatformContext) {
   const r = app.withTypeProvider<ZodTypeProvider>();
+  ctx.personalData.register(examsPersonalData);
   const svc = examsService(ctx);
   const marks = marksService(ctx);
   const grading = gradingService(ctx);

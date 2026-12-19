@@ -22,12 +22,13 @@ import {
   sendTestMessage,
   temporaryPassword,
   verifyPassword,
+  createTwoStep,
 } from '../modules/core-auth/index.js';
 import { grantSchoolOwner, schoolOwners } from '../modules/core-rbac/index.js';
 import { setupProgress } from '../modules/core-settings/index.js';
 import { billingService } from './billing.js';
 import { platformRepo } from './repo/platform.repo.js';
-import { newTotpSecret, totpUri, verifyTotp } from './totp.js';
+import { newTotpSecret, totpUri, verifyTotp } from '../platform/auth/totp.js';
 
 /** Console sessions last a working day; there is no refresh token. */
 export const PLATFORM_SESSION_HOURS = 8;
@@ -61,6 +62,7 @@ export function platformService(ctx: PlatformContext) {
   const key = new TextEncoder().encode(ctx.config.JWT_SECRET);
   const P = <T>(fn: () => Promise<T>) => tenant.platform(fn);
   const billing = billingService(ctx);
+  const twoStep = createTwoStep(ctx);
   const audit = (
     operatorId: string | null,
     action: string,
@@ -314,7 +316,7 @@ export function platformService(ctx: PlatformContext) {
           totpLastStep: null,
         });
         await audit(o.id, 'platform.totp.setup', w);
-        return { secret, uri: totpUri(secret, o.email) };
+        return { secret, uri: totpUri(secret, o.email, 'EakPustak Platform') };
       }),
 
     totpEnable: (who: OperatorPrincipal, code: string, w: Where) =>
@@ -608,7 +610,7 @@ export function platformService(ctx: PlatformContext) {
       who: OperatorPrincipal,
       id: string,
       userId: string,
-      body: { password: string; code?: string },
+      body: { password: string; code?: string; twoStep?: boolean },
       w: Where,
     ) =>
       P(async () => {
@@ -622,6 +624,8 @@ export function platformService(ctx: PlatformContext) {
         const reset = await tenant.run(id, () =>
           db.$transaction(async (tx) => {
             const r = await accounts.resetLogin(tx, userId);
+            // Lost phone: they set the authenticator up again at the next sign-in (ADR-027).
+            if (body.twoStep) await twoStep.reset(tx, userId);
             await ctx.audit.record(
               tx,
               { actorId: null, actorRole: 'platform', ip: w.ip, ua: null, requestId: null },
@@ -629,7 +633,11 @@ export function platformService(ctx: PlatformContext) {
                 action: 'school.owner.reset',
                 entity: 'user',
                 entityId: userId,
-                after: { email: admin.email, by: 'platform' },
+                after: {
+                  email: admin.email,
+                  by: 'platform',
+                  ...(body.twoStep ? { twoStep: 'reset' } : {}),
+                },
               },
             );
             return r;
@@ -637,7 +645,7 @@ export function platformService(ctx: PlatformContext) {
         );
         await audit(who.operatorId, 'platform.school.admin_reset', w, {
           schoolId: id,
-          detail: { adminEmail: admin.email },
+          detail: { adminEmail: admin.email, ...(body.twoStep ? { twoStep: 'reset' } : {}) },
         });
         return { email: admin.email, temporaryPassword: reset.temporaryPassword };
       }),

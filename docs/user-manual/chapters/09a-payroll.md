@@ -2,7 +2,7 @@
 
 **Payroll** keeps every staff member's salary: what they earn and what is deducted, month after month. Your school turns it on in **Modules** when it's ready. The **accountant** sets it up and keeps salaries up to date; the **principal** can see everything. Nobody else sees salaries.
 
-This part keeps salaries, with PF, ESI and Professional Tax. Running the month's payroll, payslips and paying staff come next.
+Set up pay heads and salaries once; then each month the accountant prepares the payroll, the principal approves it, and everyone gets a payslip.
 
 ## Pay heads
 
@@ -54,3 +54,41 @@ Click **Change** beside a person:
 Click the clock beside a person to see every salary they have had, from which month, and who set it. Every change is recorded.
 
 > **Tip:** Choose a different month at the top right to see the salaries in effect then, for example next month after giving raises.
+
+## Each month's payroll
+
+Open **Payroll → Monthly payroll** and choose the month.
+
+1. The accountant clicks **Prepare**. Everyone with a salary that month gets a line. Staff without a salary are listed underneath; they are not paid by the payroll.
+2. **Days without pay** come from approved leave in **Staff leave**: leave beyond a person's balance. Each earning is cut by those days (a day is the monthly amount ÷ days in the month). PF, ESI and Professional Tax are worked out on what is earned.
+3. Click **TDS** beside a person to type their income tax for the month. You can also type **Professional Tax for this month** when it differs from your slabs, for example in February, and a note.
+4. If a salary or leave changes, click **Work out again**. What you typed is kept.
+5. The **principal** opens the same page and clicks **Approve**. The month is now locked, and staff are told their payslip is ready.
+
+![A month's payroll waiting for approval](../images/payroll-run.png)
+
+If something was wrong, the principal clicks **Reopen** and writes why. The accountant corrects it and the principal approves again.
+
+## Payslips
+
+Once a month is approved, click **Payslip** beside a person, or **All payslips** for everyone, to open the PDFs to print.
+
+Every staff member sees their own under **My payslips** in the menu, with each month's net pay and a **Payslip** button to download it.
+
+![My payslips](../images/payroll-my.png)
+
+## Bank details
+
+Open **Payroll → Bank accounts**. Click **Add** beside a person and type the account holder's name, the account number and the IFSC (11 characters, like SBIN0001234). The account number is kept sealed: afterwards only its last 4 digits are shown. To change anything, type the full number again.
+
+![Bank accounts](../images/payroll-bank.png)
+
+## Paying staff
+
+After the principal approves a month, the accountant opens it in **Monthly payroll**:
+
+1. Click **Bank file** to download a CSV of everyone not yet paid who has bank details: name, account number, IFSC and amount. Copy the columns into your bank's bulk transfer sheet. Every download is recorded.
+2. When the money has gone, click **Mark paid**. Choose the date, tick the people, and for each say **Bank transfer** (type the UTR), **Cheque** (type the cheque number) or **Cash**.
+3. The **Paid** column shows how and when each person was paid. When everyone is paid, the month shows **Paid**.
+
+> **Note:** Once anyone in a month is marked paid, the month can't be reopened. Check the payroll before you pay.

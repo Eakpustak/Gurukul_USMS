@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { createApiClient } from '@usms/api-client';
 import type {
   BillingPaymentCreate,
+  InvoiceExtend,
   BillingPlanPut,
   BillingProductCreate,
   BillingSettingsPut,
@@ -374,6 +375,20 @@ export const useInvoicePayments = (invoiceId: string) =>
         }),
       ),
   });
+
+export function useExtendInvoice(invoiceId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: InvoiceExtend) =>
+      unwrap(
+        client.POST('/api/v1/platform/billing/invoices/{id}/extend', {
+          params: { path: { id: invoiceId } },
+          body,
+        }),
+      ),
+    onSuccess: () => qc.invalidateQueries({ queryKey: [...BILLING, 'invoices'] }),
+  });
+}
 
 export function usePaymentActions(invoiceId: string) {
   const qc = useQueryClient();

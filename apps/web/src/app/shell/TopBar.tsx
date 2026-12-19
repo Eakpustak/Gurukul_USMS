@@ -1,5 +1,5 @@
 import { Popover } from 'radix-ui';
-import { KeyRound, LogOut, Menu, Moon, Search, Sun } from 'lucide-react';
+import { KeyRound, LogOut, Menu, Moon, Search, ShieldCheck, Sun } from 'lucide-react';
 import { useState } from 'react';
 import {
   Avatar,
@@ -12,6 +12,7 @@ import {
   cn,
   useTheme,
 } from '@usms/ui';
+import { TwoStepPanel } from './TwoStepSetup';
 import { PasswordForm } from './PasswordForm';
 import { NotificationCenter } from './NotificationCenter';
 import type { AuthUser } from '@usms/shared';
@@ -40,6 +41,8 @@ export const roleLabel = (k: string) => ROLE_LABEL[k] ?? k;
 export function TopBar({ user, live, onMenu, onPalette, onSignOut }: Props) {
   const { resolved, setPref } = useTheme();
   const [pwOpen, setPwOpen] = useState(false);
+  const [twoStepOpen, setTwoStepOpen] = useState(false);
+  const isStaff = user.roles.some((r) => r !== 'parent' && r !== 'student');
   const liveText =
     live === 'live'
       ? 'Live — changes appear instantly'
@@ -137,6 +140,15 @@ export function TopBar({ user, live, onMenu, onPalette, onSignOut }: Props) {
               >
                 <KeyRound className="size-4" /> Change password
               </button>
+              {isStaff ? (
+                <button
+                  type="button"
+                  onClick={() => setTwoStepOpen(true)}
+                  className="flex h-9 items-center gap-2 rounded-[var(--radius-input)] px-3 text-muted hover:bg-surface-2 hover:text-text"
+                >
+                  <ShieldCheck className="size-4" /> Two-step sign-in
+                </button>
+              ) : null}
               <button
                 type="button"
                 onClick={onSignOut}
@@ -147,6 +159,14 @@ export function TopBar({ user, live, onMenu, onPalette, onSignOut }: Props) {
             </Popover.Content>
           </Popover.Portal>
         </Popover.Root>
+        <Dialog open={twoStepOpen} onOpenChange={setTwoStepOpen}>
+          <DialogContent
+            title="Two-step sign-in"
+            description="A code from your phone as well as your password, so a stolen password isn’t enough."
+          >
+            <TwoStepPanel onClose={() => setTwoStepOpen(false)} />
+          </DialogContent>
+        </Dialog>
         <Dialog open={pwOpen} onOpenChange={setPwOpen}>
           <DialogContent
             title="Change password"

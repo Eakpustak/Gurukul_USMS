@@ -12,6 +12,7 @@ import type { PlatformContext } from '../platform/context.js';
 import type { Db } from '../platform/db/index.js';
 import { AppError, errors } from '../platform/errors/index.js';
 import { tenant } from '../platform/tenant.js';
+import { billingChanged } from './billing-changed.js';
 import { platformRepo } from './repo/platform.repo.js';
 import type { OperatorPrincipal } from './service.js';
 
@@ -349,6 +350,7 @@ export function billingService(ctx: PlatformContext) {
           before: planTrail(before),
           after: planTrail(after),
         });
+        await billingChanged(ctx, schoolId);
         return { plan: planView(after), students: await studentsNow(schoolId) };
       }),
 
@@ -360,6 +362,7 @@ export function billingService(ctx: PlatformContext) {
         await audit(who, 'platform.billing.plan.remove', w, schoolId, {
           before: planTrail(before),
         });
+        await billingChanged(ctx, schoolId);
       }),
 
     settings: () => P(settingsView),

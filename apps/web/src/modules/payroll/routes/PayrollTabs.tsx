@@ -1,11 +1,13 @@
 import { Link } from '@tanstack/react-router';
 import { cn } from '@usms/ui';
 
-/** Salaries | Pay heads & templates. */
+/** Monthly payroll | Salaries | Pay heads & templates | Bank accounts. */
 export function PayrollTabs() {
   const tabs = [
+    ['/payroll/runs', 'Monthly payroll'],
     ['/payroll', 'Salaries'],
     ['/payroll/setup', 'Pay heads & templates'],
+    ['/payroll/bank', 'Bank accounts'],
   ] as const;
   return (
     <nav aria-label="Payroll" className="flex gap-1 overflow-x-auto border-b border-border">
