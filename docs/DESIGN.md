@@ -6,7 +6,7 @@
 
 ## 1. Design principles
 
-1. **Monochrome first, colour means something.** Surfaces are neutral. Blue = primary action / focus / selection. Green, amber, red = status only.
+1. **Monochrome first, colour means something.** Surfaces are neutral. The brand colour (blue, or the school's own) = primary action / focus / selection. Green, amber, red = status only.
 2. **Fast feels good.** Optimistic updates, skeletons, <100 ms feedback, keyboard everywhere.
 3. **Structure over decoration.** Borders, spacing and type weight build hierarchy. No decorative gradients, blobs or glows.
 4. **Dense when needed, airy when not.** Office staff get compact tables; parents get big, thumb-friendly cards.
@@ -33,7 +33,7 @@ Company: **EakPustak** · Product: **Gurukul** (USMS) · Shown as **EakPustak Gu
 | `--brand-text`    | `#52A8FF` | `#005BC0` | Blue text / links (AA on surfaces) |
 | `--success`       | `#3FB950` | `#107D32` | Present, paid, healthy             |
 | `--warning`       | `#F5A524` | `#A35200` | Late, due soon                     |
-| `--danger`        | `#FF5C5C` | `#D8222F` | Absent, overdue, destructive       |
+| `--danger`        | `#FF5C5C` | `#C81E2B` | Absent, overdue, destructive       |
 | `--info`          | `#52A8FF` | `#005BC0` | Informational chips                |
 
 No gradients and no glow. Elevation is a hairline plus a soft shadow: `--shadow-card` for cards, `--shadow-pop` for popovers, dialogs and the palette. Focus is a 2 px blue outline; inputs use the `--shadow-focus` halo.
@@ -41,7 +41,19 @@ No gradients and no glow. Elevation is a hairline plus a soft shadow: `--shadow-
 **Semantic mapping (never rely on colour alone — add icon/text):**
 Present = success ✓ · Absent = danger ✕ · Late = warning ◔ · Leave = info ✈ · Paid = success · Due = warning · Overdue = danger.
 
-### 2.2 Tokens
+### 2.2 Themes and school colours (ADR-028)
+
+Besides Dark and Light a person can choose **Dim**, **Midnight** and **Forest** (dark) or **Sand** and **Mist** (light): `data-palette` on `<html>` changes surfaces, borders and text on top of `data-theme`. `--brand` and `--brand-text` can be a school's own primary colour; components use these, never a colour of their own:
+
+| Token                                  | Without school colours  | With                                     |
+| -------------------------------------- | ----------------------- | ---------------------------------------- |
+| `--nav-active`, `--nav-active-text`    | `--surface-3`, `--text` | Secondary: the selected page in the menu |
+| `--card-accent`, `--card-accent-width` | `--border`, 1 px        | Tertiary, 3 px: top of home cards        |
+| `--card-icon`                          | `--text-muted`          | Tertiary: icons in card titles           |
+
+Cards get the top edge inside `data-accent-cards` (dashboard, parent home) only. Every theme must pass `apps/web/src/lib/themes.test.ts`.
+
+### 2.3 Tokens
 
 Live in `packages/ui/src/styles/tokens.css` as CSS variables, mapped to Tailwind v4 via `@theme inline` (`bg-surface-1`, `text-muted`, `border-border`, `bg-brand`, `text-brand-text`, `shadow-pop`, …). Components never use raw hex.
 

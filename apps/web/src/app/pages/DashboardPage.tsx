@@ -210,6 +210,7 @@ function StaffDashboard() {
 
       <section
         aria-label="Overview"
+        data-accent-cards
         className="grid grid-cols-1 sm:auto-rows-[minmax(152px,auto)] gap-4 sm:grid-cols-2 lg:grid-cols-4"
       >
         {widgets.map(([id, w]) => (

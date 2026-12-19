@@ -19,7 +19,17 @@ import {
   type LibraryResource,
   type LibraryStatus,
 } from '@usms/shared';
-import { Badge, Button, Card, EmptyState, ErrorState, Input, Skeleton, inputClass } from '@usms/ui';
+import {
+  cn,
+  Badge,
+  Button,
+  Card,
+  EmptyState,
+  ErrorState,
+  Input,
+  Skeleton,
+  inputClass,
+} from '@usms/ui';
 import { ApiError } from '../../../lib/api';
 import { formatSize } from '../../../lib/files';
 import { formatDate } from '../../../lib/format';
@@ -118,7 +128,7 @@ export default function LibraryPage() {
         </form>
         <select
           aria-label="Class"
-          className={`${inputClass} h-8 w-auto py-0 text-sm`}
+          className={cn(inputClass, 'h-8 w-auto py-0 text-sm')}
           value={filters.classId ?? ''}
           onChange={(e) => go({ classId: e.target.value || undefined })}
         >
@@ -131,7 +141,7 @@ export default function LibraryPage() {
         </select>
         <select
           aria-label="Subject"
-          className={`${inputClass} h-8 w-auto py-0 text-sm`}
+          className={cn(inputClass, 'h-8 w-auto py-0 text-sm')}
           value={filters.subjectId ?? ''}
           onChange={(e) => go({ subjectId: e.target.value || undefined })}
         >
@@ -144,7 +154,7 @@ export default function LibraryPage() {
         </select>
         <select
           aria-label="Kind"
-          className={`${inputClass} h-8 w-auto py-0 text-sm`}
+          className={cn(inputClass, 'h-8 w-auto py-0 text-sm')}
           value={filters.category ?? ''}
           onChange={(e) => go({ category: (e.target.value || undefined) as LibraryCategory })}
         >
@@ -158,7 +168,7 @@ export default function LibraryPage() {
         {canAdd ? (
           <select
             aria-label="Status"
-            className={`${inputClass} h-8 w-auto py-0 text-sm`}
+            className={cn(inputClass, 'h-8 w-auto py-0 text-sm')}
             value={filters.status ?? ''}
             onChange={(e) => go({ status: (e.target.value || undefined) as LibraryStatus })}
           >

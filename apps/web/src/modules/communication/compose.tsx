@@ -8,7 +8,17 @@ import {
   type Notice,
   type NoticeAudience,
 } from '@usms/shared';
-import { Button, Dialog, DialogContent, Field, Input, Switch, inputClass, toast } from '@usms/ui';
+import {
+  cn,
+  Button,
+  Dialog,
+  DialogContent,
+  Field,
+  Input,
+  Switch,
+  inputClass,
+  toast,
+} from '@usms/ui';
 import { api, ApiError, unwrap } from '../../lib/api';
 import { useCreateNotice, useNoticeAudiences, useUpdateNotice } from './api';
 import { SectionPicker } from './SectionPicker';
@@ -158,7 +168,7 @@ export function NoticeDialog({
                 maxLength={NOTICE_BODY_MAX}
                 onChange={(e) => setBody(e.target.value)}
                 rows={7}
-                className={`${inputClass} h-auto min-h-36 py-2 leading-relaxed`}
+                className={cn(inputClass, 'h-auto min-h-36 py-2 leading-relaxed')}
               />
             )}
           </Field>

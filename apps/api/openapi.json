@@ -833,6 +833,36 @@
                               ]
                             }
                           },
+                          "colours": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "primary": {
+                                    "type": "string",
+                                    "pattern": "^#[0-9a-f]{6}$"
+                                  },
+                                  "secondary": {
+                                    "type": "string",
+                                    "pattern": "^#[0-9a-f]{6}$"
+                                  },
+                                  "tertiary": {
+                                    "type": "string",
+                                    "pattern": "^#[0-9a-f]{6}$"
+                                  }
+                                },
+                                "required": [
+                                  "primary",
+                                  "secondary",
+                                  "tertiary"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
                           "plan": {
                             "anyOf": [
                               {
@@ -873,6 +903,7 @@
                           "setup",
                           "deleteAfter",
                           "parentLanguages",
+                          "colours",
                           "plan"
                         ],
                         "additionalProperties": false
@@ -1032,6 +1063,36 @@
                             ]
                           }
                         },
+                        "colours": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "primary": {
+                                  "type": "string",
+                                  "pattern": "^#[0-9a-f]{6}$"
+                                },
+                                "secondary": {
+                                  "type": "string",
+                                  "pattern": "^#[0-9a-f]{6}$"
+                                },
+                                "tertiary": {
+                                  "type": "string",
+                                  "pattern": "^#[0-9a-f]{6}$"
+                                }
+                              },
+                              "required": [
+                                "primary",
+                                "secondary",
+                                "tertiary"
+                              ],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
                         "plan": {
                           "anyOf": [
                             {
@@ -1072,6 +1133,7 @@
                         "setup",
                         "deleteAfter",
                         "parentLanguages",
+                        "colours",
                         "plan"
                       ],
                       "additionalProperties": false
@@ -1139,6 +1201,35 @@
                         "or"
                       ]
                     }
+                  },
+                  "colours": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "primary": {
+                            "type": "string",
+                            "pattern": "^#[0-9a-f]{6}$"
+                          },
+                          "secondary": {
+                            "type": "string",
+                            "pattern": "^#[0-9a-f]{6}$"
+                          },
+                          "tertiary": {
+                            "type": "string",
+                            "pattern": "^#[0-9a-f]{6}$"
+                          }
+                        },
+                        "required": [
+                          "primary",
+                          "secondary",
+                          "tertiary"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   }
                 }
               }
@@ -1248,6 +1339,36 @@
                         ]
                       }
                     },
+                    "colours": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "primary": {
+                              "type": "string",
+                              "pattern": "^#[0-9a-f]{6}$"
+                            },
+                            "secondary": {
+                              "type": "string",
+                              "pattern": "^#[0-9a-f]{6}$"
+                            },
+                            "tertiary": {
+                              "type": "string",
+                              "pattern": "^#[0-9a-f]{6}$"
+                            }
+                          },
+                          "required": [
+                            "primary",
+                            "secondary",
+                            "tertiary"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "plan": {
                       "anyOf": [
                         {
@@ -1288,6 +1409,7 @@
                     "setup",
                     "deleteAfter",
                     "parentLanguages",
+                    "colours",
                     "plan"
                   ],
                   "additionalProperties": false
@@ -1732,6 +1854,36 @@
                         ]
                       }
                     },
+                    "colours": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "primary": {
+                              "type": "string",
+                              "pattern": "^#[0-9a-f]{6}$"
+                            },
+                            "secondary": {
+                              "type": "string",
+                              "pattern": "^#[0-9a-f]{6}$"
+                            },
+                            "tertiary": {
+                              "type": "string",
+                              "pattern": "^#[0-9a-f]{6}$"
+                            }
+                          },
+                          "required": [
+                            "primary",
+                            "secondary",
+                            "tertiary"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "plan": {
                       "anyOf": [
                         {
@@ -1772,6 +1924,7 @@
                     "setup",
                     "deleteAfter",
                     "parentLanguages",
+                    "colours",
                     "plan"
                   ],
                   "additionalProperties": false
@@ -2048,6 +2201,36 @@
                         ]
                       }
                     },
+                    "colours": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "primary": {
+                              "type": "string",
+                              "pattern": "^#[0-9a-f]{6}$"
+                            },
+                            "secondary": {
+                              "type": "string",
+                              "pattern": "^#[0-9a-f]{6}$"
+                            },
+                            "tertiary": {
+                              "type": "string",
+                              "pattern": "^#[0-9a-f]{6}$"
+                            }
+                          },
+                          "required": [
+                            "primary",
+                            "secondary",
+                            "tertiary"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "plan": {
                       "anyOf": [
                         {
@@ -2088,6 +2271,7 @@
                     "setup",
                     "deleteAfter",
                     "parentLanguages",
+                    "colours",
                     "plan"
                   ],
                   "additionalProperties": false
@@ -11471,6 +11655,36 @@
                             ]
                           }
                         },
+                        "colours": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "primary": {
+                                  "type": "string",
+                                  "pattern": "^#[0-9a-f]{6}$"
+                                },
+                                "secondary": {
+                                  "type": "string",
+                                  "pattern": "^#[0-9a-f]{6}$"
+                                },
+                                "tertiary": {
+                                  "type": "string",
+                                  "pattern": "^#[0-9a-f]{6}$"
+                                }
+                              },
+                              "required": [
+                                "primary",
+                                "secondary",
+                                "tertiary"
+                              ],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
                         "academicYear": {
                           "anyOf": [
                             {
@@ -11500,6 +11714,7 @@
                       "required": [
                         "school",
                         "parentLanguages",
+                        "colours",
                         "academicYear"
                       ],
                       "additionalProperties": false

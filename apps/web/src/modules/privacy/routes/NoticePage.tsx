@@ -6,7 +6,7 @@ import {
   type PrivacyNotice,
   type PrivacyPurpose,
 } from '@usms/shared';
-import { Button, Card, ErrorState, Field, Input, Skeleton, inputClass, toast } from '@usms/ui';
+import { cn, Button, Card, ErrorState, Field, Input, Skeleton, inputClass, toast } from '@usms/ui';
 import { useBootstrap, useCan } from '../../../lib/bootstrap';
 import { formatIst } from '../../../lib/format';
 import { useNotices, usePublishNotice } from '../api';
@@ -175,7 +175,7 @@ function Editor({ current, onClose }: { current: PrivacyNotice | null; onClose: 
           <textarea
             {...p}
             rows={18}
-            className={`${inputClass} h-auto py-2`}
+            className={cn(inputClass, 'h-auto py-2')}
             value={body}
             onChange={(e) => setBody(e.target.value)}
           />
@@ -198,7 +198,7 @@ function Editor({ current, onClose }: { current: PrivacyNotice | null; onClose: 
                 <textarea
                   {...p}
                   rows={2}
-                  className={`${inputClass} h-auto py-2`}
+                  className={cn(inputClass, 'h-auto py-2')}
                   value={x.detail}
                   onChange={(e) => set(i, { detail: e.target.value })}
                 />

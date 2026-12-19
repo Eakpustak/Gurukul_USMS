@@ -3,6 +3,7 @@ import { CalendarOff, Plus } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { LEAVE_BACKDATE_DAYS, LEAVE_REASON_MAX, LEAVE_STATUS_LABEL, todayIst } from '@usms/shared';
 import {
+  cn,
   Badge,
   Button,
   Card,
@@ -205,7 +206,7 @@ function AskLeaveDialog({
                 value={reason}
                 onChange={(e) => setReason(e.target.value)}
                 placeholder={t('e.g. Fever, the doctor advised two days’ rest')}
-                className={`${inputClass} h-auto min-h-24 py-2 leading-relaxed`}
+                className={cn(inputClass, 'h-auto min-h-24 py-2 leading-relaxed')}
               />
             )}
           </Field>

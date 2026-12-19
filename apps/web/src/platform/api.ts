@@ -125,6 +125,7 @@ export function useUpdateSchool() {
       name?: string;
       status?: PlatformSchool['status'];
       parentLanguages?: PlatformSchool['parentLanguages'];
+      colours?: PlatformSchool['colours'];
     }) => unwrap(client.PATCH('/api/v1/platform/schools/{id}', { params: { path: { id } }, body })),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['platform'] }),
   });

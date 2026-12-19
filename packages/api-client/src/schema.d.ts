@@ -570,6 +570,11 @@ export interface paths {
                                 };
                                 deleteAfter: string | null;
                                 parentLanguages: ("hi" | "or")[];
+                                colours: {
+                                    primary: string;
+                                    secondary: string;
+                                    tertiary: string;
+                                } | null;
                                 plan: {
                                     packageName: string;
                                     perStudentPaise: number;
@@ -628,6 +633,11 @@ export interface paths {
                                 };
                                 deleteAfter: string | null;
                                 parentLanguages: ("hi" | "or")[];
+                                colours: {
+                                    primary: string;
+                                    secondary: string;
+                                    tertiary: string;
+                                } | null;
                                 plan: {
                                     packageName: string;
                                     perStudentPaise: number;
@@ -678,6 +688,11 @@ export interface paths {
                         /** @enum {string} */
                         status?: "active" | "suspended";
                         parentLanguages?: ("hi" | "or")[];
+                        colours?: {
+                            primary: string;
+                            secondary: string;
+                            tertiary: string;
+                        } | null;
                     };
                 };
             };
@@ -707,6 +722,11 @@ export interface paths {
                             };
                             deleteAfter: string | null;
                             parentLanguages: ("hi" | "or")[];
+                            colours: {
+                                primary: string;
+                                secondary: string;
+                                tertiary: string;
+                            } | null;
                             plan: {
                                 packageName: string;
                                 perStudentPaise: number;
@@ -949,6 +969,11 @@ export interface paths {
                             };
                             deleteAfter: string | null;
                             parentLanguages: ("hi" | "or")[];
+                            colours: {
+                                primary: string;
+                                secondary: string;
+                                tertiary: string;
+                            } | null;
                             plan: {
                                 packageName: string;
                                 perStudentPaise: number;
@@ -1107,6 +1132,11 @@ export interface paths {
                             };
                             deleteAfter: string | null;
                             parentLanguages: ("hi" | "or")[];
+                            colours: {
+                                primary: string;
+                                secondary: string;
+                                tertiary: string;
+                            } | null;
                             plan: {
                                 packageName: string;
                                 perStudentPaise: number;
@@ -4892,6 +4922,11 @@ export interface paths {
                                     name: string;
                                 };
                                 parentLanguages: ("hi" | "or")[];
+                                colours: {
+                                    primary: string;
+                                    secondary: string;
+                                    tertiary: string;
+                                } | null;
                                 academicYear: {
                                     /** Format: uuid */
                                     id: string;

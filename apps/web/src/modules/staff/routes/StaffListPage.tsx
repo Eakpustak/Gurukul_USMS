@@ -223,7 +223,9 @@ export default function StaffListPage() {
                         ].join(', ') || <span className="text-muted">—</span>}
                       </td>
                       <td className="hidden px-4 tabular text-muted md:table-cell">
-                        {s.phone ? formatPhone(s.phone) : '—'}
+                        <span className="whitespace-nowrap">
+                          {s.phone ? formatPhone(s.phone) : '—'}
+                        </span>
                       </td>
                       <td className="px-4 text-right">
                         {s.hasLogin ? (

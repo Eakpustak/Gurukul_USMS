@@ -18,7 +18,17 @@ import {
   type CorrectionStudentField,
   type StudentDetail,
 } from '@usms/shared';
-import { Badge, Button, Dialog, DialogContent, Field, Input, inputClass, toast } from '@usms/ui';
+import {
+  cn,
+  Badge,
+  Button,
+  Dialog,
+  DialogContent,
+  Field,
+  Input,
+  inputClass,
+  toast,
+} from '@usms/ui';
 import { formatDate, timeAgo } from '../../lib/format';
 import { useCreateCorrection, useDecideCorrection, useWithdrawCorrection } from './api';
 
@@ -81,7 +91,7 @@ function ValueInput({
     onChange: (e: { target: { value: string } }) => onChange(e.target.value),
   };
   const select = (opts: Array<[string, string]>, blank?: string) => (
-    <select {...common} className={`${inputClass} h-10`}>
+    <select {...common} className={cn(inputClass, 'h-10')}>
       {blank !== undefined ? <option value="">{blank}</option> : null}
       {opts.map(([v, l]) => (
         <option key={v} value={v}>
@@ -209,7 +219,7 @@ export function RequestCorrectionDialog({
                       onChange={(e) =>
                         set(i, { key: e.target.value, to: currentOf(s, e.target.value) ?? '' })
                       }
-                      className={`${inputClass} h-10`}
+                      className={cn(inputClass, 'h-10')}
                     >
                       <option value="">Choose a detail…</option>
                       <optgroup label="Student">
@@ -294,7 +304,7 @@ export function RequestCorrectionDialog({
                   {...p}
                   value={guardianId}
                   onChange={(e) => setGuardianId(e.target.value)}
-                  className={`${inputClass} h-10`}
+                  className={cn(inputClass, 'h-10')}
                 >
                   <option value="">Noticed by school staff</option>
                   {s.guardians.map((g) => (
@@ -312,7 +322,7 @@ export function RequestCorrectionDialog({
                     {...p}
                     value={evidenceId}
                     onChange={(e) => setEvidenceId(e.target.value)}
-                    className={`${inputClass} h-10`}
+                    className={cn(inputClass, 'h-10')}
                   >
                     <option value="">None</option>
                     {docs.map((d) => (
@@ -335,7 +345,7 @@ export function RequestCorrectionDialog({
                 rows={2}
                 maxLength={300}
                 required
-                className={`${inputClass} min-h-16 py-2`}
+                className={cn(inputClass, 'min-h-16 py-2')}
               />
             )}
           </Field>

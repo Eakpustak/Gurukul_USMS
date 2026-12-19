@@ -7,6 +7,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { ThemeProvider, Toaster, TooltipProvider, useTheme } from '@usms/ui';
 import { ApiError } from './lib/api';
+import { rememberedColours } from './lib/school-colours';
 import { AuthProvider } from './lib/auth';
 import { makeRouter } from './app/router';
 
@@ -28,7 +29,7 @@ function ThemedToaster() {
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
-      <ThemeProvider>
+      <ThemeProvider initialColours={rememberedColours()}>
         <TooltipProvider>
           <AuthProvider>
             <RouterProvider router={router} />

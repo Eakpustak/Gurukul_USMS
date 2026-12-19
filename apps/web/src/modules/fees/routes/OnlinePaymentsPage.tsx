@@ -18,6 +18,7 @@ import {
   type OnlineOrderStatus,
 } from '@usms/shared';
 import {
+  cn,
   Badge,
   Button,
   Card,
@@ -484,7 +485,7 @@ function Attempts() {
           <select
             value={status}
             onChange={(e) => setStatus(e.target.value as OnlineOrderStatus | '')}
-            className={`${inputClass} h-9 w-auto`}
+            className={cn(inputClass, 'h-9 w-auto')}
           >
             <option value="">All</option>
             <option value="paid">Paid</option>

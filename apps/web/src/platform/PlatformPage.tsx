@@ -17,6 +17,7 @@ import {
   Play,
   Trash2,
   Languages,
+  Palette,
 } from 'lucide-react';
 import {
   PARENT_LANGUAGES,
@@ -42,11 +43,13 @@ import {
   RequestIdChip,
   Skeleton,
   ThemeSwitch,
+  useTheme,
   cn,
   toast,
 } from '@usms/ui';
 import { ApiError } from '../lib/api';
 import { BillingCatalogue, SchoolPlanDialog } from './BillingPanel';
+import { SchoolColoursDialog } from './SchoolColoursDialog';
 import { ServicesPanel } from './ServicesPanel';
 import { MessagingPanel } from './MessagingPanel';
 import {
@@ -131,6 +134,9 @@ function Brand() {
 }
 
 function Frame({ children, top }: { children: ReactNode; top?: ReactNode }) {
+  // The console is always in EakPustak's colours, whatever school this browser last opened.
+  const { setColours } = useTheme();
+  useEffect(() => setColours(null), [setColours]);
   return (
     <div className="min-h-dvh bg-bg">
       <header className="sticky top-0 z-20 border-b border-border bg-bg/85 backdrop-blur print:hidden">
@@ -449,6 +455,7 @@ function Schools() {
   const [deleting, setDeleting] = useState<PlatformSchool | null>(null);
   const [resetting, setResetting] = useState<PlatformSchool | null>(null);
   const [languagesOf, setLanguagesOf] = useState<PlatformSchool | null>(null);
+  const [coloursFor, setColoursFor] = useState<PlatformSchool | null>(null);
   const [planOf, setPlanOf] = useState<PlatformSchool | null>(null);
   const restore = useRestoreSchool();
   const update = useUpdateSchool();
@@ -574,6 +581,9 @@ function Schools() {
                         <MenuItem icon={<Languages />} onSelect={() => setLanguagesOf(s)}>
                           Parent app languages
                         </MenuItem>
+                        <MenuItem icon={<Palette />} onSelect={() => setColoursFor(s)}>
+                          Colours
+                        </MenuItem>
                         <MenuItem icon={<IndianRupee />} onSelect={() => setPlanOf(s)}>
                           Billing plan
                         </MenuItem>
@@ -624,6 +634,9 @@ function Schools() {
 
       <AddSchool open={adding} onOpenChange={setAdding} address={address} />
       <RenameSchool school={renaming} onClose={() => setRenaming(null)} />
+      {coloursFor ? (
+        <SchoolColoursDialog school={coloursFor} onClose={() => setColoursFor(null)} />
+      ) : null}
       {languagesOf ? (
         <SchoolLanguages school={languagesOf} onClose={() => setLanguagesOf(null)} />
       ) : null}
@@ -1127,6 +1140,7 @@ const ACTION: Record<string, string> = {
   'platform.school.create': 'Added a school',
   'platform.school.rename': 'Renamed a school',
   'platform.school.suspend': 'Suspended a school',
+  'platform.school.colours': 'Changed a school’s colours',
   'platform.school.languages': 'Changed a school’s parent app languages',
   'platform.school.reactivate': 'Reactivated a school',
   'platform.billing.product.create': 'Added a package or add-on',

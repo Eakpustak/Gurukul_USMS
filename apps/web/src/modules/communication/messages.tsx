@@ -22,6 +22,7 @@ import {
   type SmsTemplate,
 } from '@usms/shared';
 import {
+  cn,
   Badge,
   Button,
   Card,
@@ -356,7 +357,7 @@ function TemplateDialog({ template, onClose }: { template?: SmsTemplate; onClose
                 disabled={locked}
                 onChange={(e) => setBody(e.target.value)}
                 rows={4}
-                className={`${inputClass} h-auto min-h-24 py-2 leading-relaxed`}
+                className={cn(inputClass, 'h-auto min-h-24 py-2 leading-relaxed')}
               />
             )}
           </Field>
@@ -688,7 +689,7 @@ export function MessageDialog({
                     maxLength={NOTICE_BODY_MAX}
                     onChange={(e) => touch(setBody)(e.target.value)}
                     rows={6}
-                    className={`${inputClass} h-auto min-h-32 py-2 leading-relaxed`}
+                    className={cn(inputClass, 'h-auto min-h-32 py-2 leading-relaxed')}
                   />
                 )}
               </Field>

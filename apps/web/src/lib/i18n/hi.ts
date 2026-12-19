@@ -356,5 +356,13 @@ const hi: Record<string, string> = {
   Trip: 'यात्रा',
   'Staff meeting': 'कर्मचारी बैठक',
   Celebration: 'उत्सव',
+  System: 'सिस्टम',
+  Light: 'उजला',
+  Sand: 'रेतीला',
+  Mist: 'धुंध',
+  Dark: 'गहरा',
+  Dim: 'मद्धम',
+  Midnight: 'आधी रात',
+  Forest: 'जंगल',
 };
 export default hi;

@@ -5,6 +5,7 @@ export const Card = forwardRef<HTMLDivElement, HTMLAttributes<HTMLDivElement>>(
   ({ className, ...props }, ref) => (
     <div
       ref={ref}
+      data-card
       className={cn(
         'rounded-[var(--radius-card)] border border-border bg-surface-1 shadow-card',
         className,

@@ -1,5 +1,6 @@
 export * from './errors.js';
 export * from './permissions.js';
+export * from './school-colours.js';
 export * from './schemas/common.js';
 export * from './schemas/auth.js';
 export * from './schemas/modules.js';

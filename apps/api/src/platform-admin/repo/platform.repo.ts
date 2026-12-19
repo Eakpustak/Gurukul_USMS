@@ -111,7 +111,12 @@ export const platformRepo = {
   updateSchool(
     db: Db,
     id: string,
-    data: { name?: string; status?: 'active' | 'suspended'; parentLanguages?: string[] },
+    data: {
+      name?: string;
+      status?: 'active' | 'suspended';
+      parentLanguages?: string[];
+      colours?: string[];
+    },
   ) {
     return db.school.update({ where: { id }, data });
   },

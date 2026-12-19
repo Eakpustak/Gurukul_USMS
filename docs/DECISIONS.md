@@ -279,3 +279,16 @@ Consequences:
 **How it works:** the 14 days start with the person's first session after this shipped, or after they get the role (`users.two_step_due_at`, never moved by signing in again). After the password, Google or a texted code, `/auth/login`, `/auth/google` and `/auth/otp/verify` answer with a 5-minute challenge instead of a session when the person uses an app; `POST /auth/two-step` takes the challenge and a code. The challenge has its own JWT audience, so it opens nothing by itself. Each app code works once (`totp_last_step`, updated only forwards) and so does each of ten recovery codes. Turning it on signs out other devices. Once the date is past, `guards.authenticate` answers `403 TWO_STEP_REQUIRED` for everything except `/me`, the password and the set-up routes. After a reset there is no second 14 days for roles that need it: they set it up at the next sign-in. A Super Admin who signs in with Google and has no password confirms with their own authenticator code.
 
 **Consequences:** Production needs `SECRETS_KEY`; without it a secret can't be stored, so the rule waits instead of locking a school out. The console's reset has a "They lost their phone" tick, so a forgotten password alone doesn't take the authenticator off.
+
+### ADR-028 — School colours and more themes (Accepted, 2026-12-19)
+
+**Context:** The app was monochrome with one blue (ADR-019). The product owner wants more themes, and wants EakPustak to give each school its own colours.
+
+**Decision:**
+
+1. **Three colours per school**, set only by EakPustak operators in the console, from a ready-made scheme or any colour: primary (buttons, links, focus), secondary (the selected page in the menu) and tertiary (the top edge and icons of cards on the dashboard and parent home). All three or none; none means EakPustak's colours.
+2. **Any colour stays readable.** `schoolColourTokens` (`packages/shared/src/school-colours.ts`) makes a lighter or darker shade where one is needed for WCAG AA, for light and dark themes, against the hardest surface any theme has. Tests hold it to that, with awkward colours too.
+3. **Status colours never change.** Green, amber and red mean paid, due and absent in every school.
+4. **Each person picks their background:** System, Light, Sand, Mist, Dark, Dim, Midnight or Forest. The choice stays on the device. School colours work on all of them.
+
+**Consequences:** `schools.colours` holds three `#rrggbb` values or nothing (DB check), so nothing else can reach a style. The colours are kept on the device too, so the sign-in page shows them after the first visit; the first visit shows EakPustak's. The console itself always uses EakPustak's. A new theme has to pass `apps/web/src/lib/themes.test.ts`. Printed papers keep their own colours.

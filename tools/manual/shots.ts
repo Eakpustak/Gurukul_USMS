@@ -82,6 +82,12 @@ const SHOTS: Shot[] = [
       },
     },
   },
+  {
+    name: 'themes',
+    who: 'meena',
+    path: () => '/',
+    act: () => `await clickFirst('[aria-label="Account"]'); await wait(400);`,
+  },
   { name: 'settings', who: 'admin', path: () => '/settings' },
   { name: 'calendar', who: 'office', path: () => '/calendar' },
   { name: 'modules', who: 'admin', path: () => '/modules' },

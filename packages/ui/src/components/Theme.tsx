@@ -1,4 +1,4 @@
-import { Monitor, Moon, Sun } from 'lucide-react';
+import { Check, Monitor, Moon, Sun } from 'lucide-react';
 import {
   createContext,
   useCallback,
@@ -10,12 +10,27 @@ import {
 } from 'react';
 import { cn } from '../lib/cn.js';
 
-export type ThemePref = 'dark' | 'light' | 'system';
+/** Every theme a person can choose. `swatch`: page, card and text colours from tokens.css. */
+export const THEMES = [
+  { key: 'system', label: 'System', mode: null, swatch: null },
+  { key: 'light', label: 'Light', mode: 'light', swatch: ['#fafafa', '#ffffff', '#171717'] },
+  { key: 'sand', label: 'Sand', mode: 'light', swatch: ['#f7f3ea', '#fffdf8', '#2a251b'] },
+  { key: 'mist', label: 'Mist', mode: 'light', swatch: ['#f1f5fa', '#ffffff', '#16202e'] },
+  { key: 'dark', label: 'Dark', mode: 'dark', swatch: ['#000000', '#0a0a0a', '#ededed'] },
+  { key: 'dim', label: 'Dim', mode: 'dark', swatch: ['#1c2027', '#232830', '#eceff4'] },
+  { key: 'midnight', label: 'Midnight', mode: 'dark', swatch: ['#0b1020', '#111830', '#e8ecf7'] },
+  { key: 'forest', label: 'Forest', mode: 'dark', swatch: ['#0a1410', '#101d17', '#e6f0ea'] },
+] as const;
+export type ThemePref = (typeof THEMES)[number]['key'];
+/** A school's own colours as CSS variables, for dark and light themes. */
+export type ThemeColours = Record<'dark' | 'light', Record<string, string>>;
 
 interface ThemeCtx {
   pref: ThemePref;
   resolved: 'dark' | 'light';
   setPref: (p: ThemePref) => void;
+  /** null: EakPustak's own colours. */
+  setColours: (c: ThemeColours | null) => void;
 }
 const Ctx = createContext<ThemeCtx | null>(null);
 const KEY = 'usms.theme';
@@ -35,13 +50,20 @@ function read<T extends string>(key: string, allowed: readonly T[], fallback: T)
 export function ThemeProvider({
   children,
   onChange,
+  initialColours = null,
 }: {
   children: ReactNode;
+  initialColours?: ThemeColours | null;
   onChange?: (p: ThemePref) => void;
 }) {
   const [pref, setPrefState] = useState<ThemePref>(() =>
-    read(KEY, ['dark', 'light', 'system'] as const, 'dark'),
+    read(
+      KEY,
+      THEMES.map((t) => t.key),
+      'dark',
+    ),
   );
+  const [colours, setColours] = useState(initialColours);
   const [sysDark, setSysDark] = useState(systemDark);
 
   useEffect(() => {
@@ -52,11 +74,19 @@ export function ThemeProvider({
     return () => mq.removeEventListener('change', fn);
   }, []);
 
-  const resolved = pref === 'system' ? (sysDark ? 'dark' : 'light') : pref;
+  const resolved = THEMES.find((t) => t.key === pref)?.mode ?? (sysDark ? 'dark' : 'light');
 
   useEffect(() => {
     document.documentElement.dataset.theme = resolved;
-  }, [resolved]);
+    document.documentElement.dataset.palette = pref;
+  }, [resolved, pref]);
+
+  useEffect(() => {
+    const { style } = document.documentElement;
+    const own = Object.entries(colours?.[resolved] ?? {});
+    for (const [k, v] of own) style.setProperty(k, v);
+    return () => own.forEach(([k]) => style.removeProperty(k));
+  }, [colours, resolved]);
 
   const setPref = useCallback(
     (p: ThemePref) => {
@@ -71,7 +101,7 @@ export function ThemeProvider({
     [onChange],
   );
 
-  const value = useMemo(() => ({ pref, resolved, setPref }), [pref, resolved, setPref]);
+  const value = useMemo(() => ({ pref, resolved, setPref, setColours }), [pref, resolved, setPref]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 
@@ -81,7 +111,7 @@ export function useTheme(): ThemeCtx {
   return v;
 }
 
-const OPTIONS: Array<{ key: ThemePref; label: string; Icon: typeof Sun }> = [
+const OPTIONS: Array<{ key: 'dark' | 'light' | 'system'; label: string; Icon: typeof Sun }> = [
   { key: 'dark', label: 'Dark', Icon: Moon },
   { key: 'light', label: 'Light', Icon: Sun },
   { key: 'system', label: 'System', Icon: Monitor },
@@ -111,6 +141,66 @@ export function ThemeSwitch({ className }: { className?: string }) {
           )}
         >
           <Icon className="size-3.5" />
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** Every theme as a small picture of itself. `text` translates the names. */
+export function ThemePicker({
+  className,
+  label = 'Theme',
+  text = (s) => s,
+}: {
+  className?: string;
+  label?: string;
+  text?: (s: string) => string;
+}) {
+  const { pref, setPref } = useTheme();
+  return (
+    <div
+      role="radiogroup"
+      aria-label={label}
+      className={cn('grid grid-cols-4 gap-x-1 gap-y-2', className)}
+    >
+      {THEMES.map(({ key, label: name, swatch }) => (
+        <button
+          key={key}
+          type="button"
+          role="radio"
+          aria-checked={pref === key}
+          onClick={() => setPref(key)}
+          className={cn(
+            'flex flex-col items-center gap-1 rounded-[var(--radius-input)] px-0.5 py-1 text-xs transition-colors hover:bg-surface-2',
+            pref === key ? 'font-medium text-text' : 'text-muted',
+          )}
+        >
+          <span
+            aria-hidden
+            className={cn(
+              'grid h-8 w-full place-items-center rounded-[var(--radius-input)] border',
+              pref === key ? 'border-brand ring-1 ring-brand' : 'border-border-strong',
+              !swatch && 'bg-surface-2',
+            )}
+            style={
+              swatch
+                ? {
+                    background: `linear-gradient(90deg, ${swatch[0]} 50%, ${swatch[1]} 50%)`,
+                    color: swatch[2],
+                  }
+                : undefined
+            }
+          >
+            {pref === key ? (
+              <Check className="size-4" />
+            ) : swatch ? (
+              <span className="text-sm">Aa</span>
+            ) : (
+              <Monitor className="size-4" />
+            )}
+          </span>
+          {text(name)}
         </button>
       ))}
     </div>

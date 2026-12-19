@@ -13,7 +13,15 @@ export { Kbd } from './components/Kbd.js';
 export { Avatar, initials } from './components/Avatar.js';
 export { EmptyState, ErrorState, RequestIdChip } from './components/States.js';
 export { DataTable, type ColumnDef } from './components/DataTable.js';
-export { ThemeProvider, useTheme, ThemeSwitch, type ThemePref } from './components/Theme.js';
+export {
+  ThemeProvider,
+  useTheme,
+  ThemeSwitch,
+  ThemePicker,
+  THEMES,
+  type ThemePref,
+  type ThemeColours,
+} from './components/Theme.js';
 export { Logo } from './components/Logo.js';
 export { Tooltip, TooltipProvider } from './components/Tooltip.js';
 export { Menu, MenuItem, MenuSeparator } from './components/Menu.js';
