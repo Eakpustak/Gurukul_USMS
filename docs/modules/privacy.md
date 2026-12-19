@@ -62,6 +62,7 @@ Choices made while building:
 9. The principal types the admission number to confirm. Erasing can't be undone.
 10. Privacy never becomes view only for an unpaid invoice.
 11. The copy names the people who may collect the child, or did, with their relation, but not their phone, ID or photo: those are the collector's own data.
+12. A parent can delete their own login at any time (`core-auth.md §6`). That is not an erasure: the child's record, the school's contact details for the parent and the consents stay under the rules above.
 
 Open, to decide with the lawyer:
 

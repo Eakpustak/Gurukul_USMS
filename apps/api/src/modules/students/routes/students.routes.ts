@@ -37,6 +37,7 @@ import type { PlatformContext } from '../../../platform/context.js';
 import { auditMeta } from '../../../platform/http/meta.js';
 import { studentsService } from '../services/students.service.js';
 import { correctionsService } from '../services/corrections.service.js';
+import { ACCOUNT_DELETED } from '../../core-auth/index.js';
 import { listYearClasses } from '../../academics/index.js';
 import { resolveAcademicYear } from '../../core-settings/index.js';
 import { studentsRepo } from '../repo/students.repo.js';
@@ -49,6 +50,9 @@ const StudentGuardianParams = z.object({ id: z.uuid(), guardianId: z.uuid() });
 export async function studentsRoutes(app: FastifyInstance, ctx: PlatformContext) {
   const r = app.withTypeProvider<ZodTypeProvider>();
   ctx.personalData.register(studentsPersonalData);
+  ctx.events.subscribe('students', ACCOUNT_DELETED, (payload) =>
+    studentsRepo.unlinkLogin(ctx.db, (payload as { userId: string }).userId),
+  );
 
   ctx.setup.step({
     key: 'students',

@@ -98,6 +98,10 @@ export const PasswordSchema = z
   .max(256)
   .refine((v) => !isWeakPassword(v), WEAK_PASSWORD_MESSAGE);
 
+/** Whether this login can delete itself (parents), and whether it must sign in again first. */
+export const AccountDeletionSchema = z.object({ allowed: z.boolean(), signInAgain: z.boolean() });
+export type AccountDeletion = z.infer<typeof AccountDeletionSchema>;
+
 export const ChangePasswordSchema = z
   .object({
     currentPassword: z.string().min(1, 'Enter your current password').max(256),

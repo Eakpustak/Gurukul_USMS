@@ -1,7 +1,7 @@
 # Module: `core.notifications` — Notifications
 
 - **Status:** In progress
-- **Phase:** 2 · **Owner:** EakPustak · **Version:** 0.2.0
+- **Phase:** 2 · **Owner:** EakPustak · **Version:** 0.3.0
 - **Group:** core (locked: always on)
 - **Depends on:** `core.auth`, `core.rbac` · **Used by:** `students` (correction requests); later attendance, communication, fees
 
@@ -73,7 +73,7 @@ None. A notification belongs to its recipient. Who gets notified is decided by t
 
 ## 8. Events
 
-**Publishes:** none (Postgres `NOTIFY usms_notifications` with `{ schoolId, userIds }` after commit, for SSE). **Subscribes:** none in slice 1. Absence alerts will subscribe to `attendance.marked` once parents have accounts.
+**Publishes:** none (Postgres `NOTIFY usms_notifications` with `{ schoolId, userIds }` after commit, for SSE). **Subscribes:** `auth.account.deleted` (a deleted login's inbox and phones go). Absence alerts will subscribe to `attendance.marked` once parents have accounts.
 
 ## 9. Flags & settings
 
