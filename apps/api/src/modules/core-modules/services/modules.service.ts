@@ -26,6 +26,7 @@ export function createModulesService(ctx: PlatformContext, instanceId: string) {
           theme: p.theme,
           locale: p.locale,
           mustChangePassword: p.mustChangePassword,
+          twoStep: p.twoStep,
         },
         modules: registry.list().map((m) => ({
           key: m.key,

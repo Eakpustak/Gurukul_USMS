@@ -18,9 +18,9 @@
 
 ## 2. Authentication
 
-- Passwords: argon2id; min 10 chars; block common/breached; no forced rotation (NIST 800-63B).
+- Passwords: argon2id; min 10 chars; easy-to-guess ones are refused (known words with digits or symbols, key runs, repeats, numbers only; `packages/shared/src/weak-password.ts`), checked offline. Not checked against lists of leaked passwords. No forced rotation (NIST 800-63B).
 - Access token JWT **15 min**; refresh **rotating**, stored hashed, httpOnly + Secure + SameSite=Lax cookie; reuse detection → revoke family.
-- 2FA (TOTP) mandatory: Super Admin, Principal, Accountant. Recovery codes.
+- Two-step sign-in (TOTP, ADR-027) mandatory for Super Admin, Principal and Accountant after 14 days; other staff may turn it on. It follows the password, Google and texted codes alike. Ten one-time recovery codes, kept only as HMACs; the app's secret is sealed with `SECRETS_KEY`. Wrong codes count towards the same lockout as wrong passwords. Without `SECRETS_KEY` nobody can set it up, so the rule isn't enforced: set the key in production.
 - Parent OTP: 6 digits, 5-min TTL, per-phone + per-IP throttle, generic responses (no user enumeration). A provider failure answers the same as success (logged, masked).
 - Google sign-in (ADR-021): ID token checked on the API (JWKS, issuer, audience, expiry, `email_verified`); matches an existing login by email only, never creates one; per-school switch, off by default.
 - Break-glass Super Admin: offline-stored credentials, usage alerts.
@@ -45,7 +45,7 @@ See `RBAC.md`. Deny by default. Every route declares permission or is explicitly
 
 - Helmet headers; strict **CSP** (no inline scripts), `Referrer-Policy`, `Permissions-Policy`. Web headers live in `apps/web/security-headers.conf` and are included in every nginx `location` that adds headers (nginx drops server-level `add_header` there). The only third-party origin is `accounts.google.com/gsi/*` for Google sign-in.
 - CORS allow-list only; CSRF protection for cookie-auth routes (double-submit/Origin check).
-- Rate limits: auth (strict), OTP (very strict), public forms (captcha), API (sane default).
+- Rate limits: auth 10/min per address (`AUTH_RATE_LIMIT_PER_MIN`), OTP also per phone, everything else 3,000/min per address (`API_RATE_LIMIT_PER_MIN`; high because a school often shares one address). Counts are per API instance. The outer nginx overwrites `X-Forwarded-For`, so an address can't be faked: keep that line.
 - Input limits: body size, array sizes, pagination caps, regex-safe validators.
 - Output: HTML notices sanitised server-side **and** client-side; PDFs generated from trusted templates only.
 - File downloads: `Content-Disposition`, `X-Content-Type-Options: nosniff`, signed URL TTL ≤ 5 min.
@@ -59,10 +59,10 @@ See `RBAC.md`. Deny by default. Every route declares permission or is explicitly
 ## 7. Privacy & compliance (India)
 
 - **DPDP Act 2023** principles: lawful purpose, **verifiable parental consent for minors' data**, data minimisation, accuracy, storage limitation, breach notification, grievance contact.
-- Consent records table (what, who, when, version); privacy notice shown on parent first login.
+- Consent records (`prv_consents`: what, who, when, version; add-only); privacy notice on the parent app's home (`modules/privacy.md`).
 - No behavioural tracking/advertising on children; no third-party analytics that fingerprint students.
 - Photo/gallery use requires consent flag; default = not public.
-- Data-principal rights: export a student's data (`data-tools`), correction requests, erasure/anonymisation workflow (financial records retained by law).
+- Data-principal rights: export a student's data (`data-tools`), correction requests, erasure after leaving, approved by the principal (receipts, marks and certificates kept; `modules/privacy.md §13`).
 - Retention schedule documented and enforced by jobs.
 - ⚠️ _This is an engineering checklist, not legal advice — get a lawyer's review before go-live._
 

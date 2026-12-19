@@ -1,0 +1,74 @@
+// privacy — tables owned by this module. Prefix: prv_*
+
+/// A published version of the school's privacy notice. Never changed: a change is a new version.
+model PrivacyNotice {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  schoolId    String   @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school      School   @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  version     Int
+  body        String
+  /// [{ key, title, detail }] exactly as shown.
+  purposes    Json
+  publishedBy String?  @map("published_by") @db.Uuid
+  publishedAt DateTime @default(now()) @map("published_at") @db.Timestamptz
+
+  consents PrivacyConsent[]
+
+  @@unique([schoolId, version])
+  @@map("prv_notices")
+}
+
+/// One answer to one purpose. Never changed: the newest answer is in force.
+model PrivacyConsent {
+  id           String        @id @default(uuid(7)) @db.Uuid
+  schoolId     String        @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school       School        @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  studentId    String        @map("student_id") @db.Uuid
+  noticeId     String        @map("notice_id") @db.Uuid
+  notice       PrivacyNotice @relation(fields: [noticeId], references: [id], onDelete: Restrict)
+  purposeKey   String        @map("purpose_key") @db.Uuid
+  purposeTitle String        @map("purpose_title")
+  given        Boolean
+  /// app | paper
+  channel      String
+  guardianId   String        @map("guardian_id") @db.Uuid
+  /// @pii Who answered, kept as evidence.
+  guardianName String        @map("guardian_name")
+  relation     String
+  /// Paper forms: the date on the form.
+  signedOn     DateTime?     @map("signed_on") @db.Date
+  recordedBy   String?       @map("recorded_by") @db.Uuid
+  at           DateTime      @default(now()) @db.Timestamptz
+
+  @@index([schoolId, studentId, at])
+  @@map("prv_consents")
+}
+
+/// A parent's request for a copy of a child's data, or to erase it.
+model PrivacyRequest {
+  id            String    @id @default(uuid(7)) @db.Uuid
+  schoolId      String    @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school        School    @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  number        Int
+  studentId     String    @map("student_id") @db.Uuid
+  /// access | erasure
+  kind          String
+  /// pending | approved | declined | done
+  status        String    @default("pending")
+  /// @pii
+  askedBy       String    @map("asked_by")
+  identityCheck String    @map("identity_check")
+  note          String?
+  createdBy     String?   @map("created_by") @db.Uuid
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  decidedBy     String?   @map("decided_by") @db.Uuid
+  decidedAt     DateTime? @map("decided_at") @db.Timestamptz
+  decisionNote  String?   @map("decision_note")
+  doneAt        DateTime? @map("done_at") @db.Timestamptz
+  /// Erasure: how many entries of each kind went.
+  result        Json?
+
+  @@unique([schoolId, number])
+  @@index([schoolId, status, createdAt])
+  @@map("prv_requests")
+}

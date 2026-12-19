@@ -41,11 +41,13 @@ import { correctionService } from '../services/correction.service.js';
 import { leaveService } from '../services/leave.service.js';
 import { myClassService } from '../services/my-class.service.js';
 import { reportService } from '../services/report.service.js';
+import { attendancePersonalData } from '../repo/personal-data.js';
 
 const P = ATTENDANCE_PERMISSIONS;
 
 export async function attendanceRoutes(app: FastifyInstance, ctx: PlatformContext) {
   const r = app.withTypeProvider<ZodTypeProvider>();
+  ctx.personalData.register(attendancePersonalData);
   const svc = attendanceService(ctx);
   const leave = leaveService(ctx);
   const report = reportService(ctx);

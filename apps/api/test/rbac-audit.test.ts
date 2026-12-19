@@ -98,6 +98,35 @@ describe('core.audit', () => {
     expect(new Date(p2.json().data[0].at) <= new Date(body.data[1].at)).toBe(true);
   });
 
+  it('shows only who opened sensitive records when asked', async () => {
+    const actions = [
+      'health.profile.view',
+      'privacy.copy.view',
+      'payroll.run.bank_file',
+      'students.student.update',
+    ];
+    for (const action of actions)
+      await t.db.auditLog.create({ data: { schoolId: t.schoolId, action, entity: 'test_opened' } });
+    const list = async (query: string) =>
+      (
+        await t.app.inject({
+          method: 'GET',
+          url: `/api/v1/audit-logs?entity=test_opened${query}`,
+          headers: bearer(admin),
+        })
+      )
+        .json()
+        .data.map((r: { action: string }) => r.action)
+        .sort();
+    expect(await list('')).toHaveLength(4);
+    expect(await list('&opened=true')).toEqual([
+      'health.profile.view',
+      'payroll.run.bank_file',
+      'privacy.copy.view',
+    ]);
+    expect(await list('&opened=true&action=health')).toEqual(['health.profile.view']);
+  });
+
   it('is append-only at the database level', async () => {
     const row = await t.db.auditLog.findFirstOrThrow();
     await expect(

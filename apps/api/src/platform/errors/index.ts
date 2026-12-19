@@ -18,6 +18,7 @@ const TITLES: Record<ErrorCode, string> = {
   PAYMENT_FAILED: 'Payment failed',
   IDEMPOTENCY_REPLAY: 'Request already processed',
   PASSWORD_CHANGE_REQUIRED: 'Set your own password first',
+  TWO_STEP_REQUIRED: 'Set up two-step sign-in first',
   SERVICE_UNAVAILABLE: 'Not available right now',
   INTERNAL: 'Something went wrong',
 };

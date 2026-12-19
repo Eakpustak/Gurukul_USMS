@@ -22,6 +22,8 @@ export function usePermissions() {
 export interface AuditFilters {
   action?: string;
   entity?: string;
+  /** Only who opened sensitive records. */
+  opened?: boolean;
 }
 
 export function useAudit(filters: AuditFilters, limit = 30, enabled = true) {
@@ -38,6 +40,7 @@ export function useAudit(filters: AuditFilters, limit = 30, enabled = true) {
               cursor: pageParam,
               action: filters.action || undefined,
               entity: filters.entity || undefined,
+              opened: filters.opened ? 'true' : undefined,
             },
           },
         }),

@@ -30,13 +30,14 @@ import {
   toast,
 } from '@usms/ui';
 import { ApiError } from '../../../lib/api';
-import { useCan } from '../../../lib/bootstrap';
+import { useBootstrap, useCan } from '../../../lib/bootstrap';
 import { formatDate, formatIst, timeAgo } from '../../../lib/format';
 import {
   useAssignableRoles,
   useGrantAccess,
   useResetAccess,
   useRevokeAccess,
+  useResetTwoStep,
   useSectionOptions,
   useSetClassTeacher,
   useSetTeaching,
@@ -289,12 +290,104 @@ function ClassTeacherCard({ s, canManage }: { s: StaffDetail; canManage: boolean
 
 /* --------------------------------------------------------------- app access */
 
+/** Takes off a colleague's authenticator app after the Super Admin confirms who they are. */
+function LostPhoneDialog({
+  s,
+  open,
+  onClose,
+}: {
+  s: StaffDetail;
+  open: boolean;
+  onClose: () => void;
+}) {
+  const reset = useResetTwoStep();
+  const [password, setPassword] = useState('');
+  const [code, setCode] = useState('');
+  const close = () => {
+    setPassword('');
+    setCode('');
+    reset.reset();
+    onClose();
+  };
+  return (
+    <Dialog open={open} onOpenChange={(o) => !o && close()}>
+      <DialogContent
+        title={`Reset two-step sign-in for ${s.firstName}?`}
+        description="Do this only when you are sure it is them asking. Their authenticator app and recovery codes stop working and they are signed out everywhere. If their role needs it, they set it up again at their next sign-in."
+        footer={
+          <>
+            <Button variant="ghost" onClick={close}>
+              Cancel
+            </Button>
+            <Button
+              variant="primary"
+              type="submit"
+              form="lost-phone"
+              loading={reset.isPending}
+              disabled={!password && !code}
+            >
+              Reset
+            </Button>
+          </>
+        }
+      >
+        <form
+          id="lost-phone"
+          className="flex flex-col gap-4"
+          onSubmit={(e) => {
+            e.preventDefault();
+            reset.mutate(
+              { id: s.id, ...(password ? { password } : {}), ...(code ? { code } : {}) },
+              {
+                onSuccess: () => {
+                  close();
+                  toast.success('Two-step sign-in reset');
+                },
+              },
+            );
+          }}
+        >
+          <Field label="Your password">
+            {(p) => (
+              <Input
+                {...p}
+                type="password"
+                autoComplete="current-password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+              />
+            )}
+          </Field>
+          <Field label="Or your own authenticator code" hint="Only if you sign in with Google.">
+            {(p) => (
+              <Input
+                {...p}
+                autoComplete="one-time-code"
+                maxLength={20}
+                value={code}
+                onChange={(e) => setCode(e.target.value)}
+              />
+            )}
+          </Field>
+          {reset.error ? (
+            <p role="alert" className="text-sm text-danger">
+              {reset.error.message}
+            </p>
+          ) : null}
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 function AccessCard({ s, canAccess }: { s: StaffDetail; canAccess: boolean }) {
   const roles = useAssignableRoles(canAccess);
   const grant = useGrantAccess();
   const setRoles = useSetRoles();
   const reset = useResetAccess();
   const revoke = useRevokeAccess();
+  const boot = useBootstrap();
+  const [lostPhone, setLostPhone] = useState(false);
   const [email, setEmail] = useState(s.email ?? '');
   const [picked, setPicked] = useState<string[]>(s.login?.roles.map((r) => r.key) ?? ['teacher']);
   const [issued, setIssued] = useState<string | null>(null);
@@ -335,6 +428,7 @@ function AccessCard({ s, canAccess }: { s: StaffDetail; canAccess: boolean }) {
 
   return (
     <Card>
+      <LostPhoneDialog s={s} open={lostPhone} onClose={() => setLostPhone(false)} />
       <h2 className="flex items-center gap-2 border-b border-border px-5 py-3 text-sm font-medium">
         <KeyRound className="size-4 text-muted" aria-hidden /> App access
       </h2>
@@ -355,6 +449,19 @@ function AccessCard({ s, canAccess }: { s: StaffDetail; canAccess: boolean }) {
                 ) : (
                   <Badge tone="success">Active</Badge>
                 )}
+              </dd>
+            </div>
+            <div className="flex items-center justify-between gap-3">
+              <dt className="text-muted">Two-step sign-in</dt>
+              <dd className="flex items-center gap-2">
+                {login.twoStep ? 'On' : 'Off'}
+                {login.twoStep &&
+                boot.data?.user.roles.includes('super_admin') &&
+                !login.roles.some((r) => r.key === 'super_admin') ? (
+                  <Button size="sm" variant="ghost" onClick={() => setLostPhone(true)}>
+                    Lost phone
+                  </Button>
+                ) : null}
               </dd>
             </div>
             <div className="flex justify-between gap-3">

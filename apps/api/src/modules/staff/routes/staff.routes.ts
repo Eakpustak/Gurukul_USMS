@@ -16,6 +16,7 @@ import {
   StaffListQuerySchema,
   StaffListSchema,
   StaffPatchSchema,
+  ConfirmSelfSchema,
 } from '@usms/shared';
 import type { PlatformContext } from '../../../platform/context.js';
 import { auditMeta } from '../../../platform/http/meta.js';
@@ -242,6 +243,23 @@ export async function staffRoutes(app: FastifyInstance, ctx: PlatformContext) {
       },
     },
     (req) => svc.resetAccess(req.params.id, auditMeta(req)),
+  );
+  r.post(
+    '/:id/access/two-step-reset',
+    {
+      ...can(P.accessManage),
+      config: {
+        rateLimit: { max: ctx.config.AUTH_RATE_LIMIT_PER_MIN, timeWindow: '1 minute' },
+      },
+      schema: {
+        tags,
+        summary: 'Lost phone: take off their authenticator app (Super Admin, re-enters password)',
+        params: Id,
+        body: ConfirmSelfSchema,
+        response: { 200: StaffDetailSchema },
+      },
+    },
+    (req) => svc.resetTwoStep(req.params.id, req.principal!, req.body, auditMeta(req)),
   );
   r.post(
     '/:id/access/revoke',

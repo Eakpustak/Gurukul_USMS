@@ -17,6 +17,8 @@ export const rbacRepo = {
             theme: true,
             locale: true,
             mustChangePassword: true,
+            totpEnabled: true,
+            twoStepDueAt: true,
             roles: {
               select: {
                 role: {

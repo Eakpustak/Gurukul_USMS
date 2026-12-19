@@ -14,7 +14,13 @@ import {
   SignInMethodsSchema,
   SignInSettingsOutSchema,
   SignInSettingsSchema,
+  SignInResultSchema,
+  RecoveryCodesSchema,
   TokenResponseSchema,
+  TwoStepCodeSchema,
+  TwoStepSetupSchema,
+  TwoStepSignInSchema,
+  TwoStepViewSchema,
 } from '@usms/shared';
 import type { PlatformContext } from '../../../platform/context.js';
 import { createJwt } from '../../../platform/auth/jwt.js';
@@ -71,12 +77,14 @@ export async function authRoutes(app: FastifyInstance, ctx: PlatformContext) {
         tags: ['auth'],
         summary: 'Sign in with a password: email (anyone) or mobile number (parents)',
         body: LoginBodySchema,
-        response: { 200: TokenResponseSchema },
+        response: { 200: SignInResultSchema },
       },
     },
     async (req, reply) => {
       const { password, ...id } = req.body;
       const issued = await auth.login(id, password, auditMeta(req));
+      if ('challenge' in issued)
+        return { twoStepNeeded: true as const, challenge: issued.challenge };
       setCookie(reply, issued);
       return body(issued);
     },
@@ -90,14 +98,106 @@ export async function authRoutes(app: FastifyInstance, ctx: PlatformContext) {
         tags: ['auth'],
         summary: 'Sign in with Google (staff and parents; the email must already have a login)',
         body: GoogleSignInSchema,
-        response: { 200: TokenResponseSchema },
+        response: { 200: SignInResultSchema },
       },
     },
     async (req, reply) => {
       const issued = await auth.googleLogin(req.body.credential, auditMeta(req));
+      if ('challenge' in issued)
+        return { twoStepNeeded: true as const, challenge: issued.challenge };
       setCookie(reply, issued);
       return body(issued);
     },
+  );
+
+  r.post(
+    '/auth/two-step',
+    {
+      config: { rateLimit },
+      schema: {
+        tags: ['auth'],
+        summary: 'Finish signing in with a code from the authenticator app, or a recovery code',
+        body: TwoStepSignInSchema,
+        response: { 200: TokenResponseSchema },
+      },
+    },
+    async (req, reply) => {
+      const issued = await auth.loginTwoStep(req.body.challenge, req.body.code, auditMeta(req));
+      setCookie(reply, issued);
+      return body(issued);
+    },
+  );
+
+  const mine = { onRequest: [ctx.guards.authenticate], config: { rateLimit } };
+
+  r.get(
+    '/me/two-step',
+    {
+      onRequest: [ctx.guards.authenticate],
+      schema: {
+        tags: ['auth'],
+        summary: 'My two-step sign-in: on or off, needed or not, recovery codes left',
+        response: { 200: TwoStepViewSchema },
+      },
+    },
+    (req) => auth.twoStep.view(req.principal!.userId),
+  );
+  r.post(
+    '/me/two-step/setup',
+    {
+      ...mine,
+      schema: {
+        tags: ['auth'],
+        summary: 'A new key for my authenticator app (in force once a code confirms it)',
+        response: { 200: TwoStepSetupSchema },
+      },
+    },
+    (req) => auth.twoStep.setup(req.principal!.userId, auditMeta(req)),
+  );
+  r.post(
+    '/me/two-step/enable',
+    {
+      ...mine,
+      schema: {
+        tags: ['auth'],
+        summary: 'Turn it on with the first code; returns my recovery codes, shown once',
+        body: TwoStepCodeSchema,
+        response: { 200: RecoveryCodesSchema },
+      },
+    },
+    (req) =>
+      auth.twoStep.enable(
+        req.principal!.userId,
+        req.principal!.sessionId,
+        req.body.code,
+        auditMeta(req),
+      ),
+  );
+  r.post(
+    '/me/two-step/recovery-codes',
+    {
+      ...mine,
+      schema: {
+        tags: ['auth'],
+        summary: 'New recovery codes; the old ones stop working',
+        body: TwoStepCodeSchema,
+        response: { 200: RecoveryCodesSchema },
+      },
+    },
+    (req) => auth.twoStep.newCodes(req.principal!.userId, req.body.code, auditMeta(req)),
+  );
+  r.post(
+    '/me/two-step/disable',
+    {
+      ...mine,
+      schema: {
+        tags: ['auth'],
+        summary: 'Turn it off (not for roles that need it)',
+        body: TwoStepCodeSchema,
+        response: { 200: TwoStepViewSchema },
+      },
+    },
+    (req) => auth.twoStep.disable(req.principal!.userId, req.body.code, auditMeta(req)),
   );
 
   r.post(
@@ -122,12 +222,14 @@ export async function authRoutes(app: FastifyInstance, ctx: PlatformContext) {
         tags: ['auth'],
         summary: 'Parents: sign in with the code',
         body: OtpVerifySchema,
-        response: { 200: TokenResponseSchema },
+        response: { 200: SignInResultSchema },
       },
     },
     async (req, reply) => {
       const { code, ...target } = req.body;
       const issued = await auth.verifyOtp(target, code, auditMeta(req));
+      if ('challenge' in issued)
+        return { twoStepNeeded: true as const, challenge: issued.challenge };
       setCookie(reply, issued);
       return body(issued);
     },

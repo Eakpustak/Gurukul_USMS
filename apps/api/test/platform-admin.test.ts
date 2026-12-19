@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { bearer, createTestApp, createUser, login, TEST_SCHOOL, type TestApp } from './helpers.js';
 import { tenant } from '../src/platform/tenant.js';
 import { upsertOperator } from '../src/platform-admin/service.js';
-import { stepAt, totpCode } from '../src/platform-admin/totp.js';
+import { stepAt, totpCode } from '../src/platform/auth/totp.js';
 
 /** Platform console slice 1 (ADR-025): operators manage schools, never a school's data. */
 let t: TestApp;
@@ -268,6 +268,22 @@ describe('platform console — schools', () => {
     expect(JSON.stringify(rows[0])).not.toContain(r.temporaryPassword);
     // Signed out everywhere.
     expect((await me()).statusCode).toBe(401);
+
+    // Lost phone (ADR-027): only when ticked, their authenticator app comes off too.
+    const secret = { totpEnabled: true, totpSecret: 'sealed' };
+    const user = () =>
+      tenant.run(schoolId, () => t.db.user.findUniqueOrThrow({ where: { id: adminId } }));
+    await tenant.run(schoolId, () => t.db.user.update({ where: { id: adminId }, data: secret }));
+    await ok(call('POST', url, { password: NEW_PASSWORD }));
+    expect((await user()).totpEnabled).toBe(true);
+    const lost = await ok(call('POST', url, { password: NEW_PASSWORD, twoStep: true }));
+    adminPassword = lost.temporaryPassword;
+    expect(await user()).toMatchObject({ totpEnabled: false, totpSecret: null });
+    expect((await user()).twoStepDueAt!.getTime()).toBeLessThanOrEqual(Date.now());
+    // Back to a fresh grace period for the tests that follow.
+    await tenant.run(schoolId, () =>
+      t.db.user.update({ where: { id: adminId }, data: { twoStepDueAt: null } }),
+    );
   });
 
   it('keeps a trail of what operators did', async () => {

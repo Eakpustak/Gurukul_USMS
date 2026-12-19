@@ -2,6 +2,15 @@ import { jwtVerify, SignJWT } from 'jose';
 
 const ISSUER = 'usms-api';
 const AUDIENCE = 'usms-web';
+/** Own audience: half a sign-in is never an access token. */
+const AUD_TWO_STEP = 'usms-two-step';
+
+/** The first step went through: who, at which school, and how (password, Google). */
+export interface TwoStepClaims {
+  sub: string;
+  sch: string;
+  method: string | null;
+}
 
 export interface AccessClaims {
   sub: string;
@@ -23,6 +32,33 @@ export function createJwt(secret: string, ttlSec: number) {
         .setIssuedAt()
         .setExpirationTime(`${ttlSec}s`)
         .sign(key);
+    },
+    async signChallenge(c: TwoStepClaims): Promise<string> {
+      return new SignJWT({ sch: c.sch, method: c.method })
+        .setProtectedHeader({ alg: 'HS256', typ: 'JWT' })
+        .setSubject(c.sub)
+        .setIssuer(ISSUER)
+        .setAudience(AUD_TWO_STEP)
+        .setIssuedAt()
+        .setExpirationTime('5m')
+        .sign(key);
+    },
+    async verifyChallenge(token: string): Promise<TwoStepClaims | null> {
+      try {
+        const { payload } = await jwtVerify(token, key, {
+          issuer: ISSUER,
+          audience: AUD_TWO_STEP,
+          algorithms: ['HS256'],
+        });
+        if (typeof payload.sub !== 'string' || typeof payload.sch !== 'string') return null;
+        return {
+          sub: payload.sub,
+          sch: payload.sch,
+          method: typeof payload.method === 'string' ? payload.method : null,
+        };
+      } catch {
+        return null;
+      }
     },
     async verify(token: string): Promise<AccessClaims | null> {
       try {

@@ -6,6 +6,7 @@ import type {
   StaffListQuery,
   StaffPatch,
   TeachingPut,
+  ConfirmSelf,
 } from '@usms/shared';
 import { api, unwrap } from '../../lib/api';
 
@@ -86,6 +87,13 @@ export const useSetRoles = () =>
 export const useResetAccess = () =>
   useWrite((id: string) =>
     unwrap(api.POST('/api/v1/staff/{id}/access/reset', { params: { path: { id } } })),
+  );
+/** Lost phone: takes their authenticator app off (Super Admin, confirms with their password). */
+export const useResetTwoStep = () =>
+  useWrite(({ id, ...body }: { id: string } & ConfirmSelf) =>
+    unwrap(
+      api.POST('/api/v1/staff/{id}/access/two-step-reset', { params: { path: { id } }, body }),
+    ),
   );
 export const useRevokeAccess = () =>
   useWrite((id: string) =>

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { isWeakPassword, WEAK_PASSWORD_MESSAGE } from '../weak-password.js';
 
 /** Platform console (ADR-025): EakPustak operators manage schools, never the data inside them. */
 
@@ -38,7 +39,8 @@ const NewPassword = z
   .string()
   .min(12, 'At least 12 characters')
   .max(200)
-  .refine((v) => /[a-zA-Z]/.test(v) && /\d/.test(v), 'Use letters and numbers');
+  .refine((v) => /[a-zA-Z]/.test(v) && /\d/.test(v), 'Use letters and numbers')
+  .refine((v) => !isWeakPassword(v), WEAK_PASSWORD_MESSAGE);
 
 export const PlatformPasswordSchema = z.object({
   current: z.string().min(1, 'Enter your current password'),
@@ -220,6 +222,8 @@ export const PlatformAdminParamsSchema = z.object({ id: z.uuid(), userId: z.uuid
 export const PlatformAdminResetSchema = z.object({
   password: z.string().min(1, 'Enter your password'),
   code: z.string().trim().optional(),
+  /** They lost their phone: also take off their authenticator app. */
+  twoStep: z.boolean().optional(),
 });
 export const PlatformAdminResetResultSchema = z.object({
   email: z.string().nullable(),

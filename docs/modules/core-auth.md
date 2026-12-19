@@ -14,7 +14,9 @@ Lets staff sign in with email + password and stay signed in safely: short-lived 
 
 ## 3. Scope
 
-**In:** email/password login, refresh rotation + reuse detection, logout, `/me` (theme/locale), **parent sign-in, chosen per school: mobile + code, email + code, password with mobile or email** (Phase 2), **Google sign-in for staff and parents, switched per school** (ADR-021), pluggable code senders (SMTP email, generic HTTP SMS). **Out (later):** a chosen SMS provider driver (PRD §12 Q6), forgot/reset password, TOTP 2FA (Phase 9), logout-all.
+**In:** email/password login, refresh rotation + reuse detection, logout, `/me` (theme/locale), **parent sign-in, chosen per school: mobile + code, email + code, password with mobile or email** (Phase 2), **Google sign-in for staff and parents, switched per school** (ADR-021), pluggable code senders (SMTP email, generic HTTP SMS). **Out (later):** a chosen SMS provider driver (PRD §12 Q6), forgot/reset password, logout-all.
+
+**Two-step sign-in (ADR-027):** authenticator app plus ten recovery codes; needed for Super Admin, Principal and Accountant after 14 days, a choice for other staff. Routes: `POST /auth/two-step`, `GET /me/two-step`, `POST /me/two-step/{setup,enable,recovery-codes,disable}`. `createTwoStep` is public API: staff (Super Admin resets a colleague) and the console (operator resets a Super Admin) use its `reset` and `confirm`.
 
 ## 5. Data
 
@@ -57,5 +59,6 @@ argon2id (m=19 MiB, t=2, p=1) · access JWT HS256 15 min (`sub`, `sid`) · 5 fai
 ## 14. Changelog
 
 - 0.1.0 — initial (Phase 0)
+- 0.4.0 — two-step sign-in (ADR-027)
 - 0.3.0 — Google sign-in for staff and parents (`POST /auth/google`, `auth_settings.google_enabled`, `GOOGLE_CLIENT_ID`); parent password with mobile or email (`/auth/login` takes `{ phone }`); `smtp` email and `http` SMS drivers
 - 0.2.0 — parent sign-in chosen per school (mobile + code, email + code, email + password): `/auth/methods`, `/auth/otp/request|verify`, `/settings/sign-in`, `otp_challenges`, `auth_settings`, `SMS_DRIVER`/`EMAIL_DRIVER`, permission `auth:sign-in:manage`, error code `SERVICE_UNAVAILABLE`

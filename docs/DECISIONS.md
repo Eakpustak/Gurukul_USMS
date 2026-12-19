@@ -265,3 +265,17 @@ Consequences:
 **Slices:** 1 catalogue and plans (done). 2 invoice details: supplier settings and bill-to (done). 3 count and invoice on the count date (done). 4 payments recorded by hand (done: `platform_billing_payments`, kept after purge; a trigger refuses deletes and changes to amount, mode, date or invoice, and a void payment can't change; recording locks the invoice row, so pending cheques count against what can still be paid). 5 grace and view only (done).
 
 **Consequences:** A plan never switches a module on or off: that stays with the school (`core.modules`). An unpaid invoice only makes paid modules view only.
+
+### ADR-027 — Two-step sign-in for school staff (Accepted, 2026-12-19)
+
+**Context:** ADR-012 asked for TOTP on privileged roles. These roles can change a school's money and records, and schools share passwords more than they should.
+
+**Rules (product owner, 2026-12-19):**
+
+1. **Who.** Super Admin, Principal and Accountant need it. Any other staff member may turn it on. Parents aren't offered it.
+2. **14 days, then required.** People in those roles are asked at every sign-in and can put it off for 14 days. After that nothing else works until it is set up. Someone new to one of these roles gets the same 14 days.
+3. **Lost phone.** A Super Admin resets a staff member's after re-entering their own password. A Super Admin's own is reset by an EakPustak operator in the console, never by a colleague. Both are audited.
+
+**How it works:** the 14 days start with the person's first session after this shipped, or after they get the role (`users.two_step_due_at`, never moved by signing in again). After the password, Google or a texted code, `/auth/login`, `/auth/google` and `/auth/otp/verify` answer with a 5-minute challenge instead of a session when the person uses an app; `POST /auth/two-step` takes the challenge and a code. The challenge has its own JWT audience, so it opens nothing by itself. Each app code works once (`totp_last_step`, updated only forwards) and so does each of ten recovery codes. Turning it on signs out other devices. Once the date is past, `guards.authenticate` answers `403 TWO_STEP_REQUIRED` for everything except `/me`, the password and the set-up routes. After a reset there is no second 14 days for roles that need it: they set it up at the next sign-in. A Super Admin who signs in with Google and has no password confirms with their own authenticator code.
+
+**Consequences:** Production needs `SECRETS_KEY`; without it a secret can't be stored, so the rule waits instead of locking a school out. The console's reset has a "They lost their phone" tick, so a forgotten password alone doesn't take the authenticator off.

@@ -2,6 +2,7 @@ import type { FastifyReply, FastifyRequest } from 'fastify';
 import { AppError, errors } from '../errors/index.js';
 import type { Principal } from '../context.js';
 import type { ModuleRegistry } from '../registry/registry.js';
+import type { Secrets } from '../secrets.js';
 import type { BillingAccess } from '../billing-access.js';
 import type { Jwt } from './jwt.js';
 import type { Schools } from '../schools.js';
@@ -28,11 +29,20 @@ const ALLOWED_BEFORE_PASSWORD = new Set([
   '/api/v1/stream',
 ]);
 
+/** Before a role that needs it has set up its authenticator app (ADR-027). */
+const ALLOWED_BEFORE_TWO_STEP = new Set([
+  ...ALLOWED_BEFORE_PASSWORD,
+  '/api/v1/me/two-step',
+  '/api/v1/me/two-step/setup',
+  '/api/v1/me/two-step/enable',
+]);
+
 export function createGuards(deps: {
   jwt: Jwt;
   registry: ModuleRegistry;
   schools: Schools;
   billing: BillingAccess;
+  secrets: Secrets;
   loadPrincipal: PrincipalLoader;
 }): Guards {
   return {
@@ -67,6 +77,17 @@ export function createGuards(deps: {
           403,
           'Choose your own password to continue.',
         );
+      }
+      // The grace period is over. Without a key to seal secrets nobody could set it up, so the
+      // rule waits for the server's SECRETS_KEY rather than locking the school out.
+      const { dueAt } = principal.twoStep;
+      if (
+        dueAt &&
+        Date.parse(dueAt) <= Date.now() &&
+        deps.secrets.available &&
+        !ALLOWED_BEFORE_TWO_STEP.has(req.routeOptions.url ?? '')
+      ) {
+        throw new AppError('TWO_STEP_REQUIRED', 403, 'Set up two-step sign-in to continue.');
       }
     },
     requirePermission(permission) {

@@ -58,8 +58,7 @@ function useGoogleSignIn(onDone: () => void) {
     setBusy(true);
     setError(null);
     try {
-      await signInWithGoogle(credential);
-      onDone();
+      if (await signInWithGoogle(credential)) onDone();
     } catch (err) {
       setError(failure(err));
     } finally {
@@ -85,7 +84,7 @@ function GoogleBlock({ onDone }: { onDone: () => void }) {
 }
 
 export function LoginPage() {
-  const { signIn } = useAuth();
+  const { signIn, needsCode } = useAuth();
   const navigate = useNavigate();
   const search = useSearch({ from: '/login' });
   // Only same-app paths are honoured (no open redirect).
@@ -108,8 +107,7 @@ export function LoginPage() {
     setBusy(true);
     setError(null);
     try {
-      await signIn(email, password);
-      next();
+      if (await signIn(email, password)) next();
     } catch (err) {
       setError(failure(err));
     } finally {
@@ -162,7 +160,7 @@ export function LoginPage() {
             <div
               role="tablist"
               aria-label="Who is signing in"
-              className="grid grid-cols-2 gap-1 rounded-[var(--radius-input)] border border-border bg-surface-1 p-1"
+              className={`${needsCode ? 'hidden' : 'grid'} grid-cols-2 gap-1 rounded-[var(--radius-input)] border border-border bg-surface-1 p-1`}
             >
               {(
                 [
@@ -189,7 +187,9 @@ export function LoginPage() {
                 </button>
               ))}
             </div>
-            {mode === 'parent' ? (
+            {needsCode ? (
+              <AuthenticatorCode onDone={next} />
+            ) : mode === 'parent' ? (
               <ParentSignIn onDone={() => void navigate({ to: '/' })} />
             ) : (
               <form onSubmit={submit} noValidate className="flex flex-col gap-6">
@@ -373,8 +373,7 @@ function ParentPassword({ onDone }: { onDone: () => void }) {
     setBusy(true);
     setError(null);
     try {
-      await signIn(id, password);
-      onDone();
+      if (await signIn(id, password)) onDone();
     } catch (err) {
       setError(failure(err));
     } finally {
@@ -471,8 +470,7 @@ function CodeSignIn({ channel, onDone }: { channel: 'phone' | 'email'; onDone: (
     setBusy(true);
     setError(null);
     try {
-      await signInWithCode(target, code);
-      onDone();
+      if (await signInWithCode(target, code)) onDone();
     } catch (err) {
       setError(failure(err));
     } finally {
@@ -569,6 +567,68 @@ function CodeSignIn({ channel, onDone }: { channel: 'phone' | 'email'; onDone: (
           No code? The school office turns the parent app on for you.
         </p>
       )}
+    </form>
+  );
+}
+
+/** Second step: the code from the authenticator app, or a recovery code (ADR-027). */
+function AuthenticatorCode({ onDone }: { onDone: () => void }) {
+  const { finishSignIn, cancelSignIn } = useAuth();
+  const [code, setCode] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<Failure | null>(null);
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    setBusy(true);
+    setError(null);
+    try {
+      await finishSignIn(code);
+      onDone();
+    } catch (err) {
+      setError(failure(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <form onSubmit={submit} noValidate className="flex flex-col gap-6">
+      <div className="flex flex-col gap-1.5">
+        <h2 className="text-2xl font-semibold tracking-[-0.03em]">Enter your code</h2>
+        <p className="text-sm text-muted">
+          Open your authenticator app and type the code it shows for EakPustak Gurukul.
+        </p>
+      </div>
+      <Field label="Code" hint="No phone with you? Type one of your recovery codes.">
+        {(p) => (
+          <Input
+            {...p}
+            autoComplete="one-time-code"
+            autoCapitalize="none"
+            spellCheck={false}
+            maxLength={20}
+            autoFocus
+            value={code}
+            onChange={(e) => setCode(e.target.value)}
+            className="h-12 text-center text-xl tracking-[0.2em] tabular"
+          />
+        )}
+      </Field>
+      <ErrorBox error={error} />
+      <Button
+        type="submit"
+        variant="primary"
+        size="lg"
+        loading={busy}
+        disabled={code.trim().length < 6}
+      >
+        Sign in
+      </Button>
+      <div className="flex flex-col gap-2 text-[0.929rem] text-muted">
+        <button type="button" className="w-fit hover:text-text" onClick={cancelSignIn}>
+          Start again
+        </button>
+        <p>Lost your phone and your recovery codes? Ask your school’s Super Admin to reset it.</p>
+      </div>
     </form>
   );
 }

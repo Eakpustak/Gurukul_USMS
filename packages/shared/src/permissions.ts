@@ -81,6 +81,7 @@ import { HEALTH_PERMISSIONS } from './schemas/health.js';
 import { HOSTEL_PERMISSIONS } from './schemas/hostel.js';
 import { INVENTORY_PERMISSIONS } from './schemas/inventory.js';
 import { PAYROLL_PERMISSIONS } from './schemas/payroll.js';
+import { PRIVACY_PERMISSIONS } from './schemas/privacy.js';
 import { EXPENSES_PERMISSIONS } from './schemas/expenses.js';
 import { STAFF_ATTENDANCE_PERMISSIONS } from './schemas/staff-attendance.js';
 import { SERVICE_BOOK_PERMISSIONS } from './schemas/service-book.js';
@@ -174,6 +175,11 @@ export const SYSTEM_ROLES: readonly SystemRoleSeed[] = [
       all(INVENTORY_PERMISSIONS.writeOffApprove),
       all(PAYROLL_PERMISSIONS.salaryRead),
       all(PAYROLL_PERMISSIONS.runApprove),
+      all(PRIVACY_PERMISSIONS.read),
+      all(PRIVACY_PERMISSIONS.record),
+      all(PRIVACY_PERMISSIONS.notice),
+      all(PRIVACY_PERMISSIONS.request),
+      all(PRIVACY_PERMISSIONS.decide),
       all(EXPENSES_PERMISSIONS.read),
       all(EXPENSES_PERMISSIONS.approve),
       all(EXPENSES_PERMISSIONS.settingsManage),
@@ -236,6 +242,9 @@ export const SYSTEM_ROLES: readonly SystemRoleSeed[] = [
     name: 'Admin Staff',
     description: 'Students, admissions, certificates, notices, events.',
     grants: [
+      all(PRIVACY_PERMISSIONS.read),
+      all(PRIVACY_PERMISSIONS.record),
+      all(PRIVACY_PERMISSIONS.request),
       all(STAFF_ATTENDANCE_PERMISSIONS.read),
       all(STAFF_ATTENDANCE_PERMISSIONS.mark),
       all(SERVICE_BOOK_PERMISSIONS.read),
@@ -598,6 +607,7 @@ export const SYSTEM_ROLES: readonly SystemRoleSeed[] = [
       { permission: HEALTH_PERMISSIONS.suggestionCreate, scope: 'own-children' },
       { permission: HOSTEL_PERMISSIONS.childRead, scope: 'own-children' },
       { permission: HOSTEL_PERMISSIONS.outingRequest, scope: 'own-children' },
+      { permission: PRIVACY_PERMISSIONS.childConsent, scope: 'own-children' },
     ],
   },
   {

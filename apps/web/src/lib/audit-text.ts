@@ -33,6 +33,14 @@ export function describeAudit(
       return 'turned on the parent app for a guardian';
     case 'students.guardian.access.revoke':
       return 'turned off the parent app for a guardian';
+    case 'health.profile.view':
+      return 'Opened a health record';
+    case 'health.visits.view':
+      return 'Opened sick-room visits';
+    case 'privacy.copy.view':
+      return 'Opened a copy of a child’s data';
+    case 'payroll.run.bank_file':
+      return 'Downloaded the salary bank file';
     case 'auth.logout':
       return 'signed out';
     case 'rbac.role.permissions.update':

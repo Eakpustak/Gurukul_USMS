@@ -30,13 +30,25 @@ Open your school's address in the browser and sign in with the email and passwor
 
 Parents sign in the way your school chooses: with a code sent to their mobile or email, or with a password. See _The parent app_.
 
+### Two-step sign-in
+
+The Super Admin, principal and accountant sign in with their password **and** a code from their phone, so a stolen password isn't enough to reach the school's money and records. Other staff can turn this on too, from the account menu → **Two-step sign-in**.
+
+1. Install an authenticator app on your phone, such as Google Authenticator or Microsoft Authenticator.
+2. Choose **Set up**, scan the square code with the app, and type the 6-digit code it shows.
+3. Save the ten **recovery codes** somewhere safe that isn't your phone. Each one signs you in once if you don't have your phone. They are shown only once.
+
+If your role needs it, you are asked at every sign-in and can choose **Not now** for 14 days. After that you set it up before doing anything else.
+
+**Lost your phone?** Use a recovery code. If those are gone too, the school's Super Admin opens your staff profile and chooses **Lost phone**. A Super Admin who is locked out contacts EakPustak.
+
 ## Finding your way
 
 - **The menu** on the left lists what you can use. On a phone, open it with the menu button at the top.
 - **Search** with **Ctrl K** (or **⌘ K** on a Mac) jumps to any student, staff member or page. Type a name, an admission number or "8-B".
 - **The bell** at the top shows what needs your attention: a mark sheet to check, a leave request, a notice.
 - **Dark or light**: switch the theme from your account menu. Your choice is remembered.
-- **Your account menu** also has **Change password** and **Sign out**.
+- **Your account menu** also has **Change password**, **Two-step sign-in** (staff) and **Sign out**.
 
 ![Search finds students, staff and pages from anywhere](../images/search.png)
 

@@ -473,6 +473,34 @@ export const studentsRepo = {
     });
   },
 
+  guardianOfUser(db: Q, userId: string, studentId: string) {
+    return db.studentGuardian.findFirst({
+      where: { studentId, guardian: { userId }, student: { status: 'active' } },
+      select: { relation: true, guardian: { select: { id: true, name: true } } },
+    });
+  },
+
+  forPrivacy(db: Q, ids: string[]) {
+    return db.student.findMany({
+      where: { id: { in: ids } },
+      select: {
+        id: true,
+        firstName: true,
+        middleName: true,
+        lastName: true,
+        admissionNo: true,
+        status: true,
+        leftOn: true,
+        erasedAt: true,
+        enrollments: {
+          select: { academicYearId: true },
+          orderBy: { academicYear: { startDate: 'desc' } },
+          take: 1,
+        },
+      },
+    });
+  },
+
   async isGuardianOf(db: Q, userId: string, studentId: string) {
     const n = await db.studentGuardian.count({
       where: { studentId, guardian: { userId }, student: { status: 'active' } },

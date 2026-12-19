@@ -126,6 +126,57 @@ export const authRepo = {
     });
   },
 
+  /* ------------------------------------------------ two-step sign-in (ADR-027) */
+
+  setTwoStepDue(tx: Tx, id: string, twoStepDueAt: Date) {
+    return tx.user.updateMany({ where: { id, twoStepDueAt: null }, data: { twoStepDueAt } });
+  },
+  setTotp(
+    tx: Tx,
+    id: string,
+    data: { totpSecret?: string; totpEnabled: boolean; totpLastStep: number | null },
+  ) {
+    return tx.user.update({ where: { id }, data });
+  },
+  async clearTotp(tx: Tx, id: string, twoStepDueAt: Date | null) {
+    await tx.recoveryCode.deleteMany({ where: { userId: id } });
+    return tx.user.update({
+      where: { id },
+      data: {
+        totpSecret: null,
+        totpEnabled: false,
+        totpLastStep: null,
+        ...(twoStepDueAt ? { twoStepDueAt } : {}),
+      },
+    });
+  },
+  /** Single use: only one caller can use a step, and never an earlier one. */
+  async useTotpStep(tx: Tx, id: string, step: number) {
+    const r = await tx.user.updateMany({
+      where: {
+        id,
+        totpEnabled: true,
+        OR: [{ totpLastStep: null }, { totpLastStep: { lt: step } }],
+      },
+      data: { totpLastStep: step },
+    });
+    return r.count === 1;
+  },
+  async useRecoveryCode(tx: Tx, userId: string, codeHash: string) {
+    const r = await tx.recoveryCode.updateMany({
+      where: { userId, codeHash, usedAt: null },
+      data: { usedAt: new Date() },
+    });
+    return r.count === 1;
+  },
+  async replaceRecoveryCodes(tx: Tx, userId: string, hashes: string[]) {
+    await tx.recoveryCode.deleteMany({ where: { userId } });
+    await tx.recoveryCode.createMany({ data: hashes.map((codeHash) => ({ userId, codeHash })) });
+  },
+  recoveryCodesLeft(db: Db | Tx, userId: string) {
+    return db.recoveryCode.count({ where: { userId, usedAt: null } });
+  },
+
   /* ----------------------------------------------- accounts (other modules) */
 
   async phoneTaken(db: Db | Tx, phone: string, exceptUserId?: string) {
@@ -187,6 +238,20 @@ export const authRepo = {
   setStatus(tx: Tx, id: string, status: 'active' | 'disabled') {
     return tx.user.update({ where: { id }, data: { status } });
   },
+  eraseUser(tx: Tx, id: string) {
+    return tx.user.update({
+      where: { id },
+      data: {
+        name: 'Erased',
+        email: null,
+        phone: null,
+        passwordHash: null,
+        status: 'disabled',
+        totpEnabled: false,
+        totpSecret: null,
+      },
+    });
+  },
   setName(tx: Tx, id: string, name: string) {
     return tx.user.update({ where: { id }, data: { name } });
   },
@@ -223,6 +288,7 @@ export const authRepo = {
         status: true,
         lastLoginAt: true,
         mustChangePassword: true,
+        totpEnabled: true,
         roles: { select: { role: { select: { key: true, name: true } } } },
       },
     });

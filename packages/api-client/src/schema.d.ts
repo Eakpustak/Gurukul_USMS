@@ -1031,6 +1031,7 @@ export interface paths {
                     "application/json": {
                         password: string;
                         code?: string;
+                        twoStep?: boolean;
                     };
                 };
             };
@@ -2500,6 +2501,7 @@ export interface paths {
                     actorId?: string;
                     entity?: string;
                     action?: string;
+                    opened?: "true";
                     from?: string;
                     to?: string;
                 };
@@ -2593,7 +2595,16 @@ export interface paths {
                                 theme: "dark" | "light" | "system";
                                 locale: string;
                                 mustChangePassword: boolean;
+                                twoStep: {
+                                    enabled: boolean;
+                                    required: boolean;
+                                    dueAt: string | null;
+                                };
                             };
+                        } | {
+                            /** @enum {boolean} */
+                            twoStepNeeded: true;
+                            challenge: string;
                         };
                     };
                 };
@@ -2649,7 +2660,295 @@ export interface paths {
                                 theme: "dark" | "light" | "system";
                                 locale: string;
                                 mustChangePassword: boolean;
+                                twoStep: {
+                                    enabled: boolean;
+                                    required: boolean;
+                                    dueAt: string | null;
+                                };
                             };
+                        } | {
+                            /** @enum {boolean} */
+                            twoStepNeeded: true;
+                            challenge: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/two-step": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Finish signing in with a code from the authenticator app, or a recovery code */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        code: string;
+                        challenge: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            accessToken: string;
+                            expiresIn: number;
+                            user: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                email: string | null;
+                                roles: string[];
+                                /** @enum {string} */
+                                theme: "dark" | "light" | "system";
+                                locale: string;
+                                mustChangePassword: boolean;
+                                twoStep: {
+                                    enabled: boolean;
+                                    required: boolean;
+                                    dueAt: string | null;
+                                };
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/two-step": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My two-step sign-in: on or off, needed or not, recovery codes left */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            enabled: boolean;
+                            required: boolean;
+                            dueAt: string | null;
+                            recoveryCodesLeft: number;
+                            available: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/two-step/setup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** A new key for my authenticator app (in force once a code confirms it) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            secret: string;
+                            uri: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/two-step/enable": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Turn it on with the first code; returns my recovery codes, shown once */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        code: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            recoveryCodes: string[];
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/two-step/recovery-codes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** New recovery codes; the old ones stop working */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        code: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            recoveryCodes: string[];
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/two-step/disable": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Turn it off (not for roles that need it) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        code: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            enabled: boolean;
+                            required: boolean;
+                            dueAt: string | null;
+                            recoveryCodesLeft: number;
+                            available: boolean;
                         };
                     };
                 };
@@ -2756,7 +3055,16 @@ export interface paths {
                                 theme: "dark" | "light" | "system";
                                 locale: string;
                                 mustChangePassword: boolean;
+                                twoStep: {
+                                    enabled: boolean;
+                                    required: boolean;
+                                    dueAt: string | null;
+                                };
                             };
+                        } | {
+                            /** @enum {boolean} */
+                            twoStepNeeded: true;
+                            challenge: string;
                         };
                     };
                 };
@@ -2918,6 +3226,11 @@ export interface paths {
                                 theme: "dark" | "light" | "system";
                                 locale: string;
                                 mustChangePassword: boolean;
+                                twoStep: {
+                                    enabled: boolean;
+                                    required: boolean;
+                                    dueAt: string | null;
+                                };
                             };
                         };
                     };
@@ -3001,6 +3314,11 @@ export interface paths {
                             theme: "dark" | "light" | "system";
                             locale: string;
                             mustChangePassword: boolean;
+                            twoStep: {
+                                enabled: boolean;
+                                required: boolean;
+                                dueAt: string | null;
+                            };
                         };
                     };
                 };
@@ -3045,6 +3363,11 @@ export interface paths {
                             theme: "dark" | "light" | "system";
                             locale: string;
                             mustChangePassword: boolean;
+                            twoStep: {
+                                enabled: boolean;
+                                required: boolean;
+                                dueAt: string | null;
+                            };
                         };
                     };
                 };
@@ -3094,6 +3417,11 @@ export interface paths {
                             theme: "dark" | "light" | "system";
                             locale: string;
                             mustChangePassword: boolean;
+                            twoStep: {
+                                enabled: boolean;
+                                required: boolean;
+                                dueAt: string | null;
+                            };
                         };
                     };
                 };
@@ -4523,6 +4851,11 @@ export interface paths {
                                 theme: "dark" | "light" | "system";
                                 locale: string;
                                 mustChangePassword: boolean;
+                                twoStep: {
+                                    enabled: boolean;
+                                    required: boolean;
+                                    dueAt: string | null;
+                                };
                             };
                             modules: {
                                 key: string;
@@ -8517,6 +8850,7 @@ export interface paths {
                                 status: "active" | "disabled";
                                 lastLoginAt: string | null;
                                 mustChangePassword: boolean;
+                                twoStep: boolean;
                                 roles: {
                                     key: string;
                                     name: string;
@@ -8681,6 +9015,7 @@ export interface paths {
                                 status: "active" | "disabled";
                                 lastLoginAt: string | null;
                                 mustChangePassword: boolean;
+                                twoStep: boolean;
                                 roles: {
                                     key: string;
                                     name: string;
@@ -8779,6 +9114,7 @@ export interface paths {
                                 status: "active" | "disabled";
                                 lastLoginAt: string | null;
                                 mustChangePassword: boolean;
+                                twoStep: boolean;
                                 roles: {
                                     key: string;
                                     name: string;
@@ -8866,6 +9202,7 @@ export interface paths {
                                 status: "active" | "disabled";
                                 lastLoginAt: string | null;
                                 mustChangePassword: boolean;
+                                twoStep: boolean;
                                 roles: {
                                     key: string;
                                     name: string;
@@ -8963,6 +9300,7 @@ export interface paths {
                                 status: "active" | "disabled";
                                 lastLoginAt: string | null;
                                 mustChangePassword: boolean;
+                                twoStep: boolean;
                                 roles: {
                                     key: string;
                                     name: string;
@@ -9060,6 +9398,7 @@ export interface paths {
                                     status: "active" | "disabled";
                                     lastLoginAt: string | null;
                                     mustChangePassword: boolean;
+                                    twoStep: boolean;
                                     roles: {
                                         key: string;
                                         name: string;
@@ -9152,6 +9491,7 @@ export interface paths {
                                 status: "active" | "disabled";
                                 lastLoginAt: string | null;
                                 mustChangePassword: boolean;
+                                twoStep: boolean;
                                 roles: {
                                     key: string;
                                     name: string;
@@ -9241,6 +9581,7 @@ export interface paths {
                                     status: "active" | "disabled";
                                     lastLoginAt: string | null;
                                     mustChangePassword: boolean;
+                                    twoStep: boolean;
                                     roles: {
                                         key: string;
                                         name: string;
@@ -9263,6 +9604,100 @@ export interface paths {
                                     yearLabel: string;
                                 }[];
                             };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/staff/{id}/access/two-step-reset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Lost phone: take off their authenticator app (Super Admin, re-enters password) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        password?: string;
+                        code?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            employeeCode: string;
+                            firstName: string;
+                            middleName: string | null;
+                            lastName: string | null;
+                            name: string;
+                            /** @enum {string} */
+                            gender: "male" | "female" | "other";
+                            dob: string | null;
+                            phone: string | null;
+                            email: string | null;
+                            designation: string;
+                            department: string | null;
+                            qualification: string | null;
+                            address: string | null;
+                            /** Format: date */
+                            joinedOn: string;
+                            /** @enum {string} */
+                            status: "active" | "left";
+                            login: {
+                                email: string | null;
+                                /** @enum {string} */
+                                status: "active" | "disabled";
+                                lastLoginAt: string | null;
+                                mustChangePassword: boolean;
+                                twoStep: boolean;
+                                roles: {
+                                    key: string;
+                                    name: string;
+                                }[];
+                            } | null;
+                            classTeacherOf: {
+                                /** Format: uuid */
+                                sectionId: string;
+                                label: string;
+                                yearLabel: string;
+                            }[];
+                            teaches: {
+                                /** Format: uuid */
+                                sectionId: string;
+                                /** Format: uuid */
+                                subjectId: string;
+                                sectionLabel: string;
+                                subjectName: string;
+                                subjectCode: string;
+                                yearLabel: string;
+                            }[];
                         };
                     };
                 };
@@ -9328,6 +9763,7 @@ export interface paths {
                                 status: "active" | "disabled";
                                 lastLoginAt: string | null;
                                 mustChangePassword: boolean;
+                                twoStep: boolean;
                                 roles: {
                                     key: string;
                                     name: string;
@@ -39789,6 +40225,876 @@ export interface paths {
                             decidedBy: string | null;
                             decisionNote: string | null;
                             cancelReason: string | null;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/privacy/notice": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The privacy notice in force and earlier versions */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            current: {
+                                /** Format: uuid */
+                                id: string;
+                                version: number;
+                                body: string;
+                                purposes: {
+                                    /** Format: uuid */
+                                    key: string;
+                                    title: string;
+                                    detail: string;
+                                }[];
+                                publishedAt: string;
+                                publishedByName: string | null;
+                            } | null;
+                            earlier: {
+                                /** Format: uuid */
+                                id: string;
+                                version: number;
+                                body: string;
+                                purposes: {
+                                    /** Format: uuid */
+                                    key: string;
+                                    title: string;
+                                    detail: string;
+                                }[];
+                                publishedAt: string;
+                                publishedByName: string | null;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Publish a new version of the notice */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        body: string;
+                        purposes: {
+                            /** Format: uuid */
+                            key: string;
+                            title: string;
+                            detail: string;
+                        }[];
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            current: {
+                                /** Format: uuid */
+                                id: string;
+                                version: number;
+                                body: string;
+                                purposes: {
+                                    /** Format: uuid */
+                                    key: string;
+                                    title: string;
+                                    detail: string;
+                                }[];
+                                publishedAt: string;
+                                publishedByName: string | null;
+                            } | null;
+                            earlier: {
+                                /** Format: uuid */
+                                id: string;
+                                version: number;
+                                body: string;
+                                purposes: {
+                                    /** Format: uuid */
+                                    key: string;
+                                    title: string;
+                                    detail: string;
+                                }[];
+                                publishedAt: string;
+                                publishedByName: string | null;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/privacy/consents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A section’s consents, one column per purpose */
+        get: {
+            parameters: {
+                query?: {
+                    sectionId?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            notice: {
+                                /** Format: uuid */
+                                id: string;
+                                version: number;
+                            } | null;
+                            purposes: {
+                                /** Format: uuid */
+                                key: string;
+                                title: string;
+                            }[];
+                            sections: {
+                                /** Format: uuid */
+                                id: string;
+                                label: string;
+                            }[];
+                            sectionId: string | null;
+                            students: {
+                                /** Format: uuid */
+                                studentId: string;
+                                name: string;
+                                admissionNo: string;
+                                rollNo: number | null;
+                                states: ("given" | "refused" | "withdrawn" | "none")[];
+                                needsAnswer: boolean;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/privacy/students/{studentId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A child’s consents with their history */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    studentId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            studentId: string;
+                            firstName: string;
+                            notice: {
+                                /** Format: uuid */
+                                id: string;
+                                version: number;
+                                body: string;
+                                purposes: {
+                                    /** Format: uuid */
+                                    key: string;
+                                    title: string;
+                                    detail: string;
+                                }[];
+                                publishedAt: string;
+                                publishedByName: string | null;
+                            } | null;
+                            lines: {
+                                /** Format: uuid */
+                                key: string;
+                                title: string;
+                                detail: string;
+                                /** @enum {string} */
+                                state: "given" | "refused" | "withdrawn" | "none";
+                                current: boolean;
+                                by: string | null;
+                                at: string | null;
+                            }[];
+                            needsAnswer: boolean;
+                            guardians: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                relation: string;
+                            }[];
+                            history: {
+                                /** Format: uuid */
+                                id: string;
+                                purpose: string;
+                                given: boolean;
+                                noticeVersion: number;
+                                /** @enum {string} */
+                                channel: "app" | "paper";
+                                guardianName: string;
+                                relation: string;
+                                signedOn: string | null;
+                                recordedByName: string | null;
+                                at: string;
+                            }[];
+                            canRecord: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/privacy/students/{studentId}/paper": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Record a signed paper form */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    studentId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        noticeId: string;
+                        answers: {
+                            /** Format: uuid */
+                            key: string;
+                            given: boolean;
+                        }[];
+                        /** Format: uuid */
+                        guardianId: string;
+                        /** Format: date */
+                        signedOn: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            studentId: string;
+                            firstName: string;
+                            notice: {
+                                /** Format: uuid */
+                                id: string;
+                                version: number;
+                                body: string;
+                                purposes: {
+                                    /** Format: uuid */
+                                    key: string;
+                                    title: string;
+                                    detail: string;
+                                }[];
+                                publishedAt: string;
+                                publishedByName: string | null;
+                            } | null;
+                            lines: {
+                                /** Format: uuid */
+                                key: string;
+                                title: string;
+                                detail: string;
+                                /** @enum {string} */
+                                state: "given" | "refused" | "withdrawn" | "none";
+                                current: boolean;
+                                by: string | null;
+                                at: string | null;
+                            }[];
+                            needsAnswer: boolean;
+                            guardians: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                relation: string;
+                            }[];
+                            history: {
+                                /** Format: uuid */
+                                id: string;
+                                purpose: string;
+                                given: boolean;
+                                noticeVersion: number;
+                                /** @enum {string} */
+                                channel: "app" | "paper";
+                                guardianName: string;
+                                relation: string;
+                                signedOn: string | null;
+                                recordedByName: string | null;
+                                at: string;
+                            }[];
+                            canRecord: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/privacy/children/{studentId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A parent reads the notice and their answers for their child */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    studentId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            studentId: string;
+                            firstName: string;
+                            notice: {
+                                /** Format: uuid */
+                                id: string;
+                                version: number;
+                                body: string;
+                                purposes: {
+                                    /** Format: uuid */
+                                    key: string;
+                                    title: string;
+                                    detail: string;
+                                }[];
+                                publishedAt: string;
+                                publishedByName: string | null;
+                            } | null;
+                            lines: {
+                                /** Format: uuid */
+                                key: string;
+                                title: string;
+                                detail: string;
+                                /** @enum {string} */
+                                state: "given" | "refused" | "withdrawn" | "none";
+                                current: boolean;
+                                by: string | null;
+                                at: string | null;
+                            }[];
+                            needsAnswer: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** A parent answers, or changes an answer, for their child */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    studentId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        noticeId: string;
+                        answers: {
+                            /** Format: uuid */
+                            key: string;
+                            given: boolean;
+                        }[];
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            studentId: string;
+                            firstName: string;
+                            notice: {
+                                /** Format: uuid */
+                                id: string;
+                                version: number;
+                                body: string;
+                                purposes: {
+                                    /** Format: uuid */
+                                    key: string;
+                                    title: string;
+                                    detail: string;
+                                }[];
+                                publishedAt: string;
+                                publishedByName: string | null;
+                            } | null;
+                            lines: {
+                                /** Format: uuid */
+                                key: string;
+                                title: string;
+                                detail: string;
+                                /** @enum {string} */
+                                state: "given" | "refused" | "withdrawn" | "none";
+                                current: boolean;
+                                by: string | null;
+                                at: string | null;
+                            }[];
+                            needsAnswer: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/privacy/requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Requests for a copy or erasure, newest first */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                /** Format: uuid */
+                                id: string;
+                                number: number;
+                                /** Format: uuid */
+                                studentId: string;
+                                studentName: string;
+                                admissionNo: string;
+                                studentStatus: string;
+                                /** @enum {string} */
+                                kind: "access" | "erasure";
+                                /** @enum {string} */
+                                status: "pending" | "approved" | "declined" | "done";
+                                askedBy: string;
+                                identityCheck: string;
+                                note: string | null;
+                                createdAt: string;
+                                createdByName: string | null;
+                                decidedAt: string | null;
+                                decidedByName: string | null;
+                                decisionNote: string | null;
+                                doneAt: string | null;
+                            }[];
+                            canDecide: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Write down a parent’s request */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        studentId: string;
+                        /** @enum {string} */
+                        kind: "access" | "erasure";
+                        askedBy: string;
+                        identityCheck: string;
+                        note?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            number: number;
+                            /** Format: uuid */
+                            studentId: string;
+                            studentName: string;
+                            admissionNo: string;
+                            studentStatus: string;
+                            /** @enum {string} */
+                            kind: "access" | "erasure";
+                            /** @enum {string} */
+                            status: "pending" | "approved" | "declined" | "done";
+                            askedBy: string;
+                            identityCheck: string;
+                            note: string | null;
+                            createdAt: string;
+                            createdByName: string | null;
+                            decidedAt: string | null;
+                            decidedByName: string | null;
+                            decisionNote: string | null;
+                            doneAt: string | null;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/privacy/requests/{id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Approve: opens the copy, or erases the data now */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        confirm?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            number: number;
+                            /** Format: uuid */
+                            studentId: string;
+                            studentName: string;
+                            admissionNo: string;
+                            studentStatus: string;
+                            /** @enum {string} */
+                            kind: "access" | "erasure";
+                            /** @enum {string} */
+                            status: "pending" | "approved" | "declined" | "done";
+                            askedBy: string;
+                            identityCheck: string;
+                            note: string | null;
+                            createdAt: string;
+                            createdByName: string | null;
+                            decidedAt: string | null;
+                            decidedByName: string | null;
+                            decisionNote: string | null;
+                            doneAt: string | null;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/privacy/requests/{id}/decline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Decline with a reason */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        reason: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            number: number;
+                            /** Format: uuid */
+                            studentId: string;
+                            studentName: string;
+                            admissionNo: string;
+                            studentStatus: string;
+                            /** @enum {string} */
+                            kind: "access" | "erasure";
+                            /** @enum {string} */
+                            status: "pending" | "approved" | "declined" | "done";
+                            askedBy: string;
+                            identityCheck: string;
+                            note: string | null;
+                            createdAt: string;
+                            createdByName: string | null;
+                            decidedAt: string | null;
+                            decidedByName: string | null;
+                            decisionNote: string | null;
+                            doneAt: string | null;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/privacy/requests/{id}/copy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The child’s data in plain tables (each view is logged) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            studentName: string;
+                            admissionNo: string;
+                            madeAt: string;
+                            sections: {
+                                title: string;
+                                columns: string[];
+                                rows: string[][];
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/privacy/requests/{id}/done": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** The copy was handed over */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            number: number;
+                            /** Format: uuid */
+                            studentId: string;
+                            studentName: string;
+                            admissionNo: string;
+                            studentStatus: string;
+                            /** @enum {string} */
+                            kind: "access" | "erasure";
+                            /** @enum {string} */
+                            status: "pending" | "approved" | "declined" | "done";
+                            askedBy: string;
+                            identityCheck: string;
+                            note: string | null;
+                            createdAt: string;
+                            createdByName: string | null;
+                            decidedAt: string | null;
+                            decidedByName: string | null;
+                            decisionNote: string | null;
+                            doneAt: string | null;
                         };
                     };
                 };

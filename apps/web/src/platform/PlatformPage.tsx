@@ -1243,11 +1243,13 @@ function ResetAdmin({
   const [userId, setUserId] = useState('');
   const [password, setPassword] = useState('');
   const [code, setCode] = useState('');
+  const [twoStep, setTwoStep] = useState(false);
   const [copied, setCopied] = useState(false);
   useEffect(() => {
     setUserId('');
     setPassword('');
     setCode('');
+    setTwoStep(false);
     reset.reset();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [school]);
@@ -1316,7 +1318,13 @@ function ResetAdmin({
             className="flex flex-col gap-4"
             onSubmit={(e) => {
               e.preventDefault();
-              reset.mutate({ id: school.id, userId: chosen, password, ...(code ? { code } : {}) });
+              reset.mutate({
+                id: school.id,
+                userId: chosen,
+                password,
+                ...(code ? { code } : {}),
+                ...(twoStep ? { twoStep } : {}),
+              });
             }}
           >
             {admins.isLoading ? (
@@ -1352,6 +1360,21 @@ function ResetAdmin({
                 ))}
               </fieldset>
             )}
+            <label className="flex items-start gap-2.5 text-sm">
+              <input
+                type="checkbox"
+                className="mt-0.5 size-4 accent-[var(--brand)]"
+                checked={twoStep}
+                onChange={(e) => setTwoStep(e.target.checked)}
+              />
+              <span>
+                They lost their phone
+                <span className="block text-muted">
+                  Also takes off their authenticator app. They set it up again at their next
+                  sign-in.
+                </span>
+              </span>
+            </label>
             <Field label="Your password" error={fieldError(reset.error, 'password')}>
               {(p) => (
                 <Input

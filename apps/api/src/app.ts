@@ -34,6 +34,7 @@ import { createPrincipalLoader } from './modules/core-rbac/index.js';
 import { schoolHint, Schools } from './platform/schools.js';
 import { tenant } from './platform/tenant.js';
 import { createSecrets } from './platform/secrets.js';
+import { PersonalData } from './platform/personal-data.js';
 import { SetupGuide } from './platform/setup.js';
 import { Services } from './platform/services.js';
 import { BillingAccess } from './platform/billing-access.js';
@@ -77,7 +78,13 @@ export async function buildApp({
     methods: ['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE'],
   });
   await app.register(cookie);
-  await app.register(rateLimit, { global: false });
+  await app.register(rateLimit, {
+    global: true,
+    max: config.API_RATE_LIMIT_PER_MIN,
+    timeWindow: '1 minute',
+    // Health checks must answer even when an address is over its limit.
+    allowList: (req) => req.url === '/health' || req.url === '/ready',
+  });
   app.addHook('onSend', async (req, reply) => {
     reply.header('x-request-id', req.id);
   });
@@ -113,6 +120,7 @@ export async function buildApp({
   registerErrorHandling(app);
 
   const registry = new ModuleRegistry(manifests, db);
+  const secrets = createSecrets(config);
   const billing = new BillingAccess(db, registry);
   const jwt = createJwt(config.JWT_SECRET, config.ACCESS_TOKEN_TTL_SEC);
   const guards = createGuards({
@@ -120,9 +128,9 @@ export async function buildApp({
     registry,
     schools,
     billing,
+    secrets,
     loadPrincipal: createPrincipalLoader(db, registry),
   });
-  const secrets = createSecrets(config);
   const ctx: PlatformContext = {
     instanceId: randomUUID(),
     config,
@@ -140,6 +148,7 @@ export async function buildApp({
     schools,
     secrets,
     setup: new SetupGuide(registry),
+    personalData: new PersonalData(),
     services: new Services(db, secrets),
     messaging: new Messaging(db),
     billing,

@@ -13,10 +13,12 @@ import { auditMeta } from '../../../platform/http/meta.js';
 import { healthService } from '../services/health.service.js';
 import { recordsRoutes } from './records.routes.js';
 import { suggestionsRoutes } from './suggestions.routes.js';
+import { healthPersonalData } from '../repo/personal-data.js';
 
 /** Children's health profiles and alerts (health.md slice 1). */
 export async function healthRoutes(app: FastifyInstance, ctx: PlatformContext) {
   const r = app.withTypeProvider<ZodTypeProvider>();
+  ctx.personalData.register(healthPersonalData(ctx));
   const svc = healthService(ctx);
   const tags = ['health'];
   const guard = (perm: string) => ({

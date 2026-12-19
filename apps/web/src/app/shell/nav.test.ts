@@ -12,6 +12,7 @@ const boot = (enabled: boolean, permissions: string[]): Bootstrap => ({
     theme: 'dark',
     locale: 'en',
     mustChangePassword: false,
+    twoStep: { enabled: false, required: false, dueAt: null },
   },
   modules: [
     {
