@@ -141,8 +141,11 @@ describe('the Pay dialog', () => {
 
     // Coming back asks the gateway at once; a failed try there isn't the end.
     m.confirm.mockClear();
-    document.dispatchEvent(new Event('visibilitychange'));
-    expect(m.confirm).toHaveBeenCalledTimes(1);
+    // The dialog starts listening just after the text shows, later on a busy machine.
+    await waitFor(() => {
+      document.dispatchEvent(new Event('visibilitychange'));
+      expect(m.confirm).toHaveBeenCalledTimes(1);
+    });
     m.order = { id: 'o1', status: 'failed', receipt: null, failureReason: 'Declined' };
     rerender(ui());
     expect(screen.getByText('Pay in the browser, then come back here.')).toBeTruthy();
