@@ -47,14 +47,18 @@ const render = (app: ReactNode) =>
 // Not `isApp`: written out, the website's build leaves this file out altogether.
 if (import.meta.env.VITE_APP === 'android') {
   // The phone app (ADR-030): its own storage and a school first, then the same pages.
-  void import('./app/native/start').then(async ({ startPhone, AppGate, ConnectionGate }) => {
-    const phone = await startPhone(router, (e) => toast.error(e.message));
-    render(
-      <AppGate phone={phone}>
-        <AuthProvider>
-          <ConnectionGate>{pages}</ConnectionGate>
-        </AuthProvider>
-      </AppGate>,
-    );
-  });
+  void import('./app/native/start').then(
+    async ({ startPhone, AppGate, ConnectionGate, PushSetup }) => {
+      const phone = await startPhone(router, (e) => toast.error(e.message));
+      const go = (path: string) => router.history.push(path);
+      render(
+        <AppGate phone={phone}>
+          <AuthProvider>
+            <ConnectionGate>{pages}</ConnectionGate>
+            {phone.school ? <PushSetup school={phone.school} go={go} /> : null}
+          </AuthProvider>
+        </AppGate>,
+      );
+    },
+  );
 } else render(<AuthProvider>{pages}</AuthProvider>);

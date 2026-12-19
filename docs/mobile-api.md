@@ -55,6 +55,15 @@ Never send an old token with a different `nextToken`. The server takes that as a
 
 `POST /auth/mobile/logout` with `{ refreshToken }` signs out this phone only.
 
+## Notifications on the phone
+
+| Call                       | What it does                                                                            |
+| -------------------------- | --------------------------------------------------------------------------------------- |
+| `PUT /notifications/phone` | `{ token }`: this sign-in's notifications go to this phone. `409` for a website sign-in |
+| `GET /notifications/:id`   | What a tapped push was about. `404` if it isn't this person's                           |
+
+A push carries `data.n` (the notification's id) and `data.s` (the school code). `POST /auth/mobile/logout` stops them; there is no separate call to remove a phone.
+
 ## In the web code
 
 The app runs the same screens as the website, so what differs sits in `apps/web/src/lib`:
@@ -72,4 +81,4 @@ The app runs the same screens as the website, so what differs sits in `apps/web/
 
 ## Tests
 
-`apps/api/test/mobile.test.ts`, with two schools. In `apps/web/src`: `lib/session.test.ts`, `lib/documents.test.ts`, `lib/offline.test.tsx` and `app/native/native.test.tsx`. On an emulator: `PhoneTest.java`.
+`apps/api/test/mobile.test.ts`, with two schools. In `apps/web/src`: `lib/session.test.ts`, `lib/documents.test.ts`, `lib/offline.test.tsx` and `app/native/native.test.tsx` and `app/native/push.test.tsx`; the server's side of notifications is `apps/api/test/push.test.ts`. On an emulator: `PhoneTest.java`.

@@ -160,12 +160,13 @@ export const PlatformAuditSchema = z.object({
 
 /* ── Outside services (email, SMS, Google sign-in): platform default + school override ── */
 
-export const SERVICE_KINDS = ['email', 'sms', 'google'] as const;
+export const SERVICE_KINDS = ['email', 'sms', 'google', 'push'] as const;
 export type ServiceKind = (typeof SERVICE_KINDS)[number];
 export const SERVICE_LABEL: Record<ServiceKind, string> = {
   email: 'Email (SMTP)',
   sms: 'SMS gateway',
   google: 'Google sign-in',
+  push: 'Phone notifications (Firebase)',
 };
 
 export const EmailServiceSchema = z.object({
@@ -190,10 +191,26 @@ export const GoogleServiceSchema = z.object({
       'A Google OAuth client ID (…apps.googleusercontent.com)',
     ),
 });
+/** Worked out from the key file by the server; what an operator types here is ignored. */
+export const PushServiceSchema = z.object({
+  projectId: z.string().regex(/^[a-z0-9-]{4,40}$/, 'Not a Firebase project'),
+  clientEmail: z.string().max(200),
+});
+/** The parts we use of the key file from Firebase → Project settings → Service accounts. */
+export const FirebaseKeySchema = z.object({
+  type: z.literal('service_account'),
+  project_id: PushServiceSchema.shape.projectId,
+  client_email: z
+    .string()
+    .max(200)
+    .regex(/^[^@\s]+@[\w.-]+\.gserviceaccount\.com$/),
+  private_key: z.string().startsWith('-----BEGIN PRIVATE KEY-----').max(4000),
+});
 export const SERVICE_SCHEMAS = {
   email: EmailServiceSchema,
   sms: SmsServiceSchema,
   google: GoogleServiceSchema,
+  push: PushServiceSchema,
 } as const;
 
 const ServiceRowSchema = z.object({
@@ -218,13 +235,13 @@ export const PlatformServicePutSchema = z.object({
   /** Omit for the platform default. */
   schoolId: z.uuid().optional(),
   settings: z.record(z.string(), z.unknown()),
-  /** SMTP password / SMS token. Omit to keep the stored one; "" to clear it. */
-  secret: z.string().max(500).optional(),
+  /** SMTP password / SMS token / Firebase key file. Omit to keep the stored one; "" to clear it. */
+  secret: z.string().max(8000).optional(),
 });
 export const PlatformServiceTestSchema = z.object({
   schoolId: z.uuid().optional(),
-  /** Email address or 10-digit mobile number. */
-  to: z.string().trim().min(5).max(200),
+  /** Email address or 10-digit mobile number. Not for phone notifications: that only checks the key. */
+  to: z.string().trim().min(5).max(200).optional(),
 });
 
 /**

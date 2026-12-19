@@ -177,6 +177,15 @@ public class PhonePlugin extends Plugin {
         });
     }
 
+    /** Whether this build carries Firebase's settings (docs/android-build.md). */
+    @PluginMethod
+    public void canPush(PluginCall call) {
+        JSObject out = new JSObject();
+        int id = getContext().getResources().getIdentifier("google_app_id", "string", getContext().getPackageName());
+        out.put("ready", id != 0);
+        call.resolve(out);
+    }
+
     /* ----------------------------------------------------------------------- look */
 
     /** The strips behind the clock and the navigation bar follow the app's theme. */

@@ -47,6 +47,7 @@ model User {
 
   /// Accounts belong to one school; the same email can sign in at another school separately.
   notifications Notification[]
+  pushDevices   PushDevice[]
   noticeReads   NoticeRead[]
   otpChallenges OtpChallenge[]
   recoveryCodes RecoveryCode[]

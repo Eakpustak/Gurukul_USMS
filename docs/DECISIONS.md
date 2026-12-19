@@ -319,7 +319,7 @@ Consequences:
 5. **A lost answer doesn't sign people out.** The app makes its next refresh token and stores it before asking. Repeating the same pair returns the same session. Any other reuse of an old token still ends the whole sign-in.
 6. **The app's origin never gets cookies.** `APP_ORIGINS` (default `https://localhost`) may call the API with a token only, and the cookie endpoints refuse it.
 7. **Parents and staff.** Students have no logins yet. Google sign-in is hidden in the first version, because Google blocks its page inside apps; the endpoint is ready for the phone's own Google sign-in.
-8. **Push through Firebase,** with its credentials sealed in the platform console like the SMTP password, and neutral texts without names or health details (a later step).
+8. **Push through Firebase,** with its credentials sealed in the platform console like the SMTP password, and neutral texts without names or health details (built 2026-12-19, `modules/core-notifications.md §10`). One Firebase project for every school, as there is one app. Firebase gets the school's name, a fixed line per area and the notification's id, nothing else; a type nobody listed gets the general line.
 9. **Deleting an account** means the parent's login, at any time. A child's record keeps the rules in `privacy.md §13` (a later step).
 
 **Consequences:** Codes such as `api` and `www` can't be given to schools. Signed file links may be shown from other origins; the signature and 5-minute life are the check, as before. The Capacitor 9 command line needs Node 24, so Android workflows use it while the rest stays on Node 22.

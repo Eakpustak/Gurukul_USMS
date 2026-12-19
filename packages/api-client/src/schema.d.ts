@@ -855,7 +855,7 @@ export interface paths {
                         "application/json": {
                             data: {
                                 /** @enum {string} */
-                                kind: "email" | "sms" | "google";
+                                kind: "email" | "sms" | "google" | "push";
                                 platform: {
                                     settings: {
                                         [key: string]: unknown;
@@ -900,7 +900,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
-                    kind: "email" | "sms" | "google";
+                    kind: "email" | "sms" | "google" | "push";
                 };
                 cookie?: never;
             };
@@ -935,7 +935,7 @@ export interface paths {
                 };
                 header?: never;
                 path: {
-                    kind: "email" | "sms" | "google";
+                    kind: "email" | "sms" | "google" | "push";
                 };
                 cookie?: never;
             };
@@ -964,13 +964,13 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Send one test email / SMS with what a school (or the platform) would use */
+        /** Send one test email / SMS with what a school (or the platform) would use; for phone notifications, check the key with Firebase */
         post: {
             parameters: {
                 query?: never;
                 header?: never;
                 path: {
-                    kind: "email" | "sms";
+                    kind: "email" | "sms" | "push";
                 };
                 cookie?: never;
             };
@@ -979,7 +979,7 @@ export interface paths {
                     "application/json": {
                         /** Format: uuid */
                         schoolId?: string;
-                        to: string;
+                        to?: string;
                     };
                 };
             };
@@ -4033,6 +4033,98 @@ export interface paths {
             };
         };
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/notifications/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One of my notifications (the app asks after a push was tapped) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            type: string;
+                            title: string;
+                            body: string | null;
+                            link: string | null;
+                            readAt: string | null;
+                            createdAt: string;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/notifications/phone": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Phone app: send this sign-in’s notifications to this phone */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        token: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            ok: true;
+                        };
+                    };
+                };
+            };
+        };
         post?: never;
         delete?: never;
         options?: never;

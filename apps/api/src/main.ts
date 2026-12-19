@@ -3,7 +3,7 @@ import { loadConfig } from './platform/config/index.js';
 import { createPrisma } from './platform/db/index.js';
 import { listenForModuleChanges } from './platform/registry/notify.js';
 import { provisionSchools } from './provision.js';
-import { listenForNotifications } from './modules/core-notifications/index.js';
+import { createPushQueue, listenForNotifications } from './modules/core-notifications/index.js';
 
 async function main() {
   const config = loadConfig();
@@ -29,12 +29,15 @@ async function main() {
     },
     app.log,
   );
-  // After-commit pushes: tell recipients' open tabs to refresh their inbox (any instance).
+  // After-commit pushes: tell recipients' open tabs to refresh their inbox (any instance),
+  // and send to their phones.
+  const pushes = createPushQueue(ctx);
   const stopNotifications = await listenForNotifications(
     config.DATABASE_URL,
     (userIds) => {
       const to = new Set(userIds);
       ctx.sse.broadcast('notification', {}, (userId) => to.has(userId));
+      pushes.kick(app.log);
     },
     app.log,
   );

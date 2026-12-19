@@ -195,7 +195,7 @@ export function useRemoveService(schoolId?: string) {
 
 export function useTestService(schoolId?: string) {
   return useMutation({
-    mutationFn: ({ kind, to }: { kind: 'email' | 'sms'; to: string }) =>
+    mutationFn: ({ kind, to }: { kind: 'email' | 'sms' | 'push'; to?: string }) =>
       unwrap(
         client.POST('/api/v1/platform/services/{kind}/test', {
           params: { path: { kind } },

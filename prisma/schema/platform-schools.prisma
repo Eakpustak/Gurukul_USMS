@@ -59,6 +59,8 @@ model School {
   attCorrectionRows     AttendanceCorrection[]
 
   notificationRows Notification[]
+  pushDevices      PushDevice[]
+  pushMessages     PushMessage[]
 
   noticeRows          Notice[]
   noticeReadRows      NoticeRead[]
@@ -79,7 +81,7 @@ model School {
   ttPeriods            TtPeriod[]
   ttLessons            TtLesson[]
   ttCovers             TtCover[]
-  ttAway TtAway[]
+  ttAway               TtAway[]
   ttLessonSections     TtLessonSection[]
   examResultRows       ExamResult[]
   examResultPartRows   ExamResultPart[]
@@ -210,7 +212,7 @@ model School {
   staffLeaveTypes StaffLeaveType[]
   staffLeaves     StaffLeave[]
   messagingPlan   MessagingPlan?
-  diaryNotes DiaryNote[]
+  diaryNotes      DiaryNote[]
 
   @@map("schools")
 }

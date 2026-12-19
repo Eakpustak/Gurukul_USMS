@@ -37,10 +37,16 @@ The app is the website's own code in a Capacitor 9 shell. The pages are inside t
 | Google sign-in           | Hidden (ADR-030 (7))                                                              |
 | Photo or file to hand in | Android's chooser, with the camera                                                |
 
-## Only two ready-made plugins
+## Notifications
 
-`@capacitor/app` (version, Back) and `@capacitor/barcode-scanner` (QR). Storage, files, print and bar colours are about 300 lines of our own instead of five more packages, because the token passes through them.
+`push.ts` and `PushSetup.tsx`. After sign-in (and after a temporary password is changed) the app explains, then asks once. Android's settings can change the answer later. The phone's Firebase address goes to `PUT /notifications/phone` at every start and whenever Firebase changes it. A tap asks `GET /notifications/:id`, marks it read and opens its page; a tap meant for another school or person only opens the app. While the app is open the bell updates by itself, so nothing pops up. Signing out or changing school deletes the address and clears what is on screen.
+
+A build without `google-services.json` works without notifications (`PhonePlugin.canPush`).
+
+## Only three ready-made plugins
+
+`@capacitor/app` (version, Back), `@capacitor/barcode-scanner` (QR) and `@capacitor/push-notifications` (Firebase). Storage, files, print and bar colours are about 300 lines of our own instead of five more packages, because the token passes through them.
 
 ## Not built yet
 
-Push notifications, account deletion, a QR code for schools to print, the console's screen for app versions, the signed release. Online payments haven't been tried in the app.
+Account deletion, a QR code for schools to print, the console's screen for app versions, the signed release. Online payments haven't been tried in the app, and notifications not yet with a real Firebase project.

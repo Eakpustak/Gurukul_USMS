@@ -285,6 +285,27 @@ export const authRepo = {
       data: { revokedAt: new Date() },
     });
   },
+  /** Which sign-in a session belongs to, and from what (website or app). */
+  signInOf(db: Db | Tx, sessionId: string) {
+    return db.session.findUnique({
+      where: { id: sessionId },
+      select: { familyId: true, client: true },
+    });
+  },
+  /** Those of these sign-ins that still work. */
+  async liveFamilies(db: Db | Tx, familyIds: string[]) {
+    const rows = await db.session.findMany({
+      where: {
+        familyId: { in: familyIds },
+        revokedAt: null,
+        rotatedAt: null,
+        expiresAt: { gt: new Date() },
+        user: { status: 'active' },
+      },
+      select: { familyId: true },
+    });
+    return new Set(rows.map((r) => r.familyId));
+  },
   findSessionFamily(db: Db | Tx, sessionId: string) {
     return db.session.findUnique({ where: { id: sessionId }, select: { familyId: true } });
   },

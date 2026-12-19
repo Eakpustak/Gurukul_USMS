@@ -21,9 +21,55 @@ model Notification {
   readAt    DateTime? @map("read_at") @db.Timestamptz
   createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz
 
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user   User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  pushes PushMessage[]
 
   @@unique([userId, dedupeKey])
   @@index([userId, createdAt(sort: Desc)])
   @@map("notifications")
+}
+
+/// A phone with the app (ADR-030): one per app sign-in, told only while that sign-in lives.
+model PushDevice {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  /// Owning school (ADR-020). Filled from the tenant context; RLS enforces it.
+  schoolId  String   @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school    School   @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  userId    String   @map("user_id") @db.Uuid
+  /// The sign-in (`sessions.family_id`).
+  familyId  String   @unique @map("family_id") @db.Uuid
+  /// @pii Firebase's address of the phone. Never logged or returned.
+  token     String   @unique
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  user   User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  pushes PushMessage[]
+
+  @@index([userId])
+  @@index([schoolId])
+  @@map("push_devices")
+}
+
+/// Still to be sent to a phone. Deleted once sent or given up; nothing is kept.
+model PushMessage {
+  id             String   @id @default(uuid(7)) @db.Uuid
+  /// Owning school (ADR-020). Filled from the tenant context; RLS enforces it.
+  schoolId       String   @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school         School   @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  notificationId String   @map("notification_id") @db.Uuid
+  deviceId       String   @map("device_id") @db.Uuid
+  attempts       Int      @default(0)
+  /// Not before this time; moved ahead while an instance is sending it.
+  nextAt         DateTime @default(now()) @map("next_at") @db.Timestamptz
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  notification Notification @relation(fields: [notificationId], references: [id], onDelete: Cascade)
+  device       PushDevice   @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+
+  @@index([nextAt])
+  @@index([notificationId])
+  @@index([deviceId])
+  @@index([schoolId])
+  @@map("push_messages")
 }

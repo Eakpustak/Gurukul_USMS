@@ -31,10 +31,12 @@ Whoever knows a school's code can see its name, logo and colours, as on its sign
 | File links in a browser's history  | Files are fetched by the app and shown in a viewer; the link isn't passed on                            |
 | The last school's data in the next | Changing school ends the session and clears storage and memory                                          |
 
-Permissions: internet, and the camera when someone scans or takes a photo.
+| Details on a locked screen | Pushes say only that something is new, with the school's name; the rest is fetched after the tap, by the person signed in |
+| Pushes to a phone that changed hands | One phone belongs to one sign-in; signing out, "sign out everywhere", a disabled login or an expired session stops them |
+
+Permissions: internet, the camera when someone scans or takes a photo, and notifications when someone agrees. Firebase's server key is sealed in the platform console (`SECRETS_KEY`) and never in the app; `google-services.json` holds only public identifiers, and stays out of the repository all the same.
 
 ## To build and check
 
-- Changing school also removes the push registration (with push)
 - Signing keys only in GitHub Secrets, with two backups
 - Security review on real phones (Burp, MobSF, adb)

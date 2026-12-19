@@ -59,7 +59,7 @@ describe('platform console — services', () => {
   it('starts on the server settings; a platform default takes over; secrets never come back', async () => {
     let { data } = await ok(call('GET', '/services'));
     // Tests run with EMAIL_DRIVER / SMS_DRIVER = memory and a Google client ID.
-    expect(data.map((s: { inUse: string }) => s.inUse)).toEqual(['env', 'env', 'env']);
+    expect(data.map((s: { inUse: string }) => s.inUse)).toEqual(['env', 'env', 'env', 'off']);
 
     const bad = await call('PUT', '/services/email', { settings: { host: 'x', port: 465 } });
     expect(bad.statusCode).toBe(400);

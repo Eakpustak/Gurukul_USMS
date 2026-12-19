@@ -4,6 +4,7 @@ import { setDevice } from '../../lib/documents';
 import { setSession } from '../../lib/session';
 import type { Phoned } from './AppGate';
 import { listenToPhone } from './hardware';
+import { listenForTaps } from './push';
 import { keystore, phoneDevice } from './phone';
 
 type Router = Parameters<typeof listenToPhone>[0];
@@ -14,7 +15,9 @@ export async function startPhone(router: Router, failed: (e: Error) => void): Pr
   setSession(session.transport);
   setDevice(phoneDevice((path) => router.history.push(path)));
   listenToPhone(router, failed);
+  listenForTaps();
   return { version: info.version, school: session.school(), chooseSchool: session.chooseSchool };
 }
 
 export { AppGate, ConnectionGate } from './AppGate';
+export { PushSetup } from './PushSetup';

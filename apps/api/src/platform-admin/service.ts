@@ -1,6 +1,7 @@
 import { jwtVerify, SignJWT } from 'jose';
 import type { FastifyBaseLogger } from 'fastify';
 import {
+  FirebaseKeySchema,
   SERVICE_KINDS,
   SERVICE_SCHEMAS,
   type ParentLanguage,
@@ -33,6 +34,7 @@ import {
   createTwoStep,
 } from '../modules/core-auth/index.js';
 import { grantSchoolOwner, schoolOwners } from '../modules/core-rbac/index.js';
+import { checkFirebase, firebaseAccount } from '../modules/core-notifications/index.js';
 import { setupProgress } from '../modules/core-settings/index.js';
 import { billingService } from './billing.js';
 import { platformRepo } from './repo/platform.repo.js';
@@ -59,6 +61,30 @@ export interface OperatorPrincipal {
 }
 
 type Where = { ip: string | null };
+
+/**
+ * The key file from Firebase: which project it is for becomes the settings, the private key alone
+ * becomes the secret. Without a new file the stored one stays.
+ */
+function firebaseKey(
+  file: string | undefined,
+  stored: { settings: unknown; secret: string | null } | undefined,
+): { settings: Record<string, unknown>; secret?: string } {
+  if (!file && stored?.secret) return { settings: stored.settings as Record<string, unknown> };
+  let json: unknown;
+  try {
+    json = JSON.parse(file ?? '');
+  } catch {
+    json = null;
+  }
+  const key = FirebaseKeySchema.safeParse(json);
+  if (!key.success)
+    throw new AppError('VALIDATION_ERROR', 400, 'That isn’t a Firebase key file.', {
+      errors: [{ path: 'secret', message: 'Paste the whole service account file (JSON)' }],
+    });
+  const { project_id: projectId, client_email: clientEmail, private_key: secret } = key.data;
+  return { settings: { projectId, clientEmail }, secret };
+}
 
 /**
  * Platform console (ADR-025): operators sign in (password, plus an authenticator code when they
@@ -524,9 +550,11 @@ export function platformService(ctx: PlatformContext) {
           email: ctx.config.emailDriver !== 'none',
           sms: ctx.config.smsDriver !== 'none',
           google: Boolean(ctx.config.GOOGLE_CLIENT_ID),
+          push: false,
         };
         return {
-          data: SERVICE_KINDS.map((kind) => {
+          // One app, one Firebase project: no school has its own.
+          data: SERVICE_KINDS.filter((k) => k !== 'push' || !schoolId).map((kind) => {
             const p = platform.find((r) => r.kind === kind);
             const o = own.find((r) => r.kind === kind);
             return {
@@ -554,6 +582,10 @@ export function platformService(ctx: PlatformContext) {
       P(async () => {
         const schoolId = body.schoolId ?? null;
         if (schoolId && !(await platformRepo.school(db, schoolId))) throw errors.notFound('School');
+        if (kind === 'push' && schoolId)
+          throw errors.conflict('Phone notifications are set up once, for every school.');
+        const existing = (await platformRepo.services(db, schoolId)).find((r) => r.kind === kind);
+        if (kind === 'push') body = { ...body, ...firebaseKey(body.secret, existing) };
         const parsed = SERVICE_SCHEMAS[kind].safeParse(body.settings);
         if (!parsed.success)
           throw new AppError('VALIDATION_ERROR', 400, 'Check the highlighted fields.', {
@@ -563,7 +595,6 @@ export function platformService(ctx: PlatformContext) {
             })),
           });
         const needsSecret = kind !== 'google';
-        const existing = (await platformRepo.services(db, schoolId)).find((r) => r.kind === kind);
         if (needsSecret && body.secret === undefined && !existing?.secret && kind === 'email')
           throw new AppError('VALIDATION_ERROR', 400, 'Enter the SMTP password.', {
             errors: [{ path: 'secret', message: 'Enter the password' }],
@@ -612,8 +643,8 @@ export function platformService(ctx: PlatformContext) {
 
     testService: (
       who: OperatorPrincipal,
-      kind: 'email' | 'sms',
-      body: { schoolId?: string; to: string },
+      kind: 'email' | 'sms' | 'push',
+      body: { schoolId?: string; to?: string },
       log: FastifyBaseLogger,
       w: Where,
     ) =>
@@ -621,7 +652,14 @@ export function platformService(ctx: PlatformContext) {
         await ctx.services.reload();
         const cfg = ctx.services.get(kind, body.schoolId ?? null);
         try {
-          await sendTestMessage(kind, cfg, ctx.config, log, body.to);
+          if (kind === 'push') {
+            const account = firebaseAccount(cfg);
+            if (!account) throw new Error('add the key file first');
+            await checkFirebase(account);
+          } else {
+            if (!body.to) throw new Error('say where to send it');
+            await sendTestMessage(kind, cfg, ctx.config, log, body.to);
+          }
         } catch (e) {
           throw errors.conflict(`The test didn’t go through: ${(e as Error).message}`);
         }

@@ -31,3 +31,15 @@ Android 8 or newer, with Android System WebView 111 or newer. With an older one 
 ## After changing Capacitor packages
 
 Run `build:app` and commit what changed in `apps/web/android`. The GitHub build fails when it's out of date.
+
+## Firebase (notifications)
+
+Once, by whoever owns EakPustak's Google account. Without it everything else works.
+
+1. At `console.firebase.google.com`, create a project. Google Analytics isn't needed: leave it off.
+2. Add two Android apps: `com.eakpustak.gurukul` and `com.eakpustak.gurukul.test` (the test app). With only one of them, the other build fails.
+3. Download `google-services.json` (it covers both). In GitHub: Settings → Secrets and variables → Actions → new secret `GOOGLE_SERVICES_JSON`, with the whole file. On your own computer, put it in `apps/web/android/app/`; git ignores it.
+4. Project settings → Service accounts → Generate new private key. In EakPustak's console: Services → Phone notifications → paste the whole file → Save → Check the key. Then delete the download: whoever has it can send notifications in the app's name.
+5. Install the test app, sign in, agree to notifications, close the app, and publish a notice to that person.
+
+Pull requests from outside contributors don't get the secret, so their test apps have no notifications.
