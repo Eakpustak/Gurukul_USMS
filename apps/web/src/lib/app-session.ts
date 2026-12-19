@@ -66,6 +66,7 @@ export async function createAppSession(store: SecureStore) {
   };
 
   const transport: SessionTransport = {
+    certain: true,
     prepare(req) {
       const r = new Request(req, { credentials: 'omit' });
       if (school) r.headers.set('x-school', school);

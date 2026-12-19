@@ -22,6 +22,8 @@ Read in this order:
 | 14  | [I18N.md](./I18N.md)                                               | Parent app languages: how they work, how to add texts, who checked them                                      |
 | 15  | [mobile-api.md](./mobile-api.md)                                   | The API the Android app uses: school code, sign-in, versions                                                 |
 | 16  | [mobile-security.md](./mobile-security.md)                         | How the Android app's sign-in is protected, and what is still to check                                       |
+| 17  | [android-architecture.md](./android-architecture.md)               | How the Android app is put together and what differs from the website                                        |
+| 18  | [android-build.md](./android-build.md)                             | Building and trying the Android app                                                                          |
 | —   | [modules/_TEMPLATE.md](./modules/_TEMPLATE.md)                     | Copy for each new module's mini-PRD                                                                          |
 
 **Status:** Phase 0 (Foundation) built — see `PHASES.md`. Module docs live in `modules/` (`core-auth`, `core-rbac`, `core-audit`, `core-modules`, `demo`).

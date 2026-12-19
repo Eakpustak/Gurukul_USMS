@@ -9,7 +9,10 @@ import {
 } from '@usms/shared';
 import { Button, Field, Input, Logo, RequestIdChip, ThemeSwitch } from '@usms/ui';
 import { api, ApiError, unwrap } from '../../lib/api';
+import { isApp } from '../../lib/app';
 import { useAuth } from '../../lib/auth';
+import { changeSchool } from '../native/change';
+import { savedSchool } from '../native/school';
 import { GoogleButton, OrDivider } from './GoogleButton';
 
 const POINTS = [
@@ -45,7 +48,11 @@ const failure = (err: unknown): Failure =>
 const useMethods = () =>
   useQuery({
     queryKey: ['auth', 'methods'],
-    queryFn: () => unwrap(api.GET('/api/v1/auth/methods')),
+    queryFn: async () => {
+      const m = await unwrap(api.GET('/api/v1/auth/methods'));
+      // Google refuses to sign people in on a page inside an app (ADR-030 (7)).
+      return isApp ? { ...m, google: null } : m;
+    },
     staleTime: 60_000,
   });
 
@@ -154,6 +161,7 @@ export function LoginPage() {
           </span>
           <ThemeSwitch />
         </div>
+        {isApp ? <ChosenSchool /> : null}
 
         <div className="flex flex-1 items-center justify-center py-12">
           <div className="flex w-full max-w-[360px] flex-col gap-6">
@@ -630,6 +638,21 @@ function AuthenticatorCode({ onDone }: { onDone: () => void }) {
         <p>Lost your phone and your recovery codes? Ask your school’s Super Admin to reset it.</p>
       </div>
     </form>
+  );
+}
+
+/** The phone app: which school this is, and the way to another one. */
+function ChosenSchool() {
+  const change = changeSchool();
+  return (
+    <div className="mt-6 flex items-center justify-between gap-3 rounded-[var(--radius-input)] border border-border bg-surface-1 px-3 py-2">
+      <p className="min-w-0 truncate font-medium">{savedSchool()?.name}</p>
+      {change ? (
+        <Button variant="ghost" size="sm" onClick={() => void change()}>
+          Change school
+        </Button>
+      ) : null}
+    </div>
   );
 }
 

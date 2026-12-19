@@ -2,7 +2,7 @@
 
 Decisions are in ADR-030 (`DECISIONS.md`). The exact shapes are in `packages/shared/src/schemas/mobile.ts` and the OpenAPI file. Everything else the app uses is the same API as the website.
 
-**Status:** the server side and the web code's side are built. The app itself isn't built yet.
+**Status:** built; the app itself is in `android-architecture.md`.
 
 ## On every request
 
@@ -67,8 +67,9 @@ The app runs the same screens as the website, so what differs sits in `apps/web/
 
 - Links to photos and files come from the API without an address. `unwrap` adds it to every answer, so screens use them as they are.
 - ESLint stops `window.print()`, `window.open()`, `location.origin` and fixed `/api/…` addresses in screens. The console is website only and is left out.
-- `createAppSession` needs storage backed by the Android Keystore. That comes with the Capacitor project, and so do links that open in a new tab, and payments.
+- `createAppSession` needs storage backed by the Android Keystore. That is `SecureStore.java`; links that open in a new tab are handled in `src/app/native/hardware.ts`.
+- The transport is `certain`: a refresh answers null only when the session has ended. Without a connection it throws, and nobody is signed out.
 
 ## Tests
 
-`apps/api/test/mobile.test.ts`, with two schools. `apps/web/src/lib/session.test.ts` and `documents.test.ts`.
+`apps/api/test/mobile.test.ts`, with two schools. In `apps/web/src`: `lib/session.test.ts`, `lib/documents.test.ts`, `lib/offline.test.tsx` and `app/native/native.test.tsx`. On an emulator: `PhoneTest.java`.

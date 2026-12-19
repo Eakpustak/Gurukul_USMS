@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What other apps may be handed: files being opened, and photos being taken. Nothing else. -->
+<paths xmlns:android="http://schemas.android.com/apk/res/android">
+    <cache-path name="documents" path="documents/" />
+    <external-files-path name="photos" path="Pictures/" />
+</paths>

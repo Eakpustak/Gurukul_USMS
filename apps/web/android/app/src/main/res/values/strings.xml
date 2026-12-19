@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Gurukul</string>
+    <string name="title_activity_main">Gurukul</string>
+    <string name="package_name">com.eakpustak.gurukul</string>
+    <string name="custom_url_scheme">com.eakpustak.gurukul</string>
+</resources>

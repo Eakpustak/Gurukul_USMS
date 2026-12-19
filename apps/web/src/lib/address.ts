@@ -11,6 +11,9 @@ export const apiUrl = (path: string) => `${API_URL}${path}`;
 export const publicUrl = (path: string) => `${API_URL || window.location.origin}${path}`;
 
 const FILE = '/api/v1/files/';
+/** A link to a photo or file on the API, with or without its address. */
+export const isFileLink = (href: string, base = API_URL) => href.startsWith(`${base}${FILE}`);
+
 /**
  * The API gives links to photos and files without its address (`/api/v1/files/…`). Where the API
  * is elsewhere they get it here, in every answer, so no screen has to think about it.

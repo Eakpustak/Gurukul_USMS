@@ -5,3 +5,5 @@
 .env
 coverage
 docs
+**/dist-app
+apps/web/android

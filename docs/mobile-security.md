@@ -1,6 +1,6 @@
 # Security of the Android app
 
-Decisions are in ADR-030. **Status:** the server side is built. The app isn't, so nothing here has been tested on a phone yet.
+Decisions are in ADR-030. **Status:** the server side and the app are written. Nothing here has been tested on a real phone yet.
 
 ## In place on the server
 
@@ -18,11 +18,23 @@ Decisions are in ADR-030. **Status:** the server side is built. The app isn't, s
 
 Whoever knows a school's code can see its name, logo and colours, as on its sign-in page.
 
-## To build and check with the app
+## In place in the app
 
-- Refresh token in Keystore-backed storage, left out of phone backups
-- A content security policy inside the app
-- QR codes read as a school code only, never as an address
-- Changing school clears the session, caches and push registration
+| Risk                               | What stops it                                                                                           |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| Reading the token from the phone   | AES-256-GCM with a key in the Android Keystore (`SecureStore`); phone backups are off                   |
+| Tokens in the phone's log          | Capacitor's logging is off (`loggingBehavior: 'none'`), as it writes what plugins are given             |
+| Foreign code in the pages          | The website's CSP, in the page; only the gateways' own scripts are allowed. No remote code updates      |
+| A QR code that leads somewhere     | Read as a school code only; an address is refused                                                       |
+| Unencrypted connections            | `usesCleartextTraffic` false, no mixed content, the system's certificate check untouched                |
+| Documents left on the phone        | Opened files sit in the app's private cache and are deleted at the next start; others get one file only |
+| File links in a browser's history  | Files are fetched by the app and shown in a viewer; the link isn't passed on                            |
+| The last school's data in the next | Changing school ends the session and clears storage and memory                                          |
+
+Permissions: internet, and the camera when someone scans or takes a photo.
+
+## To build and check
+
+- Changing school also removes the push registration (with push)
 - Signing keys only in GitHub Secrets, with two backups
 - Security review on real phones (Burp, MobSF, adb)
