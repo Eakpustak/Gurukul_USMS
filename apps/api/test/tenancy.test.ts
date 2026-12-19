@@ -254,6 +254,7 @@ describe('tenancy — schema contract', () => {
     'platform_sessions',
     'platform_audit_log',
     'platform_services',
+    'platform_app_versions',
     'platform_billing_products',
     'platform_billing_plans',
     'platform_billing_plan_addons',

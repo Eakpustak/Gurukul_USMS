@@ -82,6 +82,9 @@ export interface NeedsCode {
   challenge: string;
 }
 
+/** Where a session lives: a browser cookie or the phone app (ADR-030). Never interchangeable. */
+export type SessionClient = 'web' | 'android';
+
 /** Password sign-in: an email, or (parents) the mobile number on their login. */
 export type LoginId = { email?: string; phone?: string };
 
@@ -127,13 +130,14 @@ export function createAuthService(
     user: UserWithRoles,
     method: string | null,
     meta: AuditRequestMeta,
+    client: SessionClient,
     extra?: (tx: Parameters<Parameters<typeof ctx.db.$transaction>[0]>[0]) => Promise<unknown>,
   ) {
     return ctx.db.$transaction(async (tx) => {
       await extra?.(tx);
       await authRepo.recordSuccess(tx, user.id);
       const familyId = uuidv7();
-      const issued = await issue(tx, user, familyId, meta);
+      const issued = await issue(tx, user, familyId, meta, client);
       await ctx.audit.record(
         tx,
         { ...meta, actorId: user.id, actorRole: issued.user.roles[0] ?? null },
@@ -141,7 +145,11 @@ export function createAuthService(
           action: 'auth.login',
           entity: 'session',
           entityId: familyId,
-          ...(method ? { after: { method } } : {}),
+          ...(method || client !== 'web'
+            ? {
+                after: { ...(method ? { method } : {}), ...(client !== 'web' ? { client } : {}) },
+              }
+            : {}),
         },
       );
       return issued;
@@ -153,17 +161,23 @@ export function createAuthService(
     user: UserWithRoles,
     method: string | null,
     meta: AuditRequestMeta,
+    client: SessionClient,
   ): Promise<Issued | NeedsCode> {
     if (user.totpEnabled)
       return {
         challenge: await jwt.signChallenge({ sub: user.id, sch: user.schoolId, method }),
       };
-    return finish(user, method, meta);
+    return finish(user, method, meta, client);
   }
 
   /** A temporary password that was never used is retired once they sign in with Google. */
-  const finish = (user: UserWithRoles, method: string | null, meta: AuditRequestMeta) =>
-    startSession(user, method, meta, async (tx) => {
+  const finish = (
+    user: UserWithRoles,
+    method: string | null,
+    meta: AuditRequestMeta,
+    client: SessionClient,
+  ) =>
+    startSession(user, method, meta, client, async (tx) => {
       if (method === 'google' && user.mustChangePassword) {
         await authRepo.dropTemporaryPassword(tx, user.id);
         user.mustChangePassword = false;
@@ -235,13 +249,18 @@ export function createAuthService(
     user: UserWithRoles,
     familyId: string,
     meta: AuditRequestMeta,
+    client: SessionClient,
+    /** The app makes its next token itself, so a lost answer can be asked for again. */
+    nextToken?: string,
   ): Promise<Issued> {
     await twoStep.startGrace(
       tx,
       user,
       user.roles.map((r) => r.role.key),
     );
-    const { token, hash } = newRefreshToken();
+    const { token, hash } = nextToken
+      ? { token: nextToken, hash: hashRefreshToken(nextToken) }
+      : newRefreshToken();
     const expiresAt = new Date(Date.now() + refreshTtlMs);
     const session = await authRepo.createSession(tx, {
       userId: user.id,
@@ -249,6 +268,7 @@ export function createAuthService(
       refreshHash: hash,
       ip: meta.ip ?? undefined,
       userAgent: meta.ua ?? undefined,
+      client,
       expiresAt,
     });
     const accessToken = await jwt.sign({ sub: user.id, sid: session.id, sch: user.schoolId });
@@ -265,6 +285,7 @@ export function createAuthService(
       id: LoginId,
       password: string,
       meta: AuditRequestMeta,
+      client: SessionClient = 'web',
     ): Promise<Issued | NeedsCode> {
       // Unknown school → same answer as a wrong password (no school enumeration).
       const found = !tenant.schoolId()
@@ -293,11 +314,16 @@ export function createAuthService(
         await missed(user, meta);
         throw errors.unauthenticated(BAD_CREDENTIALS);
       }
-      return firstStepDone(user, id.phone ? 'phone_password' : null, meta);
+      return firstStepDone(user, id.phone ? 'phone_password' : null, meta, client);
     },
 
     /** The second step: a code from the app or a recovery code (ADR-027). Misses lock too. */
-    async loginTwoStep(challenge: string, code: string, meta: AuditRequestMeta): Promise<Issued> {
+    async loginTwoStep(
+      challenge: string,
+      code: string,
+      meta: AuditRequestMeta,
+      client: SessionClient = 'web',
+    ): Promise<Issued> {
       const c = await jwt.verifyChallenge(challenge);
       if (!c || c.sch !== tenant.schoolId())
         throw errors.unauthenticated('That sign-in took too long. Start again.');
@@ -314,7 +340,7 @@ export function createAuthService(
         await missed(user, meta);
         throw errors.unauthenticated('That code isn’t right. Check the app and try again.');
       }
-      return finish(user, c.method ?? (how === 'recovery' ? 'recovery_code' : null), meta);
+      return finish(user, c.method ?? (how === 'recovery' ? 'recovery_code' : null), meta, client);
     },
 
     twoStep,
@@ -324,7 +350,11 @@ export function createAuthService(
      * (staff or parent). Google never creates logins; the office still does. A temporary password
      * that was never used is retired, since the person now signs in with Google.
      */
-    async googleLogin(credential: string, meta: AuditRequestMeta): Promise<Issued | NeedsCode> {
+    async googleLogin(
+      credential: string,
+      meta: AuditRequestMeta,
+      client: SessionClient = 'web',
+    ): Promise<Issued | NeedsCode> {
       if (!(await googleOn())) {
         throw new AppError('SERVICE_UNAVAILABLE', 503, 'Google sign-in is off for this school.');
       }
@@ -332,7 +362,7 @@ export function createAuthService(
       if (!identity) throw errors.unauthenticated('Google sign-in didn’t go through. Try again.');
       const user = await authRepo.findUserByEmail(ctx.db, identity.email);
       if (!user || user.status !== 'active') throw errors.unauthenticated(BAD_GOOGLE);
-      return firstStepDone(user, 'google', meta);
+      return firstStepDone(user, 'google', meta, client);
     },
 
     parentMethods,
@@ -395,6 +425,7 @@ export function createAuthService(
       target: OtpTarget,
       code: string,
       meta: AuditRequestMeta,
+      client: SessionClient = 'web',
     ): Promise<Issued | NeedsCode> {
       const channel = channelOf(target);
       await assertChannel(channel);
@@ -415,9 +446,9 @@ export function createAuthService(
       // Someone who is staff too may use an authenticator app: a texted code never skips it.
       if (user.totpEnabled) {
         await ctx.db.$transaction(consume);
-        return firstStepDone(user, methodOf(channel), meta);
+        return firstStepDone(user, methodOf(channel), meta, client);
       }
-      return startSession(user, methodOf(channel), meta, consume);
+      return startSession(user, methodOf(channel), meta, client, consume);
     },
 
     signInSettings,
@@ -453,13 +484,48 @@ export function createAuthService(
       return signInSettings();
     },
 
-    async refresh(token: string | undefined, meta: AuditRequestMeta): Promise<Issued> {
+    /**
+     * Swaps a refresh token for the next one. The app sends `nextToken`, which it made and stored
+     * first: repeating the same pair after a lost answer returns the session already made from it.
+     * Whoever can name that successor already holds it, so reuse detection stays as strict.
+     */
+    async refresh(
+      token: string | undefined,
+      meta: AuditRequestMeta,
+      client: SessionClient = 'web',
+      nextToken?: string,
+    ): Promise<Issued> {
       if (!token) throw errors.unauthenticated();
       const session = await authRepo.findSessionByHash(ctx.db, hashRefreshToken(token));
-      if (!session || session.revokedAt || session.expiresAt < new Date()) {
+      if (
+        !session ||
+        session.client !== client ||
+        session.schoolId !== tenant.schoolId() ||
+        session.revokedAt ||
+        session.expiresAt < new Date()
+      ) {
         throw errors.unauthenticated('Your session has ended. Sign in again.');
       }
+      const next = nextToken
+        ? await authRepo.findSessionByHash(ctx.db, hashRefreshToken(nextToken))
+        : null;
       if (session.rotatedAt) {
+        if (
+          next &&
+          next.familyId === session.familyId &&
+          !next.rotatedAt &&
+          !next.revokedAt &&
+          next.expiresAt > new Date()
+        ) {
+          const user = await authRepo.findUserById(ctx.db, next.userId);
+          if (!user || user.status !== 'active') throw errors.unauthenticated();
+          return {
+            accessToken: await jwt.sign({ sub: user.id, sid: next.id, sch: user.schoolId }),
+            refreshToken: nextToken!,
+            refreshExpiresAt: next.expiresAt,
+            user: toAuthUser(user),
+          };
+        }
         if (Date.now() - session.rotatedAt.getTime() < ROTATION_GRACE_MS) {
           throw errors.unauthenticated('Session was refreshed elsewhere.');
         }
@@ -467,12 +533,13 @@ export function createAuthService(
         await authRepo.revokeFamily(ctx.db, session.familyId);
         throw errors.unauthenticated('Your session has ended. Sign in again.');
       }
+      if (next) throw errors.unauthenticated();
       const user = await authRepo.findUserById(ctx.db, session.userId);
       if (!user || user.status !== 'active') throw errors.unauthenticated();
       return ctx.db.$transaction(async (tx) => {
         const res = await authRepo.markRotated(tx, session.id);
         if (res.count !== 1) throw errors.unauthenticated('Session was refreshed elsewhere.');
-        return issue(tx, user, session.familyId, meta);
+        return issue(tx, user, session.familyId, meta, client, nextToken);
       });
     },
 
@@ -508,10 +575,14 @@ export function createAuthService(
       return value;
     },
 
-    async logout(token: string | undefined, meta: AuditRequestMeta): Promise<void> {
+    async logout(
+      token: string | undefined,
+      meta: AuditRequestMeta,
+      client: SessionClient = 'web',
+    ): Promise<void> {
       if (!token) return;
       const session = await authRepo.findSessionByHash(ctx.db, hashRefreshToken(token));
-      if (!session) return;
+      if (!session || session.client !== client) return;
       await ctx.db.$transaction(async (tx) => {
         await authRepo.revokeFamily(tx, session.familyId);
         await ctx.audit.record(
@@ -577,3 +648,4 @@ export function createAuthService(
     },
   };
 }
+export type AuthService = ReturnType<typeof createAuthService>;

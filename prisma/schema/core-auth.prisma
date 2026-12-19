@@ -68,6 +68,8 @@ model Session {
   refreshHash String    @unique @map("refresh_hash")
   ip          String?
   userAgent   String?   @map("user_agent")
+  /// web (cookie) or android (token in the phone's secure storage); DB check.
+  client      String    @default("web")
   expiresAt   DateTime  @map("expires_at") @db.Timestamptz
   rotatedAt   DateTime? @map("rotated_at") @db.Timestamptz
   revokedAt   DateTime? @map("revoked_at") @db.Timestamptz

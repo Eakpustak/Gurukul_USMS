@@ -38,20 +38,24 @@ export async function filesRoutes(app: FastifyInstance, ctx: PlatformContext) {
         /"/g,
         '',
       );
-      return reply
-        .header('content-type', row.mime)
-        .header('content-length', String(row.size))
-        .header('x-content-type-options', 'nosniff')
-        .header('cache-control', 'private, max-age=300')
-        .header(
-          'content-security-policy',
-          "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; sandbox",
-        )
-        .header(
-          'content-disposition',
-          `${req.query.dl === '1' ? 'attachment' : 'inline'}; filename="${encodeURIComponent(name)}"`,
-        )
-        .send(data);
+      return (
+        reply
+          .header('content-type', row.mime)
+          .header('content-length', String(row.size))
+          .header('x-content-type-options', 'nosniff')
+          .header('cache-control', 'private, max-age=300')
+          // The phone app shows photos and logos from another origin; the signature is the check.
+          .header('cross-origin-resource-policy', 'cross-origin')
+          .header(
+            'content-security-policy',
+            "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; sandbox",
+          )
+          .header(
+            'content-disposition',
+            `${req.query.dl === '1' ? 'attachment' : 'inline'}; filename="${encodeURIComponent(name)}"`,
+          )
+          .send(data)
+      );
     },
   );
 }

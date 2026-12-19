@@ -28,6 +28,7 @@ export const authRepo = {
       refreshHash: string;
       ip?: string;
       userAgent?: string;
+      client: string;
       expiresAt: Date;
     },
   ) {

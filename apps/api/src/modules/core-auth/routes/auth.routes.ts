@@ -34,6 +34,7 @@ import {
   type Issued,
 } from '../services/auth.service.js';
 import { createSenders } from '../services/senders/index.js';
+import { mobileAuthRoutes } from './mobile-auth.routes.js';
 
 const COOKIE_PATH = '/api/v1/auth';
 
@@ -48,6 +49,7 @@ export async function authRoutes(app: FastifyInstance, ctx: PlatformContext) {
       null,
     log: app.log,
   });
+  mobileAuthRoutes(app, ctx, auth);
   const rateLimit = { max: ctx.config.AUTH_RATE_LIMIT_PER_MIN, timeWindow: '1 minute' };
 
   /** Cookie-authenticated endpoints must come from an allowed origin (CSRF, SECURITY.md §5). */

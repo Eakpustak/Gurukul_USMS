@@ -1,6 +1,6 @@
 # Module: `core.auth` — Sign-in & sessions
 
-- **Status:** Beta · **Phase:** 0 · **Version:** 0.3.0
+- **Status:** Beta · **Phase:** 0 · **Version:** 0.5.0
 - **Group:** core 🔒 (locked) · **Depends on:** —
 
 ## 1. Purpose
@@ -59,6 +59,7 @@ argon2id (m=19 MiB, t=2, p=1) · access JWT HS256 15 min (`sub`, `sid`) · 5 fai
 ## 14. Changelog
 
 - 0.1.0 — initial (Phase 0)
+- 0.5.0 — sign-in for the Android app (ADR-030): `/auth/mobile/*`, `sessions.client`
 - 0.4.0 — two-step sign-in (ADR-027)
 - 0.3.0 — Google sign-in for staff and parents (`POST /auth/google`, `auth_settings.google_enabled`, `GOOGLE_CLIENT_ID`); parent password with mobile or email (`/auth/login` takes `{ phone }`); `smtp` email and `http` SMS drivers
 - 0.2.0 — parent sign-in chosen per school (mobile + code, email + code, email + password): `/auth/methods`, `/auth/otp/request|verify`, `/settings/sign-in`, `otp_challenges`, `auth_settings`, `SMS_DRIVER`/`EMAIL_DRIVER`, permission `auth:sign-in:manage`, error code `SERVICE_UNAVAILABLE`

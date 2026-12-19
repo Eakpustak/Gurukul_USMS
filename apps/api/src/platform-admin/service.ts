@@ -11,6 +11,8 @@ import type {
   PlatformOperator,
   PlatformSchool,
   PlatformSchoolCreateSchema,
+  PlatformAppVersionOut,
+  PlatformAppVersionPutSchema,
   PlatformSchoolUpdateSchema,
 } from '@usms/shared';
 import type { z } from 'zod';
@@ -69,6 +71,18 @@ export function platformService(ctx: PlatformContext) {
   const P = <T>(fn: () => Promise<T>) => tenant.platform(fn);
   const billing = billingService(ctx);
   const twoStep = createTwoStep(ctx);
+  const appVersion = async (): Promise<PlatformAppVersionOut> => {
+    const v = await platformRepo.appVersion(db, 'android');
+    return {
+      android: v && {
+        latest: v.latest,
+        minimum: v.minimum,
+        storeUrl: v.storeUrl,
+        updatedAt: v.updatedAt.toISOString(),
+      },
+    };
+  };
+
   const audit = (
     operatorId: string | null,
     action: string,
@@ -470,6 +484,24 @@ export function platformService(ctx: PlatformContext) {
           ctx.schools.invalidate();
         }
         return (await schoolsView()).find((s) => s.id === id)!;
+      }),
+
+    appVersion: () => P(appVersion),
+    setAppVersion: (
+      who: OperatorPrincipal,
+      body: z.output<typeof PlatformAppVersionPutSchema>,
+      w: Where,
+    ) =>
+      P(async () => {
+        const { android: before } = await appVersion();
+        await platformRepo.saveAppVersion(db, 'android', { ...body, updatedBy: who.operatorId });
+        await audit(who.operatorId, 'platform.app-version', w, {
+          detail: {
+            before: before && { latest: before.latest, minimum: before.minimum },
+            after: { latest: body.latest, minimum: body.minimum },
+          },
+        });
+        return appVersion();
       }),
 
     /** Each service: the platform default, the school's own (when asked), and what's in use. */

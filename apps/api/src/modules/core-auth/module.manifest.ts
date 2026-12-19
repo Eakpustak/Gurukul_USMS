@@ -8,7 +8,7 @@ export default defineModule<PlatformContext>({
   name: 'Sign-in & sessions',
   description:
     'Staff and parent sign-in (password, code or Google, chosen per school), sessions, sign-out.',
-  version: '0.3.0',
+  version: '0.5.0',
   group: 'core',
   icon: 'key-round',
   locked: true,
