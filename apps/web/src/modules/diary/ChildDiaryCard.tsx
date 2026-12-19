@@ -1,3 +1,4 @@
+import { t } from '../../lib/i18n';
 import { BookOpenText, CircleCheck, NotebookPen } from 'lucide-react';
 import { useState } from 'react';
 import { DIARY_LINE_KIND_LABEL } from '@usms/shared';
@@ -25,7 +26,7 @@ export default function ChildDiaryCard({ studentId, firstName }: ChildCardProps)
   return (
     <Card className="flex flex-col gap-3 p-5">
       <h2 className="flex items-center gap-2 text-sm font-medium text-muted">
-        <BookOpenText className="size-4" aria-hidden /> Class diary
+        <BookOpenText className="size-4" aria-hidden /> {t('Class diary')}
       </h2>
       {days.length ? (
         <div className="flex flex-col gap-4">
@@ -40,11 +41,11 @@ export default function ChildDiaryCard({ studentId, firstName }: ChildCardProps)
                 {d.lines.map((l) => (
                   <li key={l.id} className="flex flex-col gap-0.5">
                     <span className="flex flex-wrap items-center gap-2 text-xs text-muted">
-                      {l.subjectName ?? DIARY_LINE_KIND_LABEL[l.kind]}
+                      {l.subjectName ?? t(DIARY_LINE_KIND_LABEL[l.kind])}
                       {l.subjectName && l.kind !== 'classwork' ? (
-                        <Badge tone="neutral">{DIARY_LINE_KIND_LABEL[l.kind]}</Badge>
+                        <Badge tone="neutral">{t(DIARY_LINE_KIND_LABEL[l.kind])}</Badge>
                       ) : null}
-                      {l.edited ? <Badge tone="info">Edited</Badge> : null}
+                      {l.edited ? <Badge tone="info">{t('Edited')}</Badge> : null}
                     </span>
                     <span className="whitespace-pre-line">{l.text}</span>
                   </li>
@@ -53,7 +54,7 @@ export default function ChildDiaryCard({ studentId, firstName }: ChildCardProps)
               {d.homework.length ? (
                 <div className="flex flex-col gap-1 rounded-[10px] bg-surface-2 p-3 text-sm">
                   <span className="flex items-center gap-2 text-xs text-muted">
-                    <NotebookPen className="size-3.5" aria-hidden /> Homework set
+                    <NotebookPen className="size-3.5" aria-hidden /> {t('Homework set')}
                   </span>
                   {d.homework.map((h, i) => (
                     <span key={i}>
@@ -65,7 +66,8 @@ export default function ChildDiaryCard({ studentId, firstName }: ChildCardProps)
               {d.ackRequested ? (
                 d.seen?.current ? (
                   <span className="flex items-center gap-1.5 text-sm text-success">
-                    <CircleCheck className="size-4" aria-hidden /> You’ve confirmed you saw this
+                    <CircleCheck className="size-4" aria-hidden />{' '}
+                    {t('You’ve confirmed you saw this')}
                   </span>
                 ) : (
                   <div className="flex flex-wrap items-center gap-2">
@@ -76,16 +78,16 @@ export default function ChildDiaryCard({ studentId, firstName }: ChildCardProps)
                       onClick={() =>
                         seen.mutate(d.id, {
                           onError: (e) =>
-                            toast.error('Couldn’t confirm', { description: e.message }),
+                            toast.error(t('Couldn’t confirm'), { description: e.message }),
                         })
                       }
                     >
-                      <CircleCheck /> Seen
+                      <CircleCheck /> {t('Seen')}
                     </Button>
                     <span className="text-xs text-muted">
                       {d.seen
-                        ? 'Changed since you confirmed. Tap Seen again.'
-                        : 'The class teacher asks you to confirm you’ve read this.'}
+                        ? t('Changed since you confirmed. Tap Seen again.')
+                        : t('The class teacher asks you to confirm you’ve read this.')}
                     </span>
                   </div>
                 )
@@ -94,7 +96,9 @@ export default function ChildDiaryCard({ studentId, firstName }: ChildCardProps)
           ))}
         </div>
       ) : (
-        <p className="text-sm text-muted">No diary for {firstName}’s class this week yet.</p>
+        <p className="text-sm text-muted">
+          {t('No diary for {name}’s class this week yet.', { name: firstName })}
+        </p>
       )}
       {data.length > 1 ? (
         <button
@@ -102,7 +106,7 @@ export default function ChildDiaryCard({ studentId, firstName }: ChildCardProps)
           className="self-start text-[0.929rem] text-brand-text hover:underline"
           onClick={() => setAll((x) => !x)}
         >
-          {all ? 'Show only the latest' : `Show the last ${data.length} days`}
+          {all ? t('Show only the latest') : t('Show the last {n} days', { n: data.length })}
         </button>
       ) : null}
     </Card>

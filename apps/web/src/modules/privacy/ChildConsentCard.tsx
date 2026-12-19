@@ -1,3 +1,4 @@
+import { t } from '../../lib/i18n';
 import { ShieldCheck } from 'lucide-react';
 import { useState } from 'react';
 import { CONSENT_STATE_LABEL } from '@usms/shared';
@@ -36,36 +37,40 @@ export default function ChildConsentCard({ studentId, firstName }: ChildCardProp
   return (
     <Card className="flex flex-col gap-3 p-5">
       <h2 className="flex items-center gap-2 text-sm font-medium text-muted">
-        <ShieldCheck className="size-4" aria-hidden /> <span>Privacy</span>
+        <ShieldCheck className="size-4" aria-hidden /> <span>{t('Privacy')}</span>
       </h2>
       {needsAnswer ? (
         <p className="text-sm">
-          The school asks for your choices about {firstName}’s information. Please read the notice
-          and answer.
+          {t(
+            'The school asks for your choices about {name}’s information. Please read the notice and answer.',
+            { name: firstName },
+          )}
         </p>
       ) : (
         <ul className="flex flex-col gap-1 text-sm">
           {lines.map((l) => (
             <li key={l.key} className="flex justify-between gap-3">
               <span>{l.title}</span>
-              <span className="text-muted">{CONSENT_STATE_LABEL[l.state]}</span>
+              <span className="text-muted">{t(CONSENT_STATE_LABEL[l.state])}</span>
             </li>
           ))}
         </ul>
       )}
       <Button variant={needsAnswer ? 'primary' : 'outline'} className="self-start" onClick={start}>
-        {needsAnswer ? 'Read and answer' : 'Read or change'}
+        {needsAnswer ? t('Read and answer') : t('Read or change')}
       </Button>
 
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent
           className="sm:max-w-xl"
-          title="Privacy notice"
-          description={`Your choices are for ${firstName}. You can change them here at any time.`}
+          title={t('Privacy notice')}
+          description={t('Your choices are for {name}. You can change them here at any time.', {
+            name: firstName,
+          })}
           footer={
             <>
               <Button variant="ghost" onClick={() => setOpen(false)}>
-                Cancel
+                {t('Cancel')}
               </Button>
               <Button
                 variant="primary"
@@ -80,14 +85,14 @@ export default function ChildConsentCard({ studentId, firstName }: ChildCardProp
                     {
                       onSuccess: () => {
                         setOpen(false);
-                        toast.success('Your choices are saved');
+                        toast.success(t('Your choices are saved'));
                       },
                       onError: () => void q.refetch(),
                     },
                   )
                 }
               >
-                Save my choices
+                {t('Save my choices')}
               </Button>
             </>
           }

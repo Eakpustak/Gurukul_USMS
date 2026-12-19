@@ -260,6 +260,34 @@ const SHOTS: Shot[] = [
   },
   { name: 'parent-home', who: 'parent', phone: true, path: () => '/family' },
   {
+    name: 'parent-home-hindi',
+    who: 'parent',
+    phone: true,
+    path: () => '/family',
+    respond: {
+      path: '/api/v1/system/bootstrap',
+      edit: (b) => ({
+        ...b,
+        user: { ...b.user, locale: 'hi' },
+        settings: { ...b.settings, parentLanguages: ['hi', 'or'] },
+      }),
+    },
+  },
+  {
+    name: 'parent-home-odia',
+    who: 'parent',
+    phone: true,
+    path: () => '/family',
+    respond: {
+      path: '/api/v1/system/bootstrap',
+      edit: (b) => ({
+        ...b,
+        user: { ...b.user, locale: 'or' },
+        settings: { ...b.settings, parentLanguages: ['hi', 'or'] },
+      }),
+    },
+  },
+  {
     name: 'parent-fees',
     who: 'parent',
     phone: true,
@@ -703,9 +731,9 @@ async function main() {
       { name: 'prefers-color-scheme', value: 'light' },
     ],
   });
-  // Light theme before the app's first paint.
+  // Light theme before the app's first paint, and "Not now" on the two-step sign-in prompt.
   await page.send('Page.addScriptToEvaluateOnNewDocument', {
-    source: `try { localStorage.setItem('usms.theme', 'light'); } catch {}`,
+    source: `try { localStorage.setItem('usms.theme', 'light'); sessionStorage.setItem('usms.two-step.skip', 'yes'); } catch {}`,
   });
 
   mkdirSync(images, { recursive: true });

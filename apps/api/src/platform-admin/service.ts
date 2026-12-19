@@ -1,6 +1,11 @@
 import { jwtVerify, SignJWT } from 'jose';
 import type { FastifyBaseLogger } from 'fastify';
-import { SERVICE_KINDS, SERVICE_SCHEMAS, type ServiceKind } from '@usms/shared';
+import {
+  SERVICE_KINDS,
+  SERVICE_SCHEMAS,
+  type ParentLanguage,
+  type ServiceKind,
+} from '@usms/shared';
 import type {
   PlatformLoginResult,
   PlatformOperator,
@@ -176,6 +181,7 @@ export function platformService(ctx: PlatformContext) {
         lastSignInAt: c?.lastSignInAt?.toISOString() ?? null,
         setup: setup.get(s.id) ?? { done: 0, total: 0 },
         deleteAfter: s.deleteAfter?.toISOString() ?? null,
+        parentLanguages: s.parentLanguages as ParentLanguage[],
         plan: plans.get(s.id) ?? null,
       };
     });
@@ -427,6 +433,18 @@ export function platformService(ctx: PlatformContext) {
             },
           });
           ctx.schools.invalidate();
+        }
+        if (body.parentLanguages) {
+          const after = [...body.parentLanguages].sort();
+          const was = [...before.parentLanguages].sort();
+          if (after.join() !== was.join()) {
+            await platformRepo.updateSchool(db, id, { parentLanguages: after });
+            await audit(who.operatorId, 'platform.school.languages', w, {
+              schoolId: id,
+              detail: { before: was, after },
+            });
+            ctx.schools.invalidate();
+          }
         }
         return (await schoolsView()).find((s) => s.id === id)!;
       }),

@@ -1,3 +1,4 @@
+import { t } from '../../lib/i18n';
 import { Ticket } from 'lucide-react';
 import { EXAMS_FLAGS } from '@usms/shared';
 import { Button, Card, ErrorState, Skeleton, toast } from '@usms/ui';
@@ -29,9 +30,11 @@ function Tickets({ studentId, firstName }: ChildCardProps) {
     <Card className="flex flex-col gap-3 p-5" aria-labelledby={`tickets-${studentId}`}>
       <div>
         <h2 id={`tickets-${studentId}`} className="text-lg font-semibold">
-          Hall tickets
+          {t('Hall tickets')}
         </h2>
-        <p className="text-sm text-muted">Print {firstName}&apos;s ticket for each exam</p>
+        <p className="text-sm text-muted">
+          {t('Print {name}’s ticket for each exam', { name: firstName })}
+        </p>
       </div>
       <ul className="flex flex-col gap-2">
         {q.data.data.map((x) => (
@@ -44,7 +47,10 @@ function Tickets({ studentId, firstName }: ChildCardProps) {
               <span className="text-sm text-muted">
                 {x.firstPaperOn === x.lastPaperOn
                   ? formatDate(x.firstPaperOn)
-                  : `${formatDate(x.firstPaperOn)} to ${formatDate(x.lastPaperOn)}`}
+                  : t('{from} to {to}', {
+                      from: formatDate(x.firstPaperOn),
+                      to: formatDate(x.lastPaperOn),
+                    })}
               </span>
             </span>
             <Button
@@ -52,11 +58,11 @@ function Tickets({ studentId, firstName }: ChildCardProps) {
               className="min-h-11"
               onClick={() =>
                 void openPdf(childTicketUrl(studentId, x.examId)).catch((e: Error) =>
-                  toast.error('Hall ticket not opened', { description: e.message }),
+                  toast.error(t('Hall ticket not opened'), { description: e.message }),
                 )
               }
             >
-              <Ticket /> Hall ticket (PDF)
+              <Ticket /> {t('Hall ticket (PDF)')}
             </Button>
           </li>
         ))}

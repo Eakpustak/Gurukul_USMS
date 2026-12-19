@@ -1,3 +1,5 @@
+import { dateFormat } from '../../lib/dates';
+import { t } from '../../lib/i18n';
 import { Link } from '@tanstack/react-router';
 import { CalendarDays } from 'lucide-react';
 import { Card, ErrorState, Skeleton } from '@usms/ui';
@@ -5,12 +7,13 @@ import { agenda, timeRange } from './agenda';
 import { useEvents } from './api';
 
 const SHOWN = 4;
-const dayName = new Intl.DateTimeFormat('en-IN', {
-  weekday: 'short',
-  day: 'numeric',
-  month: 'short',
-  timeZone: 'UTC',
-});
+const dayName = (date: string) =>
+  dateFormat({
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+    timeZone: 'UTC',
+  }).format(new Date(`${date}T00:00:00Z`));
 
 /**
  * Parent home card: the next 30 days of school events and holidays. School-wide, so it is the
@@ -32,10 +35,10 @@ export default function ChildEventsCard() {
     <Card className="flex flex-col gap-3 p-5">
       <div className="flex items-center justify-between">
         <h2 className="flex items-center gap-2 text-sm font-medium text-muted">
-          <CalendarDays className="size-4" aria-hidden /> Coming up
+          <CalendarDays className="size-4" aria-hidden /> {t('Coming up')}
         </h2>
         <Link to={'/events' as string} className="text-[0.929rem] text-brand-text hover:underline">
-          Calendar
+          {t('Calendar')}
         </Link>
       </div>
       {items.length ? (
@@ -45,19 +48,21 @@ export default function ChildEventsCard() {
               <span
                 className={`w-24 shrink-0 text-[0.929rem] ${date === q.data.today ? 'font-medium text-brand-text' : 'text-muted'}`}
               >
-                {date === q.data.today ? 'Today' : dayName.format(new Date(`${date}T00:00:00Z`))}
+                {date === q.data.today ? t('Today') : dayName(date)}
               </span>
               <span className="min-w-0 flex-1">
                 <span className="block truncate">{i.title}</span>
                 <span className="text-xs text-muted">
-                  {i.kind === 'holiday' ? 'Holiday · school closed' : (timeRange(i) ?? 'All day')}
+                  {i.kind === 'holiday'
+                    ? t('Holiday · school closed')
+                    : (timeRange(i) ?? t('All day'))}
                 </span>
               </span>
             </li>
           ))}
         </ul>
       ) : (
-        <p className="text-sm text-muted">Nothing in the next 30 days.</p>
+        <p className="text-sm text-muted">{t('Nothing in the next 30 days.')}</p>
       )}
     </Card>
   );

@@ -108,7 +108,9 @@ describe('notifications — inbox', () => {
   it('another school never sees them', async () => {
     const other = await provisionSchool(t.db, t.ctx.registry, { slug: 'ntf-other', name: 'O' });
     const carol = await user('teacher', other, 'ntf-other');
-    expect((await inbox(carol.token)).data).toEqual([]);
+    const hers = await api('GET', '/notifications', carol.token);
+    expect(hers.statusCode, hers.body).toBe(200);
+    expect(hers.json().data).toEqual([]);
     const someId = (await inbox(bob.token)).data[0].id;
     expect((await api('POST', `/notifications/${someId}/read`, carol.token)).statusCode).toBe(404);
   });
@@ -119,7 +121,10 @@ describe('notifications — after commit only', () => {
     const pushed: string[][] = [];
     const stop = await listenForNotifications(
       process.env.TEST_DATABASE_URL!,
-      (ids) => pushed.push(ids),
+      // The channel is shared by the whole database: ignore another test run's people.
+      (ids) => {
+        if (ids.some((id) => id === alice.id || id === bob.id)) pushed.push(ids);
+      },
       t.app.log,
     );
     try {

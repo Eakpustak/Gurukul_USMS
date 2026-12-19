@@ -143,7 +143,7 @@ describe('role and access changes', () => {
     expect(await alerts('security.role.granted')).toHaveLength(2);
 
     const role = await t.db.role.findFirstOrThrow({
-      where: { key: 'teacher' },
+      where: { schoolId: t.schoolId, key: 'teacher' },
       include: { permissions: true },
     });
     const same = role.permissions.map((g) => ({ permission: g.permissionKey, scope: g.scope }));

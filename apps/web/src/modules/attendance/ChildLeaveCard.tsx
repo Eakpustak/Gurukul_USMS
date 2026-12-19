@@ -1,3 +1,4 @@
+import { t } from '../../lib/i18n';
 import { CalendarOff, Plus } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { LEAVE_BACKDATE_DAYS, LEAVE_REASON_MAX, LEAVE_STATUS_LABEL, todayIst } from '@usms/shared';
@@ -47,10 +48,10 @@ export default function ChildLeaveCard({ studentId, firstName }: ChildCardProps)
     <Card className="flex flex-col gap-3 p-5">
       <div className="flex items-center justify-between gap-2">
         <h2 className="flex items-center gap-2 text-sm font-medium text-muted">
-          <CalendarOff className="size-4" aria-hidden /> Leave
+          <CalendarOff className="size-4" aria-hidden /> {t('Leave')}
         </h2>
         <Button variant="outline" size="sm" onClick={() => setOpen(true)}>
-          <Plus /> Ask for leave
+          <Plus /> {t('Ask for leave')}
         </Button>
       </div>
       {list.length ? (
@@ -59,7 +60,7 @@ export default function ChildLeaveCard({ studentId, firstName }: ChildCardProps)
             <li key={r.id} className="flex flex-col gap-1 py-2.5 first:pt-0 last:pb-0">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-sm font-medium">{leaveDates(r)}</span>
-                <Badge tone={LEAVE_TONE[r.status]}>{LEAVE_STATUS_LABEL[r.status]}</Badge>
+                <Badge tone={LEAVE_TONE[r.status]}>{t(LEAVE_STATUS_LABEL[r.status])}</Badge>
               </div>
               {r.decisionNote ? (
                 <p className="text-[0.929rem] text-muted">
@@ -75,12 +76,12 @@ export default function ChildLeaveCard({ studentId, firstName }: ChildCardProps)
                   disabled={withdraw.isPending}
                   onClick={() =>
                     withdraw.mutate(r.id, {
-                      onSuccess: () => toast.success('Request withdrawn'),
+                      onSuccess: () => toast.success(t('Request withdrawn')),
                       onError: (e) => toast.error(e.message),
                     })
                   }
                 >
-                  Withdraw
+                  {t('Withdraw')}
                 </Button>
               ) : null}
             </li>
@@ -88,7 +89,9 @@ export default function ChildLeaveCard({ studentId, firstName }: ChildCardProps)
         </ul>
       ) : (
         <p className="text-sm text-muted">
-          Ask here if {firstName} needs to miss school. The class teacher will reply.
+          {t('Ask here if {name} needs to miss school. The class teacher will reply.', {
+            name: firstName,
+          })}
         </p>
       )}
       <AskLeaveDialog
@@ -126,8 +129,8 @@ function AskLeaveDialog({
   const submit = (e: FormEvent) => {
     e.preventDefault();
     const local: Errors = {};
-    if (toDate < fromDate) local.toDate = 'The last day must be on or after the first day';
-    if (reason.trim().length < 3) local.reason = 'Say why the leave is needed';
+    if (toDate < fromDate) local.toDate = t('The last day must be on or after the first day');
+    if (reason.trim().length < 3) local.reason = t('Say why the leave is needed');
     setErrors(local);
     setProblem(null);
     if (Object.keys(local).length) return;
@@ -135,7 +138,9 @@ function AskLeaveDialog({
       { studentId, fromDate, toDate, reason },
       {
         onSuccess: () => {
-          toast.success('Leave requested', { description: 'The class teacher has been told.' });
+          toast.success(t('Leave requested'), {
+            description: t('The class teacher has been told.'),
+          });
           setReason('');
           close();
         },
@@ -159,13 +164,13 @@ function AskLeaveDialog({
   return (
     <Dialog open={open} onOpenChange={(o) => !o && close()}>
       <DialogContent
-        title={`Leave for ${firstName}`}
-        description="Only the class teacher and the school office see the reason."
+        title={t('Leave for {name}', { name: firstName })}
+        description={t('Only the class teacher and the school office see the reason.')}
         variant="sheet"
       >
         <form onSubmit={submit} className="flex flex-col gap-4" noValidate>
           <div className="grid grid-cols-2 gap-3">
-            <Field label="From" error={errors.fromDate}>
+            <Field label={t('From')} error={errors.fromDate}>
               {(p) => (
                 <Input
                   {...p}
@@ -179,7 +184,7 @@ function AskLeaveDialog({
                 />
               )}
             </Field>
-            <Field label="To" error={errors.toDate}>
+            <Field label={t('To')} error={errors.toDate}>
               {(p) => (
                 <Input
                   {...p}
@@ -191,7 +196,7 @@ function AskLeaveDialog({
               )}
             </Field>
           </div>
-          <Field label="Reason" error={errors.reason}>
+          <Field label={t('Reason')} error={errors.reason}>
             {(p) => (
               <textarea
                 {...p}
@@ -199,7 +204,7 @@ function AskLeaveDialog({
                 maxLength={LEAVE_REASON_MAX}
                 value={reason}
                 onChange={(e) => setReason(e.target.value)}
-                placeholder="e.g. Fever, the doctor advised two days’ rest"
+                placeholder={t('e.g. Fever, the doctor advised two days’ rest')}
                 className={`${inputClass} h-auto min-h-24 py-2 leading-relaxed`}
               />
             )}
@@ -211,10 +216,10 @@ function AskLeaveDialog({
           ) : null}
           <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
             <Button type="button" variant="ghost" onClick={close}>
-              Cancel
+              {t('Cancel')}
             </Button>
             <Button type="submit" variant="primary" loading={ask.isPending}>
-              Send request
+              {t('Send request')}
             </Button>
           </div>
         </form>

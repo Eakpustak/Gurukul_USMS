@@ -1,3 +1,4 @@
+import { t } from '../../lib/i18n';
 import { Link } from '@tanstack/react-router';
 import { Megaphone, Pin } from 'lucide-react';
 import { Card, ErrorState, Skeleton } from '@usms/ui';
@@ -26,10 +27,10 @@ export default function ChildNoticesCard() {
     <Card className="flex flex-col gap-3 p-5">
       <div className="flex items-center justify-between">
         <h2 className="flex items-center gap-2 text-sm font-medium text-muted">
-          <Megaphone className="size-4" aria-hidden /> Notices
+          <Megaphone className="size-4" aria-hidden /> {t('Notices')}
           {q.data.unread ? (
             <span className="rounded-full bg-brand/15 px-2 text-xs font-semibold text-brand-text">
-              {q.data.unread} new
+              {t('{n} new', { n: q.data.unread })}
             </span>
           ) : null}
         </h2>
@@ -38,7 +39,7 @@ export default function ChildNoticesCard() {
             to={'/notices' as string}
             className="text-[0.929rem] text-brand-text hover:underline"
           >
-            See all
+            {t('See all')}
           </Link>
         ) : null}
       </div>
@@ -52,11 +53,14 @@ export default function ChildNoticesCard() {
               >
                 <span className="flex items-center gap-2">
                   {!n.readAt ? (
-                    <span className="size-2 shrink-0 rounded-full bg-brand" aria-label="Unread" />
+                    <span
+                      className="size-2 shrink-0 rounded-full bg-brand"
+                      aria-label={t('Unread')}
+                    />
                   ) : null}
                   <span className={`truncate ${n.readAt ? '' : 'font-medium'}`}>{n.title}</span>
                   {n.pinned ? (
-                    <Pin className="size-3.5 shrink-0 text-brand" aria-label="Pinned" />
+                    <Pin className="size-3.5 shrink-0 text-brand" aria-label={t('Pinned')} />
                   ) : null}
                 </span>
                 <span className="text-xs text-muted">{timeAgo(n.publishedAt)}</span>
@@ -65,7 +69,7 @@ export default function ChildNoticesCard() {
           ))}
         </ul>
       ) : (
-        <p className="text-sm text-muted">No notices from the school right now.</p>
+        <p className="text-sm text-muted">{t('No notices from the school right now.')}</p>
       )}
     </Card>
   );

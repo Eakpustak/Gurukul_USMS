@@ -569,6 +569,7 @@ export interface paths {
                                     total: number;
                                 };
                                 deleteAfter: string | null;
+                                parentLanguages: ("hi" | "or")[];
                                 plan: {
                                     packageName: string;
                                     perStudentPaise: number;
@@ -626,6 +627,7 @@ export interface paths {
                                     total: number;
                                 };
                                 deleteAfter: string | null;
+                                parentLanguages: ("hi" | "or")[];
                                 plan: {
                                     packageName: string;
                                     perStudentPaise: number;
@@ -659,7 +661,7 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** Rename, suspend or reactivate a school */
+        /** Rename, suspend or reactivate a school, or choose its parent app languages */
         patch: {
             parameters: {
                 query?: never;
@@ -675,6 +677,7 @@ export interface paths {
                         name?: string;
                         /** @enum {string} */
                         status?: "active" | "suspended";
+                        parentLanguages?: ("hi" | "or")[];
                     };
                 };
             };
@@ -703,6 +706,7 @@ export interface paths {
                                 total: number;
                             };
                             deleteAfter: string | null;
+                            parentLanguages: ("hi" | "or")[];
                             plan: {
                                 packageName: string;
                                 perStudentPaise: number;
@@ -944,6 +948,7 @@ export interface paths {
                                 total: number;
                             };
                             deleteAfter: string | null;
+                            parentLanguages: ("hi" | "or")[];
                             plan: {
                                 packageName: string;
                                 perStudentPaise: number;
@@ -1101,6 +1106,7 @@ export interface paths {
                                 total: number;
                             };
                             deleteAfter: string | null;
+                            parentLanguages: ("hi" | "or")[];
                             plan: {
                                 packageName: string;
                                 perStudentPaise: number;
@@ -2485,69 +2491,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/audit-logs": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List audit entries (newest first) */
-        get: {
-            parameters: {
-                query?: {
-                    limit?: number;
-                    cursor?: string;
-                    actorId?: string;
-                    entity?: string;
-                    action?: string;
-                    opened?: "true";
-                    from?: string;
-                    to?: string;
-                };
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Default Response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            data: {
-                                /** Format: uuid */
-                                id: string;
-                                at: string;
-                                actorId: string | null;
-                                actorName: string | null;
-                                action: string;
-                                entity: string;
-                                entityId: string | null;
-                                before: unknown | null;
-                                after: unknown | null;
-                                requestId: string | null;
-                            }[];
-                            page: {
-                                nextCursor: string | null;
-                                hasMore: boolean;
-                            };
-                        };
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/auth/login": {
         parameters: {
             query?: never;
@@ -3433,47 +3376,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/files/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Download a file through a signed, short-lived link */
-        get: {
-            parameters: {
-                query: {
-                    s: string;
-                    exp: number;
-                    sig: string;
-                    dl?: "1";
-                };
-                header?: never;
-                path: {
-                    id: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Default Response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/notifications": {
         parameters: {
             query?: never;
@@ -3602,6 +3504,110 @@ export interface paths {
                 };
             };
         };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/audit-logs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List audit entries (newest first) */
+        get: {
+            parameters: {
+                query?: {
+                    limit?: number;
+                    cursor?: string;
+                    actorId?: string;
+                    entity?: string;
+                    action?: string;
+                    opened?: "true";
+                    from?: string;
+                    to?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                /** Format: uuid */
+                                id: string;
+                                at: string;
+                                actorId: string | null;
+                                actorName: string | null;
+                                action: string;
+                                entity: string;
+                                entityId: string | null;
+                                before: unknown | null;
+                                after: unknown | null;
+                                requestId: string | null;
+                            }[];
+                            page: {
+                                nextCursor: string | null;
+                                hasMore: boolean;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/files/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Download a file through a signed, short-lived link */
+        get: {
+            parameters: {
+                query: {
+                    s: string;
+                    exp: number;
+                    sig: string;
+                    dl?: "1";
+                };
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -4885,6 +4891,7 @@ export interface paths {
                                 school: {
                                     name: string;
                                 };
+                                parentLanguages: ("hi" | "or")[];
                                 academicYear: {
                                     /** Format: uuid */
                                     id: string;

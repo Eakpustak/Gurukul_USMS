@@ -108,7 +108,11 @@ export const platformRepo = {
     return db.school.findUnique({ where: { slug } });
   },
 
-  updateSchool(db: Db, id: string, data: { name?: string; status?: 'active' | 'suspended' }) {
+  updateSchool(
+    db: Db,
+    id: string,
+    data: { name?: string; status?: 'active' | 'suspended'; parentLanguages?: string[] },
+  ) {
     return db.school.update({ where: { id }, data });
   },
 

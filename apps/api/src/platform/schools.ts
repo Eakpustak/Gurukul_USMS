@@ -8,6 +8,8 @@ export interface SchoolRef {
   slug: string;
   name: string;
   status: 'active' | 'suspended';
+  /** Parent app languages besides English. */
+  parentLanguages: string[];
 }
 
 /** A slug: lower-case letters, digits and inner hyphens, 1–40 chars (matches the DB check). */
@@ -50,7 +52,7 @@ export class Schools {
   }
 }
 
-const SELECT = { id: true, slug: true, name: true, status: true } as const;
+const SELECT = { id: true, slug: true, name: true, status: true, parentLanguages: true } as const;
 
 export interface SchoolHint {
   slug: string | null;

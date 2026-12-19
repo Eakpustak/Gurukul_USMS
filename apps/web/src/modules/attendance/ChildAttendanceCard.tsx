@@ -1,3 +1,5 @@
+import { dateFormat } from '../../lib/dates';
+import { t } from '../../lib/i18n';
 import { CalendarCheck, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useState } from 'react';
 import {
@@ -11,18 +13,24 @@ import type { ChildCardProps } from '../../app/module-kit';
 import { useChildAttendance } from './api';
 import { STATUS_TONE } from './tone';
 
-const WEEKDAYS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
-const monthName = new Intl.DateTimeFormat('en-IN', {
-  month: 'long',
-  year: 'numeric',
-  timeZone: 'UTC',
-});
-const dayName = new Intl.DateTimeFormat('en-IN', {
-  weekday: 'long',
-  day: 'numeric',
-  month: 'long',
-  timeZone: 'UTC',
-});
+const monthName = (d: Date) =>
+  dateFormat({
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'UTC',
+  }).format(d);
+const dayFormat = () =>
+  dateFormat({
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    timeZone: 'UTC',
+  });
+/** Monday first; 1 January 2024 was a Monday. */
+const weekdays = () => {
+  const f = dateFormat({ weekday: 'narrow', timeZone: 'UTC' });
+  return Array.from({ length: 7 }, (_, i) => f.format(new Date(Date.UTC(2024, 0, 1 + i))));
+};
 
 const shiftMonth = (m: string, n: number) => {
   const d = new Date(Date.UTC(Number(m.slice(0, 4)), Number(m.slice(5, 7)) - 1 + n, 1));
@@ -31,12 +39,12 @@ const shiftMonth = (m: string, n: number) => {
 
 const closedText = (c: ClosedDay | null) =>
   !c
-    ? 'No school today.'
+    ? t('No school today.')
     : c.kind === 'holiday'
-      ? `No school today — ${c.title}.`
+      ? t('No school today — {reason}.', { reason: c.title })
       : c.kind === 'weekly'
-        ? 'No school today (weekly off).'
-        : 'No school today.';
+        ? t('No school today (weekly off).')
+        : t('No school today.');
 
 /** Parent home card: today's mark, then the month as a small calendar. Mobile first (360 px). */
 export default function ChildAttendanceCard({ studentId, firstName }: ChildCardProps) {
@@ -62,35 +70,38 @@ export default function ChildAttendanceCard({ studentId, firstName }: ChildCardP
     Date.UTC(first.getUTCFullYear(), first.getUTCMonth() + 1, 0),
   ).getUTCDate();
   const marked = ATTENDANCE_STATUSES.filter((s) => a.counts[s] > 0);
-  const t = a.todayStatus;
+  const now = a.todayStatus;
+  const dayName = dayFormat();
 
   return (
     <Card className="flex flex-col gap-4 p-5">
       <h2 className="flex items-center gap-2 text-sm font-medium text-muted">
-        <CalendarCheck className="size-4" aria-hidden /> Attendance
+        <CalendarCheck className="size-4" aria-hidden /> {t('Attendance')}
       </h2>
 
       <div aria-live="polite">
-        {!t.open ? (
-          <p className="text-base">{closedText(t.closed)}</p>
-        ) : t.status ? (
+        {!now.open ? (
+          <p className="text-base">{closedText(now.closed)}</p>
+        ) : now.status ? (
           <p className="flex items-center gap-2 text-base">
             <span
               className={cn(
                 'inline-flex min-w-9 justify-center rounded-md border px-2 py-0.5 text-sm font-semibold',
-                STATUS_TONE[t.status],
+                STATUS_TONE[now.status],
               )}
               aria-hidden
             >
-              {ATTENDANCE_STATUS_SHORT[t.status]}
+              {ATTENDANCE_STATUS_SHORT[now.status]}
             </span>
             <span>
-              {firstName} is <strong>{ATTENDANCE_STATUS_LABEL[t.status].toLowerCase()}</strong>{' '}
-              today.
+              {t('{name} is {status} today.', {
+                name: firstName,
+                status: t(ATTENDANCE_STATUS_LABEL[now.status]).toLowerCase(),
+              })}
             </span>
           </p>
         ) : (
-          <p className="text-base text-muted">Today’s attendance isn’t taken yet.</p>
+          <p className="text-base text-muted">{t('Today’s attendance isn’t taken yet.')}</p>
         )}
       </div>
 
@@ -98,16 +109,16 @@ export default function ChildAttendanceCard({ studentId, firstName }: ChildCardP
         <Button
           variant="ghost"
           size="icon"
-          aria-label="Previous month"
+          aria-label={t('Previous month')}
           onClick={() => setMonth(shiftMonth(a.month, -1))}
         >
           <ChevronLeft className="size-4" aria-hidden />
         </Button>
-        <p className="text-sm font-medium">{monthName.format(first)}</p>
+        <p className="text-sm font-medium">{monthName(first)}</p>
         <Button
           variant="ghost"
           size="icon"
-          aria-label="Next month"
+          aria-label={t('Next month')}
           disabled={a.month >= current}
           onClick={() => setMonth(shiftMonth(a.month, 1))}
         >
@@ -116,7 +127,7 @@ export default function ChildAttendanceCard({ studentId, firstName }: ChildCardP
       </div>
 
       <div className={cn('grid grid-cols-7 gap-1 text-center', q.isFetching && 'opacity-70')}>
-        {WEEKDAYS.map((w, i) => (
+        {weekdays().map((w, i) => (
           <span key={i} className="text-[0.786rem] text-muted" aria-hidden>
             {w}
           </span>
@@ -130,12 +141,12 @@ export default function ChildAttendanceCard({ studentId, firstName }: ChildCardP
           const school = schoolDays.has(date);
           const label = `${dayName.format(new Date(`${date}T00:00:00Z`))}: ${
             status
-              ? ATTENDANCE_STATUS_LABEL[status]
+              ? t(ATTENDANCE_STATUS_LABEL[status])
               : date > a.today
-                ? 'upcoming'
+                ? t('upcoming')
                 : school
-                  ? 'not marked'
-                  : 'no school'
+                  ? t('not marked')
+                  : t('no school')
           }`;
           return (
             <span
@@ -167,9 +178,9 @@ export default function ChildAttendanceCard({ studentId, firstName }: ChildCardP
       <p className="text-[0.929rem] text-muted">
         {marked.length
           ? marked
-              .map((s) => `${a.counts[s]} ${ATTENDANCE_STATUS_LABEL[s].toLowerCase()}`)
+              .map((s) => `${a.counts[s]} ${t(ATTENDANCE_STATUS_LABEL[s]).toLowerCase()}`)
               .join(' · ')
-          : 'Nothing marked this month yet.'}
+          : t('Nothing marked this month yet.')}
       </p>
     </Card>
   );

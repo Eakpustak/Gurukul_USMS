@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { ParentLanguageSchema } from '../languages.js';
 import { isWeakPassword, WEAK_PASSWORD_MESSAGE } from '../weak-password.js';
 
 /** Platform console (ADR-025): EakPustak operators manage schools, never the data inside them. */
@@ -90,6 +91,8 @@ export const PlatformSchoolSchema = z.object({
   /** Being deleted: closed now, erased for good at this time unless restored. */
   deleteAfter: z.string().nullable(),
   /** Billing plan (ADR-026): package name and price per student per year before GST. */
+  /** Parent app languages besides English. */
+  parentLanguages: z.array(ParentLanguageSchema),
   plan: z.object({ packageName: z.string(), perStudentPaise: z.number().int() }).nullable(),
 });
 export type PlatformSchool = z.infer<typeof PlatformSchoolSchema>;
@@ -115,8 +118,15 @@ export const PlatformSchoolCreatedSchema = z.object({
 });
 
 export const PlatformSchoolUpdateSchema = z
-  .object({ name: SchoolName.optional(), status: z.enum(SCHOOL_STATUSES).optional() })
-  .refine((v) => v.name !== undefined || v.status !== undefined, 'Nothing to change');
+  .object({
+    name: SchoolName.optional(),
+    status: z.enum(SCHOOL_STATUSES).optional(),
+    parentLanguages: z
+      .array(ParentLanguageSchema)
+      .refine((v) => new Set(v).size === v.length, 'Each language once')
+      .optional(),
+  })
+  .refine((v) => Object.values(v).some((x) => x !== undefined), 'Nothing to change');
 
 export const PlatformSchoolParamsSchema = z.object({ id: z.uuid() });
 

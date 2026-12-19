@@ -1,3 +1,4 @@
+import { t } from '../../lib/i18n';
 import { BedDouble } from 'lucide-react';
 import { useState } from 'react';
 import {
@@ -35,14 +36,15 @@ export default function ChildHostelCard({ studentId, firstName }: ChildCardProps
   return (
     <Card className="flex flex-col gap-3 p-5">
       <h2 className="flex items-center gap-2 text-sm font-medium text-muted">
-        <BedDouble className="size-4" aria-hidden /> Hostel
+        <BedDouble className="size-4" aria-hidden /> {t('Hostel')}
       </h2>
       {stay ? (
         <p className="text-sm">
-          {stay.block} · Room {stay.room} · Bed {stay.bed}
+          {stay.block} · {t('Room {name}', { name: stay.room })} ·{' '}
+          {t('Bed {name}', { name: stay.bed })}
           <span className="block text-xs text-muted">
-            Since {formatDate(stay.since)}
-            {stay.endsOn ? ` · until ${formatDate(stay.endsOn)}` : ''}
+            {t('Since {date}', { date: formatDate(stay.since) })}
+            {stay.endsOn ? ` · ${t('until {date}', { date: formatDate(stay.endsOn) })}` : ''}
           </span>
         </p>
       ) : null}
@@ -51,24 +53,24 @@ export default function ChildHostelCard({ studentId, firstName }: ChildCardProps
           {outings.slice(0, 4).map((o) => (
             <li key={o.id} className="flex items-center justify-between gap-2">
               <span>
-                {HOSTEL_OUTING_KIND_LABEL[o.kind]}
+                {t(HOSTEL_OUTING_KIND_LABEL[o.kind])}
                 <span className="block text-xs text-muted">{span(o)}</span>
               </span>
               <span className="flex items-center gap-1">
-                {o.late ? <Badge tone="danger">Late</Badge> : null}
-                <Badge tone="outline">{HOSTEL_OUTING_STATUS_LABEL[o.status]}</Badge>
+                {o.late ? <Badge tone="danger">{t('Late')}</Badge> : null}
+                <Badge tone="outline">{t(HOSTEL_OUTING_STATUS_LABEL[o.status])}</Badge>
                 {o.status === 'requested' || o.status === 'approved' ? (
                   <Button
                     size="sm"
                     variant="ghost"
                     onClick={() =>
                       a.cancel.mutate(o.id, {
-                        onSuccess: () => toast.success('Cancelled'),
+                        onSuccess: () => toast.success(t('Cancelled')),
                         onError: (e) => toast.error(e.message),
                       })
                     }
                   >
-                    Cancel
+                    {t('Cancel')}
                   </Button>
                 ) : null}
               </span>
@@ -78,7 +80,7 @@ export default function ChildHostelCard({ studentId, firstName }: ChildCardProps
       ) : null}
       {canAsk && stay && !open ? (
         <Button variant="outline" onClick={() => setAsking(true)}>
-          Ask for an outing or home visit
+          {t('Ask for an outing or home visit')}
         </Button>
       ) : null}
       {asking ? (
@@ -108,11 +110,13 @@ function AskDialog({
   const [error, setError] = useState<string | null>(null);
   return (
     <Shell
-      title={`Take ${firstName} out`}
-      description="The warden approves it. At the gate, the child goes only with someone on their pickup list."
+      title={t('Take {name} out', { name: firstName })}
+      description={t(
+        'The warden approves it. At the gate, the child goes only with someone on their pickup list.',
+      )}
       onClose={onClose}
       busy={a.askOuting.isPending}
-      submit="Ask the warden"
+      submit={t('Ask the warden')}
       error={error}
       onSubmit={() =>
         a.askOuting.mutate(
@@ -125,7 +129,7 @@ function AskDialog({
           },
           {
             onSuccess: () => {
-              toast.success('Sent to the warden');
+              toast.success(t('Sent to the warden'));
               onClose();
             },
             onError: (e) => {

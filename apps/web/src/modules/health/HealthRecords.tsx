@@ -1,3 +1,4 @@
+import { t } from '../../lib/i18n';
 import { Link } from '@tanstack/react-router';
 import { Plus, Trash2 } from 'lucide-react';
 import { useState, type FormEvent, type ReactNode } from 'react';
@@ -30,8 +31,12 @@ const fieldErrors = (err: unknown) =>
   ) as Record<string, string>;
 
 export const vaccineName = (v: Pick<HealthVaccination, 'vaccine' | 'otherName' | 'dose'>) =>
-  `${v.vaccine === 'other' ? (v.otherName ?? 'Other') : HEALTH_VACCINE_LABEL[v.vaccine]}${
-    v.dose ? (v.dose === 'booster' ? ' · booster' : ` · dose ${v.dose}`) : ''
+  `${v.vaccine === 'other' ? (v.otherName ?? t('Other')) : HEALTH_VACCINE_LABEL[v.vaccine]}${
+    v.dose
+      ? v.dose === 'booster'
+        ? ` · ${t('booster')}`
+        : ` · ${t('dose {n}', { n: v.dose })}`
+      : ''
   }`;
 
 const VISITS_SHOWN = 5;

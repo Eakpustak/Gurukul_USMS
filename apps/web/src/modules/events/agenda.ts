@@ -1,3 +1,4 @@
+import { t } from '../../lib/i18n';
 import type { EventList, SchoolEvent } from '@usms/shared';
 
 export type AgendaItem =
@@ -36,9 +37,11 @@ export function agenda(list: Pick<EventList, 'from' | 'to' | 'events' | 'holiday
 
 /** "9:30 – 12:00", "From 9:30", or null for all-day. */
 export function timeRange(e: Pick<SchoolEvent, 'startTime' | 'endTime'>): string | null {
-  const t = (s: string) => s.replace(/^0/, '');
+  const short = (s: string) => s.replace(/^0/, '');
   if (!e.startTime) return null;
-  return e.endTime ? `${t(e.startTime)} – ${t(e.endTime)}` : `From ${t(e.startTime)}`;
+  return e.endTime
+    ? `${short(e.startTime)} – ${short(e.endTime)}`
+    : t('From {time}', { time: short(e.startTime) });
 }
 
 /** Month bounds: first and last day of `YYYY-MM`. */

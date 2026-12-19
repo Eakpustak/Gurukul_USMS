@@ -1,3 +1,4 @@
+import { t } from '../../lib/i18n';
 import { Link } from '@tanstack/react-router';
 import { ChevronDown, CreditCard, ReceiptIndianRupee } from 'lucide-react';
 import { useEffect, useState } from 'react';
@@ -25,7 +26,7 @@ const RECEIPT_STATUS: Record<
 > = {
   paid: { label: 'Paid', tone: 'success' },
   pending: { label: 'Waiting to clear', tone: 'warning' },
-  bounced: { label: "Didn't clear", tone: 'danger' },
+  bounced: { label: 'Didn’t clear', tone: 'danger' },
   cancelled: { label: 'Cancelled', tone: 'outline' },
 };
 
@@ -54,17 +55,19 @@ function useResumeOnlinePayment(studentId: string) {
       {
         onSuccess: (o) =>
           o.status === 'paid'
-            ? toast.success('Paid. Thank you!', {
-                description: o.receipt ? `Receipt ${o.receipt.receiptNo} is ready.` : undefined,
+            ? toast.success(t('Paid. Thank you!'), {
+                description: o.receipt
+                  ? t('Receipt {no} is ready.', { no: o.receipt.receiptNo ?? '' })
+                  : undefined,
               })
             : o.status === 'failed'
-              ? toast.error('The payment did not go through.', {
+              ? toast.error(t('The payment did not go through.'), {
                   description: o.failureReason ?? undefined,
                 })
-              : toast('Payment is being checked', {
-                  description: 'The receipt appears here once the bank confirms it.',
+              : toast(t('Payment is being checked'), {
+                  description: t('The receipt appears here once the bank confirms it.'),
                 }),
-        onError: (e) => toast.error('Payment not checked yet', { description: e.message }),
+        onError: (e) => toast.error(t('Payment not checked yet'), { description: e.message }),
       },
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -89,20 +92,20 @@ function FeesCard({ studentId, firstName }: ChildCardProps) {
       <div className="flex items-start justify-between gap-3">
         <div>
           <h2 id={`fees-${studentId}`} className="text-lg font-semibold">
-            Fees · {f.year.label}
+            {t('Fees')} · {f.year.label}
           </h2>
-          <p className="text-sm text-muted">{firstName}'s school fees</p>
+          <p className="text-sm text-muted">{t('{name}’s school fees', { name: firstName })}</p>
         </div>
         <div className="text-right">
           {f.owedTodayPaise > 0 ? (
             <>
-              <span className="block text-xs text-muted">To pay today</span>
+              <span className="block text-xs text-muted">{t('To pay today')}</span>
               <span className="text-2xl font-semibold tabular">
                 {formatPaise(f.owedTodayPaise)}
               </span>
             </>
           ) : f.installments.length ? (
-            <Badge tone="success">All paid so far</Badge>
+            <Badge tone="success">{t('All paid so far')}</Badge>
           ) : null}
         </div>
       </div>
@@ -110,7 +113,7 @@ function FeesCard({ studentId, firstName }: ChildCardProps) {
       {f.online?.options.length ? (
         <>
           <Button className="self-stretch sm:self-start" onClick={() => setPaying(true)}>
-            <CreditCard aria-hidden /> Pay online
+            <CreditCard aria-hidden /> {t('Pay online')}
           </Button>
           <PayOnlineDialog
             open={paying}
@@ -126,16 +129,20 @@ function FeesCard({ studentId, firstName }: ChildCardProps) {
       {f.pendingPaise || f.creditPaise ? (
         <p className="text-sm text-muted">
           {f.pendingPaise
-            ? `${formatPaise(f.pendingPaise)} by cheque or transfer is waiting to clear. `
+            ? `${t('{amount} by cheque or transfer is waiting to clear.', { amount: formatPaise(f.pendingPaise) })} `
             : ''}
           {f.creditPaise
-            ? `${formatPaise(f.creditPaise)} paid ahead will go to the next fees.`
+            ? t('{amount} paid ahead will go to the next fees.', {
+                amount: formatPaise(f.creditPaise),
+              })
             : ''}
         </p>
       ) : null}
 
       {f.installments.length === 0 ? (
-        <p className="text-sm text-muted">No fees due yet for {f.year.label}.</p>
+        <p className="text-sm text-muted">
+          {t('No fees due yet for {year}.', { year: f.year.label })}
+        </p>
       ) : (
         <ul className="flex flex-col divide-y divide-border/70">
           {f.installments.map((i) => (
@@ -146,7 +153,7 @@ function FeesCard({ studentId, firstName }: ChildCardProps) {
 
       {f.receipts.length ? (
         <div className="flex flex-col gap-1">
-          <h3 className="text-sm font-medium">Receipts</h3>
+          <h3 className="text-sm font-medium">{t('Receipts')}</h3>
           <ul className="flex flex-col divide-y divide-border/70 text-sm">
             {f.receipts.slice(0, RECEIPTS_SHOWN).map((r) => {
               const s = RECEIPT_STATUS[r.status];
@@ -155,7 +162,7 @@ function FeesCard({ studentId, firstName }: ChildCardProps) {
                   <span className="flex min-w-0 flex-col">
                     <span className="font-mono text-xs">{r.receiptNo ?? '—'}</span>
                     <span className="text-xs text-muted">
-                      {formatDate(r.receivedOn)} · {PAYMENT_MODE_LABEL[r.mode]}
+                      {formatDate(r.receivedOn)} · {t(PAYMENT_MODE_LABEL[r.mode])}
                     </span>
                   </span>
                   <span className="flex flex-col items-end gap-0.5">
@@ -169,7 +176,7 @@ function FeesCard({ studentId, firstName }: ChildCardProps) {
                     >
                       {formatPaise(r.amountPaise)}
                     </span>
-                    <Badge tone={s.tone}>{s.label}</Badge>
+                    <Badge tone={s.tone}>{t(s.label)}</Badge>
                   </span>
                 </>
               );
@@ -193,7 +200,7 @@ function FeesCard({ studentId, firstName }: ChildCardProps) {
         </div>
       ) : (
         <p className="flex items-center gap-2 text-sm text-muted">
-          <ReceiptIndianRupee className="size-4" aria-hidden /> No payments yet.
+          <ReceiptIndianRupee className="size-4" aria-hidden /> {t('No payments yet.')}
         </p>
       )}
     </Card>
@@ -220,14 +227,16 @@ function Installment({ i, today }: { i: ChildFees['installments'][number]; today
         <span className="flex min-w-0 flex-col">
           <span className="font-medium">{i.name}</span>
           <span className={cn('text-xs', overdue ? 'text-warning' : 'text-muted')}>
-            {overdue ? 'Overdue since' : 'Due'} {formatDate(i.dueOn)}
+            {overdue
+              ? t('Overdue since {date}', { date: formatDate(i.dueOn) })
+              : t('Due {date}', { date: formatDate(i.dueOn) })}
           </span>
         </span>
         <span className="flex items-center gap-2">
           {i.outstandingPaise ? (
             <span className="font-medium tabular">{formatPaise(i.outstandingPaise)}</span>
           ) : (
-            <Badge tone="success">Paid</Badge>
+            <Badge tone="success">{t('Paid')}</Badge>
           )}
           <ChevronDown
             className={cn(
@@ -240,8 +249,12 @@ function Installment({ i, today }: { i: ChildFees['installments'][number]; today
       </button>
       {fineOwed > 0 ? (
         <p className="mt-1 text-xs text-warning">
-          Late fine {formatPaise(fineOwed)}
-          {i.fine.status === 'running' ? ` so far (${i.fine.daysLate} days late), until paid` : ''}
+          {i.fine.status === 'running'
+            ? t('Late fine {amount} so far ({n} days late), until paid', {
+                amount: formatPaise(fineOwed),
+                n: i.fine.daysLate,
+              })
+            : t('Late fine {amount}', { amount: formatPaise(fineOwed) })}
         </p>
       ) : null}
       {open ? (
@@ -257,28 +270,28 @@ function Installment({ i, today }: { i: ChildFees['installments'][number]; today
           ))}
           {i.concessionPaise ? (
             <>
-              <dt className="text-muted">Concession</dt>
+              <dt className="text-muted">{t('Concession')}</dt>
               <dd className="text-right tabular">−{formatPaise(i.concessionPaise)}</dd>
             </>
           ) : null}
-          <dt className="font-medium">Fee</dt>
+          <dt className="font-medium">{t('Fee')}</dt>
           <dd className="text-right font-medium tabular">{formatPaise(i.totalPaise)}</dd>
           {i.reducedPaise ? (
             <>
-              <dt className="text-muted">Reduced by the school</dt>
+              <dt className="text-muted">{t('Reduced by the school')}</dt>
               <dd className="text-right tabular">−{formatPaise(i.reducedPaise)}</dd>
             </>
           ) : null}
           {i.paidPaise ? (
             <>
-              <dt className="text-muted">Paid</dt>
+              <dt className="text-muted">{t('Paid')}</dt>
               <dd className="text-right tabular">−{formatPaise(i.paidPaise)}</dd>
             </>
           ) : null}
           {i.fine.waived ? (
             <>
-              <dt className="text-muted">Late fine</dt>
-              <dd className="text-right">Waived</dd>
+              <dt className="text-muted">{t('Late fine')}</dt>
+              <dd className="text-right">{t('Waived')}</dd>
             </>
           ) : null}
         </dl>

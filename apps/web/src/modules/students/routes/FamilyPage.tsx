@@ -1,7 +1,9 @@
+import { t } from '../../../lib/i18n';
 import { GraduationCap } from 'lucide-react';
 import { useState } from 'react';
 import { RELATION_LABEL } from '@usms/shared';
 import { Avatar, Card, EmptyState, ErrorState, Skeleton } from '@usms/ui';
+import { LanguagePicker } from '../../../app/shell/LanguagePicker';
 import { ChildCards } from '../../../app/ChildCards';
 import { formatToday, greeting } from '../../../lib/format';
 import { useMyChildren } from '../api';
@@ -34,12 +36,13 @@ export default function FamilyPage() {
       <header className="flex flex-col gap-1">
         <p className="text-sm text-muted">{formatToday()}</p>
         <h1 className="text-2xl font-semibold">{greeting(first)}</h1>
+        <LanguagePicker />
       </header>
 
       {!kids.length ? (
         <Card>
-          <EmptyState icon={<GraduationCap />} title="No children linked yet">
-            Ask the school office to check that your mobile number is on your child’s record.
+          <EmptyState icon={<GraduationCap />} title={t('No children linked yet')}>
+            {t('Ask the school office to check that your mobile number is on your child’s record.')}
           </EmptyState>
         </Card>
       ) : (
@@ -47,7 +50,7 @@ export default function FamilyPage() {
           {kids.length > 1 ? (
             <div
               role="tablist"
-              aria-label="Your children"
+              aria-label={t('Your children')}
               className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1"
             >
               {kids.map((k) => {
@@ -78,12 +81,12 @@ export default function FamilyPage() {
               <p className="truncate text-lg font-semibold">{child!.name}</p>
               <p className="text-sm text-muted">
                 {child!.classLabel
-                  ? `${child!.classLabel}${child!.sectionName ? ` · Section ${child!.sectionName}` : ''}${child!.rollNo ? ` · Roll ${child!.rollNo}` : ''}`
-                  : 'Not placed in a class yet'}
+                  ? `${child!.classLabel}${child!.sectionName ? ` · ${t('Section {name}', { name: child!.sectionName })}` : ''}${child!.rollNo ? ` · ${t('Roll {no}', { no: child!.rollNo })}` : ''}`
+                  : t('Not placed in a class yet')}
               </p>
               <p className="text-xs text-muted">
-                Adm. no. <span className="tabular">{child!.admissionNo}</span> · You:{' '}
-                {RELATION_LABEL[child!.relation]}
+                {t('Adm. no. {no}', { no: child!.admissionNo })} ·{' '}
+                {t('You: {relation}', { relation: t(RELATION_LABEL[child!.relation]) })}
               </p>
             </div>
           </Card>

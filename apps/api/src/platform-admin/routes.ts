@@ -273,7 +273,7 @@ export function platformAdminRoutes(ctx: PlatformContext) {
             ...signedIn,
             schema: {
               tags,
-              summary: 'Rename, suspend or reactivate a school',
+              summary: 'Rename, suspend or reactivate a school, or choose its parent app languages',
               params: PlatformSchoolParamsSchema,
               body: PlatformSchoolUpdateSchema,
               response: { 200: PlatformSchoolSchema },

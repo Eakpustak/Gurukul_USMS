@@ -28,6 +28,14 @@ The home screen has a card for each part of school life:
 
 ![Fees in the parent app](../images/parent-fees.png)
 
+## Choosing a language
+
+If EakPustak has switched on **Hindi** or **Odia** for your school, parents see the languages at the top of their home screen and tap the one they want. It is remembered on their login. Notices, homework and anything else the school types show as they were written. To get a language switched on, ask EakPustak.
+
+![The home screen in Hindi](../images/parent-home-hindi.png)
+
+![The home screen in Odia](../images/parent-home-odia.png)
+
 ## Handing in homework
 
 Children don't have their own logins, so a parent hands in homework for them. On the **Homework** card, tap the homework, then:
