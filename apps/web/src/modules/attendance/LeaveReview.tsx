@@ -1,6 +1,5 @@
 import { t } from '../../lib/i18n';
-import { Link } from '@tanstack/react-router';
-import { ArrowLeft, CalendarOff } from 'lucide-react';
+import { CalendarOff } from 'lucide-react';
 import { useState } from 'react';
 import { LEAVE_STATUS_LABEL, type LeaveRequest, type LeaveStatus } from '@usms/shared';
 import {
@@ -13,9 +12,11 @@ import {
   Skeleton,
   toast,
   Segmented,
+  PageHeader,
 } from '@usms/ui';
 import { formatDate, timeAgo } from '../../lib/format';
 import { useDecideLeave, useLeaveReview } from './api';
+import { AttendanceTabs } from './AttendanceTabs';
 
 const TABS: LeaveStatus[] = ['pending', 'approved', 'rejected'];
 
@@ -36,18 +37,10 @@ export default function LeaveReview() {
 
   return (
     <div className="flex flex-col gap-5">
-      <Link
-        to={'/attendance' as string}
-        className="flex items-center gap-1 self-start text-sm text-muted hover:text-text touch:min-h-11"
-      >
-        <ArrowLeft className="size-4" aria-hidden /> Attendance
-      </Link>
-      <header className="flex flex-col gap-1">
-        <h1 className="text-[2rem] font-semibold">Leave requests</h1>
-        <p className="text-sm text-muted">
-          From parents, for your sections. Approved days show as “on leave” on the register.
-        </p>
-      </header>
+      <PageHeader title="Leave requests">
+        From parents, for your sections. Approved days show as “on leave” on the register.
+      </PageHeader>
+      <AttendanceTabs />
 
       <Segmented
         label="Status"

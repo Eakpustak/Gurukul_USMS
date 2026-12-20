@@ -28,13 +28,13 @@ Parents ask for leave in the parent app (dates and a reason). The class teacher 
 
 ## Monthly register
 
-**Register** shows a section's month: every child's days, how many they attended and their percentage. Children below 75 % are marked **Low**. On a phone you get one row per child; on a bigger screen, the full day grid. **CSV** downloads it.
+The **Monthly register** tab shows a section's month: every child's days, how many they attended and their percentage. Children below 75 % are marked **Low**. On a phone you get one row per child; on a bigger screen, the full day grid. **CSV** downloads it.
 
 ![The monthly register for a section](../images/attendance-register.png)
 
 ## Month summary for the school
 
-**Summary** shows the whole school's month: attendance % for each section, which sections were marked on every school day, and the list of children below 75 %.
+The **Month summary** tab shows the whole school's month: attendance % for each section, which sections were marked on every school day, and the list of children below 75 %.
 
 ![The school's month summary](../images/attendance-summary.png)
 
