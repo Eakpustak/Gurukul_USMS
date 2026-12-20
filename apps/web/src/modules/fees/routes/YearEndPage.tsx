@@ -1,4 +1,3 @@
-import { Link } from '@tanstack/react-router';
 import { CalendarClock } from 'lucide-react';
 import { useState } from 'react';
 import { formatPaise, type CarryPreview } from '@usms/shared';
@@ -14,12 +13,12 @@ import {
   toast,
   Select,
   TableScroll,
+  PageHeader,
+  useShowMore,
 } from '@usms/ui';
 import { formatDate } from '../../../lib/format';
 import { useCarryForward, useCarryPreview } from '../api';
-
-const INSTALLMENTS: string = '/fees/installments';
-const OPENING: string = '/fees/opening-balances';
+import { FeeSetupTabs } from '../FeesTabs';
 
 /**
  * Fees → Year end (slice 14): carry each student's balance into the next academic year. Dues
@@ -56,24 +55,12 @@ export default function YearEndPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div className="flex max-w-2xl flex-col gap-1">
-          <h1 className="text-[2rem] font-semibold">Year end</h1>
-          <p className="text-muted">
-            Move each student's balance into the next academic year. What they owe (late fines up to
-            today included) becomes “Previous year dues”, due on the new year's first day and never
-            fined; advance credit pays their first dues there. The old year closes at zero.
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Button asChild variant="outline" size="sm">
-            <Link to={OPENING}>Opening balances</Link>
-          </Button>
-          <Button asChild variant="outline" size="sm">
-            <Link to={INSTALLMENTS}>Installments</Link>
-          </Button>
-        </div>
-      </header>
+      <PageHeader title="Year end">
+        Move each student's balance into the next academic year. What they owe (late fines up to
+        today included) becomes “Previous year dues”, due on the new year's first day and never
+        fined; advance credit pays their first dues there. The old year closes at zero.
+      </PageHeader>
+      <FeeSetupTabs />
 
       {q.isError ? (
         <Card className="p-5">
@@ -170,49 +157,53 @@ function YearSelect({
 }
 
 function Rows({ p }: { p: CarryPreview }) {
+  const { rows, more } = useShowMore(p.rows);
   return (
-    <TableScroll>
-      <table className="table-cards w-full text-left text-sm">
-        <thead>
-          <tr className="border-b border-border text-xs text-muted">
-            <th className="h-10 px-4 font-medium">Student</th>
-            <th className="h-10 px-4 text-right font-medium">Owes</th>
-            <th className="h-10 px-4 text-right font-medium">Credit</th>
-            <th className="h-10 px-4 font-medium">Status</th>
-          </tr>
-        </thead>
-        <tbody>
-          {p.rows.map((r) => (
-            <tr key={r.studentId} className="border-b border-border/70 last:border-0">
-              <td className="h-12 px-4">
-                <span className="font-medium">{r.name}</span>
-                <span className="block text-xs text-muted">
-                  {r.admissionNo}
-                  {r.classLabel ? ` · ${r.classLabel}` : ''}
-                </span>
-              </td>
-              <td data-label="Owes" className="px-4 text-right tabular">
-                {r.owedPaise ? formatPaise(r.owedPaise) : '—'}
-              </td>
-              <td data-label="Credit" className="px-4 text-right tabular">
-                {r.creditPaise ? formatPaise(r.creditPaise) : '—'}
-                {r.pendingPaise ? (
-                  <span className="block text-xs text-muted">
-                    {formatPaise(r.pendingPaise)} waiting to clear
-                  </span>
-                ) : null}
-              </td>
-              <td data-label="Status" className="px-4">
-                {r.status === 'ready' ? (
-                  <Badge tone="success">Ready</Badge>
-                ) : (
-                  <Badge tone="outline">Not in {p.to.label}: stays</Badge>
-                )}
-              </td>
+    <>
+      <TableScroll>
+        <table className="table-cards w-full text-left text-sm">
+          <thead>
+            <tr className="border-b border-border text-xs text-muted">
+              <th className="h-10 px-4 font-medium">Student</th>
+              <th className="h-10 px-4 text-right font-medium">Owes</th>
+              <th className="h-10 px-4 text-right font-medium">Credit</th>
+              <th className="h-10 px-4 font-medium">Status</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
-    </TableScroll>
+          </thead>
+          <tbody>
+            {rows.map((r) => (
+              <tr key={r.studentId} className="border-b border-border/70 last:border-0">
+                <td className="h-12 px-4">
+                  <span className="font-medium">{r.name}</span>
+                  <span className="block text-xs text-muted">
+                    {r.admissionNo}
+                    {r.classLabel ? ` · ${r.classLabel}` : ''}
+                  </span>
+                </td>
+                <td data-label="Owes" className="px-4 text-right tabular">
+                  {r.owedPaise ? formatPaise(r.owedPaise) : '—'}
+                </td>
+                <td data-label="Credit" className="px-4 text-right tabular">
+                  {r.creditPaise ? formatPaise(r.creditPaise) : '—'}
+                  {r.pendingPaise ? (
+                    <span className="block text-xs text-muted">
+                      {formatPaise(r.pendingPaise)} waiting to clear
+                    </span>
+                  ) : null}
+                </td>
+                <td data-label="Status" className="px-4">
+                  {r.status === 'ready' ? (
+                    <Badge tone="success">Ready</Badge>
+                  ) : (
+                    <Badge tone="outline">Not in {p.to.label}: stays</Badge>
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </TableScroll>
+      {more}
+    </>
   );
 }

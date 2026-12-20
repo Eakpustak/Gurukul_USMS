@@ -4,7 +4,7 @@ import { useEffect, useId, useState } from 'react';
 import { cn, Kbd, Logo, Tooltip } from '@usms/ui';
 import { t } from '../../lib/i18n';
 import { iconFor } from '../../lib/icons';
-import type { NavEntry, NavGroup } from './nav';
+import { currentEntry, litWhen, type NavEntry, type NavGroup } from './nav';
 
 interface Props {
   schoolName: string;
@@ -26,19 +26,13 @@ const readFolds = (): Record<string, boolean> => {
   }
 };
 
-/** The link for a page: the longest one its address starts with. */
-export function currentEntry(path: string, entries: NavEntry[]): NavEntry | undefined {
-  return entries
-    .filter((e) => path === e.to || path.startsWith(`${e.to}/`))
-    .sort((a, b) => b.to.length - a.to.length)[0];
-}
-
-function Item({ item, collapsed }: { item: NavEntry; collapsed: boolean }) {
+function Item({ item, collapsed, here }: { item: NavEntry; collapsed: boolean; here?: NavEntry }) {
   const Icon = iconFor(item.icon);
   const link = (
     <Link
       to={item.to}
       activeOptions={{ exact: item.to === '/' }}
+      {...litWhen(item === here)}
       className={cn(
         'group relative flex h-9 items-center gap-2.5 rounded-[var(--radius-input)] px-2.5 text-sm text-muted transition-colors',
         'hover:bg-surface-2 hover:text-text',
@@ -75,7 +69,9 @@ function Group({
   group,
   open,
   onToggle,
+  here,
 }: {
+  here?: NavEntry;
   group: NavGroup;
   open: boolean;
   onToggle: () => void;
@@ -100,7 +96,9 @@ function Group({
         />
       </button>
       <div id={id} hidden={!open} className="pb-1.5">
-        {open ? group.items.map((i) => <Item key={i.to} item={i} collapsed={false} />) : null}
+        {open
+          ? group.items.map((i) => <Item key={i.to} item={i} collapsed={false} here={here} />)
+          : null}
       </div>
     </div>
   );
@@ -140,11 +138,12 @@ export function Sidebar({ schoolName, core, groups, collapsed, onToggleCollapsed
         <div aria-hidden className="mx-2.5 my-2 h-px shrink-0 bg-border" />
         {groups.map((g) =>
           collapsed || g.items.length === 1 ? (
-            g.items.map((i) => <Item key={i.to} item={i} collapsed={collapsed} />)
+            g.items.map((i) => <Item key={i.to} item={i} collapsed={collapsed} here={here} />)
           ) : (
             <Group
               key={g.label}
               group={g}
+              here={here}
               open={isOpen(g.label)}
               onToggle={() => setFolds((f) => ({ ...f, [g.label]: !isOpen(g.label) }))}
             />

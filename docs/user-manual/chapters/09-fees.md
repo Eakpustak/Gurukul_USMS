@@ -2,6 +2,8 @@
 
 Fees cover the whole money trail: what each class pays, when it's due, concessions, collection at the counter and online, receipts, the day book, reports and the bank statement. All amounts are exact to the paisa.
 
+The menu has two entries. **Fee counter** is for every day: taking money, the cashbook, charges and reductions, refunds, online payments, reports and the bank statement. **Fees** is for the year: fee structure, installments, concessions, opening balances and year end. Each opens with a row of tabs, showing only the pages you may use. Long lists show 25 rows, or 10 on a phone; **Show more** adds the next ones.
+
 ## 1. Fee heads and class fees
 
 **Fee structure** lists the school's **fee heads** (tuition, transport, lab…), each with how often it's charged (monthly, quarterly, half-yearly, yearly or once) and whether it's refundable. Below, **class fees** sets the amount of each head for every class. **Copy from another class** saves typing.

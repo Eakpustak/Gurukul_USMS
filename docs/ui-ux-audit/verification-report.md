@@ -84,6 +84,18 @@ Earlier dark readings of 1.22:1 and 2.66:1 were the checker's fault: it read whi
 
 The demo school was closed that day (a Sunday) and had no leave or correction waiting, so the waiting numbers on the tabs were seen in the test only. The Half marks switch was moved and looked at, not switched.
 
+## Fees (M9, second group, 2026-12-20)
+
+| Check                                        | Result                                                                                                                          |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| 14 pages at 11 widths, light and dark        | No sideways overflow, axe finds nothing, no control under 44 px                                                                 |
+| Menu and tabs: accountant, principal, office | Each sees only their pages; the right tab and menu item are lit                                                                 |
+| Show more on a phone                         | 10 rows, then 20; the count says so                                                                                             |
+| Dialogs before a student is chosen           | No request for dues                                                                                                             |
+| Types, lint, boundaries, tests               | Pass: web 113, shared parts 23. Two library tests timed out once while the crawler was running and passed when run on their own |
+
+Charges, refunds, online payments, opening balances and bank statements had no rows in the demo school. No payment, refund or carry-forward was made in this check.
+
 ## Not done
 
 - Android phone or emulator, screen reader, landscape, Safari and Firefox.

@@ -25,11 +25,19 @@ export function PageTabs({
   tabs: readonly (PageTab | readonly [to: string, label: string, show?: boolean])[];
 }) {
   const nav = useRef<HTMLElement>(null);
-  // Each page draws its own row, so once is enough.
+  // Each page draws its own row, so on arrival and when the width changes (a turned phone).
   useEffect(() => {
     const row = nav.current;
-    const open = row?.querySelector<HTMLElement>('[aria-current=page]');
-    if (row && open) row.scrollLeft = open.offsetLeft - (row.clientWidth - open.offsetWidth) / 2;
+    if (!row) return;
+    const centre = () => {
+      const open = row.querySelector<HTMLElement>('[aria-current=page]');
+      if (open) row.scrollLeft = open.offsetLeft - (row.clientWidth - open.offsetWidth) / 2;
+    };
+    centre();
+    if (typeof ResizeObserver === 'undefined') return;
+    const turned = new ResizeObserver(centre);
+    turned.observe(row);
+    return () => turned.disconnect();
   }, []);
 
   const shown = tabs

@@ -6,6 +6,8 @@ export interface ClientNavItem {
   /** lucide icon key from lib/icons.ts */
   icon: string;
   to: string;
+  /** Other addresses that belong to this item; it stays lit on them and what is under them. */
+  pages?: string[];
   permission?: string;
   /** Two-key jump, e.g. `g t`. Must not clash with core shortcuts (app/shell/nav.ts). */
   shortcut?: string;

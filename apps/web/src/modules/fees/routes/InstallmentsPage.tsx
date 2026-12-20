@@ -30,6 +30,7 @@ import {
   DateInput,
   FormActions,
   TableScroll,
+  PageHeader,
 } from '@usms/ui';
 import { ApiError } from '../../../lib/api';
 import { useCan } from '../../../lib/bootstrap';
@@ -44,11 +45,10 @@ import {
   useSaveHeadPlan,
   useUpdateInstallment,
 } from '../api';
+import { FeeSetupTabs } from '../FeesTabs';
 
 // Module routes are registered at runtime, so they aren't in the router's typed path union.
 const STRUCTURE_PAGE: string = '/fees/structure';
-const YEAR_END_PAGE: string = '/fees/year-end';
-const CONCESSIONS_PAGE: string = '/fees/concessions';
 const CLASSES_PAGE: string = '/classes';
 const YEARS_PAGE: string = '/settings';
 
@@ -98,46 +98,33 @@ export default function InstallmentsPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div className="flex max-w-2xl flex-col gap-1">
-          <h1 className="text-[2rem] font-semibold">Installments</h1>
-          <p className="text-muted">
-            When fees fall due in the year, and which charges each installment collects.
-          </p>
-        </div>
-        <div className="flex flex-wrap items-end gap-3">
-          {p && p.years.length > 1 ? (
-            <label className="flex flex-col gap-1 text-sm">
-              <span className="text-muted">Academic year</span>
-              <Select
-                value={p.year?.id ?? ''}
-                onChange={(e) => setYearId(e.target.value)}
-                className="h-9 min-w-36"
-              >
-                {p.years.map((y) => (
-                  <option key={y.id} value={y.id}>
-                    {y.label}
-                    {y.isCurrent ? ' (current)' : ''}
-                  </option>
-                ))}
-              </Select>
-            </label>
-          ) : null}
-          <Button asChild variant="outline" size="sm">
-            <Link to={STRUCTURE_PAGE}>Fee structure</Link>
-          </Button>
-          {canConcessions ? (
-            <Button asChild variant="outline" size="sm">
-              <Link to={CONCESSIONS_PAGE}>Concessions</Link>
-            </Button>
-          ) : null}
-          {canRaise ? (
-            <Button asChild variant="outline" size="sm">
-              <Link to={YEAR_END_PAGE}>Year end</Link>
-            </Button>
-          ) : null}
-        </div>
-      </header>
+      <PageHeader
+        title="Installments"
+        actions={
+          <div className="flex flex-wrap items-end gap-3">
+            {p && p.years.length > 1 ? (
+              <label className="flex flex-col gap-1 text-sm">
+                <span className="text-muted">Academic year</span>
+                <Select
+                  value={p.year?.id ?? ''}
+                  onChange={(e) => setYearId(e.target.value)}
+                  className="h-9 min-w-36"
+                >
+                  {p.years.map((y) => (
+                    <option key={y.id} value={y.id}>
+                      {y.label}
+                      {y.isCurrent ? ' (current)' : ''}
+                    </option>
+                  ))}
+                </Select>
+              </label>
+            ) : null}
+          </div>
+        }
+      >
+        When fees fall due in the year, and which charges each installment collects.
+      </PageHeader>
+      <FeeSetupTabs />
 
       {q.isLoading ? (
         <div className="flex flex-col gap-3">

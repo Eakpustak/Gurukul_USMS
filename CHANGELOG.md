@@ -12,10 +12,13 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 - **The phone bar fits each person's work** (#66, #68): Home and three daily places by what they may do, for example Fee counter, Fees and Expenses for the accountant, or Diary, Homework and Notices for a parent. **More** opens a full-screen menu; the sidebar no longer slides over the page on phones.
 - **Your profile is a page** (`/profile`) with theme, language, password, two-step sign-in, account deletion and sign out. Sign-in uses the whole screen on phones and starts at the top, above the keyboard.
 - **Attendance and Exams have tabs**: Day, Monthly register, Month summary, Corrections and Leave requests; Exams, Results and Grading. A number shows what waits. **Half marks** moved from the Exams page to **Grading**, with the other rules, for the same people. A date sheet opens on the first class that has papers.
+- **Fees has two rows of tabs.** Under **Fee counter**: the counter, Cashbook, Charges & reductions, Credit refunds, Online payments, Reports and Bank reconciliation. Under **Fees**: Fee structure, Installments, Concessions, Opening balances and Year end. The menu stays lit on all of them. The principal now has Fee counter in the menu, to see the day; taking money still needs the same permission.
+- **Long lists show 25 rows at a time, 10 on a phone** (UX-020) on the fee counter and Year end, with **Show more** under them. Totals still count everyone.
 - **One page header**: Expenses, Hostel, Inventory, Payroll, Reports, Service books and Staff attendance now have the same title size and left edge as every other page. Roles are shown by name (“Gate security”), never by key.
 
 ### Fixed
 
+- **Charges & reductions and Credit refunds** no longer ask the server for a student's dues before a student is chosen (UX-023).
 - **Lists fit phones** (UX-004): on a phone each row of a list becomes a small card, with the name on top and every other column on its own labelled line, so nothing slides sideways. Tablets, computers and paper keep the table.
 - **Tabs and filters look the same everywhere** (UX-011): an underlined row for a module's pages, rounded buttons for filters. The arrow keys move between filters.
 - **Faint text is darker** (UX-013): days without school in the parents' attendance calendar, holidays in the school calendar, links in the dark theme.

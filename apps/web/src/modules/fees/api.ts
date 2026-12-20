@@ -232,6 +232,8 @@ export const useRaiseDues = () =>
 export function useStudentDues(studentId: string, yearId?: string) {
   return useQuery({
     queryKey: [...feesKey, 'dues', studentId, yearId ?? 'current'],
+    // The dialogs ask before a student is chosen.
+    enabled: studentId !== '',
     queryFn: () =>
       unwrap(
         api.GET('/api/v1/fees/students/{studentId}/dues', {

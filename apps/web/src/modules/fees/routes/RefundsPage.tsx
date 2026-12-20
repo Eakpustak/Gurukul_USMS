@@ -1,4 +1,3 @@
-import { Link } from '@tanstack/react-router';
 import { Undo2 } from 'lucide-react';
 import { useEffect, useState, type FormEvent } from 'react';
 import {
@@ -24,6 +23,7 @@ import {
   toast,
   Segmented,
   TableScroll,
+  PageHeader,
 } from '@usms/ui';
 import { ApiError } from '../../../lib/api';
 import { useAuth } from '../../../lib/auth';
@@ -36,9 +36,9 @@ import {
   usePayCreditRefund,
   useStudentDues,
 } from '../api';
+import { CounterTabs } from '../FeesTabs';
 import StudentPicker, { type PickedStudent } from '../StudentPicker';
 
-const CASHBOOK: string = '/fees/cashbook';
 const MODE: Record<RefundMode, string> = { cash: 'Cash', bank_transfer: 'Bank transfer' };
 const TONE: Record<CreditRefundStatus, 'warning' | 'success' | 'danger' | 'outline'> = {
   pending: 'warning',
@@ -64,26 +64,23 @@ export default function RefundsPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div className="flex max-w-2xl flex-col gap-1">
-          <h1 className="text-[2rem] font-semibold">Credit refunds</h1>
-          <p className="text-muted">
-            Pay back money a family paid ahead (a child who left, or an overpayment). The principal
-            approves each refund, which sets the credit aside; then it's paid in cash from your
-            counter or by bank transfer.
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Button asChild variant="outline" size="sm">
-            <Link to={CASHBOOK}>Cashbook</Link>
-          </Button>
-          {l?.canWrite ? (
-            <Button size="sm" onClick={() => setAsking(true)}>
-              Refund credit
-            </Button>
-          ) : null}
-        </div>
-      </header>
+      <PageHeader
+        title="Credit refunds"
+        actions={
+          <div className="flex flex-wrap gap-2">
+            {l?.canWrite ? (
+              <Button size="sm" variant="primary" onClick={() => setAsking(true)}>
+                Refund credit
+              </Button>
+            ) : null}
+          </div>
+        }
+      >
+        Pay back money a family paid ahead (a child who left, or an overpayment). The principal
+        approves each refund, which sets the credit aside; then it's paid in cash from your counter
+        or by bank transfer.
+      </PageHeader>
+      <CounterTabs />
 
       <Segmented
         label="Show"

@@ -18,11 +18,13 @@ import {
   toast,
   DateInput,
   TableScroll,
+  PageHeader,
 } from '@usms/ui';
 import { useAuth } from '../../../lib/auth';
 import { useCan } from '../../../lib/bootstrap';
 import { formatDate, formatIst } from '../../../lib/format';
 import { useCancelOpening, useDecideOpening, useOpeningBatches, useSetOpeningDue } from '../api';
+import { FeeSetupTabs } from '../FeesTabs';
 
 const IMPORT: string = '/fees/opening-balances/import';
 const ROWS_SHOWN = 12;
@@ -44,22 +46,22 @@ export default function OpeningBalancesPage() {
   const l = q.data;
   return (
     <div className="flex flex-col gap-6">
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div className="flex max-w-2xl flex-col gap-1">
-          <h1 className="text-[2rem] font-semibold">Opening balances</h1>
-          <p className="text-muted">
-            Starting mid-year? Bring in what each student still owes from your old register, or
-            money paid ahead. Once per student and year; the principal approves each batch.
-          </p>
-        </div>
-        {l?.canImport && canUpload ? (
-          <Button asChild size="sm">
-            <Link to={IMPORT}>
-              <FileSpreadsheet /> Import from Excel
-            </Link>
-          </Button>
-        ) : null}
-      </header>
+      <PageHeader
+        title="Opening balances"
+        actions={
+          l?.canImport && canUpload ? (
+            <Button asChild size="sm" variant="primary">
+              <Link to={IMPORT}>
+                <FileSpreadsheet /> Import from Excel
+              </Link>
+            </Button>
+          ) : null
+        }
+      >
+        Starting mid-year? Bring in what each student still owes from your old register, or money
+        paid ahead. Once per student and year; the principal approves each batch.
+      </PageHeader>
+      <FeeSetupTabs />
       {q.isError ? (
         <Card className="p-5">
           <ErrorState detail={q.error.message} onRetry={() => void q.refetch()} />

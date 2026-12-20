@@ -14,6 +14,7 @@ import {
   Skeleton,
   toast,
   Segmented,
+  PageHeader,
 } from '@usms/ui';
 import { formatDate } from '../../../lib/format';
 import { toBase64 } from '../../../lib/files';
@@ -26,6 +27,7 @@ import {
   useReopenLine,
   useUploadStatement,
 } from '../api';
+import { CounterTabs } from '../FeesTabs';
 
 type Line = BankView['lines'][number];
 type Item = BankView['expected'][number];
@@ -76,44 +78,49 @@ export default function ReconciliationPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div className="flex max-w-2xl flex-col gap-1">
-          <h1 className="text-[2rem] font-semibold">Bank reconciliation</h1>
-          <p className="text-muted">
-            Upload the school bank's statement to check that every UPI, card, transfer, cheque and
-            online receipt, and every cash deposit, reached the bank. Matching never changes what
-            students owe.
-          </p>
-        </div>
-        {v?.canResolve ? (
-          <div className="flex flex-wrap gap-2">
-            <Button
-              size="sm"
-              variant="outline"
-              loading={rematch.isPending}
-              onClick={() =>
-                rematch.mutate(undefined, {
-                  onSuccess: (r) => toast.success(`${r.autoMatched} more matched`),
-                  onError: (err) => toast.error('Not matched', { description: err.message }),
-                })
-              }
-            >
-              Match again
-            </Button>
-            <input
-              ref={input}
-              type="file"
-              accept=".csv,.xlsx"
-              className="sr-only"
-              aria-label="Bank statement file"
-              onChange={(e) => void pick(e.target.files?.[0])}
-            />
-            <Button size="sm" loading={upload.isPending} onClick={() => input.current?.click()}>
-              <Upload /> Upload statement
-            </Button>
-          </div>
-        ) : null}
-      </header>
+      <PageHeader
+        title="Bank reconciliation"
+        actions={
+          v?.canResolve ? (
+            <div className="flex flex-wrap gap-2">
+              <Button
+                size="sm"
+                variant="outline"
+                loading={rematch.isPending}
+                onClick={() =>
+                  rematch.mutate(undefined, {
+                    onSuccess: (r) => toast.success(`${r.autoMatched} more matched`),
+                    onError: (err) => toast.error('Not matched', { description: err.message }),
+                  })
+                }
+              >
+                Match again
+              </Button>
+              <input
+                ref={input}
+                type="file"
+                accept=".csv,.xlsx"
+                className="sr-only"
+                aria-label="Bank statement file"
+                onChange={(e) => void pick(e.target.files?.[0])}
+              />
+              <Button
+                size="sm"
+                variant="primary"
+                loading={upload.isPending}
+                onClick={() => input.current?.click()}
+              >
+                <Upload /> Upload statement
+              </Button>
+            </div>
+          ) : null
+        }
+      >
+        Upload the school bank's statement to check that every UPI, card, transfer, cheque and
+        online receipt, and every cash deposit, reached the bank. Matching never changes what
+        students owe.
+      </PageHeader>
+      <CounterTabs />
 
       {q.isError ? (
         <Card className="p-5">

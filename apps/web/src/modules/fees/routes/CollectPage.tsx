@@ -33,6 +33,8 @@ import {
   FormActions,
   Segmented,
   TableScroll,
+  PageHeader,
+  useShowMore,
 } from '@usms/ui';
 import { ApiError } from '../../../lib/api';
 import { useCan } from '../../../lib/bootstrap';
@@ -46,6 +48,7 @@ import {
   useRetryRefund,
   useStudentDues,
 } from '../api';
+import { CounterTabs } from '../FeesTabs';
 import FineCell from '../FineCell';
 import StudentPicker, { type PickedStudent } from '../StudentPicker';
 import { openPage } from '../../../lib/documents';
@@ -53,9 +56,6 @@ import { openPage } from '../../../lib/documents';
 // Module routes are registered at runtime, so they aren't in the router's typed path union.
 const PAGE: string = '/fees/collect';
 const RECEIPT: string = '/fees/receipts/$id';
-const CASHBOOK: string = '/fees/cashbook';
-const REPORTS: string = '/fees/reports';
-const ONLINE: string = '/fees/online';
 
 /** Who paid: the student, or the parent for an admission form fee. */
 const payer = (p: FeePayment) => p.student?.name ?? p.form?.receivedFrom ?? 'Admission form';
@@ -87,33 +87,15 @@ export default function CollectPage() {
   const navigate = useNavigate();
   const tab: Tab = search.tab === 'pending' || search.tab === 'cancelled' ? search.tab : 'today';
   const canCollect = useCan(FEES_PERMISSIONS.paymentCollect);
-  const canReports = useCan(FEES_PERMISSIONS.reportRead);
   const [student, setStudent] = useState<PickedStudent | null>(null);
 
   return (
     <div className="flex flex-col gap-6">
-      <header className="flex flex-col gap-1">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h1 className="text-[2rem] font-semibold">Fee counter</h1>
-          <Button asChild variant="outline" size="sm">
-            <Link to={CASHBOOK}>Cashbook</Link>
-          </Button>
-          {canReports ? (
-            <>
-              <Button asChild variant="outline" size="sm">
-                <Link to={REPORTS}>Reports</Link>
-              </Button>
-              <Button asChild variant="outline" size="sm">
-                <Link to={ONLINE}>Online payments</Link>
-              </Button>
-            </>
-          ) : null}
-        </div>
-        <p className="max-w-2xl text-muted">
-          Take a payment against a student's raised dues; it pays the oldest first and anything
-          extra stays as credit. Cheques and bank transfers get their receipt once cleared.
-        </p>
-      </header>
+      <PageHeader title="Fee counter">
+        Take a payment against a student's raised dues; it pays the oldest first and anything extra
+        stays as credit. Cheques and bank transfers get their receipt once cleared.
+      </PageHeader>
+      <CounterTabs />
 
       {canCollect ? (
         <Card className="flex flex-col gap-4 p-4 sm:p-5">
@@ -141,7 +123,7 @@ export default function CollectPage() {
             })
           }
         />
-        <PaymentList tab={tab} />
+        <PaymentList key={tab} tab={tab} />
       </section>
     </div>
   );
@@ -460,6 +442,7 @@ function PaymentList({ tab }: { tab: Tab }) {
         ? { status: 'pending' }
         : { status: 'cancelled' },
   );
+  const { rows, more } = useShowMore(q.data?.data ?? []);
   const clear = useClearPayment();
   const [bouncing, setBouncing] = useState<FeePayment | null>(null);
   const [cancelling, setCancelling] = useState<FeePayment | null>(null);
@@ -513,7 +496,7 @@ function PaymentList({ tab }: { tab: Tab }) {
                 </tr>
               </thead>
               <tbody>
-                {l.data.map((p) => (
+                {rows.map((p) => (
                   <tr key={p.id} className="border-b border-border/70 last:border-0">
                     <td className="h-12 whitespace-nowrap px-4 font-mono text-xs">
                       {p.receiptNo ?? <span className="font-sans text-muted">—</span>}
@@ -602,6 +585,7 @@ function PaymentList({ tab }: { tab: Tab }) {
               </tbody>
             </table>
           </TableScroll>
+          {more}
         </Card>
       )}
       <BounceDialog payment={bouncing} onClose={() => setBouncing(null)} />
