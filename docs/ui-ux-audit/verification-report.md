@@ -107,6 +107,16 @@ Charges, refunds, online payments, opening balances and bank statements had no r
 
 No student was admitted, promoted or changed in this check, and no correction was waiting in the demo school.
 
+## Diary, homework, study material and timetable (M9, fourth group, 2026-12-20)
+
+- **Cause of the broken class diary** (#66): `inputClass` has a fixed one-line height, and 15 or so long-text boxes used it as it was, so a four-line box showed one cut line. All 32 boxes now use the shared `Textarea`; a test in `controls.test.tsx` holds it. Seen in the diary at 1280 px; the boxes in other modules were changed the same way but not each opened.
+- Crawled again: `/diary`, `/homework`, `/library`, `/timetable`, `/timetable/grid`, `/timetable/teachers`, `/timetable/substitutes`, `/attendance`, `/leave`. Nothing slides sideways at any width; axe finds nothing in light or dark.
+- At 360 px only the timetable's empty cells were under 44 px (194×40). They now have a 44 px minimum on touch screens.
+- Timetable tabs, the shared day picker, and the section each page opens on were looked at as a class teacher and the office.
+- "My timetable" is the title only for a person with lessons in the version shown (part of UX-024; its other two parts are open).
+- Web tests 113 of 113, ui tests 24 of 24, types, lint and module boundaries clean. One web test timed out while the crawl ran and passed in the full run after it.
+- Not checked: a real phone; substitutes on a working day (the demo day is a Sunday); homework with rows after this change (Class 6-A has none).
+
 ## Not done
 
 - Android phone or emulator, screen reader, landscape, Safari and Firefox.

@@ -19,7 +19,17 @@ import {
   type LibraryResource,
   type LibraryStatus,
 } from '@usms/shared';
-import { Badge, Button, Card, EmptyState, ErrorState, Input, Skeleton, Select } from '@usms/ui';
+import {
+  Badge,
+  Button,
+  Card,
+  EmptyState,
+  ErrorState,
+  Input,
+  Skeleton,
+  Select,
+  PageHeader,
+} from '@usms/ui';
 import { ApiError } from '../../../lib/api';
 import { formatSize } from '../../../lib/files';
 import { formatDate } from '../../../lib/format';
@@ -80,20 +90,19 @@ export default function LibraryPage() {
 
   return (
     <div className="flex flex-col gap-5">
-      <header className="flex flex-wrap items-end justify-between gap-3">
-        <div className="flex flex-col gap-1">
-          <h1 className="text-[2rem] font-semibold">Study material</h1>
-          <p className="text-sm text-muted">
-            Notes, worksheets, question papers and links. Parents see what’s published for their
-            child’s class.
-          </p>
-        </div>
-        {canAdd && opts.data ? (
-          <Button variant="primary" size="sm" onClick={() => setEditing({ resource: null })}>
-            <Plus /> Add material
-          </Button>
-        ) : null}
-      </header>
+      <PageHeader
+        title="Study material"
+        actions={
+          canAdd && opts.data ? (
+            <Button variant="primary" onClick={() => setEditing({ resource: null })}>
+              <Plus /> Add material
+            </Button>
+          ) : null
+        }
+      >
+        Notes, worksheets, question papers and links. Parents see what’s published for their child’s
+        class.
+      </PageHeader>
 
       <div className="flex flex-wrap items-end gap-2">
         <form
@@ -242,7 +251,7 @@ function ResourceRow({ r, onEdit }: { r: LibraryResource; onEdit: () => void }) 
             href={open}
             target="_blank"
             rel="noopener noreferrer"
-            className="font-medium hover:underline"
+            className="inline-flex items-center font-medium hover:underline touch:min-h-11"
           >
             {r.title}
           </a>

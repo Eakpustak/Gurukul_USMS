@@ -1,10 +1,11 @@
 import { Link, useNavigate, useSearch } from '@tanstack/react-router';
-import { ArrowLeft, CalendarRange, UserRound } from 'lucide-react';
+import { CalendarRange, UserRound } from 'lucide-react';
 import { type TeacherLesson, type TeacherWeek } from '@usms/shared';
-import { Button, Card, EmptyState, ErrorState, Skeleton, Select } from '@usms/ui';
+import { Button, Card, EmptyState, ErrorState, Skeleton, Select, PageHeader } from '@usms/ui';
 import { ApiError } from '../../../lib/api';
 import { PrintLetterhead } from '../../../lib/SchoolLogo';
 import { useMyCovers, usePickedVersion, useTeacherWeek, useVersions } from '../api';
+import { TimetableTabs } from '../TimetableTabs';
 import { ExportButtons } from '../components/ExportButtons';
 import { VersionBar } from '../components/VersionBar';
 
@@ -25,80 +26,77 @@ export default function TeachersPage() {
   const q = useTeacherWeek(search.teacher, versionId, ready || versions.isError);
   const w = q.data;
   const mine = w?.teacher && w.teacher.id === w.meId;
+  // The office may be staff too and teach nothing: then it is just that person's timetable.
+  const teaches = mine && w.lessons.length > 0;
 
   return (
     <div className="flex flex-col gap-5">
       <PrintLetterhead />
-      <div className="print:hidden">
-        <Button asChild variant="ghost" size="sm">
-          <Link to={GRID}>
-            <ArrowLeft /> Weekly timetable
-          </Link>
-        </Button>
-      </div>
-      <header className="flex flex-wrap items-end justify-between gap-3">
-        <div className="flex max-w-2xl flex-col gap-1">
-          <h1 className="text-[2rem] font-semibold">
-            {mine
-              ? 'My timetable'
-              : w?.teacher
-                ? `${w.teacher.name}'s timetable`
-                : 'Teacher timetable'}
-          </h1>
-          <p className="text-muted print:hidden">
-            Every class a teacher has in the week, across sections and bells, in time order.
-          </p>
-        </div>
-        {w?.teachers.length ? (
-          <div className="flex flex-wrap items-end gap-2 print:hidden">
-            {w.meId && !mine ? (
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => void navigate({ to: HERE, search: { teacher: w.meId } as never })}
-              >
-                <UserRound /> My timetable
-              </Button>
-            ) : null}
-            <label className="flex flex-col gap-1 text-sm">
-              <span className="text-muted">Teacher</span>
-              <Select
-                value={w.teacher?.id ?? ''}
-                onChange={(e) =>
-                  void navigate({ to: HERE, search: { teacher: e.target.value } as never })
-                }
-                className="h-9 min-w-48"
-              >
-                {w.teacher && !w.teachers.some((x) => x.id === w.teacher!.id) ? (
-                  <option value={w.teacher.id}>{w.teacher.name} (left)</option>
-                ) : null}
-                {w.teachers.map((x) => (
-                  <option key={x.id} value={x.id}>
-                    {x.name}
-                  </option>
-                ))}
-              </Select>
-            </label>
-            {w.teacher && w.lessons.length ? (
-              <ExportButtons
-                fileName={`timetable-${w.teacher.name}`}
-                rows={() => [
-                  ['Day', 'Period', 'From', 'To', 'Subject', 'Classes', 'Group'],
-                  ...w.lessons.map((l) => [
-                    DAY_NAMES[l.weekday - 1]!,
-                    l.periodName,
-                    l.start,
-                    l.end,
-                    l.subject.name,
-                    l.sections.map((x) => x.label).join(' + '),
-                    l.group ?? '',
-                  ]),
-                ]}
-              />
-            ) : null}
-          </div>
-        ) : null}
-      </header>
+      <PageHeader
+        title={
+          teaches
+            ? 'My timetable'
+            : w?.teacher
+              ? `${w.teacher.name}'s timetable`
+              : 'Teacher timetable'
+        }
+        actions={
+          w?.teachers.length ? (
+            <div className="flex flex-wrap items-end gap-2 print:hidden">
+              {w.meId && !mine ? (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => void navigate({ to: HERE, search: { teacher: w.meId } as never })}
+                >
+                  <UserRound /> My timetable
+                </Button>
+              ) : null}
+              <label className="flex flex-col gap-1 text-sm">
+                <span className="text-muted">Teacher</span>
+                <Select
+                  value={w.teacher?.id ?? ''}
+                  onChange={(e) =>
+                    void navigate({ to: HERE, search: { teacher: e.target.value } as never })
+                  }
+                  className="h-9 min-w-48"
+                >
+                  {w.teacher && !w.teachers.some((x) => x.id === w.teacher!.id) ? (
+                    <option value={w.teacher.id}>{w.teacher.name} (left)</option>
+                  ) : null}
+                  {w.teachers.map((x) => (
+                    <option key={x.id} value={x.id}>
+                      {x.name}
+                    </option>
+                  ))}
+                </Select>
+              </label>
+              {w.teacher && w.lessons.length ? (
+                <ExportButtons
+                  fileName={`timetable-${w.teacher.name}`}
+                  rows={() => [
+                    ['Day', 'Period', 'From', 'To', 'Subject', 'Classes', 'Group'],
+                    ...w.lessons.map((l) => [
+                      DAY_NAMES[l.weekday - 1]!,
+                      l.periodName,
+                      l.start,
+                      l.end,
+                      l.subject.name,
+                      l.sections.map((x) => x.label).join(' + '),
+                      l.group ?? '',
+                    ]),
+                  ]}
+                />
+              ) : null}
+            </div>
+          ) : null
+        }
+      >
+        <span className="print:hidden">
+          Every class a teacher has in the week, across sections and bells, in time order.
+        </span>
+      </PageHeader>
+      <TimetableTabs />
       {mine ? (
         <div className="print:hidden">
           <MyCovers />

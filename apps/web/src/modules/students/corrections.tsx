@@ -19,19 +19,18 @@ import {
   type StudentDetail,
 } from '@usms/shared';
 import {
-  cn,
   Badge,
   Button,
   Dialog,
   DialogContent,
   Field,
   Input,
-  inputClass,
   toast,
   Select,
   FormActions,
   DateInput,
   TableScroll,
+  Textarea,
 } from '@usms/ui';
 import { formatDate, timeAgo } from '../../lib/format';
 import { useCreateCorrection, useDecideCorrection, useWithdrawCorrection } from './api';
@@ -342,14 +341,14 @@ export function RequestCorrectionDialog({
 
           <Field label="Why" hint='e.g. "Birth certificate shows 12 Mar 2014"'>
             {(p) => (
-              <textarea
+              <Textarea
                 {...p}
                 value={reason}
                 onChange={(e) => setReason(e.target.value)}
                 rows={2}
                 maxLength={300}
                 required
-                className={cn(inputClass, 'min-h-16 py-2')}
+                className="min-h-16"
               />
             )}
           </Field>

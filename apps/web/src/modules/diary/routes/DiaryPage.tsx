@@ -2,8 +2,6 @@ import { Link, useNavigate, useSearch } from '@tanstack/react-router';
 import {
   BookOpenText,
   CircleCheck,
-  ChevronLeft,
-  ChevronRight,
   History,
   NotebookPen,
   Pencil,
@@ -31,14 +29,17 @@ import {
   Field,
   Skeleton,
   Switch,
-  inputClass,
   toast,
   Select,
-  DateInput,
+  Textarea,
+  PageHeader,
+  Segmented,
 } from '@usms/ui';
 import { ApiError } from '../../../lib/api';
+import { DayPicker } from '../../../lib/DayPicker';
+import { useSection } from '../../../lib/section';
 import { useDiaryAction, useDiaryAcks, useDiaryOptions, useDiaryPage } from '../api';
-import { dayLabel, shiftDay } from '../dates';
+import { dayLabel } from '../dates';
 import { StudentNotes } from '../StudentNotes';
 
 // Module routes are registered at runtime, so their paths aren't in the router's literal types.
@@ -51,7 +52,7 @@ export default function DiaryPage() {
   const search = useSearch({ strict: false }) as { section?: string; date?: string };
   const opts = useDiaryOptions();
   const sections = opts.data?.sections ?? [];
-  const section = sections.find((s) => s.id === search.section) ?? sections[0];
+  const section = useSection(sections, search.section, (s) => s.canWriteGeneral);
   const today = opts.data?.today ?? '';
   const yearStart = opts.data?.yearStart ?? '';
   const date =
@@ -77,12 +78,9 @@ export default function DiaryPage() {
 
   return (
     <div className="flex flex-col gap-5">
-      <header className="flex flex-col gap-1">
-        <h1 className="text-[2rem] font-semibold">Class diary</h1>
-        <p className="text-sm text-muted">
-          One page a day for each section. Parents see it once it’s published.
-        </p>
-      </header>
+      <PageHeader title="Class diary">
+        One page a day for each section. Parents see it once it’s published.
+      </PageHeader>
 
       {opts.isPending ? (
         <Skeleton className="h-10 w-80 max-w-full" aria-busy />
@@ -105,44 +103,13 @@ export default function DiaryPage() {
               )}
             </Field>
           </div>
-          <div className="flex items-end gap-1">
-            <Button
-              variant="ghost"
-              size="icon"
-              aria-label="Day before"
-              disabled={date <= yearStart}
-              onClick={() => go({ date: shiftDay(date, -1) })}
-            >
-              <ChevronLeft />
-            </Button>
-            <div className="w-44">
-              <Field label="Day">
-                {(p) => (
-                  <DateInput
-                    {...p}
-                    min={yearStart}
-                    max={today}
-                    value={date}
-                    onChange={(iso) => iso && go({ date: iso })}
-                  />
-                )}
-              </Field>
-            </div>
-            <Button
-              variant="ghost"
-              size="icon"
-              aria-label="Next day"
-              disabled={date >= today}
-              onClick={() => go({ date: shiftDay(date, 1) })}
-            >
-              <ChevronRight />
-            </Button>
-            {date !== today ? (
-              <Button variant="ghost" size="sm" onClick={() => go({ date: today })}>
-                Today
-              </Button>
-            ) : null}
-          </div>
+          <DayPicker
+            value={date}
+            today={today}
+            min={yearStart}
+            max={today}
+            onChange={(d) => go({ date: d })}
+          />
         </div>
       ) : (
         <EmptyState icon={<BookOpenText />} title="No sections yet">
@@ -321,12 +288,11 @@ function LineCard({ line }: { line: DiaryLine }) {
               <label className="sr-only" htmlFor={`line-${line.id}`}>
                 Text
               </label>
-              <textarea
+              <Textarea
                 id={`line-${line.id}`}
                 rows={3}
                 maxLength={1000}
                 autoFocus
-                className={inputClass}
                 value={text}
                 onChange={(e) => setText(e.target.value)}
               />
@@ -528,20 +494,12 @@ function AddLine({ page, section }: { page: Page; section: Section }) {
     <Card className="flex flex-col gap-3 p-4">
       <h2 className="font-medium">Add to the diary</h2>
       <form onSubmit={submit} noValidate className="flex flex-col gap-3">
-        <fieldset className="flex flex-wrap gap-1" aria-label="What it is">
-          {DIARY_LINE_KINDS.map((k) => (
-            <Button
-              key={k}
-              type="button"
-              size="sm"
-              variant={kind === k ? 'solid' : 'outline'}
-              aria-pressed={kind === k}
-              onClick={() => setKind(k)}
-            >
-              {DIARY_LINE_KIND_LABEL[k]}
-            </Button>
-          ))}
-        </fieldset>
+        <Segmented
+          label="What it is"
+          options={DIARY_LINE_KINDS.map((k) => ({ value: k, label: DIARY_LINE_KIND_LABEL[k] }))}
+          value={kind}
+          onChange={setKind}
+        />
         <Field label="Subject" error={errors.subjectId}>
           {(p) => (
             <Select {...p} value={subjectId} onChange={(e) => setSubjectId(e.target.value)}>
@@ -560,11 +518,10 @@ function AddLine({ page, section }: { page: Page; section: Section }) {
           error={errors.text}
         >
           {(p) => (
-            <textarea
+            <Textarea
               {...p}
               rows={4}
               maxLength={1000}
-              className={inputClass}
               placeholder={
                 kind === 'classwork'
                   ? 'Chapter 4, like and unlike fractions, page 42'
@@ -613,7 +570,7 @@ function HomeworkSet({ page }: { page: Page }) {
         <Link
           to={'/homework' as never}
           search={{ section: page.sectionId } as never}
-          className="text-brand-text hover:underline"
+          className="text-brand-text underline underline-offset-2"
         >
           Homework
         </Link>

@@ -22,7 +22,6 @@ import {
   type SmsTemplate,
 } from '@usms/shared';
 import {
-  cn,
   Badge,
   Button,
   Card,
@@ -34,10 +33,10 @@ import {
   Input,
   Skeleton,
   Switch,
-  inputClass,
   toast,
   FormActions,
   Select,
+  Textarea,
 } from '@usms/ui';
 import { timeAgo } from '../../lib/format';
 import {
@@ -352,14 +351,14 @@ function TemplateDialog({ template, onClose }: { template?: SmsTemplate; onClose
             error={errors.body}
           >
             {(p) => (
-              <textarea
+              <Textarea
                 {...p}
                 value={body}
                 maxLength={1000}
                 disabled={locked}
                 onChange={(e) => setBody(e.target.value)}
                 rows={4}
-                className={cn(inputClass, 'h-auto min-h-24 py-2 leading-relaxed')}
+                className="min-h-24"
               />
             )}
           </Field>
@@ -679,13 +678,13 @@ export function MessageDialog({
               </Field>
               <Field label="Message" error={errors.body}>
                 {(p) => (
-                  <textarea
+                  <Textarea
                     {...p}
                     value={body}
                     maxLength={NOTICE_BODY_MAX}
                     onChange={(e) => touch(setBody)(e.target.value)}
                     rows={6}
-                    className={cn(inputClass, 'h-auto min-h-32 py-2 leading-relaxed')}
+                    className="min-h-32"
                   />
                 )}
               </Field>

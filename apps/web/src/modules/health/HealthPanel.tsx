@@ -11,9 +11,9 @@ import {
   Field,
   Input,
   Skeleton,
-  inputClass,
   toast,
   FormActions,
+  Textarea,
 } from '@usms/ui';
 import type { StudentPanelProps } from '../../app/module-kit';
 import { ApiError } from '../../lib/api';
@@ -202,11 +202,10 @@ function EditHealth({
   const area = (k: keyof HealthProfile, label: string, max: number, hint?: string, rows = 3) => (
     <Field label={label} hint={hint} error={errors[k]}>
       {(p) => (
-        <textarea
+        <Textarea
           {...p}
           rows={rows}
           maxLength={max}
-          className={inputClass}
           value={f[k]}
           onChange={(e) => set(k)(e.target.value)}
         />

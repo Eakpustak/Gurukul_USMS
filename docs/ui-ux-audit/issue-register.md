@@ -391,7 +391,7 @@ Every issue has been seen in the running app, except UX-016 and UX-018 (read in 
 - Change: Fix with their module
 - Done when: Looked at again
 - Depends on: none
-- Verification: not started
+- Verification: "My timetable" for people who teach nothing is fixed (2026-12-20); the other two are open
 
 ## UX-025
 

@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Dialog, DialogContent, FormActions } from './Dialog.js';
 import { DateInput } from './Pickers.js';
-import { Select } from './Input.js';
+import { Select, Textarea } from './Input.js';
 
 afterEach(cleanup);
 
@@ -92,4 +92,12 @@ describe('form parts', () => {
     );
     expect(screen.getByText('Save').parentElement!.className).toContain('sticky');
   });
+});
+
+it('a text box is as tall as its rows, never the height of a one-line field', () => {
+  render(<Textarea aria-label="Note" rows={4} />);
+  const box = screen.getByRole('textbox', { name: 'Note' });
+  expect(box.getAttribute('rows')).toBe('4');
+  expect(box.className).toContain('h-auto');
+  expect(box.className).not.toMatch(/(^|\s)(touch:)?h-1[02](\s|$)/);
 });

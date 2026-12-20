@@ -107,7 +107,7 @@ Build on Radix primitives + shadcn-style ownership; borrow _patterns_ from 21st.
 
 **Rules for forms:** `Select` and `DateInput` are the only choosers and date fields (lint stops a raw `<select>` or `type="date"`). The buttons that end a form go in `FormActions`: in a dialog they stay in view at the bottom, on a page they are a plain row. On phones every dialog rises from the bottom edge, as tall as it needs. Sizes grow on touch screens with the `touch:` variant (`pointer: coarse`): buttons 44 px, fields 48 px with 16 px text; a mouse keeps the compact sizes.
 
-**Tabs and filters:** `PageTabs` (links) for the pages of one module, `Segmented` for what a list shows. A menu item lists the other addresses that belong to it in `pages`, so it stays lit there. No other tab looks; a strip that has to look different still uses `tabKeys`.
+**Tabs and filters:** `PageTabs` (links) for the pages of one module, `Segmented` for what a list shows. Longer text uses `Textarea`, never `inputClass` on a `<textarea>` (it squashes it to one line). One day at a time uses `lib/DayPicker`. A menu item lists the other addresses that belong to it in `pages`, so it stays lit there. No other tab looks; a strip that has to look different still uses `tabKeys`.
 
 **Tables:** a table sits in `TableScroll`. A list also gets the class `table-cards` and a `data-label` (its column's name) on every cell but the first, and becomes cards under 640 px. Grids that are read across and down (marks, timetable, registers) stay grids with the first column fixed. `DataTable` does all of this itself. A list that can grow long and has no server paging uses `useShowMore` (25 rows, 10 on a phone, then **Show more**); totals and files always use the whole list.
 

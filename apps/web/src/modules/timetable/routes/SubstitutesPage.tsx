@@ -1,13 +1,5 @@
-import { Link, useNavigate, useSearch } from '@tanstack/react-router';
-import {
-  ArrowLeft,
-  ChevronLeft,
-  ChevronRight,
-  Printer,
-  UserRoundCheck,
-  UserRoundPlus,
-  X,
-} from 'lucide-react';
+import { useNavigate, useSearch } from '@tanstack/react-router';
+import { ChevronLeft, ChevronRight, Printer, UserRoundCheck, UserRoundPlus, X } from 'lucide-react';
 import { useEffect, useState, type FormEvent } from 'react';
 import {
   COVER_REASONS,
@@ -30,20 +22,21 @@ import {
   Skeleton,
   cn,
   toast,
-  DateInput,
   Select,
   FormActions,
   Segmented,
   TableScroll,
+  PageHeader,
 } from '@usms/ui';
 import { ApiError } from '../../../lib/api';
+import { DayPicker } from '../../../lib/DayPicker';
 import { PrintLetterhead } from '../../../lib/SchoolLogo';
 import { useAway, useCoverAction, useCoverDay, useCoverFree, useCoverReport } from '../api';
+import { TimetableTabs } from '../TimetableTabs';
 import { printPage } from '../../../lib/documents';
 
 // Module routes are registered at runtime, so their paths aren't in the router's literal types.
 const HERE: string = '/timetable/substitutes';
-const BELLS: string = '/timetable';
 
 const dayFmt = new Intl.DateTimeFormat('en-IN', {
   weekday: 'long',
@@ -57,11 +50,6 @@ const monthFmt = new Intl.DateTimeFormat('en-IN', {
   year: 'numeric',
   timeZone: 'UTC',
 });
-const shiftDay = (iso: string, n: number) => {
-  const d = new Date(`${iso}T00:00:00Z`);
-  d.setUTCDate(d.getUTCDate() + n);
-  return d.toISOString().slice(0, 10);
-};
 const shiftMonth = (m: string, n: number) => {
   const d = new Date(`${m}-01T00:00:00Z`);
   d.setUTCMonth(d.getUTCMonth() + n);
@@ -93,33 +81,24 @@ export default function SubstitutesPage() {
   return (
     <div className="flex flex-col gap-5">
       <PrintLetterhead />
-      <div className="print:hidden">
-        <Button asChild variant="ghost" size="sm">
-          <Link to={BELLS}>
-            <ArrowLeft /> Timetable
-          </Link>
-        </Button>
-      </div>
-      <header className="flex flex-wrap items-end justify-between gap-3">
-        <div className="flex max-w-2xl flex-col gap-1">
-          <h1 className="text-[2rem] font-semibold">Substitutes</h1>
-          <p className="text-muted print:hidden">
-            Cover an away teacher’s periods with a teacher who is free then. Teachers on approved
-            leave show here by themselves; add anyone away for training or other duty. Nobody away
-            that day can be a substitute.
-          </p>
-        </div>
-        <Segmented
-          label="Show"
-          className="print:hidden"
-          options={[
-            { value: 'day', label: 'Day' },
-            { value: 'month', label: 'Month report' },
-          ]}
-          value={tab}
-          onChange={(key) => go({ tab: key })}
-        />
-      </header>
+      <PageHeader title="Substitutes">
+        <span className="print:hidden">
+          Cover an away teacher’s periods with a teacher who is free then. Teachers on approved
+          leave show here by themselves; add anyone away for training or other duty. Nobody away
+          that day can be a substitute.
+        </span>
+      </PageHeader>
+      <TimetableTabs />
+      <Segmented
+        label="Show"
+        className="print:hidden"
+        options={[
+          { value: 'day', label: 'Day' },
+          { value: 'month', label: 'Month report' },
+        ]}
+        value={tab}
+        onChange={(key) => go({ tab: key })}
+      />
       {tab === 'day' ? (
         <DayBoard date={date} onDate={(d) => go({ date: d })} />
       ) : (
@@ -153,27 +132,7 @@ function DayBoard({ date, onDate }: { date: string; onDate: (d: string) => void 
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-end gap-3 print:hidden">
-        <div className="flex items-end gap-1">
-          <Button
-            variant="ghost"
-            size="sm"
-            aria-label="Previous day"
-            onClick={() => onDate(shiftDay(date, -1))}
-          >
-            <ChevronLeft />
-          </Button>
-          <Field label="Day">
-            {(p) => <DateInput {...p} value={date} onChange={(iso) => iso && onDate(iso)} />}
-          </Field>
-          <Button
-            variant="ghost"
-            size="sm"
-            aria-label="Next day"
-            onClick={() => onDate(shiftDay(date, 1))}
-          >
-            <ChevronRight />
-          </Button>
-        </div>
+        <DayPicker value={date} today={todayIst()} onChange={onDate} />
         {d && !d.closed ? (
           <>
             <div className="w-60">

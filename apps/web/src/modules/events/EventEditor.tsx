@@ -8,17 +8,16 @@ import {
   type SchoolEvent,
 } from '@usms/shared';
 import {
-  cn,
   Button,
   Dialog,
   DialogContent,
   Field,
   Input,
-  inputClass,
   toast,
   Select,
   DateInput,
   FormActions,
+  Textarea,
 } from '@usms/ui';
 import { ApiError } from '../../lib/api';
 import { useDeleteEvent, useEventAudiences, useSaveEvent } from './api';
@@ -246,11 +245,10 @@ export function EventEditor({
           </Field>
           <Field label="Details" hint="Optional, up to 1000 characters" error={errors.description}>
             {(p) => (
-              <textarea
+              <Textarea
                 {...p}
                 rows={3}
                 maxLength={1000}
-                className={cn(inputClass, 'h-auto py-2')}
                 value={f.description}
                 onChange={(e) => set('description')(e.target.value)}
               />

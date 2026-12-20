@@ -22,12 +22,12 @@ import {
   Skeleton,
   Switch,
   cn,
-  inputClass,
   toast,
   Select,
   DateInput,
   FormActions,
   Segmented,
+  Textarea,
 } from '@usms/ui';
 import { ApiError } from '../../../lib/api';
 import {
@@ -701,11 +701,10 @@ function AskDialog({
             error={errors.reason}
           >
             {(p) => (
-              <textarea
+              <Textarea
                 {...p}
                 rows={3}
                 maxLength={500}
-                className={inputClass}
                 value={f.reason}
                 onChange={(e) => set('reason', e.target.value)}
               />

@@ -6,7 +6,7 @@
 
 A **bell schedule** says when each period and break starts and ends. Most schools need one or two: for example **Primary** for classes 1–5 and **Regular** for everyone else.
 
-1. Open **Timetable**. The first time, choose **Start from a sample** (Monday–Friday with 8 periods, Saturday with 5) or **Start empty**.
+1. Open **Timetable → Bell schedules**. The first time, choose **Start from a sample** (Monday–Friday with 8 periods, Saturday with 5) or **Start empty**.
 2. Give the schedule a name and pick the classes that use it. One schedule is the **school default**: every class that no other schedule names uses it.
 3. Add a **day plan** for each group of days that share the same bell, such as Monday–Friday and a shorter Saturday. The days in a schedule's plans are also the days its classes work.
 4. List the periods and breaks in time order. **Add period** carries on from the last one with the same length.
@@ -35,7 +35,7 @@ Teachers can open any section's week to see who teaches what and when.
 
 ## Teachers: my timetable and today's classes
 
-**My timetable** (from the weekly timetable, or search for "My timetable") shows a teacher's whole week: every class they take, across all sections and bells, in time order for each day, with how many periods a week they teach. It opens on your own week. Pick another teacher to see theirs, which helps the office spread the load fairly.
+**Teachers** (the tab beside Weekly timetable, or search for "My timetable") shows a teacher's whole week: every class they take, across all sections and bells, in time order for each day, with how many periods a week they teach. It opens on your own week. Pick another teacher to see theirs, which helps the office spread the load fairly.
 
 ![A teacher's week across all their sections](../images/timetable-teacher.png)
 

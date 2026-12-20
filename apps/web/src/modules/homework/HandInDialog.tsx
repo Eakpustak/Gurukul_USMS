@@ -16,8 +16,8 @@ import {
   ErrorState,
   Field,
   Skeleton,
-  inputClass,
   toast,
+  Textarea,
 } from '@usms/ui';
 import { useCan } from '../../lib/bootstrap';
 import { formatSize, resizePhoto, toBase64 } from '../../lib/files';
@@ -240,11 +240,10 @@ function Draft({
         hint={t('Optional if you add photos or a PDF.')}
       >
         {(p) => (
-          <textarea
+          <Textarea
             {...p}
             rows={4}
             maxLength={4000}
-            className={inputClass}
             value={text}
             onChange={(e) => setText(e.target.value)}
             onBlur={() => void saveText().catch(fail)}

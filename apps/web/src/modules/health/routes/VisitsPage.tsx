@@ -22,10 +22,10 @@ import {
   Input,
   Skeleton,
   cn,
-  inputClass,
   toast,
   DateInput,
   FormActions,
+  Textarea,
 } from '@usms/ui';
 import { ApiError } from '../../../lib/api';
 import { useCan } from '../../../lib/bootstrap';
@@ -284,11 +284,10 @@ function RecordVisit({ onClose }: { onClose: () => void }) {
           </div>
           <Field label="What was done (optional)" error={errors.treatment}>
             {(p) => (
-              <textarea
+              <Textarea
                 {...p}
                 rows={2}
                 maxLength={500}
-                className={inputClass}
                 value={treatment}
                 onChange={(e) => setTreatment(e.target.value)}
               />

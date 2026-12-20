@@ -2,8 +2,20 @@ import { useNavigate, useSearch } from '@tanstack/react-router';
 import { Inbox, LibraryBig, NotebookPen, Paperclip, Pencil, Plus } from 'lucide-react';
 import { useState } from 'react';
 import type { Homework } from '@usms/shared';
-import { Badge, Button, Card, EmptyState, ErrorState, Field, Skeleton, cn, Select } from '@usms/ui';
+import {
+  Badge,
+  Button,
+  Card,
+  EmptyState,
+  ErrorState,
+  Field,
+  Skeleton,
+  cn,
+  Select,
+  PageHeader,
+} from '@usms/ui';
 import { ApiError } from '../../../lib/api';
+import { useSection } from '../../../lib/section';
 import { useHomeworkOptions, useSectionHomework } from '../api';
 import { dueLabel } from '../dates';
 import { HandInsDialog } from '../HandInsDialog';
@@ -17,7 +29,7 @@ export default function HomeworkPage() {
   const search = useSearch({ strict: false }) as { section?: string };
   const opts = useHomeworkOptions();
   const sections = opts.data?.sections ?? [];
-  const section = sections.find((s) => s.id === search.section) ?? sections[0];
+  const section = useSection(sections, search.section);
   const list = useSectionHomework(section?.id);
   const [editing, setEditing] = useState<{ homework: Homework | null } | null>(null);
   const [handIns, setHandIns] = useState<Homework | null>(null);
@@ -40,19 +52,18 @@ export default function HomeworkPage() {
 
   return (
     <div className="flex flex-col gap-5">
-      <header className="flex flex-wrap items-end justify-between gap-3">
-        <div className="flex flex-col gap-1">
-          <h1 className="text-[2rem] font-semibold">Homework</h1>
-          <p className="text-sm text-muted">
-            Set homework for a section. Its parents are told in the app.
-          </p>
-        </div>
-        {canSet ? (
-          <Button variant="primary" onClick={() => setEditing({ homework: null })}>
-            <Plus /> Set homework
-          </Button>
-        ) : null}
-      </header>
+      <PageHeader
+        title="Homework"
+        actions={
+          canSet ? (
+            <Button variant="primary" onClick={() => setEditing({ homework: null })}>
+              <Plus /> Set homework
+            </Button>
+          ) : null
+        }
+      >
+        Set homework for a section. Its parents are told in the app.
+      </PageHeader>
 
       {opts.isPending ? (
         <Skeleton className="h-10 w-56" aria-busy />

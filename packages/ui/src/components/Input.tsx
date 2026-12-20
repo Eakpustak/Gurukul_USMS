@@ -4,6 +4,7 @@ import {
   type InputHTMLAttributes,
   type ReactNode,
   type SelectHTMLAttributes,
+  type TextareaHTMLAttributes,
 } from 'react';
 import { cn } from '../lib/cn.js';
 
@@ -30,6 +31,20 @@ export const Select = forwardRef<HTMLSelectElement, SelectHTMLAttributes<HTMLSel
   ),
 );
 Select.displayName = 'Select';
+
+/** Longer text: as tall as its `rows`, where `inputClass` alone would squash it to one line. */
+export const Textarea = forwardRef<
+  HTMLTextAreaElement,
+  TextareaHTMLAttributes<HTMLTextAreaElement>
+>(({ className, rows = 3, ...props }, ref) => (
+  <textarea
+    ref={ref}
+    rows={rows}
+    className={cn(inputClass, 'h-auto touch:h-auto py-2 leading-relaxed', className)}
+    {...props}
+  />
+));
+Textarea.displayName = 'Textarea';
 
 interface FieldProps {
   label: string;

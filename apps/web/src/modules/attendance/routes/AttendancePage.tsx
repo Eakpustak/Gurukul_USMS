@@ -1,5 +1,5 @@
 import { Link, useNavigate, useSearch } from '@tanstack/react-router';
-import { CalendarCheck, CheckCheck, ChevronLeft, ChevronRight, FilePenLine } from 'lucide-react';
+import { CalendarCheck, CheckCheck, ChevronRight, FilePenLine } from 'lucide-react';
 import { lazy, Suspense, useEffect, useMemo, useState, type ReactNode } from 'react';
 import {
   ATTENDANCE_STATUSES,
@@ -21,10 +21,10 @@ import {
   Skeleton,
   cn,
   toast,
-  DateInput,
   PageHeader,
 } from '@usms/ui';
 import { ApiError } from '../../../lib/api';
+import { DayPicker } from '../../../lib/DayPicker';
 import { BackLink } from '../../../lib/BackLink';
 import { formatDate, formatIst } from '../../../lib/format';
 import { useAskCorrection, useAttendanceDay, useAttendanceSheet, useSaveAttendance } from '../api';
@@ -33,12 +33,6 @@ import { STATUS_TONE } from '../tone';
 
 const PAGE: string = '/attendance';
 const timeIst = new Intl.DateTimeFormat('en-IN', { timeZone: 'Asia/Kolkata', timeStyle: 'short' });
-
-const addDays = (iso: string, n: number) => {
-  const d = new Date(`${iso}T00:00:00Z`);
-  d.setUTCDate(d.getUTCDate() + n);
-  return d.toISOString().slice(0, 10);
-};
 
 const closedText = (c: ClosedDay) =>
   c.kind === 'future'
@@ -116,7 +110,14 @@ function DayView({ date }: { date?: string }) {
       </PageHeader>
       <AttendanceTabs />
 
-      {day.data ? <DatePicker day={day.data} onChange={go} /> : null}
+      {day.data ? (
+        <DayPicker
+          value={day.data.date}
+          today={day.data.today}
+          max={day.data.today}
+          onChange={go}
+        />
+      ) : null}
 
       {day.isPending ? (
         <div className="flex flex-col gap-2" aria-busy="true">
@@ -193,44 +194,6 @@ function summary(d: AttendanceDay) {
   if (!withStudents.length) return `${when} · no students in your sections yet`;
   const done = withStudents.filter((s) => s.marked).length;
   return `${when} · ${done} of ${withStudents.length} section${withStudents.length === 1 ? '' : 's'} marked`;
-}
-
-function DatePicker({ day, onChange }: { day: AttendanceDay; onChange: (d: string) => void }) {
-  return (
-    <div className="flex items-center gap-2">
-      <Button
-        variant="outline"
-        size="icon"
-        className="shrink-0"
-        aria-label="Previous day"
-        onClick={() => onChange(addDays(day.date, -1))}
-      >
-        <ChevronLeft />
-      </Button>
-      <DateInput
-        aria-label="Date"
-        value={day.date}
-        max={day.today}
-        onChange={(iso) => iso && onChange(iso)}
-        className="h-10 w-auto"
-      />
-      <Button
-        variant="outline"
-        size="icon"
-        className="shrink-0"
-        aria-label="Next day"
-        disabled={day.date >= day.today}
-        onClick={() => onChange(addDays(day.date, 1))}
-      >
-        <ChevronRight />
-      </Button>
-      {day.date !== day.today ? (
-        <Button variant="ghost" onClick={() => onChange(day.today)}>
-          Today
-        </Button>
-      ) : null}
-    </div>
-  );
 }
 
 /* ---------------------------------------------------------------- sheet */

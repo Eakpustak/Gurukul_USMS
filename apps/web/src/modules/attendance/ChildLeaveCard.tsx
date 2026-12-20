@@ -3,7 +3,6 @@ import { CalendarOff, Plus } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { LEAVE_BACKDATE_DAYS, LEAVE_REASON_MAX, LEAVE_STATUS_LABEL, todayIst } from '@usms/shared';
 import {
-  cn,
   Badge,
   Button,
   Card,
@@ -12,10 +11,10 @@ import {
   ErrorState,
   Field,
   Skeleton,
-  inputClass,
   toast,
   DateInput,
   FormActions,
+  Textarea,
 } from '@usms/ui';
 import type { ChildCardProps } from '../../app/module-kit';
 import { ApiError } from '../../lib/api';
@@ -192,14 +191,14 @@ function AskLeaveDialog({
           </div>
           <Field label={t('Reason')} error={errors.reason}>
             {(p) => (
-              <textarea
+              <Textarea
                 {...p}
                 rows={4}
                 maxLength={LEAVE_REASON_MAX}
                 value={reason}
                 onChange={(e) => setReason(e.target.value)}
                 placeholder={t('e.g. Fever, the doctor advised two days’ rest')}
-                className={cn(inputClass, 'h-auto min-h-24 py-2 leading-relaxed')}
+                className="min-h-24"
               />
             )}
           </Field>
