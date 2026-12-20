@@ -11,6 +11,7 @@ Read in this order:
 | 4   | [ARCHITECTURE.md](./ARCHITECTURE.md)                               | Stack, structure, request flow, events, evolution to services                                                |
 | 5   | [PHASES.md](./PHASES.md)                                           | Roadmap, daily cadence, Definition of Done                                                                   |
 | 6   | [DESIGN.md](./DESIGN.md)                                           | Gen-Z visual language, tokens, components, screens                                                           |
+| 6a  | [ui-ux-audit/](./ui-ux-audit/README.md)                            | UI/UX audit of every route, issue register and redesign roadmap                                              |
 | 7   | [DATABASE.md](./DATABASE.md)                                       | Data model & conventions                                                                                     |
 | 8   | [API.md](./API.md)                                                 | REST/OpenAPI conventions & endpoint catalog                                                                  |
 | 9   | [RBAC.md](./RBAC.md)                                               | Roles, permissions, scopes                                                                                   |
