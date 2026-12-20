@@ -47,7 +47,7 @@ export function WaitingForYou({ items, loading }: { items: DashboardWaiting[]; l
               <li key={`${r.to} ${r.label}`}>
                 <Link
                   {...linkTo(r.to)}
-                  className={`flex min-h-14 items-center gap-3 rounded-[var(--radius-card)] border border-border bg-surface px-4 py-2 transition-colors duration-[120ms] hover:border-border-strong hover:bg-surface-2 ${focus}`}
+                  className={`flex min-h-14 items-center gap-3 rounded-[var(--radius-card)] border border-border bg-surface-1 px-4 py-2 transition-colors duration-[120ms] hover:border-border-strong hover:bg-surface-2 ${focus}`}
                 >
                   <span className="min-w-8 font-display text-xl font-semibold tabular text-brand-text">
                     {r.count}
@@ -161,7 +161,7 @@ export function QuickActions({ boot }: { boot: Bootstrap | undefined }) {
             <li key={c.id}>
               <Link
                 {...linkTo(c.to)}
-                className={`flex h-full min-h-11 items-center gap-2.5 rounded-[var(--radius-input)] border border-border bg-surface px-3.5 py-2 text-sm font-medium transition-colors duration-[120ms] hover:border-border-strong hover:bg-surface-2 ${focus}`}
+                className={`flex h-full min-h-11 items-center gap-2.5 rounded-[var(--radius-input)] border border-border bg-surface-1 px-3.5 py-2 text-sm font-medium transition-colors duration-[120ms] hover:border-border-strong hover:bg-surface-2 ${focus}`}
               >
                 <Icon className="size-4 shrink-0 text-brand-text" strokeWidth={1.75} aria-hidden />
                 {c.quick.label}
