@@ -41,6 +41,7 @@ import {
   toast,
   Select,
   FormActions,
+  PageHeader,
 } from '@usms/ui';
 import { ApiError } from '../../../lib/api';
 import { useCan } from '../../../lib/bootstrap';
@@ -119,30 +120,30 @@ export default function ClassesPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div className="flex max-w-2xl flex-col gap-1">
-          <h1 className="flex items-center gap-3 text-[2rem] font-semibold">
-            Classes &amp; sections
-            {year ? <Badge tone="outline">{year.label}</Badge> : null}
-          </h1>
-          <p className="text-muted">
-            {classes.length
-              ? `${classes.length} classes, ${sectionCount} sections this year.`
-              : 'The class ladder for the current academic year.'}
-          </p>
-        </div>
-        {canManage && year && classes.length ? (
-          <div className="flex flex-wrap gap-2">
-            <CopyForward />
-            <Button variant="outline" onClick={() => setSetupOpen((v) => !v)}>
-              <Wand2 /> Quick setup
-            </Button>
-            <Button variant="primary" onClick={() => setEditing({ kind: 'class', cls: null })}>
-              <Plus /> Add class
-            </Button>
-          </div>
-        ) : null}
-      </header>
+      <PageHeader
+        title={
+          <span className="flex items-center gap-3">
+            Classes & sections{year ? <Badge tone="outline">{year.label}</Badge> : null}
+          </span>
+        }
+        actions={
+          canManage && year && classes.length ? (
+            <>
+              <CopyForward />
+              <Button variant="outline" onClick={() => setSetupOpen((v) => !v)}>
+                <Wand2 /> Quick setup
+              </Button>
+              <Button variant="primary" onClick={() => setEditing({ kind: 'class', cls: null })}>
+                <Plus /> Add class
+              </Button>
+            </>
+          ) : null
+        }
+      >
+        {classes.length
+          ? `${classes.length} classes, ${sectionCount} sections this year.`
+          : 'The class ladder for the current academic year.'}
+      </PageHeader>
 
       {q.isLoading ? (
         <div className="flex flex-col gap-3">

@@ -1,16 +1,5 @@
 import { Link, useNavigate } from '@tanstack/react-router';
-import {
-  ArrowUpRight,
-  ChevronLeft,
-  ChevronRight,
-  GraduationCap,
-  ClipboardCheck,
-  IdCard,
-  Plus,
-  Search,
-  Upload,
-  X,
-} from 'lucide-react';
+import { ChevronLeft, ChevronRight, GraduationCap, Plus, Search, Upload, X } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import {
   STUDENT_STATUS_LABEL,
@@ -30,17 +19,16 @@ import {
   Skeleton,
   Select,
   TableScroll,
+  PageHeader,
 } from '@usms/ui';
 import { ApiError } from '../../../lib/api';
 import { useCan } from '../../../lib/bootstrap';
-import { useClassOptions, useStudents, useCorrections } from '../api';
+import { useClassOptions, useStudents } from '../api';
+import { StudentsTabs } from '../StudentsTabs';
 
 // Module routes are registered at runtime, so they aren't in the router's typed path union.
 const ADMIT: string = '/students/new';
 const IMPORT: string = '/students/import';
-const PROMOTE: string = '/students/promote';
-const ID_CARDS: string = '/students/id-cards';
-const CORRECTIONS: string = '/students/corrections';
 const SETTINGS: string = '/settings';
 const CLASSES: string = '/classes';
 const profile = (id: string): string => `/students/${id}`;
@@ -63,10 +51,6 @@ export default function StudentsPage() {
   const canManage = useCan(STUDENTS_PERMISSIONS.studentManage);
   // Link only; the import lives in the data-tools module (web modules don't import each other).
   const canImport = useCan('data-tools:import:create');
-  const canReview = useCan(STUDENTS_PERMISSIONS.correctionReview);
-  const canRequest = useCan(STUDENTS_PERMISSIONS.correctionCreate);
-  const corrections = useCorrections({ status: 'pending' }, canReview || canRequest);
-  const waiting = corrections.data?.pendingCount ?? 0;
   const navigate = useNavigate();
   const classes = useClassOptions();
   const [text, setText] = useState('');
@@ -102,65 +86,41 @@ export default function StudentsPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div className="flex flex-col gap-1">
-          <h1 className="flex items-center gap-3 text-[2rem] font-semibold">
+      <PageHeader
+        title={
+          <span className="flex items-center gap-3">
             Students
             {data?.year ? <Badge tone="outline">{data.year.label}</Badge> : null}
-          </h1>
-          <p className="text-muted">
-            {own
-              ? own.length
-                ? `Your ${own.length === 1 ? 'class' : 'classes'}: ${own.map((x) => x.label).join(', ')}.`
-                : "You don't teach a section this year."
-              : data && !filtered
-                ? `${data.total} active ${data.total === 1 ? 'student' : 'students'}.`
-                : 'The student register: search by name, admission no. or a parent’s phone.'}
-          </p>
-        </div>
-        {(canReview || canRequest) && !canManage ? (
-          <Button asChild variant="ghost">
-            <Link to={CORRECTIONS}>
-              <ClipboardCheck /> Corrections
-              {waiting ? <Badge tone="warning">{waiting}</Badge> : null}
-            </Link>
-          </Button>
-        ) : null}
-        {canManage && !noYear && !noClasses ? (
-          <div className="flex flex-wrap gap-2">
-            {canReview || canRequest ? (
-              <Button asChild variant="ghost">
-                <Link to={CORRECTIONS}>
-                  <ClipboardCheck /> Corrections
-                  {waiting ? <Badge tone="warning">{waiting}</Badge> : null}
+          </span>
+        }
+        actions={
+          canManage && !noYear && !noClasses ? (
+            <>
+              {canImport ? (
+                <Button asChild variant="outline">
+                  <Link to={IMPORT}>
+                    <Upload /> Import
+                  </Link>
+                </Button>
+              ) : null}
+              <Button asChild variant="primary">
+                <Link to={ADMIT}>
+                  <Plus /> Admit student
                 </Link>
               </Button>
-            ) : null}
-            <Button asChild variant="ghost">
-              <Link to={ID_CARDS}>
-                <IdCard /> ID cards
-              </Link>
-            </Button>
-            <Button asChild variant="ghost">
-              <Link to={PROMOTE}>
-                <ArrowUpRight /> Promote
-              </Link>
-            </Button>
-            {canImport ? (
-              <Button asChild variant="outline">
-                <Link to={IMPORT}>
-                  <Upload /> Import
-                </Link>
-              </Button>
-            ) : null}
-            <Button asChild variant="primary">
-              <Link to={ADMIT}>
-                <Plus /> Admit student
-              </Link>
-            </Button>
-          </div>
-        ) : null}
-      </header>
+            </>
+          ) : null
+        }
+      >
+        {own
+          ? own.length
+            ? `Your ${own.length === 1 ? 'class' : 'classes'}: ${own.map((x) => x.label).join(', ')}.`
+            : "You don't teach a section this year."
+          : data && !filtered
+            ? `${data.total} active ${data.total === 1 ? 'student' : 'students'}.`
+            : 'The student register: search by name, admission no. or a parent’s phone.'}
+      </PageHeader>
+      <StudentsTabs />
 
       {noYear || noClasses ? (
         <Card>
@@ -197,7 +157,7 @@ export default function StudentsPage() {
                 className={cn(inputClass, 'h-9 pl-9')}
               />
             </label>
-            <div className="grid grid-cols-3 gap-2 lg:flex">
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:flex">
               {own ? (
                 own.length > 1 ? (
                   <Select
@@ -252,7 +212,7 @@ export default function StudentsPage() {
                 aria-label="Status"
                 value={status}
                 onChange={(e) => setStatus(e.target.value as Status)}
-                className="h-9 lg:w-32"
+                className="col-span-2 h-9 sm:col-span-1 lg:w-32"
               >
                 {STUDENT_STATUSES.map((s) => (
                   <option key={s} value={s}>

@@ -30,6 +30,8 @@ import {
   Select,
   FormActions,
   TableScroll,
+  PageHeader,
+  Segmented,
 } from '@usms/ui';
 import { ApiError } from '../../../lib/api';
 import { useCan } from '../../../lib/bootstrap';
@@ -86,24 +88,23 @@ export default function SubjectsPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div className="flex max-w-2xl flex-col gap-1">
-          <h1 className="text-[2rem] font-semibold">Subjects</h1>
-          <p className="text-muted">
-            The school's subject list. Each class picks its subjects from here on the Classes page.
-          </p>
-        </div>
-        {canManage && subjects.length ? (
-          <div className="flex gap-2">
-            <Button variant="outline" onClick={() => setStarterOpen((v) => !v)}>
-              <Wand2 /> Board starter
-            </Button>
-            <Button variant="primary" onClick={() => setEditing('new')}>
-              <Plus /> Add subject
-            </Button>
-          </div>
-        ) : null}
-      </header>
+      <PageHeader
+        title="Subjects"
+        actions={
+          canManage && subjects.length ? (
+            <>
+              <Button variant="outline" onClick={() => setStarterOpen((v) => !v)}>
+                <Wand2 /> Board starter
+              </Button>
+              <Button variant="primary" onClick={() => setEditing('new')}>
+                <Plus /> Add subject
+              </Button>
+            </>
+          ) : null
+        }
+      >
+        The school's subject list. Each class picks its subjects from here on the Classes page.
+      </PageHeader>
 
       {q.isLoading || classes.isLoading ? (
         <div className="flex flex-col gap-3">
@@ -174,27 +175,15 @@ export default function SubjectsPage() {
                     className={cn(inputClass, 'h-9 pl-9')}
                   />
                 </label>
-                <div
-                  role="radiogroup"
-                  aria-label="Type"
-                  className="inline-flex self-start rounded-[var(--radius-input)] border border-border p-0.5"
-                >
-                  {(['all', ...SUBJECT_KINDS] as const).map((k) => (
-                    <button
-                      key={k}
-                      type="button"
-                      role="radio"
-                      aria-checked={kind === k}
-                      onClick={() => setKind(k)}
-                      className={cn(
-                        'h-8 rounded-[5px] px-3 text-sm transition-colors',
-                        kind === k ? 'bg-surface-3 text-text' : 'text-muted hover:text-text',
-                      )}
-                    >
-                      {k === 'all' ? 'All' : SUBJECT_KIND_LABEL[k]}
-                    </button>
-                  ))}
-                </div>
+                <Segmented
+                  label="Type"
+                  options={(['all', ...SUBJECT_KINDS] as const).map((k) => ({
+                    value: k,
+                    label: k === 'all' ? 'All' : SUBJECT_KIND_LABEL[k],
+                  }))}
+                  value={kind}
+                  onChange={setKind}
+                />
                 <p className="text-sm text-muted sm:ml-auto" aria-live="polite">
                   {rows.length} of {subjects.length}
                 </p>

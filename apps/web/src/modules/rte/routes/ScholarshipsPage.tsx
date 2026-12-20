@@ -36,6 +36,7 @@ import {
   FormActions,
   Segmented,
   TableScroll,
+  PageHeader,
 } from '@usms/ui';
 import { ApiError } from '../../../lib/api';
 import { formatDate } from '../../../lib/format';
@@ -79,31 +80,30 @@ export default function ScholarshipsPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <header className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-[2rem] font-semibold leading-tight">Scholarships</h1>
-          <p className="text-sm text-muted">
-            Scholarships your students applied for, from the application to the money. They don’t
-            change any fees.
-          </p>
-        </div>
-        {d?.canManage ? (
-          <div className="flex flex-wrap gap-2">
-            <Button variant="outline" onClick={() => setSchemes(true)}>
-              <Settings2 aria-hidden /> Schemes
-            </Button>
-            {d.year ? (
-              <Button
-                variant="primary"
-                disabled={!d.schemes.some((s) => s.active)}
-                onClick={() => setAdding(true)}
-              >
-                <Plus aria-hidden /> Add scholarship
+      <PageHeader
+        title="Scholarships"
+        actions={
+          d?.canManage ? (
+            <>
+              <Button variant="outline" onClick={() => setSchemes(true)}>
+                <Settings2 aria-hidden /> Schemes
               </Button>
-            ) : null}
-          </div>
-        ) : null}
-      </header>
+              {d.year ? (
+                <Button
+                  variant="primary"
+                  disabled={!d.schemes.some((s) => s.active)}
+                  onClick={() => setAdding(true)}
+                >
+                  <Plus aria-hidden /> Add scholarship
+                </Button>
+              ) : null}
+            </>
+          ) : null
+        }
+      >
+        Scholarships your students applied for, from the application to the money. They don’t change
+        any fees.
+      </PageHeader>
       <RteTabs />
 
       {list.isError ? (

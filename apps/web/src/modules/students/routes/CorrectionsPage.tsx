@@ -1,12 +1,12 @@
-import { Link, useNavigate, useSearch } from '@tanstack/react-router';
-import { ArrowLeft, ClipboardCheck } from 'lucide-react';
+import { useNavigate, useSearch } from '@tanstack/react-router';
+import { ClipboardCheck } from 'lucide-react';
 import { CORRECTION_STATUSES, STUDENTS_PERMISSIONS, type CorrectionStatus } from '@usms/shared';
-import { Card, EmptyState, ErrorState, Skeleton, Segmented } from '@usms/ui';
+import { Card, EmptyState, ErrorState, Skeleton, Segmented, PageHeader } from '@usms/ui';
 import { useCan } from '../../../lib/bootstrap';
 import { useCorrections } from '../api';
+import { StudentsTabs } from '../StudentsTabs';
 import { CorrectionItem } from '../corrections';
 
-const LIST: string = '/students';
 const PAGE: string = '/students/corrections';
 type Tab = CorrectionStatus | 'all';
 const TABS: Array<[Tab, string]> = [
@@ -29,20 +29,12 @@ export default function CorrectionsPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <header className="flex max-w-2xl flex-col gap-2">
-        <Link
-          to={LIST}
-          className="flex w-fit items-center gap-1.5 text-sm text-muted hover:text-text touch:min-h-11"
-        >
-          <ArrowLeft className="size-4" /> Students
-        </Link>
-        <h1 className="text-[2rem] font-semibold">Correction requests</h1>
-        <p className="text-muted">
-          {reviewer
-            ? 'Check each change against the proof, then approve or reject it. Approving updates the record.'
-            : 'Requests you have raised. The office checks them before anything changes.'}
-        </p>
-      </header>
+      <PageHeader title="Corrections">
+        {reviewer
+          ? 'Check each change against the proof, then approve or reject it. Approving updates the record.'
+          : 'Requests you have raised. The office checks them before anything changes.'}
+      </PageHeader>
+      <StudentsTabs />
 
       <Card className="overflow-hidden">
         <Segmented

@@ -1,16 +1,15 @@
-import { Link } from '@tanstack/react-router';
-import { ArrowLeft, IdCard, Printer } from 'lucide-react';
+import { IdCard, Printer } from 'lucide-react';
 import QRCode from 'qrcode';
 import { useEffect, useMemo, useState } from 'react';
 import type { IdCards } from '@usms/shared';
-import { Button, Card, EmptyState, ErrorState, Skeleton, Select } from '@usms/ui';
+import { Button, Card, EmptyState, ErrorState, Skeleton, Select, PageHeader } from '@usms/ui';
 import { ApiError } from '../../../lib/api';
 import { SchoolLogo } from '../../../lib/SchoolLogo';
 import { formatDate } from '../../../lib/format';
 import { useClassOptions, useIdCards } from '../api';
+import { StudentsTabs } from '../StudentsTabs';
 import { printPage } from '../../../lib/documents';
 
-const LIST: string = '/students';
 const initials = (name: string) =>
   name
     .split(/\s+/)
@@ -61,57 +60,51 @@ export default function IdCardsPage() {
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-3 print:hidden">
-        <Link
-          to={LIST}
-          className="flex w-fit items-center gap-1.5 text-sm text-muted hover:text-text touch:min-h-11"
+        <PageHeader
+          title="ID cards"
+          actions={
+            <div className="flex flex-wrap items-end gap-2">
+              <Select
+                aria-label="Class"
+                value={classId}
+                onChange={(e) => {
+                  setClassId(e.target.value);
+                  const c = classes.data?.data.find((x) => x.id === e.target.value);
+                  setSectionId(c?.sections.length === 1 ? c.sections[0]!.id : '');
+                }}
+                className="w-44"
+              >
+                <option value="">Choose class…</option>
+                {classes.data?.data.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.label}
+                  </option>
+                ))}
+              </Select>
+              <Select
+                aria-label="Section"
+                value={sectionId}
+                disabled={!cls}
+                onChange={(e) => setSectionId(e.target.value)}
+                className="w-28"
+              >
+                <option value="">Section…</option>
+                {cls?.sections.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.name}
+                  </option>
+                ))}
+              </Select>
+              <Button variant="primary" disabled={!q.data?.cards.length} onClick={printPage}>
+                <Printer /> Print
+              </Button>
+            </div>
+          }
         >
-          <ArrowLeft className="size-4" /> Students
-        </Link>
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div className="flex max-w-2xl flex-col gap-1">
-            <h1 className="text-[2rem] font-semibold">ID cards</h1>
-            <p className="text-muted">
-              Standard card size (85.6 × 54 mm), 10 per A4 sheet. Print on card stock, or choose
-              “Save as PDF” in the print dialog.
-            </p>
-          </div>
-          <div className="flex flex-wrap items-end gap-2">
-            <Select
-              aria-label="Class"
-              value={classId}
-              onChange={(e) => {
-                setClassId(e.target.value);
-                const c = classes.data?.data.find((x) => x.id === e.target.value);
-                setSectionId(c?.sections.length === 1 ? c.sections[0]!.id : '');
-              }}
-              className="w-44"
-            >
-              <option value="">Choose class…</option>
-              {classes.data?.data.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.label}
-                </option>
-              ))}
-            </Select>
-            <Select
-              aria-label="Section"
-              value={sectionId}
-              disabled={!cls}
-              onChange={(e) => setSectionId(e.target.value)}
-              className="w-28"
-            >
-              <option value="">Section…</option>
-              {cls?.sections.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.name}
-                </option>
-              ))}
-            </Select>
-            <Button variant="primary" disabled={!q.data?.cards.length} onClick={printPage}>
-              <Printer /> Print
-            </Button>
-          </div>
-        </div>
+          Standard card size (85.6 × 54 mm), 10 per A4 sheet. Print on card stock, or choose “Save
+          as PDF” in the print dialog.
+        </PageHeader>
+        <StudentsTabs />
         {q.data && missingPhotos ? (
           <p className="text-sm text-warning">
             {missingPhotos} {missingPhotos === 1 ? 'student has' : 'students have'} no photo yet —

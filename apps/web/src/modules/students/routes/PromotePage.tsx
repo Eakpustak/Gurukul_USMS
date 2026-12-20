@@ -1,5 +1,5 @@
 import { Link } from '@tanstack/react-router';
-import { ArrowLeft, ArrowRight, CheckCircle2, Info } from 'lucide-react';
+import { ArrowRight, CheckCircle2, Info } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import {
   PROMOTION_ACTION_LABEL,
@@ -21,11 +21,12 @@ import {
   toast,
   Select,
   TableScroll,
+  PageHeader,
 } from '@usms/ui';
 import { ApiError } from '../../../lib/api';
 import { useClassOptions, usePromote, usePromotionPreview, useYears } from '../api';
+import { StudentsTabs } from '../StudentsTabs';
 
-const LIST: string = '/students';
 const CLASSES: string = '/classes';
 const SETTINGS: string = '/settings';
 
@@ -61,21 +62,11 @@ export default function PromotePage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-3">
-        <Link
-          to={LIST}
-          className="flex w-fit items-center gap-1.5 text-sm text-muted hover:text-text touch:min-h-11"
-        >
-          <ArrowLeft className="size-4" /> Students
-        </Link>
-        <div className="flex max-w-2xl flex-col gap-1">
-          <h1 className="text-[2rem] font-semibold">Promote students</h1>
-          <p className="text-muted">
-            Move one section at a time into next year: promote, keep back, or close out students who
-            left or finished school. This year's records stay as they are.
-          </p>
-        </div>
-      </div>
+      <PageHeader title="Promote students">
+        Move one section at a time into next year: promote, keep back, or close out students who
+        left or finished school. This year's records stay as they are.
+      </PageHeader>
+      <StudentsTabs />
 
       {years.isLoading || current.isLoading ? (
         <Skeleton className="h-24 w-full" />

@@ -13,6 +13,8 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 - **Your profile is a page** (`/profile`) with theme, language, password, two-step sign-in, account deletion and sign out. Sign-in uses the whole screen on phones and starts at the top, above the keyboard.
 - **Attendance and Exams have tabs**: Day, Monthly register, Month summary, Corrections and Leave requests; Exams, Results and Grading. A number shows what waits. **Half marks** moved from the Exams page to **Grading**, with the other rules, for the same people. A date sheet opens on the first class that has papers.
 - **Fees has two rows of tabs.** Under **Fee counter**: the counter, Cashbook, Charges & reductions, Credit refunds, Online payments, Reports and Bank reconciliation. Under **Fees**: Fee structure, Installments, Concessions, Opening balances and Year end. The menu stays lit on all of them. The principal now has Fee counter in the menu, to see the day; taking money still needs the same permission.
+- **Students has tabs**: Register, Corrections (with how many wait), ID cards and Promote. Import and Admit student stay as buttons on the register.
+- **Admissions on a phone**: the seats of each class fold behind one button, so the applications come first. Certificates that aren't issued yet say so instead of showing a dash.
 - **Long lists show 25 rows at a time, 10 on a phone** (UX-020) on the fee counter and Year end, with **Show more** under them. Totals still count everyone.
 - **One page header**: Expenses, Hostel, Inventory, Payroll, Reports, Service books and Staff attendance now have the same title size and left edge as every other page. Roles are shown by name (“Gate security”), never by key.
 

@@ -27,6 +27,7 @@ import {
   FormActions,
   DateInput,
   TableScroll,
+  PageHeader,
 } from '@usms/ui';
 import { ApiError } from '../../../lib/api';
 import { formatDate } from '../../../lib/format';
@@ -62,20 +63,19 @@ export default function RteClaimsPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <header className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-[2rem] font-semibold leading-tight">RTE reimbursement</h1>
-          <p className="text-sm text-muted">
-            What the state owes the school for its RTE children each year: claims sent and money
-            received. Not fee receipts.
-          </p>
-        </div>
-        {d?.canManage && d.year ? (
-          <Button variant="primary" onClick={() => setCreating(true)}>
-            <Plus aria-hidden /> New claim
-          </Button>
-        ) : null}
-      </header>
+      <PageHeader
+        title="RTE reimbursement"
+        actions={
+          d?.canManage && d.year ? (
+            <Button variant="primary" onClick={() => setCreating(true)}>
+              <Plus aria-hidden /> New claim
+            </Button>
+          ) : null
+        }
+      >
+        What the state owes the school for its RTE children each year: claims sent and money
+        received. Not fee receipts.
+      </PageHeader>
       <RteTabs />
 
       {list.isError ? (
@@ -93,7 +93,7 @@ export default function RteClaimsPage() {
       ) : (
         <>
           <div className="flex flex-wrap items-end justify-between gap-3">
-            <dl className="grid flex-1 grid-cols-1 gap-3 sm:grid-cols-3">
+            <dl className="grid min-w-64 flex-1 grid-cols-2 gap-3 sm:grid-cols-3">
               {(
                 [
                   ['Claimed', d.totals.claimedPaise],
@@ -101,7 +101,7 @@ export default function RteClaimsPage() {
                   ['Still to come', d.totals.outstandingPaise],
                 ] as const
               ).map(([k, v]) => (
-                <Card key={k} className="p-4">
+                <Card key={k} className={cn('p-4', k === 'Still to come' && 'max-sm:col-span-2')}>
                   <dt className="text-xs text-muted">{k}</dt>
                   <dd className="mt-1 text-xl font-semibold tabular-nums">{formatPaise(v)}</dd>
                 </Card>
