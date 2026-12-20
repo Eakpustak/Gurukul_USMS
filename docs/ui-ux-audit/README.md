@@ -1,0 +1,33 @@
+# UI/UX audit and redesign
+
+Audit of the whole app on 2026-12-20 and the plan that follows from it. No screen has been changed yet.
+
+| What                                         | Count                                                    |
+| -------------------------------------------- | -------------------------------------------------------- |
+| Routes                                       | 103                                                      |
+| Inspected in a real browser                  | 101                                                      |
+| Blocked                                      | 2 (`/demo`, `/privacy/requests/$requestId`)              |
+| Pages opened (dashboard once per staff role) | 112, of which 110 loaded                                 |
+| Widths measured on each                      | 320, 360, 375, 390, 412, 430, 600, 768, 1024, 1280, 1440 |
+| Dialogs opened and closed                    | 83                                                       |
+| Routes wider than a phone screen             | 20                                                       |
+| Issues by root cause                         | 26: 10 P1, 10 P2, 6 P3                                   |
+| In progress / fixed / verified               | 0 / 0 / 0                                                |
+
+- [route-inventory.md](route-inventory.md): every route and what was found
+- [issue-register.md](issue-register.md): each problem, its cause and when it counts as done
+- [modules/](modules/): the same, module by module
+- [desktop-audit.md](desktop-audit.md), [mobile-audit.md](mobile-audit.md), [android-audit.md](android-audit.md), [accessibility-audit.md](accessibility-audit.md)
+- [design-system.md](design-system.md), [design-decisions.md](design-decisions.md)
+- [implementation-roadmap.md](implementation-roadmap.md), [verification-report.md](verification-report.md)
+
+Statuses: NOT_INSPECTED, DISCOVERED, TRIAGED, APPROVED, IN_PROGRESS, BLOCKED, FIXED, VERIFIED. VERIFIED needs a new measured run.
+
+## Measuring again
+
+```
+pnpm exec tsx tools/ui-audit/serve.ts <state-dir>                        # demo school on :5327, stays up
+AXE_PATH=<axe.min.js> pnpm exec tsx tools/ui-audit/crawl.ts <state-dir>  # another terminal
+```
+
+It uses the manual's made-up school in its own `ui_audit` schema of the TEST database, never the development one. `axe-core` is not a project dependency: install it anywhere and point `AXE_PATH` at its `axe.min.js`.

@@ -1,0 +1,22 @@
+# Roadmap
+
+Each row is one or more pull requests with tests, docs and a new measured run.
+
+| Step  | Work                                                                                                                                                                                                         | Issues                       | Done when                                      |
+| ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------- | ---------------------------------------------- |
+| M1–M5 | Audit, register, direction, roadmap                                                                                                                                                                          | –                            | Written; waiting for approval                  |
+| M6a   | Quick phone repairs                                                                                                                                                                                          | 001, 002, 003, 008, 012, 019 | No route overflows at 320–430; focus returns   |
+| M6b   | Menu groups, bottom bar, top bar, profile page, page header                                                                                                                                                  | 005, 006, 010, 014, 017, 021 | Each role checked on phone and desktop         |
+| M7    | Dashboards by role, counter                                                                                                                                                                                  | 007                          | #65 ticked off                                 |
+| M8    | Buttons, fields, select, tabs, tables, dialogs                                                                                                                                                               | 009, 011, 013, 015, 018, 026 | Parts tested in `packages/ui`, all themes pass |
+| M9    | Modules, in order: attendance and exams; fees; students and admissions; diary, homework, library, timetable; campus; people and payroll; notices, reports, settings, privacy; public pages; platform console | 004, 020, 023, 024           | Each module page re-inspected with data        |
+| M10   | Movement                                                                                                                                                                                                     | 016                          | Reduced motion checked                         |
+| M11   | Phone pass in portrait and landscape                                                                                                                                                                         | leftovers                    | Crawl clean                                    |
+| M12   | Accessibility and first load                                                                                                                                                                                 | 022                          | axe clean; load measured                       |
+| M13   | Every route again                                                                                                                                                                                            | all                          | Inventory renewed                              |
+| M14   | Android on a real phone                                                                                                                                                                                      | android-audit.md             | Checked by hand by someone with a phone        |
+| M15   | Close issues, user manual pictures                                                                                                                                                                           | –                            | Register matches GitHub                        |
+
+UX-025 is an API matter and is handled on its own.
+
+**Risk:** 52 files use raw tables and 78 raw selects. They move over module by module in M9, not in one sweep.
