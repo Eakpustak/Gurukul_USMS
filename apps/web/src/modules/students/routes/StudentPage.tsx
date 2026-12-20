@@ -1,6 +1,5 @@
 import { Link, useParams } from '@tanstack/react-router';
 import {
-  ArrowLeft,
   ArrowRightLeft,
   Camera,
   Download,
@@ -55,6 +54,7 @@ import {
 } from '@usms/ui';
 import { StudentPanels } from '../../../app/StudentPanels';
 import { ApiError } from '../../../lib/api';
+import { BackLink } from '../../../lib/BackLink';
 import { useCan } from '../../../lib/bootstrap';
 import { formatDate } from '../../../lib/format';
 import { formatSize, resizePhoto, toBase64 } from '../files';
@@ -148,12 +148,7 @@ export default function StudentPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <Link
-        to={LIST}
-        className="flex w-fit items-center gap-1.5 text-sm text-muted hover:text-text touch:min-h-11"
-      >
-        <ArrowLeft className="size-4" /> Students
-      </Link>
+      <BackLink to={LIST}>Students</BackLink>
 
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div className="flex items-center gap-4">
@@ -250,7 +245,9 @@ export default function StudentPage() {
                       {p.classLabel}-{p.sectionName}
                       {p.rollNo ? <span className="text-muted">, roll {p.rollNo}</span> : null}
                     </span>
-                    <Badge tone={p.status === 'active' ? 'success' : 'outline'}>{p.status}</Badge>
+                    <Badge tone={p.status === 'active' ? 'success' : 'outline'}>
+                      <span className="inline-block first-letter:uppercase">{p.status}</span>
+                    </Badge>
                   </li>
                 ))}
               </ul>
@@ -524,12 +521,18 @@ function GuardianItem({
         ) : null}
       </div>
       <div className="flex flex-col gap-1 text-sm">
-        <a href={`tel:+91${g.phone}`} className="flex w-fit items-center gap-2 hover:underline">
+        <a
+          href={`tel:+91${g.phone}`}
+          className="flex w-fit items-center gap-2 hover:underline touch:min-h-11"
+        >
           <Phone className="size-3.5 text-muted" aria-hidden />{' '}
           <span className="tabular">{formatPhone(g.phone)}</span>
         </a>
         {g.email ? (
-          <a href={`mailto:${g.email}`} className="flex w-fit items-center gap-2 hover:underline">
+          <a
+            href={`mailto:${g.email}`}
+            className="flex w-fit items-center gap-2 hover:underline touch:min-h-11"
+          >
             <Mail className="size-3.5 text-muted" aria-hidden /> {g.email}
           </a>
         ) : null}

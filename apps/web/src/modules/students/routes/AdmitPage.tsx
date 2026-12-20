@@ -1,5 +1,5 @@
-import { Link, useNavigate } from '@tanstack/react-router';
-import { ArrowLeft, Check, Link2, Plus, Trash2, UserRound } from 'lucide-react';
+import { useNavigate } from '@tanstack/react-router';
+import { Check, Link2, Plus, Trash2, UserRound } from 'lucide-react';
 import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import {
   AdmissionSchema,
@@ -14,8 +14,20 @@ import {
   type Admission,
   type Relation,
 } from '@usms/shared';
-import { Badge, Button, Card, cn, Field, Input, toast, Select, DateInput } from '@usms/ui';
+import {
+  Badge,
+  Button,
+  Card,
+  cn,
+  Field,
+  Input,
+  toast,
+  Select,
+  DateInput,
+  PageHeader,
+} from '@usms/ui';
 import { ApiError } from '../../../lib/api';
+import { BackLink } from '../../../lib/BackLink';
 import { useAdmit, useClassOptions, useGuardianLookup, useNextAdmissionNo } from '../api';
 
 const LIST: string = '/students';
@@ -172,15 +184,7 @@ export default function AdmitPage() {
 
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
-      <div className="flex flex-col gap-3">
-        <Link
-          to={LIST}
-          className="flex w-fit items-center gap-1.5 text-sm text-muted hover:text-text touch:min-h-11"
-        >
-          <ArrowLeft className="size-4" /> Students
-        </Link>
-        <h1 className="text-[2rem] font-semibold">Admit a student</h1>
-      </div>
+      <PageHeader back={<BackLink to={LIST}>Students</BackLink>} title="Admit a student" />
 
       <ol className="grid grid-cols-3 gap-2" aria-label="Steps">
         {STEPS.map((label, i) => (

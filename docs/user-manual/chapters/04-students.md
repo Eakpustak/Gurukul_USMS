@@ -36,7 +36,7 @@ Add a note with any move, for example the interview time; it shows with the stag
 
 ### Seats, tests and form fees
 
-The **Seats** card at the top shows, for each class, how many seats are offered and how many are left, how many are waitlisted and how many are still in progress. Click a class to see only its applications.
+The **Seats** card at the top (on a phone, tap **Show … classes**) shows, for each class, how many seats are offered and how many are left, how many are waitlisted and how many are still in progress. Click a class to see only its applications.
 
 The principal clicks **Set seats, tests and fees** to enter the seats for each class (leave it blank for no limit), to turn **Test / interview** on for the classes that test or interview their applicants, and to set the **form fee** in rupees (leave it blank for none). Classes without a test go straight from Applied to an offer or the waitlist.
 

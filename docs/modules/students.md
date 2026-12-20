@@ -27,6 +27,8 @@ The student register: who is in the school, their parents and guardians, and whi
 
 ## 4. Screens
 
+Tabs under the header (`StudentsTabs`): Register, Corrections (with the number waiting), ID cards, Promote, each only for people who may open it. Admitting, importing and one student's profile are pages under the register, with a way back.
+
 | Screen                                | Role(s)                                  | Notes                                                                                                                                        |
 | ------------------------------------- | ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
 | Students (`/students`)                | Read: Principal, Admin Staff, Accountant | Search (name / adm. no. / parent phone), class → section → status filters, 25 per page. Empty states send you to Settings/Classes if needed. |

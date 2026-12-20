@@ -1,6 +1,6 @@
 import { Link } from '@tanstack/react-router';
 import { Armchair, Copy, Globe, GraduationCap, Plus, Search, UserPlus } from 'lucide-react';
-import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useState, type FormEvent, useId } from 'react';
 import {
   ADMISSIONS_PERMISSIONS,
   FEES_PERMISSIONS,
@@ -44,6 +44,7 @@ import {
   FormActions,
   Segmented,
   TableScroll,
+  PageHeader,
 } from '@usms/ui';
 import { ApiError } from '../../../lib/api';
 import { useCan, useModuleEnabled } from '../../../lib/bootstrap';
@@ -135,19 +136,18 @@ export default function AdmissionsPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <header className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-[2rem] font-semibold leading-tight">Admissions</h1>
-          <p className="text-sm text-muted">
-            Enquiries and applications for a year, from the first call to an offer.
-          </p>
-        </div>
-        {canWrite && year?.classes.length ? (
-          <Button variant="primary" onClick={() => setAdding(true)}>
-            <Plus aria-hidden /> New enquiry
-          </Button>
-        ) : null}
-      </header>
+      <PageHeader
+        title="Admissions"
+        actions={
+          canWrite && year?.classes.length ? (
+            <Button variant="primary" onClick={() => setAdding(true)}>
+              <Plus aria-hidden /> New enquiry
+            </Button>
+          ) : null
+        }
+      >
+        Enquiries and applications for a year, from the first call to an offer.
+      </PageHeader>
 
       {!opts.data ? (
         <Skeleton className="h-64" />
@@ -981,6 +981,9 @@ function SeatsCard({
 }) {
   const seats = useSeats(yearId);
   const [editing, setEditing] = useState(false);
+  // On phones a card per class would push the applications far down, so they open on a tap.
+  const [open, setOpen] = useState(false);
+  const table = useId();
   if (seats.isError)
     return <ErrorState detail={seats.error.message} onRetry={() => void seats.refetch()} />;
   if (!seats.data) return <Skeleton className="h-28" />;
@@ -988,15 +991,27 @@ function SeatsCard({
   if (!s.classes.length) return null;
   return (
     <Card className="overflow-hidden p-0">
-      <div className="flex items-center justify-between gap-3 px-4 pt-3">
+      <div className="flex flex-wrap items-center justify-between gap-x-3 px-4 pt-3 max-sm:pb-3">
         <h2 className="text-sm font-medium">Seats</h2>
+        <Button
+          variant="ghost"
+          size="sm"
+          className={cn('sm:hidden', !s.canManage && 'ml-auto')}
+          aria-expanded={open}
+          aria-controls={table}
+          onClick={() => setOpen((v) => !v)}
+        >
+          {open
+            ? 'Hide'
+            : `Show ${s.classes.length} ${s.classes.length === 1 ? 'class' : 'classes'}`}
+        </Button>
         {s.canManage ? (
           <Button variant="outline" size="sm" onClick={() => setEditing(true)}>
             Set seats, tests and fees
           </Button>
         ) : null}
       </div>
-      <TableScroll>
+      <TableScroll id={table} className={cn(!open && 'max-sm:hidden')}>
         <table className="table-cards w-full min-w-[560px] text-sm">
           <thead className="text-left text-xs text-muted">
             <tr>

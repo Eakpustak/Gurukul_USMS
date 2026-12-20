@@ -37,6 +37,7 @@ import {
   DateInput,
   Segmented,
   TableScroll,
+  PageHeader,
 } from '@usms/ui';
 import { ApiError } from '../../../lib/api';
 import { formatDate, formatIst, timeAgo } from '../../../lib/format';
@@ -106,19 +107,19 @@ export default function CertificatesPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <header className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-[2rem] font-semibold leading-tight">Certificates</h1>
-          <p className="text-sm text-muted">
-            Bonafide and Character certificates from the student’s record, issued by the principal.
-          </p>
-        </div>
-        {list.data?.canRequest ? (
-          <Button variant="primary" onClick={() => setAdding(true)}>
-            <Plus aria-hidden /> New certificate
-          </Button>
-        ) : null}
-      </header>
+      <PageHeader
+        title="Certificates"
+        actions={
+          list.data?.canRequest ? (
+            <Button variant="primary" onClick={() => setAdding(true)}>
+              <Plus aria-hidden /> New certificate
+            </Button>
+          ) : null
+        }
+      >
+        Bonafide, character, transfer and fee certificates from the student’s record, issued by the
+        principal.
+      </PageHeader>
 
       <div className="flex flex-wrap items-end gap-3">
         <Field label="Type">
@@ -196,7 +197,16 @@ export default function CertificatesPage() {
               <tbody className="divide-y divide-border">
                 {list.data.data.map((c) => (
                   <tr key={c.id} className="hover:bg-surface-2/50">
-                    <td className="px-4 py-2.5 font-mono text-xs">{c.number ?? '—'}</td>
+                    <td className="px-4 py-2.5 font-mono text-xs">
+                      {c.number ?? (
+                        <>
+                          <span className="font-sans text-muted sm:hidden">
+                            No number until issued
+                          </span>
+                          <span className="max-sm:hidden">—</span>
+                        </>
+                      )}
+                    </td>
                     <td data-label="Type" className="px-3 py-2.5">
                       {CERTIFICATE_TYPE_LABEL[c.type]}
                     </td>

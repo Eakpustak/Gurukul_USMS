@@ -25,6 +25,7 @@ import {
   FormActions,
   Segmented,
   TableScroll,
+  PageHeader,
 } from '@usms/ui';
 import { ApiError } from '../../../lib/api';
 import { formatDate } from '../../../lib/format';
@@ -83,31 +84,30 @@ export default function RtePage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <header className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-[2rem] font-semibold leading-tight">RTE students</h1>
-          <p className="text-sm text-muted">
-            Students on free seats under the RTE Act, and their RTE concession each year.
-          </p>
-        </div>
-        {d?.canManage ? (
-          <div className="flex flex-wrap gap-2">
-            {d.feesOn && !ended ? (
-              <Button
-                variant="outline"
-                loading={acts.apply.isPending}
-                disabled={!d.settings.headIds.length || !d.year}
-                onClick={apply}
-              >
-                <Sparkles aria-hidden /> Apply RTE concession
+      <PageHeader
+        title="RTE students"
+        actions={
+          d?.canManage ? (
+            <>
+              {d.feesOn && !ended ? (
+                <Button
+                  variant="outline"
+                  loading={acts.apply.isPending}
+                  disabled={!d.settings.headIds.length || !d.year}
+                  onClick={apply}
+                >
+                  <Sparkles aria-hidden /> Apply RTE concession
+                </Button>
+              ) : null}
+              <Button variant="primary" onClick={() => setMarking(true)}>
+                <Plus aria-hidden /> Mark as RTE
               </Button>
-            ) : null}
-            <Button variant="primary" onClick={() => setMarking(true)}>
-              <Plus aria-hidden /> Mark as RTE
-            </Button>
-          </div>
-        ) : null}
-      </header>
+            </>
+          ) : null
+        }
+      >
+        Students on free seats under the RTE Act, and their RTE concession each year.
+      </PageHeader>
       <RteTabs />
 
       {d?.feesOn ? <CoveredHeads list={d} onEdit={() => setEditing(true)} /> : null}

@@ -96,6 +96,17 @@ The demo school was closed that day (a Sunday) and had no leave or correction wa
 
 Charges, refunds, online payments, opening balances and bank statements had no rows in the demo school. No payment, refund or carry-forward was made in this check.
 
+## Students and admissions (M9, third group, 2026-12-20)
+
+| Check                                                                                           | Result                                                          |
+| ----------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| 13 pages (students, admissions, certificates, RTE, classes, subjects) at 11 widths, both themes | No sideways overflow, axe finds nothing, no control under 44 px |
+| Admissions on a phone                                                                           | 3.6 screens from 4.8; the seats open and close with one button  |
+| Tabs: office, principal, class teacher                                                          | Each sees only their pages                                      |
+| Types, lint, boundaries, web tests                                                              | Pass: 113                                                       |
+
+No student was admitted, promoted or changed in this check, and no correction was waiting in the demo school.
+
 ## Not done
 
 - Android phone or emulator, screen reader, landscape, Safari and Firefox.
