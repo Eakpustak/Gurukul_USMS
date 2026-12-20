@@ -21,6 +21,7 @@ import {
   Select,
   DateInput,
   FormActions,
+  TableScroll,
 } from '@usms/ui';
 import { ApiError } from '../../../lib/api';
 import { useCan } from '../../../lib/bootstrap';
@@ -178,7 +179,7 @@ export default function StaffListPage() {
           )
         ) : (
           <>
-            <div className={cn('overflow-x-auto', list.isFetching && 'opacity-70')}>
+            <TableScroll className={(list.isFetching && 'opacity-70') || undefined}>
               <table className="w-full text-left text-sm">
                 <caption className="sr-only">Staff</caption>
                 <thead>
@@ -241,7 +242,7 @@ export default function StaffListPage() {
                   ))}
                 </tbody>
               </table>
-            </div>
+            </TableScroll>
             <div className="flex items-center justify-between border-t border-border px-4 py-2.5 text-sm text-muted">
               <span className="tabular">
                 {(d.page - 1) * d.pageSize + 1}–{to} of {d.total}

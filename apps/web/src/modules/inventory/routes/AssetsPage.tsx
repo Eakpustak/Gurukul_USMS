@@ -25,6 +25,7 @@ import {
   PageHeader,
   Select,
   DateInput,
+  TableScroll,
 } from '@usms/ui';
 import { formatDate } from '../../../lib/format';
 import { useAssets, useInventoryActions } from '../api';
@@ -103,111 +104,113 @@ export default function AssetsPage() {
             : null}
         </EmptyState>
       ) : (
-        <Card className="overflow-x-auto p-0">
-          <table className="w-full text-sm">
-            <thead className="text-left text-muted">
-              <tr className="border-b border-border">
-                <th className="px-4 py-2 font-medium">Tag</th>
-                <th className="px-4 py-2 font-medium">Asset</th>
-                <th className="px-4 py-2 font-medium">Where · who</th>
-                <th className="px-4 py-2 font-medium">Condition</th>
-                <th className="px-4 py-2" />
-              </tr>
-            </thead>
-            <tbody>
-              {d.data.map((x) => (
-                <tr key={x.id} className="border-b border-border/70 align-top last:border-0">
-                  <td className="px-4 py-2 font-mono">{x.tag}</td>
-                  <td className="px-4 py-2">
-                    <div className="font-medium">{x.name}</div>
-                    <div className="text-xs text-muted">
-                      {[
-                        x.category,
-                        x.pricePaise !== null ? formatPaise(x.pricePaise) : null,
-                        x.purchasedOn ? `bought ${formatDate(x.purchasedOn)}` : null,
-                      ]
-                        .filter(Boolean)
-                        .join(' · ')}
-                    </div>
-                    {x.status !== 'in_use' ? (
-                      <div className="mt-1 flex flex-wrap items-center gap-2 text-xs">
-                        <Badge tone={x.status === 'disposed' ? 'neutral' : 'warning'}>
-                          {INVENTORY_ASSET_STATUS_LABEL[x.status]}
-                        </Badge>
-                        <span className="text-muted">
-                          {x.disposeReason}
-                          {x.disposedOn ? ` · ${formatDate(x.disposedOn)}` : ''}
-                        </span>
-                      </div>
-                    ) : x.decisionNote ? (
-                      <div className="mt-1 text-xs text-muted">
-                        Disposal refused: {x.decisionNote}
-                      </div>
-                    ) : null}
-                  </td>
-                  <td className="px-4 py-2">
-                    <div>{x.location ?? '—'}</div>
-                    <div className="text-xs text-muted">{x.custodian?.name ?? ''}</div>
-                  </td>
-                  <td className="px-4 py-2">
-                    <Badge
-                      tone={
-                        x.condition === 'broken' || x.condition === 'poor' ? 'warning' : 'outline'
-                      }
-                    >
-                      {INVENTORY_CONDITION_LABEL[x.condition]}
-                    </Badge>
-                  </td>
-                  <td className="px-4 py-2">
-                    <div className="flex justify-end gap-1">
-                      {x.status === 'in_use' && d.canManage ? (
-                        <>
-                          <Button
-                            size="sm"
-                            variant="ghost"
-                            aria-label={`Change ${x.tag}`}
-                            onClick={() => setDialog({ kind: 'edit', asset: x })}
-                          >
-                            <Pencil aria-hidden />
-                          </Button>
-                          <Button
-                            size="sm"
-                            variant="ghost"
-                            aria-label={`Dispose of ${x.tag}`}
-                            onClick={() => setDialog({ kind: 'dispose', asset: x })}
-                          >
-                            <Trash2 aria-hidden />
-                          </Button>
-                        </>
-                      ) : null}
-                      {x.status === 'disposal_pending' && d.canApprove ? (
-                        <>
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            onClick={() =>
-                              setDialog({ kind: 'decide', asset: x, decision: 'reject' })
-                            }
-                          >
-                            <X aria-hidden /> Keep
-                          </Button>
-                          <Button
-                            size="sm"
-                            variant="primary"
-                            onClick={() =>
-                              setDialog({ kind: 'decide', asset: x, decision: 'approve' })
-                            }
-                          >
-                            <Check aria-hidden /> Dispose
-                          </Button>
-                        </>
-                      ) : null}
-                    </div>
-                  </td>
+        <Card className="overflow-hidden p-0">
+          <TableScroll>
+            <table className="table-cards w-full text-sm">
+              <thead className="text-left text-muted">
+                <tr className="border-b border-border">
+                  <th className="px-4 py-2 font-medium">Tag</th>
+                  <th className="px-4 py-2 font-medium">Asset</th>
+                  <th className="px-4 py-2 font-medium">Where · who</th>
+                  <th className="px-4 py-2 font-medium">Condition</th>
+                  <th className="px-4 py-2" />
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {d.data.map((x) => (
+                  <tr key={x.id} className="border-b border-border/70 align-top last:border-0">
+                    <td className="px-4 py-2 font-mono">{x.tag}</td>
+                    <td data-label="Asset" className="px-4 py-2">
+                      <div className="font-medium">{x.name}</div>
+                      <div className="text-xs text-muted">
+                        {[
+                          x.category,
+                          x.pricePaise !== null ? formatPaise(x.pricePaise) : null,
+                          x.purchasedOn ? `bought ${formatDate(x.purchasedOn)}` : null,
+                        ]
+                          .filter(Boolean)
+                          .join(' · ')}
+                      </div>
+                      {x.status !== 'in_use' ? (
+                        <div className="mt-1 flex flex-wrap items-center gap-2 text-xs">
+                          <Badge tone={x.status === 'disposed' ? 'neutral' : 'warning'}>
+                            {INVENTORY_ASSET_STATUS_LABEL[x.status]}
+                          </Badge>
+                          <span className="text-muted">
+                            {x.disposeReason}
+                            {x.disposedOn ? ` · ${formatDate(x.disposedOn)}` : ''}
+                          </span>
+                        </div>
+                      ) : x.decisionNote ? (
+                        <div className="mt-1 text-xs text-muted">
+                          Disposal refused: {x.decisionNote}
+                        </div>
+                      ) : null}
+                    </td>
+                    <td data-label="Where · who" className="px-4 py-2">
+                      <div>{x.location ?? '—'}</div>
+                      <div className="text-xs text-muted">{x.custodian?.name ?? ''}</div>
+                    </td>
+                    <td data-label="Condition" className="px-4 py-2">
+                      <Badge
+                        tone={
+                          x.condition === 'broken' || x.condition === 'poor' ? 'warning' : 'outline'
+                        }
+                      >
+                        {INVENTORY_CONDITION_LABEL[x.condition]}
+                      </Badge>
+                    </td>
+                    <td className="px-4 py-2">
+                      <div className="flex justify-end gap-1">
+                        {x.status === 'in_use' && d.canManage ? (
+                          <>
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              aria-label={`Change ${x.tag}`}
+                              onClick={() => setDialog({ kind: 'edit', asset: x })}
+                            >
+                              <Pencil aria-hidden />
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              aria-label={`Dispose of ${x.tag}`}
+                              onClick={() => setDialog({ kind: 'dispose', asset: x })}
+                            >
+                              <Trash2 aria-hidden />
+                            </Button>
+                          </>
+                        ) : null}
+                        {x.status === 'disposal_pending' && d.canApprove ? (
+                          <>
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() =>
+                                setDialog({ kind: 'decide', asset: x, decision: 'reject' })
+                              }
+                            >
+                              <X aria-hidden /> Keep
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant="primary"
+                              onClick={() =>
+                                setDialog({ kind: 'decide', asset: x, decision: 'approve' })
+                              }
+                            >
+                              <Check aria-hidden /> Dispose
+                            </Button>
+                          </>
+                        ) : null}
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </TableScroll>
         </Card>
       )}
       {dialog?.kind === 'edit' ? (

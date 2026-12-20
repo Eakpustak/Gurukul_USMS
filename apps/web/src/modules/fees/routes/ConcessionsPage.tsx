@@ -34,6 +34,7 @@ import {
   toast,
   Select,
   FormActions,
+  Segmented,
 } from '@usms/ui';
 import { ApiError } from '../../../lib/api';
 import { useAuth } from '../../../lib/auth';
@@ -163,26 +164,16 @@ export default function ConcessionsPage() {
         <>
           <RulesCard list={l} />
 
-          <div role="tablist" aria-label="Concession status" className="flex flex-wrap gap-1.5">
-            {CONCESSION_STATUSES.map((s) => (
-              <button
-                key={s}
-                role="tab"
-                type="button"
-                aria-selected={status === s}
-                onClick={() => setStatus(s)}
-                className={cn(
-                  'inline-flex h-9 items-center gap-2 rounded-full border touch:min-h-11 px-3.5 text-sm transition-colors',
-                  status === s
-                    ? 'border-accent bg-accent/10 font-medium'
-                    : 'border-border text-muted hover:text-text',
-                )}
-              >
-                {STATUS_LABEL[s]}
-                <span className="tabular text-xs">{l.counts[s] ?? 0}</span>
-              </button>
-            ))}
-          </div>
+          <Segmented
+            label="Concession status"
+            options={CONCESSION_STATUSES.map((s) => ({
+              value: s,
+              label: STATUS_LABEL[s],
+              count: l.counts[s] ?? 0,
+            }))}
+            value={status}
+            onChange={setStatus}
+          />
 
           {l.data.length === 0 ? (
             <Card>

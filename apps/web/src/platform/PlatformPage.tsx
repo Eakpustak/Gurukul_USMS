@@ -46,6 +46,7 @@ import {
   useTheme,
   cn,
   toast,
+  TableScroll,
 } from '@usms/ui';
 import { ApiError } from '../lib/api';
 import { AppVersionCard } from './AppVersionCard';
@@ -492,148 +493,150 @@ function Schools() {
           </EmptyState>
         </Card>
       ) : (
-        <Card className="overflow-x-auto p-0">
-          <table className="w-full min-w-[760px] text-sm">
-            <thead className="border-b border-border text-left text-xs uppercase tracking-wide text-muted">
-              <tr>
-                <th className="px-4 py-2.5 font-medium">School</th>
-                <th className="px-3 py-2.5 font-medium">Status</th>
-                <th className="px-3 py-2.5 font-medium">Setup</th>
-                <th className="px-3 py-2.5 text-right font-medium">Students</th>
-                <th className="px-3 py-2.5 text-right font-medium">Staff</th>
-                <th className="px-3 py-2.5 text-right font-medium">Logins</th>
-                <th className="px-3 py-2.5 text-right font-medium">Modules on</th>
-                <th className="px-3 py-2.5 font-medium">Plan</th>
-                <th className="px-3 py-2.5 font-medium">Last sign-in</th>
-                <th className="px-4 py-2.5">
-                  <span className="sr-only">Actions</span>
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {q.data.data.map((s) => (
-                <tr key={s.id} className="border-b border-border last:border-0">
-                  <td className="px-4 py-3">
-                    <p className="font-medium">{s.name}</p>
-                    <p className="font-mono text-xs text-muted">{address(s.slug)}</p>
-                  </td>
-                  <td className="px-3 py-3">
-                    {s.deleteAfter ? (
-                      <Badge tone="danger">Deleting {date.format(new Date(s.deleteAfter))}</Badge>
-                    ) : (
-                      <Badge tone={s.status === 'active' ? 'success' : 'danger'}>
-                        {s.status === 'active' ? 'Active' : 'Suspended'}
-                      </Badge>
-                    )}
-                  </td>
-                  <td className="px-3 py-3">
-                    <SetupProgress done={s.setup.done} total={s.setup.total} />
-                  </td>
-                  <td className="px-3 py-3 text-right tabular-nums">{s.students}</td>
-                  <td className="px-3 py-3 text-right tabular-nums">{s.staff}</td>
-                  <td className="px-3 py-3 text-right tabular-nums">{s.logins}</td>
-                  <td className="px-3 py-3 text-right tabular-nums">{s.modulesOn}</td>
-                  <td className="px-3 py-3">
-                    {s.plan ? (
-                      <>
-                        <p>{s.plan.packageName}</p>
-                        <p className="text-xs text-muted tabular-nums">
-                          {formatPaise(s.plan.perStudentPaise)} / student
-                        </p>
-                      </>
-                    ) : (
-                      <span className="text-muted">None</span>
-                    )}
-                  </td>
-                  <td className="px-3 py-3 text-muted">
-                    {s.lastSignInAt ? dateTime.format(new Date(s.lastSignInAt)) : 'Never'}
-                  </td>
-                  <td className="px-3 py-3">
-                    <div className="flex items-center justify-end gap-1">
+        <Card className="overflow-hidden p-0">
+          <TableScroll>
+            <table className="w-full min-w-[760px] text-sm">
+              <thead className="border-b border-border text-left text-xs uppercase tracking-wide text-muted">
+                <tr>
+                  <th className="px-4 py-2.5 font-medium">School</th>
+                  <th className="px-3 py-2.5 font-medium">Status</th>
+                  <th className="px-3 py-2.5 font-medium">Setup</th>
+                  <th className="px-3 py-2.5 text-right font-medium">Students</th>
+                  <th className="px-3 py-2.5 text-right font-medium">Staff</th>
+                  <th className="px-3 py-2.5 text-right font-medium">Logins</th>
+                  <th className="px-3 py-2.5 text-right font-medium">Modules on</th>
+                  <th className="px-3 py-2.5 font-medium">Plan</th>
+                  <th className="px-3 py-2.5 font-medium">Last sign-in</th>
+                  <th className="px-4 py-2.5">
+                    <span className="sr-only">Actions</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {q.data.data.map((s) => (
+                  <tr key={s.id} className="border-b border-border last:border-0">
+                    <td className="px-4 py-3">
+                      <p className="font-medium">{s.name}</p>
+                      <p className="font-mono text-xs text-muted">{address(s.slug)}</p>
+                    </td>
+                    <td className="px-3 py-3">
                       {s.deleteAfter ? (
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          loading={restore.isPending && restore.variables === s.id}
-                          onClick={() =>
-                            restore.mutate(s.id, {
-                              onSuccess: () => toast.success(`${s.name} is restored`),
-                              onError: (e) => toast.error(problem(e).message),
-                            })
+                        <Badge tone="danger">Deleting {date.format(new Date(s.deleteAfter))}</Badge>
+                      ) : (
+                        <Badge tone={s.status === 'active' ? 'success' : 'danger'}>
+                          {s.status === 'active' ? 'Active' : 'Suspended'}
+                        </Badge>
+                      )}
+                    </td>
+                    <td className="px-3 py-3">
+                      <SetupProgress done={s.setup.done} total={s.setup.total} />
+                    </td>
+                    <td className="px-3 py-3 text-right tabular-nums">{s.students}</td>
+                    <td className="px-3 py-3 text-right tabular-nums">{s.staff}</td>
+                    <td className="px-3 py-3 text-right tabular-nums">{s.logins}</td>
+                    <td className="px-3 py-3 text-right tabular-nums">{s.modulesOn}</td>
+                    <td className="px-3 py-3">
+                      {s.plan ? (
+                        <>
+                          <p>{s.plan.packageName}</p>
+                          <p className="text-xs text-muted tabular-nums">
+                            {formatPaise(s.plan.perStudentPaise)} / student
+                          </p>
+                        </>
+                      ) : (
+                        <span className="text-muted">None</span>
+                      )}
+                    </td>
+                    <td className="px-3 py-3 text-muted">
+                      {s.lastSignInAt ? dateTime.format(new Date(s.lastSignInAt)) : 'Never'}
+                    </td>
+                    <td className="px-3 py-3">
+                      <div className="flex items-center justify-end gap-1">
+                        {s.deleteAfter ? (
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            loading={restore.isPending && restore.variables === s.id}
+                            onClick={() =>
+                              restore.mutate(s.id, {
+                                onSuccess: () => toast.success(`${s.name} is restored`),
+                                onError: (e) => toast.error(problem(e).message),
+                              })
+                            }
+                          >
+                            Restore
+                          </Button>
+                        ) : null}
+                        <Menu
+                          trigger={
+                            <Button
+                              variant="ghost"
+                              size="icon-sm"
+                              aria-label={`Manage ${s.name}`}
+                              loading={update.isPending && update.variables?.id === s.id}
+                            >
+                              <MoreHorizontal aria-hidden />
+                            </Button>
                           }
                         >
-                          Restore
-                        </Button>
-                      ) : null}
-                      <Menu
-                        trigger={
-                          <Button
-                            variant="ghost"
-                            size="icon-sm"
-                            aria-label={`Manage ${s.name}`}
-                            loading={update.isPending && update.variables?.id === s.id}
-                          >
-                            <MoreHorizontal aria-hidden />
-                          </Button>
-                        }
-                      >
-                        <MenuItem icon={<Pencil />} onSelect={() => setRenaming(s)}>
-                          Rename
-                        </MenuItem>
-                        <MenuItem icon={<Plug />} onSelect={() => setServicesOf(s)}>
-                          Services
-                        </MenuItem>
-                        <MenuItem icon={<Languages />} onSelect={() => setLanguagesOf(s)}>
-                          Parent app languages
-                        </MenuItem>
-                        <MenuItem icon={<Palette />} onSelect={() => setColoursFor(s)}>
-                          Colours and light mode
-                        </MenuItem>
-                        <MenuItem icon={<IndianRupee />} onSelect={() => setPlanOf(s)}>
-                          Billing plan
-                        </MenuItem>
-                        {s.deleteAfter ? null : (
-                          <>
-                            <MenuItem icon={<KeyRound />} onSelect={() => setResetting(s)}>
-                              New Super Admin password
-                            </MenuItem>
-                            <MenuSeparator />
-                            {s.status === 'active' ? (
-                              <MenuItem icon={<Pause />} onSelect={() => setPausing(s)}>
-                                Suspend
+                          <MenuItem icon={<Pencil />} onSelect={() => setRenaming(s)}>
+                            Rename
+                          </MenuItem>
+                          <MenuItem icon={<Plug />} onSelect={() => setServicesOf(s)}>
+                            Services
+                          </MenuItem>
+                          <MenuItem icon={<Languages />} onSelect={() => setLanguagesOf(s)}>
+                            Parent app languages
+                          </MenuItem>
+                          <MenuItem icon={<Palette />} onSelect={() => setColoursFor(s)}>
+                            Colours and light mode
+                          </MenuItem>
+                          <MenuItem icon={<IndianRupee />} onSelect={() => setPlanOf(s)}>
+                            Billing plan
+                          </MenuItem>
+                          {s.deleteAfter ? null : (
+                            <>
+                              <MenuItem icon={<KeyRound />} onSelect={() => setResetting(s)}>
+                                New Super Admin password
                               </MenuItem>
-                            ) : (
+                              <MenuSeparator />
+                              {s.status === 'active' ? (
+                                <MenuItem icon={<Pause />} onSelect={() => setPausing(s)}>
+                                  Suspend
+                                </MenuItem>
+                              ) : (
+                                <MenuItem
+                                  icon={<Play />}
+                                  onSelect={() =>
+                                    update.mutate(
+                                      { id: s.id, status: 'active' },
+                                      {
+                                        onSuccess: () => toast.success(`${s.name} is active again`),
+                                        onError: (e) => toast.error(problem(e).message),
+                                      },
+                                    )
+                                  }
+                                >
+                                  Reactivate
+                                </MenuItem>
+                              )}
                               <MenuItem
-                                icon={<Play />}
-                                onSelect={() =>
-                                  update.mutate(
-                                    { id: s.id, status: 'active' },
-                                    {
-                                      onSuccess: () => toast.success(`${s.name} is active again`),
-                                      onError: (e) => toast.error(problem(e).message),
-                                    },
-                                  )
-                                }
+                                icon={<Trash2 />}
+                                tone="danger"
+                                onSelect={() => setDeleting(s)}
                               >
-                                Reactivate
+                                Delete school
                               </MenuItem>
-                            )}
-                            <MenuItem
-                              icon={<Trash2 />}
-                              tone="danger"
-                              onSelect={() => setDeleting(s)}
-                            >
-                              Delete school
-                            </MenuItem>
-                          </>
-                        )}
-                      </Menu>
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+                            </>
+                          )}
+                        </Menu>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </TableScroll>
         </Card>
       )}
 

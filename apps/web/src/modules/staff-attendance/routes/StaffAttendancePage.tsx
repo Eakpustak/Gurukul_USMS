@@ -13,6 +13,7 @@ import {
   toast,
   PageHeader,
   DateInput,
+  TableScroll,
 } from '@usms/ui';
 import { downloadFile } from '../../../lib/documents';
 import { useSaveStaffDay, useStaffDay, useStaffMonth } from '../api';
@@ -135,7 +136,7 @@ function Register({ day }: { day: StaffRegister }) {
     );
   };
   return (
-    <Card className="overflow-x-auto p-0">
+    <Card className="overflow-hidden p-0">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-3">
         <p className="text-sm text-muted">
           {day.markedBy
@@ -165,80 +166,86 @@ function Register({ day }: { day: StaffRegister }) {
           </div>
         ) : null}
       </div>
-      <table className="w-full text-sm">
-        <thead className="text-left text-muted">
-          <tr className="border-b border-border">
-            <th className="px-4 py-2 font-medium">Staff</th>
-            <th className="px-4 py-2 font-medium">Mark</th>
-            <th className="px-4 py-2 font-medium">Note</th>
-          </tr>
-        </thead>
-        <tbody>
-          {day.rows.map((r) => {
-            const m = marks[r.staff.id];
-            const onLeave = allDayLeave(r.staff.id);
-            return (
-              <tr key={r.staff.id} className="border-b border-border/70 last:border-0">
-                <td className="px-4 py-2">
-                  <div className="font-medium">{r.staff.name}</div>
-                  <div className="text-xs text-muted">
-                    {[r.staff.designation, r.staff.employeeCode].filter(Boolean).join(' · ')}
-                  </div>
-                </td>
-                <td className="px-4 py-2">
-                  {onLeave ? (
-                    <Badge tone="info">On leave · {r.leave!.type}</Badge>
-                  ) : (
-                    <div className="flex flex-wrap items-center gap-1">
-                      <div role="radiogroup" aria-label={`${r.staff.name}`} className="flex gap-1">
-                        {MARKS.map((k) => (
-                          <button
-                            key={k.key}
-                            type="button"
-                            role="radio"
-                            aria-checked={m?.mark === k.key}
-                            title={k.label}
-                            disabled={!day.canMark}
-                            onClick={() => set(r.staff.id, { mark: k.key })}
-                            className={cn(
-                              'size-9 rounded-md border border-border text-sm font-medium transition-colors disabled:opacity-60',
-                              m?.mark === k.key
-                                ? k.key === 'absent'
-                                  ? 'border-danger bg-danger text-white'
-                                  : k.key === 'present'
-                                    ? 'border-success bg-success text-white'
-                                    : 'border-warning bg-warning text-white'
-                                : 'hover:bg-surface-2',
-                            )}
-                          >
-                            {k.short}
-                          </button>
-                        ))}
-                      </div>
-                      {r.leave ? (
-                        <Badge tone="info">
-                          {r.leave.halfDay === 'first' ? 'Morning' : 'Afternoon'} leave
-                        </Badge>
-                      ) : null}
+      <TableScroll>
+        <table className="w-full text-sm">
+          <thead className="text-left text-muted">
+            <tr className="border-b border-border">
+              <th className="px-4 py-2 font-medium">Staff</th>
+              <th className="px-4 py-2 font-medium">Mark</th>
+              <th className="px-4 py-2 font-medium">Note</th>
+            </tr>
+          </thead>
+          <tbody>
+            {day.rows.map((r) => {
+              const m = marks[r.staff.id];
+              const onLeave = allDayLeave(r.staff.id);
+              return (
+                <tr key={r.staff.id} className="border-b border-border/70 last:border-0">
+                  <td className="px-4 py-2">
+                    <div className="font-medium">{r.staff.name}</div>
+                    <div className="text-xs text-muted">
+                      {[r.staff.designation, r.staff.employeeCode].filter(Boolean).join(' · ')}
                     </div>
-                  )}
-                </td>
-                <td className="px-4 py-2">
-                  {!onLeave ? (
-                    <Input
-                      aria-label={`Note for ${r.staff.name}`}
-                      maxLength={120}
-                      disabled={!day.canMark}
-                      value={m?.note ?? ''}
-                      onChange={(e) => set(r.staff.id, { note: e.target.value })}
-                    />
-                  ) : null}
-                </td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
+                  </td>
+                  <td className="px-4 py-2">
+                    {onLeave ? (
+                      <Badge tone="info">On leave · {r.leave!.type}</Badge>
+                    ) : (
+                      <div className="flex flex-wrap items-center gap-1">
+                        <div
+                          role="radiogroup"
+                          aria-label={`${r.staff.name}`}
+                          className="flex gap-1"
+                        >
+                          {MARKS.map((k) => (
+                            <button
+                              key={k.key}
+                              type="button"
+                              role="radio"
+                              aria-checked={m?.mark === k.key}
+                              title={k.label}
+                              disabled={!day.canMark}
+                              onClick={() => set(r.staff.id, { mark: k.key })}
+                              className={cn(
+                                'size-9 rounded-md border border-border text-sm font-medium transition-colors disabled:opacity-60',
+                                m?.mark === k.key
+                                  ? k.key === 'absent'
+                                    ? 'border-danger bg-danger text-white'
+                                    : k.key === 'present'
+                                      ? 'border-success bg-success text-white'
+                                      : 'border-warning bg-warning text-white'
+                                  : 'hover:bg-surface-2',
+                              )}
+                            >
+                              {k.short}
+                            </button>
+                          ))}
+                        </div>
+                        {r.leave ? (
+                          <Badge tone="info">
+                            {r.leave.halfDay === 'first' ? 'Morning' : 'Afternoon'} leave
+                          </Badge>
+                        ) : null}
+                      </div>
+                    )}
+                  </td>
+                  <td className="px-4 py-2">
+                    {!onLeave ? (
+                      <Input
+                        aria-label={`Note for ${r.staff.name}`}
+                        maxLength={120}
+                        disabled={!day.canMark}
+                        value={m?.note ?? ''}
+                        onChange={(e) => set(r.staff.id, { note: e.target.value })}
+                      />
+                    ) : null}
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </TableScroll>
     </Card>
   );
 }
@@ -252,7 +259,7 @@ function MonthView() {
         <Input
           type="month"
           aria-label="Month"
-          className="w-44"
+          className="w-44 touch:w-52"
           value={month}
           onChange={(e) => e.target.value && setMonth(e.target.value)}
         />
@@ -276,41 +283,43 @@ function MonthView() {
       ) : !m.data ? (
         <Skeleton className="h-64" aria-busy />
       ) : (
-        <Card className="overflow-x-auto p-0">
-          <table className="w-full text-sm">
-            <thead className="text-left text-muted">
-              <tr className="border-b border-border">
-                <th className="px-4 py-2 font-medium">Staff</th>
-                {['Present', 'Late', 'Half day', 'Absent', 'Leave', 'Not marked'].map((h) => (
-                  <th key={h} className="px-4 py-2 text-right font-medium">
-                    {h}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {m.data.rows.map((r) => (
-                <tr key={r.staff.id} className="border-b border-border/70 last:border-0">
-                  <td className="px-4 py-2">
-                    <div className="font-medium">{r.staff.name}</div>
-                    <div className="text-xs text-muted">{r.staff.designation}</div>
-                  </td>
-                  {[r.present, r.late, r.halfDay, r.absent, r.leave, r.notMarked].map((n, i) => (
-                    <td
-                      key={i}
-                      className={cn(
-                        'px-4 py-2 text-right tabular-nums',
-                        i === 3 && n > 0 && 'text-danger',
-                        i === 5 && n > 0 && 'text-warning',
-                      )}
-                    >
-                      {n}
-                    </td>
+        <Card className="overflow-hidden p-0">
+          <TableScroll>
+            <table className="w-full text-sm">
+              <thead className="text-left text-muted">
+                <tr className="border-b border-border">
+                  <th className="px-4 py-2 font-medium">Staff</th>
+                  {['Present', 'Late', 'Half day', 'Absent', 'Leave', 'Not marked'].map((h) => (
+                    <th key={h} className="px-4 py-2 text-right font-medium">
+                      {h}
+                    </th>
                   ))}
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {m.data.rows.map((r) => (
+                  <tr key={r.staff.id} className="border-b border-border/70 last:border-0">
+                    <td className="px-4 py-2">
+                      <div className="font-medium">{r.staff.name}</div>
+                      <div className="text-xs text-muted">{r.staff.designation}</div>
+                    </td>
+                    {[r.present, r.late, r.halfDay, r.absent, r.leave, r.notMarked].map((n, i) => (
+                      <td
+                        key={i}
+                        className={cn(
+                          'px-4 py-2 text-right tabular-nums',
+                          i === 3 && n > 0 && 'text-danger',
+                          i === 5 && n > 0 && 'text-warning',
+                        )}
+                      >
+                        {n}
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </TableScroll>
         </Card>
       )}
     </>

@@ -42,6 +42,8 @@ import {
   Select,
   DateInput,
   FormActions,
+  Segmented,
+  TableScroll,
 } from '@usms/ui';
 import { ApiError } from '../../../lib/api';
 import { useCan, useModuleEnabled } from '../../../lib/bootstrap';
@@ -216,29 +218,16 @@ export default function AdmissionsPage() {
             </div>
           </div>
 
-          <div role="tablist" aria-label="Stage" className="flex flex-wrap gap-1.5">
-            {(['all', ...ADMISSION_STAGES] as const).map((s) => {
-              const n = list.data?.counts[s];
-              return (
-                <button
-                  key={s}
-                  type="button"
-                  role="tab"
-                  aria-selected={stage === s}
-                  onClick={() => setStage(s)}
-                  className={cn(
-                    'rounded-full border touch:min-h-11 px-3 py-1 text-sm transition-colors',
-                    stage === s
-                      ? 'border-brand bg-brand/10 text-text'
-                      : 'border-border text-muted hover:text-text',
-                  )}
-                >
-                  {s === 'all' ? 'All' : ADMISSION_STAGE_LABEL[s]}
-                  {n !== undefined ? <span className="ml-1.5 tabular-nums">{n}</span> : null}
-                </button>
-              );
-            })}
-          </div>
+          <Segmented
+            label="Stage"
+            options={(['all', ...ADMISSION_STAGES] as const).map((s) => ({
+              value: s,
+              label: s === 'all' ? 'All' : ADMISSION_STAGE_LABEL[s],
+              count: list.data?.counts[s],
+            }))}
+            value={stage}
+            onChange={setStage}
+          />
 
           <Card className="overflow-hidden p-0">
             {list.isError ? (
@@ -254,8 +243,8 @@ export default function AdmissionsPage() {
                     : 'Record each enquiry as it comes in, from a walk-in or a phone call.'}
               </EmptyState>
             ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full min-w-[720px] text-sm">
+              <TableScroll>
+                <table className="table-cards w-full min-w-[720px] text-sm">
                   <thead className="border-b border-border text-left text-xs text-muted">
                     <tr>
                       <th className="px-4 py-2.5 font-medium">No.</th>
@@ -270,7 +259,7 @@ export default function AdmissionsPage() {
                     {list.data.data.map((a) => (
                       <tr key={a.id} className="hover:bg-surface-2/50">
                         <td className="px-4 py-2.5 font-mono text-xs">{a.number}</td>
-                        <td className="px-3 py-2.5">
+                        <td data-label="Child" className="px-3 py-2.5">
                           <button
                             type="button"
                             className="font-medium text-brand-text underline-offset-2 hover:underline"
@@ -279,7 +268,7 @@ export default function AdmissionsPage() {
                             {fullName(a)}
                           </button>
                         </td>
-                        <td className="px-3 py-2.5">
+                        <td data-label="Class" className="px-3 py-2.5">
                           {a.classLabel}
                           {a.rte ? (
                             <Badge tone="neutral" className="ml-1.5">
@@ -287,14 +276,14 @@ export default function AdmissionsPage() {
                             </Badge>
                           ) : null}
                         </td>
-                        <td className="px-3 py-2.5">
+                        <td data-label="Parent" className="px-3 py-2.5">
                           <span className="block">{a.guardianName ?? '—'}</span>
                           <span className="tabular-nums text-xs text-muted">{a.guardianPhone}</span>
                         </td>
-                        <td className="px-3 py-2.5">
+                        <td data-label="Stage" className="px-3 py-2.5">
                           <Badge tone={STAGE_TONE[a.stage]}>{ADMISSION_STAGE_LABEL[a.stage]}</Badge>
                         </td>
-                        <td className="px-4 py-2.5 text-muted">
+                        <td data-label="Last moved" className="px-4 py-2.5 text-muted">
                           <time dateTime={a.stageChangedAt} title={formatIst(a.stageChangedAt)}>
                             {timeAgo(a.stageChangedAt)}
                           </time>
@@ -303,7 +292,7 @@ export default function AdmissionsPage() {
                     ))}
                   </tbody>
                 </table>
-              </div>
+              </TableScroll>
             )}
           </Card>
         </>
@@ -1007,8 +996,8 @@ function SeatsCard({
           </Button>
         ) : null}
       </div>
-      <div className="overflow-x-auto">
-        <table className="w-full min-w-[560px] text-sm">
+      <TableScroll>
+        <table className="table-cards w-full min-w-[560px] text-sm">
           <thead className="text-left text-xs text-muted">
             <tr>
               <th className="px-4 py-2 font-medium">Class</th>
@@ -1037,7 +1026,7 @@ function SeatsCard({
                       {c.label}
                     </button>
                   </td>
-                  <td className="px-3 py-2 tabular-nums">
+                  <td data-label="Seats taken" className="px-3 py-2 tabular-nums">
                     {c.seats === null ? (
                       <span>
                         {taken} <span className="text-muted">· no limit</span>
@@ -1056,11 +1045,19 @@ function SeatsCard({
                       </span>
                     ) : null}
                   </td>
-                  <td className="px-3 py-2 tabular-nums">{c.admitted}</td>
-                  <td className="px-3 py-2 tabular-nums">{c.waitlisted}</td>
-                  <td className="px-3 py-2 tabular-nums">{c.inProgress}</td>
-                  <td className="px-3 py-2 text-muted">{c.test ? 'Yes' : 'No'}</td>
-                  <td className="px-4 py-2 tabular-nums text-muted">
+                  <td data-label="Admitted" className="px-3 py-2 tabular-nums">
+                    {c.admitted}
+                  </td>
+                  <td data-label="Waitlisted" className="px-3 py-2 tabular-nums">
+                    {c.waitlisted}
+                  </td>
+                  <td data-label="In progress" className="px-3 py-2 tabular-nums">
+                    {c.inProgress}
+                  </td>
+                  <td data-label="Test / interview" className="px-3 py-2 text-muted">
+                    {c.test ? 'Yes' : 'No'}
+                  </td>
+                  <td data-label="Form fee" className="px-4 py-2 tabular-nums text-muted">
                     {c.formFeePaise === null ? 'None' : formatPaise(c.formFeePaise)}
                   </td>
                 </tr>
@@ -1068,7 +1065,7 @@ function SeatsCard({
             })}
           </tbody>
         </table>
-      </div>
+      </TableScroll>
       {s.canManage ? (
         <SeatsDialog open={editing} onClose={() => setEditing(false)} seats={s} />
       ) : null}
@@ -1159,7 +1156,7 @@ function SeatsDialog({
         description={`Seats for new admissions per class (blank: no limit; offers beyond the seats need the principal), the test stage, and the admission form fee (blank: none).${seats.rteOn ? ' RTE seats are kept within the seats for children the state allots under the RTE Act (usually 25 % of the entry class).' : ''}`}
       >
         <form onSubmit={submit} noValidate className="flex flex-col gap-4">
-          <table className="w-full text-sm">
+          <table className="table-cards w-full text-sm">
             <thead className="text-left text-xs text-muted">
               <tr>
                 <th className="py-2 font-medium">Class</th>
@@ -1177,7 +1174,7 @@ function SeatsDialog({
                 return (
                   <tr key={c.classId}>
                     <td className="py-2 pr-3">{c.label}</td>
-                    <td className="py-2 pr-3">
+                    <td data-label="Seats" className="py-2 pr-3">
                       <Input
                         aria-label={`Seats in ${c.label}`}
                         aria-invalid={!!errors[c.classId]}
@@ -1192,7 +1189,7 @@ function SeatsDialog({
                       ) : null}
                     </td>
                     {seats.rteOn ? (
-                      <td className="py-2 pr-3">
+                      <td data-label="RTE seats" className="py-2 pr-3">
                         <Input
                           aria-label={`RTE seats in ${c.label}`}
                           inputMode="numeric"
@@ -1207,14 +1204,14 @@ function SeatsDialog({
                         />
                       </td>
                     ) : null}
-                    <td className="py-2 pr-3">
+                    <td data-label="Test / interview" className="py-2 pr-3">
                       <Switch
                         aria-label={`Test or interview for ${c.label}`}
                         checked={r.test}
                         onCheckedChange={(v) => set({ test: v })}
                       />
                     </td>
-                    <td className="py-2">
+                    <td data-label="Form fee (₹)" className="py-2">
                       <Input
                         aria-label={`Form fee for ${c.label}, in rupees`}
                         aria-invalid={!!feeErrors[c.classId]}

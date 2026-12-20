@@ -19,6 +19,7 @@ import {
   Skeleton,
   toast,
   FormActions,
+  TableScroll,
 } from '@usms/ui';
 import { ApiError } from '../../../lib/api';
 import { formatIst } from '../../../lib/format';
@@ -182,7 +183,7 @@ function Review({ id, onClose }: { id: string; onClose: () => void }) {
                 {d.note}
               </blockquote>
             ) : null}
-            <div className="overflow-x-auto">
+            <TableScroll>
               <table className="w-full text-sm">
                 <thead>
                   <tr className="text-left text-xs text-muted">
@@ -207,7 +208,7 @@ function Review({ id, onClose }: { id: string; onClose: () => void }) {
                   ))}
                 </tbody>
               </table>
-            </div>
+            </TableScroll>
             {d.status === 'declined' && d.declineReason ? (
               <p className="text-sm">
                 Declined{d.decidedBy ? ` by ${d.decidedBy}` : ''}: {d.declineReason}

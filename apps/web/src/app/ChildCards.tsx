@@ -11,7 +11,7 @@ import {
   type ComponentType,
   type LazyExoticComponent,
 } from 'react';
-import { Card as Frame, Skeleton, cn } from '@usms/ui';
+import { Card as Frame, Skeleton, cn, tabKeys } from '@usms/ui';
 import { hasPermission, useBootstrap } from '../lib/bootstrap';
 import { clientModules } from '../modules/_registry.gen';
 import type { ChildCardProps, ClientChildCard } from './module-kit';
@@ -120,13 +120,7 @@ function TabbedCard({
       <div
         role="tablist"
         className="flex gap-1 rounded-[var(--radius-input)] bg-surface-2 p-1"
-        onKeyDown={(e) => {
-          const step = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
-          if (!step) return;
-          const next = (at + step + cards.length) % cards.length;
-          setAt(next);
-          document.getElementById(`${base}-tab-${next}`)?.focus();
-        }}
+        onKeyDown={tabKeys}
       >
         {cards.map(([key, x], i) => (
           <button

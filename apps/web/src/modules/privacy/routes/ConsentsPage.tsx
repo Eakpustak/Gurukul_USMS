@@ -1,7 +1,7 @@
 import { Link, useNavigate, useSearch } from '@tanstack/react-router';
 import { ShieldCheck } from 'lucide-react';
 import { CONSENT_STATE_LABEL } from '@usms/shared';
-import { Badge, Card, EmptyState, ErrorState, Skeleton, Select } from '@usms/ui';
+import { Badge, Card, EmptyState, ErrorState, Skeleton, Select, TableScroll } from '@usms/ui';
 import { ApiError } from '../../../lib/api';
 import { useConsentRegister } from '../api';
 import { CONSENT_TONE } from '../ConsentsPanel';
@@ -70,50 +70,52 @@ export default function ConsentsPage() {
           </EmptyState>
         </Card>
       ) : (
-        <Card className="overflow-x-auto">
+        <Card className="overflow-hidden">
           <p className="border-b border-border px-5 py-3 text-sm text-muted">
             {waiting
               ? `${waiting} of ${d.students.length} still to answer notice version ${d.notice.version}.`
               : `Everyone has answered notice version ${d.notice.version}.`}
           </p>
-          <table className="w-full text-left text-sm">
-            <thead>
-              <tr className="border-b border-border text-muted">
-                <th scope="col" className="px-5 py-2 font-medium">
-                  Student
-                </th>
-                {d.purposes.map((p) => (
-                  <th key={p.key} scope="col" className="px-3 py-2 font-medium">
-                    {p.title}
+          <TableScroll>
+            <table className="w-full text-left text-sm">
+              <thead>
+                <tr className="border-b border-border text-muted">
+                  <th scope="col" className="px-5 py-2 font-medium">
+                    Student
                   </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {d.students.map((s) => (
-                <tr key={s.studentId} className="border-b border-border last:border-0">
-                  <th scope="row" className="px-5 py-2 text-left font-normal">
-                    <Link
-                      to={'/students/$id' as never}
-                      params={{ id: s.studentId } as never}
-                      className="font-medium hover:underline"
-                    >
-                      {s.name}
-                    </Link>
-                    <span className="block text-xs text-muted">
-                      {s.admissionNo}
-                      {s.needsAnswer ? ' · to answer' : ''}
-                    </span>
-                  </th>
-                  {s.states.map((state, i) => (
-                    <td key={d.purposes[i]!.key} className="px-3 py-2">
-                      <Badge tone={CONSENT_TONE[state]}>{CONSENT_STATE_LABEL[state]}</Badge>
-                    </td>
+                  {d.purposes.map((p) => (
+                    <th key={p.key} scope="col" className="px-3 py-2 font-medium">
+                      {p.title}
+                    </th>
                   ))}
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {d.students.map((s) => (
+                  <tr key={s.studentId} className="border-b border-border last:border-0">
+                    <th scope="row" className="px-5 py-2 text-left font-normal">
+                      <Link
+                        to={'/students/$id' as never}
+                        params={{ id: s.studentId } as never}
+                        className="font-medium hover:underline"
+                      >
+                        {s.name}
+                      </Link>
+                      <span className="block text-xs text-muted">
+                        {s.admissionNo}
+                        {s.needsAnswer ? ' · to answer' : ''}
+                      </span>
+                    </th>
+                    {s.states.map((state, i) => (
+                      <td key={d.purposes[i]!.key} className="px-3 py-2">
+                        <Badge tone={CONSENT_TONE[state]}>{CONSENT_STATE_LABEL[state]}</Badge>
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </TableScroll>
         </Card>
       )}
     </div>

@@ -34,6 +34,8 @@ import {
   Select,
   DateInput,
   FormActions,
+  Segmented,
+  TableScroll,
 } from '@usms/ui';
 import { ApiError } from '../../../lib/api';
 import { formatDate } from '../../../lib/format';
@@ -169,30 +171,18 @@ export default function ScholarshipsPage() {
             </p>
           </div>
 
-          <div role="tablist" aria-label="Step" className="flex flex-wrap gap-1.5">
-            {(['', ...SCHOLARSHIP_STATUSES] as const).map((k) => (
-              <button
-                key={k || 'all'}
-                type="button"
-                role="tab"
-                aria-selected={status === k}
-                onClick={() => setStatus(k)}
-                className={cn(
-                  'rounded-full border touch:min-h-11 px-3 py-1 text-sm transition-colors',
-                  status === k
-                    ? 'border-brand bg-brand/10 text-text'
-                    : 'border-border text-muted hover:text-text',
-                )}
-              >
-                {k ? SCHOLARSHIP_STATUS_LABEL[k] : 'All'}
-                <span className="ml-1.5 tabular-nums">
-                  {k
-                    ? d.counts[k]
-                    : Object.values(d.counts).reduce((n: number, v) => n + (v as number), 0)}
-                </span>
-              </button>
-            ))}
-          </div>
+          <Segmented
+            label="Step"
+            options={(['', ...SCHOLARSHIP_STATUSES] as const).map((k) => ({
+              value: k,
+              label: k ? SCHOLARSHIP_STATUS_LABEL[k] : 'All',
+              count: k
+                ? d.counts[k]
+                : Object.values(d.counts).reduce((n: number, v) => n + (v as number), 0),
+            }))}
+            value={status}
+            onChange={setStatus}
+          />
 
           <Card className="overflow-hidden p-0">
             {d.data.length === 0 ? (
@@ -202,8 +192,8 @@ export default function ScholarshipsPage() {
                   : 'Add the schemes your students apply for first, under Schemes.'}
               </EmptyState>
             ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full min-w-[760px] text-sm">
+              <TableScroll>
+                <table className="table-cards w-full min-w-[760px] text-sm">
                   <thead className="border-b border-border text-left text-xs text-muted">
                     <tr>
                       <th className="px-4 py-2.5 font-medium">Student</th>
@@ -230,12 +220,16 @@ export default function ScholarshipsPage() {
                             {s.rte ? ' · RTE' : ''}
                           </span>
                         </td>
-                        <td className="px-3 py-2.5">{s.schemeName}</td>
-                        <td className="px-3 py-2.5">
+                        <td data-label="Scheme" className="px-3 py-2.5">
+                          {s.schemeName}
+                        </td>
+                        <td data-label="Step" className="px-3 py-2.5">
                           <Badge tone={TONE[s.status]}>{SCHOLARSHIP_STATUS_LABEL[s.status]}</Badge>
                         </td>
-                        <td className="px-3 py-2.5 text-muted">{s.applicationNo ?? '—'}</td>
-                        <td className="px-4 py-2.5 text-right tabular-nums">
+                        <td data-label="Application no." className="px-3 py-2.5 text-muted">
+                          {s.applicationNo ?? '—'}
+                        </td>
+                        <td data-label="Amount" className="px-4 py-2.5 text-right tabular-nums">
                           {s.receivedPaise !== null ? (
                             <>
                               {formatPaise(s.receivedPaise)}
@@ -253,7 +247,7 @@ export default function ScholarshipsPage() {
                     ))}
                   </tbody>
                 </table>
-              </div>
+              </TableScroll>
             )}
           </Card>
 

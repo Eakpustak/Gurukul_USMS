@@ -36,6 +36,7 @@ import {
   toast,
   Select,
   FormActions,
+  TableScroll,
 } from '@usms/ui';
 import { ApiError } from '../../../lib/api';
 import { formatDate, formatIst } from '../../../lib/format';
@@ -336,7 +337,7 @@ function Grid({ sheet }: { sheet: MarkSheet }) {
           Students enrolled in {sheet.sheet.classLabel} {sheet.sheet.sectionName} show up here.
         </EmptyState>
       ) : (
-        <div className="overflow-x-auto rounded-[10px] border border-border">
+        <TableScroll className="rounded-[10px] border border-border">
           {/* One marks column fits a phone; a split paper slides under the student's name. */}
           <table className={cn('w-full text-sm', split ? 'min-w-[28rem]' : 'sm:min-w-[28rem]')}>
             <thead className="bg-surface-2 text-left text-muted">
@@ -458,7 +459,7 @@ function Grid({ sheet }: { sheet: MarkSheet }) {
               })}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
       )}
       {!readOnly && editable.length ? (
         <div className="flex flex-wrap items-center justify-end gap-3">

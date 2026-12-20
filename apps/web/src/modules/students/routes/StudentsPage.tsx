@@ -29,6 +29,7 @@ import {
   inputClass,
   Skeleton,
   Select,
+  TableScroll,
 } from '@usms/ui';
 import { ApiError } from '../../../lib/api';
 import { useCan } from '../../../lib/bootstrap';
@@ -318,7 +319,7 @@ export default function StudentsPage() {
             )
           ) : (
             <>
-              <div className={cn('overflow-x-auto', list.isFetching && 'opacity-70')}>
+              <TableScroll className={(list.isFetching && 'opacity-70') || undefined}>
                 <table className="w-full text-left text-sm">
                   <caption className="sr-only">Students</caption>
                   <thead>
@@ -345,7 +346,7 @@ export default function StudentsPage() {
                     ))}
                   </tbody>
                 </table>
-              </div>
+              </TableScroll>
               <div className="flex items-center justify-between gap-3 border-t border-border px-4 py-2.5 text-sm text-muted">
                 <span className="tabular">
                   {from}–{to} of {data.total}

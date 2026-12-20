@@ -345,3 +345,62 @@ fieldset {
     scroll-behavior: auto !important;
   }
 }
+
+/* A list table on a phone (DESIGN §6): each row becomes a small card, its first cell the heading and
+   every other cell a line with its column's name from `data-label`. Outside the layers on purpose:
+   it must win over the table's own widths and paddings. Paper and wider screens keep the table. */
+@media screen and (width < 40rem) {
+  .table-cards {
+    display: block;
+    min-width: 0;
+  }
+  .table-cards > thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .table-cards > tbody,
+  .table-cards > tfoot {
+    display: block;
+  }
+  .table-cards > :is(tbody, tfoot) > tr {
+    display: block;
+    height: auto;
+    padding: 0.75rem 1rem;
+  }
+  .table-cards > :is(tbody, tfoot) > tr > :is(td, th):not(.hidden) {
+    position: relative;
+    display: block;
+    width: auto;
+    max-width: none;
+    height: auto;
+    padding: 0.1875rem 0;
+    background: none;
+    text-align: left;
+    white-space: normal;
+  }
+  .table-cards > :is(tbody, tfoot) > tr > :is(td, th):empty {
+    display: none;
+  }
+  .table-cards > :is(tbody, tfoot) > tr > [data-label]:not(.hidden) {
+    min-height: 1.75rem;
+    padding-left: 42%;
+  }
+  .table-cards > :is(tbody, tfoot) > tr > [data-label]::before {
+    content: attr(data-label);
+    position: absolute;
+    left: 0;
+    width: 38%;
+    overflow: hidden;
+    color: var(--text-muted);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  /* A table of numbers that is compared column by column keeps its shape, only tighter. */
+  .table-fit :is(th, td) {
+    padding-inline: 0.375rem;
+  }
+}

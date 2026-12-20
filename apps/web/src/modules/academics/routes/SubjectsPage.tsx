@@ -29,6 +29,7 @@ import {
   toast,
   Select,
   FormActions,
+  TableScroll,
 } from '@usms/ui';
 import { ApiError } from '../../../lib/api';
 import { useCan } from '../../../lib/bootstrap';
@@ -202,7 +203,7 @@ export default function SubjectsPage() {
               {rows.length === 0 ? (
                 <p className="px-4 py-10 text-center text-sm text-muted">Nothing matches.</p>
               ) : (
-                <div className="overflow-x-auto">
+                <TableScroll>
                   <table className="w-full text-left text-sm">
                     <caption className="sr-only">Subjects</caption>
                     <thead>
@@ -254,7 +255,7 @@ export default function SubjectsPage() {
                       ))}
                     </tbody>
                   </table>
-                </div>
+                </TableScroll>
               )}
             </Card>
           ) : null}

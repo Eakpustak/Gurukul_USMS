@@ -30,6 +30,7 @@ import {
   PageHeader,
   DateInput,
   Select,
+  TableScroll,
 } from '@usms/ui';
 import { downloadFile, openPdf } from '../../../lib/documents';
 import { usePayrollActions, useRun } from '../api';
@@ -68,7 +69,7 @@ export default function RunPage() {
             Month
             <Input
               type="month"
-              className="w-40"
+              className="w-40 touch:w-52"
               value={month}
               onChange={(e) => e.target.value && setMonth(e.target.value)}
             />
@@ -204,97 +205,106 @@ function Lines({ d, onEdit }: { d: PayRunView; onEdit: (l: PayRunLine) => void }
   const r = d.run!;
   const canEdit = r.status === 'draft' && d.canPrepare;
   return (
-    <Card className="overflow-x-auto p-0">
-      <table className="w-full text-sm">
-        <thead className="text-left text-muted">
-          <tr className="border-b border-border">
-            <th className="px-4 py-2 font-medium">Staff</th>
-            <th className="px-4 py-2 text-right font-medium">Without pay</th>
-            <th className="px-4 py-2 text-right font-medium">Earned</th>
-            <th className="px-4 py-2 text-right font-medium">PF · ESI · PT</th>
-            <th className="px-4 py-2 text-right font-medium">TDS</th>
-            <th className="px-4 py-2 text-right font-medium">Deductions</th>
-            <th className="px-4 py-2 text-right font-medium">Net pay</th>
-            {r.status !== 'draft' ? <th className="px-4 py-2 font-medium">Paid</th> : null}
-            <th className="px-4 py-2" />
-          </tr>
-        </thead>
-        <tbody>
-          {d.lines.map((l) => (
-            <tr key={l.id} className="border-b border-border/70 last:border-0">
-              <td className="px-4 py-2">
-                <div className="font-medium">{l.staff.name}</div>
-                <div className="text-xs text-muted">
-                  {[l.staff.designation, l.staff.employeeCode, l.note].filter(Boolean).join(' · ')}
-                </div>
-              </td>
-              <td className="px-4 py-2 text-right tabular-nums">
-                {l.unpaidHalves ? (
-                  <>
-                    {days(l.unpaidHalves)} d
-                    <div className="text-xs text-muted">−{formatPaise(l.lwpPaise)}</div>
-                  </>
-                ) : (
-                  '—'
-                )}
-              </td>
-              <td className="px-4 py-2 text-right tabular-nums">{formatPaise(l.earnedPaise)}</td>
-              <td className="px-4 py-2 text-right text-xs tabular-nums">
-                {[l.pfPaise, l.esiPaise, l.ptPaise]
-                  .map((v) => (v ? formatPaise(v) : '—'))
-                  .join(' · ')}
-                {l.ptTyped ? <div className="text-muted">PT typed</div> : null}
-              </td>
-              <td className="px-4 py-2 text-right tabular-nums">
-                {l.tdsPaise ? formatPaise(l.tdsPaise) : '—'}
-              </td>
-              <td className="px-4 py-2 text-right tabular-nums">
-                {formatPaise(l.deductionsPaise)}
-              </td>
-              <td className="px-4 py-2 text-right font-medium tabular-nums">
-                {formatPaise(l.netPaise)}
-              </td>
-              {r.status !== 'draft' ? (
-                <td className="px-4 py-2 text-xs">
-                  {l.paid ? (
+    <Card className="overflow-hidden p-0">
+      <TableScroll>
+        <table className="table-cards w-full text-sm">
+          <thead className="text-left text-muted">
+            <tr className="border-b border-border">
+              <th className="px-4 py-2 font-medium">Staff</th>
+              <th className="px-4 py-2 text-right font-medium">Without pay</th>
+              <th className="px-4 py-2 text-right font-medium">Earned</th>
+              <th className="px-4 py-2 text-right font-medium">PF · ESI · PT</th>
+              <th className="px-4 py-2 text-right font-medium">TDS</th>
+              <th className="px-4 py-2 text-right font-medium">Deductions</th>
+              <th className="px-4 py-2 text-right font-medium">Net pay</th>
+              {r.status !== 'draft' ? <th className="px-4 py-2 font-medium">Paid</th> : null}
+              <th className="px-4 py-2" />
+            </tr>
+          </thead>
+          <tbody>
+            {d.lines.map((l) => (
+              <tr key={l.id} className="border-b border-border/70 last:border-0">
+                <td className="px-4 py-2">
+                  <div className="font-medium">{l.staff.name}</div>
+                  <div className="text-xs text-muted">
+                    {[l.staff.designation, l.staff.employeeCode, l.note]
+                      .filter(Boolean)
+                      .join(' · ')}
+                  </div>
+                </td>
+                <td data-label="Without pay" className="px-4 py-2 text-right tabular-nums">
+                  {l.unpaidHalves ? (
                     <>
-                      {modeWord[l.paid.mode]}
-                      {l.paid.ref ? ` · ${l.paid.ref}` : ''}
-                      <div className="text-muted">
-                        {new Date(`${l.paid.paidOn}T00:00:00Z`).toLocaleDateString('en-IN', {
-                          timeZone: 'UTC',
-                        })}
-                      </div>
+                      {days(l.unpaidHalves)} d
+                      <div className="text-xs text-muted">−{formatPaise(l.lwpPaise)}</div>
                     </>
                   ) : (
-                    <Badge tone="warning">Not yet</Badge>
+                    '—'
                   )}
                 </td>
-              ) : null}
-              <td className="px-4 py-2 text-right whitespace-nowrap">
-                {canEdit ? (
-                  <Button size="sm" variant="ghost" onClick={() => onEdit(l)}>
-                    <Pencil aria-hidden /> TDS
-                  </Button>
-                ) : r.status !== 'draft' ? (
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    aria-label={`Payslip of ${l.staff.name}`}
-                    onClick={() =>
-                      void openPdf(
-                        `/payroll/runs/${r.id}/payslips.pdf?staffId=${l.staff.id}`,
-                      ).catch((e: Error) => toast.error(e.message))
-                    }
-                  >
-                    <FileDown aria-hidden /> Payslip
-                  </Button>
+                <td data-label="Earned" className="px-4 py-2 text-right tabular-nums">
+                  {formatPaise(l.earnedPaise)}
+                </td>
+                <td
+                  data-label="PF · ESI · PT"
+                  className="px-4 py-2 text-right text-xs tabular-nums"
+                >
+                  {[l.pfPaise, l.esiPaise, l.ptPaise]
+                    .map((v) => (v ? formatPaise(v) : '—'))
+                    .join(' · ')}
+                  {l.ptTyped ? <div className="text-muted">PT typed</div> : null}
+                </td>
+                <td data-label="TDS" className="px-4 py-2 text-right tabular-nums">
+                  {l.tdsPaise ? formatPaise(l.tdsPaise) : '—'}
+                </td>
+                <td data-label="Deductions" className="px-4 py-2 text-right tabular-nums">
+                  {formatPaise(l.deductionsPaise)}
+                </td>
+                <td data-label="Net pay" className="px-4 py-2 text-right font-medium tabular-nums">
+                  {formatPaise(l.netPaise)}
+                </td>
+                {r.status !== 'draft' ? (
+                  <td data-label="Paid" className="px-4 py-2 text-xs">
+                    {l.paid ? (
+                      <>
+                        {modeWord[l.paid.mode]}
+                        {l.paid.ref ? ` · ${l.paid.ref}` : ''}
+                        <div className="text-muted">
+                          {new Date(`${l.paid.paidOn}T00:00:00Z`).toLocaleDateString('en-IN', {
+                            timeZone: 'UTC',
+                          })}
+                        </div>
+                      </>
+                    ) : (
+                      <Badge tone="warning">Not yet</Badge>
+                    )}
+                  </td>
                 ) : null}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+                <td className="px-4 py-2 text-right whitespace-nowrap">
+                  {canEdit ? (
+                    <Button size="sm" variant="ghost" onClick={() => onEdit(l)}>
+                      <Pencil aria-hidden /> TDS
+                    </Button>
+                  ) : r.status !== 'draft' ? (
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      aria-label={`Payslip of ${l.staff.name}`}
+                      onClick={() =>
+                        void openPdf(
+                          `/payroll/runs/${r.id}/payslips.pdf?staffId=${l.staff.id}`,
+                        ).catch((e: Error) => toast.error(e.message))
+                      }
+                    >
+                      <FileDown aria-hidden /> Payslip
+                    </Button>
+                  ) : null}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </TableScroll>
     </Card>
   );
 }

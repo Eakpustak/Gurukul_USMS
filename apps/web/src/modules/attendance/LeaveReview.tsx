@@ -3,7 +3,17 @@ import { Link } from '@tanstack/react-router';
 import { ArrowLeft, CalendarOff } from 'lucide-react';
 import { useState } from 'react';
 import { LEAVE_STATUS_LABEL, type LeaveRequest, type LeaveStatus } from '@usms/shared';
-import { Badge, Button, Card, EmptyState, ErrorState, Input, Skeleton, cn, toast } from '@usms/ui';
+import {
+  Badge,
+  Button,
+  Card,
+  EmptyState,
+  ErrorState,
+  Input,
+  Skeleton,
+  toast,
+  Segmented,
+} from '@usms/ui';
 import { formatDate, timeAgo } from '../../lib/format';
 import { useDecideLeave, useLeaveReview } from './api';
 
@@ -28,7 +38,7 @@ export default function LeaveReview() {
     <div className="flex flex-col gap-5">
       <Link
         to={'/attendance' as string}
-        className="flex items-center gap-1 self-start text-sm text-muted hover:text-text"
+        className="flex items-center gap-1 self-start text-sm text-muted hover:text-text touch:min-h-11"
       >
         <ArrowLeft className="size-4" aria-hidden /> Attendance
       </Link>
@@ -39,24 +49,12 @@ export default function LeaveReview() {
         </p>
       </header>
 
-      <div role="tablist" aria-label="Status" className="flex gap-2">
-        {TABS.map((s) => (
-          <button
-            key={s}
-            role="tab"
-            aria-selected={status === s}
-            onClick={() => setStatus(s)}
-            className={cn(
-              'min-h-10 rounded-full border touch:min-h-11 px-4 text-sm transition-colors focus-visible:outline-none focus-visible:shadow-focus',
-              status === s
-                ? 'border-brand bg-brand/10 font-medium text-text'
-                : 'border-border text-muted hover:text-text',
-            )}
-          >
-            {LEAVE_STATUS_LABEL[s]}
-          </button>
-        ))}
-      </div>
+      <Segmented
+        label="Status"
+        options={TABS.map((s) => ({ value: s, label: LEAVE_STATUS_LABEL[s] }))}
+        value={status}
+        onChange={setStatus}
+      />
 
       {q.isError ? (
         <ErrorState detail={q.error.message} onRetry={() => void q.refetch()} />

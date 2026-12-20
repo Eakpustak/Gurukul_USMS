@@ -21,6 +21,8 @@ import {
   toast,
   DateInput,
   Select,
+  Segmented,
+  TableScroll,
 } from '@usms/ui';
 import { ApiError } from '../../../lib/api';
 import { useCan } from '../../../lib/bootstrap';
@@ -63,30 +65,15 @@ export default function ReportsPage() {
           cancelled, so a past day never changes.
         </p>
       </header>
-      <div role="tablist" aria-label="Report" className="flex flex-wrap gap-1.5">
-        {(
-          [
-            ['collection', 'Collection'],
-            ['defaulters', 'Defaulters'],
-          ] as const
-        ).map(([key, label]) => (
-          <button
-            key={key}
-            role="tab"
-            type="button"
-            aria-selected={tab === key}
-            onClick={() => go(key)}
-            className={cn(
-              'inline-flex h-9 items-center rounded-full border touch:min-h-11 px-3.5 text-sm transition-colors',
-              tab === key
-                ? 'border-accent bg-accent/10 font-medium'
-                : 'border-border text-muted hover:text-text',
-            )}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
+      <Segmented
+        label="Report"
+        options={[
+          { value: 'collection', label: 'Collection' },
+          { value: 'defaulters', label: 'Defaulters' },
+        ]}
+        value={tab}
+        onChange={go}
+      />
       {tab === 'collection' ? <Collection /> : <Defaulters />}
     </div>
   );
@@ -238,8 +225,8 @@ function BucketTable({
         <h2 className="font-semibold">{title}</h2>
         {note ? <p className="text-xs text-muted">{note}</p> : null}
       </div>
-      <div className="overflow-x-auto">
-        <table className="w-full text-left text-sm">
+      <TableScroll>
+        <table className="table-fit w-full text-left text-sm">
           <caption className="sr-only">{title}</caption>
           <thead>
             <tr className="border-b border-border text-xs text-muted">
@@ -254,19 +241,27 @@ function BucketTable({
             {rows.map((r) => (
               <tr key={r.key} className="border-b border-border/70 last:border-0">
                 <td className="h-10 px-4">{dates ? formatDate(r.label) : r.label}</td>
-                {noCount ? null : <td className="px-4 text-right tabular">{r.count}</td>}
-                <td className="px-4 text-right tabular">{formatPaise(r.paise)}</td>
+                {noCount ? null : (
+                  <td data-label="Receipts" className="px-4 text-right tabular">
+                    {r.count}
+                  </td>
+                )}
+                <td data-label="Collected" className="px-4 text-right tabular">
+                  {formatPaise(r.paise)}
+                </td>
                 {anyCancelled ? (
-                  <td className="px-4 text-right tabular text-muted">
+                  <td data-label="Cancelled" className="px-4 text-right tabular text-muted">
                     {r.cancelledPaise ? `−${formatPaise(r.cancelledPaise)}` : '—'}
                   </td>
                 ) : null}
-                <td className="px-4 text-right font-medium tabular">{formatPaise(r.netPaise)}</td>
+                <td data-label="Net" className="px-4 text-right font-medium tabular">
+                  {formatPaise(r.netPaise)}
+                </td>
               </tr>
             ))}
           </tbody>
         </table>
-      </div>
+      </TableScroll>
     </Card>
   );
 }
@@ -437,8 +432,8 @@ function Defaulters() {
               />
             </div>
             <Card className="overflow-hidden">
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-sm">
+              <TableScroll>
+                <table className="table-cards w-full text-left text-sm">
                   <caption className="sr-only">Defaulters, {d.year.label}</caption>
                   <thead>
                     <tr className="border-b border-border text-xs text-muted">
@@ -477,7 +472,7 @@ function Defaulters() {
                             />
                           </td>
                         ) : null}
-                        <td className="px-4 py-2">
+                        <td data-label="Student" className="px-4 py-2">
                           <span className="font-medium">{r.name}</span>
                           <span className="block text-xs text-muted">
                             {r.admissionNo} · {r.classLabel}
@@ -488,7 +483,7 @@ function Defaulters() {
                             </span>
                           ) : null}
                         </td>
-                        <td className="px-4 py-2">
+                        <td data-label="Parent" className="px-4 py-2">
                           {r.guardian ? (
                             <>
                               {r.guardian.name}
@@ -503,24 +498,30 @@ function Defaulters() {
                             <span className="text-muted">—</span>
                           )}
                         </td>
-                        <td className="px-4 py-2 text-muted">
+                        <td data-label="Overdue installments" className="px-4 py-2 text-muted">
                           {r.installments.map((i) => (
                             <span key={i.name} className="block">
                               {i.name}: {formatPaise(i.outstandingPaise)} · {i.daysOverdue} days
                             </span>
                           ))}
                         </td>
-                        <td className="whitespace-nowrap px-4 py-2 text-right font-medium tabular">
+                        <td
+                          data-label="Owed"
+                          className="whitespace-nowrap px-4 py-2 text-right font-medium tabular"
+                        >
                           {formatPaise(r.overduePaise)}
                         </td>
-                        <td className="whitespace-nowrap px-4 py-2 text-right tabular text-muted">
+                        <td
+                          data-label="Late fine"
+                          className="whitespace-nowrap px-4 py-2 text-right tabular text-muted"
+                        >
                           {r.finePaise ? formatPaise(r.finePaise) : '—'}
                         </td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
-              </div>
+              </TableScroll>
             </Card>
           </>
         )

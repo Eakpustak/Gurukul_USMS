@@ -26,6 +26,7 @@ import {
   toast,
   DateInput,
   FormActions,
+  TableScroll,
 } from '@usms/ui';
 import { ApiError } from '../../../lib/api';
 import { formatDate, formatIst } from '../../../lib/format';
@@ -120,8 +121,8 @@ export default function CashbookPage() {
                   Nobody took payments on {formatDate(c.day)}.
                 </EmptyState>
               ) : (
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left text-sm">
+                <TableScroll>
+                  <table className="table-cards w-full text-left text-sm">
                     <caption className="sr-only">Counters on {c.day}</caption>
                     <thead>
                       <tr className="border-b border-border text-xs text-muted">
@@ -145,14 +146,17 @@ export default function CashbookPage() {
                           className="border-b border-border/70 last:border-0"
                         >
                           <td className="h-12 px-4 font-medium">{b.collector.name}</td>
-                          <td className="px-4 text-right tabular">{formatPaise(b.totalPaise)}</td>
-                          <td className="px-4 text-right tabular">
+                          <td data-label="All modes" className="px-4 text-right tabular">
+                            {formatPaise(b.totalPaise)}
+                          </td>
+                          <td data-label="Cash expected" className="px-4 text-right tabular">
                             {formatPaise(b.expectedPaise)}
                           </td>
-                          <td className="px-4 text-right tabular">
+                          <td data-label="Counted" className="px-4 text-right tabular">
                             {b.countedPaise === null ? '—' : formatPaise(b.countedPaise)}
                           </td>
                           <td
+                            data-label="Difference"
                             className={cn(
                               'px-4 text-right tabular',
                               b.differencePaise ? 'font-medium text-warning' : 'text-muted',
@@ -160,7 +164,7 @@ export default function CashbookPage() {
                           >
                             {b.differencePaise === null ? '—' : signed(b.differencePaise)}
                           </td>
-                          <td className="px-4">
+                          <td data-label="Status" className="px-4">
                             <Badge tone={STATUS_TONE[b.status]}>
                               {CASH_DAY_STATUS_LABEL[b.status]}
                             </Badge>
@@ -186,7 +190,7 @@ export default function CashbookPage() {
                       ))}
                     </tbody>
                   </table>
-                </div>
+                </TableScroll>
               )}
             </Card>
           ) : null}

@@ -7,7 +7,7 @@ import {
   PARENT_LOGIN_METHOD_LABEL,
   type ParentLoginMethod,
 } from '@usms/shared';
-import { Button, Field, Input, Logo, RequestIdChip, ThemeSwitch } from '@usms/ui';
+import { Button, Field, Input, Logo, RequestIdChip, ThemeSwitch, tabKeys } from '@usms/ui';
 import { api, ApiError, unwrap } from '../../lib/api';
 import { isApp } from '../../lib/app';
 import { useAuth } from '../../lib/auth';
@@ -170,6 +170,7 @@ export function LoginPage() {
           <div className="flex w-full flex-col gap-5 sm:max-w-[360px] sm:gap-6">
             <div
               role="tablist"
+              onKeyDown={tabKeys}
               aria-label="Who is signing in"
               className={`${needsCode ? 'hidden' : 'grid'} grid-cols-2 gap-1 rounded-[var(--radius-input)] border border-border bg-surface-1 p-1`}
             >
@@ -184,6 +185,7 @@ export function LoginPage() {
                   role="tab"
                   type="button"
                   aria-selected={mode === key}
+                  tabIndex={mode === key ? 0 : -1}
                   onClick={() => {
                     setMode(key);
                     setError(null);

@@ -301,7 +301,7 @@ function SectionSheet({ sectionId, date }: { sectionId: string; date: string }) 
     <Link
       to={PAGE}
       search={{ date } as never}
-      className="inline-flex min-h-11 items-center gap-1.5 self-start text-sm text-muted hover:text-text"
+      className="inline-flex min-h-11 items-center gap-1.5 self-start text-sm text-muted hover:text-text touch:min-h-11"
     >
       <ArrowLeft className="size-4" aria-hidden /> All sections
     </Link>

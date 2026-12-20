@@ -17,6 +17,8 @@ import {
   Select,
   DateInput,
   FormActions,
+  Segmented,
+  TableScroll,
 } from '@usms/ui';
 import { ApiError } from '../../../lib/api';
 import { formatDate } from '../../../lib/format';
@@ -98,30 +100,15 @@ export default function RidersPage() {
       ) : null}
 
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <div role="tablist" aria-label="Riders" className="flex flex-wrap gap-1.5">
-          {(
-            [
-              ['now', 'Riding now or later'],
-              ['ended', 'Ended'],
-            ] as const
-          ).map(([k, label]) => (
-            <button
-              key={k}
-              type="button"
-              role="tab"
-              aria-selected={show === k}
-              onClick={() => setShow(k)}
-              className={cn(
-                'rounded-full border touch:min-h-11 px-3 py-1 text-sm transition-colors',
-                show === k
-                  ? 'border-brand bg-brand/10 text-text'
-                  : 'border-border text-muted hover:text-text',
-              )}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
+        <Segmented
+          label="Riders"
+          options={[
+            { value: 'now', label: 'Riding now or later' },
+            { value: 'ended', label: 'Ended' },
+          ]}
+          value={show}
+          onChange={setShow}
+        />
         {d?.year ? (
           <Field label="Year">
             {(p) => (
@@ -167,8 +154,8 @@ export default function RidersPage() {
                 : 'The transport in-charge or the office adds riders.'}
           </EmptyState>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[760px] text-sm">
+          <TableScroll>
+            <table className="table-cards w-full min-w-[760px] text-sm">
               <thead className="border-b border-border text-left text-xs text-muted">
                 <tr>
                   <th className="px-4 py-2.5 font-medium">Student</th>
@@ -190,10 +177,10 @@ export default function RidersPage() {
                         <span className="font-medium">{r.name}</span>
                         <span className="block text-xs text-muted">{r.admissionNo}</span>
                       </td>
-                      <td className="px-3 py-2.5">
+                      <td data-label="Class" className="px-3 py-2.5">
                         {r.classLabel ?? <span className="text-muted">—</span>}
                       </td>
-                      <td className="px-3 py-2.5">
+                      <td data-label="Route and stop" className="px-3 py-2.5">
                         <span className="flex flex-wrap items-center gap-2">
                           {r.routeName} · {r.stopName}
                           {r.overSeats ? <Badge tone="warning">Over seats</Badge> : null}
@@ -202,8 +189,10 @@ export default function RidersPage() {
                           Pickup {r.pickupTime} · Drop {r.dropTime}
                         </span>
                       </td>
-                      <td className="px-3 py-2.5 tabular-nums">{formatDate(r.startsOn)}</td>
-                      <td className="px-3 py-2.5">
+                      <td data-label="From" className="px-3 py-2.5 tabular-nums">
+                        {formatDate(r.startsOn)}
+                      </td>
+                      <td data-label="Until" className="px-3 py-2.5">
                         {r.endsOn ? (
                           <span className="tabular-nums">{formatDate(r.endsOn)}</span>
                         ) : (
@@ -232,7 +221,7 @@ export default function RidersPage() {
                 })}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         )}
       </Card>
 

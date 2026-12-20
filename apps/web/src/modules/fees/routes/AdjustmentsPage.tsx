@@ -13,7 +13,6 @@ import {
   Badge,
   Button,
   Card,
-  cn,
   Dialog,
   DialogContent,
   EmptyState,
@@ -24,6 +23,8 @@ import {
   toast,
   DateInput,
   Select,
+  Segmented,
+  TableScroll,
 } from '@usms/ui';
 import { ApiError } from '../../../lib/api';
 import { useAuth } from '../../../lib/auth';
@@ -94,28 +95,15 @@ export default function AdjustmentsPage() {
         </div>
       </header>
 
-      <div role="tablist" aria-label="Show" className="flex flex-wrap gap-1.5">
-        {(
-          [
-            ['pending', `Waiting${l?.pendingCount ? ` (${l.pendingCount})` : ''}`],
-            ['all', 'All'],
-          ] as const
-        ).map(([key, label]) => (
-          <button
-            key={key}
-            type="button"
-            role="tab"
-            aria-selected={tab === key}
-            onClick={() => setTab(key)}
-            className={cn(
-              'h-9 rounded-full border touch:min-h-11 px-4 text-sm',
-              tab === key ? 'border-accent bg-accent/10 font-medium' : 'border-border text-muted',
-            )}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
+      <Segmented
+        label="Show"
+        options={[
+          { value: 'pending', label: 'Waiting', count: l?.pendingCount || undefined },
+          { value: 'all', label: 'All' },
+        ]}
+        value={tab}
+        onChange={setTab}
+      />
 
       <Card className="p-0">
         {q.isError ? (
@@ -130,7 +118,7 @@ export default function AdjustmentsPage() {
             {l.canWrite ? 'Add a charge or reduce a due to get started.' : null}
           </EmptyState>
         ) : (
-          <div className="overflow-x-auto">
+          <TableScroll>
             <table className="w-full text-left text-sm">
               <thead>
                 <tr className="border-b border-border text-xs text-muted">
@@ -149,7 +137,7 @@ export default function AdjustmentsPage() {
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         )}
       </Card>
 
@@ -180,7 +168,7 @@ function Row({ a, canApprove }: { a: FeeAdjustment; canApprove: boolean }) {
           {a.student.classLabel ? ` · ${a.student.classLabel}` : ''}
         </span>
       </td>
-      <td className="px-4 py-3">
+      <td data-label="What" className="px-4 py-3">
         {a.kind === 'charge' ? (
           <>
             <span className="font-medium">{a.name}</span>{' '}
@@ -196,11 +184,14 @@ function Row({ a, canApprove }: { a: FeeAdjustment; canApprove: boolean }) {
           “{a.reason}” · {a.requestedBy ?? 'Someone'}, {formatIst(a.createdAt)}
         </span>
       </td>
-      <td className="whitespace-nowrap px-4 py-3 text-right font-medium tabular">
+      <td
+        data-label="Amount"
+        className="whitespace-nowrap px-4 py-3 text-right font-medium tabular"
+      >
         {a.kind === 'reduce' ? '−' : ''}
         {formatPaise(a.amountPaise)}
       </td>
-      <td className="px-4 py-3">
+      <td data-label="Status" className="px-4 py-3">
         <Badge tone={TONE[a.status]}>{ADJUSTMENT_STATUS_LABEL[a.status]}</Badge>
         {a.decidedBy ? (
           <span className="block text-xs text-muted">

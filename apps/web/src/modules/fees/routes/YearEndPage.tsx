@@ -13,6 +13,7 @@ import {
   Skeleton,
   toast,
   Select,
+  TableScroll,
 } from '@usms/ui';
 import { formatDate } from '../../../lib/format';
 import { useCarryForward, useCarryPreview } from '../api';
@@ -170,8 +171,8 @@ function YearSelect({
 
 function Rows({ p }: { p: CarryPreview }) {
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full text-left text-sm">
+    <TableScroll>
+      <table className="table-cards w-full text-left text-sm">
         <thead>
           <tr className="border-b border-border text-xs text-muted">
             <th className="h-10 px-4 font-medium">Student</th>
@@ -190,10 +191,10 @@ function Rows({ p }: { p: CarryPreview }) {
                   {r.classLabel ? ` · ${r.classLabel}` : ''}
                 </span>
               </td>
-              <td className="px-4 text-right tabular">
+              <td data-label="Owes" className="px-4 text-right tabular">
                 {r.owedPaise ? formatPaise(r.owedPaise) : '—'}
               </td>
-              <td className="px-4 text-right tabular">
+              <td data-label="Credit" className="px-4 text-right tabular">
                 {r.creditPaise ? formatPaise(r.creditPaise) : '—'}
                 {r.pendingPaise ? (
                   <span className="block text-xs text-muted">
@@ -201,7 +202,7 @@ function Rows({ p }: { p: CarryPreview }) {
                   </span>
                 ) : null}
               </td>
-              <td className="px-4">
+              <td data-label="Status" className="px-4">
                 {r.status === 'ready' ? (
                   <Badge tone="success">Ready</Badge>
                 ) : (
@@ -212,6 +213,6 @@ function Rows({ p }: { p: CarryPreview }) {
           ))}
         </tbody>
       </table>
-    </div>
+    </TableScroll>
   );
 }

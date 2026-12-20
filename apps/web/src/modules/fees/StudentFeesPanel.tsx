@@ -12,6 +12,7 @@ import {
   Switch,
   toast,
   Select,
+  TableScroll,
 } from '@usms/ui';
 import type { StudentPanelProps } from '../../app/module-kit';
 import { ApiError } from '../../lib/api';
@@ -78,8 +79,8 @@ export default function StudentFeesPanel({ studentId }: StudentPanelProps) {
       {d.dues.length === 0 ? (
         <p className="text-sm text-muted">No dues raised for {d.year.label} yet.</p>
       ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm">
+        <TableScroll>
+          <table className="table-cards w-full text-left text-sm">
             <caption className="sr-only">Dues raised in {d.year.label}</caption>
             <thead>
               <tr className="border-b border-border text-xs text-muted">
@@ -142,7 +143,7 @@ export default function StudentFeesPanel({ studentId }: StudentPanelProps) {
               ))}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
       )}
       <WaiveDialog studentId={studentId} due={waiving} onClose={() => setWaiving(null)} />
     </Card>

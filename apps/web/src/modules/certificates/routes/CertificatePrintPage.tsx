@@ -54,7 +54,7 @@ export default function CertificatePrintPage() {
   const back = (
     <Link
       to={REGISTER}
-      className="flex w-fit items-center gap-1.5 text-sm text-muted hover:text-text"
+      className="flex w-fit items-center gap-1.5 text-sm text-muted hover:text-text touch:min-h-11"
     >
       <ArrowLeft className="size-4" /> Certificates
     </Link>

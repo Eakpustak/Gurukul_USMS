@@ -13,6 +13,7 @@ import {
   toast,
   Select,
   FormActions,
+  TableScroll,
 } from '@usms/ui';
 import { useCan } from '../../lib/bootstrap';
 import { openPdf } from '../../lib/documents';
@@ -177,7 +178,7 @@ function CoschDialog({
         className="max-w-3xl"
       >
         <form onSubmit={submit} className="flex flex-col gap-4">
-          <div className="max-h-[60vh] overflow-auto">
+          <TableScroll className="max-h-[60vh]">
             <table className="w-full text-sm">
               <thead className="sticky top-0 bg-surface-1">
                 <tr className="text-left text-muted">
@@ -223,7 +224,7 @@ function CoschDialog({
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
           <FormActions>
             <Button type="button" variant="outline" onClick={onClose}>
               {readOnly ? 'Close' : 'Cancel'}

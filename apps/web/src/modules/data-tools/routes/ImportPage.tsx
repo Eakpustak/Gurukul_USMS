@@ -27,6 +27,7 @@ import {
   ErrorState,
   Skeleton,
   toast,
+  TableScroll,
 } from '@usms/ui';
 import { ApiError } from '../../../lib/api';
 import { useCan } from '../../../lib/bootstrap';
@@ -170,7 +171,7 @@ function ImportBody() {
       <header className="flex max-w-2xl flex-col gap-3">
         <Link
           to={c.list}
-          className="flex w-fit items-center gap-1.5 text-sm text-muted hover:text-text"
+          className="flex w-fit items-center gap-1.5 text-sm text-muted hover:text-text touch:min-h-11"
         >
           <ArrowLeft className="size-4" /> {c.listLabel}
         </Link>
@@ -493,7 +494,7 @@ function JobView({ id, onDone }: { id: string; onDone: () => void }) {
               </Button>
             ))}
           </div>
-          <div className="max-h-[480px] overflow-auto">
+          <TableScroll className="max-h-[480px]">
             <table className="w-full text-left text-sm">
               <caption className="sr-only">Rows</caption>
               <thead className="sticky top-0 bg-surface-1">
@@ -546,7 +547,7 @@ function JobView({ id, onDone }: { id: string; onDone: () => void }) {
             {rows.length === 0 ? (
               <p className="px-5 py-8 text-center text-sm text-muted">No rows here.</p>
             ) : null}
-          </div>
+          </TableScroll>
         </>
       ) : null}
 

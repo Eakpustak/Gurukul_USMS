@@ -1,6 +1,6 @@
 import { useParams } from '@tanstack/react-router';
 import { Printer } from 'lucide-react';
-import { Button, Card, ErrorState, Skeleton } from '@usms/ui';
+import { Button, Card, ErrorState, Skeleton, TableScroll } from '@usms/ui';
 import { formatIst } from '../../../lib/format';
 import { PrintLetterhead } from '../../../lib/SchoolLogo';
 import { useDataCopy } from '../api';
@@ -38,30 +38,32 @@ export default function CopyPage() {
         gate records aren’t included yet; add them by hand if the parent asks.
       </p>
       {d.sections.map((s) => (
-        <Card key={s.title} className="overflow-x-auto">
+        <Card key={s.title} className="overflow-hidden">
           <h2 className="border-b border-border px-5 py-3 font-semibold">{s.title}</h2>
-          <table className="w-full text-left text-sm">
-            <thead>
-              <tr className="border-b border-border text-muted">
-                {s.columns.map((c) => (
-                  <th key={c} scope="col" className="px-5 py-2 font-medium">
-                    {c}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {s.rows.map((row, i) => (
-                <tr key={i} className="border-b border-border last:border-0">
-                  {row.map((cell, j) => (
-                    <td key={j} className="px-5 py-2 align-top whitespace-pre-wrap">
-                      {cell}
-                    </td>
+          <TableScroll>
+            <table className="w-full text-left text-sm">
+              <thead>
+                <tr className="border-b border-border text-muted">
+                  {s.columns.map((c) => (
+                    <th key={c} scope="col" className="px-5 py-2 font-medium">
+                      {c}
+                    </th>
                   ))}
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {s.rows.map((row, i) => (
+                  <tr key={i} className="border-b border-border last:border-0">
+                    {row.map((cell, j) => (
+                      <td key={j} className="px-5 py-2 align-top whitespace-pre-wrap">
+                        {cell}
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </TableScroll>
         </Card>
       ))}
     </div>

@@ -358,11 +358,13 @@ async function worker(queue: Array<Route & { as: Role | null; roles: Role[] }>) 
           );
         if (await theme('dark')) {
           await sleep(1500);
-          out.axeDark = await ev(AXE(`{ runOnly: { type: 'rule', values: ['color-contrast'] } }`));
+          // The picture first: it makes the browser finish the colour change before axe reads it.
           await shot(`${slug}-dark`);
+          out.axeDark = await ev(AXE(`{ runOnly: { type: 'rule', values: ['color-contrast'] } }`));
           await theme('light');
         }
         await size(360);
+        await send('Page.captureScreenshot', { format: 'jpeg', quality: 1 }); // the same wait, back to light
         out.axePhone = await ev(AXE(tags));
       }
       // Dialogs at 360: buttons that open a form, never ones that act at once.

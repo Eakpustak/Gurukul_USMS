@@ -1,7 +1,7 @@
 import { Link, useNavigate, useSearch } from '@tanstack/react-router';
 import { BookCopy, Plus, Search, Settings2, Upload, Tags } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { Button, Card, EmptyState, ErrorState, Input, Skeleton } from '@usms/ui';
+import { Button, Card, EmptyState, ErrorState, Input, Skeleton, TableScroll } from '@usms/ui';
 import { ApiError } from '../../../lib/api';
 import { useCan } from '../../../lib/bootstrap';
 import { useBookTitles } from '../api';
@@ -101,44 +101,48 @@ export default function CatalogPage() {
       ) : !d ? (
         <Skeleton className="h-64" />
       ) : d.data.length ? (
-        <Card className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead className="border-b border-border text-left text-xs text-muted">
-              <tr>
-                <th className="px-4 py-2 font-medium">Book</th>
-                <th className="hidden px-4 py-2 font-medium md:table-cell">Subject</th>
-                <th className="hidden px-4 py-2 font-medium sm:table-cell">ISBN</th>
-                <th className="px-4 py-2 text-right font-medium">On the shelf</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
-              {d.data.map((b) => (
-                <tr key={b.id} className="hover:bg-surface-2">
-                  <td className="px-4 py-2.5">
-                    <div className="flex items-center gap-3">
-                      <Cover url={b.coverUrl} className="w-8" />
-                      <div>
-                        <Link
-                          to={`/library-books/${b.id}` as string}
-                          className="font-medium hover:underline focus-visible:underline"
-                        >
-                          {b.title}
-                        </Link>
-                        <span className="block text-xs text-muted">
-                          {[b.authors, b.publisher, b.year].filter(Boolean).join(' · ') || '—'}
-                        </span>
-                      </div>
-                    </div>
-                  </td>
-                  <td className="hidden px-4 py-2.5 md:table-cell">{b.subject ?? '—'}</td>
-                  <td className="hidden px-4 py-2.5 tabular-nums sm:table-cell">{b.isbn ?? '—'}</td>
-                  <td className="px-4 py-2.5 text-right tabular-nums">
-                    {b.available} of {b.copies}
-                  </td>
+        <Card className="overflow-hidden">
+          <TableScroll>
+            <table className="w-full text-sm">
+              <thead className="border-b border-border text-left text-xs text-muted">
+                <tr>
+                  <th className="px-4 py-2 font-medium">Book</th>
+                  <th className="hidden px-4 py-2 font-medium md:table-cell">Subject</th>
+                  <th className="hidden px-4 py-2 font-medium sm:table-cell">ISBN</th>
+                  <th className="px-4 py-2 text-right font-medium">On the shelf</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody className="divide-y divide-border">
+                {d.data.map((b) => (
+                  <tr key={b.id} className="hover:bg-surface-2">
+                    <td className="px-4 py-2.5">
+                      <div className="flex items-center gap-3">
+                        <Cover url={b.coverUrl} className="w-8" />
+                        <div>
+                          <Link
+                            to={`/library-books/${b.id}` as string}
+                            className="font-medium hover:underline focus-visible:underline"
+                          >
+                            {b.title}
+                          </Link>
+                          <span className="block text-xs text-muted">
+                            {[b.authors, b.publisher, b.year].filter(Boolean).join(' · ') || '—'}
+                          </span>
+                        </div>
+                      </div>
+                    </td>
+                    <td className="hidden px-4 py-2.5 md:table-cell">{b.subject ?? '—'}</td>
+                    <td className="hidden px-4 py-2.5 tabular-nums sm:table-cell">
+                      {b.isbn ?? '—'}
+                    </td>
+                    <td className="px-4 py-2.5 text-right tabular-nums">
+                      {b.available} of {b.copies}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </TableScroll>
           {pages > 1 ? (
             <div className="flex items-center justify-between gap-2 border-t border-border px-4 py-2 text-sm">
               <span className="text-muted">

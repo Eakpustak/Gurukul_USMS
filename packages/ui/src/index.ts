@@ -30,3 +30,5 @@ export { Ring } from './components/Ring.js';
 export { FormActions } from './components/Dialog.js';
 export { CountUp } from './components/CountUp.js';
 export { PageHeader } from './components/PageHeader.js';
+export { Segmented, tabKeys, type SegmentedOption } from './components/Segmented.js';
+export { TableScroll } from './components/TableScroll.js';

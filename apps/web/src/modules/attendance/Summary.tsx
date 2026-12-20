@@ -36,7 +36,7 @@ export default function Summary({ month }: { month?: string }) {
     <div className="flex flex-col gap-5">
       <Link
         to={PAGE}
-        className="inline-flex min-h-11 items-center gap-1.5 self-start text-sm text-muted hover:text-text"
+        className="inline-flex min-h-11 items-center gap-1.5 self-start text-sm text-muted hover:text-text touch:min-h-11"
       >
         <ArrowLeft className="size-4" aria-hidden /> Attendance
       </Link>
