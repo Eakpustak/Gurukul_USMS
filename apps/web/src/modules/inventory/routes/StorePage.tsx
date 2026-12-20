@@ -29,6 +29,7 @@ import {
   toast,
   PageHeader,
   DateInput,
+  TableScroll,
 } from '@usms/ui';
 import { useCan } from '../../../lib/bootstrap';
 import { formatDate } from '../../../lib/format';
@@ -110,92 +111,100 @@ function Store() {
             : null}
         </EmptyState>
       ) : (
-        <Card className="overflow-x-auto p-0">
-          <table className="w-full text-sm">
-            <thead className="text-left text-muted">
-              <tr className="border-b border-border">
-                <th className="px-4 py-2 font-medium">Item</th>
-                <th className="px-4 py-2 text-right font-medium">On hand</th>
-                <th className="px-4 py-2 text-right font-medium">Reorder at</th>
-                <th className="px-4 py-2 text-right font-medium">Last price</th>
-                <th className="px-4 py-2" />
-              </tr>
-            </thead>
-            <tbody>
-              {d.data.map((i) => (
-                <tr key={i.id} className="border-b border-border/70 last:border-0">
-                  <td className="px-4 py-2">
-                    <div className="flex items-center gap-2">
-                      <span className="font-medium">{i.name}</span>
-                      {i.low ? <Badge tone="warning">Low</Badge> : null}
-                      {!i.active ? <Badge tone="outline">Not used</Badge> : null}
-                    </div>
-                    {i.category ? <div className="text-xs text-muted">{i.category}</div> : null}
-                  </td>
-                  <td className="px-4 py-2 text-right tabular-nums">
-                    {i.onHand} {i.unit}
-                  </td>
-                  <td className="px-4 py-2 text-right tabular-nums text-muted">
-                    {i.reorderLevel || '—'}
-                  </td>
-                  <td className="px-4 py-2 text-right tabular-nums text-muted">
-                    {i.lastPricePaise === null
-                      ? '—'
-                      : `${formatPaise(i.lastPricePaise)} / ${i.unit}`}
-                  </td>
-                  <td className="px-4 py-2">
-                    <div className="flex justify-end gap-1">
-                      {d.canManage ? (
-                        <>
-                          <Button
-                            size="sm"
-                            variant="ghost"
-                            aria-label={`Stock in ${i.name}`}
-                            onClick={() => setDialog({ kind: 'in', item: i })}
-                          >
-                            <ArrowDownToLine aria-hidden /> In
-                          </Button>
-                          <Button
-                            size="sm"
-                            variant="ghost"
-                            aria-label={`Issue ${i.name}`}
-                            disabled={i.onHand === 0}
-                            onClick={() => setDialog({ kind: 'issue', item: i })}
-                          >
-                            <ArrowUpFromLine aria-hidden /> Issue
-                          </Button>
-                          <Button
-                            size="sm"
-                            variant="ghost"
-                            aria-label={`Count ${i.name}`}
-                            onClick={() => setDialog({ kind: 'count', item: i })}
-                          >
-                            <ClipboardCheck aria-hidden /> Count
-                          </Button>
-                          <Button
-                            size="sm"
-                            variant="ghost"
-                            aria-label={`Change ${i.name}`}
-                            onClick={() => setDialog({ kind: 'item', item: i })}
-                          >
-                            <Pencil aria-hidden />
-                          </Button>
-                        </>
-                      ) : null}
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        aria-label={`History of ${i.name}`}
-                        onClick={() => setDialog({ kind: 'history', item: i })}
-                      >
-                        <History aria-hidden />
-                      </Button>
-                    </div>
-                  </td>
+        <Card className="overflow-hidden p-0">
+          <TableScroll>
+            <table className="table-cards w-full text-sm">
+              <thead className="text-left text-muted">
+                <tr className="border-b border-border">
+                  <th className="px-4 py-2 font-medium">Item</th>
+                  <th className="px-4 py-2 text-right font-medium">On hand</th>
+                  <th className="px-4 py-2 text-right font-medium">Reorder at</th>
+                  <th className="px-4 py-2 text-right font-medium">Last price</th>
+                  <th className="px-4 py-2" />
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {d.data.map((i) => (
+                  <tr key={i.id} className="border-b border-border/70 last:border-0">
+                    <td className="px-4 py-2">
+                      <div className="flex items-center gap-2">
+                        <span className="font-medium">{i.name}</span>
+                        {i.low ? <Badge tone="warning">Low</Badge> : null}
+                        {!i.active ? <Badge tone="outline">Not used</Badge> : null}
+                      </div>
+                      {i.category ? <div className="text-xs text-muted">{i.category}</div> : null}
+                    </td>
+                    <td data-label="On hand" className="px-4 py-2 text-right tabular-nums">
+                      {i.onHand} {i.unit}
+                    </td>
+                    <td
+                      data-label="Reorder at"
+                      className="px-4 py-2 text-right tabular-nums text-muted"
+                    >
+                      {i.reorderLevel || '—'}
+                    </td>
+                    <td
+                      data-label="Last price"
+                      className="px-4 py-2 text-right tabular-nums text-muted"
+                    >
+                      {i.lastPricePaise === null
+                        ? '—'
+                        : `${formatPaise(i.lastPricePaise)} / ${i.unit}`}
+                    </td>
+                    <td className="px-4 py-2">
+                      <div className="flex justify-end gap-1">
+                        {d.canManage ? (
+                          <>
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              aria-label={`Stock in ${i.name}`}
+                              onClick={() => setDialog({ kind: 'in', item: i })}
+                            >
+                              <ArrowDownToLine aria-hidden /> In
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              aria-label={`Issue ${i.name}`}
+                              disabled={i.onHand === 0}
+                              onClick={() => setDialog({ kind: 'issue', item: i })}
+                            >
+                              <ArrowUpFromLine aria-hidden /> Issue
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              aria-label={`Count ${i.name}`}
+                              onClick={() => setDialog({ kind: 'count', item: i })}
+                            >
+                              <ClipboardCheck aria-hidden /> Count
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              aria-label={`Change ${i.name}`}
+                              onClick={() => setDialog({ kind: 'item', item: i })}
+                            >
+                              <Pencil aria-hidden />
+                            </Button>
+                          </>
+                        ) : null}
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          aria-label={`History of ${i.name}`}
+                          onClick={() => setDialog({ kind: 'history', item: i })}
+                        >
+                          <History aria-hidden />
+                        </Button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </TableScroll>
         </Card>
       )}
       {dialog?.kind === 'item' ? (

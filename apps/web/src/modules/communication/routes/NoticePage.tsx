@@ -21,6 +21,7 @@ import {
   Switch,
   toast,
   DateInput,
+  Segmented,
 } from '@usms/ui';
 import { useCan, useFlag } from '../../../lib/bootstrap';
 import { formatDate, formatIst, timeAgo } from '../../../lib/format';
@@ -57,7 +58,7 @@ export default function NoticePage() {
     <div className="flex flex-col gap-6">
       <Link
         to={LIST}
-        className="flex w-fit items-center gap-1.5 text-sm text-muted hover:text-text"
+        className="flex w-fit items-center gap-1.5 text-sm text-muted hover:text-text touch:min-h-11"
       >
         <ArrowLeft className="size-4" /> {t('Notices')}
       </Link>
@@ -300,28 +301,21 @@ function Receipts({ r }: { r: NonNullable<Notice['receipts']> }) {
       >
         <div className="h-full rounded-full bg-brand" style={{ width: `${pct}%` }} />
       </div>
-      <div role="tablist" aria-label="Receipts" className="flex gap-1">
-        {(
-          [
-            ['unread', `Not read (${r.unread.length})`],
-            ['read', `Read (${r.readers.length})`],
-          ] as const
-        ).map(([key, label]) => (
-          <button
-            key={key}
-            role="tab"
-            aria-selected={show === key}
-            onClick={() => setShow(key)}
-            className={`min-h-9 touch:min-h-11 rounded-[var(--radius-input)] px-3 text-sm focus-visible:outline-none focus-visible:shadow-focus ${
-              show === key ? 'bg-surface-3 font-medium' : 'text-muted hover:text-text'
-            }`}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
+      <Segmented
+        label="Receipts"
+        options={[
+          { value: 'unread', label: 'Not read', count: r.unread.length },
+          { value: 'read', label: 'Read', count: r.readers.length },
+        ]}
+        value={show}
+        onChange={setShow}
+      />
       {list.length ? (
-        <ul className="flex max-h-80 flex-col overflow-y-auto text-sm">
+        <ul
+          tabIndex={0}
+          aria-label="Receipts"
+          className="flex max-h-80 flex-col overflow-y-auto text-sm focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand"
+        >
           {list.map((p) => (
             <li key={p.userId} className="flex justify-between gap-3 py-1.5">
               <span className="truncate">{p.name}</span>

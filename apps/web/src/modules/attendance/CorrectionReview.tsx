@@ -8,7 +8,18 @@ import {
   type AttendanceStatus,
   type CorrectionStatus,
 } from '@usms/shared';
-import { Badge, Button, Card, EmptyState, ErrorState, Input, Skeleton, cn, toast } from '@usms/ui';
+import {
+  Badge,
+  Button,
+  Card,
+  EmptyState,
+  ErrorState,
+  Input,
+  Skeleton,
+  cn,
+  toast,
+  Segmented,
+} from '@usms/ui';
 import { formatDate, timeAgo } from '../../lib/format';
 import { useCorrections, useSettleCorrection } from './api';
 import { STATUS_TONE } from './tone';
@@ -42,7 +53,7 @@ export default function CorrectionReview() {
     <div className="flex flex-col gap-5">
       <Link
         to={'/attendance' as string}
-        className="inline-flex min-h-11 items-center gap-1.5 self-start text-sm text-muted hover:text-text"
+        className="inline-flex min-h-11 items-center gap-1.5 self-start text-sm text-muted hover:text-text touch:min-h-11"
       >
         <ArrowLeft className="size-4" aria-hidden /> Attendance
       </Link>
@@ -54,29 +65,16 @@ export default function CorrectionReview() {
         </p>
       </header>
 
-      <div role="tablist" aria-label="Status" className="flex flex-wrap gap-2">
-        {TABS.map((t) => (
-          <button
-            key={t.status}
-            role="tab"
-            aria-selected={status === t.status}
-            onClick={() => setStatus(t.status)}
-            className={cn(
-              'min-h-10 rounded-full border touch:min-h-11 px-4 text-sm transition-colors focus-visible:outline-none focus-visible:shadow-focus motion-reduce:transition-none',
-              status === t.status
-                ? 'border-brand bg-brand/10 font-medium text-text'
-                : 'border-border text-muted hover:text-text',
-            )}
-          >
-            {t.label}
-            {t.status === 'pending' && q.data?.pendingCount ? (
-              <Badge tone="warning" className="ml-2">
-                {q.data.pendingCount}
-              </Badge>
-            ) : null}
-          </button>
-        ))}
-      </div>
+      <Segmented
+        label="Status"
+        options={TABS.map((t) => ({
+          value: t.status,
+          label: t.label,
+          count: t.status === 'pending' ? q.data?.pendingCount || undefined : undefined,
+        }))}
+        value={status}
+        onChange={setStatus}
+      />
 
       {q.isError ? (
         <ErrorState detail={q.error.message} onRetry={() => void q.refetch()} />

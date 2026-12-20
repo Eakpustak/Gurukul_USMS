@@ -50,7 +50,7 @@ export function DeleteAccountPage() {
             'You are signed out everywhere. If you need the app again, ask the school office to turn it on for you.',
           )}
         </p>
-        <Link to="/login" className="text-brand underline-offset-4 hover:underline">
+        <Link to="/login" className="text-brand-text underline-offset-4 hover:underline">
           {t('To the sign-in page')}
         </Link>
       </Page>

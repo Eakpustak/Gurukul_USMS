@@ -6,7 +6,17 @@ import {
   ATTENDANCE_STATUS_SHORT,
   type AttendanceRegister,
 } from '@usms/shared';
-import { Badge, Button, Card, EmptyState, ErrorState, Skeleton, cn, Select } from '@usms/ui';
+import {
+  Badge,
+  Button,
+  Card,
+  EmptyState,
+  ErrorState,
+  Skeleton,
+  cn,
+  Select,
+  TableScroll,
+} from '@usms/ui';
 import { ApiError } from '../../lib/api';
 import { useAttendanceDay, useAttendanceRegister } from './api';
 import { STATUS_TONE } from './tone';
@@ -59,7 +69,7 @@ export default function Register({ sectionId, month }: { sectionId?: string; mon
     <div className="flex flex-col gap-5">
       <Link
         to={PAGE}
-        className="inline-flex min-h-11 items-center gap-1.5 self-start text-sm text-muted hover:text-text"
+        className="inline-flex min-h-11 items-center gap-1.5 self-start text-sm text-muted hover:text-text touch:min-h-11"
       >
         <ArrowLeft className="size-4" aria-hidden /> Attendance
       </Link>
@@ -216,7 +226,7 @@ function RegisterBody({ r }: { r: AttendanceRegister }) {
       </ol>
 
       {/* Tablet and up: the day grid, name column fixed while it scrolls. */}
-      <div className="hidden overflow-x-auto rounded-[10px] border border-border md:block">
+      <TableScroll className="hidden rounded-[10px] border border-border md:block">
         <table className="w-max min-w-full border-collapse text-[0.929rem]">
           <caption className="sr-only">
             Attendance of {r.classLabel} · {r.sectionName}, {monthName.format(utc(`${r.month}-01`))}
@@ -236,7 +246,7 @@ function RegisterBody({ r }: { r: AttendanceRegister }) {
                   title={`${longDay.format(utc(d.date))}${d.marked ? '' : ' · not marked'}`}
                   className={cn(
                     'w-8 px-0.5 py-1 text-center font-normal',
-                    !d.marked && 'text-muted/60',
+                    !d.marked && 'text-muted',
                   )}
                 >
                   <span className="block text-[0.786rem]">{weekday.format(utc(d.date))}</span>
@@ -281,7 +291,7 @@ function RegisterBody({ r }: { r: AttendanceRegister }) {
                         {ATTENDANCE_STATUS_SHORT[m]}
                       </span>
                     ) : (
-                      <span className="text-muted/50" aria-label="Not marked">
+                      <span className="text-muted" role="img" aria-label="Not marked">
                         ·
                       </span>
                     )}
@@ -299,7 +309,7 @@ function RegisterBody({ r }: { r: AttendanceRegister }) {
             ))}
           </tbody>
         </table>
-      </div>
+      </TableScroll>
       <p className="text-[0.857rem] text-muted">
         {ATTENDANCE_STATUSES.map(
           (s) => `${ATTENDANCE_STATUS_SHORT[s]} = ${ATTENDANCE_STATUS_LABEL[s]}`,

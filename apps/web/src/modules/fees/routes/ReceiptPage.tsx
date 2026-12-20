@@ -46,7 +46,7 @@ export function ReceiptView({
       <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
         <Link
           to={backTo}
-          className="flex w-fit items-center gap-1.5 text-sm text-muted hover:text-text"
+          className="flex w-fit items-center gap-1.5 text-sm text-muted hover:text-text touch:min-h-11"
         >
           <ArrowLeft className="size-4" /> {backLabel}
         </Link>

@@ -23,6 +23,7 @@ import {
   toast,
   Select,
   FormActions,
+  TableScroll,
 } from '@usms/ui';
 import { ApiError } from '../../../lib/api';
 import { useCan } from '../../../lib/bootstrap';
@@ -174,7 +175,7 @@ function Sheet({ sheet }: { sheet: ResultSheet }) {
       {!rows.length ? (
         <EmptyState icon={<Trophy />} title="No students in this section" />
       ) : (
-        <div className="overflow-x-auto rounded-[10px] border border-border">
+        <TableScroll className="rounded-[10px] border border-border">
           <table className="w-full min-w-max text-sm">
             <caption className="sr-only">
               {sheet.result.name}: {sheet.section!.classLabel} {sheet.section!.sectionName}
@@ -262,7 +263,7 @@ function Sheet({ sheet }: { sheet: ResultSheet }) {
               ))}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
       )}
     </div>
   );

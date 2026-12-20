@@ -30,6 +30,7 @@ import {
   toast,
   Select,
   FormActions,
+  TableScroll,
 } from '@usms/ui';
 import { ApiError } from '../../../lib/api';
 import { useCan } from '../../../lib/bootstrap';
@@ -180,8 +181,8 @@ export default function FeeStructurePage() {
                   : "The accountant hasn't added fee heads yet."}
               </EmptyState>
             ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-sm">
+              <TableScroll>
+                <table className="table-cards w-full text-left text-sm">
                   <caption className="sr-only">Fee heads</caption>
                   <thead>
                     <tr className="border-b border-border text-xs text-muted">
@@ -222,8 +223,10 @@ export default function FeeStructurePage() {
                             </Badge>
                           ) : null}
                         </td>
-                        <td className="px-4">{FEE_FREQUENCY_LABEL[h.frequency]}</td>
-                        <td className="px-4 text-right tabular">
+                        <td data-label="How often" className="px-4">
+                          {FEE_FREQUENCY_LABEL[h.frequency]}
+                        </td>
+                        <td data-label="Classes" className="px-4 text-right tabular">
                           {h.source !== 'structure' ? (
                             <span className="text-muted">
                               {h.source === 'hostel' ? 'Boarders' : 'Riders'}
@@ -268,7 +271,7 @@ export default function FeeStructurePage() {
                     ))}
                   </tbody>
                 </table>
-              </div>
+              </TableScroll>
             )}
           </Card>
 
@@ -312,8 +315,8 @@ export default function FeeStructurePage() {
                 Add a fee head above, then set each class's amounts here.
               </p>
             ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-sm">
+              <TableScroll>
+                <table className="table-cards w-full text-left text-sm">
                   <caption className="sr-only">Class fees for {s.year.label}</caption>
                   <thead>
                     <tr className="border-b border-border text-xs text-muted">
@@ -349,6 +352,7 @@ export default function FeeStructurePage() {
                             const a = amount.get(h.id);
                             return (
                               <td
+                                data-label={h.name}
                                 key={h.id}
                                 className={cn(
                                   'whitespace-nowrap px-4 text-right tabular',
@@ -359,7 +363,10 @@ export default function FeeStructurePage() {
                               </td>
                             );
                           })}
-                          <td className="whitespace-nowrap px-4 text-right font-medium tabular">
+                          <td
+                            data-label="Per year"
+                            className="whitespace-nowrap px-4 text-right font-medium tabular"
+                          >
                             {c.items.length ? (
                               formatPaise(c.yearlyPaise)
                             ) : (
@@ -383,7 +390,7 @@ export default function FeeStructurePage() {
                     })}
                   </tbody>
                 </table>
-              </div>
+              </TableScroll>
             )}
           </Card>
 

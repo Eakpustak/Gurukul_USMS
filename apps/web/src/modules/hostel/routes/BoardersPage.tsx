@@ -12,6 +12,7 @@ import {
   PageHeader,
   Select,
   DateInput,
+  TableScroll,
 } from '@usms/ui';
 import { formatDate } from '../../../lib/format';
 import { useHostelActions, useHostelSetup, useStays } from '../api';
@@ -49,56 +50,58 @@ export default function BoardersPage() {
       ) : !d ? (
         <Skeleton className="h-64" aria-busy />
       ) : d.data.length ? (
-        <Card className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead className="text-left text-muted">
-              <tr>
-                <th className="p-3 font-medium">Student</th>
-                <th className="p-3 font-medium">Bed</th>
-                <th className="p-3 font-medium">Fee a month</th>
-                <th className="p-3 font-medium">Stay</th>
-                <th className="p-3" />
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
-              {d.data.map((s) => (
-                <tr key={s.id}>
-                  <td className="p-3">
-                    {s.student.name}
-                    <span className="block text-xs text-muted">
-                      {s.student.admissionNo}
-                      {s.student.classLabel ? ` · ${s.student.classLabel}` : ''}
-                    </span>
-                  </td>
-                  <td className="p-3">
-                    {s.bed.block} · {s.bed.room}-{s.bed.label}
-                    <span className="block text-xs text-muted">{s.roomType}</span>
-                  </td>
-                  <td className="p-3 tabular-nums">
-                    {s.monthlyFeePaise ? formatPaise(s.monthlyFeePaise) : '—'}
-                  </td>
-                  <td className="p-3">
-                    {formatDate(s.startsOn)} – {s.endsOn ? formatDate(s.endsOn) : 'now'}
-                    {s.endReason ? (
-                      <span className="block text-xs text-muted">{s.endReason}</span>
-                    ) : null}
-                  </td>
-                  <td className="p-3 text-right whitespace-nowrap">
-                    {d.canManage && !s.endsOn ? (
-                      <>
-                        <Button size="sm" variant="ghost" onClick={() => setMove(s)}>
-                          Move
-                        </Button>
-                        <Button size="sm" variant="ghost" onClick={() => setEnd(s)}>
-                          End
-                        </Button>
-                      </>
-                    ) : null}
-                  </td>
+        <Card className="overflow-hidden">
+          <TableScroll>
+            <table className="table-cards w-full text-sm">
+              <thead className="text-left text-muted">
+                <tr>
+                  <th className="p-3 font-medium">Student</th>
+                  <th className="p-3 font-medium">Bed</th>
+                  <th className="p-3 font-medium">Fee a month</th>
+                  <th className="p-3 font-medium">Stay</th>
+                  <th className="p-3" />
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody className="divide-y divide-border">
+                {d.data.map((s) => (
+                  <tr key={s.id}>
+                    <td className="p-3">
+                      {s.student.name}
+                      <span className="block text-xs text-muted">
+                        {s.student.admissionNo}
+                        {s.student.classLabel ? ` · ${s.student.classLabel}` : ''}
+                      </span>
+                    </td>
+                    <td data-label="Bed" className="p-3">
+                      {s.bed.block} · {s.bed.room}-{s.bed.label}
+                      <span className="block text-xs text-muted">{s.roomType}</span>
+                    </td>
+                    <td data-label="Fee a month" className="p-3 tabular-nums">
+                      {s.monthlyFeePaise ? formatPaise(s.monthlyFeePaise) : '—'}
+                    </td>
+                    <td data-label="Stay" className="p-3">
+                      {formatDate(s.startsOn)} – {s.endsOn ? formatDate(s.endsOn) : 'now'}
+                      {s.endReason ? (
+                        <span className="block text-xs text-muted">{s.endReason}</span>
+                      ) : null}
+                    </td>
+                    <td className="p-3 text-right whitespace-nowrap">
+                      {d.canManage && !s.endsOn ? (
+                        <>
+                          <Button size="sm" variant="ghost" onClick={() => setMove(s)}>
+                            Move
+                          </Button>
+                          <Button size="sm" variant="ghost" onClick={() => setEnd(s)}>
+                            End
+                          </Button>
+                        </>
+                      ) : null}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </TableScroll>
         </Card>
       ) : (
         <EmptyState title="Nobody yet">Give beds from the Rooms tab.</EmptyState>

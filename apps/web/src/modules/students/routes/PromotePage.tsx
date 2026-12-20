@@ -20,6 +20,7 @@ import {
   Skeleton,
   toast,
   Select,
+  TableScroll,
 } from '@usms/ui';
 import { ApiError } from '../../../lib/api';
 import { useClassOptions, usePromote, usePromotionPreview, useYears } from '../api';
@@ -63,7 +64,7 @@ export default function PromotePage() {
       <div className="flex flex-col gap-3">
         <Link
           to={LIST}
-          className="flex w-fit items-center gap-1.5 text-sm text-muted hover:text-text"
+          className="flex w-fit items-center gap-1.5 text-sm text-muted hover:text-text touch:min-h-11"
         >
           <ArrowLeft className="size-4" /> Students
         </Link>
@@ -345,7 +346,7 @@ function Plan({ sectionId, toYearId }: { sectionId: string; toYearId: string }) 
         </p>
       ) : null}
 
-      <div className="overflow-x-auto">
+      <TableScroll>
         <table className="w-full text-left text-sm">
           <caption className="sr-only">Students and their next step</caption>
           <thead>
@@ -371,7 +372,7 @@ function Plan({ sectionId, toYearId }: { sectionId: string; toYearId: string }) 
             ))}
           </tbody>
         </table>
-      </div>
+      </TableScroll>
 
       {error ? (
         <p

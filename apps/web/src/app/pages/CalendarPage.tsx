@@ -120,7 +120,7 @@ export function CalendarPage() {
           {canSettings ? (
             <Link
               to={SETTINGS}
-              className="flex w-fit items-center gap-1.5 text-sm text-muted hover:text-text"
+              className="flex w-fit items-center gap-1.5 text-sm text-muted hover:text-text touch:min-h-11"
             >
               <ArrowLeft className="size-4" /> Settings
             </Link>
@@ -831,7 +831,7 @@ function YearGlance({ c, today }: { c: Calendar; today: string }) {
             <span className="size-3 rounded-sm bg-surface-3" /> Weekly off
           </span>
           <span className="flex items-center gap-1.5">
-            <span className="size-3 rounded-sm bg-brand/70" /> Holiday
+            <span className="size-3 rounded-sm bg-brand" /> Holiday
           </span>
         </div>
       </div>
@@ -858,7 +858,7 @@ function YearGlance({ c, today }: { c: Calendar; today: string }) {
                     title={label}
                     className={`flex aspect-square items-center justify-center rounded-[3px] text-[0.714rem] tabular ${
                       why?.kind === 'holiday'
-                        ? 'bg-brand/70 font-medium text-white'
+                        ? 'bg-brand font-medium text-on-brand'
                         : why
                           ? 'bg-surface-3 text-muted'
                           : 'text-text'

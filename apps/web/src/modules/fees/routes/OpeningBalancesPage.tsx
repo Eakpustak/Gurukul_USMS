@@ -8,7 +8,17 @@ import {
   type OpeningBatch,
   type OpeningBatchStatus,
 } from '@usms/shared';
-import { Badge, Button, Card, EmptyState, ErrorState, Skeleton, toast, DateInput } from '@usms/ui';
+import {
+  Badge,
+  Button,
+  Card,
+  EmptyState,
+  ErrorState,
+  Skeleton,
+  toast,
+  DateInput,
+  TableScroll,
+} from '@usms/ui';
 import { useAuth } from '../../../lib/auth';
 import { useCan } from '../../../lib/bootstrap';
 import { formatDate, formatIst } from '../../../lib/format';
@@ -182,8 +192,8 @@ function Batch({
           </div>
         ) : null}
       </div>
-      <div className="overflow-x-auto">
-        <table className="w-full text-left text-sm">
+      <TableScroll>
+        <table className="table-cards w-full text-left text-sm">
           <thead>
             <tr className="border-b border-border text-xs text-muted">
               <th className="h-9 pr-4 font-medium">Student</th>
@@ -207,18 +217,20 @@ function Batch({
                     </Badge>
                   ) : null}
                 </td>
-                <td className="pr-4 text-right tabular">
+                <td data-label="Owes" className="pr-4 text-right tabular">
                   {r.amountPaise > 0 ? formatPaise(r.amountPaise) : '—'}
                 </td>
-                <td className="pr-4 text-right tabular">
+                <td data-label="Credit" className="pr-4 text-right tabular">
                   {r.amountPaise < 0 ? formatPaise(-r.amountPaise) : '—'}
                 </td>
-                <td className="text-muted">{r.note ?? ''}</td>
+                <td data-label="Note" className="text-muted">
+                  {r.note ?? ''}
+                </td>
               </tr>
             ))}
           </tbody>
         </table>
-      </div>
+      </TableScroll>
       {b.rows.length > ROWS_SHOWN ? (
         <Button size="sm" variant="ghost" className="self-start" onClick={() => setAll((v) => !v)}>
           {all ? 'Show fewer' : `Show all ${b.rows.length}`}

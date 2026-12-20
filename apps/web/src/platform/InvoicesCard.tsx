@@ -7,7 +7,7 @@ import {
   rupeesInWords,
   type Invoice,
 } from '@usms/shared';
-import { Badge, Button, Card, EmptyState, ErrorState, Skeleton } from '@usms/ui';
+import { Badge, Button, Card, EmptyState, ErrorState, Skeleton, TableScroll } from '@usms/ui';
 import { ApiError } from '../lib/api';
 import { useInvoices } from './api';
 import { PayByCard } from './PayByCard';
@@ -59,7 +59,7 @@ export function InvoicesCard({ onOpen }: { onOpen: (inv: Invoice) => void }) {
               month for messages billed on EakPustak's account.
             </EmptyState>
           ) : (
-            <div className="overflow-x-auto">
+            <TableScroll>
               <table className="w-full min-w-[720px] text-sm">
                 <thead className="border-b border-border text-left text-xs uppercase tracking-wide text-muted">
                   <tr>
@@ -115,7 +115,7 @@ export function InvoicesCard({ onOpen }: { onOpen: (inv: Invoice) => void }) {
                   ))}
                 </tbody>
               </table>
-            </div>
+            </TableScroll>
           )}
         </>
       )}
@@ -139,7 +139,7 @@ export function InvoicePage({ invoice: i, onBack }: { invoice: Invoice; onBack: 
         <button
           type="button"
           onClick={onBack}
-          className="flex w-fit items-center gap-1.5 text-sm text-muted hover:text-text"
+          className="flex w-fit items-center gap-1.5 text-sm text-muted hover:text-text touch:min-h-11"
         >
           <ArrowLeft className="size-4" aria-hidden /> Billing
         </button>

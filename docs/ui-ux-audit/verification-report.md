@@ -60,6 +60,19 @@ The check ran on a Sunday: the attendance tile, staff in today and today's class
 
 Every page was measured again after the last size changes.
 
+## After the shared controls, second half (M8b, 2026-12-20)
+
+| Check                                   | Result                                                              |
+| --------------------------------------- | ------------------------------------------------------------------- |
+| 111 pages at 11 widths                  | No sideways overflow, except the same 1 px on `/platform` at 320 px |
+| Tables wider than a 360 px phone        | 2 grids (result sheet, income and expense), from 25 pages           |
+| Controls under 44 px, 102 pages         | 68, from 1,323                                                      |
+| axe, light at two widths, dark contrast | Nothing found                                                       |
+| 84 dialogs                              | Last button in view, focus comes back                               |
+| Types, lint, boundaries, tests          | Pass: web 110, shared parts 21                                      |
+
+Earlier dark readings of 1.22:1 and 2.66:1 were the checker's fault: it read while the theme was changing. It now waits for the page to be drawn. Pages changed after the full run were measured again.
+
 ## Not done
 
 - Android phone or emulator, screen reader, landscape, Safari and Firefox.

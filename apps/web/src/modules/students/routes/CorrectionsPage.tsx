@@ -1,7 +1,7 @@
 import { Link, useNavigate, useSearch } from '@tanstack/react-router';
 import { ArrowLeft, ClipboardCheck } from 'lucide-react';
 import { CORRECTION_STATUSES, STUDENTS_PERMISSIONS, type CorrectionStatus } from '@usms/shared';
-import { Card, EmptyState, ErrorState, Skeleton } from '@usms/ui';
+import { Card, EmptyState, ErrorState, Skeleton, Segmented } from '@usms/ui';
 import { useCan } from '../../../lib/bootstrap';
 import { useCorrections } from '../api';
 import { CorrectionItem } from '../corrections';
@@ -32,7 +32,7 @@ export default function CorrectionsPage() {
       <header className="flex max-w-2xl flex-col gap-2">
         <Link
           to={LIST}
-          className="flex w-fit items-center gap-1.5 text-sm text-muted hover:text-text"
+          className="flex w-fit items-center gap-1.5 text-sm text-muted hover:text-text touch:min-h-11"
         >
           <ArrowLeft className="size-4" /> Students
         </Link>
@@ -45,37 +45,23 @@ export default function CorrectionsPage() {
       </header>
 
       <Card className="overflow-hidden">
-        <div
-          role="tablist"
-          aria-label="Status"
-          className="flex flex-wrap gap-1 border-b border-border p-2"
-        >
-          {TABS.map(([key, label]) => {
-            const on = key === status;
-            return (
-              <button
-                key={key}
-                role="tab"
-                aria-selected={on}
-                onClick={() =>
-                  void navigate({
-                    to: PAGE,
-                    search: (key === 'pending' ? {} : { status: key }) as never,
-                    replace: true,
-                  })
-                }
-                className={`flex min-h-9 touch:min-h-11 items-center gap-1.5 rounded-[var(--radius-input)] px-3 text-sm transition-colors focus-visible:outline-none focus-visible:shadow-focus ${
-                  on ? 'bg-surface-3 font-medium text-text' : 'text-muted hover:text-text'
-                }`}
-              >
-                {label}
-                {key === 'pending' && q.data?.pendingCount ? (
-                  <span className="tabular text-muted">{q.data.pendingCount}</span>
-                ) : null}
-              </button>
-            );
-          })}
-        </div>
+        <Segmented
+          label="Status"
+          className="border-b border-border p-2"
+          options={TABS.map(([value, label]) => ({
+            value,
+            label,
+            count: value === 'pending' ? q.data?.pendingCount || undefined : undefined,
+          }))}
+          value={status}
+          onChange={(key) =>
+            void navigate({
+              to: PAGE,
+              search: (key === 'pending' ? {} : { status: key }) as never,
+              replace: true,
+            })
+          }
+        />
         {q.isError ? (
           <ErrorState detail={q.error.message} onRetry={() => void q.refetch()} />
         ) : !q.data ? (

@@ -31,6 +31,8 @@ import {
   toast,
   DateInput,
   FormActions,
+  Segmented,
+  TableScroll,
 } from '@usms/ui';
 import { ApiError } from '../../../lib/api';
 import { useCan } from '../../../lib/bootstrap';
@@ -127,31 +129,18 @@ export default function CollectPage() {
         <h2 id="payments-h" className="sr-only">
           Payments
         </h2>
-        <div role="tablist" aria-label="Payments" className="flex flex-wrap gap-1.5">
-          {TABS.map(([key, label]) => (
-            <button
-              key={key}
-              role="tab"
-              type="button"
-              aria-selected={tab === key}
-              onClick={() =>
-                void navigate({
-                  to: PAGE,
-                  search: (key === 'today' ? {} : { tab: key }) as never,
-                  replace: true,
-                })
-              }
-              className={cn(
-                'inline-flex h-9 items-center gap-2 rounded-full border touch:min-h-11 px-3.5 text-sm transition-colors',
-                tab === key
-                  ? 'border-accent bg-accent/10 font-medium'
-                  : 'border-border text-muted hover:text-text',
-              )}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
+        <Segmented
+          label="Payments"
+          options={TABS.map(([value, label]) => ({ value, label }))}
+          value={tab}
+          onChange={(key) =>
+            void navigate({
+              to: PAGE,
+              search: (key === 'today' ? {} : { tab: key }) as never,
+              replace: true,
+            })
+          }
+        />
         <PaymentList tab={tab} />
       </section>
     </div>
@@ -281,8 +270,8 @@ function CollectForm({ student, onDone }: { student: PickedStudent; onDone: () =
       </div>
 
       {d.dues.length ? (
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm">
+        <TableScroll>
+          <table className="table-cards w-full text-left text-sm">
             <caption className="sr-only">Raised dues for {d.year.label}</caption>
             <thead>
               <tr className="border-b border-border text-xs text-muted">
@@ -302,7 +291,7 @@ function CollectForm({ student, onDone }: { student: PickedStudent; onDone: () =
                       {formatDate(x.installment.dueOn)}
                     </span>
                   </td>
-                  <td className="pr-4 text-right tabular">
+                  <td data-label="Due" className="pr-4 text-right tabular">
                     {formatPaise(x.totalPaise - x.reducedPaise)}
                     {x.reducedPaise ? (
                       <span className="block text-xs text-muted">
@@ -310,10 +299,11 @@ function CollectForm({ student, onDone }: { student: PickedStudent; onDone: () =
                       </span>
                     ) : null}
                   </td>
-                  <td className="pr-4 text-right tabular text-muted">
+                  <td data-label="Paid" className="pr-4 text-right tabular text-muted">
                     {x.paidPaise ? formatPaise(x.paidPaise) : '—'}
                   </td>
                   <td
+                    data-label="Owed"
                     className={cn(
                       'pr-4 text-right font-medium tabular',
                       !x.outstandingPaise && 'font-normal text-muted',
@@ -321,14 +311,14 @@ function CollectForm({ student, onDone }: { student: PickedStudent; onDone: () =
                   >
                     {x.outstandingPaise ? formatPaise(x.outstandingPaise) : 'Paid'}
                   </td>
-                  <td className="text-right">
+                  <td data-label="Late fine" className="text-right">
                     <FineCell fine={x.fine} />
                   </td>
                 </tr>
               ))}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
       ) : (
         <p className="text-sm text-muted">
           No dues raised for {d.year.label} yet. A payment now is kept as credit.
@@ -507,8 +497,8 @@ function PaymentList({ tab }: { tab: Tab }) {
         </Card>
       ) : (
         <Card className="overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
+          <TableScroll>
+            <table className="table-cards w-full text-left text-sm">
               <caption className="sr-only">Payments</caption>
               <thead>
                 <tr className="border-b border-border text-xs text-muted">
@@ -533,7 +523,7 @@ function PaymentList({ tab }: { tab: Tab }) {
                         </span>
                       ) : null}
                     </td>
-                    <td className="px-4">
+                    <td data-label="Student" className="px-4">
                       <span className="font-medium">{payer(p)}</span>
                       <span className="block text-xs text-muted">
                         {p.student
@@ -541,7 +531,7 @@ function PaymentList({ tab }: { tab: Tab }) {
                           : p.form?.forText}
                       </span>
                     </td>
-                    <td className="px-4">
+                    <td data-label="Paid by" className="px-4">
                       {PAYMENT_MODE_LABEL[p.mode]}
                       {p.gateway ? (
                         <span className="block text-xs text-muted">
@@ -556,10 +546,13 @@ function PaymentList({ tab }: { tab: Tab }) {
                         </span>
                       ) : null}
                     </td>
-                    <td className="whitespace-nowrap px-4 text-right font-medium tabular">
+                    <td
+                      data-label="Amount"
+                      className="whitespace-nowrap px-4 text-right font-medium tabular"
+                    >
                       {formatPaise(p.amountPaise)}
                     </td>
-                    <td className="px-4">
+                    <td data-label="Status" className="px-4">
                       <Badge tone={STATUS_TONE[p.status]}>{PAYMENT_STATUS_LABEL[p.status]}</Badge>
                       {p.cancelReason ? (
                         <span className="block text-xs text-muted">“{p.cancelReason}”</span>
@@ -608,7 +601,7 @@ function PaymentList({ tab }: { tab: Tab }) {
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         </Card>
       )}
       <BounceDialog payment={bouncing} onClose={() => setBouncing(null)} />

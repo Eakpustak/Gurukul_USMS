@@ -22,6 +22,8 @@ import {
   Input,
   Skeleton,
   toast,
+  Segmented,
+  TableScroll,
 } from '@usms/ui';
 import { ApiError } from '../../../lib/api';
 import { useAuth } from '../../../lib/auth';
@@ -83,29 +85,16 @@ export default function RefundsPage() {
         </div>
       </header>
 
-      <div role="tablist" aria-label="Show" className="flex flex-wrap gap-1.5">
-        {(
-          [
-            ['pending', `Waiting for approval${l?.pendingCount ? ` (${l.pendingCount})` : ''}`],
-            ['approved', `To pay${l?.toPayCount ? ` (${l.toPayCount})` : ''}`],
-            ['all', 'All'],
-          ] as const
-        ).map(([key, label]) => (
-          <button
-            key={key}
-            type="button"
-            role="tab"
-            aria-selected={tab === key}
-            onClick={() => setTab(key)}
-            className={cn(
-              'h-9 rounded-full border touch:min-h-11 px-4 text-sm',
-              tab === key ? 'border-accent bg-accent/10 font-medium' : 'border-border text-muted',
-            )}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
+      <Segmented
+        label="Show"
+        options={[
+          { value: 'pending', label: 'Waiting for approval', count: l?.pendingCount || undefined },
+          { value: 'approved', label: 'To pay', count: l?.toPayCount || undefined },
+          { value: 'all', label: 'All' },
+        ]}
+        value={tab}
+        onChange={setTab}
+      />
 
       <Card className="p-0">
         {q.isError ? (
@@ -117,7 +106,7 @@ export default function RefundsPage() {
             {l.canWrite ? 'Refund credit from a student whose family paid ahead.' : null}
           </EmptyState>
         ) : (
-          <div className="overflow-x-auto">
+          <TableScroll>
             <table className="w-full text-left text-sm">
               <thead>
                 <tr className="border-b border-border text-xs text-muted">
@@ -142,7 +131,7 @@ export default function RefundsPage() {
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         )}
       </Card>
 
@@ -187,17 +176,20 @@ function Row({
           {r.student.classLabel ? ` · ${r.student.classLabel}` : ''} · {r.yearLabel}
         </span>
       </td>
-      <td className="px-4 py-3">
+      <td data-label="How" className="px-4 py-3">
         {MODE[r.mode]}
         {r.reference ? <span className="block text-xs text-muted">{r.reference}</span> : null}
         <span className="block text-xs text-muted">
           “{r.reason}” · {r.requestedBy ?? 'Someone'}, {formatIst(r.createdAt)}
         </span>
       </td>
-      <td className="whitespace-nowrap px-4 py-3 text-right font-medium tabular">
+      <td
+        data-label="Amount"
+        className="whitespace-nowrap px-4 py-3 text-right font-medium tabular"
+      >
         {formatPaise(r.amountPaise)}
       </td>
-      <td className="px-4 py-3">
+      <td data-label="Status" className="px-4 py-3">
         <Badge tone={TONE[r.status]}>{CREDIT_REFUND_STATUS_LABEL[r.status]}</Badge>
         {r.paidBy ? (
           <span className="block text-xs text-muted">

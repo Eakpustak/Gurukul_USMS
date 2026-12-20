@@ -15,6 +15,11 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 
 ### Fixed
 
+- **Lists fit phones** (UX-004): on a phone each row of a list becomes a small card, with the name on top and every other column on its own labelled line, so nothing slides sideways. Tablets, computers and paper keep the table.
+- **Tabs and filters look the same everywhere** (UX-011): an underlined row for a module's pages, rounded buttons for filters. The arrow keys move between filters.
+- **Faint text is darker** (UX-013): days without school in the parents' attendance calendar, holidays in the school calendar, links in the dark theme.
+- **Wide tables can be reached and moved with the keyboard** (UX-026). In the audit log each row has a small arrow that opens its details.
+
 - **Buttons, fields and tick boxes are finger-sized on touch screens** (UX-009): 44 to 48 px, with 16 px text in fields so the phone doesn't zoom in. With a mouse everything stays as compact as before.
 - **Save stays in view in forms** (UX-015). On phones a dialog comes up from the bottom, as tall as it needs and up to the whole screen, and its buttons stay at the bottom while the form scrolls.
 - **Choosers and dates look the same on every page** (UX-018). Dates are always dd/mm/yyyy, and on phones a tap opens the phone's own calendar. A date that doesn't exist, such as 31/02, is marked and never saved as the old one.

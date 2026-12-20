@@ -3,7 +3,16 @@ import JsBarcode from 'jsbarcode';
 import { ArrowLeft, Printer, Tags } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { LIBRARY_LABELS_MAX } from '@usms/shared';
-import { Button, EmptyState, ErrorState, Field, Input, Skeleton, Select } from '@usms/ui';
+import {
+  Button,
+  EmptyState,
+  ErrorState,
+  Field,
+  Input,
+  Skeleton,
+  Select,
+  TableScroll,
+} from '@usms/ui';
 import { useBootstrap } from '../../../lib/bootstrap';
 import { printPage } from '../../../lib/documents';
 import { useLabels } from '../api';
@@ -51,7 +60,7 @@ export default function LabelsPage() {
       <div className="flex flex-col gap-4 print:hidden">
         <Link
           to={(title ? `/library-books/${title}` : '/library-books') as string}
-          className="flex w-fit items-center gap-1 text-sm text-muted hover:text-text"
+          className="flex w-fit items-center gap-1 text-sm text-muted hover:text-text touch:min-h-11"
         >
           <ArrowLeft aria-hidden className="size-4" /> {title ? 'Book' : 'Library books'}
         </Link>
@@ -141,7 +150,10 @@ export default function LabelsPage() {
           No copy in stock has these numbers.
         </EmptyState>
       ) : (
-        <div className="flex flex-col gap-6 overflow-x-auto print:block print:overflow-visible">
+        <TableScroll
+          label="Labels"
+          className="flex flex-col gap-6 print:block print:overflow-visible"
+        >
           {sheetsOf<Label>(labels, per, skip).map((sheet, i) => (
             <div
               key={i}
@@ -157,7 +169,7 @@ export default function LabelsPage() {
               {sheet.map((l, j) => (l ? <Sticker key={j} l={l} school={school} /> : <i key={j} />))}
             </div>
           ))}
-        </div>
+        </TableScroll>
       )}
     </div>
   );

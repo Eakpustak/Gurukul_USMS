@@ -35,6 +35,8 @@ import {
   Select,
   FormActions,
   DateInput,
+  Segmented,
+  TableScroll,
 } from '@usms/ui';
 import { ApiError } from '../../../lib/api';
 import { formatDate, formatIst, timeAgo } from '../../../lib/format';
@@ -154,29 +156,12 @@ export default function CertificatesPage() {
         </div>
       </div>
 
-      <div role="tablist" aria-label="Status" className="flex flex-wrap gap-1.5">
-        {TABS.map(([k, label]) => {
-          const n = list.data?.counts[k];
-          return (
-            <button
-              key={k}
-              type="button"
-              role="tab"
-              aria-selected={tab === k}
-              onClick={() => setTab(k)}
-              className={cn(
-                'rounded-full border touch:min-h-11 px-3 py-1 text-sm transition-colors',
-                tab === k
-                  ? 'border-brand bg-brand/10 text-text'
-                  : 'border-border text-muted hover:text-text',
-              )}
-            >
-              {label}
-              {n !== undefined ? <span className="ml-1.5 tabular-nums">{n}</span> : null}
-            </button>
-          );
-        })}
-      </div>
+      <Segmented
+        label="Status"
+        options={TABS.map(([value, label]) => ({ value, label, count: list.data?.counts[value] }))}
+        value={tab}
+        onChange={setTab}
+      />
 
       <Card className="overflow-hidden p-0">
         {list.isError ? (
@@ -196,8 +181,8 @@ export default function CertificatesPage() {
                 : 'Certificates appear here once prepared. Use New certificate to make one.'}
           </EmptyState>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[720px] text-sm">
+          <TableScroll>
+            <table className="table-cards w-full min-w-[720px] text-sm">
               <thead className="border-b border-border text-left text-xs text-muted">
                 <tr>
                   <th className="px-4 py-2.5 font-medium">No.</th>
@@ -212,8 +197,10 @@ export default function CertificatesPage() {
                 {list.data.data.map((c) => (
                   <tr key={c.id} className="hover:bg-surface-2/50">
                     <td className="px-4 py-2.5 font-mono text-xs">{c.number ?? '—'}</td>
-                    <td className="px-3 py-2.5">{CERTIFICATE_TYPE_LABEL[c.type]}</td>
-                    <td className="px-3 py-2.5">
+                    <td data-label="Type" className="px-3 py-2.5">
+                      {CERTIFICATE_TYPE_LABEL[c.type]}
+                    </td>
+                    <td data-label="Student" className="px-3 py-2.5">
                       <button
                         type="button"
                         className="font-medium text-brand-text underline-offset-2 hover:underline"
@@ -223,15 +210,15 @@ export default function CertificatesPage() {
                       </button>
                       <span className="block text-xs text-muted">{c.student.admissionNo}</span>
                     </td>
-                    <td className="px-3 py-2.5 text-muted">
+                    <td data-label="For" className="px-3 py-2.5 text-muted">
                       {c.purpose ?? (c.conduct ? `Conduct: ${CONDUCT_LABEL[c.conduct]}` : '—')}
                     </td>
-                    <td className="px-3 py-2.5">
+                    <td data-label="Status" className="px-3 py-2.5">
                       <Badge tone={STATUS_TONE[c.status]}>
                         {CERTIFICATE_STATUS_LABEL[c.status]}
                       </Badge>
                     </td>
-                    <td className="px-4 py-2.5 text-muted">
+                    <td data-label="Asked" className="px-4 py-2.5 text-muted">
                       <time dateTime={c.requestedAt} title={formatIst(c.requestedAt)}>
                         {timeAgo(c.requestedAt)}
                       </time>
@@ -241,7 +228,7 @@ export default function CertificatesPage() {
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         )}
       </Card>
 

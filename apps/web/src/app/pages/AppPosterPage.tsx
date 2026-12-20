@@ -76,7 +76,7 @@ export function AppPosterPage() {
       <div className="flex flex-col gap-3 print:hidden">
         <Link
           to="/settings"
-          className="flex w-fit items-center gap-1.5 text-sm text-muted hover:text-text"
+          className="flex w-fit items-center gap-1.5 text-sm text-muted hover:text-text touch:min-h-11"
         >
           <ArrowLeft className="size-4" /> Settings
         </Link>

@@ -5,9 +5,11 @@ import {
   type ColumnDef,
   type Row,
 } from '@tanstack/react-table';
+import { ChevronRight } from 'lucide-react';
 import { Fragment, type ReactNode } from 'react';
 import { cn } from '../lib/cn.js';
 import { Skeleton } from './Skeleton.js';
+import { TableScroll } from './TableScroll.js';
 
 export type { ColumnDef };
 
@@ -30,7 +32,7 @@ interface DataTableProps<T> {
 
 /**
  * The one table abstraction (ARCHITECTURE §6). Server-driven: callers own paging/filters.
- * Sticky header, dense rows, keyboard-activatable rows, skeleton loading.
+ * Sticky header, dense rows, a keyboard stop per clickable row, skeleton loading, cards on phones.
  */
 export function DataTable<T>({
   columns,
@@ -61,8 +63,8 @@ export function DataTable<T>({
         className,
       )}
     >
-      <div className="overflow-x-auto">
-        <table className="w-full border-collapse text-left text-sm">
+      <TableScroll>
+        <table className="table-cards w-full border-collapse text-left text-sm">
           <caption className="sr-only">{caption}</caption>
           <thead className="sticky top-0 z-10 bg-surface-1/95 backdrop-blur">
             {table.getHeaderGroups().map((hg) => (
@@ -106,29 +108,37 @@ export function DataTable<T>({
                     <tr
                       className={cn(
                         'border-b border-border/60 transition-colors last:border-0',
-                        onRowClick &&
-                          'cursor-pointer hover:bg-surface-2 focus-visible:bg-surface-2',
+                        onRowClick && 'cursor-pointer hover:bg-surface-2',
                         open && 'bg-surface-2',
                       )}
                       onClick={onRowClick ? () => onRowClick(row.original) : undefined}
-                      onKeyDown={
-                        onRowClick
-                          ? (e) => {
-                              if (e.key === 'Enter' || e.key === ' ') {
-                                e.preventDefault();
-                                onRowClick(row.original);
-                              }
-                            }
-                          : undefined
-                      }
-                      tabIndex={onRowClick ? 0 : undefined}
-                      aria-expanded={renderExpanded ? open : undefined}
                     >
-                      {row.getVisibleCells().map((cell) => (
-                        <td key={cell.id} className="h-12 px-4 align-middle">
-                          {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                        </td>
-                      ))}
+                      {row.getVisibleCells().map((cell, i) => {
+                        const header = cell.column.columnDef.header;
+                        return (
+                          <td
+                            key={cell.id}
+                            data-label={i && typeof header === 'string' ? header : undefined}
+                            className="h-12 px-4 align-middle"
+                          >
+                            {i === 0 && onRowClick ? (
+                              // The whole row answers a click; this is its stop for the keyboard.
+                              <button
+                                type="button"
+                                aria-label="Details"
+                                aria-expanded={renderExpanded ? open : undefined}
+                                className="mr-1.5 inline-grid size-7 touch:-ml-3 touch:size-11 place-items-center rounded-[var(--radius-input)] align-middle text-muted focus-visible:outline-2 focus-visible:outline-brand"
+                              >
+                                <ChevronRight
+                                  aria-hidden
+                                  className={cn('size-4 transition-transform', open && 'rotate-90')}
+                                />
+                              </button>
+                            ) : null}
+                            {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                          </td>
+                        );
+                      })}
                     </tr>
                     {open && renderExpanded ? (
                       <tr className="border-b border-border/60 bg-surface-2/60">
@@ -143,7 +153,7 @@ export function DataTable<T>({
             )}
           </tbody>
         </table>
-      </div>
+      </TableScroll>
       {footer ? <div className="border-t border-border px-4 py-3">{footer}</div> : null}
     </div>
   );

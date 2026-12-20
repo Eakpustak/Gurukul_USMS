@@ -37,6 +37,7 @@ import {
   isoToDmy,
   Select,
   FormActions,
+  TableScroll,
 } from '@usms/ui';
 import { ApiError } from '../../../lib/api';
 import { useCan } from '../../../lib/bootstrap';
@@ -384,8 +385,8 @@ function Sheet({
         </div>
       ) : null}
 
-      <div className="overflow-x-auto rounded-[10px] border border-border">
-        <table className="w-full min-w-[44rem] text-sm">
+      <TableScroll className="rounded-[10px] border border-border">
+        <table className="table-cards w-full min-w-[44rem] text-sm">
           <thead className="bg-surface-2 text-left text-muted">
             <tr>
               <th scope="col" className="px-3 py-2 font-medium">
@@ -455,7 +456,7 @@ function Sheet({
                   </th>
                   {canManage ? (
                     <>
-                      <td className="px-2 py-2">
+                      <td data-label="Date" className="px-2 py-2">
                         <DateInput
                           aria-label={`${s.name}: date`}
                           aria-invalid={Boolean(err(s.id, 'date')) || undefined}
@@ -474,7 +475,7 @@ function Sheet({
                           }
                         />
                       </td>
-                      <td className="px-2 py-2">
+                      <td data-label="Starts" className="px-2 py-2">
                         <TimeSelect
                           aria-label={`${s.name}: start time`}
                           aria-invalid={Boolean(err(s.id, 'startTime')) || undefined}
@@ -485,7 +486,13 @@ function Sheet({
                         />
                       </td>
                       {(['durationMin', 'maxMarks', 'passMarks'] as const).map((k) => (
-                        <td key={k} className="px-2 py-2">
+                        <td
+                          key={k}
+                          data-label={
+                            k === 'durationMin' ? 'Minutes' : k === 'maxMarks' ? 'Max' : 'Pass'
+                          }
+                          className="px-2 py-2"
+                        >
                           <Input
                             inputMode="numeric"
                             aria-label={`${s.name}: ${k === 'durationMin' ? 'minutes' : k === 'maxMarks' ? 'max marks' : 'pass marks'}`}
@@ -505,17 +512,25 @@ function Sheet({
                     </>
                   ) : (
                     <>
-                      <td className="px-3 py-2">
+                      <td data-label="Date" className="px-3 py-2">
                         {r.date ? isoToDmy(r.date) : '—'}
                         <ClosedNote
                           why={closedOn(r.date)}
                           reason={savedPaper(s.id)?.closedDayReason}
                         />
                       </td>
-                      <td className="px-3 py-2">{r.startTime ? time12(r.startTime) : '—'}</td>
-                      <td className="px-3 py-2">{r.durationMin || '—'}</td>
-                      <td className="px-3 py-2">{r.maxMarks || '—'}</td>
-                      <td className="px-3 py-2">{r.passMarks || '—'}</td>
+                      <td data-label="Starts" className="px-3 py-2">
+                        {r.startTime ? time12(r.startTime) : '—'}
+                      </td>
+                      <td data-label="Minutes" className="px-3 py-2">
+                        {r.durationMin || '—'}
+                      </td>
+                      <td data-label="Max" className="px-3 py-2">
+                        {r.maxMarks || '—'}
+                      </td>
+                      <td data-label="Pass" className="px-3 py-2">
+                        {r.passMarks || '—'}
+                      </td>
                     </>
                   )}
                 </tr>
@@ -523,7 +538,7 @@ function Sheet({
             })}
           </tbody>
         </table>
-      </div>
+      </TableScroll>
 
       {canManage && toApprove.length ? (
         <div className="flex flex-col gap-2 rounded-[10px] border border-warning/40 bg-warning/10 px-4 py-3 text-sm">

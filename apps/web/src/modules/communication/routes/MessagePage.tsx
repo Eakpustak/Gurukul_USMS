@@ -9,7 +9,17 @@ import {
   type DeliveryStatus,
   type Message,
 } from '@usms/shared';
-import { Badge, Button, Card, EmptyState, ErrorState, Skeleton, toast, Select } from '@usms/ui';
+import {
+  Badge,
+  Button,
+  Card,
+  EmptyState,
+  ErrorState,
+  Skeleton,
+  toast,
+  Select,
+  TableScroll,
+} from '@usms/ui';
 import { formatIst, timeAgo } from '../../../lib/format';
 import { useMessage, useNoticeAudiences, useRetryMessage } from '../api';
 import { DeliveryCounts } from '../messages';
@@ -39,7 +49,7 @@ export default function MessagePage() {
       <Link
         to={'/notices' as string}
         search={{ tab: 'messages' } as never}
-        className="flex w-fit items-center gap-1.5 text-sm text-muted hover:text-text"
+        className="flex w-fit items-center gap-1.5 text-sm text-muted hover:text-text touch:min-h-11"
       >
         <ArrowLeft className="size-4" /> Messages
       </Link>
@@ -167,8 +177,8 @@ function MessageView({ m }: { m: Message }) {
           </div>
         </div>
         {rows.length ? (
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
+          <TableScroll>
+            <table className="table-cards w-full text-sm">
               <thead className="text-left text-xs text-muted">
                 <tr className="border-b border-border">
                   <th className="px-4 py-2 font-medium">To</th>
@@ -183,8 +193,10 @@ function MessageView({ m }: { m: Message }) {
                       <span className="block">{d.name}</span>
                       <span className="tabular text-xs text-muted">{d.to}</span>
                     </td>
-                    <td className="px-4 py-2.5 text-muted">{d.about}</td>
-                    <td className="px-4 py-2.5">
+                    <td data-label="About" className="px-4 py-2.5 text-muted">
+                      {d.about}
+                    </td>
+                    <td data-label="Status" className="px-4 py-2.5">
                       {d.report ? (
                         <Badge tone={REPORT[d.report].tone}>{REPORT[d.report].label}</Badge>
                       ) : (
@@ -205,7 +217,7 @@ function MessageView({ m }: { m: Message }) {
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         ) : (
           <p className="p-5 text-sm text-muted">Nothing here.</p>
         )}

@@ -28,6 +28,7 @@ import {
   Skeleton,
   toast,
   Select,
+  TableScroll,
 } from '@usms/ui';
 import { ApiError } from '../../../lib/api';
 import { useCan } from '../../../lib/bootstrap';
@@ -501,7 +502,7 @@ function Attempts() {
           They appear here as soon as a parent starts paying.
         </EmptyState>
       ) : (
-        <div className="overflow-x-auto">
+        <TableScroll>
           <table className="w-full text-left text-sm">
             <thead>
               <tr className="border-b border-border text-xs text-muted">
@@ -521,7 +522,7 @@ function Attempts() {
               ))}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
       )}
     </Card>
   );
@@ -532,7 +533,7 @@ function Row({ o }: { o: OnlineOrderList['data'][number] }) {
   return (
     <tr className="border-b border-border/70 last:border-0">
       <td className="h-12 whitespace-nowrap pr-4 text-xs text-muted">{formatIst(o.createdAt)}</td>
-      <td className="pr-4">
+      <td data-label="Student" className="pr-4">
         <span className="font-medium">{o.student?.name ?? 'Admission form'}</span>
         <span className="block text-xs text-muted">
           {o.student
@@ -540,14 +541,16 @@ function Row({ o }: { o: OnlineOrderList['data'][number] }) {
             : 'Public online form'}
         </span>
       </td>
-      <td className="pr-4">{o.installments.join(', ')}</td>
-      <td className="whitespace-nowrap pr-4 text-right tabular">
+      <td data-label="For" className="pr-4">
+        {o.installments.join(', ')}
+      </td>
+      <td data-label="Paid" className="whitespace-nowrap pr-4 text-right tabular">
         {formatPaise(o.totalPaise)}
         {o.feePaise ? (
           <span className="block text-xs text-muted">incl. {formatPaise(o.feePaise)} fee</span>
         ) : null}
       </td>
-      <td className="pr-4">
+      <td data-label="Status" className="pr-4">
         <Badge tone={s.tone}>{s.label}</Badge>
         {o.failureReason ? (
           <span className="block text-xs text-muted">{o.failureReason}</span>

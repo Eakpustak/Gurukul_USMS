@@ -12,6 +12,7 @@ import {
   toast,
   PageHeader,
   Select,
+  TableScroll,
 } from '@usms/ui';
 import { downloadFile } from '../../../lib/documents';
 import { useIncomeExpense, useSavedActions, useSavedReports } from '../api';
@@ -59,7 +60,7 @@ export default function IncomeExpensePage() {
               <Input
                 type="month"
                 aria-label="Month"
-                className="w-44"
+                className="w-44 touch:w-52"
                 value={view.month}
                 onChange={(e) =>
                   e.target.value && setView({ kind: 'month', month: e.target.value })
@@ -204,43 +205,45 @@ function Report({ data, single }: { data: IncomeExpense; single: boolean }) {
         </Card>
       </div>
       {!single ? (
-        <Card className="overflow-x-auto p-0">
-          <table className="w-full text-sm">
-            <thead className="text-left text-muted">
-              <tr className="border-b border-border">
-                <th className="px-4 py-2 font-medium">Month</th>
-                <th className="px-4 py-2 text-right font-medium">Income</th>
-                <th className="px-4 py-2 text-right font-medium">Expenses</th>
-                <th className="px-4 py-2 text-right font-medium">Salaries + PF / ESI</th>
-                <th className="px-4 py-2 text-right font-medium">Surplus</th>
-              </tr>
-            </thead>
-            <tbody>
-              {data.months.map((m) => (
-                <tr key={m.month} className="border-b border-border/70 last:border-0">
-                  <td className="px-4 py-2">{monthName(m.month)}</td>
-                  <td className="px-4 py-2 text-right tabular-nums">
-                    {formatPaise(m.income.netPaise)}
-                  </td>
-                  <td className="px-4 py-2 text-right tabular-nums">
-                    {formatPaise(m.expense.expensesPaise + m.expense.feeRefundsPaise)}
-                  </td>
-                  <td className="px-4 py-2 text-right tabular-nums">
-                    {formatPaise(m.expense.salariesPaise + m.expense.employerPaise)}
-                  </td>
-                  <td
-                    className={cn(
-                      'px-4 py-2 text-right font-medium tabular-nums',
-                      m.netPaise < 0 && 'text-danger',
-                    )}
-                  >
-                    {m.netPaise < 0 ? '− ' : ''}
-                    {formatPaise(Math.abs(m.netPaise))}
-                  </td>
+        <Card className="overflow-hidden p-0">
+          <TableScroll>
+            <table className="w-full text-sm">
+              <thead className="text-left text-muted">
+                <tr className="border-b border-border">
+                  <th className="px-4 py-2 font-medium">Month</th>
+                  <th className="px-4 py-2 text-right font-medium">Income</th>
+                  <th className="px-4 py-2 text-right font-medium">Expenses</th>
+                  <th className="px-4 py-2 text-right font-medium">Salaries + PF / ESI</th>
+                  <th className="px-4 py-2 text-right font-medium">Surplus</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {data.months.map((m) => (
+                  <tr key={m.month} className="border-b border-border/70 last:border-0">
+                    <td className="px-4 py-2">{monthName(m.month)}</td>
+                    <td className="px-4 py-2 text-right tabular-nums">
+                      {formatPaise(m.income.netPaise)}
+                    </td>
+                    <td className="px-4 py-2 text-right tabular-nums">
+                      {formatPaise(m.expense.expensesPaise + m.expense.feeRefundsPaise)}
+                    </td>
+                    <td className="px-4 py-2 text-right tabular-nums">
+                      {formatPaise(m.expense.salariesPaise + m.expense.employerPaise)}
+                    </td>
+                    <td
+                      className={cn(
+                        'px-4 py-2 text-right font-medium tabular-nums',
+                        m.netPaise < 0 && 'text-danger',
+                      )}
+                    >
+                      {m.netPaise < 0 ? '− ' : ''}
+                      {formatPaise(Math.abs(m.netPaise))}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </TableScroll>
         </Card>
       ) : null}
     </>

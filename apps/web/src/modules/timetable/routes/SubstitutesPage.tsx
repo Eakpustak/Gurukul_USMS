@@ -33,6 +33,8 @@ import {
   DateInput,
   Select,
   FormActions,
+  Segmented,
+  TableScroll,
 } from '@usms/ui';
 import { ApiError } from '../../../lib/api';
 import { PrintLetterhead } from '../../../lib/SchoolLogo';
@@ -107,28 +109,16 @@ export default function SubstitutesPage() {
             that day can be a substitute.
           </p>
         </div>
-        <div role="tablist" aria-label="Show" className="flex gap-1.5 print:hidden">
-          {(
-            [
-              ['day', 'Day'],
-              ['month', 'Month report'],
-            ] as const
-          ).map(([key, label]) => (
-            <button
-              key={key}
-              type="button"
-              role="tab"
-              aria-selected={tab === key}
-              onClick={() => go({ tab: key })}
-              className={cn(
-                'h-9 rounded-full border touch:min-h-11 px-4 text-sm',
-                tab === key ? 'border-brand bg-brand/10 font-medium' : 'border-border text-muted',
-              )}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
+        <Segmented
+          label="Show"
+          className="print:hidden"
+          options={[
+            { value: 'day', label: 'Day' },
+            { value: 'month', label: 'Month report' },
+          ]}
+          value={tab}
+          onChange={(key) => go({ tab: key })}
+        />
       </header>
       {tab === 'day' ? (
         <DayBoard date={date} onDate={(d) => go({ date: d })} />
@@ -538,39 +528,41 @@ function MonthReport({ month, onMonth }: { month: string; onMonth: (m: string) =
       ) : !q.data.data.length ? (
         <p className="text-sm text-muted">No substitutions this month.</p>
       ) : (
-        <Card className="overflow-x-auto p-0">
-          <table className="w-full text-sm">
-            <caption className="sr-only">Substitutions per teacher</caption>
-            <thead>
-              <tr className="border-b border-border text-left text-muted">
-                <th scope="col" className="px-4 py-2 font-medium">
-                  Teacher
-                </th>
-                <th scope="col" className="px-4 py-2 text-right font-medium">
-                  Periods taken
-                </th>
-                <th scope="col" className="px-4 py-2 text-right font-medium">
-                  Own periods covered
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {q.data.data.map((r) => (
-                <tr key={r.staff.id} className="border-b border-border last:border-0">
-                  <td className="px-4 py-2">{r.staff.name}</td>
-                  <td className="px-4 py-2 text-right tabular-nums">{r.taken}</td>
-                  <td className="px-4 py-2 text-right tabular-nums">{r.coveredFor}</td>
+        <Card className="overflow-hidden p-0">
+          <TableScroll>
+            <table className="w-full text-sm">
+              <caption className="sr-only">Substitutions per teacher</caption>
+              <thead>
+                <tr className="border-b border-border text-left text-muted">
+                  <th scope="col" className="px-4 py-2 font-medium">
+                    Teacher
+                  </th>
+                  <th scope="col" className="px-4 py-2 text-right font-medium">
+                    Periods taken
+                  </th>
+                  <th scope="col" className="px-4 py-2 text-right font-medium">
+                    Own periods covered
+                  </th>
                 </tr>
-              ))}
-            </tbody>
-            <tfoot>
-              <tr className="text-muted">
-                <td className="px-4 py-2">Total</td>
-                <td className="px-4 py-2 text-right tabular-nums">{q.data.total}</td>
-                <td className="px-4 py-2 text-right tabular-nums">{q.data.total}</td>
-              </tr>
-            </tfoot>
-          </table>
+              </thead>
+              <tbody>
+                {q.data.data.map((r) => (
+                  <tr key={r.staff.id} className="border-b border-border last:border-0">
+                    <td className="px-4 py-2">{r.staff.name}</td>
+                    <td className="px-4 py-2 text-right tabular-nums">{r.taken}</td>
+                    <td className="px-4 py-2 text-right tabular-nums">{r.coveredFor}</td>
+                  </tr>
+                ))}
+              </tbody>
+              <tfoot>
+                <tr className="text-muted">
+                  <td className="px-4 py-2">Total</td>
+                  <td className="px-4 py-2 text-right tabular-nums">{q.data.total}</td>
+                  <td className="px-4 py-2 text-right tabular-nums">{q.data.total}</td>
+                </tr>
+              </tfoot>
+            </table>
+          </TableScroll>
         </Card>
       )}
     </div>

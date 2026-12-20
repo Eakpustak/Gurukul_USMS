@@ -2,9 +2,9 @@ import { t } from '../../lib/i18n';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { Popover } from 'radix-ui';
 import { Bell } from 'lucide-react';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useState } from 'react';
 import { CORE_PERMISSIONS, type Notification } from '@usms/shared';
-import { Avatar, Button, Skeleton, cn } from '@usms/ui';
+import { Avatar, Button, Skeleton, Segmented } from '@usms/ui';
 import { describeAudit } from '../../lib/audit-text';
 import { hasPermission, useBootstrap } from '../../lib/bootstrap';
 import { formatIst, timeAgo } from '../../lib/format';
@@ -66,21 +66,16 @@ export function NotificationCenter() {
           className="z-50 flex w-[min(92vw,380px)] flex-col rounded-[var(--radius-card)] bg-surface-1 shadow-pop animate-rise motion-reduce:animate-none"
         >
           <div className="flex items-center gap-1 border-b border-border px-2 py-2">
-            <div role="tablist" aria-label={t('Notifications')} className="flex flex-1 gap-1">
-              <TabButton active={tab === 'mine'} onClick={() => setTab('mine')}>
-                {t('For you')}
-                {unread ? (
-                  <span className="rounded-full bg-brand/15 px-1.5 text-[0.786rem] font-semibold text-brand-text">
-                    {unread}
-                  </span>
-                ) : null}
-              </TabButton>
-              {canAudit ? (
-                <TabButton active={tab === 'activity'} onClick={() => setTab('activity')}>
-                  Activity
-                </TabButton>
-              ) : null}
-            </div>
+            <Segmented
+              label={t('Notifications')}
+              className="flex-1"
+              options={[
+                { value: 'mine', label: t('For you'), count: unread || undefined },
+                ...(canAudit ? [{ value: 'activity' as const, label: 'Activity' }] : []),
+              ]}
+              value={tab}
+              onChange={setTab}
+            />
             {tab === 'mine' && unread ? <MarkAllRead /> : null}
           </div>
 
@@ -96,33 +91,6 @@ export function NotificationCenter() {
         </Popover.Content>
       </Popover.Portal>
     </Popover.Root>
-  );
-}
-
-function TabButton({
-  active,
-  onClick,
-  children,
-}: {
-  active: boolean;
-  onClick: () => void;
-  children: ReactNode;
-}) {
-  return (
-    <button
-      type="button"
-      role="tab"
-      aria-selected={active}
-      onClick={onClick}
-      className={cn(
-        'flex h-8 items-center gap-1.5 rounded-[var(--radius-input)] px-2.5 text-sm transition-colors duration-[120ms] focus-visible:outline-2 focus-visible:outline-brand',
-        active
-          ? 'bg-surface-3 font-medium text-text'
-          : 'text-muted hover:bg-surface-2 hover:text-text',
-      )}
-    >
-      {children}
-    </button>
   );
 }
 

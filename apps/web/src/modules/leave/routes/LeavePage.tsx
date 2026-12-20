@@ -27,6 +27,7 @@ import {
   Select,
   DateInput,
   FormActions,
+  Segmented,
 } from '@usms/ui';
 import { ApiError } from '../../../lib/api';
 import {
@@ -109,25 +110,14 @@ export default function LeavePage() {
       {!o ? (
         <Skeleton className="h-10 w-72" aria-busy />
       ) : tabs.length > 1 ? (
-        <div role="tablist" aria-label="Show" className="flex flex-wrap gap-1.5">
-          {tabs.map(([key, label]) => (
-            <button
-              key={key}
-              type="button"
-              role="tab"
-              aria-selected={tab === key}
-              onClick={() =>
-                void navigate({ to: PAGE, search: { tab: key } as never, replace: true })
-              }
-              className={cn(
-                'h-9 rounded-full border touch:min-h-11 px-4 text-sm',
-                tab === key ? 'border-brand bg-brand/10 font-medium' : 'border-border text-muted',
-              )}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
+        <Segmented
+          label="Show"
+          options={tabs.map(([value, label]) => ({ value, label }))}
+          value={tab ?? ''}
+          onChange={(key) =>
+            void navigate({ to: PAGE, search: { tab: key } as never, replace: true })
+          }
+        />
       ) : null}
 
       {!o ? null : !tabs.length ? (
@@ -758,7 +748,7 @@ function Cover({ id }: { id: string }) {
         type="button"
         aria-expanded={open}
         onClick={() => setOpen((x) => !x)}
-        className="inline-flex items-center gap-1 text-sm text-brand hover:underline"
+        className="inline-flex items-center gap-1 text-sm text-brand-text hover:underline"
       >
         <ChevronDown
           className={cn(

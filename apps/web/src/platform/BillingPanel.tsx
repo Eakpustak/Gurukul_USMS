@@ -27,6 +27,7 @@ import {
   Select,
   DateInput,
   FormActions,
+  TableScroll,
 } from '@usms/ui';
 import { ApiError } from '../lib/api';
 import { InvoiceDetailsCard } from './InvoiceDetailsCard';
@@ -93,7 +94,7 @@ export function BillingCatalogue() {
           : 'An add-on is a paid module a school can take on top of its package.'}
       </EmptyState>
     ) : (
-      <div className="overflow-x-auto">
+      <TableScroll>
         <table className="w-full min-w-[720px] text-sm">
           <thead className="border-b border-border text-left text-xs uppercase tracking-wide text-muted">
             <tr>
@@ -161,7 +162,7 @@ export function BillingCatalogue() {
             ))}
           </tbody>
         </table>
-      </div>
+      </TableScroll>
     );
 
   if (invoice) return <InvoicePage invoice={invoice} onBack={() => setInvoice(null)} />;

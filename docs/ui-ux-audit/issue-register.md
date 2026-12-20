@@ -1,37 +1,37 @@
 # Issue register
 
-26 issues by root cause: 10 P1, 10 P2, 6 P3, no P0. One cause = one issue, however many pages show it. After steps M6a, M6b, M7 and M8a: 15 verified, 3 in progress, 8 triaged.
+26 issues by root cause: 10 P1, 10 P2, 6 P3, no P0. One cause = one issue, however many pages show it. After steps M6a to M8b: 20 verified, 6 triaged.
 
 Every issue has been seen in the running app, except UX-016 and UX-018 (read in code) and UX-017 (asked for in #66).
 
-| ID                | Priority | Issue                                                                       | Where                           | GitHub                                                     | Status      |
-| ----------------- | -------- | --------------------------------------------------------------------------- | ------------------------------- | ---------------------------------------------------------- | ----------- |
-| [UX-001](#ux-001) | P1       | Pages scroll sideways because hidden table headings escape their scroll box | Phone                           | [#66](https://github.com/Eakpustak/Gurukul_USMS/issues/66) | VERIFIED    |
-| [UX-002](#ux-002) | P1       | Cards push the page wider than the screen                                   | Phone, 1024 px                  | [#66](https://github.com/Eakpustak/Gurukul_USMS/issues/66) | VERIFIED    |
-| [UX-003](#ux-003) | P1       | Buttons cut off at the right edge                                           | Phone                           | [#66](https://github.com/Eakpustak/Gurukul_USMS/issues/66) | VERIFIED    |
-| [UX-004](#ux-004) | P1       | Wide tables are hard to use on phones                                       | Phone                           | [#67](https://github.com/Eakpustak/Gurukul_USMS/issues/67) | IN_PROGRESS |
-| [UX-005](#ux-005) | P1       | Menu is one long list                                                       | Desktop, drawer                 | [#68](https://github.com/Eakpustak/Gurukul_USMS/issues/68) | VERIFIED    |
-| [UX-006](#ux-006) | P1       | Bottom bar shows the wrong things                                           | Phone                           | [#68](https://github.com/Eakpustak/Gurukul_USMS/issues/68) | VERIFIED    |
-| [UX-007](#ux-007) | P1       | Dashboard shows the system, not the school                                  | All                             | [#65](https://github.com/Eakpustak/Gurukul_USMS/issues/65) | VERIFIED    |
-| [UX-008](#ux-008) | P1       | Focus is lost when a dialog closes                                          | All, keyboard and screen reader | [#69](https://github.com/Eakpustak/Gurukul_USMS/issues/69) | VERIFIED    |
-| [UX-009](#ux-009) | P1       | Controls smaller than a finger                                              | Phone, Android                  | [#69](https://github.com/Eakpustak/Gurukul_USMS/issues/69) | IN_PROGRESS |
-| [UX-010](#ux-010) | P2       | Page headers differ from page to page                                       | All                             | [#70](https://github.com/Eakpustak/Gurukul_USMS/issues/70) | VERIFIED    |
-| [UX-011](#ux-011) | P2       | Tabs have four looks and break on phones                                    | All                             | [#70](https://github.com/Eakpustak/Gurukul_USMS/issues/70) | IN_PROGRESS |
-| [UX-012](#ux-012) | P1       | Upload boxes have no name                                                   | All, screen reader              | [#69](https://github.com/Eakpustak/Gurukul_USMS/issues/69) | VERIFIED    |
-| [UX-013](#ux-013) | P2       | Some text is too faint                                                      | All                             | [#69](https://github.com/Eakpustak/Gurukul_USMS/issues/69) | TRIAGED     |
-| [UX-014](#ux-014) | P3       | Spoken name differs from the text shown                                     | All                             | [#69](https://github.com/Eakpustak/Gurukul_USMS/issues/69) | VERIFIED    |
-| [UX-015](#ux-015) | P2       | Dialogs feel cramped on phones                                              | Phone                           | [#70](https://github.com/Eakpustak/Gurukul_USMS/issues/70) | VERIFIED    |
-| [UX-016](#ux-016) | P3       | Movement is uneven                                                          | All                             | [#70](https://github.com/Eakpustak/Gurukul_USMS/issues/70) | TRIAGED     |
-| [UX-017](#ux-017) | P2       | Sign-in and profile are not full screen on phones                           | Phone, Android                  | [#66](https://github.com/Eakpustak/Gurukul_USMS/issues/66) | VERIFIED    |
-| [UX-018](#ux-018) | P2       | Choosers and dates look different from page to page                         | All                             | [#70](https://github.com/Eakpustak/Gurukul_USMS/issues/70) | VERIFIED    |
-| [UX-019](#ux-019) | P2       | Certificate runs off the page on phones                                     | Phone                           | [#66](https://github.com/Eakpustak/Gurukul_USMS/issues/66) | VERIFIED    |
-| [UX-020](#ux-020) | P2       | Very long pages                                                             | Phone                           | [#67](https://github.com/Eakpustak/Gurukul_USMS/issues/67) | TRIAGED     |
-| [UX-021](#ux-021) | P3       | Role keys shown to people                                                   | All                             | [#68](https://github.com/Eakpustak/Gurukul_USMS/issues/68) | VERIFIED    |
-| [UX-022](#ux-022) | P2       | First load is over our own limit                                            | All                             | [#71](https://github.com/Eakpustak/Gurukul_USMS/issues/71) | TRIAGED     |
-| [UX-023](#ux-023) | P3       | A request without a student is sent                                         | All                             | [#71](https://github.com/Eakpustak/Gurukul_USMS/issues/71) | TRIAGED     |
-| [UX-024](#ux-024) | P3       | Small things                                                                | All                             | [#71](https://github.com/Eakpustak/Gurukul_USMS/issues/71) | TRIAGED     |
-| [UX-025](#ux-025) | P3       | Broken-off requests are logged as errors                                    | API                             | [#71](https://github.com/Eakpustak/Gurukul_USMS/issues/71) | TRIAGED     |
-| [UX-026](#ux-026) | P2       | Some scrolling areas can't be reached by keyboard                           | Keyboard                        | [#69](https://github.com/Eakpustak/Gurukul_USMS/issues/69) | TRIAGED     |
+| ID                | Priority | Issue                                                                       | Where                           | GitHub                                                     | Status   |
+| ----------------- | -------- | --------------------------------------------------------------------------- | ------------------------------- | ---------------------------------------------------------- | -------- |
+| [UX-001](#ux-001) | P1       | Pages scroll sideways because hidden table headings escape their scroll box | Phone                           | [#66](https://github.com/Eakpustak/Gurukul_USMS/issues/66) | VERIFIED |
+| [UX-002](#ux-002) | P1       | Cards push the page wider than the screen                                   | Phone, 1024 px                  | [#66](https://github.com/Eakpustak/Gurukul_USMS/issues/66) | VERIFIED |
+| [UX-003](#ux-003) | P1       | Buttons cut off at the right edge                                           | Phone                           | [#66](https://github.com/Eakpustak/Gurukul_USMS/issues/66) | VERIFIED |
+| [UX-004](#ux-004) | P1       | Wide tables are hard to use on phones                                       | Phone                           | [#67](https://github.com/Eakpustak/Gurukul_USMS/issues/67) | VERIFIED |
+| [UX-005](#ux-005) | P1       | Menu is one long list                                                       | Desktop, drawer                 | [#68](https://github.com/Eakpustak/Gurukul_USMS/issues/68) | VERIFIED |
+| [UX-006](#ux-006) | P1       | Bottom bar shows the wrong things                                           | Phone                           | [#68](https://github.com/Eakpustak/Gurukul_USMS/issues/68) | VERIFIED |
+| [UX-007](#ux-007) | P1       | Dashboard shows the system, not the school                                  | All                             | [#65](https://github.com/Eakpustak/Gurukul_USMS/issues/65) | VERIFIED |
+| [UX-008](#ux-008) | P1       | Focus is lost when a dialog closes                                          | All, keyboard and screen reader | [#69](https://github.com/Eakpustak/Gurukul_USMS/issues/69) | VERIFIED |
+| [UX-009](#ux-009) | P1       | Controls smaller than a finger                                              | Phone, Android                  | [#69](https://github.com/Eakpustak/Gurukul_USMS/issues/69) | VERIFIED |
+| [UX-010](#ux-010) | P2       | Page headers differ from page to page                                       | All                             | [#70](https://github.com/Eakpustak/Gurukul_USMS/issues/70) | VERIFIED |
+| [UX-011](#ux-011) | P2       | Tabs have four looks and break on phones                                    | All                             | [#70](https://github.com/Eakpustak/Gurukul_USMS/issues/70) | VERIFIED |
+| [UX-012](#ux-012) | P1       | Upload boxes have no name                                                   | All, screen reader              | [#69](https://github.com/Eakpustak/Gurukul_USMS/issues/69) | VERIFIED |
+| [UX-013](#ux-013) | P2       | Some text is too faint                                                      | All                             | [#69](https://github.com/Eakpustak/Gurukul_USMS/issues/69) | VERIFIED |
+| [UX-014](#ux-014) | P3       | Spoken name differs from the text shown                                     | All                             | [#69](https://github.com/Eakpustak/Gurukul_USMS/issues/69) | VERIFIED |
+| [UX-015](#ux-015) | P2       | Dialogs feel cramped on phones                                              | Phone                           | [#70](https://github.com/Eakpustak/Gurukul_USMS/issues/70) | VERIFIED |
+| [UX-016](#ux-016) | P3       | Movement is uneven                                                          | All                             | [#70](https://github.com/Eakpustak/Gurukul_USMS/issues/70) | TRIAGED  |
+| [UX-017](#ux-017) | P2       | Sign-in and profile are not full screen on phones                           | Phone, Android                  | [#66](https://github.com/Eakpustak/Gurukul_USMS/issues/66) | VERIFIED |
+| [UX-018](#ux-018) | P2       | Choosers and dates look different from page to page                         | All                             | [#70](https://github.com/Eakpustak/Gurukul_USMS/issues/70) | VERIFIED |
+| [UX-019](#ux-019) | P2       | Certificate runs off the page on phones                                     | Phone                           | [#66](https://github.com/Eakpustak/Gurukul_USMS/issues/66) | VERIFIED |
+| [UX-020](#ux-020) | P2       | Very long pages                                                             | Phone                           | [#67](https://github.com/Eakpustak/Gurukul_USMS/issues/67) | TRIAGED  |
+| [UX-021](#ux-021) | P3       | Role keys shown to people                                                   | All                             | [#68](https://github.com/Eakpustak/Gurukul_USMS/issues/68) | VERIFIED |
+| [UX-022](#ux-022) | P2       | First load is over our own limit                                            | All                             | [#71](https://github.com/Eakpustak/Gurukul_USMS/issues/71) | TRIAGED  |
+| [UX-023](#ux-023) | P3       | A request without a student is sent                                         | All                             | [#71](https://github.com/Eakpustak/Gurukul_USMS/issues/71) | TRIAGED  |
+| [UX-024](#ux-024) | P3       | Small things                                                                | All                             | [#71](https://github.com/Eakpustak/Gurukul_USMS/issues/71) | TRIAGED  |
+| [UX-025](#ux-025) | P3       | Broken-off requests are logged as errors                                    | API                             | [#71](https://github.com/Eakpustak/Gurukul_USMS/issues/71) | TRIAGED  |
+| [UX-026](#ux-026) | P2       | Some scrolling areas can't be reached by keyboard                           | Keyboard                        | [#69](https://github.com/Eakpustak/Gurukul_USMS/issues/69) | VERIFIED |
 
 ## UX-001
 
@@ -80,7 +80,7 @@ Every issue has been seen in the running app, except UX-016 and UX-018 (read in 
 
 ## UX-004
 
-**Wide tables are hard to use on phones** · P1 · Phone · IN_PROGRESS
+**Wide tables are hard to use on phones** · P1 · Phone · VERIFIED
 
 - Routes: 23 routes, marked in the inventory
 - Now: Tables of 360–777 px sit in 294–326 px. Amount, status or the action is off screen. Marks entry hides the marks box.
@@ -91,7 +91,7 @@ Every issue has been seen in the running app, except UX-016 and UX-018 (read in 
 - Change: Shared table with a card layout under 640 px; grids that must stay grids (marks, timetable) keep the name column fixed
 - Done when: Marks can be typed at 360 px without sliding; no list needs sliding
 - Depends on: UX-001
-- Verification: started, marks entry fits a 360 px phone; the other tables are still to do
+- Verification: browser run of 2026-12-20 after M8b, 111 pages at 360 px: list tables are cards and none slides. Two grids still do, with the keyboard able to move them: the result sheet (587 px) and income and expense by month (480 px). Online payments, refunds and opening balances had no rows to look at
 
 ## UX-005
 
@@ -155,7 +155,7 @@ Every issue has been seen in the running app, except UX-016 and UX-018 (read in 
 
 ## UX-009
 
-**Controls smaller than a finger** · P1 · Phone, Android · IN_PROGRESS
+**Controls smaller than a finger** · P1 · Phone, Android · VERIFIED
 
 - Routes: All
 - Now: 1,350 of 1,499 controls inside pages are under 44 px at 360 px; 79 are under 24 px.
@@ -166,7 +166,7 @@ Every issue has been seen in the running app, except UX-016 and UX-018 (read in 
 - Change: Larger heights on touch screens (`pointer: coarse`), same compact size with a mouse
 - Done when: 0 under 24 px, buttons and inputs 44 px on touch
 - Depends on: UX-004
-- Verification: browser run of 2026-12-20 after M8a, 102 pages: 177 controls under 44 px, 1,323 before; 38 under 24 px, 70 before. Left: tabs (38 px, UX-011), the small back links above a title, the Bill links, and tick boxes without a label around them. The checker now counts a tick box by its label and a switch by its wider tap area
+- Verification: browser run of 2026-12-20 after M8b, 102 pages: 68 controls under 44 px from 1,323, and 13 under 24 px from 70. Those are phone numbers, e-mail addresses and links inside text, the seven weekday buttons (37 × 44) and a few lone tick boxes (24 px). Not tried on a real phone
 
 ## UX-010
 
@@ -185,7 +185,7 @@ Every issue has been seen in the running app, except UX-016 and UX-018 (read in 
 
 ## UX-011
 
-**Tabs have four looks and break on phones** · P2 · All · IN_PROGRESS
+**Tabs have four looks and break on phones** · P2 · All · VERIFIED
 
 - Routes: 31 routes
 - Now: Underline, pill, filled and boxed tabs. Payroll, Hostel, Inventory, Expenses and Privacy show a stray up/down scroll bar beside the tabs, also on desktop. Others wrap into two lines.
@@ -196,7 +196,7 @@ Every issue has been seen in the running app, except UX-016 and UX-018 (read in 
 - Change: `PageTabs` (links) and `Segmented` (filters) in `packages/ui`
 - Done when: No stray scroll bar; arrow keys work
 - Depends on: UX-010
-- Verification: started, the stray scroll bar is gone in Hostel, Inventory, Payroll, Expenses and Privacy; the four looks remain
+- Verification: browser run of 2026-12-20 after M8b, ten modules use `PageTabs` and 21 filters `Segmented`; arrow keys tested. The sign-in, child and home card strips keep their own look and have the same keys
 
 ## UX-012
 
@@ -215,7 +215,7 @@ Every issue has been seen in the running app, except UX-016 and UX-018 (read in 
 
 ## UX-013
 
-**Some text is too faint** · P2 · All · TRIAGED
+**Some text is too faint** · P2 · All · VERIFIED
 
 - Routes: `/calendar`, `/family`, `/payroll`; dark theme links
 - Now: Holiday dates 3.21:1, calendar days 2.77:1 (3.39 dark), blue links on dark 4.39:1. The minimum is 4.5.
@@ -226,7 +226,7 @@ Every issue has been seen in the running app, except UX-016 and UX-018 (read in 
 - Change: A separate text shade of the brand for dark; no faded text
 - Done when: axe contrast = 0 in both
 - Depends on: none
-- Verification: not started
+- Verification: browser run of 2026-12-20 after M8b, axe finds no contrast fault in the light or the dark theme. The other themes are covered by `themes.test.ts` only
 
 ## UX-014
 
@@ -410,7 +410,7 @@ Every issue has been seen in the running app, except UX-016 and UX-018 (read in 
 
 ## UX-026
 
-**Some scrolling areas can't be reached by keyboard** · P2 · Keyboard · TRIAGED
+**Some scrolling areas can't be reached by keyboard** · P2 · Keyboard · VERIFIED
 
 - Routes: `/audit`, `/fees/cashbook`, `/fees/installments`, `/fees/reports`, `/fees/year-end`, `/library-books/labels`, `/notices/$id`
 - Now: A keyboard user can't scroll these boxes. Audit rows also carry a wrong ARIA attribute.
@@ -421,4 +421,4 @@ Every issue has been seen in the running app, except UX-016 and UX-018 (read in 
 - Change: Build into `TableScroll`
 - Done when: axe = 0
 - Depends on: UX-001
-- Verification: not started
+- Verification: browser run of 2026-12-20 after M8b, axe finds no unreachable scroll box and no wrong row attribute

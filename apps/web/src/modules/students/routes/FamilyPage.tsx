@@ -2,7 +2,7 @@ import { t } from '../../../lib/i18n';
 import { GraduationCap } from 'lucide-react';
 import { useState } from 'react';
 import { RELATION_LABEL } from '@usms/shared';
-import { Avatar, Card, EmptyState, ErrorState, Skeleton } from '@usms/ui';
+import { Avatar, Card, EmptyState, ErrorState, Skeleton, tabKeys } from '@usms/ui';
 import { LanguagePicker } from '../../../app/shell/LanguagePicker';
 import { ChildCards } from '../../../app/ChildCards';
 import { formatToday, greeting } from '../../../lib/format';
@@ -50,6 +50,7 @@ export default function FamilyPage() {
           {kids.length > 1 ? (
             <div
               role="tablist"
+              onKeyDown={tabKeys}
               aria-label={t('Your children')}
               className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1"
             >
@@ -60,6 +61,7 @@ export default function FamilyPage() {
                     key={k.id}
                     role="tab"
                     aria-selected={on}
+                    tabIndex={on ? 0 : -1}
                     onClick={() => setPicked(k.id)}
                     className={`flex min-h-12 shrink-0 items-center gap-2 rounded-full border py-1.5 pl-1.5 pr-4 text-sm transition-colors focus-visible:outline-none focus-visible:shadow-focus ${
                       on

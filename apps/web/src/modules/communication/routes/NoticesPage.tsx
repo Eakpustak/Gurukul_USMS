@@ -6,7 +6,7 @@ import {
   NOTICE_STATUSES,
   type NoticeStatus,
 } from '@usms/shared';
-import { Badge, Button, Card, EmptyState, ErrorState, Skeleton } from '@usms/ui';
+import { Badge, Button, Card, EmptyState, ErrorState, Skeleton, Segmented } from '@usms/ui';
 import { useCan, useFlag } from '../../../lib/bootstrap';
 import { formatDate, timeAgo } from '../../../lib/format';
 import { t } from '../../../lib/i18n';
@@ -63,29 +63,19 @@ export default function NoticesPage() {
 
       <Card className="overflow-hidden">
         {manager || showMessages ? (
-          <div
-            role="tablist"
-            aria-label="Notices"
-            className="flex flex-wrap gap-1 border-b border-border p-2"
-          >
-            {(
+          <Segmented
+            label="Notices"
+            className="border-b border-border p-2"
+            options={(
               [
-                ['inbox', 'For you', true],
-                ['manage', 'All notices', manager],
-                ['messages', 'SMS & email', showMessages],
+                { value: 'inbox', label: 'For you', shown: true },
+                { value: 'manage', label: 'All notices', shown: manager },
+                { value: 'messages', label: 'SMS & email', shown: showMessages },
               ] as const
-            )
-              .filter(([, , shown]) => shown)
-              .map(([key, label]) => (
-                <TabButton
-                  key={key}
-                  on={tab === key}
-                  onClick={() => go(key === 'inbox' ? {} : { tab: key })}
-                >
-                  {label}
-                </TabButton>
-              ))}
-          </div>
+            ).filter((x) => x.shown)}
+            value={tab}
+            onChange={(key) => go(key === 'inbox' ? {} : { tab: key })}
+          />
         ) : null}
         {tab === 'manage' ? (
           <ManageList status={status} onStatus={(s) => go({ tab: 'manage', status: s })} />
@@ -104,29 +94,6 @@ export default function NoticesPage() {
         />
       ) : null}
     </div>
-  );
-}
-
-function TabButton({
-  on,
-  onClick,
-  children,
-}: {
-  on: boolean;
-  onClick: () => void;
-  children: React.ReactNode;
-}) {
-  return (
-    <button
-      role="tab"
-      aria-selected={on}
-      onClick={onClick}
-      className={`flex min-h-9 touch:min-h-11 items-center gap-1.5 rounded-[var(--radius-input)] px-3 text-sm transition-colors focus-visible:outline-none focus-visible:shadow-focus ${
-        on ? 'bg-surface-3 font-medium text-text' : 'text-muted hover:text-text'
-      }`}
-    >
-      {children}
-    </button>
   );
 }
 
@@ -199,16 +166,16 @@ function ManageList({
   const q = useNoticeManage(status, true);
   return (
     <>
-      <div className="flex flex-wrap gap-1 border-b border-border px-3 py-2" aria-label="Status">
-        <TabButton on={!status} onClick={() => onStatus(undefined)}>
-          All
-        </TabButton>
-        {NOTICE_STATUSES.map((s) => (
-          <TabButton key={s} on={status === s} onClick={() => onStatus(s)}>
-            {STATUS_LABEL[s]}
-          </TabButton>
-        ))}
-      </div>
+      <Segmented
+        label="Status"
+        className="border-b border-border px-3 py-2"
+        options={[
+          { value: '', label: 'All' },
+          ...NOTICE_STATUSES.map((x) => ({ value: x, label: STATUS_LABEL[x] })),
+        ]}
+        value={status ?? ''}
+        onChange={(x) => onStatus(x || undefined)}
+      />
       {q.isError ? (
         <ErrorState detail={q.error.message} onRetry={() => void q.refetch()} />
       ) : !q.data ? (

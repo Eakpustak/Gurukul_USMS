@@ -160,7 +160,7 @@ export default function ChildAttendanceCard({ studentId, firstName }: ChildCardP
                   ? STATUS_TONE[status]
                   : school
                     ? 'border-border text-text'
-                    : 'border-transparent text-muted/60',
+                    : 'border-transparent text-muted',
                 date === a.today && 'ring-2 ring-brand/60',
               )}
             >

@@ -12,6 +12,7 @@ import {
   Skeleton,
   toast,
   PageHeader,
+  TableScroll,
 } from '@usms/ui';
 import { usePayrollActions, useBankAccounts } from '../api';
 import { fieldErrors } from '../errors';
@@ -48,50 +49,54 @@ export default function BankPage() {
           Add staff in Staff first.
         </EmptyState>
       ) : (
-        <Card className="overflow-x-auto p-0">
-          <table className="w-full text-sm">
-            <thead className="text-left text-muted">
-              <tr className="border-b border-border">
-                <th className="px-4 py-2 font-medium">Staff</th>
-                <th className="px-4 py-2 font-medium">Account</th>
-                <th className="px-4 py-2 font-medium">IFSC</th>
-                <th className="px-4 py-2" />
-              </tr>
-            </thead>
-            <tbody>
-              {d.data.map((r) => (
-                <tr key={r.staff.id} className="border-b border-border/70 last:border-0">
-                  <td className="px-4 py-2">
-                    <div className="font-medium">{r.staff.name}</div>
-                    <div className="text-xs text-muted">
-                      {[r.staff.designation, r.staff.employeeCode].filter(Boolean).join(' · ')}
-                    </div>
-                  </td>
-                  <td className="px-4 py-2">
-                    {r.account ? (
-                      <>
-                        <span className="tabular-nums">•••• {r.account.last4}</span>
-                        <div className="text-xs text-muted">
-                          {[r.account.holderName, r.account.bankName].filter(Boolean).join(' · ')}
-                        </div>
-                      </>
-                    ) : (
-                      <Badge tone="warning">No bank details</Badge>
-                    )}
-                  </td>
-                  <td className="px-4 py-2 tabular-nums">{r.account?.ifsc ?? '—'}</td>
-                  <td className="px-4 py-2 text-right">
-                    {d.canManage && d.canSeal ? (
-                      <Button size="sm" variant="ghost" onClick={() => setEditing(r)}>
-                        {r.account ? <Pencil aria-hidden /> : <Plus aria-hidden />}
-                        {r.account ? 'Change' : 'Add'}
-                      </Button>
-                    ) : null}
-                  </td>
+        <Card className="overflow-hidden p-0">
+          <TableScroll>
+            <table className="table-cards w-full text-sm">
+              <thead className="text-left text-muted">
+                <tr className="border-b border-border">
+                  <th className="px-4 py-2 font-medium">Staff</th>
+                  <th className="px-4 py-2 font-medium">Account</th>
+                  <th className="px-4 py-2 font-medium">IFSC</th>
+                  <th className="px-4 py-2" />
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {d.data.map((r) => (
+                  <tr key={r.staff.id} className="border-b border-border/70 last:border-0">
+                    <td className="px-4 py-2">
+                      <div className="font-medium">{r.staff.name}</div>
+                      <div className="text-xs text-muted">
+                        {[r.staff.designation, r.staff.employeeCode].filter(Boolean).join(' · ')}
+                      </div>
+                    </td>
+                    <td data-label="Account" className="px-4 py-2">
+                      {r.account ? (
+                        <>
+                          <span className="tabular-nums">•••• {r.account.last4}</span>
+                          <div className="text-xs text-muted">
+                            {[r.account.holderName, r.account.bankName].filter(Boolean).join(' · ')}
+                          </div>
+                        </>
+                      ) : (
+                        <Badge tone="warning">No bank details</Badge>
+                      )}
+                    </td>
+                    <td data-label="IFSC" className="px-4 py-2 tabular-nums">
+                      {r.account?.ifsc ?? '—'}
+                    </td>
+                    <td className="px-4 py-2 text-right">
+                      {d.canManage && d.canSeal ? (
+                        <Button size="sm" variant="ghost" onClick={() => setEditing(r)}>
+                          {r.account ? <Pencil aria-hidden /> : <Plus aria-hidden />}
+                          {r.account ? 'Change' : 'Add'}
+                        </Button>
+                      ) : null}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </TableScroll>
         </Card>
       )}
       {editing ? <AccountDialog row={editing} onClose={() => setEditing(null)} /> : null}

@@ -31,6 +31,7 @@ import {
   Select,
   FormActions,
   DateInput,
+  TableScroll,
 } from '@usms/ui';
 import { formatDate, timeAgo } from '../../lib/format';
 import { useCreateCorrection, useDecideCorrection, useWithdrawCorrection } from './api';
@@ -433,7 +434,7 @@ export function CorrectionItem({
         <Badge tone={STATUS_TONE[c.status]}>{CORRECTION_STATUS_LABEL[c.status]}</Badge>
       </header>
 
-      <div className="overflow-x-auto rounded-[var(--radius-input)] border border-border">
+      <TableScroll className="rounded-[var(--radius-input)] border border-border">
         <table className="w-full text-sm">
           <caption className="sr-only">Requested changes</caption>
           <thead>
@@ -469,7 +470,7 @@ export function CorrectionItem({
             ))}
           </tbody>
         </table>
-      </div>
+      </TableScroll>
 
       <p className="text-sm">
         <span className="text-muted">Why: </span>

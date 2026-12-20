@@ -29,6 +29,7 @@ import {
   Select,
   DateInput,
   FormActions,
+  TableScroll,
 } from '@usms/ui';
 import { ApiError } from '../../../lib/api';
 import { useCan } from '../../../lib/bootstrap';
@@ -234,8 +235,8 @@ function InstallmentsCard({
           </EmptyState>
         )
       ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm">
+        <TableScroll>
+          <table className="table-cards w-full text-left text-sm">
             <caption className="sr-only">Installments for {year.label}</caption>
             <thead>
               <tr className="border-b border-border text-xs text-muted">
@@ -254,9 +255,16 @@ function InstallmentsCard({
               {plan.installments.map((i) => (
                 <tr key={i.id} className="border-b border-border/70 last:border-0">
                   <td className="h-12 px-4 font-medium">{i.name}</td>
-                  <td className="whitespace-nowrap px-4 tabular">{formatDate(i.dueOn)}</td>
-                  <td className="px-4 text-right tabular">{i.headCount}</td>
-                  <td className="whitespace-nowrap px-4 text-right tabular">
+                  <td data-label="Due on" className="whitespace-nowrap px-4 tabular">
+                    {formatDate(i.dueOn)}
+                  </td>
+                  <td data-label="Heads" className="px-4 text-right tabular">
+                    {i.headCount}
+                  </td>
+                  <td
+                    data-label="Dues raised"
+                    className="whitespace-nowrap px-4 text-right tabular"
+                  >
                     {i.raisedCount ? (
                       <>
                         {formatPaise(i.raisedPaise)}
@@ -304,7 +312,7 @@ function InstallmentsCard({
               ))}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
       )}
     </Card>
   );
@@ -403,8 +411,8 @@ function HeadsCard({ plan, onPlan }: { plan: FeePlan; onPlan: (h: FeePlanHead) =
           charges in a year (monthly 12, quarterly 4, half-yearly 2, yearly or on joining 1).
         </p>
       </div>
-      <div className="overflow-x-auto">
-        <table className="w-full text-left text-sm">
+      <TableScroll>
+        <table className="table-cards w-full text-left text-sm">
           <caption className="sr-only">Charges of each fee head per installment</caption>
           <thead>
             <tr className="border-b border-border text-xs text-muted">
@@ -442,12 +450,16 @@ function HeadsCard({ plan, onPlan }: { plan: FeePlan; onPlan: (h: FeePlanHead) =
                   {plan.installments.map((i) => {
                     const n = at.get(i.id);
                     return (
-                      <td key={i.id} className={cn('px-3 text-right tabular', !n && 'text-muted')}>
+                      <td
+                        data-label={i.name}
+                        key={i.id}
+                        className={cn('px-3 text-right tabular', !n && 'text-muted')}
+                      >
                         {n ? `×${n}` : '—'}
                       </td>
                     );
                   })}
-                  <td className="whitespace-nowrap px-4">
+                  <td data-label="Plan" className="whitespace-nowrap px-4">
                     <PlanStatus head={h} />
                   </td>
                   {plan.canManage ? (
@@ -467,7 +479,7 @@ function HeadsCard({ plan, onPlan }: { plan: FeePlan; onPlan: (h: FeePlanHead) =
             })}
           </tbody>
         </table>
-      </div>
+      </TableScroll>
     </Card>
   );
 }
@@ -499,8 +511,8 @@ function ClassesCard({ plan }: { plan: FeePlan }) {
           Fees are set per class, so the year's classes need to exist first.
         </EmptyState>
       ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm">
+        <TableScroll>
+          <table className="table-cards w-full text-left text-sm">
             <caption className="sr-only">Amount due per installment for each class</caption>
             <thead>
               <tr className="border-b border-border text-xs text-muted">
@@ -525,6 +537,7 @@ function ClassesCard({ plan }: { plan: FeePlan }) {
                   </td>
                   {c.dues.map((d) => (
                     <td
+                      data-label={plan.installments.find((i) => i.id === d.installmentId)?.name}
                       key={d.installmentId}
                       className={cn(
                         'whitespace-nowrap px-3 text-right tabular',
@@ -536,6 +549,7 @@ function ClassesCard({ plan }: { plan: FeePlan }) {
                   ))}
                   {anyUnplanned ? (
                     <td
+                      data-label="Not placed"
                       className={cn(
                         'whitespace-nowrap px-3 text-right tabular',
                         c.unplannedPaise ? 'text-warning' : 'text-muted',
@@ -544,7 +558,10 @@ function ClassesCard({ plan }: { plan: FeePlan }) {
                       {c.unplannedPaise ? formatPaise(c.unplannedPaise) : '—'}
                     </td>
                   ) : null}
-                  <td className="whitespace-nowrap px-4 text-right font-medium tabular">
+                  <td
+                    data-label="Per year"
+                    className="whitespace-nowrap px-4 text-right font-medium tabular"
+                  >
                     {c.yearlyPaise ? (
                       formatPaise(c.yearlyPaise)
                     ) : (
@@ -555,7 +572,7 @@ function ClassesCard({ plan }: { plan: FeePlan }) {
               ))}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
       )}
     </Card>
   );

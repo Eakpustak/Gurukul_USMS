@@ -26,6 +26,7 @@ import {
   Select,
   FormActions,
   DateInput,
+  TableScroll,
 } from '@usms/ui';
 import { ApiError } from '../../../lib/api';
 import { formatDate } from '../../../lib/format';
@@ -134,8 +135,8 @@ export default function RteClaimsPage() {
                   : 'Start a claim: it lists the year’s RTE children at the state’s rate.'}
               </EmptyState>
             ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full min-w-[720px] text-sm">
+              <TableScroll>
+                <table className="table-cards w-full min-w-[720px] text-sm">
                   <thead className="border-b border-border text-left text-xs text-muted">
                     <tr>
                       <th className="px-4 py-2.5 font-medium">Claim</th>
@@ -158,14 +159,16 @@ export default function RteClaimsPage() {
                             {c.number} · {c.name}
                           </button>
                         </td>
-                        <td className="px-3 py-2.5">
+                        <td data-label="Status" className="px-3 py-2.5">
                           <Badge tone={TONE[c.status]}>{RTE_CLAIM_STATUS_LABEL[c.status]}</Badge>
                         </td>
-                        <td className="px-3 py-2.5 text-right tabular-nums">{c.children}</td>
-                        <td className="px-3 py-2.5 text-right tabular-nums">
+                        <td data-label="Children" className="px-3 py-2.5 text-right tabular-nums">
+                          {c.children}
+                        </td>
+                        <td data-label="Claimed" className="px-3 py-2.5 text-right tabular-nums">
                           {formatPaise(c.totalPaise)}
                         </td>
-                        <td className="px-3 py-2.5 text-right tabular-nums">
+                        <td data-label="Received" className="px-3 py-2.5 text-right tabular-nums">
                           {formatPaise(c.receivedPaise)}
                           {c.outstandingPaise ? (
                             <span className="block text-xs text-muted">
@@ -173,7 +176,7 @@ export default function RteClaimsPage() {
                             </span>
                           ) : null}
                         </td>
-                        <td className="px-4 py-2.5 text-muted">
+                        <td data-label="Sent" className="px-4 py-2.5 text-muted">
                           {c.submittedOn ? formatDate(c.submittedOn) : '—'}
                           {c.submittedRef ? (
                             <span className="block text-xs">{c.submittedRef}</span>
@@ -183,7 +186,7 @@ export default function RteClaimsPage() {
                     ))}
                   </tbody>
                 </table>
-              </div>
+              </TableScroll>
             )}
           </Card>
 
@@ -309,7 +312,7 @@ function RatesDialog({
             )}
           </Field>
           {list.rates.classes.length ? (
-            <table className="w-full text-sm">
+            <table className="table-cards w-full text-sm">
               <thead className="text-left text-xs text-muted">
                 <tr>
                   <th className="py-2 font-medium">Class</th>
@@ -320,7 +323,7 @@ function RatesDialog({
                 {list.rates.classes.map((c) => (
                   <tr key={c.classId}>
                     <td className="py-2 pr-3">{c.label}</td>
-                    <td className="py-2">
+                    <td data-label="Own rate (₹)" className="py-2">
                       <Input
                         aria-label={`Own rate for ${c.label}, in rupees`}
                         aria-invalid={!!errors[c.classId]}
@@ -543,8 +546,8 @@ function ClaimSheet({ id, onClose }: { id: string | null; onClose: () => void })
 
             <section className="flex flex-col gap-2">
               <h3 className="font-medium">Children</h3>
-              <div className="overflow-x-auto rounded-[var(--radius-input)] border border-border">
-                <table className="w-full min-w-[520px] text-sm">
+              <TableScroll className="rounded-[var(--radius-input)] border border-border">
+                <table className="table-cards w-full min-w-[520px] text-sm">
                   <thead className="border-b border-border text-left text-xs text-muted">
                     <tr>
                       {draft ? (
@@ -575,7 +578,7 @@ function ClaimSheet({ id, onClose }: { id: string | null; onClose: () => void })
                             />
                           </td>
                         ) : null}
-                        <td className="px-3 py-2">
+                        <td data-label="Child" className="px-3 py-2">
                           {l.name} <span className="text-xs text-muted">{l.admissionNo}</span>
                           {!l.included && l.excludeReason ? (
                             <span className="block text-xs">Left out: {l.excludeReason}</span>
@@ -586,8 +589,10 @@ function ClaimSheet({ id, onClose }: { id: string | null; onClose: () => void })
                             </span>
                           ) : null}
                         </td>
-                        <td className="px-3 py-2">{l.classLabel ?? '—'}</td>
-                        <td className="px-3 py-2 text-right tabular-nums">
+                        <td data-label="Class" className="px-3 py-2">
+                          {l.classLabel ?? '—'}
+                        </td>
+                        <td data-label="Amount" className="px-3 py-2 text-right tabular-nums">
                           {draft && l.included ? (
                             <AmountInput
                               label={`Amount for ${l.name}, in rupees`}
@@ -604,7 +609,7 @@ function ClaimSheet({ id, onClose }: { id: string | null; onClose: () => void })
                     ))}
                   </tbody>
                 </table>
-              </div>
+              </TableScroll>
             </section>
           </div>
         )}

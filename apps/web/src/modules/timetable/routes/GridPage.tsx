@@ -22,6 +22,8 @@ import {
   toast,
   Select,
   FormActions,
+  Segmented,
+  TableScroll,
 } from '@usms/ui';
 import { ApiError } from '../../../lib/api';
 import { PrintLetterhead } from '../../../lib/SchoolLogo';
@@ -154,27 +156,15 @@ export default function GridPage() {
         <>
           {/* Phones: one day at a time. */}
           <div className="flex flex-col gap-3 sm:hidden print:hidden">
-            <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Day">
-              {q.data.schedule.days.map((d) => {
-                const on = (day ?? q.data!.schedule!.days[0]) === d;
-                return (
-                  <button
-                    key={d}
-                    type="button"
-                    role="tab"
-                    aria-selected={on}
-                    onClick={() => setDay(d)}
-                    className={cn(
-                      inputClass,
-                      'h-8 w-auto px-3 text-sm',
-                      on && 'border-brand bg-brand/10 text-brand-text',
-                    )}
-                  >
-                    {WEEKDAY_SHORT[d - 1]}
-                  </button>
-                );
-              })}
-            </div>
+            <Segmented
+              label="Day"
+              options={q.data.schedule.days.map((d) => ({
+                value: String(d),
+                label: WEEKDAY_SHORT[d - 1],
+              }))}
+              value={String(day ?? q.data.schedule.days[0])}
+              onChange={(d) => setDay(Number(d))}
+            />
             <DayList
               grid={q.data}
               weekday={day ?? q.data.schedule.days[0]!}
@@ -277,80 +267,85 @@ function PlanTable({
 }) {
   const days = [...plan.weekdays].sort((a, b) => a - b);
   return (
-    <Card className="overflow-x-auto p-0 print:break-inside-avoid print:overflow-visible print:shadow-none">
-      <table className="w-full border-collapse text-sm print:text-[0.786rem]">
-        <caption className="sr-only">
-          {grid.section.label}: {days.map((d) => DAY_NAMES[d - 1]).join(', ')}
-        </caption>
-        <thead>
-          <tr className="border-b border-border bg-surface-2 text-left text-muted">
-            <th
-              scope="col"
-              className="sticky left-0 z-10 w-24 bg-surface-2 px-3 py-2 font-medium print:static print:w-auto print:px-1.5"
-            >
-              Day
-            </th>
-            {plan.periods.map((p) => (
+    <Card className="overflow-hidden p-0 print:break-inside-avoid print:overflow-visible print:shadow-none">
+      <TableScroll>
+        <table className="w-full border-collapse text-sm print:text-[0.786rem]">
+          <caption className="sr-only">
+            {grid.section.label}: {days.map((d) => DAY_NAMES[d - 1]).join(', ')}
+          </caption>
+          <thead>
+            <tr className="border-b border-border bg-surface-2 text-left text-muted">
               <th
-                key={p.id}
                 scope="col"
-                className={cn(
-                  'border-l border-border px-2 py-2 font-medium print:px-1.5',
-                  p.kind === 'break'
-                    ? 'w-14 px-1 text-center text-xs font-normal'
-                    : 'min-w-24 print:min-w-0',
-                )}
+                className="sticky left-0 z-10 w-24 bg-surface-2 px-3 py-2 font-medium print:static print:w-auto print:px-1.5"
               >
-                <span className={cn('block', p.kind !== 'break' && 'text-text')}>{p.name}</span>
-                <span className="block text-[0.786rem] font-normal tabular-nums">
-                  {p.start}–{p.end}
-                </span>
+                Day
               </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {days.map((d) => (
-            <tr key={d} className="border-b border-border align-top last:border-b-0">
-              <th
-                scope="row"
-                className="sticky left-0 z-10 bg-surface-1 px-3 py-3 text-left font-medium print:static print:px-1.5 print:py-1.5"
-              >
-                {DAY_NAMES[d - 1]}
-              </th>
-              {plan.periods.map((p) => {
-                if (p.kind === 'break')
+              {plan.periods.map((p) => (
+                <th
+                  key={p.id}
+                  scope="col"
+                  className={cn(
+                    'border-l border-border px-2 py-2 font-medium print:px-1.5',
+                    p.kind === 'break'
+                      ? 'w-14 px-1 text-center text-xs font-normal'
+                      : 'min-w-24 print:min-w-0',
+                  )}
+                >
+                  <span className={cn('block', p.kind !== 'break' && 'text-text')}>{p.name}</span>
+                  <span className="block text-[0.786rem] font-normal tabular-nums">
+                    {p.start}–{p.end}
+                  </span>
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {days.map((d) => (
+              <tr key={d} className="border-b border-border align-top last:border-b-0">
+                <th
+                  scope="row"
+                  className="sticky left-0 z-10 bg-surface-1 px-3 py-3 text-left font-medium print:static print:px-1.5 print:py-1.5"
+                >
+                  {DAY_NAMES[d - 1]}
+                </th>
+                {plan.periods.map((p) => {
+                  if (p.kind === 'break')
+                    return (
+                      <td
+                        key={p.id}
+                        className="border-l border-border bg-surface-2/60 align-middle"
+                      >
+                        <Coffee className="mx-auto size-3.5 text-muted" aria-label="Break" />
+                      </td>
+                    );
+                  const ls = lessonsAt(grid, d, p.id);
                   return (
-                    <td key={p.id} className="border-l border-border bg-surface-2/60 align-middle">
-                      <Coffee className="mx-auto size-3.5 text-muted" aria-label="Break" />
+                    <td key={p.id} className="border-l border-border p-1">
+                      {grid.canManage ? (
+                        <button
+                          type="button"
+                          onClick={() => onEdit(d, p)}
+                          aria-label={`${DAY_NAMES[d - 1]} ${p.name}: ${
+                            ls.map((l) => l.subject.code).join(', ') || 'empty'
+                          }. Change`}
+                          className="min-h-11 w-full rounded-[8px] px-1 py-1.5 text-left hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-brand print:min-h-0 print:px-1 print:py-0.5"
+                        >
+                          <LessonChips grid={grid} lessons={ls} />
+                        </button>
+                      ) : (
+                        <div className="px-1 py-1.5 print:px-1 print:py-0.5">
+                          <LessonChips grid={grid} lessons={ls} />
+                        </div>
+                      )}
                     </td>
                   );
-                const ls = lessonsAt(grid, d, p.id);
-                return (
-                  <td key={p.id} className="border-l border-border p-1">
-                    {grid.canManage ? (
-                      <button
-                        type="button"
-                        onClick={() => onEdit(d, p)}
-                        aria-label={`${DAY_NAMES[d - 1]} ${p.name}: ${
-                          ls.map((l) => l.subject.code).join(', ') || 'empty'
-                        }. Change`}
-                        className="min-h-11 w-full rounded-[8px] px-1 py-1.5 text-left hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-brand print:min-h-0 print:px-1 print:py-0.5"
-                      >
-                        <LessonChips grid={grid} lessons={ls} />
-                      </button>
-                    ) : (
-                      <div className="px-1 py-1.5 print:px-1 print:py-0.5">
-                        <LessonChips grid={grid} lessons={ls} />
-                      </div>
-                    )}
-                  </td>
-                );
-              })}
-            </tr>
-          ))}
-        </tbody>
-      </table>
+                })}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </TableScroll>
     </Card>
   );
 }

@@ -5,7 +5,6 @@ import {
   Badge,
   Button,
   Card,
-  cn,
   Dialog,
   DialogContent,
   EmptyState,
@@ -14,6 +13,7 @@ import {
   Input,
   Skeleton,
   toast,
+  Segmented,
 } from '@usms/ui';
 import { formatDate } from '../../../lib/format';
 import { toBase64 } from '../../../lib/files';
@@ -143,25 +143,12 @@ export default function ReconciliationPage() {
             </span>
           </p>
 
-          <div role="tablist" aria-label="Statement lines" className="flex flex-wrap gap-1.5">
-            {TABS.map(([key, label]) => (
-              <button
-                key={key}
-                type="button"
-                role="tab"
-                aria-selected={tab === key}
-                onClick={() => setTab(key)}
-                className={cn(
-                  'h-9 rounded-full border touch:min-h-11 px-4 text-sm',
-                  tab === key
-                    ? 'border-accent bg-accent/10 font-medium'
-                    : 'border-border text-muted',
-                )}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
+          <Segmented
+            label="Statement lines"
+            options={TABS.map(([value, label]) => ({ value, label }))}
+            value={tab}
+            onChange={setTab}
+          />
 
           <Card className="p-0">
             {v.lines.length === 0 ? (

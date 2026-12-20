@@ -20,6 +20,7 @@ import {
   toast,
   PageHeader,
   Select,
+  TableScroll,
 } from '@usms/ui';
 import { ApiError } from '../../../lib/api';
 import { usePayrollActions, useSalaries, useSalaryHistory, useSetup } from '../api';
@@ -54,7 +55,7 @@ export default function SalariesPage() {
             In effect for
             <Input
               type="month"
-              className="w-40"
+              className="w-40 touch:w-52"
               value={month}
               onChange={(e) => e.target.value && setMonth(e.target.value)}
             />
@@ -75,72 +76,74 @@ export default function SalariesPage() {
           Add staff in Staff first.
         </EmptyState>
       ) : (
-        <Card className="overflow-x-auto p-0">
-          <table className="w-full text-sm">
-            <thead className="text-left text-muted">
-              <tr className="border-b border-border">
-                <th className="px-4 py-2 font-medium">Staff</th>
-                <th className="px-4 py-2 font-medium">Salary from</th>
-                <th className="px-4 py-2 text-right font-medium">Gross</th>
-                <th className="px-4 py-2 text-right font-medium">Deductions</th>
-                <th className="px-4 py-2 text-right font-medium">Net</th>
-                <th className="px-4 py-2" />
-              </tr>
-            </thead>
-            <tbody>
-              {d.data.map((r) => (
-                <tr key={r.staff.id} className="border-b border-border/70 last:border-0">
-                  <td className="px-4 py-2">
-                    <div className="font-medium">{r.staff.name}</div>
-                    <div className="text-xs text-muted">
-                      {[r.staff.designation, r.staff.employeeCode].filter(Boolean).join(' · ')}
-                    </div>
-                  </td>
-                  <td className="px-4 py-2">
-                    {r.salary ? (
-                      <>
-                        {monthLabel(r.salary.fromMonth)}
-                        {r.salary.template ? (
-                          <div className="text-xs text-muted">{r.salary.template.name}</div>
-                        ) : null}
-                      </>
-                    ) : (
-                      <Badge tone="warning">No salary</Badge>
-                    )}
-                  </td>
-                  <td className="px-4 py-2 text-right tabular-nums">
-                    {r.salary ? formatPaise(r.salary.grossPaise) : '—'}
-                  </td>
-                  <td className="px-4 py-2 text-right tabular-nums">
-                    {r.salary ? formatPaise(r.salary.deductionsPaise) : '—'}
-                  </td>
-                  <td className="px-4 py-2 text-right font-medium tabular-nums">
-                    {r.salary ? formatPaise(r.salary.netPaise) : '—'}
-                  </td>
-                  <td className="px-4 py-2">
-                    <div className="flex justify-end gap-1">
-                      {d.canManage ? (
-                        <Button size="sm" variant="ghost" onClick={() => setEditing(r)}>
-                          {r.salary ? <Pencil aria-hidden /> : <Plus aria-hidden />}
-                          {r.salary ? 'Change' : 'Set salary'}
-                        </Button>
-                      ) : null}
-                      {r.salary ? (
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          aria-label={`Salary history of ${r.staff.name}`}
-                          onClick={() => setHistory(r)}
-                        >
-                          <History aria-hidden />
-                        </Button>
-                      ) : null}
-                    </div>
-                  </td>
+        <Card className="overflow-hidden p-0">
+          <TableScroll>
+            <table className="table-cards w-full text-sm">
+              <thead className="text-left text-muted">
+                <tr className="border-b border-border">
+                  <th className="px-4 py-2 font-medium">Staff</th>
+                  <th className="px-4 py-2 font-medium">Salary from</th>
+                  <th className="px-4 py-2 text-right font-medium">Gross</th>
+                  <th className="px-4 py-2 text-right font-medium">Deductions</th>
+                  <th className="px-4 py-2 text-right font-medium">Net</th>
+                  <th className="px-4 py-2" />
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {d.data.map((r) => (
+                  <tr key={r.staff.id} className="border-b border-border/70 last:border-0">
+                    <td className="px-4 py-2">
+                      <div className="font-medium">{r.staff.name}</div>
+                      <div className="text-xs text-muted">
+                        {[r.staff.designation, r.staff.employeeCode].filter(Boolean).join(' · ')}
+                      </div>
+                    </td>
+                    <td data-label="Salary from" className="px-4 py-2">
+                      {r.salary ? (
+                        <>
+                          {monthLabel(r.salary.fromMonth)}
+                          {r.salary.template ? (
+                            <div className="text-xs text-muted">{r.salary.template.name}</div>
+                          ) : null}
+                        </>
+                      ) : (
+                        <Badge tone="warning">No salary</Badge>
+                      )}
+                    </td>
+                    <td data-label="Gross" className="px-4 py-2 text-right tabular-nums">
+                      {r.salary ? formatPaise(r.salary.grossPaise) : '—'}
+                    </td>
+                    <td data-label="Deductions" className="px-4 py-2 text-right tabular-nums">
+                      {r.salary ? formatPaise(r.salary.deductionsPaise) : '—'}
+                    </td>
+                    <td data-label="Net" className="px-4 py-2 text-right font-medium tabular-nums">
+                      {r.salary ? formatPaise(r.salary.netPaise) : '—'}
+                    </td>
+                    <td className="px-4 py-2">
+                      <div className="flex justify-end gap-1">
+                        {d.canManage ? (
+                          <Button size="sm" variant="ghost" onClick={() => setEditing(r)}>
+                            {r.salary ? <Pencil aria-hidden /> : <Plus aria-hidden />}
+                            {r.salary ? 'Change' : 'Set salary'}
+                          </Button>
+                        ) : null}
+                        {r.salary ? (
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            aria-label={`Salary history of ${r.staff.name}`}
+                            onClick={() => setHistory(r)}
+                          >
+                            <History aria-hidden />
+                          </Button>
+                        ) : null}
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </TableScroll>
         </Card>
       )}
       {editing && setup.data ? (

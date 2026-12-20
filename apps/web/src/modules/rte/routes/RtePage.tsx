@@ -19,11 +19,12 @@ import {
   Field,
   Input,
   Skeleton,
-  cn,
   toast,
   Select,
   DateInput,
   FormActions,
+  Segmented,
+  TableScroll,
 } from '@usms/ui';
 import { ApiError } from '../../../lib/api';
 import { formatDate } from '../../../lib/format';
@@ -112,33 +113,15 @@ export default function RtePage() {
       {d?.feesOn ? <CoveredHeads list={d} onEdit={() => setEditing(true)} /> : null}
 
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <div role="tablist" aria-label="Records" className="flex flex-wrap gap-1.5">
-          {(
-            [
-              [false, 'Current'],
-              [true, 'Ended'],
-            ] as const
-          ).map(([k, label]) => (
-            <button
-              key={label}
-              type="button"
-              role="tab"
-              aria-selected={ended === k}
-              onClick={() => setEnded(k)}
-              className={cn(
-                'rounded-full border touch:min-h-11 px-3 py-1 text-sm transition-colors',
-                ended === k
-                  ? 'border-brand bg-brand/10 text-text'
-                  : 'border-border text-muted hover:text-text',
-              )}
-            >
-              {label}
-              {d ? (
-                <span className="ml-1.5 tabular-nums">{k ? d.counts.ended : d.counts.current}</span>
-              ) : null}
-            </button>
-          ))}
-        </div>
+        <Segmented
+          label="Records"
+          options={[
+            { value: 'current', label: 'Current', count: d?.counts.current },
+            { value: 'ended', label: 'Ended', count: d?.counts.ended },
+          ]}
+          value={ended ? 'ended' : 'current'}
+          onChange={(v) => setEnded(v === 'ended')}
+        />
         {d?.year ? (
           <Field label="Year">
             {(p) => (
@@ -185,8 +168,8 @@ export default function RtePage() {
               : 'Mark the students the state allotted to your school under the RTE Act.'}
           </EmptyState>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[720px] text-sm">
+          <TableScroll>
+            <table className="table-cards w-full min-w-[720px] text-sm">
               <thead className="border-b border-border text-left text-xs text-muted">
                 <tr>
                   <th className="px-4 py-2.5 font-medium">Student</th>
@@ -212,18 +195,22 @@ export default function RtePage() {
                       <span className="font-medium">{s.name}</span>
                       <span className="block text-xs text-muted">{s.admissionNo}</span>
                     </td>
-                    <td className="px-3 py-2.5">
+                    <td data-label="Class" className="px-3 py-2.5">
                       {s.classLabel ?? <span className="text-muted">—</span>}
                     </td>
-                    <td className="px-3 py-2.5 tabular-nums">{formatDate(s.allottedOn)}</td>
-                    <td className="px-3 py-2.5 text-muted">{s.allotmentRef ?? '—'}</td>
+                    <td data-label="RTE since" className="px-3 py-2.5 tabular-nums">
+                      {formatDate(s.allottedOn)}
+                    </td>
+                    <td data-label="Allotment ref." className="px-3 py-2.5 text-muted">
+                      {s.allotmentRef ?? '—'}
+                    </td>
                     {ended ? (
-                      <td className="px-3 py-2.5">
+                      <td data-label="Ended" className="px-3 py-2.5">
                         {s.endedOn ? formatDate(s.endedOn) : ''}
                         <span className="block text-xs text-muted">{s.endReason}</span>
                       </td>
                     ) : (
-                      <td className="px-3 py-2.5">
+                      <td data-label="Concession" className="px-3 py-2.5">
                         {s.concession === 'off' ? (
                           <span className="text-muted">—</span>
                         ) : (
@@ -244,7 +231,7 @@ export default function RtePage() {
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         )}
       </Card>
 

@@ -21,6 +21,7 @@ import {
   PageHeader,
   Select,
   DateInput,
+  TableScroll,
 } from '@usms/ui';
 import { resizePhoto, toBase64 } from '../../../lib/files';
 import { downloadFile } from '../../../lib/documents';
@@ -69,7 +70,7 @@ export default function ExpensesPage() {
             <Input
               type="month"
               aria-label="Month"
-              className="w-40"
+              className="w-40 touch:w-52"
               value={month}
               onChange={(e) => e.target.value && setMonth(e.target.value)}
             />
@@ -135,96 +136,107 @@ export default function ExpensesPage() {
                 : 'Nothing recorded yet.'}
             </EmptyState>
           ) : (
-            <Card className="overflow-x-auto p-0">
-              <table className="w-full text-sm">
-                <thead className="text-left text-muted">
-                  <tr className="border-b border-border">
-                    <th className="px-4 py-2 font-medium">No.</th>
-                    <th className="px-4 py-2 font-medium">Date</th>
-                    <th className="px-4 py-2 font-medium">Paid to</th>
-                    <th className="px-4 py-2 font-medium">Category</th>
-                    <th className="px-4 py-2 text-right font-medium">Amount</th>
-                    <th className="px-4 py-2 font-medium">Status</th>
-                    <th className="px-4 py-2" />
-                  </tr>
-                </thead>
-                <tbody>
-                  {d.data.map((e) => (
-                    <tr key={e.id} className="border-b border-border/70 last:border-0">
-                      <td className="px-4 py-2 tabular-nums">{e.voucherNo}</td>
-                      <td className="px-4 py-2 whitespace-nowrap">{fmtDate(e.spentOn)}</td>
-                      <td className="px-4 py-2">
-                        <div className="font-medium">{e.payee}</div>
-                        <div className="text-xs text-muted">
-                          {[
-                            modeWord[e.mode] + (e.ref ? ` ${e.ref}` : ''),
-                            e.description,
-                            e.recordedBy,
-                          ]
-                            .filter(Boolean)
-                            .join(' · ')}
-                        </div>
-                      </td>
-                      <td className="px-4 py-2">{e.category.name}</td>
-                      <td className="px-4 py-2 text-right font-medium tabular-nums">
-                        {formatPaise(e.amountPaise)}
-                      </td>
-                      <td className="px-4 py-2">
-                        <Badge tone={tone[e.status]}>{word[e.status]}</Badge>
-                        {e.decisionNote || e.cancelReason ? (
-                          <div className="mt-1 text-xs text-muted">
-                            {e.cancelReason ?? e.decisionNote}
-                          </div>
-                        ) : null}
-                      </td>
-                      <td className="px-4 py-2 text-right whitespace-nowrap">
-                        {e.billUrl ? (
-                          <a
-                            className="mr-1 inline-flex items-center gap-1 text-brand hover:underline"
-                            href={e.billUrl}
-                            target="_blank"
-                            rel="noreferrer"
-                          >
-                            <Paperclip aria-hidden className="size-4" /> Bill
-                          </a>
-                        ) : null}
-                        {e.status === 'pending' && d.canApprove ? (
-                          <>
-                            <Button
-                              size="sm"
-                              variant="ghost"
-                              onClick={() =>
-                                approve.mutate(e.id, {
-                                  onSuccess: () => toast.success('Approved'),
-                                  onError: (x) => toast.error(x.message),
-                                })
-                              }
-                            >
-                              <Check aria-hidden /> Approve
-                            </Button>
-                            <Button
-                              size="sm"
-                              variant="ghost"
-                              onClick={() => setAsking({ e, kind: 'decline' })}
-                            >
-                              <X aria-hidden /> Decline
-                            </Button>
-                          </>
-                        ) : null}
-                        {(e.status === 'pending' || e.status === 'counted') && d.canRecord ? (
-                          <Button
-                            size="sm"
-                            variant="ghost"
-                            onClick={() => setAsking({ e, kind: 'cancel' })}
-                          >
-                            <Ban aria-hidden /> Cancel
-                          </Button>
-                        ) : null}
-                      </td>
+            <Card className="overflow-hidden p-0">
+              <TableScroll>
+                <table className="table-cards w-full text-sm">
+                  <thead className="text-left text-muted">
+                    <tr className="border-b border-border">
+                      <th className="px-4 py-2 font-medium">No.</th>
+                      <th className="px-4 py-2 font-medium">Date</th>
+                      <th className="px-4 py-2 font-medium">Paid to</th>
+                      <th className="px-4 py-2 font-medium">Category</th>
+                      <th className="px-4 py-2 text-right font-medium">Amount</th>
+                      <th className="px-4 py-2 font-medium">Status</th>
+                      <th className="px-4 py-2" />
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody>
+                    {d.data.map((e) => (
+                      <tr key={e.id} className="border-b border-border/70 last:border-0">
+                        <td data-label="No." className="px-4 py-2 tabular-nums">
+                          {e.voucherNo}
+                        </td>
+                        <td data-label="Date" className="px-4 py-2 whitespace-nowrap">
+                          {fmtDate(e.spentOn)}
+                        </td>
+                        <td data-label="Paid to" className="px-4 py-2">
+                          <div className="font-medium">{e.payee}</div>
+                          <div className="text-xs text-muted">
+                            {[
+                              modeWord[e.mode] + (e.ref ? ` ${e.ref}` : ''),
+                              e.description,
+                              e.recordedBy,
+                            ]
+                              .filter(Boolean)
+                              .join(' · ')}
+                          </div>
+                        </td>
+                        <td data-label="Category" className="px-4 py-2">
+                          {e.category.name}
+                        </td>
+                        <td
+                          data-label="Amount"
+                          className="px-4 py-2 text-right font-medium tabular-nums"
+                        >
+                          {formatPaise(e.amountPaise)}
+                        </td>
+                        <td data-label="Status" className="px-4 py-2">
+                          <Badge tone={tone[e.status]}>{word[e.status]}</Badge>
+                          {e.decisionNote || e.cancelReason ? (
+                            <div className="mt-1 text-xs text-muted">
+                              {e.cancelReason ?? e.decisionNote}
+                            </div>
+                          ) : null}
+                        </td>
+                        <td className="px-4 py-2 text-right whitespace-nowrap">
+                          {e.billUrl ? (
+                            <a
+                              className="mr-1 inline-flex touch:min-h-11 touch:min-w-11 items-center gap-1 text-brand-text hover:underline"
+                              href={e.billUrl}
+                              target="_blank"
+                              rel="noreferrer"
+                            >
+                              <Paperclip aria-hidden className="size-4" /> Bill
+                            </a>
+                          ) : null}
+                          {e.status === 'pending' && d.canApprove ? (
+                            <>
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                onClick={() =>
+                                  approve.mutate(e.id, {
+                                    onSuccess: () => toast.success('Approved'),
+                                    onError: (x) => toast.error(x.message),
+                                  })
+                                }
+                              >
+                                <Check aria-hidden /> Approve
+                              </Button>
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                onClick={() => setAsking({ e, kind: 'decline' })}
+                              >
+                                <X aria-hidden /> Decline
+                              </Button>
+                            </>
+                          ) : null}
+                          {(e.status === 'pending' || e.status === 'counted') && d.canRecord ? (
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              onClick={() => setAsking({ e, kind: 'cancel' })}
+                            >
+                              <Ban aria-hidden /> Cancel
+                            </Button>
+                          ) : null}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </TableScroll>
             </Card>
           )}
         </>
