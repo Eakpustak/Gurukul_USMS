@@ -166,7 +166,7 @@ Every issue has been seen in the running app, except UX-016 and UX-018 (read in 
 - Change: Larger heights on touch screens (`pointer: coarse`), same compact size with a mouse
 - Done when: 0 under 24 px, buttons and inputs 44 px on touch
 - Depends on: UX-004
-- Verification: browser run of 2026-12-20 after M8a, 47 pages so far: 58 controls under 44 px, 619 before on the same pages; 12 under 24 px, 26 before. Left: tabs (38 px, UX-011), the small back links above a title, the Bill links, and tick boxes without a label around them. The checker now counts a tick box by its label and a switch by its wider tap area
+- Verification: browser run of 2026-12-20 after M8a, 102 pages: 177 controls under 44 px, 1,323 before; 38 under 24 px, 70 before. Left: tabs (38 px, UX-011), the small back links above a title, the Bill links, and tick boxes without a label around them. The checker now counts a tick box by its label and a switch by its wider tap area
 
 ## UX-010
 

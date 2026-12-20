@@ -85,7 +85,7 @@ export default function DiaryPage() {
       </header>
 
       {opts.isPending ? (
-        <Skeleton className="h-10 w-80" aria-busy />
+        <Skeleton className="h-10 w-80 max-w-full" aria-busy />
       ) : sections.length ? (
         <div className="flex flex-wrap items-end gap-3">
           <div className="w-48">

@@ -123,7 +123,7 @@ export default function StudentPage() {
   if (q.isLoading) {
     return (
       <div className="flex flex-col gap-6">
-        <Skeleton className="h-16 w-80" />
+        <Skeleton className="h-16 w-80 max-w-full" />
         <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_380px]">
           <Skeleton className="h-80" />
           <Skeleton className="h-80" />
