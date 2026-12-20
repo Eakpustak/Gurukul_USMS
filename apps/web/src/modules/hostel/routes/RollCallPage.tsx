@@ -13,6 +13,7 @@ import {
   cn,
   inputClass,
   toast,
+  PageHeader,
 } from '@usms/ui';
 import { useHostelActions, useHostelSetup, useRollCall } from '../api';
 import { HostelTabs } from './HostelTabs';
@@ -50,13 +51,10 @@ export default function RollCallPage() {
     void navigate({ to: '/hostel/roll-call' as never, search: { blockId, date, ...s } as never });
   const missing = Object.values(marks).filter((m) => m.mark === 'absent').length;
   return (
-    <div className="mx-auto flex max-w-4xl flex-col gap-4 p-4 md:p-6">
-      <header>
-        <h1 className="text-xl font-semibold">Night roll-call</h1>
-        <p className="text-sm text-muted">
-          Mark every boarder. Anyone missing is told to the principal and their parents.
-        </p>
-      </header>
+    <div className="flex w-full max-w-4xl flex-col gap-4">
+      <PageHeader title="Night roll-call">
+        Mark every boarder. Anyone missing is told to the principal and their parents.
+      </PageHeader>
       <HostelTabs />
       <div className="flex flex-wrap gap-3">
         <Field label="Block">

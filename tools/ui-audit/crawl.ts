@@ -45,6 +45,7 @@ const routes: Route[] = [
   { module: 'core', path: '/roles', title: 'Roles', perm: 'ADMIN' },
   { module: 'core', path: '/audit', title: 'Audit log', perm: 'ADMIN' },
   { module: 'core', path: '/calendar', title: 'School calendar', perm: 'ADMIN' },
+  { module: 'core', path: '/profile', title: 'Profile', perm: '' },
   { module: 'core', path: '/settings', title: 'Settings', perm: 'ADMIN' },
   { module: 'core', path: '/settings/app-poster', title: 'App poster', perm: 'ADMIN' },
 ];

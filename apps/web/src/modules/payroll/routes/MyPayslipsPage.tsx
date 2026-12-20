@@ -1,6 +1,6 @@
 import { FileDown, ReceiptText } from 'lucide-react';
 import { formatPaise } from '@usms/shared';
-import { Button, Card, EmptyState, ErrorState, Skeleton, toast } from '@usms/ui';
+import { Button, Card, EmptyState, ErrorState, Skeleton, toast, PageHeader } from '@usms/ui';
 import { openPdf } from '../../../lib/documents';
 import { useMyPayslips } from '../api';
 
@@ -16,13 +16,10 @@ export default function MyPayslipsPage() {
   const mine = useMyPayslips();
   const d = mine.data;
   return (
-    <div className="mx-auto flex max-w-3xl flex-col gap-4 p-4 md:p-6">
-      <header>
-        <h1 className="text-xl font-semibold">My payslips</h1>
-        <p className="text-sm text-muted">
-          Each month’s payslip appears once the principal approves it.
-        </p>
-      </header>
+    <div className="flex w-full max-w-3xl flex-col gap-4">
+      <PageHeader title="My payslips">
+        Each month’s payslip appears once the principal approves it.
+      </PageHeader>
       {mine.isError ? (
         <ErrorState detail={mine.error.message} onRetry={() => void mine.refetch()} />
       ) : !d ? (

@@ -28,6 +28,7 @@ import {
   inputClass,
   Skeleton,
   toast,
+  PageHeader,
 } from '@usms/ui';
 import { downloadFile, openPdf } from '../../../lib/documents';
 import { usePayrollActions, useRun } from '../api';
@@ -58,26 +59,25 @@ export default function RunPage() {
   const r = d?.run ?? null;
   const fail = (e: Error) => toast.error(e.message);
   return (
-    <div className="mx-auto flex max-w-6xl flex-col gap-4 p-4 md:p-6">
-      <header className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-semibold">Payroll</h1>
-          <p className="text-sm text-muted">
-            {r
-              ? `${monthLong(month)} · ${r.totals.staff} staff · earned ${formatPaise(r.totals.earnedPaise)} · net pay ${formatPaise(r.totals.netPaise)}`
-              : 'Each month’s pay, from salaries and leave without pay.'}
-          </p>
-        </div>
-        <label className="flex items-center gap-2 text-sm">
-          Month
-          <Input
-            type="month"
-            className="w-40"
-            value={month}
-            onChange={(e) => e.target.value && setMonth(e.target.value)}
-          />
-        </label>
-      </header>
+    <div className="flex flex-col gap-4">
+      <PageHeader
+        title="Payroll"
+        actions={
+          <label className="flex items-center gap-2 text-sm">
+            Month
+            <Input
+              type="month"
+              className="w-40"
+              value={month}
+              onChange={(e) => e.target.value && setMonth(e.target.value)}
+            />
+          </label>
+        }
+      >
+        {r
+          ? `${monthLong(month)} · ${r.totals.staff} staff · earned ${formatPaise(r.totals.earnedPaise)} · net pay ${formatPaise(r.totals.netPaise)}`
+          : 'Each month’s pay, from salaries and leave without pay.'}
+      </PageHeader>
       <PayrollTabs />
       {run.isError ? (
         <ErrorState detail={run.error.message} onRetry={() => void run.refetch()} />

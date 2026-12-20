@@ -1,7 +1,17 @@
 import { Check, ClipboardCheck, X } from 'lucide-react';
 import { useState } from 'react';
 import { INVENTORY_PERMISSIONS as P, type InventoryMovement } from '@usms/shared';
-import { Button, Card, EmptyState, ErrorState, Field, Input, Skeleton, toast } from '@usms/ui';
+import {
+  Button,
+  Card,
+  EmptyState,
+  ErrorState,
+  Field,
+  Input,
+  Skeleton,
+  toast,
+  PageHeader,
+} from '@usms/ui';
 import { formatDate } from '../../../lib/format';
 import { useCan } from '../../../lib/bootstrap';
 import { useInventoryActions, useMovements } from '../api';
@@ -18,13 +28,10 @@ export default function WriteOffsPage() {
     decision: 'approve' | 'reject';
   } | null>(null);
   return (
-    <div className="mx-auto flex max-w-6xl flex-col gap-4 p-4 md:p-6">
-      <header>
-        <h1 className="text-xl font-semibold">Inventory</h1>
-        <p className="text-sm text-muted">
-          Stock found short in a count waits here until the principal writes it off.
-        </p>
-      </header>
+    <div className="flex flex-col gap-4">
+      <PageHeader title="Inventory">
+        Stock found short in a count waits here until the principal writes it off.
+      </PageHeader>
       <InventoryTabs />
       {w.isError ? (
         <ErrorState detail={w.error.message} onRetry={() => void w.refetch()} />

@@ -17,6 +17,7 @@ import {
   Skeleton,
   inputClass,
   toast,
+  PageHeader,
 } from '@usms/ui';
 import { usePayrollActions, useSetup } from '../api';
 import { fieldErrors } from '../errors';
@@ -35,13 +36,10 @@ export default function SetupPage() {
   const [tpl, setTpl] = useState<PayTemplate | 'new' | null>(null);
   const d = setup.data;
   return (
-    <div className="mx-auto flex max-w-6xl flex-col gap-4 p-4 md:p-6">
-      <header>
-        <h1 className="text-xl font-semibold">Payroll</h1>
-        <p className="text-sm text-muted">
-          Pay heads make up a salary; a template is a salary pattern for a kind of post.
-        </p>
-      </header>
+    <div className="flex flex-col gap-4">
+      <PageHeader title="Payroll">
+        Pay heads make up a salary; a template is a salary pattern for a kind of post.
+      </PageHeader>
       <PayrollTabs />
       {setup.isError ? (
         <ErrorState detail={setup.error.message} onRetry={() => void setup.refetch()} />

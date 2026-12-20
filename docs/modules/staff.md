@@ -14,7 +14,7 @@ The staff register, who is class teacher of which section, and the bridge from a
 - As **Admin Staff**, I add teachers and office staff with an employee code in our own pattern (EMP-007 → EMP-008), and set class teachers.
 - As **Super Admin**, I give a teacher a login: they get a one-time temporary password and choose their own at first sign-in.
 - As **Super Admin**, when someone leaves, their login is switched off automatically; I can also switch a login off or reset it at any time.
-- As a **staff member**, I change my password from the account menu; my other devices are signed out.
+- As a **staff member**, I change my password from my profile; my other devices are signed out.
 
 ## 3. Scope
 
@@ -30,7 +30,7 @@ The staff register, who is class teacher of which section, and the bridge from a
 | Staff (`/staff`)                  | Read: Principal, Admin Staff · Add: Admin Staff   | Search, designation/status filters, class-teacher column, login icon. "Add staff" dialog.                             |
 | Staff profile (`/staff/:id`)      | Same; App access card needs `staff:access:manage` | Details, class teacher picker, App access (one-time password with copy, roles, reset, switch off), edit, left/rejoin. |
 | Set your password (after sign-in) | Anyone with a temporary password                  | Replaces the app until a new password is set.                                                                         |
-| Account menu → Change password    | Everyone                                          |                                                                                                                       |
+| Your profile → Change password    | Everyone                                          |                                                                                                                       |
 
 ## 5. Data
 

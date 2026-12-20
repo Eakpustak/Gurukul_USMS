@@ -1,6 +1,6 @@
 # Design decisions
 
-Proposed on 2026-12-20, waiting for the product owner. The phone repairs (M6a) were approved and done the same day.
+Proposed on 2026-12-20, waiting for the product owner. The phone repairs (M6a) were approved and done the same day. Decisions 3 and 4 (menu groups, bottom bar) were approved with step M6b, also on 2026-12-20.
 
 1. **Improve the present look, don't replace it.** The audit found uneven use, not a bad design.
 2. **Fix shared parts first.** Two causes explain most of the sideways scrolling.
@@ -9,7 +9,7 @@ Proposed on 2026-12-20, waiting for the product owner. The phone repairs (M6a) w
 
 | Person                                    | Four places, then More                              |
 | ----------------------------------------- | --------------------------------------------------- |
-| Teacher                                   | Home, Attendance, Homework, Diary                   |
+| Teacher                                   | Home, Attendance, Homework, Class diary             |
 | Office                                    | Home, Students, Admissions, Visitors                |
 | Accountant                                | Home, Fee counter, Fees, Expenses                   |
 | Principal                                 | Home, Students, Attendance, Fees                    |

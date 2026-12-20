@@ -10,6 +10,7 @@ import {
   Skeleton,
   inputClass,
   toast,
+  PageHeader,
 } from '@usms/ui';
 import { formatDate } from '../../../lib/format';
 import { useHostelActions, useHostelSetup, useStays } from '../api';
@@ -25,13 +26,10 @@ export default function BoardersPage() {
   const [end, setEnd] = useState<HostelStay | null>(null);
   const d = q.data;
   return (
-    <div className="mx-auto flex max-w-6xl flex-col gap-4 p-4 md:p-6">
-      <header>
-        <h1 className="text-xl font-semibold">Boarders</h1>
-        <p className="text-sm text-muted">
-          {d?.year ? `Academic year ${d.year.label}` : 'Who sleeps where.'}
-        </p>
-      </header>
+    <div className="flex flex-col gap-4">
+      <PageHeader title="Boarders">
+        {d?.year ? `Academic year ${d.year.label}` : 'Who sleeps where.'}
+      </PageHeader>
       <HostelTabs />
       <div className="flex gap-2" role="group" aria-label="Show">
         {(['now', 'all'] as const).map((v) => (

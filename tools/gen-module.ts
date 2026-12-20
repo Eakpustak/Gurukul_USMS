@@ -146,14 +146,12 @@ export default defineClientModule({
 write(
   join(webDir, 'routes', `${Pascal}Page.tsx`),
   `import { Box } from 'lucide-react';
-import { EmptyState } from '@usms/ui';
+import { EmptyState, PageHeader } from '@usms/ui';
 
 export default function ${Pascal}Page() {
   return (
     <div className="flex flex-col gap-6">
-      <header className="flex flex-col gap-1">
-        <h1 className="text-[28px] font-semibold">${name}</h1>
-      </header>
+      <PageHeader title="${name}" />
       <EmptyState icon={<Box />} title="Nothing here yet">This module is being built.</EmptyState>
     </div>
   );

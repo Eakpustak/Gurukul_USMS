@@ -1,7 +1,18 @@
 import { CalendarCheck, CheckCheck, FileDown } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { todayIst, type StaffMark, type StaffRegister } from '@usms/shared';
-import { Badge, Button, Card, EmptyState, ErrorState, Input, Skeleton, cn, toast } from '@usms/ui';
+import {
+  Badge,
+  Button,
+  Card,
+  EmptyState,
+  ErrorState,
+  Input,
+  Skeleton,
+  cn,
+  toast,
+  PageHeader,
+} from '@usms/ui';
 import { downloadFile } from '../../../lib/documents';
 import { useSaveStaffDay, useStaffDay, useStaffMonth } from '../api';
 
@@ -16,14 +27,11 @@ const MARKS: { key: StaffMark; label: string; short: string }[] = [
 export default function StaffAttendancePage() {
   const [view, setView] = useState<'day' | 'month'>('day');
   return (
-    <div className="mx-auto flex max-w-5xl flex-col gap-4 p-4 md:p-6">
-      <header>
-        <h1 className="text-xl font-semibold">Staff attendance</h1>
-        <p className="text-sm text-muted">
-          The office marks staff each school day; approved leave fills in by itself. A record only —
-          pay changes only through leave without pay.
-        </p>
-      </header>
+    <div className="flex flex-col gap-4">
+      <PageHeader title="Staff attendance">
+        The office marks staff each school day; approved leave fills in by itself. A record only —
+        pay changes only through leave without pay.
+      </PageHeader>
       <nav aria-label="Staff attendance" className="flex gap-1 border-b border-border">
         {(
           [

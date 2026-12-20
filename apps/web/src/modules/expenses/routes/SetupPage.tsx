@@ -1,7 +1,17 @@
 import { Pencil, Plus, Sparkles } from 'lucide-react';
 import { useState } from 'react';
 import { formatPaise, parseRupees, type ExpenseCategory } from '@usms/shared';
-import { Badge, Button, Card, ErrorState, Field, Input, Skeleton, toast } from '@usms/ui';
+import {
+  Badge,
+  Button,
+  Card,
+  ErrorState,
+  Field,
+  Input,
+  Skeleton,
+  toast,
+  PageHeader,
+} from '@usms/ui';
 import { useExpenseActions, useExpenseSetup } from '../api';
 import { fieldErrors } from '../errors';
 import { ExpensesTabs } from './ExpensesTabs';
@@ -16,13 +26,10 @@ export default function SetupPage() {
   const d = setup.data;
   const limitText = limit ?? (d ? String(d.settings.approvalLimitPaise / 100) : '');
   return (
-    <div className="mx-auto flex max-w-6xl flex-col gap-4 p-4 md:p-6">
-      <header>
-        <h1 className="text-xl font-semibold">Expenses</h1>
-        <p className="text-sm text-muted">
-          Categories group spending; above the limit the principal approves each expense.
-        </p>
-      </header>
+    <div className="flex flex-col gap-4">
+      <PageHeader title="Expenses">
+        Categories group spending; above the limit the principal approves each expense.
+      </PageHeader>
       <ExpensesTabs />
       {setup.isError ? (
         <ErrorState detail={setup.error.message} onRetry={() => void setup.refetch()} />

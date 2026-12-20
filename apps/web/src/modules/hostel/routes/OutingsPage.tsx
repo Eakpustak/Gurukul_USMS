@@ -19,6 +19,7 @@ import {
   Skeleton,
   inputClass,
   toast,
+  PageHeader,
 } from '@usms/ui';
 import { useHostelActions, useOutings } from '../api';
 import { fieldErrors } from '../errors';
@@ -46,22 +47,21 @@ export default function OutingsPage() {
   const act = (p: Promise<unknown>, msg: string) =>
     p.then(() => toast.success(msg)).catch((e: Error) => toast.error(e.message));
   return (
-    <div className="mx-auto flex max-w-5xl flex-col gap-4 p-4 md:p-6">
-      <header className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-semibold">Outings</h1>
-          <p className="text-sm text-muted">
-            {d
-              ? `${d.counts.waiting} to approve · ${d.counts.out} out${d.counts.late ? ` · ${d.counts.late} late` : ''}`
-              : 'Leaving the hostel.'}
-          </p>
-        </div>
-        {d?.canApprove ? (
-          <Button variant="primary" onClick={() => setAdding(true)}>
-            <Plus aria-hidden /> New outing
-          </Button>
-        ) : null}
-      </header>
+    <div className="flex flex-col gap-4">
+      <PageHeader
+        title="Outings"
+        actions={
+          d?.canApprove ? (
+            <Button variant="primary" onClick={() => setAdding(true)}>
+              <Plus aria-hidden /> New outing
+            </Button>
+          ) : null
+        }
+      >
+        {d
+          ? `${d.counts.waiting} to approve · ${d.counts.out} out${d.counts.late ? ` · ${d.counts.late} late` : ''}`
+          : 'Leaving the hostel.'}
+      </PageHeader>
       <HostelTabs />
       <div className="flex flex-wrap gap-2" role="group" aria-label="Show">
         {VIEWS.map(([v, label]) => (

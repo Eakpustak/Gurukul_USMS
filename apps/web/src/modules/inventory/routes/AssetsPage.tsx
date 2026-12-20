@@ -23,6 +23,7 @@ import {
   Skeleton,
   inputClass,
   toast,
+  PageHeader,
 } from '@usms/ui';
 import { formatDate } from '../../../lib/format';
 import { useAssets, useInventoryActions } from '../api';
@@ -52,22 +53,21 @@ export default function AssetsPage() {
   const [dialog, setDialog] = useState<DialogState>(null);
   const d = list.data;
   return (
-    <div className="mx-auto flex max-w-6xl flex-col gap-4 p-4 md:p-6">
-      <header className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-semibold">Inventory</h1>
-          <p className="text-sm text-muted">
-            {d
-              ? `${d.counts.inUse} ${d.counts.inUse === 1 ? 'asset' : 'assets'} in use${d.counts.pending ? ` · ${d.counts.pending} ${d.counts.pending === 1 ? 'disposal' : 'disposals'} waiting` : ''} · ${d.counts.disposed} disposed of`
-              : 'The asset register.'}
-          </p>
-        </div>
-        {d?.canManage ? (
-          <Button variant="primary" onClick={() => setDialog({ kind: 'edit', asset: null })}>
-            <Plus aria-hidden /> Asset
-          </Button>
-        ) : null}
-      </header>
+    <div className="flex flex-col gap-4">
+      <PageHeader
+        title="Inventory"
+        actions={
+          d?.canManage ? (
+            <Button variant="primary" onClick={() => setDialog({ kind: 'edit', asset: null })}>
+              <Plus aria-hidden /> Asset
+            </Button>
+          ) : null
+        }
+      >
+        {d
+          ? `${d.counts.inUse} ${d.counts.inUse === 1 ? 'asset' : 'assets'} in use${d.counts.pending ? ` · ${d.counts.pending} ${d.counts.pending === 1 ? 'disposal' : 'disposals'} waiting` : ''} · ${d.counts.disposed} disposed of`
+          : 'The asset register.'}
+      </PageHeader>
       <InventoryTabs />
       <div className="flex flex-wrap items-center gap-2">
         <Input

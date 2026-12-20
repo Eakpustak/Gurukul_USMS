@@ -32,7 +32,7 @@ Parents sign in the way your school chooses: with a code sent to their mobile or
 
 ### Two-step sign-in
 
-The Super Admin, principal and accountant sign in with their password **and** a code from their phone, so a stolen password isn't enough to reach the school's money and records. Other staff can turn this on too, from the account menu → **Two-step sign-in**.
+The Super Admin, principal and accountant sign in with their password **and** a code from their phone, so a stolen password isn't enough to reach the school's money and records. Other staff can turn this on too, from **Your profile** → **Two-step sign-in**.
 
 1. Install an authenticator app on your phone, such as Google Authenticator or Microsoft Authenticator.
 2. Choose **Set up**, scan the square code with the app, and type the 6-digit code it shows.
@@ -49,13 +49,14 @@ If your role needs it, you are asked at every sign-in and can choose **Not now**
 
 ## Finding your way
 
-- **The menu** on the left lists what you can use. On a phone, open it with the menu button at the top.
+- **The menu** on the left lists what you can use, in groups such as Students, Academics and Money. Click a group's name to fold or open it; your choice is remembered.
+- **On a phone**, the bar at the bottom has Home and the three places your work needs most. A teacher has Attendance, Homework and Class diary; the accountant has Fee counter, Fees and Expenses. **More** opens everything else.
 - **Search** with **Ctrl K** (or **⌘ K** on a Mac) jumps to any student, staff member or page. Type a name, an admission number or "8-B".
 - **The bell** at the top shows what needs your attention: a mark sheet to check, a leave request, a notice.
 - **Themes**: choose how the app looks from your account menu: Light, Sand or Mist for bright rooms; Dark, Dim, Midnight or Forest for easier evenings; or System to follow your device. Your choice is remembered on that device.
 - **Your school's colours**: buttons, the menu and the cards can be in your school's own colours. Ask EakPustak to set them.
 - **Light too bright?** The Light theme is a soft grey. EakPustak can make it dimmer, cream or bright white for your whole school.
-- **Your account menu** also has **Change password**, **Two-step sign-in** (staff), **Delete account** (parents) and **Sign out**.
+- **Your profile** has **Change password**, **Two-step sign-in** (staff), **Delete account** (parents) and **Sign out**. Tap your initials at the top right; on a computer, then choose **Your profile**.
 
 ![Search finds students, staff and pages from anywhere](../images/search.png)
 

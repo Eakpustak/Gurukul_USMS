@@ -20,6 +20,7 @@ import {
   Skeleton,
   cn,
   toast,
+  PageHeader,
 } from '@usms/ui';
 import { resizePhoto, toBase64 } from '../../../lib/files';
 import { downloadFile } from '../../../lib/documents';
@@ -60,54 +61,53 @@ export default function ExpensesPage() {
   const { approve } = useExpenseActions();
   const d = list.data;
   return (
-    <div className="mx-auto flex max-w-6xl flex-col gap-4 p-4 md:p-6">
-      <header className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-semibold">Expenses</h1>
-          <p className="text-sm text-muted">
-            {d
-              ? `Counted ${formatPaise(d.totals.countedPaise)} this month${d.totals.pending ? ` · ${d.totals.pending} waiting for approval (${formatPaise(d.totals.pendingPaise)})` : ''}. Above ${formatPaise(d.approvalLimitPaise)} the principal approves.`
-              : 'What the school spends.'}
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <Input
-            type="month"
-            aria-label="Month"
-            className="w-40"
-            value={month}
-            onChange={(e) => e.target.value && setMonth(e.target.value)}
-          />
-          <select
-            aria-label="Show"
-            className={cn(inputClass, 'w-52')}
-            value={status}
-            onChange={(e) => setStatus(e.target.value as ExpenseStatus | '')}
-          >
-            <option value="">All</option>
-            <option value="pending">Waiting for approval</option>
-            <option value="counted">Counted</option>
-            <option value="declined">Declined</option>
-            <option value="cancelled">Cancelled</option>
-          </select>
-          <Button
-            variant="outline"
-            onClick={() =>
-              void downloadFile(
-                `/expenses/export.csv?month=${month}`,
-                `expenses-${month}.csv`,
-              ).catch((e: Error) => toast.error(e.message))
-            }
-          >
-            <FileDown aria-hidden /> CSV
-          </Button>
-          {d?.canRecord ? (
-            <Button variant="primary" onClick={() => setRecording(true)}>
-              <Plus aria-hidden /> Expense
+    <div className="flex flex-col gap-4">
+      <PageHeader
+        title="Expenses"
+        actions={
+          <div className="flex flex-wrap items-center gap-2">
+            <Input
+              type="month"
+              aria-label="Month"
+              className="w-40"
+              value={month}
+              onChange={(e) => e.target.value && setMonth(e.target.value)}
+            />
+            <select
+              aria-label="Show"
+              className={cn(inputClass, 'w-52')}
+              value={status}
+              onChange={(e) => setStatus(e.target.value as ExpenseStatus | '')}
+            >
+              <option value="">All</option>
+              <option value="pending">Waiting for approval</option>
+              <option value="counted">Counted</option>
+              <option value="declined">Declined</option>
+              <option value="cancelled">Cancelled</option>
+            </select>
+            <Button
+              variant="outline"
+              onClick={() =>
+                void downloadFile(
+                  `/expenses/export.csv?month=${month}`,
+                  `expenses-${month}.csv`,
+                ).catch((e: Error) => toast.error(e.message))
+              }
+            >
+              <FileDown aria-hidden /> CSV
             </Button>
-          ) : null}
-        </div>
-      </header>
+            {d?.canRecord ? (
+              <Button variant="primary" onClick={() => setRecording(true)}>
+                <Plus aria-hidden /> Expense
+              </Button>
+            ) : null}
+          </div>
+        }
+      >
+        {d
+          ? `Counted ${formatPaise(d.totals.countedPaise)} this month${d.totals.pending ? ` · ${d.totals.pending} waiting for approval (${formatPaise(d.totals.pendingPaise)})` : ''}. Above ${formatPaise(d.approvalLimitPaise)} the principal approves.`
+          : 'What the school spends.'}
+      </PageHeader>
       <ExpensesTabs />
       {list.isError ? (
         <ErrorState detail={list.error.message} onRetry={() => void list.refetch()} />

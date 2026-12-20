@@ -1,20 +1,18 @@
-import { Link, Outlet } from '@tanstack/react-router';
-import { Menu } from 'lucide-react';
-import { Dialog as RDialog } from 'radix-ui';
+import { Outlet } from '@tanstack/react-router';
 import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
 import { cn, Dialog, DialogContent, ErrorState, Kbd, useTheme } from '@usms/ui';
 import { TWO_STEP_SKIP, useAuth } from '../../lib/auth';
 import { useLeaveWhenSignedOut } from './leave';
 import { useBootstrap, hasPermission } from '../../lib/bootstrap';
-import { iconFor } from '../../lib/icons';
 import { rememberColours, rememberLight, themeColours } from '../../lib/school-colours';
 import { useLiveUpdates } from '../../lib/stream';
 import { ApiError } from '../../lib/api';
 import { clientModules } from '../../modules/_registry.gen';
-import { adminNav, coreNav, moduleNav, type NavEntry } from './nav';
+import { adminNav, bottomNav, cardNav, coreNav, moduleNav, navGroups } from './nav';
 import { t, useLanguage } from '../../lib/i18n';
 import { languageOf } from './LanguagePicker';
 import { BillingBanner } from './BillingBanner';
+import { PhoneNav } from './PhoneNav';
 import { Sidebar } from './Sidebar';
 import { TopBar } from './TopBar';
 import { CommandPalette } from './CommandPalette';
@@ -45,7 +43,6 @@ export function AppShell() {
     rememberLight(lightShade);
   }, [lightShade, setLight]);
   const [collapsed, setCollapsed] = useState(() => localStorage.getItem(COLLAPSE_KEY) === '1');
-  const [drawer, setDrawer] = useState(false);
   const [palette, setPalette] = useState(false);
   const [help, setHelp] = useState(false);
 
@@ -54,7 +51,12 @@ export function AppShell() {
   const mods = useMemo(() => moduleNav(clientModules, boot.data), [boot.data]);
   const admin = useMemo(() => adminNav(boot.data), [boot.data]);
   const core = useMemo(() => coreNav(boot.data), [boot.data]);
-  const pages = useMemo(() => [...core, ...mods, ...admin], [core, mods, admin]);
+  const groups = useMemo(() => navGroups(mods, admin), [mods, admin]);
+  const pages = useMemo(() => [...core, ...groups.flatMap((g) => g.items)], [core, groups]);
+  const bar = useMemo(
+    () => bottomNav(pages, cardNav(clientModules, boot.data), boot.data),
+    [pages, boot.data],
+  );
   const commands = useMemo(() => {
     const on = new Set(boot.data?.modules.filter((m) => m.enabled).map((m) => m.key));
     return clientModules
@@ -114,31 +116,11 @@ export function AppShell() {
         <Sidebar
           schoolName={schoolName}
           core={core}
-          modules={mods}
-          admin={admin}
+          groups={groups}
           collapsed={collapsed}
           onToggleCollapsed={toggleSidebar}
         />
       </aside>
-
-      {/* Mobile drawer */}
-      <RDialog.Root open={drawer} onOpenChange={setDrawer}>
-        <RDialog.Portal>
-          <RDialog.Overlay className="fixed inset-0 z-50 bg-black/60 lg:hidden" />
-          <RDialog.Content className="fixed inset-y-0 left-0 z-50 w-[min(86vw,288px)] border-r border-border bg-surface-1 shadow-pop animate-rise lg:hidden">
-            <RDialog.Title className="sr-only">Navigation</RDialog.Title>
-            <RDialog.Description className="sr-only">Main navigation</RDialog.Description>
-            <Sidebar
-              schoolName={schoolName}
-              core={core}
-              modules={mods}
-              admin={admin}
-              collapsed={false}
-              onNavigate={() => setDrawer(false)}
-            />
-          </RDialog.Content>
-        </RDialog.Portal>
-      </RDialog.Root>
 
       <div className="flex min-w-0 flex-1 flex-col">
         {shownUser ? (
@@ -146,7 +128,6 @@ export function AppShell() {
             key={lang}
             user={shownUser}
             live={live}
-            onMenu={() => setDrawer(true)}
             onPalette={openPalette}
             onSignOut={() => void signOut()}
           />
@@ -175,7 +156,9 @@ export function AppShell() {
         </main>
       </div>
 
-      <BottomNav items={pages.slice(0, 4)} onMore={() => setDrawer(true)} />
+      {shownUser ? (
+        <PhoneNav key={`${lang}-bar`} bar={bar} core={core} groups={groups} user={shownUser} />
+      ) : null}
 
       <CommandPalette
         open={palette}
@@ -221,31 +204,5 @@ export function AppShell() {
         </DialogContent>
       </Dialog>
     </div>
-  );
-}
-
-/** Phone navigation: the first four pages as tabs, the rest behind "More" (DESIGN §4). */
-function BottomNav({ items, onMore }: { items: NavEntry[]; onMore: () => void }) {
-  const tab =
-    'flex min-h-14 flex-1 flex-col items-center justify-center gap-1 text-[0.786rem] text-muted transition-colors data-[status=active]:text-nav-active-text';
-  return (
-    <nav
-      aria-label="Quick"
-      className="fixed inset-x-0 bottom-0 z-30 flex border-t border-border bg-glass pb-[env(safe-area-inset-bottom)] backdrop-blur-md lg:hidden print:hidden"
-    >
-      {items.map((p) => {
-        const Icon = iconFor(p.icon);
-        return (
-          <Link key={p.to} to={p.to} activeOptions={{ exact: p.to === '/' }} className={tab}>
-            <Icon className="size-5" strokeWidth={1.75} aria-hidden />
-            <span className="max-w-full truncate px-1">{t(p.label)}</span>
-          </Link>
-        );
-      })}
-      <button type="button" onClick={onMore} className={tab}>
-        <Menu className="size-5" strokeWidth={1.75} aria-hidden />
-        {t('More')}
-      </button>
-    </nav>
   );
 }

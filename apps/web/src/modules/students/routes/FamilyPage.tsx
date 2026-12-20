@@ -35,7 +35,7 @@ export default function FamilyPage() {
     <div className="mx-auto flex w-full max-w-lg flex-col gap-5">
       <header className="flex flex-col gap-1">
         <p className="text-sm text-muted">{formatToday()}</p>
-        <h1 className="text-2xl font-semibold">{greeting(first)}</h1>
+        <h1 className="text-[2rem] font-semibold leading-tight">{greeting(first)}</h1>
         <LanguagePicker />
       </header>
 

@@ -25,6 +25,7 @@ import {
   Skeleton,
   inputClass,
   toast,
+  PageHeader,
 } from '@usms/ui';
 import { fieldErrors } from '../errors';
 import { formatDate } from '../../../lib/format';
@@ -46,27 +47,26 @@ export default function RoomsPage() {
   const [dialog, setDialog] = useState<DialogState>(null);
   const d = q.data;
   return (
-    <div className="mx-auto flex max-w-6xl flex-col gap-4 p-4 md:p-6">
-      <header className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-semibold">Hostel</h1>
-          <p className="text-sm text-muted">
-            {d
-              ? `${d.totals.beds} beds · ${d.totals.taken} taken · ${d.totals.free} free`
-              : 'Blocks, rooms and beds.'}
-          </p>
-        </div>
-        {d?.canManage ? (
-          <div className="flex gap-2">
-            <Button variant="outline" onClick={() => setDialog({ kind: 'type' })}>
-              <Plus aria-hidden /> Room type
-            </Button>
-            <Button variant="primary" onClick={() => setDialog({ kind: 'block' })}>
-              <Plus aria-hidden /> Block
-            </Button>
-          </div>
-        ) : null}
-      </header>
+    <div className="flex flex-col gap-4">
+      <PageHeader
+        title="Hostel"
+        actions={
+          d?.canManage ? (
+            <div className="flex gap-2">
+              <Button variant="outline" onClick={() => setDialog({ kind: 'type' })}>
+                <Plus aria-hidden /> Room type
+              </Button>
+              <Button variant="primary" onClick={() => setDialog({ kind: 'block' })}>
+                <Plus aria-hidden /> Block
+              </Button>
+            </div>
+          ) : null
+        }
+      >
+        {d
+          ? `${d.totals.beds} beds · ${d.totals.taken} taken · ${d.totals.free} free`
+          : 'Blocks, rooms and beds.'}
+      </PageHeader>
       <HostelTabs />
       {q.isError ? (
         <ErrorState detail={q.error.message} onRetry={() => void q.refetch()} />

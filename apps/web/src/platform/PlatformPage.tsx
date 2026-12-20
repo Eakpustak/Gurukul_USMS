@@ -183,7 +183,7 @@ function SignIn() {
 
   return (
     <Frame>
-      <Card className="mx-auto mt-16 flex w-full max-w-sm flex-col gap-5 p-6">
+      <Card className="mx-auto flex w-full flex-col gap-5 border-0 bg-transparent p-0 shadow-none sm:mt-16 sm:max-w-sm sm:border sm:bg-surface-1 sm:p-6 sm:shadow-card">
         <div className="flex flex-col gap-1">
           <h1 className="text-xl font-semibold tracking-[-0.02em]">Platform console</h1>
           <p className="text-sm text-muted">

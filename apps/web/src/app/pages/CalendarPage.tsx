@@ -248,7 +248,6 @@ function WeekCard({ c, canManage }: { c: Calendar; canManage: boolean }) {
                       key={d}
                       type="button"
                       aria-pressed={!off}
-                      aria-label={`${WEEKDAY_LABEL[d]}: ${off ? 'closed' : 'open'}`}
                       onClick={() =>
                         setW({
                           weeklyOff: toggle(w.weeklyOff, d),
@@ -261,7 +260,10 @@ function WeekCard({ c, canManage }: { c: Calendar; canManage: boolean }) {
                           : 'border-border-strong bg-surface-2 text-text'
                       }`}
                     >
-                      <span className="font-medium">{WEEKDAY_LABEL[d].slice(0, 3)}</span>
+                      <span className="font-medium">
+                        {WEEKDAY_LABEL[d].slice(0, 3)}
+                        <span className="sr-only">{WEEKDAY_LABEL[d].slice(3)}</span>
+                      </span>
                       <span className="text-[0.786rem]">{off ? 'Closed' : 'Open'}</span>
                     </button>
                   );

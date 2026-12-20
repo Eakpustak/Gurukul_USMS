@@ -43,12 +43,11 @@ export function NotificationCenter() {
   return (
     <Popover.Root open={open} onOpenChange={setOpen}>
       <Popover.Trigger asChild>
-        <Button
-          variant="ghost"
-          size="icon"
-          className="relative"
-          aria-label={unread ? t('Notifications, {n} unread', { n: unread }) : t('Notifications')}
-        >
+        <Button variant="ghost" size="icon" className="relative">
+          {/* Text, not aria-label: the spoken name then can't differ from the badge shown. */}
+          <span className="sr-only">
+            {unread ? t('Notifications, {n} unread', { n: unread }) : t('Notifications')}
+          </span>
           <Bell />
           {unread ? (
             <span

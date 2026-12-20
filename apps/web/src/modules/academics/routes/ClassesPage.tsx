@@ -318,10 +318,10 @@ function ClassRow({
           size="sm"
           variant="ghost"
           onClick={onSubjects}
-          aria-label={`Subjects for ${cls.label}: ${n}`}
           className={cn(n === 0 && 'text-warning hover:text-warning')}
         >
           <BookOpen /> {n === 0 ? 'No subjects' : `${n} subject${n === 1 ? '' : 's'}`}
+          <span className="sr-only"> for {cls.label}</span>
         </Button>
         {canManage ? (
           <>

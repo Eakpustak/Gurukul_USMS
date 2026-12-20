@@ -19,6 +19,7 @@ import {
   Skeleton,
   inputClass,
   toast,
+  PageHeader,
 } from '@usms/ui';
 import { ApiError } from '../../../lib/api';
 import { usePayrollActions, useSalaries, useSalaryHistory, useSetup } from '../api';
@@ -45,26 +46,25 @@ export default function SalariesPage() {
   const [history, setHistory] = useState<Row | null>(null);
   const d = salaries.data;
   return (
-    <div className="mx-auto flex max-w-6xl flex-col gap-4 p-4 md:p-6">
-      <header className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-semibold">Payroll</h1>
-          <p className="text-sm text-muted">
-            {d
-              ? `${d.totals.withSalary} of ${d.totals.staff} staff with a salary · gross ${formatPaise(d.totals.grossPaise)} · net ${formatPaise(d.totals.netPaise)} a month`
-              : 'Staff salaries.'}
-          </p>
-        </div>
-        <label className="flex items-center gap-2 text-sm">
-          In effect for
-          <Input
-            type="month"
-            className="w-40"
-            value={month}
-            onChange={(e) => e.target.value && setMonth(e.target.value)}
-          />
-        </label>
-      </header>
+    <div className="flex flex-col gap-4">
+      <PageHeader
+        title="Payroll"
+        actions={
+          <label className="flex items-center gap-2 text-sm">
+            In effect for
+            <Input
+              type="month"
+              className="w-40"
+              value={month}
+              onChange={(e) => e.target.value && setMonth(e.target.value)}
+            />
+          </label>
+        }
+      >
+        {d
+          ? `${d.totals.withSalary} of ${d.totals.staff} staff with a salary · gross ${formatPaise(d.totals.grossPaise)} · net ${formatPaise(d.totals.netPaise)} a month`
+          : 'Staff salaries.'}
+      </PageHeader>
       <PayrollTabs />
       {salaries.isError ? (
         <ErrorState detail={salaries.error.message} onRetry={() => void salaries.refetch()} />

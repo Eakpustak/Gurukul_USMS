@@ -11,9 +11,9 @@ import { formatIst, formatToday, greeting, timeAgo } from '../../lib/format';
 import { useAudit } from '../../lib/queries';
 import { clientModules } from '../../modules/_registry.gen';
 import type { ClientWidget } from '../module-kit';
-import { roleLabel } from '../shell/TopBar';
+import { roleLabel } from '../shell/roles';
 import { SetupGuideCard } from '../SetupGuide';
-import { adminNav } from '../shell/nav';
+import { adminNav, isPortal } from '../shell/nav';
 import { iconFor } from '../../lib/icons';
 import { apiUrl } from '../../lib/address';
 
@@ -171,10 +171,7 @@ function QuickActions({ perms }: { perms: readonly string[] | undefined }) {
 /** Parents (portal roles only) land on their family home instead of the staff dashboard. */
 export function DashboardPage() {
   const { user } = useAuth();
-  const portalOnly = Boolean(
-    user?.roles.length && user.roles.every((r) => r === 'parent' || r === 'student'),
-  );
-  if (portalOnly) return <Navigate to={'/family' as string} replace />;
+  if (isPortal(user?.roles)) return <Navigate to={'/family' as string} replace />;
   return <StaffDashboard />;
 }
 
@@ -202,9 +199,7 @@ function StaffDashboard() {
     <div className="flex flex-col gap-8">
       <header className="flex flex-col gap-1">
         <p className="text-sm text-muted">{formatToday()}</p>
-        <h1 className="text-2xl font-semibold tracking-[-0.03em] sm:text-[2.286rem]">
-          {greeting(name)}
-        </h1>
+        <h1 className="text-[2rem] font-semibold leading-tight">{greeting(name)}</h1>
       </header>
 
       <SetupGuideCard />

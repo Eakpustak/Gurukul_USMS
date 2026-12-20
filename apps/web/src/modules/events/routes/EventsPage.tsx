@@ -206,12 +206,12 @@ function Item({ item, onEdit }: { item: AgendaItem; onEdit?: () => void }) {
     <button
       type="button"
       onClick={onEdit}
-      aria-label={`Change ${item.title}`}
       className={cn(
         cls,
         'transition-colors duration-[120ms] hover:border-border-strong hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand',
       )}
     >
+      <span className="sr-only">Change</span>
       {body}
     </button>
   ) : (

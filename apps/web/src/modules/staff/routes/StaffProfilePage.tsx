@@ -86,7 +86,7 @@ export default function StaffProfilePage() {
         <div className="flex items-center gap-4">
           <Avatar name={s.name} className="size-14 text-lg" />
           <div className="flex flex-col gap-1">
-            <h1 className="flex flex-wrap items-center gap-2 text-[1.857rem] font-semibold">
+            <h1 className="flex flex-wrap items-center gap-2 text-[2rem] font-semibold leading-tight">
               {s.name}
               {!active ? <Badge tone="warning">Left</Badge> : null}
             </h1>
