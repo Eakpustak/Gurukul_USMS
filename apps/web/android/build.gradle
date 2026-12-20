@@ -4,6 +4,9 @@ buildscript {
     
     repositories {
         google()
+        // Google's copy of Maven Central, asked first: Central turns away GitHub's shared build
+        // machines when they are busy (429 Too Many Requests). Central itself stays as the fallback.
+        maven { url = 'https://maven-central.storage-download.googleapis.com/maven2/' }
         mavenCentral()
     }
     dependencies {
@@ -20,6 +23,9 @@ apply from: "variables.gradle"
 allprojects {
     repositories {
         google()
+        // Google's copy of Maven Central, asked first: Central turns away GitHub's shared build
+        // machines when they are busy (429 Too Many Requests). Central itself stays as the fallback.
+        maven { url = 'https://maven-central.storage-download.googleapis.com/maven2/' }
         mavenCentral()
     }
 }
