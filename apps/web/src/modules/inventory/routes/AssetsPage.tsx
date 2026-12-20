@@ -77,7 +77,7 @@ export default function AssetsPage() {
           value={q}
           onChange={(e) => setQ(e.target.value)}
         />
-        <div role="group" aria-label="Show" className="flex gap-1">
+        <div role="group" aria-label="Show" className="flex flex-wrap gap-1">
           {VIEWS.map(([v, label]) => (
             <Button
               key={label}

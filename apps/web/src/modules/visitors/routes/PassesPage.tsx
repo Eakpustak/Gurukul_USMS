@@ -142,20 +142,20 @@ export default function PassesPage() {
           {d.passes.map((p) => {
             const open = isToday && (p.status === 'requested' || p.status === 'approved');
             return (
-              <li key={p.id}>
+              <li key={p.id} className="min-w-0">
                 <Card
                   className={cn(
                     'flex h-full flex-col gap-3 p-4',
                     (p.status === 'refused' || p.status === 'cancelled') && 'opacity-75',
                   )}
                 >
-                  <div className="flex items-start gap-3">
+                  <div className="flex flex-wrap items-start gap-3">
                     <Avatar
                       url={p.student.photoUrl}
                       name={p.student.name}
                       className="size-12 text-sm"
                     />
-                    <div className="min-w-0 flex-1">
+                    <div className="min-w-32 flex-1">
                       <p className="flex flex-wrap items-center gap-2">
                         <span className="text-sm font-semibold tabular-nums text-muted">
                           #{p.number}

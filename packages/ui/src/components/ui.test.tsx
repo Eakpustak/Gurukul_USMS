@@ -1,7 +1,9 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { useState } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { Avatar, initials } from './Avatar.js';
 import { Button } from './Button.js';
+import { Dialog, DialogContent } from './Dialog.js';
 import { Field, Input } from './Input.js';
 import { ThemeProvider, ThemeSwitch } from './Theme.js';
 
@@ -59,5 +61,71 @@ describe('Button asChild', () => {
       </Button>,
     );
     expect(screen.getByRole('link', { name: 'Go' }).getAttribute('aria-busy')).toBe('true');
+  });
+});
+
+describe('Dialog', () => {
+  // Opened by state, as every page does, so Radix has no trigger to go back to.
+  function Page({ unmount }: { unmount: boolean }) {
+    const [open, setOpen] = useState(false);
+    return (
+      <>
+        <button onClick={() => setOpen(true)}>Add</button>
+        {open || !unmount ? (
+          <Dialog open={open} onOpenChange={setOpen}>
+            <DialogContent title="Add a class">
+              <input autoFocus aria-label="Name" />
+            </DialogContent>
+          </Dialog>
+        ) : null}
+      </>
+    );
+  }
+  for (const unmount of [true, false])
+    it(`gives focus back to the button that opened it (${unmount ? 'unmounted' : 'kept'})`, async () => {
+      render(<Page unmount={unmount} />);
+      const add = screen.getByRole('button', { name: 'Add' });
+      add.focus();
+      fireEvent.click(add);
+      const name = await screen.findByLabelText('Name');
+      await waitFor(() => expect(document.activeElement).toBe(name));
+      fireEvent.keyDown(name, { key: 'Escape' });
+      await waitFor(() => expect(document.activeElement).toBe(add));
+    });
+
+  it('gives focus back when a loading dialog was swapped for the real one', async () => {
+    function Swap() {
+      const [state, setState] = useState<'off' | 'loading' | 'ready'>('off');
+      const close = () => setState('off');
+      return (
+        <>
+          <button onClick={() => setState('loading')}>Rules</button>
+          {state === 'loading' ? (
+            <Dialog key="a" open onOpenChange={close}>
+              <DialogContent title="Rules">
+                <button onClick={() => setState('ready')}>Loaded</button>
+              </DialogContent>
+            </Dialog>
+          ) : state === 'ready' ? (
+            <Dialog key="b" open onOpenChange={close}>
+              <DialogContent title="Rules">
+                <input autoFocus aria-label="Days" />
+              </DialogContent>
+            </Dialog>
+          ) : null}
+        </>
+      );
+    }
+    render(<Swap />);
+    const rules = screen.getByRole('button', { name: 'Rules' });
+    rules.focus();
+    fireEvent.click(rules);
+    const loaded = await screen.findByRole('button', { name: 'Loaded' });
+    loaded.focus();
+    fireEvent.click(loaded);
+    const days = await screen.findByLabelText('Days');
+    await waitFor(() => expect(document.activeElement).toBe(days));
+    fireEvent.keyDown(days, { key: 'Escape' });
+    await waitFor(() => expect(document.activeElement).toBe(rules));
   });
 });

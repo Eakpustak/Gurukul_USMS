@@ -84,7 +84,7 @@ export default function CertificatePrintPage() {
 
       <article
         aria-label={`${CERTIFICATE_TYPE_LABEL[c.type]} ${c.number}`}
-        className="relative mx-auto flex min-h-[27cm] w-full max-w-3xl flex-col rounded-[var(--radius-card)] border border-border bg-white p-10 text-[15px] leading-relaxed text-neutral-900 print:min-h-[26cm] print:max-w-none print:rounded-none print:border-0 print:p-0"
+        className="relative mx-auto flex min-h-[27cm] w-full max-w-3xl flex-col rounded-[var(--radius-card)] border border-border bg-white p-5 text-[15px] leading-relaxed text-neutral-900 sm:p-10 print:min-h-[26cm] print:max-w-none print:rounded-none print:border-0 print:p-0"
       >
         {cancelled ? (
           <span
@@ -115,7 +115,7 @@ export default function CertificatePrintPage() {
           </p>
         </Letterhead>
 
-        <div className="mt-4 flex justify-between text-sm">
+        <div className="mt-4 flex flex-wrap justify-between gap-x-6 text-sm print:flex-nowrap print:gap-0">
           <span>
             No. <span className="font-mono font-medium">{c.number}</span>
           </span>
@@ -163,7 +163,7 @@ export default function CertificatePrintPage() {
         {c.type === 'fee' && c.content.fee ? <FeeTable fee={c.content.fee} /> : null}
 
         {tc ? (
-          <div className="mt-auto flex items-end justify-between gap-6 pt-12 print:pt-4">
+          <div className="mt-auto flex flex-wrap items-end justify-between gap-6 pt-12 sm:flex-nowrap print:flex-nowrap print:pt-4">
             {['Class teacher', 'Checked by', 'Principal'].map((who) => (
               <div key={who} className="text-center text-sm">
                 <div className="mb-1 h-10 w-40 border-b border-neutral-800" />
@@ -173,15 +173,15 @@ export default function CertificatePrintPage() {
           </div>
         ) : null}
         <footer
-          className={`flex items-end justify-between gap-6 ${tc ? 'pt-6 print:pt-3' : 'mt-auto pt-16'}`}
+          className={`flex flex-wrap items-end justify-between gap-6 sm:flex-nowrap print:flex-nowrap ${tc ? 'pt-6 print:pt-3' : 'mt-auto pt-16'}`}
         >
-          <div className="flex items-end gap-3">
+          <div className="flex min-w-0 items-end gap-3">
             {qr ? (
               <img src={qr} alt="" className="size-24 shrink-0" />
             ) : (
               <div className="size-24 shrink-0" />
             )}
-            <p className="w-48 text-xs text-neutral-600">
+            <p className="max-w-48 text-xs sm:w-48 print:w-48 text-neutral-600">
               Scan to check this certificate with the school.
             </p>
           </div>

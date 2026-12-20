@@ -2,7 +2,7 @@
 
 Generated from the measured run of 2026-12-20 (`tools/ui-audit`), not typed by hand. Roles are the demo roles whose permissions open the page. **Phone** = sideways page overflow at 320 / 360 / 430 px; **Table** = a table wider than its box at 360 px. Android was not run on a device or emulator, so every route is `NOT_INSPECTED` there. Issues that apply to every signed-in page (UX-005, 006, 009, 014, 016, 018, 022) are not repeated per row.
 
-Status: `TRIAGED` = opened, measured, pictures taken and problems filed. Nothing is `FIXED` or `VERIFIED` yet.
+Status: `TRIAGED` = opened, measured, pictures taken and problems filed. These are the numbers from before the repairs; see the register for what is fixed.
 
 | ID    | Path                              | Module           | Page                    | Seen as (may open)                                                                      | Desktop 1024–1440      | Tablet 600–768        | Phone 320 / 360 / 430 | Table      | Dialogs opened | Issues                                 | Priority | Status                                                       |
 | ----- | --------------------------------- | ---------------- | ----------------------- | --------------------------------------------------------------------------------------- | ---------------------- | --------------------- | --------------------- | ---------- | -------------- | -------------------------------------- | -------- | ------------------------------------------------------------ |

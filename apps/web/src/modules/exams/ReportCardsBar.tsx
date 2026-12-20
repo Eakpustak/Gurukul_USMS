@@ -51,8 +51,8 @@ export default function ReportCardsBar({ sheet }: { sheet: ResultSheet }) {
 
   return (
     <Card className="flex flex-wrap items-center justify-between gap-3 p-4">
-      <div className="flex flex-col gap-1">
-        <p className="flex items-center gap-2 font-medium">
+      <div className="flex min-w-0 flex-col gap-1">
+        <p className="flex flex-wrap items-center gap-2 font-medium">
           <FileText className="size-4 text-muted" aria-hidden /> Report cards
           {r.shown ? (
             <Badge tone={written === r.rows.length ? 'success' : 'outline'}>

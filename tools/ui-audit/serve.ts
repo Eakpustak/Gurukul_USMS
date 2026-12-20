@@ -7,10 +7,16 @@
  */
 import { execFileSync, spawn } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { createServer } from 'node:net';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { seedDemoSchool } from '../manual/demo-school.js';
 
+// Two runs side by side need their own: UI_AUDIT_RUN=2 gives ports 4337 / 5337 and schema ui_audit_2.
+const n = Number(process.env.UI_AUDIT_RUN ?? 1);
+const API = String(4317 + n * 10);
+const WEB = String(5317 + n * 10);
+const SCHEMA = n === 1 ? 'ui_audit' : `ui_audit_${n}`;
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const state = resolve(process.argv[2] ?? 'ui-audit-state');
 const files = join(state, 'files');
@@ -26,7 +32,7 @@ const base = process.env.TEST_DATABASE_URL;
 if (!base || base === process.env.DATABASE_URL)
   throw new Error('TEST_DATABASE_URL is needed and must differ from DATABASE_URL.');
 const url = new URL(base);
-url.searchParams.set('schema', 'ui_audit');
+url.searchParams.set('schema', SCHEMA);
 const db = url.toString();
 const prisma = (args: string[], to: string, input?: string) =>
   execFileSync('pnpm', ['exec', 'prisma', ...args], {
@@ -36,7 +42,15 @@ const prisma = (args: string[], to: string, input?: string) =>
     stdio: ['pipe', 'ignore', 'inherit'],
   });
 
-prisma(['db', 'execute', '--stdin'], base, 'DROP SCHEMA IF EXISTS "ui_audit" CASCADE;');
+// Never take the data away from a run that is still up.
+for (const port of [API, WEB])
+  await new Promise<void>((ok, no) => {
+    const probe = createServer()
+      .once('error', () => no(new Error(`Port ${port} is in use. Set UI_AUDIT_RUN to 2 or more.`)))
+      .listen(Number(port), () => probe.close(() => ok()));
+  });
+
+prisma(['db', 'execute', '--stdin'], base, `DROP SCHEMA IF EXISTS "${SCHEMA}" CASCADE;`);
 prisma(['migrate', 'deploy'], db);
 const seeded = await seedDemoSchool(db, files);
 writeFileSync(join(state, 'demo.json'), JSON.stringify(seeded));
@@ -46,8 +60,8 @@ const run = {
   ...process.env,
   NODE_ENV: 'development',
   DATABASE_URL: db,
-  API_PORT: '4327',
-  CORS_ORIGINS: 'http://localhost:5327',
+  API_PORT: API,
+  CORS_ORIGINS: `http://localhost:${WEB}`,
   FILES_DIR: files,
   SMS_DRIVER: 'console',
   EMAIL_DRIVER: 'console',
@@ -55,7 +69,7 @@ const run = {
   LOG_LEVEL: 'warn',
   AUTH_RATE_LIMIT_PER_MIN: '10000',
   API_RATE_LIMIT_PER_MIN: '100000',
-  VITE_API_PROXY: 'http://127.0.0.1:4327',
+  VITE_API_PROXY: `http://127.0.0.1:${API}`,
   VITE_API_URL: '',
 };
 const web = join(root, 'apps/web');
@@ -71,7 +85,7 @@ const kids = [
     env: run,
     stdio: 'inherit',
   }),
-  spawn(vite, ['preview', '--outDir', out, '--port', '5327', '--strictPort'], {
+  spawn(vite, ['preview', '--outDir', out, '--port', WEB, '--strictPort'], {
     cwd: web,
     env: run,
     stdio: 'inherit',
@@ -82,4 +96,4 @@ for (const s of ['SIGINT', 'SIGTERM'] as const)
     for (const k of kids) k.kill();
     process.exit(0);
   });
-console.log('ready http://localhost:5327');
+console.log(`ready http://localhost:${WEB}`);

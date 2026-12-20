@@ -75,7 +75,7 @@ export default function IdCardsPage() {
               “Save as PDF” in the print dialog.
             </p>
           </div>
-          <div className="flex items-end gap-2">
+          <div className="flex flex-wrap items-end gap-2">
             <select
               aria-label="Class"
               value={classId}

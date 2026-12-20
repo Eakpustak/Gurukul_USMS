@@ -335,17 +335,28 @@ function Grid({ sheet }: { sheet: MarkSheet }) {
         </EmptyState>
       ) : (
         <div className="overflow-x-auto rounded-[10px] border border-border">
-          <table className="w-full min-w-[28rem] text-sm">
+          {/* One marks column fits a phone; a split paper slides under the student's name. */}
+          <table className={cn('w-full text-sm', split ? 'min-w-[28rem]' : 'sm:min-w-[28rem]')}>
             <thead className="bg-surface-2 text-left text-muted">
               <tr>
-                <th scope="col" className="w-16 px-3 py-2 font-medium">
+                <th scope="col" className="w-10 px-2 py-2 font-medium sm:w-16 sm:px-3">
                   Roll
                 </th>
-                <th scope="col" className="px-3 py-2 font-medium">
+                <th
+                  scope="col"
+                  className={cn(
+                    'px-2 py-2 font-medium sm:px-3',
+                    split && 'sticky left-0 bg-surface-2',
+                  )}
+                >
                   Student
                 </th>
                 {cols.map((c) => (
-                  <th key={c.part} scope="col" className="w-28 px-3 py-2 font-medium">
+                  <th
+                    key={c.part}
+                    scope="col"
+                    className="w-24 px-2 py-2 font-medium sm:w-28 sm:px-3"
+                  >
                     {c.label}
                     {split ? <span className="font-normal"> / {c.max}</span> : null}
                   </th>
@@ -355,7 +366,7 @@ function Grid({ sheet }: { sheet: MarkSheet }) {
                     Total / {maxMarks}
                   </th>
                 ) : null}
-                <th scope="col" className="px-3 py-2 font-medium">
+                <th scope="col" className="px-1 py-2 font-medium sm:px-3">
                   <span className="sr-only">Note</span>
                 </th>
               </tr>
@@ -373,8 +384,16 @@ function Grid({ sheet }: { sheet: MarkSheet }) {
                 const err = errs[0];
                 return (
                   <tr key={r.studentId} className="border-t border-border align-middle">
-                    <td className="px-3 py-1.5 tabular-nums text-muted">{r.rollNo ?? '—'}</td>
-                    <th scope="row" className="px-3 py-1.5 text-left font-normal">
+                    <td className="px-2 py-1.5 tabular-nums text-muted sm:px-3">
+                      {r.rollNo ?? '—'}
+                    </td>
+                    <th
+                      scope="row"
+                      className={cn(
+                        'px-2 py-1.5 text-left font-normal sm:px-3',
+                        split && 'sticky left-0 bg-bg',
+                      )}
+                    >
                       <span className="font-medium">{r.name}</span>
                       <span className="block text-[0.857rem] text-muted">{r.admissionNo}</span>
                     </th>
@@ -394,7 +413,7 @@ function Grid({ sheet }: { sheet: MarkSheet }) {
                               aria-label={`${r.name}: ${split ? `${c.label}, ` : ''}marks out of ${c.max}`}
                               aria-invalid={bad || undefined}
                               aria-describedby={err ? `err-${r.studentId}` : undefined}
-                              className="h-9 w-24 text-right tabular-nums uppercase"
+                              className="h-11 w-20 text-right tabular-nums uppercase sm:h-9 sm:w-24"
                               value={text}
                               onChange={(e) => set(k, e.target.value)}
                               onKeyDown={onKey(i, j)}
@@ -411,7 +430,7 @@ function Grid({ sheet }: { sheet: MarkSheet }) {
                         {st.total ? markText(st.total) : '—'}
                       </td>
                     ) : null}
-                    <td className="px-3 py-1.5">
+                    <td className="px-1 py-1.5 sm:px-3">
                       {err ? (
                         <span
                           id={`err-${r.studentId}`}

@@ -8,6 +8,10 @@
   body {
     min-height: 100dvh;
   }
+  /* Hidden texts (sr-only) are absolute: without this they stick out of the box and widen the page. */
+  .overflow-x-auto {
+    position: relative;
+  }
 }
 
 [cmdk-group-heading] {

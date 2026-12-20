@@ -1,6 +1,6 @@
 import { Dialog as RDialog } from 'radix-ui';
 import { X } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { useLayoutEffect, useState, type ComponentProps, type ReactNode } from 'react';
 import { cn } from '../lib/cn.js';
 
 export const Dialog = RDialog.Root;
@@ -17,6 +17,45 @@ interface ContentProps {
   variant?: 'center' | 'sheet';
 }
 
+/** The open dialogs, oldest first, each with the element that gets the focus back. */
+const openers: Array<{ el: HTMLElement | null }> = [];
+
+/** What had focus when the dialog opened; for a menu item, the button of its menu. */
+function openerNow(): HTMLElement | null {
+  const el = document.activeElement;
+  if (!(el instanceof HTMLElement) || el === document.body) return null;
+  const menu = el.closest('[role="menu"]');
+  return menu ? document.getElementById(menu.getAttribute('aria-labelledby') ?? '') : el;
+}
+
+/**
+ * Radix gives focus back to its trigger, but our dialogs are opened by state and have none, so it
+ * would be lost. Mounted only while open, and read before anything inside takes focus.
+ */
+function Panel(props: ComponentProps<typeof RDialog.Content>) {
+  const [opener] = useState(() => ({ el: openerNow() }));
+  useLayoutEffect(() => {
+    openers.push(opener);
+    return () => void openers.splice(openers.indexOf(opener), 1);
+  }, [opener]);
+  return (
+    <RDialog.Content
+      onCloseAutoFocus={(e) => {
+        // Swapped for another dialog ("Loading…" for the form): it keeps the focus and our opener.
+        const next = openers.at(-1);
+        if (next && next !== opener && document.activeElement?.closest('[role="dialog"]')) {
+          e.preventDefault();
+          if (!next.el?.isConnected) next.el = opener.el;
+        } else if (opener.el?.isConnected) {
+          e.preventDefault();
+          opener.el.focus();
+        }
+      }}
+      {...props}
+    />
+  );
+}
+
 export function DialogContent({
   title,
   description,
@@ -28,7 +67,7 @@ export function DialogContent({
   return (
     <RDialog.Portal>
       <RDialog.Overlay className="fixed inset-0 z-50 bg-black/60 backdrop-blur-[2px]" />
-      <RDialog.Content
+      <Panel
         className={cn(
           'fixed z-50 flex max-h-[90dvh] w-full flex-col gap-4 overflow-y-auto bg-surface-1 p-6 shadow-pop',
           'focus-visible:outline-none',
@@ -63,7 +102,7 @@ export function DialogContent({
             {footer}
           </div>
         ) : null}
-      </RDialog.Content>
+      </Panel>
     </RDialog.Portal>
   );
 }

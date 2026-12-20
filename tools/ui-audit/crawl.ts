@@ -22,9 +22,11 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const state = resolve(process.argv[2]!);
 const opt = (k: string) => process.argv.find((a) => a.startsWith(`--${k}=`))?.slice(k.length + 3);
 const again = process.argv.includes('--again');
-const WEB = 'http://localhost:5327';
-const API = 'http://127.0.0.1:4327/api/v1';
-const PORT = 9347;
+// The same UI_AUDIT_RUN as serve.ts.
+const run = Number(process.env.UI_AUDIT_RUN ?? 1);
+const WEB = `http://localhost:${5317 + run * 10}`;
+const API = `http://127.0.0.1:${4317 + run * 10}/api/v1`;
+const PORT = 9337 + run * 10;
 const WIDTHS = [320, 360, 375, 390, 412, 430, 600, 768, 1024, 1280, 1440];
 const axe = process.env.AXE_PATH ? readFileSync(process.env.AXE_PATH, 'utf8') : '';
 const { DEMO_USERS, DEMO_PASSWORD } = await import('../manual/demo-school.js');
@@ -121,6 +123,8 @@ const list = async (r: Role, p: string) => {
 const first = async (r: Role, p: string, k = 'id') => (await list(r, p).catch(() => []))[0]?.[k];
 const D = demo.ids;
 const real: Record<string, string | undefined> = {
+  // A written page, not today's empty one.
+  ...(opt('diary') ? { '/diary': `/diary?section=${D.s8A}&date=${opt('diary')}` } : {}),
   '/certificates/$id/print': `/certificates/${D.certId}/print`,
   '/notices/messages/$id': await first('office', '/notices/messages').then(
     (i) => i && `/notices/messages/${i}`,
@@ -166,7 +170,7 @@ for (let i = 0; ; i++) {
     )
   )
     break;
-  if (i > 60) throw new Error('Chrome did not start');
+  if (i > 200) throw new Error('Chrome did not start');
   await sleep(300);
 }
 /* eslint-disable @typescript-eslint/no-explicit-any -- raw DevTools messages */
@@ -304,7 +308,7 @@ async function worker(queue: Array<Route & { as: Role | null; roles: Role[] }>) 
     const out: Record<string, unknown> = { ...r, slug };
     const t0 = Date.now();
     try {
-      const path = r.path.includes('$') ? real[r.path] : r.path;
+      const path = real[r.path] ?? (r.path.includes('$') ? undefined : r.path);
       if (!path) throw new Error('no record of this kind in the demo school');
       if (!r.public && !r.as) throw new Error('no demo role may open it');
       await size(1280);

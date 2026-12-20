@@ -12,12 +12,24 @@
 | Production build                 | Succeeds; 308 kB compressed on first load                           |
 | API library tests (earlier work) | 24 of 24 pass                                                       |
 
+## After the phone repairs (M6a, 2026-12-20)
+
+| Check                                         | Result                                                          |
+| --------------------------------------------- | --------------------------------------------------------------- |
+| Sideways overflow, 101 routes at 11 widths    | None, except 1 px on `/platform` at 320 px                      |
+| Focus after closing, 83 dialogs               | All return it                                                   |
+| Filled class diary at 360 px                  | Fits; "broken" from #66 not reproduced                          |
+| Bonafide certificate printed before and after | Identical at 60 dpi; transfer and fee certificates not compared |
+| Web tests, shared parts tests                 | 87 of 87, 9 of 9                                                |
+| Types and lint                                | Pass                                                            |
+
+After the last full run, the marks table, five tab strips and the dialog hand-over changed; seven affected pages were measured again.
+
 ## Not done
 
-- Nothing is FIXED or VERIFIED: the redesign hasn't started.
 - Android phone or emulator, screen reader, landscape, Safari and Firefox.
 - Platform console behind its sign-in (no approved operator account), set-password screen, app-only screens.
-- A filled class diary and the other day pages on a school day.
+- Day pages (attendance, substitutes) on a school day; a split paper in marks entry.
 - Forms were opened, not submitted. At most three dialogs per page were opened.
 
 ## Corrected during the run

@@ -99,7 +99,7 @@ export default function OutingsPage() {
                   {o.returnedAt ? ` · back ${when(o.returnedAt)}` : ''}
                 </p>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 {o.late ? <Badge tone="danger">Late</Badge> : null}
                 <Badge tone={o.status === 'requested' ? 'warning' : 'outline'}>
                   {HOSTEL_OUTING_STATUS_LABEL[o.status]}

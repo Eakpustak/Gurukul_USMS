@@ -193,8 +193,8 @@ function CalendarBody({ c, canManage }: { c: Calendar; canManage: boolean }) {
           sub={term ? `${rangeLabel(term.startDate, term.endDate)}` : 'No terms set'}
         />
       </Card>
-      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
-        <div className="flex flex-col gap-4">
+      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+        <div className="flex min-w-0 flex-col gap-4">
           <WeekCard c={c} canManage={canManage} />
           <TermsCard c={c} canManage={canManage} />
         </div>
@@ -240,7 +240,7 @@ function WeekCard({ c, canManage }: { c: Calendar; canManage: boolean }) {
           <>
             <div className="flex flex-col gap-2">
               <span className="text-[0.929rem] text-muted">Tap a day to close it every week.</span>
-              <div className="grid grid-cols-7 gap-1.5">
+              <div className="grid grid-cols-7 gap-1 sm:gap-1.5">
                 {WEEK_ORDER.map((d) => {
                   const off = w.weeklyOff.includes(d);
                   return (
