@@ -303,7 +303,7 @@ function ModuleCard({
   return (
     <article
       className={cn(
-        'relative flex flex-col gap-4 rounded-[var(--radius-card)] border bg-surface-1 p-5 shadow-card transition-colors duration-200',
+        'relative flex min-w-0 flex-col gap-4 rounded-[var(--radius-card)] border bg-surface-1 p-5 shadow-card transition-colors duration-200',
         lit ? 'border-border-strong' : 'border-border',
       )}
     >

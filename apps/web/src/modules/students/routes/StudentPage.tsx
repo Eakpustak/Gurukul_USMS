@@ -122,7 +122,7 @@ export default function StudentPage() {
     return (
       <div className="flex flex-col gap-6">
         <Skeleton className="h-16 w-80" />
-        <div className="grid gap-4 lg:grid-cols-[1fr_380px]">
+        <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_380px]">
           <Skeleton className="h-80" />
           <Skeleton className="h-80" />
         </div>
@@ -210,8 +210,8 @@ export default function StudentPage() {
         ) : null}
       </header>
 
-      <div className="grid items-start gap-4 lg:grid-cols-[1fr_400px]">
-        <div className="flex flex-col gap-4">
+      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_400px]">
+        <div className="flex min-w-0 flex-col gap-4">
           <Card>
             <h2 className="border-b border-border px-5 py-3 text-sm font-medium">Details</h2>
             <dl className="grid gap-x-6 gap-y-4 p-5 sm:grid-cols-2">
@@ -1142,6 +1142,7 @@ function StudentPhoto({ s, canManage }: { s: StudentDetail; canManage: boolean }
         ref={input}
         type="file"
         accept="image/jpeg,image/png,image/webp"
+        aria-label="Student photo"
         className="sr-only"
         onChange={(e) => void pick(e.target.files?.[0])}
       />

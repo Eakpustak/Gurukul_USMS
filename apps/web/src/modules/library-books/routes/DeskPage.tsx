@@ -334,7 +334,7 @@ export function LoanRow({ l, showBorrower = false }: { l: LibraryLoan; showBorro
           {l.finePaise ? ` · fine so far ${formatPaise(l.finePaise)}` : ''}
         </span>
       </span>
-      <span className="flex items-center gap-2">
+      <span className="flex flex-wrap items-center gap-2">
         {late ? <Badge tone="danger">{late}</Badge> : null}
         {l.canRenew ? (
           <Button

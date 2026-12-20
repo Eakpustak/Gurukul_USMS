@@ -13,7 +13,7 @@ export function RteTabs() {
   const shown = tabs.filter(([, , can]) => can);
   if (shown.length < 2) return null;
   return (
-    <nav aria-label="RTE" className="flex gap-1 border-b border-border">
+    <nav aria-label="RTE" className="flex flex-wrap gap-x-1 border-b border-border">
       {shown.map(([to, label]) => (
         <Link
           key={to}

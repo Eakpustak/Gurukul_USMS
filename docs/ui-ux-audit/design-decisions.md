@@ -1,6 +1,6 @@
 # Design decisions
 
-Proposed on 2026-12-20, waiting for the product owner.
+Proposed on 2026-12-20, waiting for the product owner. The phone repairs (M6a) were approved and done the same day.
 
 1. **Improve the present look, don't replace it.** The audit found uneven use, not a bad design.
 2. **Fix shared parts first.** Two causes explain most of the sideways scrolling.

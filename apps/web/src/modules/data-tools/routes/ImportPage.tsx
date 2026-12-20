@@ -311,6 +311,7 @@ function Start({ onChecked }: { onChecked: (id: string) => void }) {
             ref={input}
             type="file"
             accept=".xlsx,.csv"
+            aria-label="Excel or CSV file"
             className="sr-only"
             onChange={(e) => pick(e.target.files?.[0])}
           />

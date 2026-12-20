@@ -17,7 +17,7 @@ export function PrivacyTabs() {
           key={to}
           to={to as never}
           activeOptions={{ exact: true, includeSearch: false }}
-          className="-mb-px border-b-2 border-transparent px-3 py-2 text-sm whitespace-nowrap text-muted transition-colors hover:text-text"
+          className="border-b-2 border-transparent px-3 py-2 text-sm whitespace-nowrap text-muted transition-colors hover:text-text"
           activeProps={{ className: '!border-brand font-medium !text-text' }}
         >
           {label}
