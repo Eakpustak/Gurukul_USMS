@@ -25,6 +25,18 @@
 
 After the last full run, the marks table, five tab strips and the dialog hand-over changed; seven affected pages were measured again.
 
+## After the menu and header step (M6b, 2026-12-20)
+
+| Check                                      | Result                                                     |
+| ------------------------------------------ | ---------------------------------------------------------- |
+| Sideways overflow, 102 routes at 11 widths | None, except the same 1 px on `/platform` at 320 px        |
+| Focus after closing, 84 dialogs            | All return it; the phone menu too                          |
+| Phone bar, menu, profile and desktop menu  | Opened as ten demo people; axe finds nothing on `/profile` |
+| Parent bar: Diary and Homework             | Open the home at that card, also from another page         |
+| Web tests                                  | 104 of 104                                                 |
+
+The last full run came before four button names changed; those pages and `/profile` were measured again. Pages not yet moved to `PageHeader` keep their own header of the same size and edge; they move with their module's step.
+
 ## Not done
 
 - Android phone or emulator, screen reader, landscape, Safari and Firefox.

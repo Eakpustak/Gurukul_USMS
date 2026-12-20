@@ -156,7 +156,7 @@ export function LoginPage() {
         <p className="text-sm text-muted">विद्या ददाति विनयं · Knowledge gives humility</p>
       </section>
 
-      <section className="flex flex-col px-5 py-6 sm:px-10">
+      <section className="flex flex-col px-5 pb-6 pt-[calc(1rem+env(safe-area-inset-top))] sm:px-10 sm:pt-6">
         <div className="flex items-center justify-between">
           <span className="lg:invisible">
             <Brand />
@@ -165,8 +165,9 @@ export function LoginPage() {
         </div>
         {isApp ? <ChosenSchool /> : null}
 
-        <div className="flex flex-1 items-center justify-center py-12">
-          <div className="flex w-full max-w-[360px] flex-col gap-6">
+        {/* From the top on phones, so the keyboard never covers the fields. */}
+        <div className="flex flex-1 items-start justify-center py-5 sm:items-center sm:py-12">
+          <div className="flex w-full flex-col gap-5 sm:max-w-[360px] sm:gap-6">
             <div
               role="tablist"
               aria-label="Who is signing in"
@@ -202,7 +203,7 @@ export function LoginPage() {
             ) : mode === 'parent' ? (
               <ParentSignIn onDone={() => void navigate({ to: '/' })} />
             ) : (
-              <form onSubmit={submit} noValidate className="flex flex-col gap-6">
+              <form onSubmit={submit} noValidate className="flex flex-col gap-4 sm:gap-6">
                 <div className="flex flex-col gap-1.5">
                   <h2 className="text-2xl font-semibold tracking-[-0.03em]">Sign in to Gurukul</h2>
                   <p className="text-sm text-muted">Use the email your school gave you.</p>
@@ -391,7 +392,7 @@ function ParentPassword({ onDone }: { onDone: () => void }) {
     }
   };
   return (
-    <form onSubmit={submit} noValidate className="flex flex-col gap-6">
+    <form onSubmit={submit} noValidate className="flex flex-col gap-4 sm:gap-6">
       <div className="flex flex-col gap-1.5">
         <h2 className="text-2xl font-semibold tracking-[-0.03em]">Parent sign-in</h2>
         <p className="text-sm text-muted">
@@ -491,7 +492,7 @@ function CodeSignIn({ channel, onDone }: { channel: 'phone' | 'email'; onDone: (
   const ready = channel === 'phone' ? to.replace(/\D/g, '').length >= 10 : /.+@.+\..+/.test(to);
 
   return (
-    <form onSubmit={sent ? verify : send} noValidate className="flex flex-col gap-6">
+    <form onSubmit={sent ? verify : send} noValidate className="flex flex-col gap-4 sm:gap-6">
       <div className="flex flex-col gap-1.5">
         <h2 className="text-2xl font-semibold tracking-[-0.03em]">
           {sent ? 'Enter your code' : 'Parent sign-in'}
@@ -601,7 +602,7 @@ function AuthenticatorCode({ onDone }: { onDone: () => void }) {
     }
   };
   return (
-    <form onSubmit={submit} noValidate className="flex flex-col gap-6">
+    <form onSubmit={submit} noValidate className="flex flex-col gap-4 sm:gap-6">
       <div className="flex flex-col gap-1.5">
         <h2 className="text-2xl font-semibold tracking-[-0.03em]">Enter your code</h2>
         <p className="text-sm text-muted">

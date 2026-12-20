@@ -1,9 +1,12 @@
 import { t } from '../lib/i18n';
+import { useRouterState } from '@tanstack/react-router';
 import {
   lazy,
   Suspense,
+  useEffect,
   useId,
   useMemo,
+  useRef,
   useState,
   type ComponentType,
   type LazyExoticComponent,
@@ -18,6 +21,49 @@ const load = (id: string, c: ClientChildCard) => {
   if (!lazyCache.has(id)) lazyCache.set(id, lazy(c.component));
   return lazyCache.get(id)!;
 };
+
+/** Coming from the phone bar (`/family#diary.child`): bring that card into view. */
+function useCardInView(ids: string[], show?: (id: string) => void) {
+  const { hash, visit } = useRouterState({
+    select: (s) => ({ hash: s.location.hash, visit: s.location.state.__TSR_key }),
+    structuralSharing: true,
+  });
+  const ref = useRef<HTMLDivElement>(null);
+  const here = ids.includes(hash);
+  useEffect(() => {
+    if (!here) return;
+    show?.(hash);
+    const go = () => ref.current?.scrollIntoView({ block: 'start' });
+    go();
+    // Cards above are still filling in: hold the place until the parent moves, at most 3 seconds.
+    const grown = new ResizeObserver(go);
+    grown.observe(document.body);
+    const stop = () => grown.disconnect();
+    const timer = setTimeout(stop, 3000);
+    const moves = ['wheel', 'touchstart', 'pointerdown', 'keydown'];
+    moves.forEach((m) => window.addEventListener(m, stop, { passive: true }));
+    return () => {
+      stop();
+      clearTimeout(timer);
+      moves.forEach((m) => window.removeEventListener(m, stop));
+    };
+    // `visit`: a second tap on the same place counts too.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [here, hash, visit]);
+  return ref;
+}
+
+function OneCard({ id, card, ...props }: ChildCardProps & { id: string; card: ClientChildCard }) {
+  const ref = useCardInView([id]);
+  const Card = load(id, card);
+  return (
+    <div ref={ref} className="scroll-mt-20">
+      <Suspense fallback={<Skeleton className="h-40" />}>
+        <Card {...props} />
+      </Suspense>
+    </div>
+  );
+}
 
 /**
  * Cards other modules add to the parent home for the chosen child (attendance, later notices
@@ -52,12 +98,7 @@ export function ChildCards(props: ChildCardProps) {
           seen.add(c.tab!.group);
           return <TabbedCard key={c.tab!.group} cards={group} {...props} />;
         }
-        const Card = load(id, c);
-        return (
-          <Suspense key={id} fallback={<Skeleton className="h-40" />}>
-            <Card {...props} />
-          </Suspense>
-        );
+        return <OneCard key={id} id={id} card={c} {...props} />;
       })}
     </div>
   );
@@ -72,8 +113,10 @@ function TabbedCard({
   const [at, setAt] = useState(0);
   const [id, c] = cards[at] ?? cards[0]!;
   const Body = load(id, c);
+  const ids = cards.map(([key]) => key);
+  const ref = useCardInView(ids, (key) => setAt(ids.indexOf(key)));
   return (
-    <Frame className="flex flex-col gap-4 p-5">
+    <Frame ref={ref} className="flex scroll-mt-20 flex-col gap-4 p-5">
       <div
         role="tablist"
         className="flex gap-1 rounded-[var(--radius-input)] bg-surface-2 p-1"

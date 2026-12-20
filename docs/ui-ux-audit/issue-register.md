@@ -1,6 +1,6 @@
 # Issue register
 
-26 issues by root cause: 10 P1, 10 P2, 6 P3, no P0. One cause = one issue, however many pages show it. After step M6a: 6 verified, 2 in progress, 18 triaged.
+26 issues by root cause: 10 P1, 10 P2, 6 P3, no P0. One cause = one issue, however many pages show it. After steps M6a and M6b: 12 verified, 2 in progress, 12 triaged.
 
 Every issue has been seen in the running app, except UX-016 and UX-018 (read in code) and UX-017 (asked for in #66).
 
@@ -10,23 +10,23 @@ Every issue has been seen in the running app, except UX-016 and UX-018 (read in 
 | [UX-002](#ux-002) | P1       | Cards push the page wider than the screen                                   | Phone, 1024 px                  | [#66](https://github.com/Eakpustak/Gurukul_USMS/issues/66) | VERIFIED    |
 | [UX-003](#ux-003) | P1       | Buttons cut off at the right edge                                           | Phone                           | [#66](https://github.com/Eakpustak/Gurukul_USMS/issues/66) | VERIFIED    |
 | [UX-004](#ux-004) | P1       | Wide tables are hard to use on phones                                       | Phone                           | [#67](https://github.com/Eakpustak/Gurukul_USMS/issues/67) | IN_PROGRESS |
-| [UX-005](#ux-005) | P1       | Menu is one long list                                                       | Desktop, drawer                 | [#68](https://github.com/Eakpustak/Gurukul_USMS/issues/68) | TRIAGED     |
-| [UX-006](#ux-006) | P1       | Bottom bar shows the wrong things                                           | Phone                           | [#68](https://github.com/Eakpustak/Gurukul_USMS/issues/68) | TRIAGED     |
+| [UX-005](#ux-005) | P1       | Menu is one long list                                                       | Desktop, drawer                 | [#68](https://github.com/Eakpustak/Gurukul_USMS/issues/68) | VERIFIED    |
+| [UX-006](#ux-006) | P1       | Bottom bar shows the wrong things                                           | Phone                           | [#68](https://github.com/Eakpustak/Gurukul_USMS/issues/68) | VERIFIED    |
 | [UX-007](#ux-007) | P1       | Dashboard shows the system, not the school                                  | All                             | [#65](https://github.com/Eakpustak/Gurukul_USMS/issues/65) | TRIAGED     |
 | [UX-008](#ux-008) | P1       | Focus is lost when a dialog closes                                          | All, keyboard and screen reader | [#69](https://github.com/Eakpustak/Gurukul_USMS/issues/69) | VERIFIED    |
 | [UX-009](#ux-009) | P1       | Controls smaller than a finger                                              | Phone, Android                  | [#69](https://github.com/Eakpustak/Gurukul_USMS/issues/69) | TRIAGED     |
-| [UX-010](#ux-010) | P2       | Page headers differ from page to page                                       | All                             | [#70](https://github.com/Eakpustak/Gurukul_USMS/issues/70) | TRIAGED     |
+| [UX-010](#ux-010) | P2       | Page headers differ from page to page                                       | All                             | [#70](https://github.com/Eakpustak/Gurukul_USMS/issues/70) | VERIFIED    |
 | [UX-011](#ux-011) | P2       | Tabs have four looks and break on phones                                    | All                             | [#70](https://github.com/Eakpustak/Gurukul_USMS/issues/70) | IN_PROGRESS |
 | [UX-012](#ux-012) | P1       | Upload boxes have no name                                                   | All, screen reader              | [#69](https://github.com/Eakpustak/Gurukul_USMS/issues/69) | VERIFIED    |
 | [UX-013](#ux-013) | P2       | Some text is too faint                                                      | All                             | [#69](https://github.com/Eakpustak/Gurukul_USMS/issues/69) | TRIAGED     |
-| [UX-014](#ux-014) | P3       | Spoken name differs from the text shown                                     | All                             | [#69](https://github.com/Eakpustak/Gurukul_USMS/issues/69) | TRIAGED     |
+| [UX-014](#ux-014) | P3       | Spoken name differs from the text shown                                     | All                             | [#69](https://github.com/Eakpustak/Gurukul_USMS/issues/69) | VERIFIED    |
 | [UX-015](#ux-015) | P2       | Dialogs feel cramped on phones                                              | Phone                           | [#70](https://github.com/Eakpustak/Gurukul_USMS/issues/70) | TRIAGED     |
 | [UX-016](#ux-016) | P3       | Movement is uneven                                                          | All                             | [#70](https://github.com/Eakpustak/Gurukul_USMS/issues/70) | TRIAGED     |
-| [UX-017](#ux-017) | P2       | Sign-in and profile are not full screen on phones                           | Phone, Android                  | [#66](https://github.com/Eakpustak/Gurukul_USMS/issues/66) | TRIAGED     |
+| [UX-017](#ux-017) | P2       | Sign-in and profile are not full screen on phones                           | Phone, Android                  | [#66](https://github.com/Eakpustak/Gurukul_USMS/issues/66) | VERIFIED    |
 | [UX-018](#ux-018) | P2       | Choosers and dates look different from page to page                         | All                             | [#70](https://github.com/Eakpustak/Gurukul_USMS/issues/70) | TRIAGED     |
 | [UX-019](#ux-019) | P2       | Certificate runs off the page on phones                                     | Phone                           | [#66](https://github.com/Eakpustak/Gurukul_USMS/issues/66) | VERIFIED    |
 | [UX-020](#ux-020) | P2       | Very long pages                                                             | Phone                           | [#67](https://github.com/Eakpustak/Gurukul_USMS/issues/67) | TRIAGED     |
-| [UX-021](#ux-021) | P3       | Role keys shown to people                                                   | All                             | [#68](https://github.com/Eakpustak/Gurukul_USMS/issues/68) | TRIAGED     |
+| [UX-021](#ux-021) | P3       | Role keys shown to people                                                   | All                             | [#68](https://github.com/Eakpustak/Gurukul_USMS/issues/68) | VERIFIED    |
 | [UX-022](#ux-022) | P2       | First load is over our own limit                                            | All                             | [#71](https://github.com/Eakpustak/Gurukul_USMS/issues/71) | TRIAGED     |
 | [UX-023](#ux-023) | P3       | A request without a student is sent                                         | All                             | [#71](https://github.com/Eakpustak/Gurukul_USMS/issues/71) | TRIAGED     |
 | [UX-024](#ux-024) | P3       | Small things                                                                | All                             | [#71](https://github.com/Eakpustak/Gurukul_USMS/issues/71) | TRIAGED     |
@@ -95,7 +95,7 @@ Every issue has been seen in the running app, except UX-016 and UX-018 (read in 
 
 ## UX-005
 
-**Menu is one long list** · P1 · Desktop, drawer · TRIAGED
+**Menu is one long list** · P1 · Desktop, drawer · VERIFIED
 
 - Routes: All signed-in pages
 - Now: About 30 links in one "Modules" list. Principal and office must scroll to reach RTE, Transport, Payroll or Settings.
@@ -106,11 +106,11 @@ Every issue has been seen in the running app, except UX-016 and UX-018 (read in 
 - Change: Groups: Students, Academics, People, Money, Campus, Messages, Reports, Setup. Folded state remembered; the current group opens itself
 - Done when: Every link reachable without scrolling when groups are folded
 - Depends on: none
-- Verification: not started
+- Verification: browser run of 2026-12-20 after M6b: ten demo people at 1280 × 720, menu 604 of 604 px: nothing to scroll while folded, the current group opens itself
 
 ## UX-006
 
-**Bottom bar shows the wrong things** · P1 · Phone · TRIAGED
+**Bottom bar shows the wrong things** · P1 · Phone · VERIFIED
 
 - Routes: All signed-in pages on phones
 - Now: Nearly every staff role gets Dashboard, Calendar, Classes, Subjects. A librarian, nurse or accountant never uses Classes there. Menu button and More open the same drawer.
@@ -121,7 +121,7 @@ Every issue has been seen in the running app, except UX-016 and UX-018 (read in 
 - Change: Pick by what the person may do, from a short ordered list; More opens a full-screen menu and the top-left button goes
 - Done when: See the table in design-decisions.md
 - Depends on: UX-005
-- Verification: not started
+- Verification: browser run of 2026-12-20 after M6b: thirteen roles in `nav.test.ts`, ten seen at 360 px; the full-screen menu has no cut or sideways text and gives the focus back
 
 ## UX-007
 
@@ -170,7 +170,7 @@ Every issue has been seen in the running app, except UX-016 and UX-018 (read in 
 
 ## UX-010
 
-**Page headers differ from page to page** · P2 · All · TRIAGED
+**Page headers differ from page to page** · P2 · All · VERIFIED
 
 - Routes: 25 routes plus shared
 - Now: Titles are 20, 24, 30, 32 or 37 px. Twenty pages add their own padding on top of the page's, so they start 24 px further in. Actions sit left, right or under the text.
@@ -181,7 +181,7 @@ Every issue has been seen in the running app, except UX-016 and UX-018 (read in 
 - Change: `PageHeader` and no page-level padding
 - Done when: One title size and left edge on every page
 - Depends on: none
-- Verification: not started
+- Verification: browser run of 2026-12-20 after M6b: 103 of 111 measured pages have a 32 px title; the rest are paper (receipt, certificate) or outside the app (sign-in, verify, pay, delete account, platform). The eighteen pages with their own padding start at the shared edge
 
 ## UX-011
 
@@ -230,7 +230,7 @@ Every issue has been seen in the running app, except UX-016 and UX-018 (read in 
 
 ## UX-014
 
-**Spoken name differs from the text shown** · P3 · All · TRIAGED
+**Spoken name differs from the text shown** · P3 · All · VERIFIED
 
 - Routes: Top bar on every signed-in page; some buttons
 - Now: The bell says "Notifications, 18 unread" while showing "9+".
@@ -241,7 +241,7 @@ Every issue has been seen in the running app, except UX-016 and UX-018 (read in 
 - Change: Hide the badge text
 - Done when: axe rule = 0
 - Depends on: none
-- Verification: not started
+- Verification: browser run of 2026-12-20 after M6b: axe `label-content-name-mismatch` = 0 on every route
 
 ## UX-015
 
@@ -275,7 +275,7 @@ Every issue has been seen in the running app, except UX-016 and UX-018 (read in 
 
 ## UX-017
 
-**Sign-in and profile are not full screen on phones** · P2 · Phone, Android · TRIAGED
+**Sign-in and profile are not full screen on phones** · P2 · Phone, Android · VERIFIED
 
 - Routes: `/login`, `/platform`, `/delete-account`, profile menu
 - Now: Asked for in #66. The fields sit in the middle with empty space; profile is a small menu.
@@ -286,7 +286,7 @@ Every issue has been seen in the running app, except UX-016 and UX-018 (read in 
 - Change: Phone layouts; sign-in logic untouched
 - Done when: Usable with the keyboard open at 360 × 640
 - Depends on: UX-006
-- Verification: not started
+- Verification: browser run of 2026-12-20 after M6b: sign-in starts at the top at 360 × 640 and fills the width; at 380 px high the password field is partly below the fold until it gets the focus. Profile is a page. Not tried on a real phone with its keyboard
 
 ## UX-018
 
@@ -335,7 +335,7 @@ Every issue has been seen in the running app, except UX-016 and UX-018 (read in 
 
 ## UX-021
 
-**Role keys shown to people** · P3 · All · TRIAGED
+**Role keys shown to people** · P3 · All · VERIFIED
 
 - Routes: Profile menu and dashboard
 - Now: "gate_security", "school_nurse", "store_keeper".
@@ -346,7 +346,7 @@ Every issue has been seen in the running app, except UX-016 and UX-018 (read in 
 - Change: Use the role's own name from the API
 - Done when: No underscore anywhere
 - Depends on: none
-- Verification: not started
+- Verification: browser run of 2026-12-20 after M6b: every role in `SYSTEM_ROLES` checked in `nav.test.ts`; unknown roles lose their underscores
 
 ## UX-022
 

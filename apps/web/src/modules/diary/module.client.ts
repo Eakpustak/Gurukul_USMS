@@ -24,6 +24,7 @@ export default defineClientModule({
     'diary.child': {
       order: 22,
       tab: { group: 'classwork', label: 'Diary' },
+      quick: { label: 'Diary', icon: 'notebook-pen' },
       permission: DIARY_PERMISSIONS.childRead,
       component: () => import('./ChildDiaryCard'),
     },

@@ -16,7 +16,7 @@ What Google asks for before Gurukul can be published. Rules checked on 2026-12-1
 | Format                   | `.aab`, with Play App Signing (`android-release.md`)                                                                                                     |
 | Package                  | `com.eakpustak.gurukul`, which can never be changed after the first upload                                                                               |
 | Permissions              | Internet; camera (school QR, homework photos); notifications (asked after an explanation). No location, contacts, microphone or storage                  |
-| Account deletion         | In the app: account menu → Delete account. On the web: `https://gurukul.eakpustak.com/delete-account`, once live                                         |
+| Account deletion         | In the app: profile (initials, top right) → Delete account. On the web: `https://gurukul.eakpustak.com/delete-account`, once live                        |
 
 ## Store page
 

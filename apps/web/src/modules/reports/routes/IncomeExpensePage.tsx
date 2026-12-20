@@ -11,6 +11,7 @@ import {
   cn,
   inputClass,
   toast,
+  PageHeader,
 } from '@usms/ui';
 import { downloadFile } from '../../../lib/documents';
 import { useIncomeExpense, useSavedActions, useSavedReports } from '../api';
@@ -34,69 +35,70 @@ export default function IncomeExpensePage() {
   const { from, to } = rangeOf(view);
   const r = useIncomeExpense(from, to);
   return (
-    <div className="mx-auto flex max-w-6xl flex-col gap-4 p-4 md:p-6">
-      <header className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-semibold">Income vs expense</h1>
-          <p className="text-sm text-muted">
-            Cash basis: fee money on the day it was received (cancellations on their day), expenses
-            on their date, salaries of approved payroll in their month.
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <select
-            aria-label="View"
-            className={cn(inputClass, 'w-36')}
-            value={view.kind}
-            onChange={(e) =>
-              setView(
-                e.target.value === 'month'
-                  ? { kind: 'month', month: now }
-                  : { kind: 'year', fy: fyOf(now) },
-              )
-            }
-          >
-            <option value="year">Year</option>
-            <option value="month">Month</option>
-          </select>
-          {view.kind === 'month' ? (
-            <Input
-              type="month"
-              aria-label="Month"
-              className="w-44"
-              value={view.month}
-              onChange={(e) => e.target.value && setView({ kind: 'month', month: e.target.value })}
-            />
-          ) : (
+    <div className="flex flex-col gap-4">
+      <PageHeader
+        title="Income vs expense"
+        actions={
+          <div className="flex flex-wrap items-center gap-2">
             <select
-              aria-label="Financial year"
+              aria-label="View"
               className={cn(inputClass, 'w-36')}
-              value={view.fy}
-              onChange={(e) => setView({ kind: 'year', fy: Number(e.target.value) })}
+              value={view.kind}
+              onChange={(e) =>
+                setView(
+                  e.target.value === 'month'
+                    ? { kind: 'month', month: now }
+                    : { kind: 'year', fy: fyOf(now) },
+                )
+              }
             >
-              {[0, 1, 2, 3, 4].map((n) => {
-                const y = fyOf(now) - n;
-                return (
-                  <option key={y} value={y}>
-                    FY {fyLabel(y)}
-                  </option>
-                );
-              })}
+              <option value="year">Year</option>
+              <option value="month">Month</option>
             </select>
-          )}
-          <Button
-            variant="outline"
-            onClick={() =>
-              void downloadFile(
-                `/reports/income-expense.csv?from=${from}&to=${to}`,
-                `income-expense-${from}-to-${to}.csv`,
-              ).catch((e: Error) => toast.error(e.message))
-            }
-          >
-            <FileDown aria-hidden /> CSV
-          </Button>
-        </div>
-      </header>
+            {view.kind === 'month' ? (
+              <Input
+                type="month"
+                aria-label="Month"
+                className="w-44"
+                value={view.month}
+                onChange={(e) =>
+                  e.target.value && setView({ kind: 'month', month: e.target.value })
+                }
+              />
+            ) : (
+              <select
+                aria-label="Financial year"
+                className={cn(inputClass, 'w-36')}
+                value={view.fy}
+                onChange={(e) => setView({ kind: 'year', fy: Number(e.target.value) })}
+              >
+                {[0, 1, 2, 3, 4].map((n) => {
+                  const y = fyOf(now) - n;
+                  return (
+                    <option key={y} value={y}>
+                      FY {fyLabel(y)}
+                    </option>
+                  );
+                })}
+              </select>
+            )}
+            <Button
+              variant="outline"
+              onClick={() =>
+                void downloadFile(
+                  `/reports/income-expense.csv?from=${from}&to=${to}`,
+                  `income-expense-${from}-to-${to}.csv`,
+                ).catch((e: Error) => toast.error(e.message))
+              }
+            >
+              <FileDown aria-hidden /> CSV
+            </Button>
+          </div>
+        }
+      >
+        Cash basis: fee money on the day it was received (cancellations on their day), expenses on
+        their date, salaries of approved payroll in their month.
+      </PageHeader>
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_16rem]">
         <div className="flex min-w-0 flex-col gap-4">
           {r.isError ? (

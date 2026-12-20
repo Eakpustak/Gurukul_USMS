@@ -1,4 +1,4 @@
-import { ErrorState, Skeleton } from '@usms/ui';
+import { ErrorState, Skeleton, PageHeader } from '@usms/ui';
 import { useMyServiceBook } from '../api';
 import { BookView } from './BookView';
 
@@ -6,13 +6,10 @@ import { BookView } from './BookView';
 export default function MyServiceBookPage() {
   const book = useMyServiceBook();
   return (
-    <div className="mx-auto flex max-w-4xl flex-col gap-4 p-4 md:p-6">
-      <header>
-        <h1 className="text-xl font-semibold">My service book</h1>
-        <p className="text-sm text-muted">
-          Your record at the school. If something is wrong, ask the office.
-        </p>
-      </header>
+    <div className="flex w-full max-w-4xl flex-col gap-4">
+      <PageHeader title="My service book">
+        Your record at the school. If something is wrong, ask the office.
+      </PageHeader>
       {book.isError ? (
         <ErrorState detail={book.error.message} onRetry={() => void book.refetch()} />
       ) : !book.data ? (

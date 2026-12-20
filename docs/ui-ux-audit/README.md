@@ -1,6 +1,6 @@
 # UI/UX audit and redesign
 
-Audit of the whole app on 2026-12-20 and the plan that follows from it. Step M6a (phone repairs) is done.
+Audit of the whole app on 2026-12-20 and the plan that follows from it. Steps M6a (phone repairs) and M6b (menu, phone bar, profile, page header) are done.
 
 | What                                         | Count                                                    |
 | -------------------------------------------- | -------------------------------------------------------- |
@@ -12,7 +12,7 @@ Audit of the whole app on 2026-12-20 and the plan that follows from it. Step M6a
 | Dialogs opened and closed                    | 83                                                       |
 | Routes wider than a phone screen             | 20 before, 0 after M6a                                   |
 | Issues by root cause                         | 26: 10 P1, 10 P2, 6 P3                                   |
-| In progress / fixed / verified               | 2 / 0 / 6                                                |
+| In progress / fixed / verified               | 2 / 0 / 12                                               |
 
 - [route-inventory.md](route-inventory.md): every route and what was found
 - [issue-register.md](issue-register.md): each problem, its cause and when it counts as done

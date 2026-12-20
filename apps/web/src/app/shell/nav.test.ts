@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import type { Bootstrap } from '@usms/shared';
-import { adminNav, moduleNav } from './nav';
+import { SYSTEM_ROLES, type Bootstrap, type RoleKey } from '@usms/shared';
+import { clientModules } from '../../modules/_registry.gen';
+import { adminNav, bottomNav, cardNav, coreNav, moduleNav, navGroups } from './nav';
+import { roleLabel } from './roles';
+import { currentEntry } from './Sidebar';
 import { defineClientModule } from '../module-kit';
 
 const boot = (enabled: boolean, permissions: string[]): Bootstrap => ({
@@ -52,5 +55,79 @@ describe('nav', () => {
   });
   it('admin nav is permission-gated', () => {
     expect(adminNav(boot(true, ['system:module:read'])).map((n) => n.label)).toEqual(['Modules']);
+  });
+});
+
+/** Everything on, with a role's own permissions as the API sends them. */
+const as = (role: RoleKey, off: string[] = []): Bootstrap => {
+  const { grants } = SYSTEM_ROLES.find((r) => r.key === role)!;
+  const all = SYSTEM_ROLES.flatMap((r) => (r.grants === '*' ? [] : r.grants));
+  const b = boot(true, []);
+  return {
+    ...b,
+    user: { ...b.user, roles: [role] },
+    permissions:
+      grants === '*'
+        ? [...new Set(all.map((g) => g.permission))]
+        : grants.map((g) => (g.scope === 'all' ? g.permission : `${g.permission}:${g.scope}`)),
+    modules: clientModules.map((m) => ({
+      ...b.modules[0]!,
+      key: m.key,
+      group: 'campus',
+      enabled: !off.includes(m.key),
+    })),
+  };
+};
+const barOf = (b: Bootstrap) => {
+  const pages = [...coreNav(b), ...moduleNav(clientModules, b), ...adminNav(b)];
+  return bottomNav(pages, cardNav(clientModules, b), b).map((p) => p.label);
+};
+
+describe('phone bar (UX-006)', () => {
+  it.each<[RoleKey, string[]]>([
+    ['super_admin', ['Students', 'Attendance', 'Fees']],
+    ['principal', ['Students', 'Attendance', 'Fees']],
+    ['admin_staff', ['Students', 'Admissions', 'Visitors']],
+    ['accountant', ['Fee counter', 'Fees', 'Expenses']],
+    ['teacher', ['Attendance', 'Homework', 'Class diary']],
+    ['class_teacher', ['Attendance', 'Homework', 'Class diary']],
+    ['librarian', ['Library books', 'Notices', 'Calendar']],
+    ['school_nurse', ['Health', 'Notices', 'Calendar']],
+    ['warden', ['Hostel', 'Notices', 'Calendar']],
+    ['store_keeper', ['Inventory', 'Notices', 'Calendar']],
+    ['transport_incharge', ['Transport', 'Notices', 'Calendar']],
+    ['gate_security', ['Visitors', 'Notices', 'Calendar']],
+    ['parent', ['Diary', 'Homework', 'Notices']],
+  ])('%s gets Home and their daily places', (role, places) => {
+    expect(barOf(as(role))).toEqual(['Home', ...places]);
+  });
+  it('fills a place whose module is off', () => {
+    expect(barOf(as('teacher', ['diary']))).toEqual(['Home', 'Attendance', 'Homework', 'Notices']);
+    expect(barOf(as('parent', ['diary', 'homework']))).toEqual(['Home', 'Notices', 'Events']);
+  });
+});
+
+describe('menu groups (UX-005)', () => {
+  it('puts every page in one group, in menu order, and drops empty groups', () => {
+    const b = boot(true, ['demo:thought:read', 'system:module:read']);
+    const groups = navGroups(moduleNav([demo], b), adminNav(b));
+    expect(groups.map((g) => [g.label, g.items.map((i) => i.label)])).toEqual([
+      ['Messages', ['Demo']],
+      ['Setup', ['Modules']],
+    ]);
+  });
+  it('finds the page you are on by its longest address', () => {
+    const at = (to: string) => ({ label: to, icon: '', to });
+    const entries = [at('/payroll'), at('/payroll/my'), at('/library')];
+    expect(currentEntry('/payroll/my', entries)?.to).toBe('/payroll/my');
+    expect(currentEntry('/payroll/runs', entries)?.to).toBe('/payroll');
+    expect(currentEntry('/library-books', entries)).toBeUndefined();
+  });
+});
+
+describe('role names (UX-021)', () => {
+  it('says every role as the school does, and never a key', () => {
+    for (const r of SYSTEM_ROLES) expect(roleLabel(r.key)).toBe(r.name);
+    expect(roleLabel('exam_head')).toBe('Exam head');
   });
 });

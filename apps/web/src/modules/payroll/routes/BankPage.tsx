@@ -11,6 +11,7 @@ import {
   Input,
   Skeleton,
   toast,
+  PageHeader,
 } from '@usms/ui';
 import { usePayrollActions, useBankAccounts } from '../api';
 import { fieldErrors } from '../errors';
@@ -26,15 +27,12 @@ export default function BankPage() {
   const d = list.data;
   const have = d?.data.filter((r) => r.account).length ?? 0;
   return (
-    <div className="mx-auto flex max-w-6xl flex-col gap-4 p-4 md:p-6">
-      <header>
-        <h1 className="text-xl font-semibold">Payroll</h1>
-        <p className="text-sm text-muted">
-          {d
-            ? `${have} of ${d.data.length} staff with bank details. Account numbers are kept sealed and shown only as their last 4 digits.`
-            : 'Bank details for paying salaries.'}
-        </p>
-      </header>
+    <div className="flex flex-col gap-4">
+      <PageHeader title="Payroll">
+        {d
+          ? `${have} of ${d.data.length} staff with bank details. Account numbers are kept sealed and shown only as their last 4 digits.`
+          : 'Bank details for paying salaries.'}
+      </PageHeader>
       <PayrollTabs />
       {d && !d.canSeal ? (
         <p role="alert" className="text-sm text-danger">

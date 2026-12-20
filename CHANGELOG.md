@@ -4,6 +4,13 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 
 ## [Unreleased] — Phase 1: School setup & Students
 
+### Changed
+
+- **The menu is in groups** (#68): Students, Academics, People, Money, Campus, Messages, Reports and Setup. Groups fold, your choice is remembered, and the group you are in opens itself.
+- **The phone bar fits each person's work** (#66, #68): Home and three daily places by what they may do, for example Fee counter, Fees and Expenses for the accountant, or Diary, Homework and Notices for a parent. **More** opens a full-screen menu; the sidebar no longer slides over the page on phones.
+- **Your profile is a page** (`/profile`) with theme, language, password, two-step sign-in, account deletion and sign out. Sign-in uses the whole screen on phones and starts at the top, above the keyboard.
+- **One page header**: Expenses, Hostel, Inventory, Payroll, Reports, Service books and Staff attendance now have the same title size and left edge as every other page. Roles are shown by name (“Gate security”), never by key.
+
 ### Fixed
 
 - **Pages no longer slide sideways on phones** (#66): fee counter, installments, fee structure, RTE, bus riders, marks entry, result sheet, school calendar, income vs expense and the student profile fit the screen. Wide tables slide inside their own box, and marks can be typed without sliding.

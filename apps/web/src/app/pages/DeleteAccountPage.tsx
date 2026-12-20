@@ -131,7 +131,7 @@ export function DeleteAccountPage() {
 
 function Page({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-lg flex-col justify-center gap-5 px-5 py-10">
+    <main className="mx-auto flex min-h-dvh w-full max-w-lg flex-col gap-5 px-5 py-8 sm:justify-center sm:py-10">
       <h1 className="font-display text-2xl font-semibold">{title}</h1>
       {children}
     </main>

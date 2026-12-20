@@ -1,6 +1,6 @@
 import { BookUser } from 'lucide-react';
 import { useState } from 'react';
-import { Card, EmptyState, ErrorState, Input, Skeleton, cn } from '@usms/ui';
+import { Card, EmptyState, ErrorState, Input, Skeleton, cn, PageHeader } from '@usms/ui';
 import { useServiceBook, useServiceStaff } from '../api';
 import { BookView } from './BookView';
 
@@ -15,14 +15,11 @@ export default function ServiceBooksPage() {
   const id = chosen ?? list[0]?.id ?? null;
   const book = useServiceBook(id);
   return (
-    <div className="mx-auto flex max-w-6xl flex-col gap-4 p-4 md:p-6">
-      <header>
-        <h1 className="text-xl font-semibold">Service books</h1>
-        <p className="text-sm text-muted">
-          Joining, posts, salary changes, qualifications, trainings, awards and relieving for each
-          member of staff. Each person sees their own.
-        </p>
-      </header>
+    <div className="flex flex-col gap-4">
+      <PageHeader title="Service books">
+        Joining, posts, salary changes, qualifications, trainings, awards and relieving for each
+        member of staff. Each person sees their own.
+      </PageHeader>
       {staff.isError ? (
         <ErrorState detail={staff.error.message} onRetry={() => void staff.refetch()} />
       ) : !staff.data ? (

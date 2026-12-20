@@ -24,6 +24,7 @@ export default defineClientModule({
     'homework.child': {
       order: 25,
       tab: { group: 'classwork', label: 'Homework' },
+      quick: { label: 'Homework', icon: 'clipboard-list' },
       permission: HOMEWORK_PERMISSIONS.childRead,
       component: () => import('./ChildHomeworkCard'),
     },

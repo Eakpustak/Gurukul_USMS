@@ -157,7 +157,7 @@ export default function StudentPage() {
         <div className="flex items-center gap-4">
           <StudentPhoto s={s} canManage={canManage} />
           <div className="flex flex-col gap-1">
-            <h1 className="flex flex-wrap items-center gap-2 text-[1.857rem] font-semibold">
+            <h1 className="flex flex-wrap items-center gap-2 text-[2rem] font-semibold leading-tight">
               {s.name}
               {s.status !== 'active' ? (
                 <Badge tone="warning">{STUDENT_STATUS_LABEL[s.status]}</Badge>
@@ -1118,9 +1118,9 @@ function StudentPhoto({ s, canManage }: { s: StudentDetail; canManage: boolean }
         onClick={() => input.current?.click()}
         disabled={busyAny}
         className="relative block rounded-full"
-        aria-label={s.photoUrl ? 'Change photo' : 'Add photo'}
         title={s.photoUrl ? 'Change photo' : 'Add photo'}
       >
+        <span className="sr-only">{s.photoUrl ? 'Change photo' : 'Add photo'}</span>
         {face}
         <span className="absolute inset-0 grid place-items-center rounded-full bg-black/55 text-white opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
           {busyAny ? <Spinner className="size-4" /> : <Camera className="size-4" aria-hidden />}

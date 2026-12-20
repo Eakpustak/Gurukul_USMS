@@ -27,6 +27,7 @@ import {
   Input,
   Skeleton,
   toast,
+  PageHeader,
 } from '@usms/ui';
 import { useCan } from '../../../lib/bootstrap';
 import { formatDate } from '../../../lib/format';
@@ -56,22 +57,21 @@ function Store() {
   const [dialog, setDialog] = useState<DialogState>(null);
   const d = items.data;
   return (
-    <div className="mx-auto flex max-w-6xl flex-col gap-4 p-4 md:p-6">
-      <header className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-semibold">Inventory</h1>
-          <p className="text-sm text-muted">
-            {d
-              ? `${d.counts.items} ${d.counts.items === 1 ? 'item' : 'items'} · ${d.counts.low} low on stock${d.counts.pending ? ` · ${d.counts.pending} ${d.counts.pending === 1 ? 'write-off' : 'write-offs'} waiting` : ''}`
-              : 'The school store.'}
-          </p>
-        </div>
-        {d?.canManage ? (
-          <Button variant="primary" onClick={() => setDialog({ kind: 'item', item: null })}>
-            <Plus aria-hidden /> Item
-          </Button>
-        ) : null}
-      </header>
+    <div className="flex flex-col gap-4">
+      <PageHeader
+        title="Inventory"
+        actions={
+          d?.canManage ? (
+            <Button variant="primary" onClick={() => setDialog({ kind: 'item', item: null })}>
+              <Plus aria-hidden /> Item
+            </Button>
+          ) : null
+        }
+      >
+        {d
+          ? `${d.counts.items} ${d.counts.items === 1 ? 'item' : 'items'} · ${d.counts.low} low on stock${d.counts.pending ? ` · ${d.counts.pending} ${d.counts.pending === 1 ? 'write-off' : 'write-offs'} waiting` : ''}`
+          : 'The school store.'}
+      </PageHeader>
       <InventoryTabs />
       <div className="flex flex-wrap items-center gap-2">
         <Input

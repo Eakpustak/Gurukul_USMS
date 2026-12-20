@@ -73,8 +73,9 @@ The root size is the reader's browser size (`html { font-size: 100% }`, 16px by 
 
 - 4-px base grid; spacing tokens `1,2,3,4,6,8,12,16`.
 - Radii by hierarchy: controls 6, cards 10, dialogs/popovers 12, pills 999.
-- **Admin shell**: collapsible left sidebar (240 px ↔ 60 px icon rail, `⌘B`), 56 px top bar with ⌘K search, live status, theme toggle, activity bell, account menu. Content max-width 1400.
-- **Mobile**: bottom tab bar (first four pages + More → drawer), 56 px tap rows, sheet-style dialogs, safe-area padding.
+- **Admin shell**: collapsible left sidebar (240 px ↔ 60 px icon rail, `⌘B`) with links in foldable groups (`navGroups`: Students, Academics, People, Money, Campus, Messages, Reports, Setup); up to 12 links nothing starts folded, above that only the current group is open; 56 px top bar with ⌘K search, live status, theme toggle, activity bell, account menu. Content max-width 1400.
+- **Mobile** (below `lg`): bottom tab bar with Home and three daily places chosen by permission (`bottomNav` in `app/shell/nav.ts`; a switched-off module makes room for the next), then More → full-screen menu; `/profile` is a page; 56 px tap rows, sheet-style dialogs, safe-area padding.
+- **Page header**: `PageHeader` from `packages/ui` (way back, 2 rem title, one line, actions). Pages add no padding of their own; the shell gives the edges.
 - Breakpoints: `sm 640 · md 768 · lg 1024 · xl 1280 · 2xl 1536`. Design **360 px first** for portals.
 
 ## 5. Signature patterns
