@@ -73,6 +73,17 @@ Every page was measured again after the last size changes.
 
 Earlier dark readings of 1.22:1 and 2.66:1 were the checker's fault: it read while the theme was changing. It now waits for the page to be drawn. Pages changed after the full run were measured again.
 
+## Attendance and exams (M9, first group, 2026-12-20)
+
+| Check                                                       | Result                                                          |
+| ----------------------------------------------------------- | --------------------------------------------------------------- |
+| 7 page addresses at 11 widths, light and dark               | No sideways overflow, axe finds nothing, no control under 44 px |
+| The four other attendance tabs, principal, 360 and 1,280 px | Right tab marked, no overflow, axe finds nothing                |
+| Class teacher, phone                                        | Attendance, register, exams and grading open with their tabs    |
+| Types, lint, boundaries, web tests                          | Pass: 112, two of them new for the tabs                         |
+
+The demo school was closed that day (a Sunday) and had no leave or correction waiting, so the waiting numbers on the tabs were seen in the test only. The Half marks switch was moved and looked at, not switched.
+
 ## Not done
 
 - Android phone or emulator, screen reader, landscape, Safari and Firefox.

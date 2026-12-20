@@ -1,16 +1,28 @@
 import { Link } from '@tanstack/react-router';
 import { useEffect, useRef } from 'react';
 
+/** A page that is told apart by its search (`?tab=leave`) says itself whether it is `open`. */
+export interface PageTab {
+  to: string;
+  label: string;
+  show?: boolean;
+  search?: Record<string, string>;
+  open?: boolean;
+  /** What waits there; 0 and undefined show nothing. */
+  count?: number;
+}
+
 /**
- * The pages of one module, under its header: `[path, name, may see it]`. Links, so each page keeps
- * its own address. On phones the row slides and starts at the open page. Filters use `Segmented`.
+ * The pages of one module, under its header: `[path, name, may see it]`, or a `PageTab`. Links, so
+ * each page keeps its own address. On phones the row slides and starts at the open page. Filters
+ * use `Segmented`.
  */
 export function PageTabs({
   label,
   tabs,
 }: {
   label: string;
-  tabs: readonly (readonly [to: string, label: string, show?: boolean])[];
+  tabs: readonly (PageTab | readonly [to: string, label: string, show?: boolean])[];
 }) {
   const nav = useRef<HTMLElement>(null);
   // Each page draws its own row, so once is enough.
@@ -20,23 +32,32 @@ export function PageTabs({
     if (row && open) row.scrollLeft = open.offsetLeft - (row.clientWidth - open.offsetWidth) / 2;
   }, []);
 
-  const shown = tabs.filter(([, , show]) => show !== false);
+  const shown = tabs
+    .map((t): PageTab => ('to' in t ? t : { to: t[0], label: t[1], show: t[2] }))
+    .filter((t) => t.show !== false);
   if (shown.length < 2) return null;
   return (
     <nav
       ref={nav}
       aria-label={label}
-      className="relative flex gap-1 overflow-x-auto [scrollbar-width:none] border-b border-border print:hidden"
+      className="relative flex gap-1 overflow-x-auto border-b border-border [scrollbar-width:none] print:hidden"
     >
-      {shown.map(([to, name]) => (
+      {shown.map((t) => (
         <Link
-          key={to}
-          to={to as never}
-          activeOptions={{ exact: true, includeSearch: false }}
-          className="inline-flex h-10 shrink-0 touch:h-11 items-center border-b-2 border-transparent px-3 text-sm whitespace-nowrap text-muted transition-colors hover:text-text focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand"
-          activeProps={{ className: '!border-brand font-medium !text-text' }}
+          key={t.label}
+          to={t.to as never}
+          search={t.search as never}
+          // With `open` the router may not decide too: it would mark the same path twice.
+          activeOptions={{ exact: true, includeSearch: t.open !== undefined }}
+          {...(t.open ? { 'aria-current': 'page' as const } : {})}
+          className="inline-flex h-10 shrink-0 items-center gap-1.5 border-b-2 border-transparent px-3 text-sm whitespace-nowrap text-muted transition-colors hover:text-text focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand aria-[current=page]:border-brand aria-[current=page]:font-medium aria-[current=page]:text-text touch:h-11"
         >
-          {name}
+          {t.label}
+          {t.count ? (
+            <span className="rounded-full bg-warning/15 px-1.5 text-xs font-medium text-text tabular-nums">
+              {t.count}
+            </span>
+          ) : null}
         </Link>
       ))}
     </nav>

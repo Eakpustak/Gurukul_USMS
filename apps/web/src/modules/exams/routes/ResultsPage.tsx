@@ -1,5 +1,5 @@
 import { Link } from '@tanstack/react-router';
-import { ArrowLeft, ChevronRight, Pencil, Plus, Trash2, Trophy, X } from 'lucide-react';
+import { ChevronRight, Pencil, Plus, Trash2, Trophy, X } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { RESULT_MAX_PARTS, ResultPutSchema, type Result, type ResultList } from '@usms/shared';
 import {
@@ -18,12 +18,13 @@ import {
   toast,
   Select,
   FormActions,
+  PageHeader,
 } from '@usms/ui';
 import { ApiError } from '../../../lib/api';
 import { useDeleteResult, useResults, useSaveResult } from '../api';
 import { fieldErrors } from '../errors';
+import { ExamsTabs } from '../ExamsTabs';
 
-const LIST: string = '/exams';
 const SHEET: string = '/exams/results/$resultId';
 
 /** "Best 2 of UT 1, UT 2, UT 3 · 20 %" */
@@ -41,46 +42,38 @@ export default function ResultsPage() {
 
   return (
     <div className="flex flex-col gap-5">
-      <div>
-        <Button asChild variant="ghost" size="sm">
-          <Link to={LIST}>
-            <ArrowLeft /> Exams
-          </Link>
-        </Button>
-      </div>
-      <header className="flex flex-wrap items-end justify-between gap-3">
-        <div className="flex max-w-2xl flex-col gap-1">
-          <h1 className="text-[2rem] font-semibold">Results</h1>
-          <p className="text-muted">
-            A result is one exam, or several weighted to 100 % (e.g. Unit Test 1 10 % + Half-yearly
-            90 %). It is worked out from the marks with the Grading rules.
-          </p>
-        </div>
-        <div className="flex flex-wrap items-end gap-3">
-          {d && d.years.length > 1 ? (
-            <label className="flex flex-col gap-1 text-sm">
-              <span className="text-muted">Academic year</span>
-              <Select
-                value={d.year?.id ?? ''}
-                onChange={(e) => setYearId(e.target.value)}
-                className="h-9 min-w-36"
-              >
-                {d.years.map((y) => (
-                  <option key={y.id} value={y.id}>
-                    {y.label}
-                    {y.isCurrent ? ' (current)' : ''}
-                  </option>
-                ))}
-              </Select>
-            </label>
-          ) : null}
-          {d?.canManage && d.year && d.exams.length ? (
-            <Button variant="primary" onClick={() => setEditing('new')}>
-              <Plus /> Add result
-            </Button>
-          ) : null}
-        </div>
-      </header>
+      <PageHeader
+        title="Results"
+        actions={
+          <div className="flex flex-wrap items-end gap-3">
+            {d && d.years.length > 1 ? (
+              <label className="flex flex-col gap-1 text-sm">
+                <span className="text-muted">Academic year</span>
+                <Select
+                  value={d.year?.id ?? ''}
+                  onChange={(e) => setYearId(e.target.value)}
+                  className="h-9 min-w-36"
+                >
+                  {d.years.map((y) => (
+                    <option key={y.id} value={y.id}>
+                      {y.label}
+                      {y.isCurrent ? ' (current)' : ''}
+                    </option>
+                  ))}
+                </Select>
+              </label>
+            ) : null}
+            {d?.canManage && d.year && d.exams.length ? (
+              <Button variant="primary" onClick={() => setEditing('new')}>
+                <Plus /> Add result
+              </Button>
+            ) : null}
+          </div>
+        }
+      >
+        One exam, or several weighted to 100 %, worked out with the Grading rules.
+      </PageHeader>
+      <ExamsTabs />
 
       {q.isPending ? (
         <div className="flex flex-col gap-2" aria-busy="true">

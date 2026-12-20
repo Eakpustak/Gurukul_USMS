@@ -1,5 +1,5 @@
 import { Link } from '@tanstack/react-router';
-import { ChevronRight, ClipboardList, Gauge, Pencil, Plus, Trophy } from 'lucide-react';
+import { ChevronRight, ClipboardList, Pencil, Plus } from 'lucide-react';
 import { useEffect, useState, type FormEvent } from 'react';
 import {
   EXAM_KINDS,
@@ -19,20 +19,19 @@ import {
   Field,
   Input,
   Skeleton,
-  Switch,
   toast,
   Select,
   FormActions,
+  PageHeader,
 } from '@usms/ui';
 import { ApiError } from '../../../lib/api';
 import { formatDate } from '../../../lib/format';
-import { useDeleteExam, useExamSettings, useExams, useSaveExam, useSaveExamSettings } from '../api';
+import { useDeleteExam, useExams, useSaveExam } from '../api';
 import { fieldErrors } from '../errors';
+import { ExamsTabs } from '../ExamsTabs';
 
 // Module routes are registered at runtime, so their paths aren't in the router's literal types.
 const SHEET: string = '/exams/$id';
-const GRADING: string = '/exams/grading';
-const RESULTS: string = '/exams/results';
 
 export const examDays = (e: Pick<Exam, 'startsOn' | 'endsOn'>) =>
   e.startsOn === e.endsOn
@@ -47,49 +46,38 @@ export default function ExamsPage() {
 
   return (
     <div className="flex flex-col gap-5">
-      <header className="flex flex-wrap items-end justify-between gap-3">
-        <div className="flex max-w-2xl flex-col gap-1">
-          <h1 className="text-[2rem] font-semibold">Exams</h1>
-          <p className="text-muted">
-            The year&apos;s exams, each class&apos;s date sheet, its marks and results.
-          </p>
-        </div>
-        <div className="flex flex-wrap items-end gap-3">
-          {s && s.years.length > 1 ? (
-            <label className="flex flex-col gap-1 text-sm">
-              <span className="text-muted">Academic year</span>
-              <Select
-                value={s.year?.id ?? ''}
-                onChange={(e) => setYearId(e.target.value)}
-                className="h-9 min-w-36"
-              >
-                {s.years.map((y) => (
-                  <option key={y.id} value={y.id}>
-                    {y.label}
-                    {y.isCurrent ? ' (current)' : ''}
-                  </option>
-                ))}
-              </Select>
-            </label>
-          ) : null}
-          {s?.canManage ? <HalfMarks /> : null}
-          <Button asChild variant="outline">
-            <Link to={GRADING}>
-              <Gauge /> Grading
-            </Link>
-          </Button>
-          <Button asChild variant="outline">
-            <Link to={RESULTS}>
-              <Trophy /> Results
-            </Link>
-          </Button>
-          {s?.canManage && s.year ? (
-            <Button variant="primary" onClick={() => setEditing('new')}>
-              <Plus /> Add exam
-            </Button>
-          ) : null}
-        </div>
-      </header>
+      <PageHeader
+        title="Exams"
+        actions={
+          <div className="flex flex-wrap items-end gap-3">
+            {s && s.years.length > 1 ? (
+              <label className="flex flex-col gap-1 text-sm">
+                <span className="text-muted">Academic year</span>
+                <Select
+                  value={s.year?.id ?? ''}
+                  onChange={(e) => setYearId(e.target.value)}
+                  className="h-9 min-w-36"
+                >
+                  {s.years.map((y) => (
+                    <option key={y.id} value={y.id}>
+                      {y.label}
+                      {y.isCurrent ? ' (current)' : ''}
+                    </option>
+                  ))}
+                </Select>
+              </label>
+            ) : null}
+            {s?.canManage && s.year ? (
+              <Button variant="primary" onClick={() => setEditing('new')}>
+                <Plus /> Add exam
+              </Button>
+            ) : null}
+          </div>
+        }
+      >
+        The year&apos;s exams, each class&apos;s date sheet, its marks and results.
+      </PageHeader>
+      <ExamsTabs />
 
       {q.isPending ? (
         <div className="flex flex-col gap-2" aria-busy="true">
@@ -334,36 +322,5 @@ function ExamEditor({
         </form>
       </DialogContent>
     </Dialog>
-  );
-}
-
-/** The school's half-marks rule (exams.md §13): managers only. */
-function HalfMarks() {
-  const q = useExamSettings();
-  const save = useSaveExamSettings();
-  if (!q.data) return null;
-  return (
-    <label className="flex h-9 items-center gap-2 text-sm">
-      <Switch
-        checked={q.data.halfMarks}
-        disabled={save.isPending}
-        onCheckedChange={(halfMarks) =>
-          save.mutate(
-            { halfMarks },
-            {
-              onSuccess: () => toast.success(halfMarks ? 'Half marks allowed' : 'Whole marks only'),
-              onError: (err) => toast.error(err.message),
-            },
-          )
-        }
-        aria-describedby="half-marks-hint"
-      />
-      <span>
-        Half marks
-        <span id="half-marks-hint" className="sr-only">
-          Allow marks like 32.5 on every mark sheet
-        </span>
-      </span>
-    </label>
   );
 }

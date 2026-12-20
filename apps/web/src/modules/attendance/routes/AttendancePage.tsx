@@ -1,17 +1,7 @@
 import { Link, useNavigate, useSearch } from '@tanstack/react-router';
-import {
-  ArrowLeft,
-  CalendarCheck,
-  ChartColumn,
-  CheckCheck,
-  ChevronLeft,
-  ChevronRight,
-  FilePenLine,
-  TableProperties,
-} from 'lucide-react';
+import { CalendarCheck, CheckCheck, ChevronLeft, ChevronRight, FilePenLine } from 'lucide-react';
 import { lazy, Suspense, useEffect, useMemo, useState, type ReactNode } from 'react';
 import {
-  ATTENDANCE_PERMISSIONS,
   ATTENDANCE_STATUSES,
   ATTENDANCE_STATUS_LABEL,
   ATTENDANCE_STATUS_SHORT,
@@ -32,18 +22,13 @@ import {
   cn,
   toast,
   DateInput,
+  PageHeader,
 } from '@usms/ui';
 import { ApiError } from '../../../lib/api';
-import { useCan } from '../../../lib/bootstrap';
+import { BackLink } from '../../../lib/BackLink';
 import { formatDate, formatIst } from '../../../lib/format';
-import {
-  useAskCorrection,
-  useAttendanceDay,
-  useAttendanceSheet,
-  useCorrections,
-  useLeaveReview,
-  useSaveAttendance,
-} from '../api';
+import { useAskCorrection, useAttendanceDay, useAttendanceSheet, useSaveAttendance } from '../api';
+import { AttendanceTabs } from '../AttendanceTabs';
 import { STATUS_TONE } from '../tone';
 
 const PAGE: string = '/attendance';
@@ -121,57 +106,15 @@ export default function AttendancePage() {
 function DayView({ date }: { date?: string }) {
   const navigate = useNavigate();
   const day = useAttendanceDay(date);
-  const canReview = useCan(ATTENDANCE_PERMISSIONS.leaveReview);
-  const waiting = useLeaveReview('pending', canReview);
-  const canAmend = useCan(ATTENDANCE_PERMISSIONS.amend);
-  const canAsk = useCan(ATTENDANCE_PERMISSIONS.correctionRequest);
-  const canCorrect = canAmend || canAsk;
-  const corrections = useCorrections('pending', canCorrect);
   const go = (d: string) =>
     void navigate({ to: PAGE, search: { date: d } as never, replace: true });
 
   return (
     <div className="flex flex-col gap-5">
-      <header className="flex flex-wrap items-end justify-between gap-3">
-        <div className="flex flex-col gap-1">
-          <h1 className="text-[2rem] font-semibold">Attendance</h1>
-          <p className="text-sm text-muted">
-            {day.data ? summary(day.data) : 'Pick a section to take attendance.'}
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Button asChild variant="outline" size="sm">
-            <Link to={PAGE} search={{ tab: 'summary' } as never}>
-              <ChartColumn /> Month summary
-            </Link>
-          </Button>
-          <Button asChild variant="outline" size="sm">
-            <Link to={PAGE} search={{ tab: 'register' } as never}>
-              <TableProperties /> Monthly register
-            </Link>
-          </Button>
-          {canCorrect ? (
-            <Button asChild variant="outline" size="sm">
-              <Link to={PAGE} search={{ tab: 'corrections' } as never}>
-                Corrections
-                {corrections.data?.pendingCount ? (
-                  <Badge tone="warning">{corrections.data.pendingCount}</Badge>
-                ) : null}
-              </Link>
-            </Button>
-          ) : null}
-          {canReview ? (
-            <Button asChild variant="outline" size="sm">
-              <Link to={PAGE} search={{ tab: 'leave' } as never}>
-                Leave requests
-                {waiting.data?.data.length ? (
-                  <Badge tone="warning">{waiting.data.data.length}</Badge>
-                ) : null}
-              </Link>
-            </Button>
-          ) : null}
-        </div>
-      </header>
+      <PageHeader title="Attendance">
+        {day.data ? summary(day.data) : 'Pick a section to take attendance.'}
+      </PageHeader>
+      <AttendanceTabs />
 
       {day.data ? <DatePicker day={day.data} onChange={go} /> : null}
 
@@ -258,6 +201,7 @@ function DatePicker({ day, onChange }: { day: AttendanceDay; onChange: (d: strin
       <Button
         variant="outline"
         size="icon"
+        className="shrink-0"
         aria-label="Previous day"
         onClick={() => onChange(addDays(day.date, -1))}
       >
@@ -273,6 +217,7 @@ function DatePicker({ day, onChange }: { day: AttendanceDay; onChange: (d: strin
       <Button
         variant="outline"
         size="icon"
+        className="shrink-0"
         aria-label="Next day"
         disabled={day.date >= day.today}
         onClick={() => onChange(addDays(day.date, 1))}
@@ -298,13 +243,9 @@ const marksOf = (s: AttendanceSheet): Marks =>
 function SectionSheet({ sectionId, date }: { sectionId: string; date: string }) {
   const sheet = useAttendanceSheet(sectionId, date);
   const back = (
-    <Link
-      to={PAGE}
-      search={{ date } as never}
-      className="inline-flex min-h-11 items-center gap-1.5 self-start text-sm text-muted hover:text-text touch:min-h-11"
-    >
-      <ArrowLeft className="size-4" aria-hidden /> All sections
-    </Link>
+    <BackLink to={PAGE} search={{ date }}>
+      All sections
+    </BackLink>
   );
 
   if (sheet.isPending) {
@@ -431,16 +372,17 @@ function SheetEditor({ sheet, back }: { sheet: AttendanceSheet; back: ReactNode 
 
   return (
     <div className="flex flex-col gap-4">
-      {back}
-      <header className="flex flex-col gap-1">
-        <h1 className="text-[1.714rem] font-semibold">
-          {sheet.classLabel} · {sheet.sectionName}
-        </h1>
-        <p className="text-sm text-muted">
-          {formatDate(sheet.date)}
-          {sheet.marked ? ` · saved ${formatIst(sheet.marked.updatedAt)}` : ' · not marked yet'}
-        </p>
-      </header>
+      <PageHeader
+        back={back}
+        title={
+          <>
+            {sheet.classLabel} · {sheet.sectionName}
+          </>
+        }
+      >
+        {formatDate(sheet.date)}
+        {sheet.marked ? ` · saved ${formatIst(sheet.marked.updatedAt)}` : ' · not marked yet'}
+      </PageHeader>
 
       {sheet.closed ? (
         <Notice>{closedText(sheet.closed)} Attendance can't be taken.</Notice>

@@ -1,9 +1,10 @@
 import { Link, useNavigate } from '@tanstack/react-router';
-import { ArrowLeft, ChevronLeft, ChevronRight, ChartColumn } from 'lucide-react';
+import { ChevronLeft, ChevronRight, ChartColumn } from 'lucide-react';
 import { ATTENDANCE_STATUSES, ATTENDANCE_STATUS_LABEL, type AttendanceSummary } from '@usms/shared';
-import { Badge, Button, Card, EmptyState, ErrorState, Skeleton, cn } from '@usms/ui';
+import { Badge, Button, Card, EmptyState, ErrorState, Skeleton, cn, PageHeader } from '@usms/ui';
 import { ApiError } from '../../lib/api';
 import { useAttendanceSummary } from './api';
+import { AttendanceTabs } from './AttendanceTabs';
 
 const PAGE: string = '/attendance';
 const monthName = new Intl.DateTimeFormat('en-IN', {
@@ -34,19 +35,11 @@ export default function Summary({ month }: { month?: string }) {
 
   return (
     <div className="flex flex-col gap-5">
-      <Link
-        to={PAGE}
-        className="inline-flex min-h-11 items-center gap-1.5 self-start text-sm text-muted hover:text-text touch:min-h-11"
-      >
-        <ArrowLeft className="size-4" aria-hidden /> Attendance
-      </Link>
-      <header className="flex flex-col gap-1">
-        <h1 className="text-[2rem] font-semibold">Month summary</h1>
-        <p className="text-sm text-muted">
-          {s ? `${s.yearLabel} · ` : ''}Late counts as present, half-day as half; leave doesn’t
-          lower the %.
-        </p>
-      </header>
+      <PageHeader title="Month summary">
+        {s ? `${s.yearLabel} · ` : ''}Late counts as present, half-day as half; leave doesn’t lower
+        the %.
+      </PageHeader>
+      <AttendanceTabs />
 
       {s ? (
         <div className="flex items-center gap-1">

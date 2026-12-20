@@ -40,7 +40,7 @@ Everyone involved gets a message at each step. A locked sheet can only be reopen
 
 ## 5. Grading
 
-**Grading** keeps the school's grade scales, for example the 8-point A1–E scale or a simple A–E, each used by chosen classes. It also sets the pass rule: the overall pass % and how many failed subjects still count as compartment.
+**Grading** keeps the school's grade scales, for example the 8-point A1–E scale or a simple A–E, each used by chosen classes. It also sets the pass rule: the overall pass % and how many failed subjects still count as compartment. **Half marks** here allows marks like 32.5 on every mark sheet.
 
 ![Grade scales and the pass rule](../images/grading.png)
 

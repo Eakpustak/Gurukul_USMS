@@ -1,5 +1,5 @@
-import { Link, useNavigate, useParams, useSearch } from '@tanstack/react-router';
-import { ArrowLeft, EyeOff, FileText, Lock, Send, Trophy } from 'lucide-react';
+import { useNavigate, useParams, useSearch } from '@tanstack/react-router';
+import { EyeOff, FileText, Lock, Send, Trophy } from 'lucide-react';
 import { useState } from 'react';
 import {
   EXAMS_PERMISSIONS,
@@ -24,8 +24,10 @@ import {
   Select,
   FormActions,
   TableScroll,
+  PageHeader,
 } from '@usms/ui';
 import { ApiError } from '../../../lib/api';
+import { BackLink } from '../../../lib/BackLink';
 import { useCan } from '../../../lib/bootstrap';
 import { formatIst } from '../../../lib/format';
 import { usePublishResult, useResultSheet } from '../api';
@@ -55,15 +57,11 @@ export default function ResultSheetPage() {
   const q = useResultSheet(resultId, search.section);
   const d = q.data;
 
+  const back = <BackLink to={LIST}>Results</BackLink>;
+
   return (
     <div className="flex flex-col gap-5">
-      <div>
-        <Button asChild variant="ghost" size="sm">
-          <Link to={LIST}>
-            <ArrowLeft /> Results
-          </Link>
-        </Button>
-      </div>
+      {q.data ? null : back}
       {q.isPending ? (
         <div className="flex flex-col gap-3" aria-busy="true">
           <Skeleton className="h-10 w-72" />
@@ -77,35 +75,37 @@ export default function ResultSheetPage() {
         />
       ) : (
         <>
-          <header className="flex flex-wrap items-end justify-between gap-3">
-            <div className="flex min-w-0 flex-col gap-1">
-              <h1 className="text-[2rem] font-semibold">{q.data.result.name}</h1>
-              <p className="text-sm text-muted">{q.data.result.parts.map(partText).join(' + ')}</p>
-            </div>
-            {q.data.sections.length ? (
-              <label className="flex flex-col gap-1 text-sm">
-                <span className="text-muted">Section</span>
-                <Select
-                  value={q.data.section?.id ?? ''}
-                  onChange={(e) =>
-                    void navigate({
-                      to: HERE,
-                      params: { resultId: resultId! } as never,
-                      search: { section: e.target.value } as never,
-                      replace: true,
-                    })
-                  }
-                  className="h-9 min-w-48"
-                >
-                  {q.data.sections.map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.classLabel} {s.sectionName}
-                    </option>
-                  ))}
-                </Select>
-              </label>
-            ) : null}
-          </header>
+          <PageHeader
+            back={back}
+            title={<>{q.data.result.name}</>}
+            actions={
+              q.data.sections.length ? (
+                <label className="flex flex-col gap-1 text-sm">
+                  <span className="text-muted">Section</span>
+                  <Select
+                    value={q.data.section?.id ?? ''}
+                    onChange={(e) =>
+                      void navigate({
+                        to: HERE,
+                        params: { resultId: resultId! } as never,
+                        search: { section: e.target.value } as never,
+                        replace: true,
+                      })
+                    }
+                    className="h-9 min-w-48"
+                  >
+                    {q.data.sections.map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {s.classLabel} {s.sectionName}
+                      </option>
+                    ))}
+                  </Select>
+                </label>
+              ) : null
+            }
+          >
+            {q.data.result.parts.map(partText).join(' + ')}
+          </PageHeader>
           {!d?.section ? (
             <EmptyState icon={<Trophy />} title="No sections to show">
               {q.data.sections.length === 0 && q.data.result.parts.length
@@ -175,7 +175,7 @@ function Sheet({ sheet }: { sheet: ResultSheet }) {
       {!rows.length ? (
         <EmptyState icon={<Trophy />} title="No students in this section" />
       ) : (
-        <TableScroll className="rounded-[10px] border border-border">
+        <TableScroll className="rounded-[var(--radius-card)] border border-border bg-surface-1 shadow-card">
           <table className="w-full min-w-max text-sm">
             <caption className="sr-only">
               {sheet.result.name}: {sheet.section!.classLabel} {sheet.section!.sectionName}

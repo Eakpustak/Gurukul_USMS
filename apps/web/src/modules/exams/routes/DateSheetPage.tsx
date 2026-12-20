@@ -1,15 +1,5 @@
 import { Link, useParams } from '@tanstack/react-router';
-import {
-  ArrowLeft,
-  ClipboardList,
-  Megaphone,
-  PenLine,
-  Plus,
-  Save,
-  Split,
-  Ticket,
-  X,
-} from 'lucide-react';
+import { ClipboardList, Megaphone, PenLine, Plus, Save, Split, Ticket, X } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import {
   EXAMS_PERMISSIONS,
@@ -38,8 +28,10 @@ import {
   Select,
   FormActions,
   TableScroll,
+  PageHeader,
 } from '@usms/ui';
 import { ApiError } from '../../../lib/api';
+import { BackLink } from '../../../lib/BackLink';
 import { useCan } from '../../../lib/bootstrap';
 import { openPdf } from '../../../lib/documents';
 import { ticketsUrl, useExam, usePublishDateSheet, useSavePapers } from '../api';
@@ -94,17 +86,18 @@ export default function DateSheetPage() {
   const canTickets = useCan(EXAMS_PERMISSIONS.hallTicketPrint);
   const [classId, setClassId] = useState<string | null>(null);
   const d = q.data;
-  const cls = d?.classes.find((c) => c.id === classId) ?? d?.classes[0];
+  // Opens on the first class that has papers, and stays there if they are taken off later.
+  const cls =
+    d?.classes.find((c) => c.id === classId) ??
+    d?.classes.find((c) => c.papers.length) ??
+    d?.classes[0];
+  if (cls && classId === null) setClassId(cls.id);
+
+  const back = <BackLink to={LIST}>Exams</BackLink>;
 
   return (
     <div className="flex flex-col gap-5">
-      <div>
-        <Button asChild variant="ghost" size="sm">
-          <Link to={LIST}>
-            <ArrowLeft /> Exams
-          </Link>
-        </Button>
-      </div>
+      {q.data ? null : back}
       {q.isPending ? (
         <div className="flex flex-col gap-3" aria-busy="true">
           <Skeleton className="h-10 w-72" />
@@ -118,58 +111,60 @@ export default function DateSheetPage() {
         />
       ) : !d ? null : (
         <>
-          <header className="flex flex-wrap items-end justify-between gap-3">
-            <div className="flex flex-col gap-1">
-              <h1 className="flex flex-wrap items-center gap-2 text-[2rem] font-semibold">
+          <PageHeader
+            back={back}
+            title={
+              <span className="flex flex-wrap items-center gap-2">
                 {d.exam.name} <Badge tone="brand">{EXAM_KIND_LABEL[d.exam.kind]}</Badge>
                 {d.exam.papers && !d.exam.publishedAt ? (
                   <Badge tone="outline">Not published</Badge>
                 ) : null}
-              </h1>
-              <p className="text-muted">
-                {examDays(d.exam)} · {d.year.label}
-              </p>
-            </div>
-            <div className="flex flex-wrap items-end gap-3">
-              {d.canManage && d.exam.papers && !d.exam.publishedAt ? (
-                <PublishSheet id={d.exam.id} name={d.exam.name} />
-              ) : null}
-              {canEnterMarks && d.exam.papers ? (
-                <Button asChild variant="outline">
-                  <Link to={MARKS} params={{ id: d.exam.id } as never}>
-                    <PenLine /> Enter marks
-                  </Link>
-                </Button>
-              ) : null}
-              {d.classes.length ? (
-                <label className="flex flex-col gap-1 text-sm">
-                  <span className="text-muted">Class</span>
-                  <Select
-                    value={cls?.id ?? ''}
-                    onChange={(e) => setClassId(e.target.value)}
-                    className="h-9 min-w-48"
-                  >
-                    {d.classes.map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {c.label}
-                        {c.papers.length
-                          ? ` · ${c.papers.length} ${c.papers.length === 1 ? 'paper' : 'papers'}`
-                          : ''}
-                      </option>
-                    ))}
-                  </Select>
-                </label>
-              ) : null}
-              {canTickets && cls?.papers.length && cls.sections.length ? (
-                <HallTickets
-                  key={cls.id}
-                  examId={d.exam.id}
-                  sections={cls.sections}
-                  classLabel={cls.label}
-                />
-              ) : null}
-            </div>
-          </header>
+              </span>
+            }
+            actions={
+              <div className="flex flex-wrap items-end gap-3">
+                {d.canManage && d.exam.papers && !d.exam.publishedAt ? (
+                  <PublishSheet id={d.exam.id} name={d.exam.name} />
+                ) : null}
+                {canEnterMarks && d.exam.papers ? (
+                  <Button asChild variant="outline">
+                    <Link to={MARKS} params={{ id: d.exam.id } as never}>
+                      <PenLine /> Enter marks
+                    </Link>
+                  </Button>
+                ) : null}
+                {d.classes.length ? (
+                  <label className="flex flex-col gap-1 text-sm">
+                    <span className="text-muted">Class</span>
+                    <Select
+                      value={cls?.id ?? ''}
+                      onChange={(e) => setClassId(e.target.value)}
+                      className="h-9 min-w-48"
+                    >
+                      {d.classes.map((c) => (
+                        <option key={c.id} value={c.id}>
+                          {c.label}
+                          {c.papers.length
+                            ? ` · ${c.papers.length} ${c.papers.length === 1 ? 'paper' : 'papers'}`
+                            : ''}
+                        </option>
+                      ))}
+                    </Select>
+                  </label>
+                ) : null}
+                {canTickets && cls?.papers.length && cls.sections.length ? (
+                  <HallTickets
+                    key={cls.id}
+                    examId={d.exam.id}
+                    sections={cls.sections}
+                    classLabel={cls.label}
+                  />
+                ) : null}
+              </div>
+            }
+          >
+            {examDays(d.exam)} · {d.year.label}
+          </PageHeader>
           {!cls ? (
             <EmptyState icon={<ClipboardList />} title={`No classes in ${d.year.label}`}>
               Add classes under Academics first.
@@ -385,7 +380,7 @@ function Sheet({
         </div>
       ) : null}
 
-      <TableScroll className="rounded-[10px] border border-border">
+      <TableScroll className="rounded-[var(--radius-card)] border border-border bg-surface-1 shadow-card">
         <table className="table-cards w-full min-w-[44rem] text-sm">
           <thead className="bg-surface-2 text-left text-muted">
             <tr>

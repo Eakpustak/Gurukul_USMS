@@ -1,5 +1,5 @@
-import { Link, useNavigate, useParams, useSearch } from '@tanstack/react-router';
-import { ArrowLeft, Check, ClipboardList, Lock, Save, Send, Undo2, Unlock } from 'lucide-react';
+import { useNavigate, useParams, useSearch } from '@tanstack/react-router';
+import { Check, ClipboardList, Lock, Save, Send, Undo2, Unlock } from 'lucide-react';
 import {
   useEffect,
   useMemo,
@@ -37,8 +37,10 @@ import {
   Select,
   FormActions,
   TableScroll,
+  PageHeader,
 } from '@usms/ui';
 import { ApiError } from '../../../lib/api';
+import { BackLink } from '../../../lib/BackLink';
 import { formatDate, formatIst } from '../../../lib/format';
 import { useMarkSheet, useMarkSheets, useSaveMarks, useSheetAction } from '../api';
 import { fieldErrors } from '../errors';
@@ -68,15 +70,15 @@ export default function MarksPage() {
   }
   const groups = [...byLabel];
 
+  const back = (
+    <BackLink to={DATE_SHEET} params={{ id: id! }}>
+      Date sheet
+    </BackLink>
+  );
+
   return (
     <div className="flex flex-col gap-5">
-      <div>
-        <Button asChild variant="ghost" size="sm">
-          <Link to={DATE_SHEET} params={{ id: id! } as never}>
-            <ArrowLeft /> Date sheet
-          </Link>
-        </Button>
-      </div>
+      {q.data ? null : back}
       {q.isPending ? (
         <div className="flex flex-col gap-3" aria-busy="true">
           <Skeleton className="h-10 w-72" />
@@ -90,40 +92,42 @@ export default function MarksPage() {
         />
       ) : (
         <>
-          <header className="flex flex-wrap items-end justify-between gap-3">
-            <div className="flex flex-col gap-1">
-              <h1 className="text-[2rem] font-semibold">Marks · {q.data.exam.name}</h1>
-              <p className="text-muted">{examDays(q.data.exam)}</p>
-            </div>
-            {chosen ? (
-              <label className="flex flex-col gap-1 text-sm">
-                <span className="text-muted">Mark sheet</span>
-                <Select
-                  value={sheetKey(chosen)}
-                  onChange={(e) =>
-                    void navigate({
-                      to: HERE,
-                      params: { id: id! } as never,
-                      search: { sheet: e.target.value } as never,
-                      replace: true,
-                    })
-                  }
-                  className="h-9 min-w-64"
-                >
-                  {groups.map(([label, list]) => (
-                    <optgroup key={label} label={label}>
-                      {list.map((s) => (
-                        <option key={sheetKey(s)} value={sheetKey(s)}>
-                          {label} · {s.subject.name} ({s.entered}/{s.students})
-                          {s.status !== 'draft' ? ` · ${SHEET_STATUS_LABEL[s.status]}` : ''}
-                        </option>
-                      ))}
-                    </optgroup>
-                  ))}
-                </Select>
-              </label>
-            ) : null}
-          </header>
+          <PageHeader
+            back={back}
+            title={<>Marks · {q.data.exam.name}</>}
+            actions={
+              chosen ? (
+                <label className="flex flex-col gap-1 text-sm">
+                  <span className="text-muted">Mark sheet</span>
+                  <Select
+                    value={sheetKey(chosen)}
+                    onChange={(e) =>
+                      void navigate({
+                        to: HERE,
+                        params: { id: id! } as never,
+                        search: { sheet: e.target.value } as never,
+                        replace: true,
+                      })
+                    }
+                    className="h-9 min-w-64"
+                  >
+                    {groups.map(([label, list]) => (
+                      <optgroup key={label} label={label}>
+                        {list.map((s) => (
+                          <option key={sheetKey(s)} value={sheetKey(s)}>
+                            {label} · {s.subject.name} ({s.entered}/{s.students})
+                            {s.status !== 'draft' ? ` · ${SHEET_STATUS_LABEL[s.status]}` : ''}
+                          </option>
+                        ))}
+                      </optgroup>
+                    ))}
+                  </Select>
+                </label>
+              ) : null
+            }
+          >
+            {examDays(q.data.exam)}
+          </PageHeader>
           {!chosen ? (
             <EmptyState icon={<ClipboardList />} title="No mark sheets for you in this exam">
               You can enter marks for the subjects and sections you teach once they&apos;re on the
@@ -337,7 +341,7 @@ function Grid({ sheet }: { sheet: MarkSheet }) {
           Students enrolled in {sheet.sheet.classLabel} {sheet.sheet.sectionName} show up here.
         </EmptyState>
       ) : (
-        <TableScroll className="rounded-[10px] border border-border">
+        <TableScroll className="rounded-[var(--radius-card)] border border-border bg-surface-1 shadow-card">
           {/* One marks column fits a phone; a split paper slides under the student's name. */}
           <table className={cn('w-full text-sm', split ? 'min-w-[28rem]' : 'sm:min-w-[28rem]')}>
             <thead className="bg-surface-2 text-left text-muted">

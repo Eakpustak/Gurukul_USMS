@@ -1,5 +1,4 @@
-import { Link } from '@tanstack/react-router';
-import { ArrowLeft, Gauge, Pencil, Plus, Star, Trash2, X } from 'lucide-react';
+import { Gauge, Pencil, Plus, Star, Trash2, X } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import {
   GRADE_PRESETS,
@@ -24,15 +23,22 @@ import {
   inputClass,
   toast,
   FormActions,
+  PageHeader,
 } from '@usms/ui';
 import { ApiError } from '../../../lib/api';
-import { useDeleteScale, useGrading, useSaveGradingRules, useSaveScale } from '../api';
+import {
+  useDeleteScale,
+  useGrading,
+  useSaveGradingRules,
+  useSaveScale,
+  useExamSettings,
+  useSaveExamSettings,
+} from '../api';
 import { fieldErrors } from '../errors';
+import { ExamsTabs } from '../ExamsTabs';
 import CoschAreasCard from '../CoschAreasCard';
 import HallTicketSettingsCard from '../HallTicketSettingsCard';
 import ReportCardSettingsCard from '../ReportCardSettingsCard';
-
-const LIST: string = '/exams';
 
 /**
  * Grading (exams slice 4, rules in exams.md §13 (5)–(6)): grade scales and the pass rule; what the
@@ -45,26 +51,19 @@ export default function GradingPage() {
 
   return (
     <div className="flex flex-col gap-5">
-      <div>
-        <Button asChild variant="ghost" size="sm">
-          <Link to={LIST}>
-            <ArrowLeft /> Exams
-          </Link>
-        </Button>
-      </div>
-      <header className="flex flex-wrap items-end justify-between gap-3">
-        <div className="flex max-w-2xl flex-col gap-1">
-          <h1 className="text-[2rem] font-semibold">Grading</h1>
-          <p className="text-muted">
-            How marks turn into grades, and what a student needs to pass. Results use these rules.
-          </p>
-        </div>
-        {d?.canManage && d.scales.length ? (
-          <Button variant="primary" onClick={() => setEditing({})}>
-            <Plus /> Add scale
-          </Button>
-        ) : null}
-      </header>
+      <PageHeader
+        title="Grading"
+        actions={
+          d?.canManage && d.scales.length ? (
+            <Button variant="primary" onClick={() => setEditing({})}>
+              <Plus /> Add scale
+            </Button>
+          ) : null
+        }
+      >
+        How marks turn into grades, and what a student needs to pass. Results use these rules.
+      </PageHeader>
+      <ExamsTabs />
 
       {q.isPending ? (
         <div className="flex flex-col gap-3" aria-busy="true">
@@ -80,6 +79,7 @@ export default function GradingPage() {
       ) : (
         <>
           <Rules key={JSON.stringify(q.data.rules)} grading={q.data} />
+          {q.data.canManage ? <HalfMarks /> : null}
           <ReportCardSettingsCard />
           <CoschAreasCard classNames={q.data.classNames} />
           <HallTicketSettingsCard />
@@ -126,6 +126,40 @@ export default function GradingPage() {
         />
       ) : null}
     </div>
+  );
+}
+
+/** Marks like 32.5 on every mark sheet: allowed or not. */
+function HalfMarks() {
+  const q = useExamSettings();
+  const save = useSaveExamSettings();
+  if (!q.data) return null;
+  return (
+    <Card className="flex items-center justify-between gap-4 p-4">
+      <div className="flex flex-col gap-1">
+        <h2 id="half-marks" className="font-semibold">
+          Half marks
+        </h2>
+        <p id="half-marks-hint" className="text-sm text-muted">
+          Allow marks like 32.5 on every mark sheet.
+        </p>
+      </div>
+      <Switch
+        checked={q.data.halfMarks}
+        disabled={save.isPending}
+        onCheckedChange={(halfMarks) =>
+          save.mutate(
+            { halfMarks },
+            {
+              onSuccess: () => toast.success(halfMarks ? 'Half marks allowed' : 'Whole marks only'),
+              onError: (err) => toast.error(err.message),
+            },
+          )
+        }
+        aria-labelledby="half-marks"
+        aria-describedby="half-marks-hint"
+      />
+    </Card>
   );
 }
 

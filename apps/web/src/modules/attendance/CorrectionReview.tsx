@@ -1,5 +1,5 @@
 import { Link } from '@tanstack/react-router';
-import { ArrowLeft, ArrowRight, FilePenLine, TriangleAlert } from 'lucide-react';
+import { ArrowRight, FilePenLine, TriangleAlert } from 'lucide-react';
 import { useState } from 'react';
 import {
   ATTENDANCE_STATUS_LABEL,
@@ -19,9 +19,11 @@ import {
   cn,
   toast,
   Segmented,
+  PageHeader,
 } from '@usms/ui';
 import { formatDate, timeAgo } from '../../lib/format';
 import { useCorrections, useSettleCorrection } from './api';
+import { AttendanceTabs } from './AttendanceTabs';
 import { STATUS_TONE } from './tone';
 
 const TABS: Array<{ status: CorrectionStatus; label: string }> = [
@@ -51,19 +53,11 @@ export default function CorrectionReview() {
 
   return (
     <div className="flex flex-col gap-5">
-      <Link
-        to={'/attendance' as string}
-        className="inline-flex min-h-11 items-center gap-1.5 self-start text-sm text-muted hover:text-text touch:min-h-11"
-      >
-        <ArrowLeft className="size-4" aria-hidden /> Attendance
-      </Link>
-      <header className="flex flex-col gap-1">
-        <h1 className="text-[2rem] font-semibold">Attendance corrections</h1>
-        <p className="text-sm text-muted">
-          Teachers ask to fix a past day; approving changes the register and is recorded in the
-          audit log.
-        </p>
-      </header>
+      <PageHeader title="Corrections">
+        Teachers ask to fix a past day; approving changes the register and is recorded in the audit
+        log.
+      </PageHeader>
+      <AttendanceTabs />
 
       <Segmented
         label="Status"
