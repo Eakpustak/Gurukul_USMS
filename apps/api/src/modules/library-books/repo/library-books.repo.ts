@@ -40,6 +40,10 @@ export const libraryBooksRepo = {
   title(db: Q, id: string) {
     return db.libraryBookTitle.findUnique({ where: { id } });
   },
+  /** The book with this ISBN in either of its lengths. */
+  byAnyIsbn(db: Q, isbn: string) {
+    return db.libraryBookTitle.findFirst({ where: { isbn: { in: isbnForms(isbn) } } });
+  },
   byIsbn(db: Q, isbn: string) {
     return db.libraryBookTitle.findFirst({ where: { isbn } });
   },

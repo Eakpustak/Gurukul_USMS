@@ -8,9 +8,14 @@ const m = vi.hoisted(() => ({
   lookup: undefined as undefined | object[],
   asked: [] as unknown[],
   logo: null as string | null,
+  seen: '',
+  add: vi.fn(),
+  info: vi.fn(),
 }));
 vi.mock('./api', () => ({
   isbnCopies: m.isbn,
+  bookInfo: m.info,
+  useAddBook: () => ({ mutate: m.add }),
   useBorrower: () => ({
     data: { kind: 'student', name: 'Ira', detail: 'Class 2 A', limit: 2, days: 14, loans: [] },
   }),
@@ -25,6 +30,13 @@ vi.mock('./api', () => ({
     giveBack: {},
   }),
 }));
+vi.mock('./CameraDialog', () => ({
+  default: ({ onCode }: { onCode: (c: string) => void }) => (
+    <button type="button" onClick={() => onCode(m.seen)}>
+      Camera sees it
+    </button>
+  ),
+}));
 vi.mock('../../lib/documents', () => ({ barcodeCamera: () => m.camera, printPage: () => {} }));
 vi.mock('../../lib/bootstrap', () => ({ useCan: () => true, useBootstrap: () => ({}) }));
 vi.mock('@tanstack/react-query', async (real) => ({
@@ -37,10 +49,20 @@ vi.mock('@tanstack/react-router', () => ({
   Link: ({ children }: { children: React.ReactNode }) => <a href="/">{children}</a>,
 }));
 import { Letterhead } from '../../lib/SchoolLogo';
+import { AddBookDialog } from './BookDialogs';
 import DeskPage from './routes/DeskPage';
 import { sheetsOf } from './routes/LabelsPage';
 
 const ISBN = '9789390166268';
+const unknownBook = {
+  status: 'not_found',
+  title: null,
+  authors: null,
+  publisher: null,
+  year: null,
+  cover: null,
+  existing: null,
+};
 const copy = (accessionNo: number, borrower?: string) => ({
   copy: { id: `c${accessionNo}`, accessionNo, status: borrower ? 'issued' : 'available' },
   book: { id: 'b', title: 'The Psychology of Money' },
@@ -68,6 +90,7 @@ beforeEach(() => {
   m.lookup = undefined;
   m.asked = [];
   m.logo = null;
+  m.info.mockResolvedValue(unknownBook);
 });
 afterEach(cleanup);
 
@@ -115,6 +138,68 @@ describe('the issue desk', () => {
     fireEvent.click(screen.getAllByRole('button', { name: 'Scan with the camera' })[0]!);
     await waitFor(() => expect(issued()).toEqual([1042]));
   });
+});
+
+const cameraSees = async (code: string) => {
+  m.seen = code;
+  fireEvent.click(screen.getAllByRole('button', { name: 'Scan with the camera' })[0]!);
+  fireEvent.click(await screen.findByText('Camera sees it'));
+};
+
+it('in a browser the desk scans with the computer’s camera', async () => {
+  render(<DeskPage />);
+  await cameraSees('1042');
+  await waitFor(() => expect(issued()).toEqual([1042]));
+});
+
+it('adding a book: Scan fills the ISBN and saves nothing yet', async () => {
+  render(<AddBookDialog nextAccessionNo={1} onClose={() => {}} onAdded={() => {}} />);
+  const box = screen.getByLabelText<HTMLInputElement>('ISBN');
+  await cameraSees('1042');
+  expect(box.value).toBe('');
+  await cameraSees(ISBN);
+  expect(box.value).toBe(ISBN);
+  expect(m.add).not.toHaveBeenCalled();
+});
+
+const addDialog = () =>
+  render(<AddBookDialog nextAccessionNo={1} onClose={() => {}} onAdded={() => {}} />);
+const value = (label: string) => screen.getByLabelText<HTMLInputElement>(label).value;
+
+it('the ISBN fills empty boxes and the cover, never what was typed', async () => {
+  m.info.mockResolvedValue({
+    ...unknownBook,
+    status: 'found',
+    title: 'The Psychology Of Money',
+    authors: 'Morgan Housel',
+    year: 2020,
+    cover: { fileName: 'c.jpg', mime: 'image/jpeg', file: 'QUJD' },
+  });
+  addDialog();
+  fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'My title' } });
+  fireEvent.change(screen.getByLabelText('ISBN'), { target: { value: ISBN } });
+  await waitFor(() => expect(value('Author(s)')).toBe('Morgan Housel'));
+  expect(value('Title')).toBe('My title');
+  expect(value('Year')).toBe('2020');
+  fireEvent.click(screen.getByRole('button', { name: 'Add book' }));
+  expect(m.add.mock.calls[0]![0]).toMatchObject({
+    title: 'My title',
+    isbn: ISBN,
+    cover: { fileName: 'c.jpg', file: 'QUJD' },
+  });
+});
+
+it('a book the school has already is pointed to, not filled in', async () => {
+  m.info.mockResolvedValue({
+    ...unknownBook,
+    status: 'found',
+    title: 'X',
+    existing: { id: 'b1', title: 'Our copy' },
+  });
+  addDialog();
+  fireEvent.change(screen.getByLabelText('ISBN'), { target: { value: ISBN } });
+  expect(await screen.findByText('Our copy')).toBeTruthy();
+  expect(value('Title')).toBe('');
 });
 
 it('label sheets start at the first unused sticker', () => {

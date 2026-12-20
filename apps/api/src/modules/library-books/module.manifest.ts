@@ -8,7 +8,7 @@ export default defineModule<PlatformContext>({
   name: 'Library books',
   description:
     'The school’s physical library: a catalogue of books and copies with accession numbers, and the issue desk for students and staff, kept by the Librarian.',
-  version: '0.6.0',
+  version: '0.7.0',
   group: 'campus',
   icon: 'book-copy',
   defaultEnabled: false,

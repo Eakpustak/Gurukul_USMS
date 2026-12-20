@@ -13,25 +13,27 @@
 
 /// A book in the catalogue (library-books.md §5). Copies are the physical books.
 model LibraryBookTitle {
-  id         String            @id @default(uuid(7)) @db.Uuid
-  schoolId   String            @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
-  school     School            @relation(fields: [schoolId], references: [id], onDelete: Restrict)
-  title      String
-  authors    String?
-  publisher  String?
-  edition    String?
-  year       Int?
+  id          String            @id @default(uuid(7)) @db.Uuid
+  schoolId    String            @default(dbgenerated("app_school_id()")) @map("school_id") @db.Uuid
+  school      School            @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  title       String
+  authors     String?
+  publisher   String?
+  edition     String?
+  year        Int?
   /// Normalised ISBN-10 / ISBN-13, unique per school when set.
-  isbn       String?
-  language   String?
-  subject    String?
-  callNumber String?           @map("call_number")
-  notes      String?
-  createdBy  String?           @map("created_by") @db.Uuid
-  updatedBy  String?           @map("updated_by") @db.Uuid
-  createdAt  DateTime          @default(now()) @map("created_at") @db.Timestamptz
-  updatedAt  DateTime          @updatedAt @map("updated_at") @db.Timestamptz
-  copies     LibraryBookCopy[]
+  isbn        String?
+  language    String?
+  subject     String?
+  callNumber  String?           @map("call_number")
+  notes       String?
+  /// The cover, a core.files image.
+  coverFileId String?           @map("cover_file_id") @db.Uuid
+  createdBy   String?           @map("created_by") @db.Uuid
+  updatedBy   String?           @map("updated_by") @db.Uuid
+  createdAt   DateTime          @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt   DateTime          @updatedAt @map("updated_at") @db.Timestamptz
+  copies      LibraryBookCopy[]
 
   @@unique([schoolId, isbn])
   @@index([schoolId, title])

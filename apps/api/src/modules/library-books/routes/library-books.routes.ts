@@ -3,6 +3,7 @@ import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import {
   LIBRARY_BOOKS_PERMISSIONS as P,
+  LibraryBookInfoSchema,
   LibraryCopiesInputSchema,
   LibraryCopyUpdateSchema,
   LibraryLabelsQuerySchema,
@@ -13,6 +14,7 @@ import {
   LibraryTitleInputSchema,
   LibraryTitlesQuerySchema,
   LibraryTitlesSchema,
+  PhotoUploadSchema,
 } from '@usms/shared';
 import type { PlatformContext } from '../../../platform/context.js';
 import { auditMeta } from '../../../platform/http/meta.js';
@@ -87,6 +89,51 @@ export async function libraryBooksRoutes(app: FastifyInstance, ctx: PlatformCont
       },
     },
     (req) => svc.update(req.principal!, req.params.id, req.body, auditMeta(req)),
+  );
+
+  r.get(
+    '/book-info/:isbn',
+    {
+      ...guard(P.catalogManage),
+      schema: {
+        tags,
+        summary: 'Look up an ISBN in a public catalogue (title, author, cover); saves nothing',
+        params: z.object({ isbn: z.string().min(10).max(20) }),
+        response: { 200: LibraryBookInfoSchema },
+      },
+    },
+    (req) => svc.info(req.params.isbn),
+  );
+
+  r.put(
+    '/titles/:id/cover',
+    {
+      ...guard(P.catalogManage),
+      // Base64 of 2 MB, and a little for the rest of the body.
+      bodyLimit: Math.ceil(2 * 1024 * 1024 * 1.4) + 16 * 1024,
+      schema: {
+        tags,
+        summary: 'Set or replace a book’s cover (JPG/PNG/WebP ≤ 2 MB)',
+        params: id,
+        body: PhotoUploadSchema,
+        response: { 200: LibraryTitleDetailSchema },
+      },
+    },
+    (req) => svc.setCover(req.principal!, req.params.id, req.body, auditMeta(req)),
+  );
+
+  r.delete(
+    '/titles/:id/cover',
+    {
+      ...guard(P.catalogManage),
+      schema: {
+        tags,
+        summary: 'Remove a book’s cover',
+        params: id,
+        response: { 200: LibraryTitleDetailSchema },
+      },
+    },
+    (req) => svc.removeCover(req.principal!, req.params.id, auditMeta(req)),
   );
 
   r.post(

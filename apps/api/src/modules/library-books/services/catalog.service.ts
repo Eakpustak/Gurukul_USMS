@@ -10,6 +10,9 @@ import {
   type LibraryTitleDetail,
   type LibraryTitleInputSchema,
   type LibraryTitles,
+  type LibraryBookInfo,
+  type PhotoUploadSchema,
+  normaliseIsbn,
   todayIst,
 } from '@usms/shared';
 import type { z } from 'zod';
@@ -21,6 +24,7 @@ import type {
 } from '../../../platform/context.js';
 import { AppError, errors } from '../../../platform/errors/index.js';
 import { libraryBooksRepo as repo } from '../repo/library-books.repo.js';
+import { findBookInfo } from './book-info.js';
 import { loansService } from './loans.service.js';
 import { copyView } from './views.js';
 
@@ -30,7 +34,11 @@ type CopiesIn = z.output<typeof LibraryCopiesInputSchema>;
 
 const day = (s: string | null | undefined) => (s ? new Date(`${s}T00:00:00Z`) : null);
 
-const titleView = (t: TitleRow, c?: { copies: number; available: number }): LibraryTitle => ({
+const titleView = (
+  ctx: PlatformContext,
+  t: TitleRow,
+  c?: { copies: number; available: number },
+): LibraryTitle => ({
   id: t.id,
   title: t.title,
   authors: t.authors,
@@ -42,6 +50,7 @@ const titleView = (t: TitleRow, c?: { copies: number; available: number }): Libr
   subject: t.subject,
   callNumber: t.callNumber,
   notes: t.notes,
+  coverUrl: t.coverFileId ? ctx.files.link(t.coverFileId) : null,
   copies: c?.copies ?? 0,
   available: c?.available ?? 0,
 });
@@ -127,7 +136,7 @@ export function catalogService(ctx: PlatformContext) {
         repo.nextAccessionNo(ctx.db),
       ]);
       return {
-        data: rows.map((r) => titleView(r, counts.get(r.id))),
+        data: rows.map((r) => titleView(ctx, r, counts.get(r.id))),
         total,
         page: q.page,
         pageSize: q.pageSize,
@@ -147,7 +156,7 @@ export function catalogService(ctx: PlatformContext) {
         ? await loans.openLoans(copies.filter((c) => c.status === 'issued').map((c) => c.id))
         : new Map();
       return {
-        ...titleView(t, {
+        ...titleView(ctx, t, {
           copies: live.length,
           available: live.filter((c) => c.status === 'available').length,
         }),
@@ -207,6 +216,63 @@ export function catalogService(ctx: PlatformContext) {
             if (isbnTaken(e)) throw errors.conflict('This ISBN is already in the catalogue.');
             throw e;
           });
+      return svc.get(who, id);
+    },
+
+    /** Details and cover for an ISBN from a public catalogue; nothing is saved (§13 (23)). */
+    async info(raw: string): Promise<LibraryBookInfo> {
+      const isbn = normaliseIsbn(raw);
+      if (!isbn) throw new AppError('VALIDATION_ERROR', 400, 'Not a valid ISBN (check the digits)');
+      const mine = await repo.byAnyIsbn(ctx.db, isbn);
+      return {
+        ...(await findBookInfo(isbn)),
+        existing: mine ? { id: mine.id, title: mine.title } : null,
+      };
+    },
+
+    async setCover(
+      who: Principal,
+      id: string,
+      b: z.output<typeof PhotoUploadSchema>,
+      meta: AuditRequestMeta,
+    ) {
+      const t = await repo.title(ctx.db, id);
+      if (!t) throw errors.notFound('Book');
+      await ctx.db.$transaction(async (tx) => {
+        const file = await ctx.files.store(tx, {
+          data: Buffer.from(b.file, 'base64'),
+          fileName: b.fileName,
+          kind: 'image',
+          ownerType: 'lbk_title',
+          ownerId: id,
+          actorId: meta.actorId,
+        });
+        if (t.coverFileId) await ctx.files.remove(tx, t.coverFileId);
+        await repo.updateTitle(tx, id, { coverFileId: file.id, updatedBy: meta.actorId });
+        await ctx.audit.record(tx, meta, {
+          action: 'library-books.cover.set',
+          entity: 'lbk_title',
+          entityId: id,
+          after: { fileId: file.id, size: file.size },
+        });
+      });
+      return svc.get(who, id);
+    },
+
+    async removeCover(who: Principal, id: string, meta: AuditRequestMeta) {
+      const t = await repo.title(ctx.db, id);
+      if (!t) throw errors.notFound('Book');
+      const fileId = t.coverFileId;
+      if (fileId)
+        await ctx.db.$transaction(async (tx) => {
+          await ctx.files.remove(tx, fileId);
+          await repo.updateTitle(tx, id, { coverFileId: null, updatedBy: meta.actorId });
+          await ctx.audit.record(tx, meta, {
+            action: 'library-books.cover.remove',
+            entity: 'lbk_title',
+            entityId: id,
+          });
+        });
       return svc.get(who, id);
     },
 
