@@ -1,4 +1,3 @@
-import { Link } from '@tanstack/react-router';
 import { BadgePercent, Check, Plus, Search, X } from 'lucide-react';
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import {
@@ -35,6 +34,7 @@ import {
   Select,
   FormActions,
   Segmented,
+  PageHeader,
 } from '@usms/ui';
 import { ApiError } from '../../../lib/api';
 import { useAuth } from '../../../lib/auth';
@@ -48,11 +48,9 @@ import {
   useStudentFees,
   useStudentSearch,
 } from '../api';
+import { FeeSetupTabs } from '../FeesTabs';
 
 // Module routes are registered at runtime, so they aren't in the router's typed path union.
-const STRUCTURE_PAGE: string = '/fees/structure';
-const INSTALLMENTS_PAGE: string = '/fees/installments';
-const ADJUSTMENTS_PAGE: string = '/fees/adjustments';
 
 const STATUS_LABEL: Record<ConcessionStatus, string> = {
   pending: 'Waiting',
@@ -99,48 +97,40 @@ export default function ConcessionsPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div className="flex max-w-2xl flex-col gap-1">
-          <h1 className="text-[2rem] font-semibold">Concessions</h1>
-          <p className="text-muted">
-            Sibling, staff ward, RTE, merit and other concessions: a % or a ₹ amount off each charge
-            of the heads chosen, for one academic year.
-          </p>
-        </div>
-        <div className="flex flex-wrap items-end gap-3">
-          {l && l.years.length > 1 ? (
-            <label className="flex flex-col gap-1 text-sm">
-              <span className="text-muted">Academic year</span>
-              <Select
-                value={l.year?.id ?? ''}
-                onChange={(e) => setYearId(e.target.value)}
-                className="h-9 min-w-36"
-              >
-                {l.years.map((y) => (
-                  <option key={y.id} value={y.id}>
-                    {y.label}
-                    {y.isCurrent ? ' (current)' : ''}
-                  </option>
-                ))}
-              </Select>
-            </label>
-          ) : null}
-          <Button asChild variant="outline" size="sm">
-            <Link to={STRUCTURE_PAGE}>Fee structure</Link>
-          </Button>
-          <Button asChild variant="outline" size="sm">
-            <Link to={INSTALLMENTS_PAGE}>Installments</Link>
-          </Button>
-          <Button asChild variant="outline" size="sm">
-            <Link to={ADJUSTMENTS_PAGE}>Charges &amp; reductions</Link>
-          </Button>
-          {l?.canWrite && l.year ? (
-            <Button variant="primary" size="sm" onClick={() => setAdding(true)}>
-              <Plus /> Add concession
-            </Button>
-          ) : null}
-        </div>
-      </header>
+      <PageHeader
+        title="Concessions"
+        actions={
+          <div className="flex flex-wrap items-end gap-3">
+            {l && l.years.length > 1 ? (
+              <label className="flex flex-col gap-1 text-sm">
+                <span className="text-muted">Academic year</span>
+                <Select
+                  value={l.year?.id ?? ''}
+                  onChange={(e) => setYearId(e.target.value)}
+                  className="h-9 min-w-36"
+                >
+                  {l.years.map((y) => (
+                    <option key={y.id} value={y.id}>
+                      {y.label}
+                      {y.isCurrent ? ' (current)' : ''}
+                    </option>
+                  ))}
+                </Select>
+              </label>
+            ) : null}
+
+            {l?.canWrite && l.year ? (
+              <Button variant="primary" size="sm" onClick={() => setAdding(true)}>
+                <Plus /> Add concession
+              </Button>
+            ) : null}
+          </div>
+        }
+      >
+        Sibling, staff ward, RTE, merit and other concessions: a % or a ₹ amount off each charge of
+        the heads chosen, for one academic year.
+      </PageHeader>
+      <FeeSetupTabs />
 
       {q.isLoading ? (
         <div className="flex flex-col gap-3">

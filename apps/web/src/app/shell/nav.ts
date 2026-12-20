@@ -90,6 +90,22 @@ export const coreNav = (b: Bootstrap | undefined) =>
     n.to === '/' && isPortal(b?.user.roles) ? FAMILY_HOME : n,
   );
 
+/** The item a page belongs to: the longest address (its own or one of its `pages`) it starts with. */
+export function currentEntry(path: string, entries: NavEntry[]): NavEntry | undefined {
+  const fit = (e: NavEntry) =>
+    Math.max(
+      0,
+      ...[e.to, ...(e.pages ?? [])]
+        .filter((to) => path === to || path.startsWith(`${to}/`))
+        .map((to) => to.length),
+    );
+  return entries.filter(fit).sort((a, b) => fit(b) - fit(a))[0];
+}
+
+/** The router lights a link on its own address only; this does it for the item's other pages. */
+export const litWhen = (here: boolean) =>
+  here ? ({ 'data-status': 'active', 'aria-current': 'page' } as const) : {};
+
 export interface NavGroup {
   label: string;
   items: NavEntry[];

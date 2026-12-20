@@ -1,8 +1,7 @@
-import { Link, useNavigate, useSearch } from '@tanstack/react-router';
+import { useNavigate, useSearch } from '@tanstack/react-router';
 import { BellRing, Download, FileBarChart } from 'lucide-react';
 import { useState } from 'react';
 import {
-  FEES_PERMISSIONS,
   PAYMENT_MODE_LABEL,
   formatPaise,
   todayIst,
@@ -23,22 +22,21 @@ import {
   Select,
   Segmented,
   TableScroll,
+  PageHeader,
 } from '@usms/ui';
 import { ApiError } from '../../../lib/api';
-import { useCan } from '../../../lib/bootstrap';
 import { formatDate, formatIst } from '../../../lib/format';
 import { useCollectionReport, useDefaulters, useSendReminders } from '../api';
+import { CounterTabs } from '../FeesTabs';
 import ReminderScheduleCard from '../ReminderScheduleCard';
 import { downloadCsv, rupees } from '../csv';
 
 // Module routes are registered at runtime, so they aren't in the router's typed path union.
 const PAGE: string = '/fees/reports';
-const RECONCILE: string = '/fees/reconciliation';
 
 const firstOfMonth = (d: string) => `${d.slice(0, 7)}-01`;
 
 export default function ReportsPage() {
-  const canReconcile = useCan(FEES_PERMISSIONS.reconciliationRead);
   const search = useSearch({ strict: false }) as { tab?: string };
   const navigate = useNavigate();
   const tab = search.tab === 'defaulters' ? 'defaulters' : 'collection';
@@ -51,20 +49,11 @@ export default function ReportsPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <header className="flex flex-col gap-1">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h1 className="text-[2rem] font-semibold">Fee reports</h1>
-          {canReconcile ? (
-            <Button asChild variant="outline" size="sm">
-              <Link to={RECONCILE}>Bank reconciliation</Link>
-            </Button>
-          ) : null}
-        </div>
-        <p className="max-w-2xl text-muted">
-          What was collected and who still owes. Cancelled receipts come off on the day they were
-          cancelled, so a past day never changes.
-        </p>
-      </header>
+      <PageHeader title="Fee reports">
+        What was collected and who still owes. Cancelled receipts come off on the day they were
+        cancelled, so a past day never changes.
+      </PageHeader>
+      <CounterTabs />
       <Segmented
         label="Report"
         options={[
@@ -230,7 +219,9 @@ function BucketTable({
           <caption className="sr-only">{title}</caption>
           <thead>
             <tr className="border-b border-border text-xs text-muted">
-              <th className="h-9 px-4 font-medium">{title.replace('By ', '')}</th>
+              <th className="h-9 px-4 font-medium first-letter:uppercase">
+                {title.replace('By ', '')}
+              </th>
               {noCount ? null : <th className="h-9 px-4 text-right font-medium">Receipts</th>}
               <th className="h-9 px-4 text-right font-medium">Collected</th>
               {anyCancelled ? <th className="h-9 px-4 text-right font-medium">Cancelled</th> : null}

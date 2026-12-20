@@ -8,6 +8,7 @@ export default defineClientModule({
       label: 'Fees',
       icon: 'wallet',
       to: '/fees/structure',
+      pages: ['/fees'],
       permission: FEES_PERMISSIONS.structureRead,
       shortcut: 'g f',
     },
@@ -15,7 +16,18 @@ export default defineClientModule({
       label: 'Fee counter',
       icon: 'receipt',
       to: '/fees/collect',
-      permission: FEES_PERMISSIONS.paymentCollect,
+      pages: [
+        '/fees/cashbook',
+        '/fees/adjustments',
+        '/fees/refunds',
+        '/fees/online',
+        '/fees/reports',
+        '/fees/reconciliation',
+        '/fees/receipts',
+      ],
+      // Whoever may open the page, so the principal finds the day's pages too. Taking money
+      // still needs fees:payment:collect.
+      permission: FEES_PERMISSIONS.duesRead,
       shortcut: 'g p',
     },
   ],

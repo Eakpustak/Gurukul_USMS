@@ -29,6 +29,7 @@ import {
   toast,
   Select,
   TableScroll,
+  PageHeader,
 } from '@usms/ui';
 import { ApiError } from '../../../lib/api';
 import { useCan } from '../../../lib/bootstrap';
@@ -39,6 +40,7 @@ import {
   useOnlineSettings,
   useSaveOnlineSettings,
 } from '../api';
+import { CounterTabs } from '../FeesTabs';
 import { publicUrl } from '../../../lib/address';
 
 const RECEIPT: string = '/fees/receipts/$id';
@@ -51,13 +53,11 @@ export default function OnlinePaymentsPage() {
   const canManage = useCan(FEES_PERMISSIONS.gatewayManage);
   return (
     <div className="flex flex-col gap-6">
-      <header className="flex flex-col gap-1">
-        <h1 className="text-[2rem] font-semibold">Online payments</h1>
-        <p className="max-w-2xl text-muted">
-          Parents pay whole installments from the app through the school's payment gateway. Each
-          payment gets a receipt from the same series as the counter.
-        </p>
-      </header>
+      <PageHeader title="Online payments">
+        Parents pay whole installments from the app through the school's payment gateway. Each
+        payment gets a receipt from the same series as the counter.
+      </PageHeader>
+      <CounterTabs />
       {canManage ? <GatewayCard /> : null}
       <Attempts />
     </div>

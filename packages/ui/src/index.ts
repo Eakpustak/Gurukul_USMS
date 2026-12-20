@@ -32,3 +32,4 @@ export { CountUp } from './components/CountUp.js';
 export { PageHeader } from './components/PageHeader.js';
 export { Segmented, tabKeys, type SegmentedOption } from './components/Segmented.js';
 export { TableScroll } from './components/TableScroll.js';
+export { useShowMore } from './components/ShowMore.js';

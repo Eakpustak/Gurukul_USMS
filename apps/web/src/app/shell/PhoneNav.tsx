@@ -1,4 +1,4 @@
-import { Link } from '@tanstack/react-router';
+import { Link, useRouterState } from '@tanstack/react-router';
 import { ChevronRight, LayoutGrid, X } from 'lucide-react';
 import { Dialog as RDialog } from 'radix-ui';
 import { useState } from 'react';
@@ -6,7 +6,7 @@ import type { AuthUser } from '@usms/shared';
 import { Avatar, Button, cn } from '@usms/ui';
 import { t } from '../../lib/i18n';
 import { iconFor } from '../../lib/icons';
-import type { NavEntry, NavGroup } from './nav';
+import { currentEntry, litWhen, type NavEntry, type NavGroup } from './nav';
 import { roleLabel } from './roles';
 
 interface Props {
@@ -24,6 +24,11 @@ const TAB =
 export function PhoneNav({ bar, core, groups, user }: Props) {
   const [open, setOpen] = useState(false);
   const close = () => setOpen(false);
+  const path = useRouterState({ select: (s) => s.location.pathname });
+  const here = currentEntry(
+    path,
+    groups.flatMap((g) => g.items),
+  )?.to;
   return (
     <RDialog.Root open={open} onOpenChange={setOpen}>
       <nav
@@ -39,6 +44,7 @@ export function PhoneNav({ bar, core, groups, user }: Props) {
               to={p.to}
               hash={p.hash}
               activeOptions={{ exact, includeHash: exact }}
+              {...litWhen(p.to === here)}
               className={TAB}
             >
               <Icon className="size-5" strokeWidth={1.75} aria-hidden />
@@ -80,13 +86,13 @@ export function PhoneNav({ bar, core, groups, user }: Props) {
               </span>
               <ChevronRight className="size-4 shrink-0 text-muted" aria-hidden />
             </Link>
-            <Tiles items={core} onNavigate={close} />
+            <Tiles items={core} here={here} onNavigate={close} />
             {groups.map((g) => (
               <section key={g.label} className="flex flex-col gap-2">
                 <h2 className="px-1 font-sans text-sm font-medium tracking-normal text-muted">
                   {t(g.label)}
                 </h2>
-                <Tiles items={g.items} onNavigate={close} />
+                <Tiles items={g.items} here={here} onNavigate={close} />
               </section>
             ))}
           </div>
@@ -96,7 +102,15 @@ export function PhoneNav({ bar, core, groups, user }: Props) {
   );
 }
 
-function Tiles({ items, onNavigate }: { items: NavEntry[]; onNavigate: () => void }) {
+function Tiles({
+  items,
+  here,
+  onNavigate,
+}: {
+  items: NavEntry[];
+  here?: string;
+  onNavigate: () => void;
+}) {
   return (
     <ul className="grid grid-cols-3 gap-2 sm:grid-cols-5">
       {items.map((i) => {
@@ -107,6 +121,7 @@ function Tiles({ items, onNavigate }: { items: NavEntry[]; onNavigate: () => voi
               to={i.to}
               onClick={onNavigate}
               activeOptions={{ exact: i.to === '/' }}
+              {...litWhen(i.to === here)}
               className={cn(
                 'flex min-h-20 w-full min-w-0 flex-col items-center justify-center gap-1.5 rounded-[var(--radius-card)] border border-border bg-surface-1 px-1.5 py-2.5 text-center text-sm leading-tight',
                 'data-[status=active]:border-transparent data-[status=active]:bg-nav-active data-[status=active]:font-medium data-[status=active]:text-nav-active-text',

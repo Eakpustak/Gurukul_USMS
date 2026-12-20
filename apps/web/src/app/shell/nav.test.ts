@@ -1,9 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { SYSTEM_ROLES, type Bootstrap, type RoleKey } from '@usms/shared';
 import { clientModules } from '../../modules/_registry.gen';
-import { adminNav, bottomNav, cardNav, coreNav, moduleNav, navGroups } from './nav';
+import { adminNav, bottomNav, cardNav, coreNav, currentEntry, moduleNav, navGroups } from './nav';
 import { roleLabel } from './roles';
-import { currentEntry } from './Sidebar';
 import { defineClientModule } from '../module-kit';
 
 const boot = (enabled: boolean, permissions: string[]): Bootstrap => ({
@@ -122,6 +121,14 @@ describe('menu groups (UX-005)', () => {
     expect(currentEntry('/payroll/my', entries)?.to).toBe('/payroll/my');
     expect(currentEntry('/payroll/runs', entries)?.to).toBe('/payroll');
     expect(currentEntry('/library-books', entries)).toBeUndefined();
+  });
+
+  it('keeps an item lit on the other pages that belong to it', () => {
+    const fees = { label: 'Fees', icon: '', to: '/fees/structure', pages: ['/fees'] };
+    const desk = { label: 'Desk', icon: '', to: '/fees/collect', pages: ['/fees/receipts'] };
+    expect(currentEntry('/fees/year-end', [fees, desk])).toBe(fees);
+    expect(currentEntry('/fees/receipts/1', [fees, desk])).toBe(desk);
+    expect(currentEntry('/fees/receipts/1', [fees])).toBe(fees);
   });
 });
 

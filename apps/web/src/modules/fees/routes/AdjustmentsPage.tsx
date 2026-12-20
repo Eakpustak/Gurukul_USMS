@@ -1,4 +1,3 @@
-import { Link } from '@tanstack/react-router';
 import { Scale } from 'lucide-react';
 import { useEffect, useState, type FormEvent } from 'react';
 import {
@@ -25,6 +24,7 @@ import {
   Select,
   Segmented,
   TableScroll,
+  PageHeader,
 } from '@usms/ui';
 import { ApiError } from '../../../lib/api';
 import { useAuth } from '../../../lib/auth';
@@ -36,11 +36,8 @@ import {
   useDecideAdjustment,
   useStudentDues,
 } from '../api';
+import { CounterTabs } from '../FeesTabs';
 import StudentPicker, { type PickedStudent } from '../StudentPicker';
-
-const CONCESSIONS: string = '/fees/concessions';
-const COLLECT: string = '/fees/collect';
-const REFUNDS: string = '/fees/refunds';
 
 const TONE: Record<AdjustmentStatus, 'warning' | 'success' | 'danger' | 'outline'> = {
   pending: 'warning',
@@ -63,37 +60,28 @@ export default function AdjustmentsPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div className="flex max-w-2xl flex-col gap-1">
-          <h1 className="text-[2rem] font-semibold">Charges &amp; reductions</h1>
-          <p className="text-muted">
-            A one-off charge (lost ID card, trip) has its own due date and is never fined. A
-            reduction takes money off a raised due; if it was already paid, the extra becomes
-            advance credit for the next dues. The principal approves each one.
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Button asChild variant="outline" size="sm">
-            <Link to={CONCESSIONS}>Concessions</Link>
-          </Button>
-          <Button asChild variant="outline" size="sm">
-            <Link to={COLLECT}>Fee counter</Link>
-          </Button>
-          <Button asChild variant="outline" size="sm">
-            <Link to={REFUNDS}>Credit refunds</Link>
-          </Button>
-          {l?.canWrite ? (
-            <>
-              <Button size="sm" variant="outline" onClick={() => setAsking('reduce')}>
-                Reduce a due
-              </Button>
-              <Button size="sm" onClick={() => setAsking('charge')}>
-                Add a charge
-              </Button>
-            </>
-          ) : null}
-        </div>
-      </header>
+      <PageHeader
+        title="Charges & reductions"
+        actions={
+          <div className="flex flex-wrap gap-2">
+            {l?.canWrite ? (
+              <>
+                <Button size="sm" variant="outline" onClick={() => setAsking('reduce')}>
+                  Reduce a due
+                </Button>
+                <Button size="sm" variant="primary" onClick={() => setAsking('charge')}>
+                  Add a charge
+                </Button>
+              </>
+            ) : null}
+          </div>
+        }
+      >
+        A one-off charge (lost ID card, trip) has its own due date and is never fined. A reduction
+        takes money off a raised due; if it was already paid, the extra becomes advance credit for
+        the next dues. The principal approves each one.
+      </PageHeader>
+      <CounterTabs />
 
       <Segmented
         label="Show"

@@ -1,4 +1,4 @@
-import { Link, useNavigate, useSearch } from '@tanstack/react-router';
+import { useNavigate, useSearch } from '@tanstack/react-router';
 import { BookCheck, Lock } from 'lucide-react';
 import { useEffect, useState, type FormEvent } from 'react';
 import {
@@ -27,14 +27,15 @@ import {
   DateInput,
   FormActions,
   TableScroll,
+  PageHeader,
 } from '@usms/ui';
 import { ApiError } from '../../../lib/api';
 import { formatDate, formatIst } from '../../../lib/format';
 import { useApproveClose, useCashbook, useCashOut, useCloseDay, useReopenDay } from '../api';
+import { CounterTabs } from '../FeesTabs';
 
 // Module routes are registered at runtime, so they aren't in the router's typed path union.
 const PAGE: string = '/fees/cashbook';
-const COUNTER: string = '/fees/collect';
 
 const STATUS_TONE = { open: 'outline', closed: 'success', awaiting_approval: 'warning' } as const;
 
@@ -52,29 +53,26 @@ export default function CashbookPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div className="flex max-w-2xl flex-col gap-1">
-          <h1 className="text-[2rem] font-semibold">Cashbook</h1>
-          <p className="text-muted">
-            Each collector closes their own day: the cash they should have against what they count.
-            Cash left in the drawer carries to the next day.
-          </p>
-        </div>
-        <div className="flex flex-wrap items-end gap-3">
-          <label className="flex flex-col gap-1 text-sm">
-            <span className="text-muted">Day</span>
-            <DateInput
-              value={c?.day ?? ''}
-              max={c?.today}
-              onChange={(iso) => iso && go(iso)}
-              className="h-9"
-            />
-          </label>
-          <Button asChild variant="outline" size="sm">
-            <Link to={COUNTER}>Fee counter</Link>
-          </Button>
-        </div>
-      </header>
+      <PageHeader
+        title="Cashbook"
+        actions={
+          <div className="flex flex-wrap items-end gap-3">
+            <label className="flex flex-col gap-1 text-sm">
+              <span className="text-muted">Day</span>
+              <DateInput
+                value={c?.day ?? ''}
+                max={c?.today}
+                onChange={(iso) => iso && go(iso)}
+                className="h-9"
+              />
+            </label>
+          </div>
+        }
+      >
+        Each collector closes their own day: the cash they should have against what they count. Cash
+        left in the drawer carries to the next day.
+      </PageHeader>
+      <CounterTabs />
 
       {q.isLoading ? (
         <Skeleton className="h-64" />
