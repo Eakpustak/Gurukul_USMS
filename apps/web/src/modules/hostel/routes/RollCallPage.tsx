@@ -8,12 +8,12 @@ import {
   EmptyState,
   ErrorState,
   Field,
-  Input,
   Skeleton,
   cn,
-  inputClass,
   toast,
   PageHeader,
+  Select,
+  DateInput,
 } from '@usms/ui';
 import { useHostelActions, useHostelSetup, useRollCall } from '../api';
 import { HostelTabs } from './HostelTabs';
@@ -59,29 +59,18 @@ export default function RollCallPage() {
       <div className="flex flex-wrap gap-3">
         <Field label="Block">
           {(p) => (
-            <select
-              {...p}
-              className={inputClass}
-              value={blockId ?? ''}
-              onChange={(e) => go({ blockId: e.target.value })}
-            >
+            <Select {...p} value={blockId ?? ''} onChange={(e) => go({ blockId: e.target.value })}>
               {blocks.map((b) => (
                 <option key={b.id} value={b.id}>
                   {b.name}
                 </option>
               ))}
-            </select>
+            </Select>
           )}
         </Field>
         <Field label="Night of">
           {(p) => (
-            <Input
-              {...p}
-              type="date"
-              max={todayIst()}
-              value={date}
-              onChange={(e) => go({ date: e.target.value })}
-            />
+            <DateInput {...p} max={todayIst()} value={date} onChange={(iso) => go({ date: iso })} />
           )}
         </Field>
       </div>
@@ -131,7 +120,7 @@ export default function RollCallPage() {
                             setMarks({ ...marks, [b.studentId]: { mark: k, note: m?.note ?? '' } })
                           }
                           className={cn(
-                            'rounded-[var(--radius-input)] border border-border px-2 py-1 text-xs',
+                            'rounded-[var(--radius-input)] border border-border touch:min-h-11 touch:min-w-11 px-2 py-1 text-xs',
                             m?.mark === k &&
                               (k === 'absent'
                                 ? 'border-danger bg-danger/15 text-danger'

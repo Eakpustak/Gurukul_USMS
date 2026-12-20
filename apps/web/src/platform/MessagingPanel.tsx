@@ -7,7 +7,17 @@ import {
   type MessagingMode,
   type MessagingView,
 } from '@usms/shared';
-import { Badge, Button, Card, ErrorState, Field, Input, Skeleton, toast } from '@usms/ui';
+import {
+  Badge,
+  Button,
+  Card,
+  ErrorState,
+  Field,
+  Input,
+  Skeleton,
+  toast,
+  FormActions,
+} from '@usms/ui';
 import { ApiError } from '../lib/api';
 import { useMessaging, useMessagingActions } from './api';
 
@@ -238,14 +248,14 @@ function PlanForm({
           {error}
         </p>
       ) : null}
-      <div className="flex justify-end gap-2">
+      <FormActions>
         <Button type="button" variant="ghost" size="sm" onClick={onDone}>
           Cancel
         </Button>
         <Button type="submit" variant="primary" size="sm" loading={save.isPending}>
           Save plan
         </Button>
-      </div>
+      </FormActions>
     </form>
   );
 }
@@ -364,14 +374,14 @@ function CreditsForm({ schoolId, onDone }: { schoolId: string; onDone: () => voi
           {error}
         </p>
       ) : null}
-      <div className="flex justify-end gap-2">
+      <FormActions>
         <Button type="button" variant="ghost" size="sm" onClick={onDone}>
           Cancel
         </Button>
         <Button type="submit" variant="primary" size="sm" loading={credits.isPending}>
           {kind === 'pack' ? 'Add credits' : 'Record correction'}
         </Button>
-      </div>
+      </FormActions>
     </form>
   );
 }

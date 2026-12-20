@@ -30,8 +30,10 @@ import {
   Input,
   Skeleton,
   cn,
-  inputClass,
   toast,
+  Select,
+  DateInput,
+  FormActions,
 } from '@usms/ui';
 import { ApiError } from '../../../lib/api';
 import { formatDate } from '../../../lib/format';
@@ -119,9 +121,9 @@ export default function ScholarshipsPage() {
           <div className="flex flex-wrap items-end gap-3">
             <Field label="Year">
               {(p) => (
-                <select
+                <Select
                   {...p}
-                  className={cn(inputClass, 'w-36')}
+                  className="w-36"
                   value={d.year!.id}
                   onChange={(e) => setYearId(e.target.value)}
                 >
@@ -130,14 +132,14 @@ export default function ScholarshipsPage() {
                       {y.label}
                     </option>
                   ))}
-                </select>
+                </Select>
               )}
             </Field>
             <Field label="Scheme">
               {(p) => (
-                <select
+                <Select
                   {...p}
-                  className={cn(inputClass, 'w-56')}
+                  className="w-56"
                   value={schemeId}
                   onChange={(e) => setSchemeId(e.target.value)}
                 >
@@ -147,7 +149,7 @@ export default function ScholarshipsPage() {
                       {s.name}
                     </option>
                   ))}
-                </select>
+                </Select>
               )}
             </Field>
             <Field label="Search">
@@ -176,7 +178,7 @@ export default function ScholarshipsPage() {
                 aria-selected={status === k}
                 onClick={() => setStatus(k)}
                 className={cn(
-                  'rounded-full border px-3 py-1 text-sm transition-colors',
+                  'rounded-full border touch:min-h-11 px-3 py-1 text-sm transition-colors',
                   status === k
                     ? 'border-brand bg-brand/10 text-text'
                     : 'border-border text-muted hover:text-text',
@@ -327,29 +329,23 @@ function AddDialog({
           <StudentPicker value={student} onChange={setStudent} error={errors.studentId} />
           <Field label="Scheme" error={errors.schemeId}>
             {(p) => (
-              <select
-                {...p}
-                className={inputClass}
-                value={schemeId}
-                onChange={(e) => setSchemeId(e.target.value)}
-              >
+              <Select {...p} value={schemeId} onChange={(e) => setSchemeId(e.target.value)}>
                 {active.map((s) => (
                   <option key={s.id} value={s.id}>
                     {s.name}
                   </option>
                 ))}
-              </select>
+              </Select>
             )}
           </Field>
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Applied on" error={errors.appliedOn}>
               {(p) => (
-                <Input
+                <DateInput
                   {...p}
-                  type="date"
                   max={todayIst()}
                   value={appliedOn}
-                  onChange={(e) => setAppliedOn(e.target.value)}
+                  onChange={(iso) => setAppliedOn(iso)}
                 />
               )}
             </Field>
@@ -364,14 +360,14 @@ function AddDialog({
               {errors.form}
             </p>
           ) : null}
-          <div className="flex justify-end gap-2">
+          <FormActions>
             <Button type="button" variant="outline" onClick={onClose}>
               Cancel
             </Button>
             <Button type="submit" variant="primary" loading={acts.create.isPending}>
               Add
             </Button>
-          </div>
+          </FormActions>
         </form>
       </DialogContent>
     </Dialog>
@@ -453,7 +449,6 @@ function SchemesDialog({
   return (
     <Dialog open={open} onOpenChange={(o) => (o ? undefined : onClose())}>
       <DialogContent
-        variant="sheet"
         className="sm:max-w-lg"
         title="Scholarship schemes"
         description="The scholarships your students apply for. Switch off a scheme you no longer follow; its records stay."
@@ -467,13 +462,13 @@ function SchemesDialog({
             </Field>
             <Field label="Given by">
               {(p) => (
-                <select {...p} className={inputClass} value={f.giver} onChange={set('giver')}>
+                <Select {...p} value={f.giver} onChange={set('giver')}>
                   {SCHOLARSHIP_GIVERS.map((g) => (
                     <option key={g} value={g}>
                       {SCHOLARSHIP_GIVER_LABEL[g]}
                     </option>
                   ))}
-                </select>
+                </Select>
               )}
             </Field>
             <div className="grid gap-4 sm:grid-cols-2">
@@ -483,18 +478,24 @@ function SchemesDialog({
                 )}
               </Field>
               <Field label="Last date to apply" hint="Optional" error={errors.applyBy}>
-                {(p) => <Input {...p} type="date" value={f.applyBy} onChange={set('applyBy')} />}
+                {(p) => (
+                  <DateInput
+                    {...p}
+                    value={f.applyBy}
+                    onChange={(value) => set('applyBy')({ target: { value } })}
+                  />
+                )}
               </Field>
             </div>
             <Field label="Money goes to">
               {(p) => (
-                <select {...p} className={inputClass} value={f.paysTo} onChange={set('paysTo')}>
+                <Select {...p} value={f.paysTo} onChange={set('paysTo')}>
                   {SCHOLARSHIP_PAYS_TO.map((k) => (
                     <option key={k} value={k}>
                       {SCHOLARSHIP_PAYS_TO_LABEL[k]}
                     </option>
                   ))}
-                </select>
+                </Select>
               )}
             </Field>
             {errors.form ? (
@@ -502,7 +503,7 @@ function SchemesDialog({
                 {errors.form}
               </p>
             ) : null}
-            <div className="flex justify-end gap-2">
+            <FormActions>
               <Button type="button" variant="outline" onClick={() => setEditing(null)}>
                 Back
               </Button>
@@ -513,7 +514,7 @@ function SchemesDialog({
               >
                 Save scheme
               </Button>
-            </div>
+            </FormActions>
           </form>
         ) : (
           <div className="flex flex-col gap-3 text-sm">
@@ -673,7 +674,6 @@ function ScholarshipSheet({
   return (
     <Dialog open onOpenChange={(o) => (o ? undefined : onClose())}>
       <DialogContent
-        variant="sheet"
         className="sm:max-w-lg"
         title={`${item.name} · ${item.schemeName}`}
         description={`${item.admissionNo}${item.classLabel ? ` · ${item.classLabel}` : ''}${item.rte ? ' · RTE' : ''}`}
@@ -714,13 +714,7 @@ function ScholarshipSheet({
               <div className="grid gap-3 sm:grid-cols-2">
                 <Field label="On" error={errors.on ?? errors.receivedOn}>
                   {(p) => (
-                    <Input
-                      {...p}
-                      type="date"
-                      max={todayIst()}
-                      value={on}
-                      onChange={(e) => setOn(e.target.value)}
-                    />
+                    <DateInput {...p} max={todayIst()} value={on} onChange={(iso) => setOn(iso)} />
                   )}
                 </Field>
                 {step === 'sanctioned' || step === 'received' ? (
@@ -740,9 +734,8 @@ function ScholarshipSheet({
                 <div className="grid gap-3 sm:grid-cols-2">
                   <Field label="Paid to">
                     {(p) => (
-                      <select
+                      <Select
                         {...p}
-                        className={inputClass}
                         value={paidTo}
                         onChange={(e) => setPaidTo(e.target.value as ScholarshipPaysTo)}
                       >
@@ -751,7 +744,7 @@ function ScholarshipSheet({
                             {SCHOLARSHIP_PAYS_TO_LABEL[k]}
                           </option>
                         ))}
-                      </select>
+                      </Select>
                     )}
                   </Field>
                   <Field label="UTR / reference" hint="Optional" error={errors.reference}>
@@ -783,7 +776,7 @@ function ScholarshipSheet({
                   {errors.form}
                 </p>
               ) : null}
-              <div className="flex justify-end gap-2">
+              <FormActions>
                 <Button type="button" variant="outline" onClick={() => setStep(null)}>
                   Back
                 </Button>
@@ -794,7 +787,7 @@ function ScholarshipSheet({
                 >
                   Save
                 </Button>
-              </div>
+              </FormActions>
             </form>
           ) : null}
         </div>

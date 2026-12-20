@@ -11,10 +11,11 @@ import {
   DialogContent,
   ErrorState,
   Field,
-  Input,
   Skeleton,
   inputClass,
   toast,
+  DateInput,
+  FormActions,
 } from '@usms/ui';
 import type { ChildCardProps } from '../../app/module-kit';
 import { ApiError } from '../../lib/api';
@@ -167,33 +168,25 @@ function AskLeaveDialog({
       <DialogContent
         title={t('Leave for {name}', { name: firstName })}
         description={t('Only the class teacher and the school office see the reason.')}
-        variant="sheet"
       >
         <form onSubmit={submit} className="flex flex-col gap-4" noValidate>
           <div className="grid grid-cols-2 gap-3">
             <Field label={t('From')} error={errors.fromDate}>
               {(p) => (
-                <Input
+                <DateInput
                   {...p}
-                  type="date"
                   min={addDays(today, -LEAVE_BACKDATE_DAYS)}
                   value={fromDate}
-                  onChange={(e) => {
-                    setFrom(e.target.value);
-                    if (toDate < e.target.value) setTo(e.target.value);
+                  onChange={(iso) => {
+                    setFrom(iso);
+                    if (toDate < iso) setTo(iso);
                   }}
                 />
               )}
             </Field>
             <Field label={t('To')} error={errors.toDate}>
               {(p) => (
-                <Input
-                  {...p}
-                  type="date"
-                  min={fromDate}
-                  value={toDate}
-                  onChange={(e) => setTo(e.target.value)}
-                />
+                <DateInput {...p} min={fromDate} value={toDate} onChange={(iso) => setTo(iso)} />
               )}
             </Field>
           </div>
@@ -215,14 +208,14 @@ function AskLeaveDialog({
               {problem}
             </p>
           ) : null}
-          <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+          <FormActions>
             <Button type="button" variant="ghost" onClick={close}>
               {t('Cancel')}
             </Button>
             <Button type="submit" variant="primary" loading={ask.isPending}>
               {t('Send request')}
             </Button>
-          </div>
+          </FormActions>
         </form>
       </DialogContent>
     </Dialog>

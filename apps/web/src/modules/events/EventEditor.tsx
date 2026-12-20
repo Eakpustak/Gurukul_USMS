@@ -7,7 +7,19 @@ import {
   type EventCategory,
   type SchoolEvent,
 } from '@usms/shared';
-import { cn, Button, Dialog, DialogContent, Field, Input, inputClass, toast } from '@usms/ui';
+import {
+  cn,
+  Button,
+  Dialog,
+  DialogContent,
+  Field,
+  Input,
+  inputClass,
+  toast,
+  Select,
+  DateInput,
+  FormActions,
+} from '@usms/ui';
 import { ApiError } from '../../lib/api';
 import { useDeleteEvent, useEventAudiences, useSaveEvent } from './api';
 import { SectionPicker } from './SectionPicker';
@@ -133,7 +145,6 @@ export function EventEditor({
   return (
     <Dialog open={open} onOpenChange={(o) => (o ? undefined : onClose())}>
       <DialogContent
-        variant="sheet"
         className="sm:max-w-xl"
         title={event ? 'Change event' : 'Add an event'}
         description="Holidays that close the school go in the school calendar instead."
@@ -153,9 +164,8 @@ export function EventEditor({
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Kind" error={errors.category}>
               {(p) => (
-                <select
+                <Select
                   {...p}
-                  className={inputClass}
                   value={f.category}
                   onChange={(e) => set('category')(e.target.value as EventCategory)}
                 >
@@ -164,41 +174,34 @@ export function EventEditor({
                       {EVENT_CATEGORY_LABEL[c]}
                     </option>
                   ))}
-                </select>
+                </Select>
               )}
             </Field>
             <Field label="Who sees it" error={errors.audience}>
               {(p) => (
-                <select
+                <Select
                   {...p}
-                  className={inputClass}
                   value={f.audience}
                   onChange={(e) => set('audience')(e.target.value as EventAudience)}
                 >
                   <option value="everyone">Staff and parents</option>
                   <option value="staff">Staff only</option>
                   <option value="sections">Chosen classes</option>
-                </select>
+                </Select>
               )}
             </Field>
             <Field label="Starts" error={errors.startDate}>
               {(p) => (
-                <Input
-                  {...p}
-                  type="date"
-                  value={f.startDate}
-                  onChange={(e) => set('startDate')(e.target.value)}
-                />
+                <DateInput {...p} value={f.startDate} onChange={(iso) => set('startDate')(iso)} />
               )}
             </Field>
             <Field label="Ends" hint="Leave empty for one day" error={errors.endDate}>
               {(p) => (
-                <Input
+                <DateInput
                   {...p}
-                  type="date"
                   min={f.startDate}
                   value={f.endDate}
-                  onChange={(e) => set('endDate')(e.target.value)}
+                  onChange={(iso) => set('endDate')(iso)}
                 />
               )}
             </Field>
@@ -276,7 +279,7 @@ export function EventEditor({
               {formError}
             </p>
           ) : null}
-          <div className="flex flex-wrap items-center justify-between gap-2">
+          <FormActions className="items-center justify-between">
             {event ? (
               confirmDelete ? (
                 <Button
@@ -303,7 +306,7 @@ export function EventEditor({
                 {event ? 'Save' : 'Add event'}
               </Button>
             </div>
-          </div>
+          </FormActions>
         </form>
       </DialogContent>
     </Dialog>

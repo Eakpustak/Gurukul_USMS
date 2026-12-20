@@ -21,7 +21,18 @@ import {
   type AttendanceStatus,
   type ClosedDay,
 } from '@usms/shared';
-import { Badge, Button, Card, EmptyState, ErrorState, Input, Skeleton, cn, toast } from '@usms/ui';
+import {
+  Badge,
+  Button,
+  Card,
+  EmptyState,
+  ErrorState,
+  Input,
+  Skeleton,
+  cn,
+  toast,
+  DateInput,
+} from '@usms/ui';
 import { ApiError } from '../../../lib/api';
 import { useCan } from '../../../lib/bootstrap';
 import { formatDate, formatIst } from '../../../lib/format';
@@ -252,12 +263,11 @@ function DatePicker({ day, onChange }: { day: AttendanceDay; onChange: (d: strin
       >
         <ChevronLeft />
       </Button>
-      <Input
-        type="date"
+      <DateInput
         aria-label="Date"
         value={day.date}
         max={day.today}
-        onChange={(e) => e.target.value && onChange(e.target.value)}
+        onChange={(iso) => iso && onChange(iso)}
         className="h-10 w-auto"
       />
       <Button

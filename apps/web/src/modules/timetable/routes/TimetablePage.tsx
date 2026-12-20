@@ -41,6 +41,8 @@ import {
   cn,
   inputClass,
   toast,
+  Select,
+  FormActions,
 } from '@usms/ui';
 import { ApiError } from '../../../lib/api';
 import { useCan } from '../../../lib/bootstrap';
@@ -385,7 +387,6 @@ function ScheduleEditor({
   return (
     <Dialog open onOpenChange={(o) => (o ? undefined : onClose())}>
       <DialogContent
-        variant="sheet"
         className="sm:max-w-3xl"
         title={schedule ? `Change ${schedule.name}` : 'Add a bell schedule'}
         description="Periods and breaks in time order. A day plan covers the weekdays that share the same bell."
@@ -479,7 +480,7 @@ function ScheduleEditor({
                             value={x.name}
                             onChange={(e) => setPeriod(i, j, { name: e.target.value })}
                           />
-                          <select
+                          <Select
                             aria-label={`${label}: kind`}
                             className={cn(inputClass, cell)}
                             value={x.kind}
@@ -489,7 +490,7 @@ function ScheduleEditor({
                           >
                             <option value="period">Period</option>
                             <option value="break">Break</option>
-                          </select>
+                          </Select>
                           <Input
                             type="time"
                             aria-label={`${label}: starts`}
@@ -623,14 +624,14 @@ function ScheduleEditor({
           </label>
           {alertText(errors.isDefault)}
 
-          <div className="flex justify-end gap-2 border-t border-border pt-3">
+          <FormActions>
             <Button type="button" variant="ghost" onClick={onClose}>
               Cancel
             </Button>
             <Button type="submit" variant="primary" loading={save.isPending}>
               {schedule ? 'Save bell schedule' : 'Add bell schedule'}
             </Button>
-          </div>
+          </FormActions>
         </form>
       </DialogContent>
     </Dialog>

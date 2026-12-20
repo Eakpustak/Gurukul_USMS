@@ -9,9 +9,10 @@ import {
   DialogContent,
   Field,
   Input,
-  cn,
-  inputClass,
   toast,
+  Select,
+  DateInput,
+  FormActions,
 } from '@usms/ui';
 import { useCreateVersion, useDeleteVersion, usePublishVersion, useUpdateVersion } from '../api';
 import { fieldErrors } from '../errors';
@@ -78,20 +79,20 @@ export function VersionBar({
       <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5">
         <label className="flex items-center gap-2 text-sm">
           <span className="text-muted">Version</span>
-          <select
+          <Select
             value={versionId ?? ''}
             onChange={(e) => {
               setConfirm(false);
               onPick(e.target.value);
             }}
-            className={cn(inputClass, 'h-9 w-auto min-w-48')}
+            className="h-9 w-auto min-w-48"
           >
             {versions.data.map((x) => (
               <option key={x.id} value={x.id}>
                 {x.name} · {STATE[x.state].label.toLowerCase()}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
         {v && state ? (
           <>
@@ -263,25 +264,24 @@ function VersionDialog({
             error={errors.startsOn}
           >
             {(p) => (
-              <Input
+              <DateInput
                 {...p}
-                type="date"
                 value={startsOn}
                 min={year?.startDate}
                 max={year?.endDate}
                 disabled={started}
-                onChange={(e) => setStartsOn(e.target.value)}
+                onChange={(iso) => setStartsOn(iso)}
               />
             )}
           </Field>
           {mode.kind === 'new' ? (
             <Field label="Start from" error={errors.copyFromId}>
               {(p) => (
-                <select
+                <Select
                   {...p}
                   value={copyFrom}
                   onChange={(e) => setCopyFrom(e.target.value)}
-                  className={cn(inputClass, 'h-9')}
+                  className="h-9"
                 >
                   {versions.data.map((x) => (
                     <option key={x.id} value={x.id}>
@@ -289,18 +289,18 @@ function VersionDialog({
                     </option>
                   ))}
                   <option value="">Empty: no bells or lessons</option>
-                </select>
+                </Select>
               )}
             </Field>
           ) : null}
-          <div className="flex justify-end gap-2 border-t border-border pt-3">
+          <FormActions>
             <Button type="button" variant="ghost" onClick={() => onDone()}>
               Cancel
             </Button>
             <Button type="submit" variant="primary" loading={busy}>
               {mode.kind === 'new' ? 'Create draft' : mode.kind === 'publish' ? 'Publish' : 'Save'}
             </Button>
-          </div>
+          </FormActions>
         </form>
       </DialogContent>
     </Dialog>

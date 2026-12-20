@@ -15,6 +15,7 @@ import {
   Input,
   Skeleton,
   toast,
+  FormActions,
 } from '@usms/ui';
 import { ApiError } from '../lib/api';
 import { useAppVersion, useSaveAppVersion } from './api';
@@ -148,7 +149,7 @@ function VersionForm({ saved, onDone }: { saved: Versions | null; onDone: () => 
           title={`Stop apps older than ${confirm?.minimum ?? ''}?`}
           description="Everyone with an older app, at every school, can't use it until they update from Google Play. They can still use the website."
         >
-          <div className="flex justify-end gap-2">
+          <FormActions>
             <Button type="button" variant="ghost" onClick={() => setConfirm(null)}>
               Cancel
             </Button>
@@ -160,7 +161,7 @@ function VersionForm({ saved, onDone }: { saved: Versions | null; onDone: () => 
             >
               Stop older apps
             </Button>
-          </div>
+          </FormActions>
         </DialogContent>
       </Dialog>
     </form>

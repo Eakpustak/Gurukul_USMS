@@ -8,7 +8,7 @@ import {
   type OpeningBatch,
   type OpeningBatchStatus,
 } from '@usms/shared';
-import { Badge, Button, Card, EmptyState, ErrorState, Input, Skeleton, toast } from '@usms/ui';
+import { Badge, Button, Card, EmptyState, ErrorState, Skeleton, toast, DateInput } from '@usms/ui';
 import { useAuth } from '../../../lib/auth';
 import { useCan } from '../../../lib/bootstrap';
 import { formatDate, formatIst } from '../../../lib/format';
@@ -126,12 +126,7 @@ function Batch({
               <label className="flex flex-col gap-1 text-sm">
                 <span className="text-muted">Owed amounts due on</span>
                 <span className="flex gap-2">
-                  <Input
-                    type="date"
-                    value={dueOn}
-                    onChange={(e) => setDueOn(e.target.value)}
-                    className="h-9 w-40"
-                  />
+                  <DateInput value={dueOn} onChange={(iso) => setDueOn(iso)} className="h-9 w-40" />
                   {dueOn !== b.dueOn ? (
                     <Button
                       size="sm"

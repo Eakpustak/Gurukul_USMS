@@ -20,9 +20,9 @@ import {
   Input,
   Skeleton,
   Switch,
-  cn,
-  inputClass,
   toast,
+  Select,
+  FormActions,
 } from '@usms/ui';
 import { ApiError } from '../../../lib/api';
 import { formatDate } from '../../../lib/format';
@@ -58,10 +58,10 @@ export default function ExamsPage() {
           {s && s.years.length > 1 ? (
             <label className="flex flex-col gap-1 text-sm">
               <span className="text-muted">Academic year</span>
-              <select
+              <Select
                 value={s.year?.id ?? ''}
                 onChange={(e) => setYearId(e.target.value)}
-                className={cn(inputClass, 'h-9 min-w-36')}
+                className="h-9 min-w-36"
               >
                 {s.years.map((y) => (
                   <option key={y.id} value={y.id}>
@@ -69,7 +69,7 @@ export default function ExamsPage() {
                     {y.isCurrent ? ' (current)' : ''}
                   </option>
                 ))}
-              </select>
+              </Select>
             </label>
           ) : null}
           {s?.canManage ? <HalfMarks /> : null}
@@ -252,7 +252,6 @@ function ExamEditor({
   return (
     <Dialog open={open} onOpenChange={(o) => (o ? undefined : onClose())}>
       <DialogContent
-        variant="sheet"
         className="sm:max-w-lg"
         title={exam ? 'Change exam' : 'Add an exam'}
         description="Its first and last day; each class's papers go on its date sheet."
@@ -271,9 +270,8 @@ function ExamEditor({
           </Field>
           <Field label="Kind" error={errors.kind}>
             {(p) => (
-              <select
+              <Select
                 {...p}
-                className={inputClass}
                 value={f.kind}
                 onChange={(e) => set('kind')(e.target.value as ExamKind)}
               >
@@ -282,7 +280,7 @@ function ExamEditor({
                     {EXAM_KIND_LABEL[k]}
                   </option>
                 ))}
-              </select>
+              </Select>
             )}
           </Field>
           <div className="grid gap-4 sm:grid-cols-2">
@@ -305,7 +303,7 @@ function ExamEditor({
               {formError}
             </p>
           ) : null}
-          <div className="flex flex-wrap items-center justify-between gap-2">
+          <FormActions className="items-center justify-between">
             {exam ? (
               confirmDelete ? (
                 <Button
@@ -332,7 +330,7 @@ function ExamEditor({
                 {exam ? 'Save' : 'Add exam'}
               </Button>
             </div>
-          </div>
+          </FormActions>
         </form>
       </DialogContent>
     </Dialog>

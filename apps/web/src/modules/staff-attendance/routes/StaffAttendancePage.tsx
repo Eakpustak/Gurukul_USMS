@@ -12,6 +12,7 @@ import {
   cn,
   toast,
   PageHeader,
+  DateInput,
 } from '@usms/ui';
 import { downloadFile } from '../../../lib/documents';
 import { useSaveStaffDay, useStaffDay, useStaffMonth } from '../api';
@@ -62,13 +63,12 @@ function DayView() {
   const day = useStaffDay(date);
   return (
     <>
-      <Input
-        type="date"
+      <DateInput
         aria-label="Date"
         className="w-44"
         max={todayIst()}
         value={date}
-        onChange={(e) => e.target.value && setDate(e.target.value)}
+        onChange={(iso) => iso && setDate(iso)}
       />
       {day.isError ? (
         <ErrorState detail={day.error.message} onRetry={() => void day.refetch()} />

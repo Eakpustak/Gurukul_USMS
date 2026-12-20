@@ -20,8 +20,10 @@ import {
   Input,
   Skeleton,
   cn,
-  inputClass,
   toast,
+  Select,
+  DateInput,
+  FormActions,
 } from '@usms/ui';
 import { ApiError } from '../../../lib/api';
 import { formatDate } from '../../../lib/format';
@@ -124,7 +126,7 @@ export default function RtePage() {
               aria-selected={ended === k}
               onClick={() => setEnded(k)}
               className={cn(
-                'rounded-full border px-3 py-1 text-sm transition-colors',
+                'rounded-full border touch:min-h-11 px-3 py-1 text-sm transition-colors',
                 ended === k
                   ? 'border-brand bg-brand/10 text-text'
                   : 'border-border text-muted hover:text-text',
@@ -140,9 +142,9 @@ export default function RtePage() {
         {d?.year ? (
           <Field label="Year">
             {(p) => (
-              <select
+              <Select
                 {...p}
-                className={cn(inputClass, 'w-40')}
+                className="w-40"
                 value={d.year?.id}
                 onChange={(e) => setYearId(e.target.value)}
               >
@@ -151,7 +153,7 @@ export default function RtePage() {
                     {y.label}
                   </option>
                 ))}
-              </select>
+              </Select>
             )}
           </Field>
         ) : null}
@@ -504,12 +506,11 @@ function MarkRte({ open, onClose }: { open: boolean; onClose: () => void }) {
           )}
           <Field label="Seat allotted on" error={errors.allottedOn}>
             {(p) => (
-              <Input
+              <DateInput
                 {...p}
-                type="date"
                 max={todayIst()}
                 value={allottedOn}
-                onChange={(e) => setAllottedOn(e.target.value)}
+                onChange={(iso) => setAllottedOn(iso)}
               />
             )}
           </Field>
@@ -533,14 +534,14 @@ function MarkRte({ open, onClose }: { open: boolean; onClose: () => void }) {
             )}
           </Field>
           {errors.form ? <p className="text-sm text-danger">{errors.form}</p> : null}
-          <div className="flex justify-end gap-2">
+          <FormActions>
             <Button type="button" variant="ghost" onClick={onClose}>
               Cancel
             </Button>
             <Button type="submit" variant="primary" loading={acts.mark.isPending}>
               Mark as RTE
             </Button>
-          </div>
+          </FormActions>
         </form>
       </DialogContent>
     </Dialog>
@@ -596,13 +597,12 @@ function EndRte({ student, onClose }: { student: RteStudent | null; onClose: () 
           <div className="flex flex-col gap-4">
             <Field label="Ended on" error={errors.endedOn}>
               {(p) => (
-                <Input
+                <DateInput
                   {...p}
-                  type="date"
                   min={student.allottedOn}
                   max={todayIst()}
                   value={endedOn}
-                  onChange={(e) => setEndedOn(e.target.value)}
+                  onChange={(iso) => setEndedOn(iso)}
                 />
               )}
             </Field>

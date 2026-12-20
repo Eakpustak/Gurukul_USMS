@@ -14,7 +14,17 @@ import {
   type HealthVaccination,
   type HealthVaccine,
 } from '@usms/shared';
-import { Button, Dialog, DialogContent, Field, Input, inputClass, toast } from '@usms/ui';
+import {
+  Button,
+  Dialog,
+  DialogContent,
+  Field,
+  Input,
+  toast,
+  FormActions,
+  Select,
+  DateInput,
+} from '@usms/ui';
 import { ApiError } from '../../lib/api';
 import { useCan } from '../../lib/bootstrap';
 import { formatDate, formatIst } from '../../lib/format';
@@ -239,14 +249,14 @@ function FormDialog({
               {error}
             </p>
           ) : null}
-          <div className="flex justify-end gap-2">
+          <FormActions>
             <Button type="button" variant="outline" onClick={onClose}>
               Cancel
             </Button>
             <Button type="submit" variant="primary" loading={pending}>
               {submit}
             </Button>
-          </div>
+          </FormActions>
         </form>
       </DialogContent>
     </Dialog>
@@ -288,9 +298,8 @@ function AddVaccination({ acts, onClose }: { acts: Acts; onClose: () => void }) 
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Vaccine" error={errors.vaccine}>
           {(p) => (
-            <select
+            <Select
               {...p}
-              className={inputClass}
               value={vaccine}
               onChange={(e) => setVaccine(e.target.value as HealthVaccine)}
             >
@@ -299,7 +308,7 @@ function AddVaccination({ acts, onClose }: { acts: Acts; onClose: () => void }) 
                   {HEALTH_VACCINE_LABEL[v]}
                 </option>
               ))}
-            </select>
+            </Select>
           )}
         </Field>
         {vaccine === 'other' ? (
@@ -316,9 +325,8 @@ function AddVaccination({ acts, onClose }: { acts: Acts; onClose: () => void }) 
         ) : null}
         <Field label="Dose" error={errors.dose}>
           {(p) => (
-            <select
+            <Select
               {...p}
-              className={inputClass}
               value={dose}
               onChange={(e) => setDose(e.target.value as HealthDose | '')}
             >
@@ -328,17 +336,16 @@ function AddVaccination({ acts, onClose }: { acts: Acts; onClose: () => void }) 
                   {x === 'booster' ? 'Booster' : `Dose ${x}`}
                 </option>
               ))}
-            </select>
+            </Select>
           )}
         </Field>
         <Field label="Given on" error={errors.givenOn}>
           {(p) => (
-            <Input
+            <DateInput
               {...p}
-              type="date"
               max={todayIst()}
               value={givenOn}
-              onChange={(e) => setGivenOn(e.target.value)}
+              onChange={(iso) => setGivenOn(iso)}
             />
           )}
         </Field>
@@ -405,12 +412,11 @@ function AddCheckup({ acts, onClose }: { acts: Acts; onClose: () => void }) {
       <div className="grid gap-4 sm:grid-cols-3">
         <Field label="Date" error={errors.checkedOn}>
           {(p) => (
-            <Input
+            <DateInput
               {...p}
-              type="date"
               max={todayIst()}
               value={f.checkedOn}
-              onChange={(e) => set('checkedOn')(e.target.value)}
+              onChange={(iso) => set('checkedOn')(iso)}
             />
           )}
         </Field>

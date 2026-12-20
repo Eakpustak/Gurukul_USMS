@@ -18,7 +18,6 @@ import {
   type OnlineOrderStatus,
 } from '@usms/shared';
 import {
-  cn,
   Badge,
   Button,
   Card,
@@ -26,9 +25,9 @@ import {
   ErrorState,
   Field,
   Input,
-  inputClass,
   Skeleton,
   toast,
+  Select,
 } from '@usms/ui';
 import { ApiError } from '../../../lib/api';
 import { useCan } from '../../../lib/bootstrap';
@@ -297,18 +296,17 @@ function GatewayCard() {
           <div className="grid gap-4 sm:grid-cols-3">
             <Field label="Gateway" error={errors.provider}>
               {(p) => (
-                <select
+                <Select
                   {...p}
                   value={provider}
                   onChange={(e) => setProvider(e.target.value as GatewayProvider)}
-                  className={inputClass}
                 >
                   {GATEWAYS_AVAILABLE.map((g) => (
                     <option key={g} value={g}>
                       {GATEWAY_LABEL[g]}
                     </option>
                   ))}
-                </select>
+                </Select>
               )}
             </Field>
             {provider !== 'razorpay' ? (
@@ -318,15 +316,14 @@ function GatewayCard() {
                 hint={sandbox ? 'Sandbox: test payments, no real money' : 'Live: real money'}
               >
                 {(p) => (
-                  <select
+                  <Select
                     {...p}
                     value={sandbox ? 'sandbox' : 'live'}
                     onChange={(e) => setSandbox(e.target.value === 'sandbox')}
-                    className={inputClass}
                   >
                     <option value="sandbox">Sandbox (test)</option>
                     <option value="live">Live</option>
-                  </select>
+                  </Select>
                 )}
               </Field>
             ) : null}
@@ -410,16 +407,15 @@ function GatewayCard() {
           <div className="grid gap-4 sm:grid-cols-3">
             <Field label="Gateway charges" error={undefined}>
               {(p) => (
-                <select
+                <Select
                   {...p}
                   value={feeKind}
                   onChange={(e) => setFeeKind(e.target.value as FeeKind)}
-                  className={inputClass}
                 >
                   <option value="none">School pays them</option>
                   <option value="percent">Parents pay a % on top</option>
                   <option value="flat">Parents pay a fixed ₹ on top</option>
-                </select>
+                </Select>
               )}
             </Field>
             {feeKind !== 'none' ? (
@@ -483,17 +479,17 @@ function Attempts() {
         <h2 className="text-lg font-semibold">Payments by parents</h2>
         <label className="flex items-center gap-2 text-sm">
           <span className="text-muted">Show</span>
-          <select
+          <Select
             value={status}
             onChange={(e) => setStatus(e.target.value as OnlineOrderStatus | '')}
-            className={cn(inputClass, 'h-9 w-auto')}
+            className="h-9 w-auto"
           >
             <option value="">All</option>
             <option value="paid">Paid</option>
             <option value="created">Started</option>
             <option value="failed">Failed</option>
             <option value="mismatch">Check amount</option>
-          </select>
+          </Select>
         </label>
       </div>
       {q.isError ? (

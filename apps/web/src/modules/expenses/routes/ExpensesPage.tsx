@@ -16,11 +16,11 @@ import {
   ErrorState,
   Field,
   Input,
-  inputClass,
   Skeleton,
-  cn,
   toast,
   PageHeader,
+  Select,
+  DateInput,
 } from '@usms/ui';
 import { resizePhoto, toBase64 } from '../../../lib/files';
 import { downloadFile } from '../../../lib/documents';
@@ -73,9 +73,9 @@ export default function ExpensesPage() {
               value={month}
               onChange={(e) => e.target.value && setMonth(e.target.value)}
             />
-            <select
+            <Select
               aria-label="Show"
-              className={cn(inputClass, 'w-52')}
+              className="w-52"
               value={status}
               onChange={(e) => setStatus(e.target.value as ExpenseStatus | '')}
             >
@@ -84,7 +84,7 @@ export default function ExpensesPage() {
               <option value="counted">Counted</option>
               <option value="declined">Declined</option>
               <option value="cancelled">Cancelled</option>
-            </select>
+            </Select>
             <Button
               variant="outline"
               onClick={() =>
@@ -307,12 +307,11 @@ function RecordDialog({ onClose }: { onClose: () => void }) {
       <div className="grid grid-cols-2 gap-3">
         <Field label="Date" error={errs.spentOn}>
           {(p) => (
-            <Input
+            <DateInput
               {...p}
-              type="date"
               max={todayIst()}
               value={f.spentOn}
-              onChange={set('spentOn')}
+              onChange={(value) => set('spentOn')({ target: { value } })}
             />
           )}
         </Field>
@@ -322,14 +321,14 @@ function RecordDialog({ onClose }: { onClose: () => void }) {
       </div>
       <Field label="Category" error={errs.categoryId}>
         {(p) => (
-          <select {...p} className={inputClass} value={f.categoryId} onChange={set('categoryId')}>
+          <Select {...p} value={f.categoryId} onChange={set('categoryId')}>
             <option value="">Choose…</option>
             {cats.map((c) => (
               <option key={c.id} value={c.id}>
                 {c.name}
               </option>
             ))}
-          </select>
+          </Select>
         )}
       </Field>
       <Field label="Paid to" error={errs.payee}>
@@ -338,12 +337,12 @@ function RecordDialog({ onClose }: { onClose: () => void }) {
       <div className="grid grid-cols-2 gap-3">
         <Field label="Paid by" error={errs.mode}>
           {(p) => (
-            <select {...p} className={inputClass} value={f.mode} onChange={set('mode')}>
+            <Select {...p} value={f.mode} onChange={set('mode')}>
               <option value="cash">Cash</option>
               <option value="bank">Bank transfer</option>
               <option value="upi">UPI</option>
               <option value="cheque">Cheque</option>
-            </select>
+            </Select>
           )}
         </Field>
         {f.mode !== 'cash' ? (

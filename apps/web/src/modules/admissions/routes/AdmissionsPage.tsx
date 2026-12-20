@@ -39,6 +39,9 @@ import {
   cn,
   inputClass,
   toast,
+  Select,
+  DateInput,
+  FormActions,
 } from '@usms/ui';
 import { ApiError } from '../../../lib/api';
 import { useCan, useModuleEnabled } from '../../../lib/bootstrap';
@@ -160,9 +163,9 @@ export default function AdmissionsPage() {
           <div className="flex flex-wrap items-end gap-3">
             <Field label="Year">
               {(p) => (
-                <select
+                <Select
                   {...p}
-                  className={cn(inputClass, 'w-40')}
+                  className="w-40"
                   value={yearId}
                   onChange={(e) => {
                     setYearId(e.target.value);
@@ -175,14 +178,14 @@ export default function AdmissionsPage() {
                       {y.isCurrent ? ' (this year)' : ''}
                     </option>
                   ))}
-                </select>
+                </Select>
               )}
             </Field>
             <Field label="Class">
               {(p) => (
-                <select
+                <Select
                   {...p}
-                  className={cn(inputClass, 'w-40')}
+                  className="w-40"
                   value={classId}
                   onChange={(e) => setClassId(e.target.value)}
                 >
@@ -192,7 +195,7 @@ export default function AdmissionsPage() {
                       {c.label}
                     </option>
                   ))}
-                </select>
+                </Select>
               )}
             </Field>
             <div className="relative min-w-56 flex-1">
@@ -224,7 +227,7 @@ export default function AdmissionsPage() {
                   aria-selected={stage === s}
                   onClick={() => setStage(s)}
                   className={cn(
-                    'rounded-full border px-3 py-1 text-sm transition-colors',
+                    'rounded-full border touch:min-h-11 px-3 py-1 text-sm transition-colors',
                     stage === s
                       ? 'border-brand bg-brand/10 text-text'
                       : 'border-border text-muted hover:text-text',
@@ -462,7 +465,6 @@ function ApplicationForm({
   return (
     <Dialog open={open} onOpenChange={(o) => (o ? undefined : onClose())}>
       <DialogContent
-        variant="sheet"
         className="sm:max-w-xl"
         title={application ? `Change ${application.number}` : 'New enquiry'}
         description={`Admissions for ${year.label}. Only the office and the principal see these details.`}
@@ -470,14 +472,14 @@ function ApplicationForm({
         <form onSubmit={submit} noValidate className="flex flex-col gap-4">
           <Field label="Class wanted" error={errors.classId}>
             {(p) => (
-              <select {...p} className={inputClass} value={f.classId} onChange={set('classId')}>
+              <Select {...p} value={f.classId} onChange={set('classId')}>
                 <option value="">Choose…</option>
                 {year.classes.map((c) => (
                   <option key={c.id} value={c.id}>
                     {c.label}
                   </option>
                 ))}
-              </select>
+              </Select>
             )}
           </Field>
           {rteOn ? (
@@ -495,12 +497,11 @@ function ApplicationForm({
                 <div className="grid gap-4 sm:grid-cols-2">
                   <Field label="Allotted on" hint="Optional" error={errors.rteAllottedOn}>
                     {(p) => (
-                      <Input
+                      <DateInput
                         {...p}
-                        type="date"
                         max={todayIst()}
                         value={f.rteAllottedOn}
-                        onChange={set('rteAllottedOn')}
+                        onChange={(value) => set('rteAllottedOn')({ target: { value } })}
                       />
                     )}
                   </Field>
@@ -527,18 +528,24 @@ function ApplicationForm({
               {(p) => <Input {...p} value={f.lastName} onChange={set('lastName')} />}
             </Field>
             <Field label="Date of birth" hint="Optional" error={errors.dob}>
-              {(p) => <Input {...p} type="date" value={f.dob} onChange={set('dob')} />}
+              {(p) => (
+                <DateInput
+                  {...p}
+                  value={f.dob}
+                  onChange={(value) => set('dob')({ target: { value } })}
+                />
+              )}
             </Field>
             <Field label="Gender" hint="Optional" error={errors.gender}>
               {(p) => (
-                <select {...p} className={inputClass} value={f.gender} onChange={set('gender')}>
+                <Select {...p} value={f.gender} onChange={set('gender')}>
                   <option value="">—</option>
                   {Object.entries(GENDER_LABEL).map(([k, v]) => (
                     <option key={k} value={k}>
                       {v}
                     </option>
                   ))}
-                </select>
+                </Select>
               )}
             </Field>
             <div className="sm:col-span-2">
@@ -554,18 +561,13 @@ function ApplicationForm({
             </Field>
             <Field label="Relation" error={errors.guardianRelation}>
               {(p) => (
-                <select
-                  {...p}
-                  className={inputClass}
-                  value={f.guardianRelation}
-                  onChange={set('guardianRelation')}
-                >
+                <Select {...p} value={f.guardianRelation} onChange={set('guardianRelation')}>
                   {RELATIONS.map((r) => (
                     <option key={r} value={r}>
                       {RELATION_LABEL[r]}
                     </option>
                   ))}
-                </select>
+                </Select>
               )}
             </Field>
             <Field label="Mobile" error={errors.guardianPhone}>
@@ -594,18 +596,18 @@ function ApplicationForm({
             <div className="grid gap-4 sm:grid-cols-2">
               <Field label="Came by">
                 {(p) => (
-                  <select {...p} className={inputClass} value={f.source} onChange={set('source')}>
+                  <Select {...p} value={f.source} onChange={set('source')}>
                     <option value="walk_in">{ADMISSION_SOURCE_LABEL.walk_in}</option>
                     <option value="phone">{ADMISSION_SOURCE_LABEL.phone}</option>
-                  </select>
+                  </Select>
                 )}
               </Field>
               <Field label="Stage">
                 {(p) => (
-                  <select {...p} className={inputClass} value={f.stage} onChange={set('stage')}>
+                  <Select {...p} value={f.stage} onChange={set('stage')}>
                     <option value="enquiry">Enquiry only</option>
                     <option value="applied">Applied (form filled in)</option>
-                  </select>
+                  </Select>
                 )}
               </Field>
             </div>
@@ -627,14 +629,14 @@ function ApplicationForm({
               {formError}
             </p>
           ) : null}
-          <div className="flex justify-end gap-2">
+          <FormActions>
             <Button type="button" variant="outline" onClick={onClose}>
               Cancel
             </Button>
             <Button type="submit" variant="primary" loading={act.isPending}>
               {application ? 'Save' : 'Record enquiry'}
             </Button>
-          </div>
+          </FormActions>
         </form>
       </DialogContent>
     </Dialog>
@@ -713,7 +715,6 @@ function ApplicationSheet({
     <>
       <Dialog open={!editing && !admitting} onOpenChange={(o) => (o ? undefined : onClose())}>
         <DialogContent
-          variant="sheet"
           className="sm:max-w-lg"
           title={`${a.number} · ${fullName(a)}`}
           description={`${a.classLabel}, ${year.label}`}
@@ -936,9 +937,9 @@ function FormFeeSection({
       <form onSubmit={submit} noValidate className="flex flex-wrap items-end gap-2">
         <Field label="Paid by">
           {(p) => (
-            <select
+            <Select
               {...p}
-              className={cn(inputClass, 'w-32')}
+              className="w-32"
               value={mode}
               onChange={(e) => setMode(e.target.value as typeof mode)}
             >
@@ -947,7 +948,7 @@ function FormFeeSection({
                   {PAYMENT_MODE_LABEL[m]}
                 </option>
               ))}
-            </select>
+            </Select>
           )}
         </Field>
         {mode !== 'cash' ? (
@@ -1153,7 +1154,6 @@ function SeatsDialog({
   return (
     <Dialog open={open} onOpenChange={(o) => (o ? undefined : onClose())}>
       <DialogContent
-        variant="sheet"
         className={seats.rteOn ? 'sm:max-w-2xl' : 'sm:max-w-lg'}
         title="Seats, tests and form fees"
         description={`Seats for new admissions per class (blank: no limit; offers beyond the seats need the principal), the test stage, and the admission form fee (blank: none).${seats.rteOn ? ' RTE seats are kept within the seats for children the state allots under the RTE Act (usually 25 % of the entry class).' : ''}`}
@@ -1233,14 +1233,14 @@ function SeatsDialog({
               })}
             </tbody>
           </table>
-          <div className="flex justify-end gap-2">
+          <FormActions>
             <Button type="button" variant="outline" onClick={onClose}>
               Cancel
             </Button>
             <Button type="submit" variant="primary" loading={save.isPending}>
               Save
             </Button>
-          </div>
+          </FormActions>
         </form>
       </DialogContent>
     </Dialog>
@@ -1319,7 +1319,6 @@ function AdmitDialog({
   return (
     <Dialog open={open} onOpenChange={(o) => (o ? undefined : onClose())}>
       <DialogContent
-        variant="sheet"
         className="sm:max-w-lg"
         title={`Admit ${fullName(a)}`}
         description={`Makes the student in ${a.classLabel} for ${year.label}, with ${a.guardianName} as the main contact. A parent already on file with the same name and mobile is linked, so brothers and sisters stay together.`}
@@ -1328,19 +1327,14 @@ function AdmitDialog({
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Section" error={errors.sectionId ?? errors['enrollment.sectionId']}>
               {(p) => (
-                <select
-                  {...p}
-                  className={inputClass}
-                  value={f.sectionId}
-                  onChange={set('sectionId')}
-                >
+                <Select {...p} value={f.sectionId} onChange={set('sectionId')}>
                   <option value="">Choose…</option>
                   {sections.map((s) => (
                     <option key={s.id} value={s.id}>
                       {a.classLabel}-{s.name}
                     </option>
                   ))}
-                </select>
+                </Select>
               )}
             </Field>
             <Field label="Roll no." hint="Optional" error={errors.rollNo}>
@@ -1349,18 +1343,24 @@ function AdmitDialog({
               )}
             </Field>
             <Field label="Date of birth" error={errors.dob ?? errors['student.dob']}>
-              {(p) => <Input {...p} type="date" value={f.dob} onChange={set('dob')} />}
+              {(p) => (
+                <DateInput
+                  {...p}
+                  value={f.dob}
+                  onChange={(value) => set('dob')({ target: { value } })}
+                />
+              )}
             </Field>
             <Field label="Gender" error={errors.gender}>
               {(p) => (
-                <select {...p} className={inputClass} value={f.gender} onChange={set('gender')}>
+                <Select {...p} value={f.gender} onChange={set('gender')}>
                   <option value="">Choose…</option>
                   {Object.entries(GENDER_LABEL).map(([k, v]) => (
                     <option key={k} value={k}>
                       {v}
                     </option>
                   ))}
-                </select>
+                </Select>
               )}
             </Field>
             <Field label="Admission no." hint="Blank: the next number" error={errors.admissionNo}>
@@ -1368,7 +1368,11 @@ function AdmitDialog({
             </Field>
             <Field label="Admitted on" error={errors.admittedOn}>
               {(p) => (
-                <Input {...p} type="date" value={f.admittedOn} onChange={set('admittedOn')} />
+                <DateInput
+                  {...p}
+                  value={f.admittedOn}
+                  onChange={(value) => set('admittedOn')({ target: { value } })}
+                />
               )}
             </Field>
           </div>
@@ -1377,14 +1381,14 @@ function AdmitDialog({
               {formError}
             </p>
           ) : null}
-          <div className="flex justify-end gap-2">
+          <FormActions>
             <Button type="button" variant="outline" onClick={onClose}>
               Cancel
             </Button>
             <Button type="submit" variant="primary" loading={act.isPending}>
               Admit as student
             </Button>
-          </div>
+          </FormActions>
         </form>
       </DialogContent>
     </Dialog>
@@ -1505,7 +1509,6 @@ function FormSettingsDialog({
   return (
     <Dialog open={open} onOpenChange={(o) => (o ? undefined : onClose())}>
       <DialogContent
-        variant="sheet"
         className="sm:max-w-lg"
         title="Online admission form"
         description="Parents fill it in from their phone. Their mobile is checked with an SMS code, and they agree to the consent below. Applications arrive here as Applied."
@@ -1520,9 +1523,8 @@ function FormSettingsDialog({
           </label>
           <Field label="For the year" error={errors.yearId}>
             {(p) => (
-              <select
+              <Select
                 {...p}
-                className={inputClass}
                 value={f.yearId}
                 onChange={(e) => setF((x) => ({ ...x, yearId: e.target.value }))}
               >
@@ -1532,7 +1534,7 @@ function FormSettingsDialog({
                     {y.isCurrent ? ' (this year)' : ''}
                   </option>
                 ))}
-              </select>
+              </Select>
             )}
           </Field>
           <Field
@@ -1568,14 +1570,14 @@ function FormSettingsDialog({
               />
             )}
           </Field>
-          <div className="flex justify-end gap-2">
+          <FormActions>
             <Button type="button" variant="outline" onClick={onClose}>
               Cancel
             </Button>
             <Button type="submit" variant="primary" loading={save.isPending}>
               Save
             </Button>
-          </div>
+          </FormActions>
         </form>
       </DialogContent>
     </Dialog>

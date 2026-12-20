@@ -1,7 +1,18 @@
 import { Send, Trash2, UserRound } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import type { DiaryOptions } from '@usms/shared';
-import { cn, Button, Card, ErrorState, Field, Input, Skeleton, inputClass, toast } from '@usms/ui';
+import {
+  cn,
+  Button,
+  Card,
+  ErrorState,
+  Field,
+  Input,
+  Skeleton,
+  inputClass,
+  toast,
+  Select,
+} from '@usms/ui';
 import { useDiaryNotes, useNoteAction } from './api';
 
 /** Notes about chosen students (issue #41): each child's parents see only their own, at once. */
@@ -120,7 +131,7 @@ export function StudentNotes({
               {shown.map((s) => (
                 <label
                   key={s.id}
-                  className="flex min-h-9 cursor-pointer items-center gap-2 rounded-[6px] px-2 text-sm hover:bg-surface-2"
+                  className="flex min-h-9 touch:min-h-11 cursor-pointer items-center gap-2 rounded-[6px] px-2 text-sm hover:bg-surface-2"
                 >
                   <input
                     type="checkbox"
@@ -144,19 +155,14 @@ export function StudentNotes({
           {subjects.length ? (
             <Field label="Subject" hint={section.canWriteGeneral ? 'Optional' : undefined}>
               {(p) => (
-                <select
-                  {...p}
-                  className={inputClass}
-                  value={subjectId}
-                  onChange={(e) => setSubjectId(e.target.value)}
-                >
+                <Select {...p} value={subjectId} onChange={(e) => setSubjectId(e.target.value)}>
                   {section.canWriteGeneral ? <option value="">No subject</option> : null}
                   {subjects.map((s) => (
                     <option key={s.id} value={s.id}>
                       {s.name}
                     </option>
                   ))}
-                </select>
+                </Select>
               )}
             </Field>
           ) : null}

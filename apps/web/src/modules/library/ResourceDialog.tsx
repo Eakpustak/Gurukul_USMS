@@ -18,6 +18,8 @@ import {
   cn,
   inputClass,
   toast,
+  Select,
+  FormActions,
 } from '@usms/ui';
 import { ApiError } from '../../lib/api';
 import { formatSize, resizePhoto, toBase64 } from '../../lib/files';
@@ -208,7 +210,6 @@ export function ResourceDialog({
   return (
     <Dialog open={open} onOpenChange={(o) => (o ? undefined : onClose())}>
       <DialogContent
-        variant="sheet"
         className="sm:max-w-2xl"
         title={resource ? 'Change material' : 'Add study material'}
         description={
@@ -237,9 +238,8 @@ export function ResourceDialog({
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Kind" error={errors.category}>
               {(p) => (
-                <select
+                <Select
                   {...p}
-                  className={inputClass}
                   value={f.category}
                   onChange={(e) => set('category', e.target.value as LibraryCategory)}
                 >
@@ -248,7 +248,7 @@ export function ResourceDialog({
                       {LIBRARY_CATEGORY_LABEL[c]}
                     </option>
                   ))}
-                </select>
+                </Select>
               )}
             </Field>
             <Field
@@ -257,9 +257,8 @@ export function ResourceDialog({
               error={errors.subjectId}
             >
               {(p) => (
-                <select
+                <Select
                   {...p}
-                  className={inputClass}
                   value={f.subjectId}
                   onChange={(e) => set('subjectId', e.target.value)}
                 >
@@ -269,7 +268,7 @@ export function ResourceDialog({
                       {name}
                     </option>
                   ))}
-                </select>
+                </Select>
               )}
             </Field>
           </div>
@@ -412,7 +411,7 @@ export function ResourceDialog({
               {formError}
             </p>
           ) : null}
-          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-4">
+          <FormActions className="items-center justify-between pt-4">
             <div className="flex gap-2">
               {resource?.status === 'draft' ? (
                 <Button type="button" variant="ghost" onClick={() => status('delete')}>
@@ -442,7 +441,7 @@ export function ResourceDialog({
                 </Button>
               ) : null}
             </div>
-          </div>
+          </FormActions>
         </form>
       </DialogContent>
     </Dialog>
@@ -464,7 +463,7 @@ function Chip({
       aria-pressed={on}
       onClick={onClick}
       className={cn(
-        'inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-sm transition-colors',
+        'inline-flex items-center gap-1.5 rounded-full border touch:min-h-11 px-3 py-1 text-sm transition-colors',
         on
           ? 'border-brand/40 bg-brand/10 text-brand-text'
           : 'border-border text-muted hover:bg-surface-2',

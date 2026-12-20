@@ -48,7 +48,6 @@ export function HandInDialog({
   return (
     <Dialog open={!!homeworkId} onOpenChange={(o) => (o ? undefined : onClose())}>
       <DialogContent
-        variant="sheet"
         className="sm:max-w-lg"
         title={title}
         description={

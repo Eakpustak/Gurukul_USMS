@@ -49,7 +49,7 @@ function Person({
     <li>
       <Link
         to={`/students/${id}` as string}
-        className="flex min-h-9 items-center gap-2 rounded-[8px] px-1.5 text-sm hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-brand"
+        className="flex min-h-9 touch:min-h-11 items-center gap-2 rounded-[8px] px-1.5 text-sm hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-brand"
       >
         <span className="w-6 shrink-0 text-right font-mono text-[0.857rem] text-muted tabular-nums">
           {rollNo ?? '–'}

@@ -29,9 +29,11 @@ import {
   ErrorState,
   Field,
   Input,
-  inputClass,
   Skeleton,
   toast,
+  FormActions,
+  Select,
+  DateInput,
 } from '@usms/ui';
 import { api, ApiError, unwrap } from '../../lib/api';
 import { bootstrapKey, useBootstrap, useCan, useModuleEnabled } from '../../lib/bootstrap';
@@ -227,7 +229,7 @@ function SignInSection() {
                 Keep at least one way for parents to sign in.
               </p>
             ) : null}
-            <div className="flex justify-end gap-2">
+            <FormActions>
               {dirty ? (
                 <Button
                   variant="ghost"
@@ -247,7 +249,7 @@ function SignInSection() {
               >
                 Save
               </Button>
-            </div>
+            </FormActions>
           </div>
         )}
       </Card>
@@ -366,18 +368,17 @@ function ProfileSection() {
                   <Field label={f.label} hint={f.hint} error={errors[f.key]}>
                     {(p) =>
                       f.options ? (
-                        <select
+                        <Select
                           {...p}
                           value={draft[f.key]}
                           onChange={(e) => setDraft({ ...draft, [f.key]: e.target.value })}
-                          className={inputClass}
                         >
                           {f.options.map((o) => (
                             <option key={o.value} value={o.value}>
                               {o.label}
                             </option>
                           ))}
-                        </select>
+                        </Select>
                       ) : (
                         <Input
                           {...p}
@@ -394,7 +395,7 @@ function ProfileSection() {
               ))}
             </fieldset>
             {canEdit ? (
-              <div className="flex items-center justify-end gap-3 border-t border-border px-5 py-3">
+              <FormActions className="items-center px-5 py-3">
                 {changed.length ? (
                   <>
                     <span className="mr-auto text-sm text-muted">
@@ -422,7 +423,7 @@ function ProfileSection() {
                 >
                   Save profile
                 </Button>
-              </div>
+              </FormActions>
             ) : (
               <p className="border-t border-border px-5 py-3 text-sm text-muted">
                 Only Super Admin can edit the school profile.
@@ -700,7 +701,6 @@ function YearDialog({
   return (
     <Dialog open={year !== null} onOpenChange={(o) => (o ? undefined : onClose())}>
       <DialogContent
-        variant="sheet"
         title={isNew ? 'Add academic year' : `Edit ${(year as AcademicYear | null)?.label ?? ''}`}
         description="Years can't overlap. Most schools in India run April to March."
       >
@@ -727,21 +727,19 @@ function YearDialog({
           <div className="grid grid-cols-2 gap-3">
             <Field label="Starts" error={errors.startDate}>
               {(p) => (
-                <Input
+                <DateInput
                   {...p}
-                  type="date"
                   value={form.startDate}
-                  onChange={(e) => setForm({ ...form, startDate: e.target.value })}
+                  onChange={(iso) => setForm({ ...form, startDate: iso })}
                 />
               )}
             </Field>
             <Field label="Ends" error={errors.endDate}>
               {(p) => (
-                <Input
+                <DateInput
                   {...p}
-                  type="date"
                   value={form.endDate}
-                  onChange={(e) => setForm({ ...form, endDate: e.target.value })}
+                  onChange={(iso) => setForm({ ...form, endDate: iso })}
                 />
               )}
             </Field>
@@ -754,14 +752,14 @@ function YearDialog({
               {formError}
             </p>
           ) : null}
-          <div className="mt-2 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+          <FormActions>
             <Button type="button" variant="ghost" onClick={onClose}>
               Cancel
             </Button>
             <Button type="submit" variant="primary" loading={save.isPending}>
               {isNew ? 'Add year' : 'Save year'}
             </Button>
-          </div>
+          </FormActions>
         </form>
       </DialogContent>
     </Dialog>
@@ -887,15 +885,10 @@ function NumberingSection({ seriesKey }: { seriesKey: NumberSeriesKey }) {
               </Field>
               <Field label="Restart numbering">
                 {(p) => (
-                  <select
-                    {...p}
-                    value={reset}
-                    onChange={(e) => setReset(e.target.value as Reset)}
-                    className={inputClass}
-                  >
+                  <Select {...p} value={reset} onChange={(e) => setReset(e.target.value as Reset)}>
                     <option value="never">Never</option>
                     <option value="yearly">Every academic year</option>
-                  </select>
+                  </Select>
                 )}
               </Field>
               <Field label="Next number" hint={`Now ${series.nextValue}`}>

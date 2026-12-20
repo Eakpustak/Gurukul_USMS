@@ -28,6 +28,9 @@ import {
   Input,
   inputClass,
   toast,
+  Select,
+  FormActions,
+  DateInput,
 } from '@usms/ui';
 import { formatDate, timeAgo } from '../../lib/format';
 import { useCreateCorrection, useDecideCorrection, useWithdrawCorrection } from './api';
@@ -91,14 +94,14 @@ function ValueInput({
     onChange: (e: { target: { value: string } }) => onChange(e.target.value),
   };
   const select = (opts: Array<[string, string]>, blank?: string) => (
-    <select {...common} className={cn(inputClass, 'h-10')}>
+    <Select {...common} className="h-10">
       {blank !== undefined ? <option value="">{blank}</option> : null}
       {opts.map(([v, l]) => (
         <option key={v} value={v}>
           {l}
         </option>
       ))}
-    </select>
+    </Select>
   );
   if (field === 'gender') return select(GENDERS.map((g) => [g, GENDER_LABEL[g]]));
   if (field === 'bloodGroup')
@@ -111,7 +114,7 @@ function ValueInput({
       CATEGORIES.map((c) => [c, CATEGORY_LABEL[c]]),
       'Not given',
     );
-  if (field === 'dob') return <Input {...common} type="date" />;
+  if (field === 'dob') return <DateInput aria-label={label} value={value} onChange={onChange} />;
   if (field === 'phone')
     return <Input {...common} type="tel" inputMode="tel" placeholder="98765 43210" />;
   if (field === 'email') return <Input {...common} type="email" />;
@@ -213,13 +216,13 @@ export function RequestCorrectionDialog({
                     <span className="text-xs text-muted" aria-hidden>
                       Detail
                     </span>
-                    <select
+                    <Select
                       aria-label="Detail to correct"
                       value={r.key}
                       onChange={(e) =>
                         set(i, { key: e.target.value, to: currentOf(s, e.target.value) ?? '' })
                       }
-                      className={cn(inputClass, 'h-10')}
+                      className="h-10"
                     >
                       <option value="">Choose a detail…</option>
                       <optgroup label="Student">
@@ -245,7 +248,7 @@ export function RequestCorrectionDialog({
                           })}
                         </optgroup>
                       ))}
-                    </select>
+                    </Select>
                     <span className="text-xs text-muted">
                       {r.key ? (
                         <>
@@ -300,11 +303,11 @@ export function RequestCorrectionDialog({
           <div className="grid gap-3 sm:grid-cols-2">
             <Field label="Who asked?">
               {(p) => (
-                <select
+                <Select
                   {...p}
                   value={guardianId}
                   onChange={(e) => setGuardianId(e.target.value)}
-                  className={cn(inputClass, 'h-10')}
+                  className="h-10"
                 >
                   <option value="">Noticed by school staff</option>
                   {s.guardians.map((g) => (
@@ -312,17 +315,17 @@ export function RequestCorrectionDialog({
                       {g.name} ({RELATION_LABEL[g.relation]})
                     </option>
                   ))}
-                </select>
+                </Select>
               )}
             </Field>
             {docs.length ? (
               <Field label="Proof" hint="From the student's documents">
                 {(p) => (
-                  <select
+                  <Select
                     {...p}
                     value={evidenceId}
                     onChange={(e) => setEvidenceId(e.target.value)}
-                    className={cn(inputClass, 'h-10')}
+                    className="h-10"
                   >
                     <option value="">None</option>
                     {docs.map((d) => (
@@ -330,7 +333,7 @@ export function RequestCorrectionDialog({
                         {d.title ?? d.fileName}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                 )}
               </Field>
             ) : null}
@@ -355,14 +358,14 @@ export function RequestCorrectionDialog({
               {error}
             </p>
           ) : null}
-          <div className="flex justify-end gap-2">
+          <FormActions>
             <Button type="button" variant="ghost" onClick={close}>
               Cancel
             </Button>
             <Button type="submit" variant="primary" loading={create.isPending}>
               Send request
             </Button>
-          </div>
+          </FormActions>
         </form>
       </DialogContent>
     </Dialog>
@@ -499,7 +502,7 @@ export function CorrectionItem({
       ) : null}
 
       {c.canDecide || c.canWithdraw ? (
-        <div className="flex flex-wrap justify-end gap-2">
+        <FormActions>
           {c.canWithdraw && !c.canDecide ? (
             <Button
               size="sm"
@@ -531,7 +534,7 @@ export function CorrectionItem({
               </Button>
             </>
           ) : null}
-        </div>
+        </FormActions>
       ) : null}
 
       <Dialog open={rejecting} onOpenChange={setRejecting}>
@@ -554,14 +557,14 @@ export function CorrectionItem({
                 />
               )}
             </Field>
-            <div className="flex justify-end gap-2">
+            <FormActions>
               <Button type="button" variant="ghost" onClick={() => setRejecting(false)}>
                 Cancel
               </Button>
               <Button type="submit" variant="destructive" loading={decide.isPending}>
                 Reject
               </Button>
-            </div>
+            </FormActions>
           </form>
         </DialogContent>
       </Dialog>

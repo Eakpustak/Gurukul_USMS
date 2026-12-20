@@ -22,7 +22,10 @@ export function ConsentAnswers({
           <p className="text-sm text-muted">{p.detail}</p>
           <div className="flex gap-5">
             {[true, false].map((given) => (
-              <label key={String(given)} className="flex min-h-9 items-center gap-2 text-sm">
+              <label
+                key={String(given)}
+                className="flex min-h-9 touch:min-h-11 items-center gap-2 text-sm"
+              >
                 <input
                   type="radio"
                   name={`consent-${p.key}`}

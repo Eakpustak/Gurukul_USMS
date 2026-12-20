@@ -20,6 +20,8 @@ import {
   cn,
   inputClass,
   toast,
+  Select,
+  FormActions,
 } from '@usms/ui';
 import { ApiError } from '../../../lib/api';
 import { PrintLetterhead } from '../../../lib/SchoolLogo';
@@ -97,19 +99,19 @@ export default function GridPage() {
           <div className="flex flex-wrap items-end gap-2 print:hidden">
             <label className="flex flex-col gap-1 text-sm">
               <span className="text-muted">Section</span>
-              <select
+              <Select
                 value={sectionId ?? ''}
                 onChange={(e) =>
                   void navigate({ to: HERE, search: { section: e.target.value } as never })
                 }
-                className={cn(inputClass, 'h-9 min-w-40')}
+                className="h-9 min-w-40"
               >
                 {options.map((o) => (
                   <option key={o.id} value={o.id}>
                     {o.label}
                   </option>
                 ))}
-              </select>
+              </Select>
             </label>
             {q.data?.schedule ? (
               <ExportButtons
@@ -497,7 +499,6 @@ function CellEditor({
   return (
     <Dialog open onOpenChange={(o) => (o ? undefined : onClose())}>
       <DialogContent
-        variant="sheet"
         className="sm:max-w-2xl"
         title={`${grid.section.label} · ${DAY_NAMES[weekday - 1]} ${period.name}`}
         description={`${period.start}–${period.end}`}
@@ -523,7 +524,7 @@ function CellEditor({
                 <div className="grid gap-2 sm:grid-cols-2">
                   <label className="flex flex-col gap-1 text-sm">
                     <span className="text-muted">Subject</span>
-                    <select
+                    <Select
                       className={cn(inputClass, cell)}
                       aria-invalid={Boolean(errors[`${at}.subjectId`]) || undefined}
                       value={r.subjectId}
@@ -543,11 +544,11 @@ function CellEditor({
                           {s.code} · {s.name}
                         </option>
                       ))}
-                    </select>
+                    </Select>
                   </label>
                   <label className="flex flex-col gap-1 text-sm">
                     <span className="text-muted">Teacher</span>
-                    <select
+                    <Select
                       className={cn(inputClass, cell)}
                       aria-invalid={Boolean(errors[`${at}.teacherId`]) || undefined}
                       value={r.teacherId}
@@ -562,7 +563,7 @@ function CellEditor({
                           {x.id === assigned?.id ? ' (subject teacher)' : ` · ${x.designation}`}
                         </option>
                       ))}
-                    </select>
+                    </Select>
                   </label>
                 </div>
                 {alertText(errors[`${at}.subjectId`])}
@@ -658,7 +659,7 @@ function CellEditor({
             )}
           </div>
 
-          <div className="flex flex-wrap justify-end gap-2 border-t border-border pt-3">
+          <FormActions>
             {lessonsAt(grid, weekday, period.id).length ? (
               <Button
                 type="button"
@@ -676,7 +677,7 @@ function CellEditor({
             <Button type="submit" variant="primary" loading={save.isPending}>
               Save
             </Button>
-          </div>
+          </FormActions>
         </form>
       </DialogContent>
     </Dialog>

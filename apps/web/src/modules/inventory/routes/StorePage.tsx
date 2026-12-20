@@ -28,6 +28,7 @@ import {
   Skeleton,
   toast,
   PageHeader,
+  DateInput,
 } from '@usms/ui';
 import { useCan } from '../../../lib/bootstrap';
 import { formatDate } from '../../../lib/format';
@@ -373,12 +374,11 @@ function StockInDialog({ item, onClose }: { item: InventoryItem; onClose: () => 
         </Field>
         <Field label="Received on" error={errs.onDate}>
           {(p) => (
-            <Input
+            <DateInput
               {...p}
-              type="date"
               max={todayIst()}
               value={f.onDate}
-              onChange={(e) => setF({ ...f, onDate: e.target.value })}
+              onChange={(iso) => setF({ ...f, onDate: iso })}
             />
           )}
         </Field>
@@ -444,13 +444,7 @@ function IssueDialog({ item, onClose }: { item: InventoryItem; onClose: () => vo
         </Field>
         <Field label="On" error={errs.onDate}>
           {(p) => (
-            <Input
-              {...p}
-              type="date"
-              max={todayIst()}
-              value={onDate}
-              onChange={(e) => setOnDate(e.target.value)}
-            />
+            <DateInput {...p} max={todayIst()} value={onDate} onChange={(iso) => setOnDate(iso)} />
           )}
         </Field>
       </div>

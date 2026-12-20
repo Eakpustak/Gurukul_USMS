@@ -3,7 +3,7 @@ import JsBarcode from 'jsbarcode';
 import { ArrowLeft, Printer, Tags } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { LIBRARY_LABELS_MAX } from '@usms/shared';
-import { Button, EmptyState, ErrorState, Field, Input, Skeleton, inputClass } from '@usms/ui';
+import { Button, EmptyState, ErrorState, Field, Input, Skeleton, Select } from '@usms/ui';
 import { useBootstrap } from '../../../lib/bootstrap';
 import { printPage } from '../../../lib/documents';
 import { useLabels } from '../api';
@@ -95,18 +95,13 @@ export default function LabelsPage() {
           <div className="w-56">
             <Field label="Sticker sheet">
               {(p) => (
-                <select
-                  {...p}
-                  className={inputClass}
-                  value={size}
-                  onChange={(e) => setSize(e.target.value as Size)}
-                >
+                <Select {...p} value={size} onChange={(e) => setSize(e.target.value as Size)}>
                   {Object.entries(SHEETS).map(([k, v]) => (
                     <option key={k} value={k}>
                       {v.name}
                     </option>
                   ))}
-                </select>
+                </Select>
               )}
             </Field>
           </div>

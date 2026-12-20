@@ -121,7 +121,7 @@ function TabButton({
       role="tab"
       aria-selected={on}
       onClick={onClick}
-      className={`flex min-h-9 items-center gap-1.5 rounded-[var(--radius-input)] px-3 text-sm transition-colors focus-visible:outline-none focus-visible:shadow-focus ${
+      className={`flex min-h-9 touch:min-h-11 items-center gap-1.5 rounded-[var(--radius-input)] px-3 text-sm transition-colors focus-visible:outline-none focus-visible:shadow-focus ${
         on ? 'bg-surface-3 font-medium text-text' : 'text-muted hover:text-text'
       }`}
     >

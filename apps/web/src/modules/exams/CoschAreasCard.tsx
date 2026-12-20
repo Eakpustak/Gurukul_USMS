@@ -13,6 +13,7 @@ import {
   Skeleton,
   cn,
   toast,
+  FormActions,
 } from '@usms/ui';
 import { useCoschAreas, useCoschStarters, useDeleteCoschArea, useSaveCoschArea } from './api';
 import { fieldErrors } from './errors';
@@ -272,7 +273,7 @@ function AreaEditor({
                       aria-pressed={on}
                       onClick={() => setClasses((c) => (on ? c.filter((x) => x !== n) : [...c, n]))}
                       className={cn(
-                        'rounded-full border px-3 py-1 text-sm',
+                        'rounded-full border touch:min-h-11 px-3 py-1 text-sm',
                         on ? 'border-brand bg-brand/10 text-brand-text' : 'border-border',
                       )}
                     >
@@ -291,7 +292,7 @@ function AreaEditor({
               {errors.form}
             </p>
           ) : null}
-          <div className="flex flex-wrap items-center justify-between gap-2">
+          <FormActions className="items-center justify-between">
             {area ? (
               <Button
                 type="button"
@@ -318,7 +319,7 @@ function AreaEditor({
                 {area ? 'Save' : 'Add area'}
               </Button>
             </div>
-          </div>
+          </FormActions>
         </form>
       </DialogContent>
     </Dialog>

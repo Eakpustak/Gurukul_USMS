@@ -13,6 +13,7 @@ import {
   Skeleton,
   inputClass,
   toast,
+  FormActions,
 } from '@usms/ui';
 import type { StudentPanelProps } from '../../app/module-kit';
 import { ApiError } from '../../lib/api';
@@ -279,14 +280,14 @@ function EditHealth({
               {errors.form}
             </p>
           ) : null}
-          <div className="flex justify-end gap-2">
+          <FormActions>
             <Button type="button" variant="outline" onClick={onClose}>
               Cancel
             </Button>
             <Button type="submit" variant="primary" loading={save.isPending}>
               Save
             </Button>
-          </div>
+          </FormActions>
         </form>
       </DialogContent>
     </Dialog>

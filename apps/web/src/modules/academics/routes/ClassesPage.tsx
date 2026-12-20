@@ -39,6 +39,8 @@ import {
   inputClass,
   Skeleton,
   toast,
+  Select,
+  FormActions,
 } from '@usms/ui';
 import { ApiError } from '../../../lib/api';
 import { useCan } from '../../../lib/bootstrap';
@@ -577,7 +579,7 @@ function QuickSetup({
           ))}
         </div>
 
-        <div className="flex flex-col gap-3 border-t border-border pt-4 sm:flex-row sm:items-center sm:justify-between">
+        <FormActions className="flex-col pt-4 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-sm text-muted" aria-live="polite">
             {selected.length
               ? `Adds ${selected.length} ${selected.length === 1 ? 'class' : 'classes'} with ${sectionTotal} ${sectionTotal === 1 ? 'section' : 'sections'}.`
@@ -600,7 +602,7 @@ function QuickSetup({
                 : 'Create classes'}
             </Button>
           </div>
-        </div>
+        </FormActions>
       </form>
     </Card>
   );
@@ -669,7 +671,6 @@ function ClassDialog({
   return (
     <Dialog open={open} onOpenChange={(o) => (o ? undefined : onClose())}>
       <DialogContent
-        variant="sheet"
         title={cls ? `Edit ${cls.label}` : 'Add a class'}
         description="Use the number for Classes 1–12, or a name like LKG."
       >
@@ -696,11 +697,10 @@ function ClassDialog({
             }
           >
             {(p) => (
-              <select
+              <Select
                 {...p}
                 value={stage}
                 onChange={(e) => setStage(e.target.value as StageKey | 'auto')}
-                className={inputClass}
               >
                 <option value="auto">
                   {cls ? 'Keep current position' : 'Automatic (from the name)'}
@@ -710,16 +710,15 @@ function ClassDialog({
                     {STAGE_LABEL[k]}
                   </option>
                 ))}
-              </select>
+              </Select>
             )}
           </Field>
           <Field label="Stream" hint="Only for classes split by stream, usually 11 and 12">
             {(p) => (
-              <select
+              <Select
                 {...p}
                 value={stream}
                 onChange={(e) => setStream(e.target.value as Stream | '')}
-                className={inputClass}
               >
                 <option value="">No stream</option>
                 {STREAMS.map((s) => (
@@ -727,7 +726,7 @@ function ClassDialog({
                     {STREAM_LABEL[s]}
                   </option>
                 ))}
-              </select>
+              </Select>
             )}
           </Field>
           {name.trim() ? (
@@ -746,14 +745,14 @@ function ClassDialog({
               {formError}
             </p>
           ) : null}
-          <div className="mt-2 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+          <FormActions>
             <Button type="button" variant="ghost" onClick={onClose}>
               Cancel
             </Button>
             <Button type="submit" variant="primary" loading={create.isPending || update.isPending}>
               {cls ? 'Save class' : 'Add class'}
             </Button>
-          </div>
+          </FormActions>
         </form>
       </DialogContent>
     </Dialog>
@@ -813,7 +812,6 @@ function SectionDialog({
   return (
     <Dialog open={open} onOpenChange={(o) => (o ? undefined : onClose())}>
       <DialogContent
-        variant="sheet"
         title={section ? `Section ${cls.label}-${section.name}` : `Add a section to ${cls.label}`}
       >
         <form onSubmit={submit} noValidate className="flex flex-col gap-4">
@@ -964,7 +962,6 @@ function ClassSubjectsDialog({
   return (
     <Dialog open={cls !== null} onOpenChange={(o) => (o ? undefined : onClose())}>
       <DialogContent
-        variant="sheet"
         className="sm:max-w-lg"
         title={cls ? `Subjects for ${cls.label}` : 'Subjects'}
         description={
@@ -1129,18 +1126,17 @@ function CopyForward() {
           }
         >
           {later.length > 1 ? (
-            <select
+            <Select
               aria-label="Target year"
               value={target.id}
               onChange={(e) => setToYearId(e.target.value)}
-              className={inputClass}
             >
               {later.map((y) => (
                 <option key={y.id} value={y.id}>
                   {y.label}
                 </option>
               ))}
-            </select>
+            </Select>
           ) : null}
         </DialogContent>
       </Dialog>

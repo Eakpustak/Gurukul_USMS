@@ -20,8 +20,9 @@ import {
   Field,
   Input,
   Skeleton,
-  inputClass,
   toast,
+  Select,
+  FormActions,
 } from '@usms/ui';
 import { api, unwrap } from '../../../lib/api';
 import { formatIst } from '../../../lib/format';
@@ -197,9 +198,8 @@ function AddDialog({ onClose }: { onClose: () => void }) {
         >
           <Field label="They ask for">
             {(p) => (
-              <select
+              <Select
                 {...p}
-                className={inputClass}
                 value={kind}
                 onChange={(e) => setKind(e.target.value as PrivacyRequestKind)}
               >
@@ -208,7 +208,7 @@ function AddDialog({ onClose }: { onClose: () => void }) {
                     {label}
                   </option>
                 ))}
-              </select>
+              </Select>
             )}
           </Field>
           {student ? (
@@ -270,7 +270,7 @@ function AddDialog({ onClose }: { onClose: () => void }) {
               {create.error.message}
             </p>
           ) : null}
-          <div className="flex justify-end gap-2">
+          <FormActions>
             <Button type="button" variant="ghost" onClick={onClose}>
               Cancel
             </Button>
@@ -282,7 +282,7 @@ function AddDialog({ onClose }: { onClose: () => void }) {
             >
               Send to the principal
             </Button>
-          </div>
+          </FormActions>
         </form>
       </DialogContent>
     </Dialog>
@@ -357,7 +357,7 @@ function DecideDialog({
               {error.message}
             </p>
           ) : null}
-          <div className="flex justify-end gap-2">
+          <FormActions>
             <Button type="button" variant="ghost" onClick={onClose}>
               Cancel
             </Button>
@@ -369,7 +369,7 @@ function DecideDialog({
             >
               {erasing ? 'Erase for good' : approve ? 'Approve' : 'Decline'}
             </Button>
-          </div>
+          </FormActions>
         </form>
       </DialogContent>
     </Dialog>

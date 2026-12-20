@@ -18,6 +18,8 @@ import {
   Switch,
   inputClass,
   toast,
+  DateInput,
+  FormActions,
 } from '@usms/ui';
 import { api, ApiError, unwrap } from '../../lib/api';
 import { useCreateNotice, useNoticeAudiences, useUpdateNotice } from './api';
@@ -137,7 +139,6 @@ export function NoticeDialog({
         title={notice ? 'Edit draft' : 'New notice'}
         description="Once published, the text can't change, so everyone's read receipt refers to the same notice."
         className="max-w-xl"
-        variant="sheet"
       >
         <form onSubmit={submit(true)} className="flex flex-col gap-4" noValidate>
           <Field label="Title" error={errors.title}>
@@ -241,12 +242,11 @@ export function NoticeDialog({
               error={errors.expiresOn}
             >
               {(p) => (
-                <Input
+                <DateInput
                   {...p}
-                  type="date"
                   min={todayIst()}
                   value={expiresOn}
-                  onChange={(e) => setExpiresOn(e.target.value)}
+                  onChange={(iso) => setExpiresOn(iso)}
                 />
               )}
             </Field>
@@ -265,14 +265,14 @@ export function NoticeDialog({
             </p>
           ) : null}
 
-          <div className="mt-2 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+          <FormActions>
             <Button type="button" variant="ghost" onClick={submit(false)} disabled={busy}>
               Save draft
             </Button>
             <Button type="submit" variant="primary" loading={busy}>
               Publish
             </Button>
-          </div>
+          </FormActions>
         </form>
       </DialogContent>
     </Dialog>

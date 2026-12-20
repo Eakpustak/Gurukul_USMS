@@ -1,7 +1,7 @@
 export { cn } from './lib/cn.js';
 export { Button, buttonVariants, type ButtonProps } from './components/Button.js';
 export { Spinner } from './components/Spinner.js';
-export { Input, Field, inputClass } from './components/Input.js';
+export { Input, Select, Field, inputClass } from './components/Input.js';
 export * from './components/Pickers.js';
 export { Card, CardHeader, CardTitle, CardBody, SpotlightCard } from './components/Card.js';
 export { Badge, type BadgeProps } from './components/Badge.js';
@@ -27,5 +27,6 @@ export { Logo } from './components/Logo.js';
 export { Tooltip, TooltipProvider } from './components/Tooltip.js';
 export { Menu, MenuItem, MenuSeparator } from './components/Menu.js';
 export { Ring } from './components/Ring.js';
+export { FormActions } from './components/Dialog.js';
 export { CountUp } from './components/CountUp.js';
 export { PageHeader } from './components/PageHeader.js';

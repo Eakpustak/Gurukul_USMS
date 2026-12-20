@@ -29,8 +29,10 @@ import {
   Input,
   Skeleton,
   cn,
-  inputClass,
   toast,
+  DateInput,
+  Select,
+  FormActions,
 } from '@usms/ui';
 import { ApiError } from '../../../lib/api';
 import { PrintLetterhead } from '../../../lib/SchoolLogo';
@@ -119,7 +121,7 @@ export default function SubstitutesPage() {
               aria-selected={tab === key}
               onClick={() => go({ tab: key })}
               className={cn(
-                'h-9 rounded-full border px-4 text-sm',
+                'h-9 rounded-full border touch:min-h-11 px-4 text-sm',
                 tab === key ? 'border-brand bg-brand/10 font-medium' : 'border-border text-muted',
               )}
             >
@@ -171,14 +173,7 @@ function DayBoard({ date, onDate }: { date: string; onDate: (d: string) => void 
             <ChevronLeft />
           </Button>
           <Field label="Day">
-            {(p) => (
-              <Input
-                {...p}
-                type="date"
-                value={date}
-                onChange={(e) => e.target.value && onDate(e.target.value)}
-              />
-            )}
+            {(p) => <DateInput {...p} value={date} onChange={(iso) => iso && onDate(iso)} />}
           </Field>
           <Button
             variant="ghost"
@@ -194,9 +189,8 @@ function DayBoard({ date, onDate }: { date: string; onDate: (d: string) => void 
             <div className="w-60">
               <Field label="Also away (training, duty…)">
                 {(p) => (
-                  <select
+                  <Select
                     {...p}
-                    className={inputClass}
                     value={adding}
                     onChange={(e) => {
                       const id = e.target.value;
@@ -212,7 +206,7 @@ function DayBoard({ date, onDate }: { date: string; onDate: (d: string) => void 
                           {t.name}
                         </option>
                       ))}
-                  </select>
+                  </Select>
                 )}
               </Field>
             </div>
@@ -414,7 +408,6 @@ function PickDialog({
   return (
     <Dialog open={!!picking} onOpenChange={(o) => (o ? undefined : onClose())}>
       <DialogContent
-        variant="sheet"
         className="sm:max-w-lg"
         title="Choose a substitute"
         description={
@@ -468,9 +461,8 @@ function PickDialog({
           </fieldset>
           <Field label="Why the teacher is away">
             {(fp) => (
-              <select
+              <Select
                 {...fp}
-                className={inputClass}
                 value={reason}
                 onChange={(e) => setReason(e.target.value as CoverReason)}
               >
@@ -479,7 +471,7 @@ function PickDialog({
                     {COVER_REASON_LABEL[r]}
                   </option>
                 ))}
-              </select>
+              </Select>
             )}
           </Field>
           <Field label="Note for the substitute" hint="Optional, for example where the work is.">
@@ -497,14 +489,14 @@ function PickDialog({
               {error}
             </p>
           ) : null}
-          <div className="flex justify-end gap-2">
+          <FormActions>
             <Button type="button" variant="outline" onClick={onClose}>
               Cancel
             </Button>
             <Button type="submit" variant="primary" loading={act.isPending}>
               Set substitute
             </Button>
-          </div>
+          </FormActions>
         </form>
       </DialogContent>
     </Dialog>

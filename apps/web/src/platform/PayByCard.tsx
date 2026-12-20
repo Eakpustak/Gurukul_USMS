@@ -1,7 +1,17 @@
 import { useState } from 'react';
 import { CalendarClock } from 'lucide-react';
 import type { Invoice } from '@usms/shared';
-import { Badge, Button, Card, Dialog, DialogContent, Field, Input, toast } from '@usms/ui';
+import {
+  Badge,
+  Button,
+  Card,
+  Dialog,
+  DialogContent,
+  Field,
+  Input,
+  toast,
+  DateInput,
+} from '@usms/ui';
 import { ApiError } from '../lib/api';
 import { useExtendInvoice } from './api';
 
@@ -90,13 +100,7 @@ function ExtendDialog({ invoice: i, onClose }: { invoice: Invoice; onClose: () =
         <div className="flex flex-col gap-4">
           <Field label="Last day to pay" error={err('payBy')}>
             {(p) => (
-              <Input
-                {...p}
-                type="date"
-                min={i.dueOn}
-                value={payBy}
-                onChange={(e) => setPayBy(e.target.value)}
-              />
+              <DateInput {...p} min={i.dueOn} value={payBy} onChange={(iso) => setPayBy(iso)} />
             )}
           </Field>
           <Field label="Reason" hint="e.g. Cheque waiting to clear" error={err('reason')}>

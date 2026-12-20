@@ -326,7 +326,7 @@ function ParentSignIn({ onDone }: { onDone: () => void }) {
               role="radio"
               aria-checked={m === method}
               onClick={() => setChosen(m)}
-              className={`min-h-9 rounded-full border px-3 text-[0.929rem] transition-colors focus-visible:outline-none focus-visible:shadow-focus ${
+              className={`min-h-9 rounded-full border touch:min-h-11 px-3 text-[0.929rem] transition-colors focus-visible:outline-none focus-visible:shadow-focus ${
                 m === method
                   ? 'border-brand bg-brand/10 font-medium text-text'
                   : 'border-border text-muted hover:text-text'

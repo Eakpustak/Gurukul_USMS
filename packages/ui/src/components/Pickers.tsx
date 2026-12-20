@@ -1,7 +1,7 @@
 import { CalendarDays, ChevronDown } from 'lucide-react';
 import { useEffect, useId, useRef, useState, type InputHTMLAttributes } from 'react';
 import { cn } from '../lib/cn.js';
-import { Input, inputClass } from './Input.js';
+import { Input, Select } from './Input.js';
 
 type Rest = Omit<InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange' | 'type' | 'list'>;
 
@@ -32,10 +32,30 @@ export function DateInput({
   const [text, setText] = useState(value ? isoToDmy(value) : '');
   const [bad, setBad] = useState(false);
   const native = useRef<HTMLInputElement>(null);
+  const field = useRef<HTMLInputElement>(null);
+  const problem = bad
+    ? 'Type a date like 09/12/2026'
+    : value && min && value < min
+      ? `Choose ${isoToDmy(min)} or later`
+      : value && max && value > max
+        ? `Choose ${isoToDmy(max)} or earlier`
+        : '';
+  // Stops the form from being sent, as the browser's own date field does.
+  useEffect(() => field.current?.setCustomValidity(problem), [problem]);
   useEffect(() => {
+    // Text that isn't a date emptied the value itself: it stays on screen to be put right.
+    if (bad && !value) return;
     setText(value ? isoToDmy(value) : '');
     setBad(false);
+    // Only a new value resets the text.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [value]);
+  // Width belongs to the box around field and button, the rest to the field.
+  const classes = (className ?? '').split(/\s+/).filter(Boolean);
+  const isWidth = (c: string) =>
+    /^(?:[a-z]+:)*(?:(?:min-|max-)?w-|flex-|grow|shrink|col-span)/.test(c);
+  const wide = classes.filter(isWidth);
+  const look = classes.filter((c) => !isWidth(c));
   const commit = (s: string) => {
     if (!s.trim()) {
       setBad(false);
@@ -43,21 +63,23 @@ export function DateInput({
     }
     const iso = dmyToIso(s);
     setBad(!iso);
+    if (!iso && value) onChange('');
     if (iso) {
       setText(isoToDmy(iso));
       onChange(iso);
     }
   };
   return (
-    <span className="relative block">
+    <span className={cn('relative block', wide.join(' '))}>
       <Input
         {...rest}
+        ref={field}
         inputMode="numeric"
         placeholder="dd/mm/yyyy"
         disabled={disabled}
-        aria-invalid={bad || rest['aria-invalid'] || undefined}
-        title={bad ? 'Type a date like 09/12/2026' : rest.title}
-        className={cn('pr-9 tabular-nums', className)}
+        aria-invalid={!!problem || rest['aria-invalid'] || undefined}
+        title={problem || rest.title}
+        className={cn('pr-9 tabular-nums', look.join(' '))}
         value={text}
         onChange={(e) => {
           setText(e.target.value);
@@ -72,7 +94,9 @@ export function DateInput({
         type="date"
         tabIndex={-1}
         aria-hidden
-        className="pointer-events-none absolute bottom-0 right-0 size-8 opacity-0"
+        // On touch screens it lies over the whole field: a tap opens the phone's own calendar.
+        className="pointer-events-none absolute bottom-0 right-0 size-8 opacity-0 touch:pointer-events-auto touch:z-1 touch:size-full"
+        disabled={disabled}
         min={min}
         max={max}
         value={value}
@@ -83,7 +107,7 @@ export function DateInput({
         aria-label="Open the calendar"
         disabled={disabled}
         onClick={() => native.current?.showPicker()}
-        className="absolute inset-y-0 right-0 grid w-9 place-items-center rounded-[var(--radius-input)] text-muted hover:text-text focus-visible:outline-none focus-visible:shadow-focus disabled:opacity-50"
+        className="absolute inset-y-0 right-0 grid w-9 touch:w-11 place-items-center rounded-[var(--radius-input)] text-muted hover:text-text focus-visible:outline-none focus-visible:shadow-focus disabled:opacity-50"
       >
         <CalendarDays className="size-4" aria-hidden />
       </button>
@@ -133,9 +157,9 @@ export function TimeSelect({
       />
     );
   return (
-    <select
+    <Select
       {...shared}
-      className={cn(inputClass, className)}
+      className={className}
       value={value}
       onChange={(e) => (e.target.value === 'other' ? setOther(true) : onChange(e.target.value))}
     >
@@ -147,7 +171,7 @@ export function TimeSelect({
         </option>
       ))}
       <option value="other">Another time…</option>
-    </select>
+    </Select>
   );
 }
 

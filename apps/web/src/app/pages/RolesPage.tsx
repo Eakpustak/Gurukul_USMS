@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Crown, ShieldCheck, Users } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { CORE_PERMISSIONS, SCOPES, type Role, type Scope } from '@usms/shared';
-import { Badge, Button, Card, cn, EmptyState, ErrorState, Skeleton, toast } from '@usms/ui';
+import { Badge, Button, Card, cn, EmptyState, ErrorState, Skeleton, toast, Select } from '@usms/ui';
 import { api, ApiError, unwrap } from '../../lib/api';
 import { bootstrapKey, useBootstrap, useCan } from '../../lib/bootstrap';
 import { usePermissions, useRoles } from '../../lib/queries';
@@ -198,7 +198,7 @@ export function RolesPage() {
                               <span className="font-mono text-[0.786rem] text-muted">{p.key}</span>
                             </label>
                             {checked ? (
-                              <select
+                              <Select
                                 aria-label={`Scope for ${p.description}`}
                                 value={scope}
                                 disabled={!canManage}
@@ -212,7 +212,7 @@ export function RolesPage() {
                                     {SCOPE_LABEL[s]}
                                   </option>
                                 ))}
-                              </select>
+                              </Select>
                             ) : null}
                           </div>
                         );

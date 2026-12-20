@@ -17,7 +17,6 @@ import {
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { GENDER_LABEL, STAFF_PERMISSIONS, type StaffDetail, DESIGNATIONS } from '@usms/shared';
 import {
-  cn,
   Avatar,
   Badge,
   Button,
@@ -27,10 +26,11 @@ import {
   ErrorState,
   Field,
   Input,
-  inputClass,
   Skeleton,
   toast,
   SuggestInput,
+  FormActions,
+  Select,
 } from '@usms/ui';
 import { ApiError } from '../../../lib/api';
 import { useBootstrap, useCan } from '../../../lib/bootstrap';
@@ -262,7 +262,7 @@ function ClassTeacherCard({ s, canManage }: { s: StaffDetail; canManage: boolean
             )}
           </div>
           <p className="text-xs text-muted">A section can have one class teacher.</p>
-          <div className="flex justify-end gap-2">
+          <FormActions>
             <Button variant="ghost" onClick={() => setEditing(false)}>
               Cancel
             </Button>
@@ -284,7 +284,7 @@ function ClassTeacherCard({ s, canManage }: { s: StaffDetail; canManage: boolean
             >
               Save
             </Button>
-          </div>
+          </FormActions>
         </div>
       )}
     </Card>
@@ -690,7 +690,7 @@ function EditDialog({ s, open, onClose }: { s: StaffDetail; open: boolean; onClo
 
   return (
     <Dialog open={open} onOpenChange={(o) => (o ? undefined : onClose())}>
-      <DialogContent variant="sheet" className="sm:max-w-2xl" title={`Edit ${s.name}`}>
+      <DialogContent className="sm:max-w-2xl" title={`Edit ${s.name}`}>
         <form onSubmit={submit} noValidate className="flex flex-col gap-4">
           <div className="grid gap-4 sm:grid-cols-3">
             {fields.map(([k, label, hint]) => (
@@ -731,14 +731,14 @@ function EditDialog({ s, open, onClose }: { s: StaffDetail; open: boolean; onClo
               {formError}
             </p>
           ) : null}
-          <div className="mt-2 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+          <FormActions>
             <Button type="button" variant="ghost" onClick={onClose}>
               Cancel
             </Button>
             <Button type="submit" variant="primary" loading={save.isPending}>
               Save details
             </Button>
-          </div>
+          </FormActions>
         </form>
       </DialogContent>
     </Dialog>
@@ -841,7 +841,7 @@ function TeachingCard({ s, canManage }: { s: StaffDetail; canManage: boolean }) 
             </p>
           )}
           <div className="flex flex-wrap items-end gap-2">
-            <select
+            <Select
               aria-label="Class"
               value={classId}
               onChange={(e) => {
@@ -849,7 +849,7 @@ function TeachingCard({ s, canManage }: { s: StaffDetail; canManage: boolean }) 
                 setSectionId('');
                 setSubjectId('');
               }}
-              className={cn(inputClass, 'h-9 w-40')}
+              className="h-9 w-40"
             >
               <option value="">Class…</option>
               {all.map((c) => (
@@ -857,13 +857,13 @@ function TeachingCard({ s, canManage }: { s: StaffDetail; canManage: boolean }) 
                   {c.label}
                 </option>
               ))}
-            </select>
-            <select
+            </Select>
+            <Select
               aria-label="Section"
               value={sectionId}
               disabled={!cls}
               onChange={(e) => setSectionId(e.target.value)}
-              className={cn(inputClass, 'h-9 w-24')}
+              className="h-9 w-24"
             >
               <option value="">Sec…</option>
               {cls?.sections.map((x) => (
@@ -871,13 +871,13 @@ function TeachingCard({ s, canManage }: { s: StaffDetail; canManage: boolean }) 
                   {x.name}
                 </option>
               ))}
-            </select>
-            <select
+            </Select>
+            <Select
               aria-label="Subject"
               value={subjectId}
               disabled={!cls}
               onChange={(e) => setSubjectId(e.target.value)}
-              className={cn(inputClass, 'h-9 w-48')}
+              className="h-9 w-48"
             >
               <option value="">
                 {cls && !cls.subjects.length ? 'No subjects in this class' : 'Subject…'}
@@ -887,12 +887,12 @@ function TeachingCard({ s, canManage }: { s: StaffDetail; canManage: boolean }) 
                   {x.name}
                 </option>
               ))}
-            </select>
+            </Select>
             <Button size="sm" variant="outline" disabled={!sectionId || !subjectId} onClick={add}>
               <Plus /> Add
             </Button>
           </div>
-          <div className="flex justify-end gap-2">
+          <FormActions>
             <Button variant="ghost" onClick={() => setEditing(false)}>
               Cancel
             </Button>
@@ -914,7 +914,7 @@ function TeachingCard({ s, canManage }: { s: StaffDetail; canManage: boolean }) 
             >
               Save
             </Button>
-          </div>
+          </FormActions>
         </div>
       )}
     </Card>

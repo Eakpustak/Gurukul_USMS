@@ -31,8 +31,10 @@ import {
   Input,
   Skeleton,
   cn,
-  inputClass,
   toast,
+  Select,
+  FormActions,
+  DateInput,
 } from '@usms/ui';
 import { ApiError } from '../../../lib/api';
 import { formatDate, formatIst, timeAgo } from '../../../lib/format';
@@ -119,9 +121,9 @@ export default function CertificatesPage() {
       <div className="flex flex-wrap items-end gap-3">
         <Field label="Type">
           {(p) => (
-            <select
+            <Select
               {...p}
-              className={cn(inputClass, 'w-52')}
+              className="w-52"
               value={type}
               onChange={(e) => setType(e.target.value as CertificateType | '')}
             >
@@ -131,7 +133,7 @@ export default function CertificatesPage() {
                   {CERTIFICATE_TYPE_LABEL[t]}
                 </option>
               ))}
-            </select>
+            </Select>
           )}
         </Field>
         <div className="relative min-w-56 flex-1">
@@ -163,7 +165,7 @@ export default function CertificatesPage() {
               aria-selected={tab === k}
               onClick={() => setTab(k)}
               className={cn(
-                'rounded-full border px-3 py-1 text-sm transition-colors',
+                'rounded-full border touch:min-h-11 px-3 py-1 text-sm transition-colors',
                 tab === k
                   ? 'border-brand bg-brand/10 text-text'
                   : 'border-border text-muted hover:text-text',
@@ -528,9 +530,8 @@ function NewCertificate({
             <div className="grid gap-4 sm:grid-cols-[12rem_1fr]">
               <Field label="Conduct" error={errors.conduct}>
                 {(p) => (
-                  <select
+                  <Select
                     {...p}
-                    className={inputClass}
                     value={conduct}
                     onChange={(e) => setConduct(e.target.value as Conduct | '')}
                   >
@@ -540,7 +541,7 @@ function NewCertificate({
                         {CONDUCT_LABEL[c]}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                 )}
               </Field>
               <Field label="Remark (optional)" error={errors.remark}>
@@ -632,7 +633,7 @@ function NewCertificate({
               {errors.form}
             </p>
           ) : null}
-          <div className="flex flex-wrap justify-end gap-2">
+          <FormActions>
             <Button type="button" variant="ghost" onClick={onClose}>
               Cancel
             </Button>
@@ -655,7 +656,7 @@ function NewCertificate({
                 Send to the principal
               </Button>
             )}
-          </div>
+          </FormActions>
         </form>
       </DialogContent>
     </Dialog>
@@ -745,17 +746,21 @@ function TcFields({
           error={errors.leftOn}
         >
           {(p) => (
-            <Input {...p} type="date" max={todayIst()} value={tc.leftOn} onChange={set('leftOn')} />
+            <DateInput
+              {...p}
+              max={todayIst()}
+              value={tc.leftOn}
+              onChange={(value) => set('leftOn')({ target: { value } })}
+            />
           )}
         </Field>
         <Field label="Parent applied on" error={errors['tc.applicationDate']}>
           {(p) => (
-            <Input
+            <DateInput
               {...p}
-              type="date"
               max={todayIst()}
               value={tc.applicationDate}
-              onChange={set('applicationDate')}
+              onChange={(value) => set('applicationDate')({ target: { value } })}
             />
           )}
         </Field>
@@ -766,9 +771,8 @@ function TcFields({
         {text('failed', 'Failed in the same class?', 'No, Once or Twice', 60)}
         <Field label="Qualified for promotion?">
           {(p) => (
-            <select
+            <Select
               {...p}
-              className={inputClass}
               value={tc.promotion}
               onChange={(e) => setPromotion(e.target.value as TcPromotion)}
             >
@@ -777,7 +781,7 @@ function TcFields({
                   {TC_PROMOTION_LABEL[x]}
                 </option>
               ))}
-            </select>
+            </Select>
           )}
         </Field>
         {tc.promotion === 'yes' ? text('promotedTo', 'Promoted to', 'E.g. Class 8', 40) : null}
@@ -844,12 +848,7 @@ function FeeFields({
         hint="The financial year (April to March) is what the income tax claim needs"
       >
         {(p) => (
-          <select
-            {...p}
-            className={inputClass}
-            value={period}
-            onChange={(e) => setPeriod(e.target.value)}
-          >
+          <Select {...p} value={period} onChange={(e) => setPeriod(e.target.value)}>
             {[thisFy, thisFy - 1, thisFy - 2].map((y) => (
               <option key={y} value={`fy:${y}`}>
                 {fyLabel(y)}
@@ -861,7 +860,7 @@ function FeeFields({
                 {y.isCurrent ? ' (this year)' : ''}
               </option>
             ))}
-          </select>
+          </Select>
         )}
       </Field>
       {heads.length ? (
@@ -967,7 +966,6 @@ function CertificateSheet({
   return (
     <Dialog open onOpenChange={(o) => (o ? undefined : onClose())}>
       <DialogContent
-        variant="sheet"
         className="sm:max-w-lg"
         title={`${CERTIFICATE_TYPE_LABEL[c.type]}${c.number ? ` ${c.number}` : ''}`}
         description={`${c.student.name} · ${c.student.admissionNo} · ${c.yearLabel}`}
@@ -1099,7 +1097,7 @@ function CertificateSheet({
                     />
                   )}
                 </Field>
-                <div className="flex justify-end gap-2">
+                <FormActions>
                   <Button type="button" variant="ghost" onClick={() => setAsking(null)}>
                     Back
                   </Button>
@@ -1118,7 +1116,7 @@ function CertificateSheet({
                           ? 'Record the copy'
                           : 'Issue with fees owed'}
                   </Button>
-                </div>
+                </FormActions>
               </form>
             ) : (
               <div className="flex flex-col gap-2">
@@ -1127,7 +1125,7 @@ function CertificateSheet({
                     {error}
                   </p>
                 ) : null}
-                <div className="flex flex-wrap justify-end gap-2">
+                <FormActions>
                   {c.status === 'requested' ? (
                     <>
                       <Button variant="ghost" onClick={() => setAsking('decline')}>
@@ -1151,7 +1149,7 @@ function CertificateSheet({
                       </Button>
                     </>
                   )}
-                </div>
+                </FormActions>
               </div>
             )
           ) : null}

@@ -22,9 +22,10 @@ import {
   ErrorState,
   Field,
   Input,
-  inputClass,
   Skeleton,
   toast,
+  DateInput,
+  FormActions,
 } from '@usms/ui';
 import { ApiError } from '../../../lib/api';
 import { formatDate, formatIst } from '../../../lib/format';
@@ -61,12 +62,11 @@ export default function CashbookPage() {
         <div className="flex flex-wrap items-end gap-3">
           <label className="flex flex-col gap-1 text-sm">
             <span className="text-muted">Day</span>
-            <input
-              type="date"
+            <DateInput
               value={c?.day ?? ''}
               max={c?.today}
-              onChange={(e) => e.target.value && go(e.target.value)}
-              className={cn(inputClass, 'h-9')}
+              onChange={(iso) => iso && go(iso)}
+              className="h-9"
             />
           </label>
           <Button asChild variant="outline" size="sm">
@@ -454,7 +454,7 @@ function CashOutDialog({
 
   return (
     <Dialog open={open} onOpenChange={(o) => (o ? undefined : onClose())}>
-      <DialogContent variant="sheet" title="Cash out of your drawer">
+      <DialogContent title="Cash out of your drawer">
         <form onSubmit={submit} noValidate className="flex flex-col gap-4">
           <div className="flex gap-1.5" role="radiogroup" aria-label="Where the cash went">
             {CASH_OUT_KINDS.map((k) => (
@@ -465,7 +465,7 @@ function CashOutDialog({
                 aria-checked={kind === k}
                 onClick={() => setKind(k)}
                 className={cn(
-                  'h-9 rounded-full border px-3 text-sm',
+                  'h-9 rounded-full border touch:min-h-11 px-3 text-sm',
                   kind === k
                     ? 'border-accent bg-accent/10 font-medium'
                     : 'border-border text-muted',
@@ -509,14 +509,14 @@ function CashOutDialog({
               {errors.form}
             </p>
           ) : null}
-          <div className="mt-2 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+          <FormActions>
             <Button type="button" variant="ghost" onClick={onClose}>
               Cancel
             </Button>
             <Button type="submit" variant="primary" loading={out.isPending}>
               Record
             </Button>
-          </div>
+          </FormActions>
         </form>
       </DialogContent>
     </Dialog>

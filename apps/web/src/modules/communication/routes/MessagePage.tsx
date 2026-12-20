@@ -9,7 +9,7 @@ import {
   type DeliveryStatus,
   type Message,
 } from '@usms/shared';
-import { Badge, Button, Card, EmptyState, ErrorState, Skeleton, toast } from '@usms/ui';
+import { Badge, Button, Card, EmptyState, ErrorState, Skeleton, toast, Select } from '@usms/ui';
 import { formatIst, timeAgo } from '../../../lib/format';
 import { useMessage, useNoticeAudiences, useRetryMessage } from '../api';
 import { DeliveryCounts } from '../messages';
@@ -129,7 +129,7 @@ function MessageView({ m }: { m: Message }) {
             <label className="sr-only" htmlFor="delivery-filter">
               Show
             </label>
-            <select
+            <Select
               id="delivery-filter"
               value={filter}
               onChange={(e) => setFilter(e.target.value as Filter)}
@@ -148,7 +148,7 @@ function MessageView({ m }: { m: Message }) {
                     </option>
                   ))
                 : null}
-            </select>
+            </Select>
             {m.counts.failed ? (
               <Button
                 variant="outline"

@@ -44,7 +44,6 @@ export function HandInsDialog({
   return (
     <Dialog open={!!homework} onOpenChange={(o) => (o ? undefined : onClose())}>
       <DialogContent
-        variant="sheet"
         className="sm:max-w-2xl"
         title={homework ? `Hand-ins: ${homework.title}` : 'Hand-ins'}
         description={
@@ -138,7 +137,7 @@ function Work({ handIn }: { handIn: HandIn }) {
                 href={f.url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 rounded-full border border-border px-2.5 py-1 text-xs hover:bg-surface-2"
+                className="inline-flex items-center gap-1.5 rounded-full border border-border touch:min-h-11 px-2.5 py-1 text-xs hover:bg-surface-2"
               >
                 {f.mime === 'application/pdf' ? (
                   <FileText className="size-3.5" aria-hidden />

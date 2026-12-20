@@ -9,9 +9,9 @@ import {
   Input,
   Skeleton,
   cn,
-  inputClass,
   toast,
   PageHeader,
+  Select,
 } from '@usms/ui';
 import { downloadFile } from '../../../lib/documents';
 import { useIncomeExpense, useSavedActions, useSavedReports } from '../api';
@@ -40,9 +40,9 @@ export default function IncomeExpensePage() {
         title="Income vs expense"
         actions={
           <div className="flex flex-wrap items-center gap-2">
-            <select
+            <Select
               aria-label="View"
-              className={cn(inputClass, 'w-36')}
+              className="w-36"
               value={view.kind}
               onChange={(e) =>
                 setView(
@@ -54,7 +54,7 @@ export default function IncomeExpensePage() {
             >
               <option value="year">Year</option>
               <option value="month">Month</option>
-            </select>
+            </Select>
             {view.kind === 'month' ? (
               <Input
                 type="month"
@@ -66,9 +66,9 @@ export default function IncomeExpensePage() {
                 }
               />
             ) : (
-              <select
+              <Select
                 aria-label="Financial year"
-                className={cn(inputClass, 'w-36')}
+                className="w-36"
                 value={view.fy}
                 onChange={(e) => setView({ kind: 'year', fy: Number(e.target.value) })}
               >
@@ -80,7 +80,7 @@ export default function IncomeExpensePage() {
                     </option>
                   );
                 })}
-              </select>
+              </Select>
             )}
             <Button
               variant="outline"

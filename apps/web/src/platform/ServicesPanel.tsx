@@ -12,6 +12,7 @@ import {
   Skeleton,
   Switch,
   toast,
+  FormActions,
 } from '@usms/ui';
 import { ApiError } from '../lib/api';
 import { useRemoveService, useSaveService, useServices, useTestService } from './api';
@@ -275,14 +276,14 @@ function ServiceForm({
           {message(save.error)}
         </p>
       ) : null}
-      <div className="flex justify-end gap-2 sm:col-span-2">
+      <FormActions className="sm:col-span-2">
         <Button type="button" variant="ghost" onClick={onDone}>
           Cancel
         </Button>
         <Button type="submit" variant="primary" loading={save.isPending}>
           Save
         </Button>
-      </div>
+      </FormActions>
     </form>
   );
 }

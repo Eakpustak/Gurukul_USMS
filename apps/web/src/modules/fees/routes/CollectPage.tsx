@@ -29,6 +29,8 @@ import {
   inputClass,
   Skeleton,
   toast,
+  DateInput,
+  FormActions,
 } from '@usms/ui';
 import { ApiError } from '../../../lib/api';
 import { useCan } from '../../../lib/bootstrap';
@@ -140,7 +142,7 @@ export default function CollectPage() {
                 })
               }
               className={cn(
-                'inline-flex h-9 items-center gap-2 rounded-full border px-3.5 text-sm transition-colors',
+                'inline-flex h-9 items-center gap-2 rounded-full border touch:min-h-11 px-3.5 text-sm transition-colors',
                 tab === key
                   ? 'border-accent bg-accent/10 font-medium'
                   : 'border-border text-muted hover:text-text',
@@ -369,7 +371,7 @@ function CollectForm({ student, onDone }: { student: PickedStudent; onDone: () =
                 aria-checked={mode === m}
                 onClick={() => setMode(m)}
                 className={cn(
-                  'h-9 rounded-full border px-3 text-sm',
+                  'h-9 rounded-full border touch:min-h-11 px-3 text-sm',
                   mode === m
                     ? 'border-accent bg-accent/10 font-medium'
                     : 'border-border text-muted',
@@ -417,11 +419,10 @@ function CollectForm({ student, onDone }: { student: PickedStudent; onDone: () =
               </Field>
               <Field label="Cheque date (optional)" error={errors.instrumentDate}>
                 {(p) => (
-                  <Input
+                  <DateInput
                     {...p}
-                    type="date"
                     value={instrumentDate}
-                    onChange={(e) => setInstrumentDate(e.target.value)}
+                    onChange={(iso) => setInstrumentDate(iso)}
                   />
                 )}
               </Field>
@@ -444,7 +445,7 @@ function CollectForm({ student, onDone }: { student: PickedStudent; onDone: () =
           {formError}
         </p>
       ) : null}
-      <div className="flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-end">
+      <FormActions>
         {waits ? (
           <p className="text-sm text-muted sm:mr-auto">
             Counts once you mark it cleared; the receipt is issued then.
@@ -453,7 +454,7 @@ function CollectForm({ student, onDone }: { student: PickedStudent; onDone: () =
         <Button type="submit" variant="primary" loading={collect.isPending}>
           <ReceiptIndianRupee /> {paise ? `Take ${formatPaise(paise)}` : 'Take payment'}
         </Button>
-      </div>
+      </FormActions>
     </form>
   );
 }

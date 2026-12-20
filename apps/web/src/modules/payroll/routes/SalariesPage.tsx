@@ -17,9 +17,9 @@ import {
   Field,
   Input,
   Skeleton,
-  inputClass,
   toast,
   PageHeader,
+  Select,
 } from '@usms/ui';
 import { ApiError } from '../../../lib/api';
 import { usePayrollActions, useSalaries, useSalaryHistory, useSetup } from '../api';
@@ -237,19 +237,14 @@ function SalaryDialog({
         </Field>
         <Field label="Template" hint="Fills the amounts; change any">
           {(p) => (
-            <select
-              {...p}
-              className={inputClass}
-              value={templateId}
-              onChange={(e) => pick(e.target.value)}
-            >
+            <Select {...p} value={templateId} onChange={(e) => pick(e.target.value)}>
               <option value="">None</option>
               {templates.map((t) => (
                 <option key={t.id} value={t.id}>
                   {t.name}
                 </option>
               ))}
-            </select>
+            </Select>
           )}
         </Field>
       </div>

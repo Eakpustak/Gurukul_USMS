@@ -20,8 +20,9 @@ import {
   Input,
   Skeleton,
   cn,
-  inputClass,
   toast,
+  Select,
+  FormActions,
 } from '@usms/ui';
 import { ApiError } from '../../../lib/api';
 import { resizePhoto, toBase64 } from '../../../lib/files';
@@ -299,9 +300,8 @@ function AddPerson({ list, onClose }: { list: PickupList; onClose: () => void })
             <div className="grid grid-cols-2 gap-3">
               <Field label="ID" error={errors.idType}>
                 {(p) => (
-                  <select
+                  <Select
                     {...p}
-                    className={inputClass}
                     value={idType}
                     onChange={(e) => setIdType(e.target.value as VisitorIdType | '')}
                   >
@@ -311,7 +311,7 @@ function AddPerson({ list, onClose }: { list: PickupList; onClose: () => void })
                         {VISITOR_ID_TYPE_LABEL[k]}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                 )}
               </Field>
               {idType ? (
@@ -367,14 +367,14 @@ function AddPerson({ list, onClose }: { list: PickupList; onClose: () => void })
               {errors.form}
             </p>
           ) : null}
-          <div className="flex justify-end gap-2">
+          <FormActions>
             <Button type="button" variant="outline" onClick={onClose}>
               Cancel
             </Button>
             <Button type="submit" variant="primary" loading={acts.add.isPending}>
               <Users aria-hidden /> Add to list
             </Button>
-          </div>
+          </FormActions>
         </form>
       </DialogContent>
     </Dialog>
@@ -425,14 +425,14 @@ function RemovePerson({
               {errors.form}
             </p>
           ) : null}
-          <div className="flex justify-end gap-2">
+          <FormActions>
             <Button type="button" variant="outline" onClick={onClose}>
               Cancel
             </Button>
             <Button type="submit" variant="destructive" loading={acts.remove.isPending}>
               Remove
             </Button>
-          </div>
+          </FormActions>
         </form>
       </DialogContent>
     </Dialog>

@@ -24,6 +24,9 @@ import {
   cn,
   inputClass,
   toast,
+  Select,
+  DateInput,
+  FormActions,
 } from '@usms/ui';
 import { ApiError } from '../../../lib/api';
 import {
@@ -117,7 +120,7 @@ export default function LeavePage() {
                 void navigate({ to: PAGE, search: { tab: key } as never, replace: true })
               }
               className={cn(
-                'h-9 rounded-full border px-4 text-sm',
+                'h-9 rounded-full border touch:min-h-11 px-4 text-sm',
                 tab === key ? 'border-brand bg-brand/10 font-medium' : 'border-border text-muted',
               )}
             >
@@ -209,9 +212,8 @@ function AllStaff({ options }: { options: StaffLeaveOptions }) {
         <div className="w-44">
           <Field label="Status">
             {(p) => (
-              <select
+              <Select
                 {...p}
-                className={inputClass}
                 value={status}
                 onChange={(e) => setStatus(e.target.value as StaffLeaveStatus | '')}
               >
@@ -221,26 +223,21 @@ function AllStaff({ options }: { options: StaffLeaveOptions }) {
                     {STAFF_LEAVE_STATUS_LABEL[s]}
                   </option>
                 ))}
-              </select>
+              </Select>
             )}
           </Field>
         </div>
         <div className="w-60">
           <Field label="Staff">
             {(p) => (
-              <select
-                {...p}
-                className={inputClass}
-                value={staffId}
-                onChange={(e) => setStaffId(e.target.value)}
-              >
+              <Select {...p} value={staffId} onChange={(e) => setStaffId(e.target.value)}>
                 <option value="">Everyone</option>
                 {options.staff.map((s) => (
                   <option key={s.id} value={s.id}>
                     {s.name}
                   </option>
                 ))}
-              </select>
+              </Select>
             )}
           </Field>
         </div>
@@ -637,7 +634,6 @@ function AskDialog({
   return (
     <Dialog open={open} onOpenChange={(o) => (o ? undefined : onClose())}>
       <DialogContent
-        variant="sheet"
         className="sm:max-w-lg"
         title="Ask for leave"
         description="The principal is told and decides. Weekly offs and holidays aren’t counted."
@@ -646,12 +642,7 @@ function AskDialog({
           {options.canApplyForOthers ? (
             <Field label="Whose leave" error={errors.staffId}>
               {(p) => (
-                <select
-                  {...p}
-                  className={inputClass}
-                  value={f.staffId}
-                  onChange={(e) => set('staffId', e.target.value)}
-                >
+                <Select {...p} value={f.staffId} onChange={(e) => set('staffId', e.target.value)}>
                   <option value="">Choose…</option>
                   {options.staff.map((s) => (
                     <option key={s.id} value={s.id}>
@@ -659,36 +650,30 @@ function AskDialog({
                       {s.id === options.me?.id ? ' (you)' : ''}
                     </option>
                   ))}
-                </select>
+                </Select>
               )}
             </Field>
           ) : null}
           <Field label="Leave type" error={errors.typeId}>
             {(p) => (
-              <select
-                {...p}
-                className={inputClass}
-                value={f.typeId}
-                onChange={(e) => set('typeId', e.target.value)}
-              >
+              <Select {...p} value={f.typeId} onChange={(e) => set('typeId', e.target.value)}>
                 <option value="">Choose…</option>
                 {types.map((t) => (
                   <option key={t.id} value={t.id}>
                     {t.name}
                   </option>
                 ))}
-              </select>
+              </Select>
             )}
           </Field>
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="From" error={errors.fromDate}>
               {(p) => (
-                <Input
+                <DateInput
                   {...p}
-                  type="date"
                   value={f.fromDate}
-                  onChange={(e) => {
-                    const v = e.target.value;
+                  onChange={(iso) => {
+                    const v = iso;
                     setF((x) => ({ ...x, fromDate: v, toDate: x.toDate < v ? v : x.toDate }));
                   }}
                 />
@@ -696,12 +681,11 @@ function AskDialog({
             </Field>
             <Field label="To" error={errors.toDate}>
               {(p) => (
-                <Input
+                <DateInput
                   {...p}
-                  type="date"
                   min={f.fromDate}
                   value={f.toDate}
-                  onChange={(e) => set('toDate', e.target.value)}
+                  onChange={(iso) => set('toDate', iso)}
                 />
               )}
             </Field>
@@ -709,16 +693,15 @@ function AskDialog({
           {oneDay ? (
             <Field label="How long" error={errors.halfDay}>
               {(p) => (
-                <select
+                <Select
                   {...p}
-                  className={inputClass}
                   value={f.half}
                   onChange={(e) => set('half', e.target.value as Form['half'])}
                 >
                   <option value="">Full day</option>
                   <option value="first">First half</option>
                   <option value="second">Second half</option>
-                </select>
+                </Select>
               )}
             </Field>
           ) : null}
@@ -743,14 +726,14 @@ function AskDialog({
               {formError}
             </p>
           ) : null}
-          <div className="flex justify-end gap-2">
+          <FormActions>
             <Button type="button" variant="outline" onClick={onClose}>
               Cancel
             </Button>
             <Button type="submit" variant="primary" loading={act.isPending}>
               Ask for leave
             </Button>
-          </div>
+          </FormActions>
         </form>
       </DialogContent>
     </Dialog>

@@ -29,11 +29,12 @@ import {
   EmptyState,
   ErrorState,
   Field,
-  Input,
   Skeleton,
   Switch,
   inputClass,
   toast,
+  Select,
+  DateInput,
 } from '@usms/ui';
 import { ApiError } from '../../../lib/api';
 import { useDiaryAction, useDiaryAcks, useDiaryOptions, useDiaryPage } from '../api';
@@ -90,9 +91,8 @@ export default function DiaryPage() {
           <div className="w-48">
             <Field label="Section">
               {(p) => (
-                <select
+                <Select
                   {...p}
-                  className={inputClass}
                   value={section?.id ?? ''}
                   onChange={(e) => go({ section: e.target.value })}
                 >
@@ -101,7 +101,7 @@ export default function DiaryPage() {
                       {s.label}
                     </option>
                   ))}
-                </select>
+                </Select>
               )}
             </Field>
           </div>
@@ -118,13 +118,12 @@ export default function DiaryPage() {
             <div className="w-44">
               <Field label="Day">
                 {(p) => (
-                  <Input
+                  <DateInput
                     {...p}
-                    type="date"
                     min={yearStart}
                     max={today}
                     value={date}
-                    onChange={(e) => e.target.value && go({ date: e.target.value })}
+                    onChange={(iso) => iso && go({ date: iso })}
                   />
                 )}
               </Field>
@@ -545,19 +544,14 @@ function AddLine({ page, section }: { page: Page; section: Section }) {
         </fieldset>
         <Field label="Subject" error={errors.subjectId}>
           {(p) => (
-            <select
-              {...p}
-              className={inputClass}
-              value={subjectId}
-              onChange={(e) => setSubjectId(e.target.value)}
-            >
+            <Select {...p} value={subjectId} onChange={(e) => setSubjectId(e.target.value)}>
               <option value="">{general ? 'Whole class (no subject)' : 'Choose…'}</option>
               {writable.map((s) => (
                 <option key={s.id} value={s.id}>
                   {s.name}
                 </option>
               ))}
-            </select>
+            </Select>
           )}
         </Field>
         <Field
@@ -698,7 +692,6 @@ function AcksDialog({
   return (
     <Dialog open={!!pageId} onOpenChange={(o) => (o ? undefined : onClose())}>
       <DialogContent
-        variant="sheet"
         className="sm:max-w-lg"
         title={`Who has seen it: ${label}`}
         description="Any of a child's parents tapping Seen counts. It records that they read it, not consent."

@@ -1,7 +1,7 @@
 import { Link, useNavigate, useSearch } from '@tanstack/react-router';
 import { ShieldCheck } from 'lucide-react';
 import { CONSENT_STATE_LABEL } from '@usms/shared';
-import { Badge, Card, EmptyState, ErrorState, Skeleton, cn, inputClass } from '@usms/ui';
+import { Badge, Card, EmptyState, ErrorState, Skeleton, Select } from '@usms/ui';
 import { ApiError } from '../../../lib/api';
 import { useConsentRegister } from '../api';
 import { CONSENT_TONE } from '../ConsentsPanel';
@@ -27,8 +27,8 @@ export default function ConsentsPage() {
         {d && d.sections.length > 1 ? (
           <label className="flex items-center gap-2 text-sm">
             <span>Section</span>
-            <select
-              className={cn(inputClass, 'h-9 w-auto py-0')}
+            <Select
+              className="h-9 w-auto py-0"
               value={d.sectionId ?? ''}
               onChange={(e) =>
                 void navigate({
@@ -42,7 +42,7 @@ export default function ConsentsPage() {
                   {s.label}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
         ) : null}
       </header>

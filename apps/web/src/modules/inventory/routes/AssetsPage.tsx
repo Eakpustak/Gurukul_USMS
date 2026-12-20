@@ -21,9 +21,10 @@ import {
   Field,
   Input,
   Skeleton,
-  inputClass,
   toast,
   PageHeader,
+  Select,
+  DateInput,
 } from '@usms/ui';
 import { formatDate } from '../../../lib/format';
 import { useAssets, useInventoryActions } from '../api';
@@ -292,13 +293,13 @@ function AssetDialog({ asset, onClose }: { asset: InventoryAsset | null; onClose
         </Field>
         <Field label="Condition" error={errs.condition}>
           {(p) => (
-            <select {...p} className={inputClass} value={f.condition} onChange={set('condition')}>
+            <Select {...p} value={f.condition} onChange={set('condition')}>
               {INVENTORY_CONDITIONS.map((c) => (
                 <option key={c} value={c}>
                   {INVENTORY_CONDITION_LABEL[c]}
                 </option>
               ))}
-            </select>
+            </Select>
           )}
         </Field>
       </div>
@@ -311,12 +312,11 @@ function AssetDialog({ asset, onClose }: { asset: InventoryAsset | null; onClose
       <div className="grid grid-cols-2 gap-3">
         <Field label="Bought on" error={errs.purchasedOn}>
           {(p) => (
-            <Input
+            <DateInput
               {...p}
-              type="date"
               max={todayIst()}
               value={f.purchasedOn}
-              onChange={set('purchasedOn')}
+              onChange={(value) => set('purchasedOn')({ target: { value } })}
             />
           )}
         </Field>

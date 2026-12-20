@@ -23,6 +23,7 @@ import {
   cn,
   inputClass,
   toast,
+  FormActions,
 } from '@usms/ui';
 import { ApiError } from '../../../lib/api';
 import { useDeleteScale, useGrading, useSaveGradingRules, useSaveScale } from '../api';
@@ -378,7 +379,6 @@ function ScaleEditor({
   return (
     <Dialog open onOpenChange={(o) => (o ? undefined : onClose())}>
       <DialogContent
-        variant="sheet"
         className="sm:max-w-2xl"
         title={scale ? `Change ${scale.name}` : 'Add a grade scale'}
         description="Each band runs from its % up to the next band. The lowest starts at 0 %."
@@ -413,7 +413,7 @@ function ScaleEditor({
                 {errors.bands}
               </p>
             ) : null}
-            <div className="grid grid-cols-[4.5rem_5rem_4.5rem_1fr_2.25rem] gap-2 text-sm text-muted">
+            <div className="grid grid-cols-[3.25rem_3.25rem_3.25rem_minmax(0,1fr)_2.75rem] gap-1.5 sm:grid-cols-[4.5rem_5rem_4.5rem_1fr_2.25rem] sm:gap-2 text-sm text-muted">
               <span>Grade</span>
               <span>From %</span>
               <span>Point</span>
@@ -426,7 +426,7 @@ function ScaleEditor({
                 .filter(Boolean);
               return (
                 <div key={i} className="flex flex-col gap-1">
-                  <div className="grid grid-cols-[4.5rem_5rem_4.5rem_1fr_2.25rem] gap-2">
+                  <div className="grid grid-cols-[3.25rem_3.25rem_3.25rem_minmax(0,1fr)_2.75rem] gap-1.5 sm:grid-cols-[4.5rem_5rem_4.5rem_1fr_2.25rem] sm:gap-2">
                     <Input
                       aria-label={`Band ${i + 1}: grade`}
                       aria-invalid={Boolean(errors[`bands.${i}.grade`]) || undefined}
@@ -543,14 +543,14 @@ function ScaleEditor({
             </p>
           ) : null}
 
-          <div className="flex justify-end gap-2 border-t border-border pt-3">
+          <FormActions>
             <Button type="button" variant="ghost" onClick={onClose}>
               Cancel
             </Button>
             <Button type="submit" variant="primary" loading={save.isPending}>
               {scale ? 'Save scale' : 'Add scale'}
             </Button>
-          </div>
+          </FormActions>
         </form>
       </DialogContent>
     </Dialog>

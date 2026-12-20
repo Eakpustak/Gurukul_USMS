@@ -183,6 +183,9 @@
   --glass: rgb(235 240 246 / 0.82);
 }
 
+/* Fingers, not a mouse: DESIGN §10 asks for 44 px. */
+@custom-variant touch (@media (pointer: coarse));
+
 @theme inline {
   --color-bg: var(--bg);
   --color-surface-1: var(--surface-1);
@@ -295,6 +298,40 @@
   [role='button']:not([aria-disabled='true']),
   summary {
     cursor: pointer;
+  }
+}
+
+@layer components {
+  .select-arrow {
+    appearance: none;
+    background-image:
+      linear-gradient(45deg, transparent 50%, var(--text-muted) 50%),
+      linear-gradient(135deg, var(--text-muted) 50%, transparent 50%);
+    background-position:
+      right 17px center,
+      right 12px center;
+    background-size: 5px 5px;
+    background-repeat: no-repeat;
+  }
+}
+
+/* Browsers never let a fieldset be narrower than its widest content; a wide table inside should
+   scroll in its own box, not widen the form. */
+fieldset {
+  min-width: 0;
+}
+
+@media (pointer: coarse) {
+  /* A name in a table: a taller place to tap, the row stays as it is (inline padding). */
+  td a:not([class*='flex'], [class*='block'], [class*='grid']),
+  td button[class*='hover:underline'] {
+    padding-block: 0.75rem;
+  }
+  input[type='checkbox'],
+  input[type='radio'] {
+    width: 1.5rem;
+    height: 1.5rem;
+    flex-shrink: 0;
   }
 }
 

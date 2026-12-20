@@ -10,7 +10,18 @@ import {
   type CollectionReport,
   type DefaultersReport,
 } from '@usms/shared';
-import { Button, Card, cn, EmptyState, ErrorState, inputClass, Skeleton, toast } from '@usms/ui';
+import {
+  Button,
+  Card,
+  cn,
+  EmptyState,
+  ErrorState,
+  inputClass,
+  Skeleton,
+  toast,
+  DateInput,
+  Select,
+} from '@usms/ui';
 import { ApiError } from '../../../lib/api';
 import { useCan } from '../../../lib/bootstrap';
 import { formatDate, formatIst } from '../../../lib/format';
@@ -66,7 +77,7 @@ export default function ReportsPage() {
             aria-selected={tab === key}
             onClick={() => go(key)}
             className={cn(
-              'inline-flex h-9 items-center rounded-full border px-3.5 text-sm transition-colors',
+              'inline-flex h-9 items-center rounded-full border touch:min-h-11 px-3.5 text-sm transition-colors',
               tab === key
                 ? 'border-accent bg-accent/10 font-medium'
                 : 'border-border text-muted hover:text-text',
@@ -98,23 +109,21 @@ function Collection() {
       <div className="flex flex-wrap items-end gap-3">
         <label className="flex flex-col gap-1 text-sm">
           <span className="text-muted">From</span>
-          <input
-            type="date"
+          <DateInput
             value={from}
             max={to}
-            onChange={(e) => e.target.value && setFrom(e.target.value)}
-            className={cn(inputClass, 'h-9')}
+            onChange={(iso) => iso && setFrom(iso)}
+            className="h-9"
           />
         </label>
         <label className="flex flex-col gap-1 text-sm">
           <span className="text-muted">To</span>
-          <input
-            type="date"
+          <DateInput
             value={to}
             min={from}
             max={today}
-            onChange={(e) => e.target.value && setTo(e.target.value)}
-            className={cn(inputClass, 'h-9')}
+            onChange={(iso) => iso && setTo(iso)}
+            className="h-9"
           />
         </label>
         {presets.map(([label, f, t]) => (
@@ -360,10 +369,10 @@ function Defaulters() {
         </label>
         <label className="flex flex-col gap-1 text-sm">
           <span className="text-muted">Class</span>
-          <select
+          <Select
             value={classId}
             onChange={(e) => setClassId(e.target.value)}
-            className={cn(inputClass, 'h-9 min-w-36')}
+            className="h-9 min-w-36"
           >
             <option value="">All classes</option>
             {d?.classes.map((c) => (
@@ -371,7 +380,7 @@ function Defaulters() {
                 {c.label}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
         {d?.data.length ? (
           <Button size="sm" variant="ghost" onClick={() => defaultersCsv(d)}>

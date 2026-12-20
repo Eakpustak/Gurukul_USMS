@@ -36,6 +36,8 @@ import {
   Switch,
   inputClass,
   toast,
+  FormActions,
+  Select,
 } from '@usms/ui';
 import { timeAgo } from '../../lib/format';
 import {
@@ -375,14 +377,14 @@ function TemplateDialog({ template, onClose }: { template?: SmsTemplate; onClose
               {problem}
             </p>
           ) : null}
-          <div className="flex justify-end gap-2">
+          <FormActions>
             <Button type="button" variant="ghost" onClick={onClose}>
               Cancel
             </Button>
             <Button type="submit" variant="primary" loading={save.isPending}>
               {template ? 'Save' : 'Add template'}
             </Button>
-          </div>
+          </FormActions>
         </form>
       </DialogContent>
     </Dialog>
@@ -573,7 +575,6 @@ export function MessageDialog({
         title={notice ? 'Send by SMS or email' : 'New message to parents'}
         description="Goes to guardians of children in the audience, with or without the parent app. Each number or email gets one copy."
         className="max-w-xl"
-        variant="sheet"
       >
         <form onSubmit={submit} className="flex flex-col gap-5" noValidate>
           <fieldset className="flex flex-col gap-2">
@@ -636,12 +637,7 @@ export function MessageDialog({
             <div className="flex flex-col gap-3">
               <Field label="Template" error={errors.templateId}>
                 {(p) => (
-                  <select
-                    {...p}
-                    value={templateId}
-                    onChange={(e) => pickTemplate(e.target.value)}
-                    className={inputClass}
-                  >
+                  <Select {...p} value={templateId} onChange={(e) => pickTemplate(e.target.value)}>
                     <option value="">
                       {active.length ? 'Choose a template…' : 'No templates yet: add one first'}
                     </option>
@@ -650,7 +646,7 @@ export function MessageDialog({
                         {t.name}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                 )}
               </Field>
               {template ? (
@@ -740,7 +736,7 @@ export function MessageDialog({
             </p>
           ) : null}
 
-          <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+          <FormActions>
             <Button type="button" variant="ghost" onClick={onClose}>
               Cancel
             </Button>
@@ -759,7 +755,7 @@ export function MessageDialog({
                 'Check who gets it'
               )}
             </Button>
-          </div>
+          </FormActions>
         </form>
       </DialogContent>
     </Dialog>
@@ -781,14 +777,13 @@ function SlotRow({
       <label htmlFor={id} className="sr-only">
         Slot {index + 1}
       </label>
-      <select
+      <Select
         id={id}
         value={fill.kind}
         onChange={(e) => {
           const kind = e.target.value as SlotKind;
           onChange(kind === 'text' ? { kind, value: '' } : { kind });
         }}
-        className={inputClass}
         aria-label={`Slot ${index + 1}: what goes here`}
       >
         {SLOT_KINDS.map((k) => (
@@ -796,7 +791,7 @@ function SlotRow({
             {`Slot ${index + 1}: ${SLOT_KIND_LABEL[k]}`}
           </option>
         ))}
-      </select>
+      </Select>
       {fill.kind === 'text' ? (
         <Input
           value={fill.value}

@@ -20,6 +20,7 @@ import {
   Skeleton,
   inputClass,
   toast,
+  FormActions,
 } from '@usms/ui';
 import type { ChildCardProps } from '../../app/module-kit';
 import { ApiError } from '../../lib/api';
@@ -286,14 +287,14 @@ function Suggest({
               {errors.form}
             </p>
           ) : null}
-          <div className="flex justify-end gap-2">
+          <FormActions>
             <Button type="button" variant="outline" onClick={onClose}>
               {t('Cancel')}
             </Button>
             <Button type="submit" variant="primary" loading={acts.suggest.isPending}>
               {t('Send to the nurse')}
             </Button>
-          </div>
+          </FormActions>
         </form>
       </DialogContent>
     </Dialog>

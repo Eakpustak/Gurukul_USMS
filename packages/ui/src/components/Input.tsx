@@ -1,8 +1,14 @@
-import { forwardRef, useId, type InputHTMLAttributes, type ReactNode } from 'react';
+import {
+  forwardRef,
+  useId,
+  type InputHTMLAttributes,
+  type ReactNode,
+  type SelectHTMLAttributes,
+} from 'react';
 import { cn } from '../lib/cn.js';
 
 export const inputClass =
-  'h-10 w-full rounded-[var(--radius-input)] border border-border bg-surface-1 px-3 text-sm text-text ' +
+  'h-10 touch:h-12 w-full rounded-[var(--radius-input)] border border-border bg-surface-1 px-3 text-sm touch:text-base text-text ' +
   'placeholder:text-muted/70 transition-[border-color,box-shadow] duration-150 ' +
   'hover:border-border-strong focus-visible:outline-none focus-visible:border-brand focus-visible:shadow-focus ' +
   'aria-[invalid=true]:border-danger disabled:opacity-50';
@@ -13,6 +19,17 @@ export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputE
   ),
 );
 Input.displayName = 'Input';
+
+/**
+ * A chooser that looks the same everywhere and still opens the device's own list (the phone's
+ * picker on phones). `.select-arrow` draws the arrow in the theme's colour.
+ */
+export const Select = forwardRef<HTMLSelectElement, SelectHTMLAttributes<HTMLSelectElement>>(
+  ({ className, ...props }, ref) => (
+    <select ref={ref} className={cn(inputClass, 'select-arrow pr-9', className)} {...props} />
+  ),
+);
+Select.displayName = 'Select';
 
 interface FieldProps {
   label: string;

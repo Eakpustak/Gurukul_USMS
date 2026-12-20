@@ -17,10 +17,10 @@ import {
   EmptyState,
   ErrorState,
   Field,
-  Input,
   Skeleton,
   Switch,
   toast,
+  DateInput,
 } from '@usms/ui';
 import { useCan, useFlag } from '../../../lib/bootstrap';
 import { formatDate, formatIst, timeAgo } from '../../../lib/format';
@@ -217,12 +217,11 @@ function ManagePanel({ n }: { n: Notice }) {
           <Field label="Last day shown" hint="Leave empty to keep it showing.">
             {(p) => (
               <div className="flex gap-2">
-                <Input
+                <DateInput
                   {...p}
-                  type="date"
                   min={todayIst()}
                   value={lastDay}
-                  onChange={(e) => setLastDay(e.target.value)}
+                  onChange={(iso) => setLastDay(iso)}
                 />
                 <Button
                   variant="soft"
@@ -313,7 +312,7 @@ function Receipts({ r }: { r: NonNullable<Notice['receipts']> }) {
             role="tab"
             aria-selected={show === key}
             onClick={() => setShow(key)}
-            className={`min-h-9 rounded-[var(--radius-input)] px-3 text-sm focus-visible:outline-none focus-visible:shadow-focus ${
+            className={`min-h-9 touch:min-h-11 rounded-[var(--radius-input)] px-3 text-sm focus-visible:outline-none focus-visible:shadow-focus ${
               show === key ? 'bg-surface-3 font-medium' : 'text-muted hover:text-text'
             }`}
           >
