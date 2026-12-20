@@ -35402,6 +35402,7 @@ export interface paths {
                                 subject: string | null;
                                 callNumber: string | null;
                                 notes: string | null;
+                                coverUrl: string | null;
                                 copies: number;
                                 available: number;
                             }[];
@@ -35479,6 +35480,7 @@ export interface paths {
                             subject: string | null;
                             callNumber: string | null;
                             notes: string | null;
+                            coverUrl: string | null;
                             copies: number;
                             available: number;
                             copyList: {
@@ -35557,6 +35559,7 @@ export interface paths {
                             subject: string | null;
                             callNumber: string | null;
                             notes: string | null;
+                            coverUrl: string | null;
                             copies: number;
                             available: number;
                             copyList: {
@@ -35637,6 +35640,7 @@ export interface paths {
                             subject: string | null;
                             callNumber: string | null;
                             notes: string | null;
+                            coverUrl: string | null;
                             copies: number;
                             available: number;
                             copyList: {
@@ -35673,6 +35677,216 @@ export interface paths {
         };
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/library-books/book-info/{isbn}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Look up an ISBN in a public catalogue (title, author, cover); saves nothing */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    isbn: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            status: "found" | "not_found" | "unavailable";
+                            title: string | null;
+                            authors: string | null;
+                            publisher: string | null;
+                            year: number | null;
+                            cover: {
+                                fileName: string;
+                                /** @enum {string} */
+                                mime: "image/jpeg" | "image/png";
+                                file: string;
+                            } | null;
+                            existing: {
+                                /** Format: uuid */
+                                id: string;
+                                title: string;
+                            } | null;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/library-books/titles/{id}/cover": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set or replace a book’s cover (JPG/PNG/WebP ≤ 2 MB) */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        fileName: string;
+                        /** Format: byte */
+                        file: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            title: string;
+                            authors: string | null;
+                            publisher: string | null;
+                            edition: string | null;
+                            year: number | null;
+                            isbn: string | null;
+                            language: string | null;
+                            subject: string | null;
+                            callNumber: string | null;
+                            notes: string | null;
+                            coverUrl: string | null;
+                            copies: number;
+                            available: number;
+                            copyList: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                titleId: string;
+                                accessionNo: number;
+                                shelf: string | null;
+                                pricePaise: number | null;
+                                acquiredOn: string | null;
+                                /** @enum {string} */
+                                source: "purchase" | "donation" | "other";
+                                sourceName: string | null;
+                                billNo: string | null;
+                                /** @enum {string} */
+                                status: "available" | "issued" | "lost" | "withdrawn";
+                                withdrawnOn: string | null;
+                                withdrawnReason: string | null;
+                                loan: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    borrower: string;
+                                    /** Format: date */
+                                    dueOn: string;
+                                    overdue: boolean;
+                                } | null;
+                            }[];
+                            canManage: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        post?: never;
+        /** Remove a book’s cover */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            title: string;
+                            authors: string | null;
+                            publisher: string | null;
+                            edition: string | null;
+                            year: number | null;
+                            isbn: string | null;
+                            language: string | null;
+                            subject: string | null;
+                            callNumber: string | null;
+                            notes: string | null;
+                            coverUrl: string | null;
+                            copies: number;
+                            available: number;
+                            copyList: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                titleId: string;
+                                accessionNo: number;
+                                shelf: string | null;
+                                pricePaise: number | null;
+                                acquiredOn: string | null;
+                                /** @enum {string} */
+                                source: "purchase" | "donation" | "other";
+                                sourceName: string | null;
+                                billNo: string | null;
+                                /** @enum {string} */
+                                status: "available" | "issued" | "lost" | "withdrawn";
+                                withdrawnOn: string | null;
+                                withdrawnReason: string | null;
+                                loan: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    borrower: string;
+                                    /** Format: date */
+                                    dueOn: string;
+                                    overdue: boolean;
+                                } | null;
+                            }[];
+                            canManage: boolean;
+                        };
+                    };
+                };
+            };
+        };
         options?: never;
         head?: never;
         patch?: never;
@@ -35735,6 +35949,7 @@ export interface paths {
                             subject: string | null;
                             callNumber: string | null;
                             notes: string | null;
+                            coverUrl: string | null;
                             copies: number;
                             available: number;
                             copyList: {
@@ -35873,6 +36088,7 @@ export interface paths {
                             subject: string | null;
                             callNumber: string | null;
                             notes: string | null;
+                            coverUrl: string | null;
                             copies: number;
                             available: number;
                             copyList: {
@@ -35960,6 +36176,7 @@ export interface paths {
                             subject: string | null;
                             callNumber: string | null;
                             notes: string | null;
+                            coverUrl: string | null;
                             copies: number;
                             available: number;
                             copyList: {
@@ -36040,6 +36257,7 @@ export interface paths {
                             subject: string | null;
                             callNumber: string | null;
                             notes: string | null;
+                            coverUrl: string | null;
                             copies: number;
                             available: number;
                             copyList: {

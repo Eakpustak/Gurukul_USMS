@@ -12,6 +12,7 @@ import { Badge, Button, Card, ErrorState, Skeleton, toast } from '@usms/ui';
 import { ApiError } from '../../../lib/api';
 import { formatDate } from '../../../lib/format';
 import { useBookActions, useBookTitle, useBookTitles } from '../api';
+import { BookCover } from '../Cover';
 import { AddCopiesDialog, EditBookDialog, EditCopyDialog, WithdrawDialog } from '../BookDialogs';
 
 const LABELS: string = '/library-books/labels';
@@ -93,6 +94,9 @@ export default function BookPage() {
       </header>
 
       <Card className="px-5 py-4">
+        <div className="mb-4">
+          <BookCover book={b} />
+        </div>
         <dl className="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2 lg:grid-cols-4">
           {details.map(([label, value]) => (
             <div key={label}>

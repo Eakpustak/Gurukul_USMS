@@ -8,6 +8,7 @@ import type {
   LibraryCopyUpdate,
   LibraryTitleCreate,
   LibraryTitleInput,
+  PhotoUpload,
 } from '@usms/shared';
 import { api, unwrap } from '../../lib/api';
 
@@ -43,11 +44,25 @@ function useDone() {
   };
 }
 
+const putCover = (id: string, body: PhotoUpload) =>
+  unwrap(api.PUT('/api/v1/library-books/titles/{id}/cover', { params: { path: { id } }, body }));
+
+/** What a public catalogue knows about this ISBN; saves nothing. */
+export const bookInfo = (isbn: string) =>
+  unwrap(api.GET('/api/v1/library-books/book-info/{isbn}', { params: { path: { isbn } } }));
+
 export function useAddBook() {
   const done = useDone();
   return useMutation({
-    mutationFn: (body: LibraryTitleCreate) =>
-      unwrap(api.POST('/api/v1/library-books/titles', { body })),
+    mutationFn: async ({ cover, ...body }: LibraryTitleCreate & { cover?: PhotoUpload }) => {
+      const book = await unwrap(api.POST('/api/v1/library-books/titles', { body }));
+      if (!cover) return { ...book, coverFailed: false };
+      // The book is in by now; a cover that fails can be added on its page.
+      return putCover(book.id, cover).then(
+        (b) => ({ ...b, coverFailed: false }),
+        () => ({ ...book, coverFailed: true }),
+      );
+    },
     onSuccess: done,
   });
 }
@@ -58,6 +73,15 @@ export function useBookActions(id: string) {
     update: useMutation({
       mutationFn: (body: LibraryTitleInput) =>
         unwrap(api.PUT('/api/v1/library-books/titles/{id}', { params: { path: { id } }, body })),
+      onSuccess: done,
+    }),
+    setCover: useMutation({
+      mutationFn: (body: PhotoUpload) => putCover(id, body),
+      onSuccess: done,
+    }),
+    removeCover: useMutation({
+      mutationFn: () =>
+        unwrap(api.DELETE('/api/v1/library-books/titles/{id}/cover', { params: { path: { id } } })),
       onSuccess: done,
     }),
     addCopies: useMutation({

@@ -1,22 +1,35 @@
-import { useState, type FormEvent, type ReactNode } from 'react';
+import { Link } from '@tanstack/react-router';
+import { X } from 'lucide-react';
+import { useEffect, useEffectEvent, useState, type FormEvent, type ReactNode } from 'react';
 import {
   LIBRARY_COPY_SOURCES,
   LIBRARY_COPY_SOURCE_LABEL,
   LIBRARY_MAX_COPIES_AT_ONCE,
   formatPaise,
+  normaliseIsbn,
   paiseToInput,
   parseRupees,
   todayIst,
+  type LibraryBookInfo,
   type LibraryCopiesInput,
   type LibraryCopy,
   type LibraryCopySource,
   type LibrarySettings,
   type LibraryTitleDetail,
   type LibraryTitleInput,
+  type PhotoUpload,
 } from '@usms/shared';
 import { Button, Dialog, DialogContent, Field, Input, inputClass, toast } from '@usms/ui';
 import { ApiError } from '../../lib/api';
-import { useAddBook, useBookActions, useLibrarySettings, useSaveLibrarySettings } from './api';
+import { ScanButton } from './ScanButton';
+import { Cover, UploadCover } from './Cover';
+import {
+  bookInfo,
+  useAddBook,
+  useBookActions,
+  useLibrarySettings,
+  useSaveLibrarySettings,
+} from './api';
 
 type Errors = Record<string, string>;
 const fieldErrors = (err: unknown): Errors => {
@@ -95,8 +108,6 @@ function TextField(p: {
   type?: string;
   autoFocus?: boolean;
   inputMode?: 'numeric' | 'decimal';
-  /** A scanner ends with Enter; the rest of the form isn't filled in yet. */
-  scanned?: boolean;
 }) {
   return (
     <Field label={p.label} hint={p.hint} error={p.errors[p.k]}>
@@ -109,7 +120,6 @@ function TextField(p: {
           maxLength={p.max}
           value={p.v[p.k] ?? ''}
           onChange={(e) => p.set(p.k)(e.target.value)}
-          onKeyDown={(e) => p.scanned && e.key === 'Enter' && e.preventDefault()}
         />
       )}
     </Field>
@@ -141,7 +151,8 @@ const bookBody = (v: Text): LibraryTitleInput => ({
   notes: v.notes,
 });
 
-function BookFields({
+/** First in the form, so a scanner can be used as soon as it opens. */
+function IsbnField({
   v,
   set,
   errors,
@@ -150,26 +161,65 @@ function BookFields({
   set: (k: string) => (x: string) => void;
   errors: Errors;
 }) {
+  return (
+    <Field
+      label="ISBN"
+      hint="Scan the barcode on the back of the book, or type it. Leave empty if it has none."
+      error={errors.isbn}
+    >
+      {(f) => (
+        <div className="flex gap-2">
+          <Input
+            {...f}
+            autoFocus
+            autoComplete="off"
+            maxLength={20}
+            value={v.isbn ?? ''}
+            onChange={(e) => set('isbn')(e.target.value)}
+            // A scanner ends with Enter; the rest of the form isn't filled in yet.
+            onKeyDown={(e) => e.key === 'Enter' && e.preventDefault()}
+          />
+          <ScanButton
+            onCode={(code) => {
+              if (normaliseIsbn(code)) set('isbn')(code);
+              else
+                toast.error(
+                  'That barcode isn’t an ISBN. Scan the one that starts with 978 or 979.',
+                );
+            }}
+          />
+        </div>
+      )}
+    </Field>
+  );
+}
+
+function BookFields({
+  v,
+  set,
+  errors,
+  below,
+}: {
+  /** Shown under the ISBN. */
+  below?: ReactNode;
+  v: Text;
+  set: (k: string) => (x: string) => void;
+  errors: Errors;
+}) {
   const f = { v, set, errors };
   return (
     <>
-      <TextField k="title" label="Title" max={200} autoFocus {...f} />
+      <IsbnField {...f} />
+      {below}
+      <TextField k="title" label="Title" max={200} {...f} />
       <div className="grid gap-4 sm:grid-cols-2">
         <TextField k="authors" label="Author(s)" max={200} {...f} />
         <TextField k="publisher" label="Publisher" max={120} {...f} />
-        <TextField
-          k="isbn"
-          label="ISBN"
-          max={20}
-          hint="Type it, or scan the barcode on the back; optional"
-          scanned
-          {...f}
-        />
+        <TextField k="subject" label="Subject" max={60} hint="e.g. Science, Hindi stories" {...f} />
         <div className="grid grid-cols-2 gap-4">
           <TextField k="year" label="Year" max={4} inputMode="numeric" {...f} />
           <TextField k="edition" label="Edition" max={40} {...f} />
         </div>
-        <TextField k="subject" label="Subject" max={60} hint="e.g. Science, Hindi stories" {...f} />
         <div className="grid grid-cols-2 gap-4">
           <TextField k="language" label="Language" max={40} {...f} />
           <TextField k="callNumber" label="Call no." max={30} {...f} />
@@ -279,6 +329,37 @@ function CopyFields({
   );
 }
 
+type Info = LibraryBookInfo | 'looking' | 'failed';
+
+/** What the look-up by ISBN found. */
+function InfoNote({ info }: { info: Info | null }) {
+  let text: ReactNode = null;
+  if (info === 'looking') text = 'Looking up the book…';
+  else if (info === 'failed' || (info && !info.existing && info.status === 'unavailable'))
+    text = 'The book catalogue didn’t answer. Please fill in the details.';
+  else if (info?.existing)
+    text = (
+      <>
+        You already have this book:{' '}
+        <Link
+          to={`/library-books/${info.existing.id}` as string}
+          className="font-medium text-text underline"
+        >
+          {info.existing.title}
+        </Link>
+        . Open it and click Add copies.
+      </>
+    );
+  else if (info?.status === 'found')
+    text = 'Found it. Check the details below before you add the book.';
+  else if (info) text = 'No details found for this ISBN. Please fill them in.';
+  return (
+    <p role="status" className="-mt-2 text-sm text-muted empty:hidden">
+      {text}
+    </p>
+  );
+}
+
 export function AddBookDialog({
   nextAccessionNo,
   onClose,
@@ -291,14 +372,54 @@ export function AddBookDialog({
   const add = useAddBook();
   const [v, set] = useText({ ...bookText(), ...copiesText(nextAccessionNo) });
   const [errors, setErrors] = useState<Errors>({});
+  const [cover, setCover] = useState<(PhotoUpload & { mime: string }) | null>(null);
+  const [answer, setAnswer] = useState<{ isbn: string; info: Info } | null>(null);
+  const isbn = normaliseIsbn(v.isbn ?? '');
+  const info = answer && answer.isbn === isbn ? answer.info : null;
+
+  const answered = useEffectEvent((r: LibraryBookInfo) => {
+    if (r.existing) return;
+    // Only empty boxes: what the librarian typed stays.
+    for (const k of ['title', 'authors', 'publisher', 'year'] as const)
+      if (r[k] && !v[k]?.trim()) set(k)(String(r[k]));
+    if (r.cover && !cover) setCover(r.cover);
+  });
+  // A moment after a whole ISBN is in the box, scanned or typed. A later ISBN drops this answer.
+  useEffect(() => {
+    if (!isbn) return;
+    let stale = false;
+    const id = setTimeout(() => {
+      setAnswer({ isbn, info: 'looking' });
+      bookInfo(isbn).then(
+        (r) => {
+          if (stale) return;
+          setAnswer({ isbn, info: r });
+          answered(r);
+        },
+        () => {
+          if (!stale) setAnswer({ isbn, info: 'failed' });
+        },
+      );
+    }, 400);
+    return () => {
+      stale = true;
+      clearTimeout(id);
+    };
+  }, [isbn]);
+
   const save = () => {
     const copies = copiesBody(v);
     if (!('count' in copies)) return setErrors(copies as Errors);
     add.mutate(
-      { ...bookBody(v), copies: copies as LibraryCopiesInput },
+      {
+        ...bookBody(v),
+        copies: copies as LibraryCopiesInput,
+        cover: cover ? { fileName: cover.fileName, file: cover.file } : undefined,
+      },
       {
         onSuccess: (b) => {
           toast.success(`${b.title} added with ${b.copies} ${b.copies === 1 ? 'copy' : 'copies'}`);
+          if (b.coverFailed) toast.error('The cover wasn’t saved. Add it on the book’s page.');
           onAdded(b.id);
         },
         onError: (e) => setErrors(fieldErrors(e)),
@@ -316,7 +437,18 @@ export function AddBookDialog({
       error={errors.form}
       submit="Add book"
     >
-      <BookFields v={v} set={set} errors={errors} />
+      <BookFields v={v} set={set} errors={errors} below={<InfoNote info={info} />} />
+      <div className="flex items-end gap-3">
+        <Cover url={cover ? `data:${cover.mime};base64,${cover.file}` : null} className="w-20" />
+        <div className="flex flex-col items-start gap-2">
+          <UploadCover has={!!cover} onPick={(c) => setCover({ ...c, mime: 'image/jpeg' })} />
+          {cover ? (
+            <Button type="button" size="sm" variant="ghost" onClick={() => setCover(null)}>
+              <X aria-hidden /> Remove cover
+            </Button>
+          ) : null}
+        </div>
+      </div>
       <h3 className="mt-2 text-xs font-medium uppercase tracking-wide text-muted">Copies</h3>
       <CopyFields v={v} set={set} errors={errors} next={nextAccessionNo} />
     </FormDialog>

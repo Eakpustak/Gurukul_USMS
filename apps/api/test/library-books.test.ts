@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import {
   allowParentPasswords,
   bearer,
@@ -18,8 +18,12 @@ let office: string;
 let teacher: string;
 let parent: string;
 
-const api = (method: 'GET' | 'POST' | 'PUT', url: string, token?: string, payload?: object) =>
-  t.app.inject({ method, url: `/api/v1${url}`, headers: token ? bearer(token) : {}, payload });
+const api = (
+  method: 'GET' | 'POST' | 'PUT' | 'DELETE',
+  url: string,
+  token?: string,
+  payload?: object,
+) => t.app.inject({ method, url: `/api/v1${url}`, headers: token ? bearer(token) : {}, payload });
 const ok = async (p: ReturnType<typeof api>, code = 200) => {
   const res = await p;
   expect(res.statusCode, res.body).toBe(code);
@@ -210,5 +214,104 @@ describe('library books — catalogue (slice 1)', () => {
     expect(changed.authors).toBe('Munshi Premchand');
     const [u] = await audits('library-books.title.update');
     expect(u?.after).toEqual(expect.objectContaining({ authors: 'Munshi Premchand' }));
+  });
+});
+
+describe('library books — ISBN lookup and covers (issue #52)', () => {
+  const ISBN = '9789390166268';
+  const PNG = Buffer.concat([
+    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+    Buffer.alloc(2_000),
+  ]);
+  const asked: string[] = [];
+  /** Stands in for Open Library: tests never go out to the internet. */
+  const catalogue = (details: () => Response, cover: () => Response) =>
+    vi.stubGlobal('fetch', async (url: string) => {
+      asked.push(url);
+      return url.startsWith('https://covers.openlibrary.org/') ? cover() : details();
+    });
+  const known = () =>
+    Response.json({
+      [`ISBN:${ISBN}`]: {
+        title: 'The Psychology  Of Money',
+        authors: [{ name: 'Morgan Housel' }],
+        publishers: [{ name: 'Jaico' }],
+        publish_date: 'Jun 24, 2020',
+      },
+    });
+  const picture = () => new Response(PNG, { headers: { 'content-type': 'image/png' } });
+  const none = () => new Response('', { status: 404 });
+  const info = (token = librarian, isbn = ISBN) =>
+    api('GET', `/library-books/book-info/${isbn}`, token);
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    asked.length = 0;
+  });
+
+  it('finds the details and the cover, asking only Open Library', async () => {
+    catalogue(known, picture);
+    expect(await ok(info(librarian, '978-93-90166-26-8'))).toEqual({
+      status: 'found',
+      title: 'The Psychology Of Money',
+      authors: 'Morgan Housel',
+      publisher: 'Jaico',
+      year: 2020,
+      cover: { fileName: `${ISBN}.png`, mime: 'image/png', file: PNG.toString('base64') },
+      existing: null,
+    });
+    expect(asked).toHaveLength(2);
+    for (const u of asked) expect(u).toMatch(/^https:\/\/(covers\.)?openlibrary\.org\//);
+  });
+
+  it('says so when the book is unknown or the catalogue is down', async () => {
+    catalogue(() => Response.json({}), none);
+    expect(await ok(info())).toMatchObject({ status: 'not_found', title: null, cover: null });
+    vi.stubGlobal('fetch', async () => {
+      throw new Error('offline');
+    });
+    expect(await ok(info())).toMatchObject({ status: 'unavailable', cover: null });
+    catalogue(known, () => new Response('<html>', { headers: { 'content-type': 'text/html' } }));
+    expect(await ok(info())).toMatchObject({ status: 'found', cover: null });
+  });
+
+  it('only for those who add books, and only for a real ISBN', async () => {
+    catalogue(known, picture);
+    await ok(info(teacher), 403);
+    await ok(info(librarian, '9789390166267'), 400);
+    expect(asked).toEqual([]);
+  });
+
+  it('a cover is saved, replaced and removed; the book is then found as existing', async () => {
+    const b = await ok(
+      api('POST', '/library-books/titles', librarian, {
+        title: 'The Psychology of Money',
+        isbn: ISBN,
+        copies: { count: 1 },
+      }),
+      201,
+    );
+    expect(b.coverUrl).toBeNull();
+    const url = `/library-books/titles/${b.id}/cover`;
+    const body = { fileName: 'c.png', file: PNG.toString('base64') };
+    await ok(api('PUT', url, teacher, body), 403);
+    const bad = { fileName: 'c.png', file: Buffer.from('<svg onload=x>....').toString('base64') };
+    await ok(api('PUT', url, librarian, bad), 400);
+
+    const first = await ok(api('PUT', url, librarian, body));
+    const img = await t.app.inject({ method: 'GET', url: first.coverUrl });
+    expect(img.statusCode).toBe(200);
+    expect(img.headers['content-type']).toBe('image/png');
+    const second = await ok(api('PUT', url, librarian, body));
+    expect(second.coverUrl).not.toBe(first.coverUrl);
+    expect((await t.app.inject({ method: 'GET', url: first.coverUrl })).statusCode).toBe(404);
+    const list = await ok(api('GET', `/library-books/titles?q=${ISBN}`, teacher));
+    expect(list.data[0].coverUrl).toContain('/api/v1/files/');
+
+    catalogue(known, picture);
+    expect((await ok(info())).existing).toEqual({ id: b.id, title: 'The Psychology of Money' });
+
+    expect((await ok(api('DELETE', url, librarian))).coverUrl).toBeNull();
+    expect(await audits('library-books.cover.set')).toHaveLength(2);
+    expect(await audits('library-books.cover.remove')).toHaveLength(1);
   });
 });

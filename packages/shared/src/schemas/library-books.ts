@@ -212,11 +212,33 @@ export const LibraryTitleSchema = z.object({
   subject: z.string().nullable(),
   callNumber: z.string().nullable(),
   notes: z.string().nullable(),
+  /** A short-lived link to the cover picture. */
+  coverUrl: z.string().nullable(),
   /** Copies not withdrawn or lost. */
   copies: z.number().int(),
   available: z.number().int(),
 });
 export type LibraryTitle = z.infer<typeof LibraryTitleSchema>;
+
+/** What a public book catalogue knows about an ISBN, to fill in the Add a book form. */
+export const LibraryBookInfoSchema = z.object({
+  status: z.enum(['found', 'not_found', 'unavailable']),
+  title: z.string().nullable(),
+  authors: z.string().nullable(),
+  publisher: z.string().nullable(),
+  year: z.number().int().nullable(),
+  /** The picture as base64; saved only when the librarian saves the book. */
+  cover: z
+    .object({
+      fileName: z.string(),
+      mime: z.enum(['image/jpeg', 'image/png']),
+      file: z.string(),
+    })
+    .nullable(),
+  /** The school already has this book: add copies to it instead. */
+  existing: z.object({ id: z.uuid(), title: z.string() }).nullable(),
+});
+export type LibraryBookInfo = z.infer<typeof LibraryBookInfoSchema>;
 
 export const LibraryTitleDetailSchema = LibraryTitleSchema.extend({
   copyList: z.array(LibraryCopySchema),

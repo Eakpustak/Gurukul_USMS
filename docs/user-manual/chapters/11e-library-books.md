@@ -9,10 +9,13 @@ The **Librarian** role is made for the person who runs the library: give it to t
 ## Adding a book
 
 1. Open **Library books** and click **Add a book** (or press ⌘K or Ctrl+K and type _add a library book_).
-2. Fill in the book: the **title**, and whatever else you have: author, publisher, ISBN, year, edition, subject, language and call number. The ISBN is the 10- or 13-digit number on the back cover; the app checks it, so a mistyped digit is caught.
+2. Click **Scan** beside **ISBN** and hold the barcode on the back of the book in front of the camera. You can also use a barcode scanner, or type the 10- or 13-digit number; the app catches a mistyped digit. The app then looks the book up and fills in the title, author, publisher, year and cover. Check them, and add whatever else you have. If the book isn't found, or has no ISBN, type the details yourself.
 3. Under **Copies**, say how many copies you have. They get consecutive accession numbers, starting at the **next free** number. For books already in your accession register, type the **first accession no.** written in them, so the numbers stay the same.
 4. Add the **shelf**, the **price of one copy** (it is charged if the book is lost), when you got it, and whether it was bought or donated, with the shop or donor and the bill number.
-5. Click **Add book**.
+5. To use your own picture, click **Upload cover** (or **Change cover**).
+6. Click **Add book**.
+
+The first time, the browser asks whether the site may use the camera: click **Allow**.
 
 ![The library catalogue](../images/library-books.png)
 
@@ -20,7 +23,7 @@ The **Librarian** role is made for the person who runs the library: give it to t
 
 ## A book and its copies
 
-Click a book to see every copy: its accession number, whether it is on the shelf, its shelf, price, and where it came from. Click the pencil to change a copy's shelf, price or source.
+Click a book to see every copy: its accession number, whether it is on the shelf, its shelf, price, and where it came from. Click the pencil to change a copy's shelf, price or source. For a book without a cover, click **Find cover** to look for one by its ISBN, or **Upload cover**.
 
 ![A book with its copies](../images/library-book.png)
 
@@ -51,7 +54,7 @@ If a due date falls on a holiday or a day the school is closed, it moves to the 
 
 ### Scanning books
 
-Any USB or Bluetooth barcode scanner works: plug it in, click into the box and scan. In the Android app, the button beside the box uses the phone's camera.
+Any USB or Bluetooth barcode scanner works: plug it in, click into the box and scan. Without one, click **Scan** beside the box to use the camera of your computer or phone.
 
 - **A label from your school** (see below) says exactly which copy it is, so the book is issued at once.
 - **The barcode printed on the book** (its ISBN) is the same on every copy. With one copy in your library it's issued at once. With more, the app asks for the number written in the book. The book must have its ISBN in the catalogue: when you add a book, click into **ISBN** and scan it.

@@ -1,7 +1,7 @@
 # Module: `library-books` — Library books
 
 - **Status:** Slices 1–5 done (catalogue, issue desk, late fines, lost books, parents and import)
-- **Phase:** 7 · **Owner:** EakPustak · **Version:** 0.5.0
+- **Phase:** 7 · **Owner:** EakPustak · **Version:** 0.7.0
 - **Group:** campus
 - **Depends on:** `students`, `staff`, `academics`, `core.settings`, `core.rbac`, `core.notifications` · **Optional with:** `fees` (fines and lost books, slices 3–4)
 
@@ -51,7 +51,7 @@ The school's physical library: every book in a catalogue, every copy with its ac
 - **Overdue reminders** in the app, daily at 09:00: to a student's parents (or the staff member) on the first day late and then every 7 days while the book is out.
 - **Import** an old accession register through Data tools (one row per copy: accession no., title, author, publisher, year, ISBN, subject, call no., shelf, price). Rows with the same ISBN, or the same title and author, become copies of one book, added to a book already in the catalogue when it matches. Blank accession numbers get the next free ones; taken numbers are skipped or refused. The librarian has Data tools import.
 
-**Out (for now):** barcode label printing, reservations / holds, inter-library loans, periodicals subscriptions.
+**Out (for now):** reservations / holds, inter-library loans, periodicals subscriptions.
 
 ## 4. Screens
 
@@ -70,7 +70,7 @@ The school's physical library: every book in a catalogue, every copy with its ac
 
 ## 5. Data
 
-`lbk_titles`: `title` (1–200), `authors`, `publisher`, `edition`, `year` (≥ 1800), `isbn` (normalised `^\d{9}[\dX]$` or 13 digits, unique per school when set), `language`, `subject`, `call_number`, `notes`, `created_by`, `updated_by`, timestamps. Index (school, title).
+`lbk_titles`: `title` (1–200), `authors`, `publisher`, `edition`, `year` (≥ 1800), `isbn` (normalised `^\d{9}[\dX]$` or 13 digits, unique per school when set), `language`, `subject`, `call_number`, `notes`, `cover_file_id` (a core.files image, no FK), `created_by`, `updated_by`, timestamps. Index (school, title).
 
 `lbk_copies`: `title_id` → lbk_titles, `accession_no` (1–9,999,999, unique per school), `shelf`, `price_paise` (≥ 0), `acquired_on`, `source` (`purchase` | `donation` | `other`), `source_name`, `bill_no`, `status` (`available` | `issued` | `lost` | `withdrawn`), `withdrawn_on` + `withdrawn_reason` (3–200; set exactly when withdrawn), `created_by`, `updated_by`, timestamps.
 
@@ -88,6 +88,8 @@ All: school_id + RLS, `DELETE` revoked. Accession numbers are given out under a 
 | `POST /api/v1/library-books/titles`                      | `library-books:catalog:manage`                                 | Book + `copies: { count, firstAccessionNo?, shelf, pricePaise, acquiredOn, source, sourceName, billNo }`. 201 with the book. 409 `isbn_taken` (with `titleId`), 409 `accession_taken` (with `taken[]`) |
 | `GET /api/v1/library-books/titles/:id`                   | `library-books:catalog:read`                                   | The book with `copyList[]` in accession order and `canManage`                                                                                                                                          |
 | `PUT /api/v1/library-books/titles/:id`                   | `library-books:catalog:manage`                                 | Whole book details; audited with the changed fields                                                                                                                                                    |
+| `GET /api/v1/library-books/book-info/:isbn`              | `library-books:catalog:manage`                                 | Open Library: `{ status: found \| not_found \| unavailable, title, authors, publisher, year, cover, existing }`; saves nothing                                                                         |
+| `PUT` · `DELETE /api/v1/library-books/titles/:id/cover`  | `library-books:catalog:manage`                                 | `{ fileName, file }` base64 JPG / PNG / WebP ≤ 2 MB. Answers the book; `coverUrl` is a 5-minute signed link                                                                                            |
 | `POST /api/v1/library-books/titles/:id/copies`           | `library-books:catalog:manage`                                 | More copies (same body as `copies` above). 201                                                                                                                                                         |
 | `PUT /api/v1/library-books/copies/:id`                   | `library-books:catalog:manage`                                 | Shelf, price, acquired, source, shop / donor, bill no.                                                                                                                                                 |
 | `POST /api/v1/library-books/copies/:id/withdraw`         | `library-books:catalog:manage`                                 | `{ reason }` (3–200); only a copy on the shelf (409 otherwise)                                                                                                                                         |
@@ -192,8 +194,15 @@ Decided 2026-12-14 for slices 3–5 (within (2)–(3)):
 21. **Our labels** are Code 128 with the accession number, for any copy in stock, on A4 sticker sheets of 65 or 24. Printing can be limited to books without an ISBN, to a range of numbers or to one book.
 22. An ISBN matches in both its lengths, because older title pages have 10 digits and barcodes 13.
 
+**Camera and covers (issue #52), choices made while building 2026-12-20:**
+
+23. **Scan** uses the computer's or phone's camera in the browser too (`@zxing/browser`, downloaded only on the first scan; needs https). The picture never leaves the device.
+24. **An ISBN fills in the book** from Open Library (free, no key): title, author(s), publisher, year and cover, into empty boxes only, for the librarian to check. Our server asks and sends only the ISBN. If it doesn't know the book or doesn't answer, the librarian types as before.
+25. **Covers** are kept in our own files, so browsers never load pictures from elsewhere. The librarian can upload, change or remove one, and **Find cover** looks for books added earlier. Not fetched in bulk for imported books.
+
 ## 14. Changelog
 
+- 0.7.0 — camera scanning in the browser, book details and covers from the ISBN (issue #52).
 - 0.6.0 — barcodes: scanning at the issue desk, labels to print (issue #52).
 - 0.5.0 — slices 3–5: late fines on the fee ledger with waivers, lost / damaged copies charged at their price, parent card, overdue reminders, register import through Data tools.
 - 0.2.0 — slice 2: loan rules, issue desk, returns, renewals, books out and overdue lists.

@@ -33,6 +33,7 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 
 ### Added
 
+- **Scan to add a library book, with its cover** (issue #52). **Scan** on Add a book and the issue desk opens the camera in any browser. The ISBN fills in the title, author, publisher, year and cover from Open Library (only the ISBN is sent); covers can also be uploaded, changed or removed. Migration `library_book_covers`. The website now allows the camera to its own pages.
 - **Library barcodes** (issue #52). Scan a book at the issue desk with a USB or Bluetooth scanner, or the camera in the Android app. The book's own barcode works; when the school has several copies, the desk asks which one. **Labels** prints barcodes for books without one, on sticker sheets.
 - **QR poster for the Android app** (Settings → Android app → Poster): one A4 page with the school's logo, QR code, code and the steps, in English and the languages the school offers parents. It says so when the app isn't on Google Play yet, and adds a code for the download once it is.
 - **Android app versions in the console** (Services): the newest version, which older apps offer as an update, and the oldest allowed one, which stops older apps. Raising that asks once more.
