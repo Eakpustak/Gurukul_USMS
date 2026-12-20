@@ -37,6 +37,17 @@ After the last full run, the marks table, five tab strips and the dialog hand-ov
 
 The last full run came before four button names changed; those pages and `/profile` were measured again. Pages not yet moved to `PageHeader` keep their own header of the same size and edge; they move with their module's step.
 
+## After the dashboards (M7, 2026-12-20)
+
+| Check                                                 | Result                                                                                                                                                     |
+| ----------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Dashboard as ten staff people at 320, 360 and 1280 px | No overflow, axe finds nothing                                                                                                                             |
+| Waiting lines                                         | Counts shown for gate passes, health changes, outings, cheques, concessions, expenses, payroll, certificates, store write-offs, asset disposals, low stock |
+| Parent home                                           | Same cards as before                                                                                                                                       |
+| First load                                            | 209 kB gzip for the main file, about 5 kB more; the limit of 180 is UX-022                                                                                 |
+
+The check ran on a Sunday: the attendance tile, staff in today and today's classes showed their day-off text, so their school-day look still has to be seen.
+
 ## Not done
 
 - Android phone or emulator, screen reader, landscape, Safari and Firefox.

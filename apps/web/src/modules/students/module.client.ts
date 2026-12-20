@@ -55,14 +55,7 @@ export default defineClientModule({
       component: () => import('./routes/StudentPage'),
     },
   ],
-  widgets: {
-    'students.count': {
-      title: 'Students',
-      size: '1x1',
-      permission: STUDENTS_PERMISSIONS.studentRead,
-      component: () => import('./widgets/StudentsWidget'),
-    },
-  },
+  dashboard: () => import('./dashboard'),
   commands: [
     {
       id: 'students.corrections',
@@ -75,6 +68,7 @@ export default defineClientModule({
       label: 'Admit a student',
       to: '/students/new',
       permission: STUDENTS_PERMISSIONS.studentManage,
+      quick: { order: 14, label: 'Admit a student', icon: 'user-plus' },
     },
     {
       id: 'students.promote',

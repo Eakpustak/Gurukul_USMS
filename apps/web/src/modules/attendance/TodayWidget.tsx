@@ -1,9 +1,8 @@
 import { Link } from '@tanstack/react-router';
 import { ChevronRight } from 'lucide-react';
-import { ATTENDANCE_PERMISSIONS, type ClosedDay } from '@usms/shared';
-import { Badge, Skeleton } from '@usms/ui';
-import { useCan } from '../../lib/bootstrap';
-import { useAttendanceDay, useCorrections, useLeaveReview } from './api';
+import type { ClosedDay } from '@usms/shared';
+import { Badge, CountUp, Skeleton } from '@usms/ui';
+import { useAttendanceDay } from './api';
 import { todayTile } from './today';
 
 // Module routes are registered at runtime, so their paths aren't in the router's literal types.
@@ -22,10 +21,6 @@ const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? o
 /** Dashboard tile: today's register for the caller's sections (all sections for the office). */
 export default function TodayWidget() {
   const day = useAttendanceDay(undefined);
-  const canReview = useCan(ATTENDANCE_PERMISSIONS.leaveReview);
-  const canAmend = useCan(ATTENDANCE_PERMISSIONS.amend);
-  const leave = useLeaveReview('pending', canReview);
-  const corrections = useCorrections('pending', canAmend);
 
   if (day.isPending)
     return (
@@ -50,8 +45,6 @@ export default function TodayWidget() {
       </p>
     );
 
-  const leaveWaiting = canReview ? (leave.data?.data.length ?? 0) : 0;
-  const correctionsWaiting = canAmend ? (corrections.data?.pendingCount ?? 0) : 0;
   const away = t.counts.absent;
 
   return (
@@ -61,7 +54,7 @@ export default function TodayWidget() {
         className="flex flex-wrap items-baseline gap-x-3 gap-y-1 rounded-[var(--radius-input)] hover:opacity-80"
       >
         <span className="text-3xl font-semibold tabular">
-          {t.marked}
+          <CountUp value={t.marked} />
           <span className="text-muted"> / {t.total}</span>
         </span>
         <span className="text-sm text-muted">
@@ -103,21 +96,6 @@ export default function TodayWidget() {
           All done for today.
         </p>
       )}
-
-      {leaveWaiting || correctionsWaiting ? (
-        <div className="mt-auto flex flex-wrap gap-2 text-[0.929rem]">
-          {leaveWaiting ? (
-            <Link to={PAGE} search={{ tab: 'leave' } as never} className="underline">
-              {plural(leaveWaiting, 'leave request')} waiting
-            </Link>
-          ) : null}
-          {correctionsWaiting ? (
-            <Link to={PAGE} search={{ tab: 'corrections' } as never} className="underline">
-              {plural(correctionsWaiting, 'correction')} waiting
-            </Link>
-          ) : null}
-        </div>
-      ) : null}
     </div>
   );
 }

@@ -34,12 +34,20 @@ export default defineClientModule({
       component: () => import('./routes/NoticePage'),
     },
   ],
-  widgets: {},
   childCards: {
     'communication.notices': {
       order: 20,
       permission: P.noticeRead,
       component: () => import('./ChildNoticesCard'),
+    },
+  },
+  widgets: {
+    'communication.notices': {
+      title: 'Notices',
+      order: 40,
+      permission: P.noticeRead,
+      link: { label: 'See all', to: '/notices' },
+      component: () => import('./NoticesWidget'),
     },
   },
   commands: [
@@ -49,6 +57,7 @@ export default defineClientModule({
       label: 'New notice',
       to: '/notices?new=1',
       permission: P.noticeManage,
+      quick: { order: 38, label: 'Write a notice', icon: 'megaphone' },
     },
   ],
 });

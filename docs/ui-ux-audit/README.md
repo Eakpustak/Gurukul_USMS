@@ -12,7 +12,7 @@ Audit of the whole app on 2026-12-20 and the plan that follows from it. Steps M6
 | Dialogs opened and closed                    | 83                                                       |
 | Routes wider than a phone screen             | 20 before, 0 after M6a                                   |
 | Issues by root cause                         | 26: 10 P1, 10 P2, 6 P3                                   |
-| In progress / fixed / verified               | 2 / 0 / 12                                               |
+| In progress / fixed / verified               | 2 / 0 / 13                                               |
 
 - [route-inventory.md](route-inventory.md): every route and what was found
 - [issue-register.md](issue-register.md): each problem, its cause and when it counts as done

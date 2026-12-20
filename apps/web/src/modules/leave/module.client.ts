@@ -20,6 +20,7 @@ export default defineClientModule({
     },
   ],
   widgets: {},
+  dashboard: () => import('./dashboard'),
   commands: [
     {
       id: 'leave.page',

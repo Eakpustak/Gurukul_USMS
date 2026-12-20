@@ -68,6 +68,7 @@ export default defineClientModule({
       label: 'Exams and date sheets',
       to: '/exams',
       permission: EXAMS_PERMISSIONS.examRead,
+      quick: { order: 48, label: 'Exams', icon: 'clipboard-list' },
     },
     {
       id: 'exams.results',

@@ -45,6 +45,7 @@ export default defineClientModule({
     },
   },
   widgets: {},
+  dashboard: () => import('./dashboard'),
   commands: [
     { id: 'privacy.consents', label: 'Consents', to: '/privacy', permission: P.read },
     { id: 'privacy.notice', label: 'Privacy notice', to: '/privacy/notice', permission: P.read },

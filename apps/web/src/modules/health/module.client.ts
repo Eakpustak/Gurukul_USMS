@@ -47,12 +47,14 @@ export default defineClientModule({
       component: () => import('./HealthPanel'),
     },
   },
+  dashboard: () => import('./dashboard'),
   commands: [
     {
       id: 'health.visit',
       label: 'Record a sick-room visit',
       to: '/student-health/visits?record=1',
       permission: HEALTH_PERMISSIONS.visitRecord,
+      quick: { order: 24, label: 'Record a sick-room visit', icon: 'heart-pulse', desk: true },
     },
     {
       id: 'health.suggestions',
@@ -65,6 +67,7 @@ export default defineClientModule({
       label: 'Health alerts',
       to: '/student-health',
       permission: HEALTH_PERMISSIONS.alertRead,
+      quick: { order: 26, label: 'Health alerts', icon: 'clipboard-list', desk: true },
     },
   ],
 });

@@ -131,12 +131,6 @@ export default function TodayClassesWidget() {
           );
         })}
       </ol>
-      <Link
-        to={WEEK}
-        className="self-end text-sm text-brand-text underline-offset-2 hover:underline"
-      >
-        My week
-      </Link>
     </div>
   );
 }

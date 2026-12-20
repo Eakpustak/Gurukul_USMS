@@ -1,6 +1,6 @@
 # Issue register
 
-26 issues by root cause: 10 P1, 10 P2, 6 P3, no P0. One cause = one issue, however many pages show it. After steps M6a and M6b: 12 verified, 2 in progress, 12 triaged.
+26 issues by root cause: 10 P1, 10 P2, 6 P3, no P0. One cause = one issue, however many pages show it. After steps M6a, M6b and M7: 13 verified, 2 in progress, 11 triaged.
 
 Every issue has been seen in the running app, except UX-016 and UX-018 (read in code) and UX-017 (asked for in #66).
 
@@ -12,7 +12,7 @@ Every issue has been seen in the running app, except UX-016 and UX-018 (read in 
 | [UX-004](#ux-004) | P1       | Wide tables are hard to use on phones                                       | Phone                           | [#67](https://github.com/Eakpustak/Gurukul_USMS/issues/67) | IN_PROGRESS |
 | [UX-005](#ux-005) | P1       | Menu is one long list                                                       | Desktop, drawer                 | [#68](https://github.com/Eakpustak/Gurukul_USMS/issues/68) | VERIFIED    |
 | [UX-006](#ux-006) | P1       | Bottom bar shows the wrong things                                           | Phone                           | [#68](https://github.com/Eakpustak/Gurukul_USMS/issues/68) | VERIFIED    |
-| [UX-007](#ux-007) | P1       | Dashboard shows the system, not the school                                  | All                             | [#65](https://github.com/Eakpustak/Gurukul_USMS/issues/65) | TRIAGED     |
+| [UX-007](#ux-007) | P1       | Dashboard shows the system, not the school                                  | All                             | [#65](https://github.com/Eakpustak/Gurukul_USMS/issues/65) | VERIFIED    |
 | [UX-008](#ux-008) | P1       | Focus is lost when a dialog closes                                          | All, keyboard and screen reader | [#69](https://github.com/Eakpustak/Gurukul_USMS/issues/69) | VERIFIED    |
 | [UX-009](#ux-009) | P1       | Controls smaller than a finger                                              | Phone, Android                  | [#69](https://github.com/Eakpustak/Gurukul_USMS/issues/69) | TRIAGED     |
 | [UX-010](#ux-010) | P2       | Page headers differ from page to page                                       | All                             | [#70](https://github.com/Eakpustak/Gurukul_USMS/issues/70) | VERIFIED    |
@@ -125,7 +125,7 @@ Every issue has been seen in the running app, except UX-016 and UX-018 (read in 
 
 ## UX-007
 
-**Dashboard shows the system, not the school** · P1 · All · TRIAGED
+**Dashboard shows the system, not the school** · P1 · All · VERIFIED
 
 - Routes: `/` for 10 staff roles
 - Now: Nurse, librarian and warden see a student count, "System: All good" and a count of their permissions. Gate and store see no school data at all.
@@ -136,7 +136,7 @@ Every issue has been seen in the running app, except UX-016 and UX-018 (read in 
 - Change: Remove system tiles for everyone but the Super Admin; add tiles from data the modules already have
 - Done when: Each role sees at least two real tiles and its quick actions
 - Depends on: UX-010
-- Verification: not started
+- Verification: 2026-12-20, opened as ten staff people at 320, 360 and 1280 px: every role has at least two real tiles and its quick actions, no overflow, axe finds nothing. The sick-room register is left out on purpose: each reading of it is written to the audit log.
 
 ## UX-008
 

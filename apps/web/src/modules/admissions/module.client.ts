@@ -21,6 +21,7 @@ export default defineClientModule({
   ],
   publicRoutes: [{ path: '/apply', component: () => import('./routes/ApplyPage') }],
   widgets: {},
+  dashboard: () => import('./dashboard'),
   commands: [
     {
       id: 'admissions.register',

@@ -27,12 +27,14 @@ export default defineClientModule({
     },
   ],
   widgets: {},
+  dashboard: () => import('./dashboard'),
   commands: [
     {
       id: 'visitors.passes',
       label: 'Gate passes',
       to: '/visitors/passes',
       permission: VISITORS_PERMISSIONS.passRead,
+      quick: { order: 18, label: 'Gate passes', icon: 'shield-check' },
     },
     {
       id: 'visitors.pickup',
@@ -51,6 +53,7 @@ export default defineClientModule({
       label: 'Check in a visitor',
       to: '/visitors?checkin=1',
       permission: VISITORS_PERMISSIONS.record,
+      quick: { order: 16, label: 'Check in a visitor', icon: 'door', desk: true },
     },
   ],
 });

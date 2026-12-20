@@ -19,6 +19,7 @@ export default defineClientModule({
       label: 'Income vs expense',
       to: '/reports',
       permission: P.finance,
+      quick: { order: 49, label: 'Income vs expense', icon: 'banknote' },
     },
   ],
 });

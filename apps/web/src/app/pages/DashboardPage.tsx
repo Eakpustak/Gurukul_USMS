@@ -1,27 +1,21 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link, Navigate } from '@tanstack/react-router';
-import { Activity, ArrowUpRight, Blocks, ShieldCheck, Zap } from 'lucide-react';
-import { lazy, Suspense, useMemo, type ReactNode } from 'react';
-import { CORE_PERMISSIONS } from '@usms/shared';
-import { Avatar, Badge, Button, cn, Kbd, Ring, Skeleton, SpotlightCard } from '@usms/ui';
+import { Activity, ArrowUpRight, Blocks } from 'lucide-react';
+import { lazy, Suspense, type ReactNode } from 'react';
+import { CORE_PERMISSIONS, type Bootstrap } from '@usms/shared';
+import { Avatar, cn, EmptyState, Ring, Skeleton, SpotlightCard } from '@usms/ui';
+import { apiUrl } from '../../lib/address';
+import { describeAudit } from '../../lib/audit-text';
 import { useAuth } from '../../lib/auth';
 import { hasPermission, useBootstrap } from '../../lib/bootstrap';
-import { describeAudit } from '../../lib/audit-text';
 import { formatIst, formatToday, greeting, timeAgo } from '../../lib/format';
+import { linkTo } from '../../lib/link-to';
 import { useAudit } from '../../lib/queries';
-import { clientModules } from '../../modules/_registry.gen';
+import { enabledModules, useModuleDashboards } from '../dashboard/data';
+import { QuickActions, TodaysNumbers, WaitingForYou } from '../dashboard/parts';
 import type { ClientWidget } from '../module-kit';
-import { roleLabel } from '../shell/roles';
 import { SetupGuideCard } from '../SetupGuide';
-import { adminNav, isPortal } from '../shell/nav';
-import { iconFor } from '../../lib/icons';
-import { apiUrl } from '../../lib/address';
-
-const SIZE: Record<ClientWidget['size'], string> = {
-  '1x1': 'lg:col-span-1',
-  '2x1': 'sm:col-span-2',
-  '2x2': 'sm:col-span-2 lg:row-span-2',
-};
+import { isPortal } from '../shell/nav';
 
 function Tile({
   title,
@@ -58,8 +52,21 @@ function Widget({ id, w }: { id: string; w: ClientWidget }) {
     widgetCache.set(id, C);
   }
   return (
-    <Tile title={w.title} className={SIZE[w.size]}>
-      <Suspense fallback={<Skeleton className="h-16 w-full" />}>
+    <Tile
+      title={w.title}
+      className="mb-4 min-h-28 break-inside-avoid"
+      action={
+        w.link ? (
+          <Link
+            {...linkTo(w.link.to)}
+            className="-my-3 flex min-h-11 items-center gap-1 text-xs text-muted hover:text-text"
+          >
+            {w.link.label} <ArrowUpRight className="size-3" aria-hidden />
+          </Link>
+        ) : undefined
+      }
+    >
+      <Suspense fallback={<Skeleton className="h-28 w-full" />}>
         <C />
       </Suspense>
     </Tile>
@@ -76,7 +83,7 @@ function ReadyTile() {
     refetchInterval: 60_000,
   });
   return (
-    <Tile title="System" icon={<Activity />}>
+    <Tile title="Server" icon={<Activity />}>
       {q.isLoading ? (
         <Skeleton className="h-10 w-32" />
       ) : (
@@ -103,9 +110,11 @@ function ActivityTile({ moduleName }: { moduleName: (k: string) => string }) {
   return (
     <Tile
       title="Recent activity"
-      className="sm:col-span-2 lg:row-span-2"
       action={
-        <Link to="/audit" className="flex items-center gap-1 text-xs text-muted hover:text-text">
+        <Link
+          to="/audit"
+          className="-my-3 flex min-h-11 items-center gap-1 text-xs text-muted hover:text-text"
+        >
           Audit log <ArrowUpRight className="size-3" />
         </Link>
       }
@@ -140,34 +149,6 @@ function ActivityTile({ moduleName }: { moduleName: (k: string) => string }) {
   );
 }
 
-/** Shortcuts to the admin pages this person can open — real routes only. */
-function QuickActions({ perms }: { perms: readonly string[] | undefined }) {
-  const { data: boot } = useBootstrap();
-  const items = adminNav(boot);
-  if (!items.length || !perms) return null;
-  return (
-    <Tile title="Jump to" icon={<Zap />} className="lg:row-span-2">
-      <ul className="-mx-2 flex flex-col">
-        {items.map((i) => {
-          const Icon = iconFor(i.icon);
-          return (
-            <li key={i.to}>
-              <Link
-                to={i.to}
-                className="flex h-9 items-center gap-2.5 rounded-[var(--radius-input)] px-2 text-sm hover:bg-surface-2"
-              >
-                <Icon className="size-4 text-muted" strokeWidth={1.75} aria-hidden />
-                <span className="flex-1">{i.label}</span>
-                {i.shortcut ? <Kbd>{i.shortcut}</Kbd> : null}
-              </Link>
-            </li>
-          );
-        })}
-      </ul>
-    </Tile>
-  );
-}
-
 /** Parents (portal roles only) land on their family home instead of the staff dashboard. */
 export function DashboardPage() {
   const { user } = useAuth();
@@ -175,132 +156,114 @@ export function DashboardPage() {
   return <StaffDashboard />;
 }
 
+const place = (w: ClientWidget, b: Bootstrap | undefined) =>
+  w.teaching && !b?.user.roles.some((r) => r === 'teacher' || r === 'class_teacher')
+    ? 1000
+    : w.order;
+
+const panelWidgets = (b: Bootstrap | undefined) =>
+  enabledModules(b)
+    .flatMap((m) => Object.entries(m.widgets ?? {}))
+    .filter(([, w]) => !w.permission || hasPermission(b?.permissions, w.permission))
+    .sort(([, x], [, y]) => place(x, b) - place(y, b));
+
+/**
+ * Staff home (design decision 5): what waits for this person, today's numbers, their quick
+ * actions, then the modules' tiles. How the system is doing is the Super Admin's business only.
+ */
 function StaffDashboard() {
   const { user } = useAuth();
   const { data: boot } = useBootstrap();
-  const perms = boot?.permissions;
-  const optional = boot?.modules.filter((m) => !m.key.startsWith('core.')) ?? [];
-  const on = optional.filter((m) => m.enabled);
-  const canAudit = hasPermission(perms, CORE_PERMISSIONS.auditRead);
-  const canModules = hasPermission(perms, CORE_PERMISSIONS.moduleRead);
-  const moduleName = (k: string) => boot?.modules.find((m) => m.key === k)?.name ?? k;
-
-  const widgets = useMemo(() => {
-    const enabled = new Set(on.map((m) => m.key));
-    return clientModules
-      .filter((m) => enabled.has(m.key))
-      .flatMap((m) => Object.entries(m.widgets ?? {}))
-      .filter(([, w]) => !w.permission || hasPermission(perms, w.permission));
-  }, [on, perms]);
-
-  const name = boot?.user.name ?? user?.name ?? '';
+  const parts = useModuleDashboards(boot);
+  const widgets = panelWidgets(boot);
+  const superAdmin = (boot?.user.roles ?? user?.roles ?? []).includes('super_admin');
 
   return (
     <div className="flex flex-col gap-8">
       <header className="flex flex-col gap-1">
         <p className="text-sm text-muted">{formatToday()}</p>
-        <h1 className="text-[2rem] font-semibold leading-tight">{greeting(name)}</h1>
+        <h1 className="text-[2rem] font-semibold leading-tight">
+          {greeting(boot?.user.name ?? user?.name ?? '')}
+        </h1>
       </header>
 
       <SetupGuideCard />
 
-      <section
-        aria-label="Overview"
-        data-accent-cards
-        className="grid grid-cols-1 sm:auto-rows-[minmax(152px,auto)] gap-4 sm:grid-cols-2 lg:grid-cols-4"
-      >
-        {widgets.map(([id, w]) => (
-          <Widget key={id} id={id} w={w} />
-        ))}
+      <WaitingForYou items={parts.waiting} loading={parts.loading} />
+      <TodaysNumbers items={parts.numbers} />
+      <QuickActions boot={boot} />
 
-        {canModules ? (
-          <Tile
-            title="Modules"
-            icon={<Blocks />}
-            className="sm:col-span-2"
-            action={
-              <Link
-                to="/modules"
-                className="flex items-center gap-1 text-xs text-muted hover:text-text"
-              >
-                Manage <ArrowUpRight className="size-3" />
-              </Link>
-            }
-          >
-            <div className="flex items-center gap-5">
-              <div className="relative grid place-items-center">
-                <Ring
-                  value={on.length}
-                  max={optional.length}
-                  size={72}
-                  label={`${on.length} of ${optional.length} modules on`}
-                />
-                <span className="absolute font-display text-lg font-semibold tabular">
-                  {on.length}
-                </span>
-              </div>
-              <div className="flex min-w-0 flex-col gap-2">
+      {widgets.length ? (
+        <section aria-label="Today" data-accent-cards className="gap-4 lg:columns-2">
+          {widgets.map(([id, w]) => (
+            <Widget key={id} id={id} w={w} />
+          ))}
+        </section>
+      ) : null}
+
+      {boot && !widgets.length && !parts.loading && !parts.numbers.length ? (
+        <EmptyState icon={<Blocks />} title="This board fills up as modules come on">
+          {hasPermission(boot.permissions, CORE_PERMISSIONS.moduleManage)
+            ? 'Attendance, fees and notices each bring their own tiles. Turn them on in Modules.'
+            : 'Attendance, fees and notices each bring their own tiles.'}
+        </EmptyState>
+      ) : null}
+
+      {superAdmin ? <SystemSection boot={boot} /> : null}
+    </div>
+  );
+}
+
+/** The Super Admin's own part: which modules are on, who changed what, is the system up. */
+function SystemSection({ boot }: { boot: Bootstrap | undefined }) {
+  const optional = boot?.modules.filter((m) => !m.key.startsWith('core.')) ?? [];
+  const on = optional.filter((m) => m.enabled);
+  const moduleName = (k: string) => boot?.modules.find((m) => m.key === k)?.name ?? k;
+  return (
+    <section aria-labelledby="system-heading" className="flex flex-col gap-3">
+      <h2 id="system-heading" className="text-lg font-semibold">
+        System
+      </h2>
+      <div data-accent-cards className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
+        {hasPermission(boot?.permissions, CORE_PERMISSIONS.auditRead) ? (
+          <ActivityTile moduleName={moduleName} />
+        ) : null}
+        <div className="flex flex-col gap-4">
+          <ReadyTile />
+          {hasPermission(boot?.permissions, CORE_PERMISSIONS.moduleRead) ? (
+            <Tile
+              title="Modules"
+              icon={<Blocks />}
+              action={
+                <Link
+                  to="/modules"
+                  className="-my-3 flex min-h-11 items-center gap-1 text-xs text-muted hover:text-text"
+                >
+                  Manage <ArrowUpRight className="size-3" aria-hidden />
+                </Link>
+              }
+            >
+              <div className="flex items-center gap-5">
+                <div className="relative grid place-items-center">
+                  <Ring
+                    value={on.length}
+                    max={optional.length}
+                    size={72}
+                    label={`${on.length} of ${optional.length} modules on`}
+                  />
+                  <span className="absolute font-display text-lg font-semibold tabular">
+                    {on.length}
+                  </span>
+                </div>
                 <p className="text-sm">
                   <span className="font-medium tabular">{on.length}</span> of{' '}
                   <span className="tabular">{optional.length}</span> optional modules on
                 </p>
-                <div className="flex flex-wrap gap-1.5">
-                  {on.length ? (
-                    on.map((m) => (
-                      <Badge key={m.key} tone="brand">
-                        {m.name}
-                      </Badge>
-                    ))
-                  ) : (
-                    <span className="text-xs text-muted">None yet — core is running.</span>
-                  )}
-                </div>
               </div>
-            </div>
-          </Tile>
-        ) : null}
-
-        {canAudit ? <ActivityTile moduleName={moduleName} /> : null}
-
-        <ReadyTile />
-
-        <QuickActions perms={perms} />
-
-        <Tile title="Your access" icon={<ShieldCheck />}>
-          <div className="flex flex-col gap-2">
-            <div className="flex flex-wrap gap-1.5">
-              {(boot?.user.roles ?? []).map((r) => (
-                <Badge key={r} tone="outline">
-                  {roleLabel(r)}
-                </Badge>
-              ))}
-            </div>
-            <p className="text-xs text-muted">
-              <span className="tabular">{perms?.length ?? 0}</span> permissions across enabled
-              modules
-            </p>
-          </div>
-        </Tile>
-
-        {widgets.length === 0 ? (
-          <div className="flex flex-col justify-between gap-4 rounded-[var(--radius-card)] border border-dashed border-border-strong p-5 sm:col-span-2">
-            <div className="flex flex-col gap-1">
-              <p className="font-display text-base font-semibold">
-                This board fills up as modules come on
-              </p>
-              <p className="text-sm text-muted">
-                Attendance, fees and notices each bring their own tiles: today's attendance,
-                collections, what's due.
-              </p>
-            </div>
-            {hasPermission(perms, CORE_PERMISSIONS.moduleManage) ? (
-              <Button asChild variant="outline" size="sm" className="self-start">
-                <Link to="/modules">Open Modules</Link>
-              </Button>
-            ) : null}
-          </div>
-        ) : null}
-      </section>
-    </div>
+            </Tile>
+          ) : null}
+        </div>
+      </div>
+    </section>
   );
 }

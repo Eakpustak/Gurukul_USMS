@@ -19,9 +19,16 @@ export default defineClientModule({
     },
   ],
   widgets: {},
+  dashboard: () => import('./dashboard'),
   commands: [
     { id: 'expenses.list', label: 'Expenses', to: '/expenses', permission: P.read },
-    { id: 'expenses.record', label: 'Record an expense', to: '/expenses', permission: P.record },
+    {
+      id: 'expenses.record',
+      label: 'Record an expense',
+      to: '/expenses',
+      permission: P.record,
+      quick: { order: 36, label: 'Record an expense', icon: 'wallet' },
+    },
     {
       id: 'expenses.setup',
       label: 'Expense categories',

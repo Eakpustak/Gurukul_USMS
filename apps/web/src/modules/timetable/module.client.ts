@@ -40,17 +40,21 @@ export default defineClientModule({
   widgets: {
     'timetable.today': {
       title: "Today's classes",
-      size: '2x2',
+      order: 5,
+      teaching: true,
+      link: { label: 'My week', to: '/timetable/teachers' },
       permission: TIMETABLE_PERMISSIONS.gridRead,
       component: () => import('./TodayWidget'),
     },
   },
+  dashboard: () => import('./dashboard'),
   commands: [
     {
       id: 'timetable.substitutes',
       label: 'Substitutes',
       to: '/timetable/substitutes',
       permission: TIMETABLE_PERMISSIONS.coverManage,
+      quick: { order: 32, label: 'Arrange substitutes', icon: 'calendar-clock' },
     },
     {
       id: 'timetable.teachers',

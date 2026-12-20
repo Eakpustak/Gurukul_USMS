@@ -80,17 +80,17 @@ The root size is the reader's browser size (`html { font-size: 100% }`, 16px by 
 
 ## 5. Signature patterns
 
-| Pattern                 | Description                                                                                                                 |
-| ----------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| **⌘K Command palette**  | Global; pages, module actions, theme, sign-out; module-aware (disabled modules vanish).                                     |
-| **Bento dashboards**    | Responsive grid of tiles (1×1, 2×1, 2×2) from enabled modules' widgets plus core tiles. Real data only.                     |
-| **Activity center**     | Bell in the top bar showing the latest audit entries (needs `audit:log:read`), unread dot per device, link to the full log. |
-| **Hairline grid**       | Faint 48 px grid, masked to fade out — login hero only. The one decorative element.                                         |
-| **Undo toasts**         | Replace most confirm dialogs. Confirm dialogs only for irreversible/financial.                                              |
-| **Inline editing**      | Click-to-edit in profile cards; Enter saves, Esc cancels.                                                                   |
-| **Skeletons & shimmer** | Never spinners on pages; spinners only inside buttons.                                                                      |
-| **Spotlight cards**     | Very faint neutral mouse-follow highlight on dashboard tiles (desktop only).                                                |
-| **Keyboard hints**      | `<Kbd>` chips in menus/tooltips; `?` opens shortcut sheet; `g d/m/r/a` jumps.                                               |
+| Pattern                 | Description                                                                                                                                                                                                                       |
+| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **⌘K Command palette**  | Global; pages, module actions, theme, sign-out; module-aware (disabled modules vanish).                                                                                                                                           |
+| **Dashboards**          | Entries come from enabled modules: `widgets` (tiles) and `dashboard.ts` (`waiting`, `numbers`), plus commands marked `quick`. Tiles keep their own height. Main numbers use `CountUp`: 600 ms, once, at once with reduced motion. |
+| **Activity center**     | Bell in the top bar showing the latest audit entries (needs `audit:log:read`), unread dot per device, link to the full log.                                                                                                       |
+| **Hairline grid**       | Faint 48 px grid, masked to fade out — login hero only. The one decorative element.                                                                                                                                               |
+| **Undo toasts**         | Replace most confirm dialogs. Confirm dialogs only for irreversible/financial.                                                                                                                                                    |
+| **Inline editing**      | Click-to-edit in profile cards; Enter saves, Esc cancels.                                                                                                                                                                         |
+| **Skeletons & shimmer** | Never spinners on pages; spinners only inside buttons.                                                                                                                                                                            |
+| **Spotlight cards**     | Very faint neutral mouse-follow highlight on dashboard tiles (desktop only).                                                                                                                                                      |
+| **Keyboard hints**      | `<Kbd>` chips in menus/tooltips; `?` opens shortcut sheet; `g d/m/r/a` jumps.                                                                                                                                                     |
 
 ### Motion rules
 
@@ -115,19 +115,19 @@ Every component ships with: Storybook story (light/dark), a11y notes, loading/em
 
 ## 7. Key screens (wireframe intent)
 
-| Screen                          | Intent                                                                                                                                                                 |
-| ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Login**                       | Split: left panel with brand, headline and what the product does over a fading hairline grid; right a plain form with theme switch. Phone-OTP tab for parents (later). |
-| **Admin dashboard**             | Bento: _Today attendance ring · Fees today · Dues · Birthdays · Notices · Quick actions · Calendar_. Tiles come from enabled modules' widgets.                         |
-| **Modules page**                | Cards grouped by category; big switch; dependency chips; impact preview sheet.                                                                                         |
-| **Students list**               | Dense DataTable, filter chips (class/section/status), saved views, bulk actions, ⌘K.                                                                                   |
-| **Student profile**             | Hero header (photo, class, streak), tabs: Overview · Guardians · Attendance · Fees · Exams · Documents · Timeline.                                                     |
-| **Attendance (teacher/mobile)** | Class header, big student tiles, tap cycles P→A→L, "Mark all present", sticky Submit, progress ring.                                                                   |
-| **Fee counter**                 | Search student (⌘K) → ledger → add payment lines → receipt preview → print/share WhatsApp. Keyboard-only possible.                                                     |
-| **Marks entry**                 | Spreadsheet grid, paste from Excel, validation inline, autosave, lock banner.                                                                                          |
-| **Parent home (PWA)**           | Child switcher chip row → "Today" card (attendance, homework due), Fees due banner w/ **Pay now**, latest notices, results.                                            |
-| **Notices**                     | Feed with pinned, read/unread, attachments.                                                                                                                            |
-| **Settings → Appearance**       | Theme (dark/light/system), density (comfortable/compact), language, reduce-motion.                                                                                     |
+| Screen                          | Intent                                                                                                                                                                                                                                                                                        |
+| ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Login**                       | Split: left panel with brand, headline and what the product does over a fading hairline grid; right a plain form with theme switch. Phone-OTP tab for parents (later).                                                                                                                        |
+| **Staff dashboard**             | In this order: _Waiting for you_ (count + where to decide it), _At a glance_ (one number a tile, 2 across on phones, 4 on desktop), _Quick actions_ (six at most), then the modules' tiles in two columns. Only real data the person may see. Server, modules and activity: Super Admin only. |
+| **Modules page**                | Cards grouped by category; big switch; dependency chips; impact preview sheet.                                                                                                                                                                                                                |
+| **Students list**               | Dense DataTable, filter chips (class/section/status), saved views, bulk actions, ⌘K.                                                                                                                                                                                                          |
+| **Student profile**             | Hero header (photo, class, streak), tabs: Overview · Guardians · Attendance · Fees · Exams · Documents · Timeline.                                                                                                                                                                            |
+| **Attendance (teacher/mobile)** | Class header, big student tiles, tap cycles P→A→L, "Mark all present", sticky Submit, progress ring.                                                                                                                                                                                          |
+| **Fee counter**                 | Search student (⌘K) → ledger → add payment lines → receipt preview → print/share WhatsApp. Keyboard-only possible.                                                                                                                                                                            |
+| **Marks entry**                 | Spreadsheet grid, paste from Excel, validation inline, autosave, lock banner.                                                                                                                                                                                                                 |
+| **Parent home (PWA)**           | Child switcher chip row → "Today" card (attendance, homework due), Fees due banner w/ **Pay now**, latest notices, results.                                                                                                                                                                   |
+| **Notices**                     | Feed with pinned, read/unread, attachments.                                                                                                                                                                                                                                                   |
+| **Settings → Appearance**       | Theme (dark/light/system), density (comfortable/compact), language, reduce-motion.                                                                                                                                                                                                            |
 
 ## 8. States & feedback
 

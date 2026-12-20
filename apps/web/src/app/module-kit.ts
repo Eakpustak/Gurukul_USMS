@@ -1,3 +1,4 @@
+import type { QueryKey } from '@tanstack/react-query';
 import type { ComponentType, LazyExoticComponent } from 'react';
 
 export interface ClientNavItem {
@@ -28,11 +29,70 @@ export interface ClientPublicRoute {
 
 export interface ClientWidget {
   title: string;
-  /** Bento footprint (DESIGN §5): 1×1, 2×1, 2×2. */
-  size: '1x1' | '2x1' | '2x2';
+  /** Lower first. */
+  order: number;
   permission?: string;
+  /** About the person's own lessons: last instead of first for people who aren't teachers. */
+  teaching?: boolean;
+  /** Where the whole thing is, beside the heading. */
+  link?: { label: string; to: string };
   component: () => Promise<{ default: ComponentType }>;
 }
+
+/** A line under "Waiting for you": how many of one thing, and where to deal with them. */
+export interface WaitingRow {
+  count: number;
+  /** Follows the count: "leave requests to decide". */
+  label: string;
+  to: string;
+}
+
+/**
+ * `desk: true` marks work or a number of one desk (lending a book, the store's stock). People who
+ * oversee the whole school (they may read the audit log) have the permission too, but not the job,
+ * so it stays off their dashboard.
+ */
+
+/**
+ * What a module puts on the dashboard besides its tiles. Each entry reads one endpoint the module
+ * already has, under the module's own query key, so deciding something refreshes the count. Never
+ * use an endpoint that writes an audit entry per view (e.g. the sick-room register).
+ */
+export interface DashboardWaiting<T = unknown> {
+  /** Lower first. */
+  order: number;
+  permission: string;
+  desk?: boolean;
+  queryKey: QueryKey;
+  load: () => Promise<T>;
+  /** Rows with a count of 0 are left out. */
+  rows: (data: T) => WaitingRow[];
+}
+
+export interface DashboardNumber<T = unknown> {
+  id: string;
+  order: number;
+  title: string;
+  icon: string;
+  permission: string;
+  desk?: boolean;
+  to: string;
+  queryKey: QueryKey;
+  load: () => Promise<T>;
+  /** null: nothing worth a tile. */
+  show: (
+    data: T,
+  ) => { value: number; hint: string; format?: (n: number) => string; step?: number } | null;
+}
+
+export interface ModuleDashboard {
+  waiting: DashboardWaiting[];
+  numbers: DashboardNumber[];
+}
+
+/** Keeps each entry's own data type while the list holds them all. */
+export const waitingFor = <T>(w: DashboardWaiting<T>) => w as unknown as DashboardWaiting;
+export const dashboardNumber = <T>(n: DashboardNumber<T>) => n as unknown as DashboardNumber;
 
 /** A card on the parent home for the chosen child (DESIGN §8 "Parent home"). */
 export interface ClientChildCard {
@@ -68,6 +128,15 @@ export interface ClientCommand {
   label: string;
   to: string;
   permission?: string;
+  /** Also a button under "Quick actions" on the dashboard; lower order first. */
+  quick?: {
+    order: number;
+    label: string;
+    icon: string;
+    /** When being able to open the page isn't enough reason for a button. */
+    permission?: string;
+    desk?: boolean;
+  };
 }
 
 /** Frontend counterpart of a module manifest (MODULES.md §2). Lazy everything. */
@@ -77,6 +146,8 @@ export interface ClientModule {
   routes?: ClientRoute[];
   publicRoutes?: ClientPublicRoute[];
   widgets?: Record<string, ClientWidget>;
+  /** Loaded only on the dashboard (modules/<key>/dashboard.ts). */
+  dashboard?: () => Promise<{ dashboard: ModuleDashboard }>;
   childCards?: Record<string, ClientChildCard>;
   studentPanels?: Record<string, ClientStudentPanel>;
   commands?: ClientCommand[];

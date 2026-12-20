@@ -114,7 +114,7 @@ export default defineClientModule({
   widgets: {
     'fees.today': {
       title: 'Fees today',
-      size: '2x2',
+      order: 15,
       permission: FEES_PERMISSIONS.reportRead,
       component: () => import('./TodayWidget'),
     },
@@ -133,6 +133,7 @@ export default defineClientModule({
       component: () => import('./StudentFeesPanel'),
     },
   },
+  dashboard: () => import('./dashboard'),
   commands: [
     {
       id: 'fees.structure',
@@ -157,6 +158,7 @@ export default defineClientModule({
       label: 'Fee counter: take a payment',
       to: '/fees/collect',
       permission: FEES_PERMISSIONS.paymentCollect,
+      quick: { order: 12, label: 'Take a payment', icon: 'receipt' },
     },
     {
       id: 'fees.pending',
@@ -169,6 +171,7 @@ export default defineClientModule({
       label: 'Cashbook: close the day',
       to: '/fees/cashbook',
       permission: FEES_PERMISSIONS.cashbookClose,
+      quick: { order: 35, label: 'Close the day', icon: 'book-open', desk: true },
     },
     {
       id: 'fees.cashbook.all',
@@ -181,6 +184,7 @@ export default defineClientModule({
       label: 'Fee collection report',
       to: '/fees/reports',
       permission: FEES_PERMISSIONS.reportRead,
+      quick: { order: 37, label: 'Fee collection report', icon: 'chart-column' },
     },
     {
       id: 'fees.adjustments',

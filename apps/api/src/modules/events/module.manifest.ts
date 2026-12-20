@@ -20,7 +20,7 @@ export default defineModule<PlatformContext>({
     { key: EVENTS_PERMISSIONS.manage, description: 'Add, change and remove events' },
   ],
   flags: [],
-  widgets: [],
+  widgets: ['events.coming-up'],
   events: { publishes: [], subscribes: [] },
   contract: { probe: { method: 'GET', url: '/api/v1/events' } },
   routes: eventsRoutes,

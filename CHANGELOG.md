@@ -6,6 +6,8 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 
 ### Changed
 
+- **The dashboard shows each person's work** (#65): first what waits for them (leave requests, gate passes, concessions, certificates and more, each opening where it is decided), then the school's numbers, quick actions, and tiles. Notices and the next events are on it for staff too. The gate, nurse, librarian, warden, store and transport in-charge now have their own numbers. Server status, modules and recent activity show only to the Super Admin.
+- **Numbers count up** once when the dashboard opens; not for people who asked their device for less motion.
 - **The menu is in groups** (#68): Students, Academics, People, Money, Campus, Messages, Reports and Setup. Groups fold, your choice is remembered, and the group you are in opens itself.
 - **The phone bar fits each person's work** (#66, #68): Home and three daily places by what they may do, for example Fee counter, Fees and Expenses for the accountant, or Diary, Homework and Notices for a parent. **More** opens a full-screen menu; the sidebar no longer slides over the page on phones.
 - **Your profile is a page** (`/profile`) with theme, language, password, two-step sign-in, account deletion and sign out. Sign-in uses the whole screen on phones and starts at the top, above the keyboard.
